@@ -62,14 +62,14 @@ const bodyTypes = (primary: string): PinnedTypes =>
     )
   );
 
-const GIVER: Hex = VOTER;
+const GRANTOR: Hex = VOTER;
 const wallet = { kind: "wallet", address: WALLET } as const;
 const session = {
   kind: "session",
   keyId: `0x${"5e".repeat(32)}`,
   grantId: `0x${"6a".repeat(32)}`,
 } as const;
-const giver: PtdhActor = { principal: GIVER, signer: wallet };
+const grantor: PtdhActor = { principal: GRANTOR, signer: wallet };
 
 const identity = (byte: string): PtdhParty => ({
   kind: "identity",
@@ -85,8 +85,8 @@ const holderWallet = (address: string): PtdhParty => ({
 const WAVE_A: Hex = `0x${"a1".repeat(32)}`;
 const WAVE_B: Hex = `0x${"0b".repeat(32)}`;
 const HOLDER_WALLET = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
-/** Another wallet of the giver's, beside the one that signs. */
-const GIVER_OTHER_WALLET = "0x00000000000000000000000000000000000000Ce";
+/** Another wallet of the grantor's, beside the one that signs. */
+const GRANTOR_OTHER_WALLET = "0x00000000000000000000000000000000000000Ce";
 /** The TDH day in force on the day of the grants. */
 const TDH_DAY = 20_700;
 
@@ -102,7 +102,7 @@ const grantInput = (patch: Partial<PtdhGrantInput> = {}): PtdhGrantInput => ({
   tdhDay: TDH_DAY,
   grantees: [identity("2b"), holderWallet(HOLDER_WALLET)],
   amounts: [5_000n, 7n],
-  giverWallets: [WALLET, GIVER_OTHER_WALLET],
+  grantorWallets: [WALLET, GRANTOR_OTHER_WALLET],
   ...patch,
 });
 
@@ -152,7 +152,7 @@ describe("proxy TDH's typed data, pinned to the validator's vectors", () => {
 
 describe("ptdhGrantRequest", () => {
   it("builds PTDH_GRANT as the chain drafts it, and the pinned types give its txId", () => {
-    const op = ptdhGrantRequest(giver, grantInput());
+    const op = ptdhGrantRequest(grantor, grantInput());
     const walletWord = `0x${"00".repeat(12)}${HOLDER_WALLET.slice(2).toLowerCase()}`;
     const body = {
       scope: {
@@ -173,7 +173,7 @@ describe("ptdhGrantRequest", () => {
     expect(op.primaryType).toBe("PtdhGrant");
     expect(op.request).toEqual({
       opType: "PTDH_GRANT",
-      principal: GIVER,
+      principal: GRANTOR,
       keyType: 1,
       signer: WALLET,
       body,
@@ -193,7 +193,7 @@ describe("ptdhGrantRequest", () => {
       (_, k) => identity((k + 32).toString(16))
     );
     const op = ptdhGrantRequest(
-      giver,
+      grantor,
       grantInput({ grantees: most, amounts: [(1n << 64n) - 1n] })
     );
     expect(op.request.body["amounts"]).toEqual(["18446744073709551615"]);
@@ -205,7 +205,10 @@ describe("ptdhGrantRequest", () => {
       ...Array.from({ length: 17 }, (_, k) => identity((k + 32).toString(16))),
       holderWallet(HOLDER_WALLET),
     ];
-    const op = ptdhGrantRequest(giver, grantInput({ grantees, amounts: [1n] }));
+    const op = ptdhGrantRequest(
+      grantor,
+      grantInput({ grantees, amounts: [1n] })
+    );
     expect(op.request.body["grantees"]).toHaveLength(18);
   });
 
@@ -213,7 +216,7 @@ describe("ptdhGrantRequest", () => {
     "takes an end day %i days after the TDH day in force",
     (days) => {
       const op = ptdhGrantRequest(
-        giver,
+        grantor,
         grantInput({ endDay: TDH_DAY + days })
       );
       expect(op.request.body["endDay"]).toBe(TDH_DAY + days);
@@ -222,7 +225,7 @@ describe("ptdhGrantRequest", () => {
 
   it("drops an id repeated in a scope and sorts each list, as the node's page does", () => {
     const op = ptdhGrantRequest(
-      giver,
+      grantor,
       grantInput({
         scope: {
           ...grantInput().scope,
@@ -239,7 +242,7 @@ describe("ptdhGrantRequest", () => {
     expect(scope.waves).toEqual([WAVE_B, WAVE_A]);
     expect(op).toEqual(
       ptdhGrantRequest(
-        giver,
+        grantor,
         grantInput({
           scope: { ...grantInput().scope, waves: [WAVE_B, WAVE_A] },
         })
@@ -259,7 +262,7 @@ describe("ptdhGrantRequest", () => {
     ] as [Hex, Hex, Hex, Hex];
     const upper = (id: Hex) => `0x${id.slice(2).toUpperCase()}` as Hex;
     const op = ptdhGrantRequest(
-      giver,
+      grantor,
       grantInput({
         scope: {
           flags: scope?.flags ?? 0,
@@ -279,20 +282,20 @@ describe("ptdhGrantRequest", () => {
     [
       "no identity",
       () => ptdhGrantRequest({ principal: null, signer: wallet }, grantInput()),
-      "Proxy TDH is given by an identity.",
+      "Proxy TDH is granted by an identity.",
       {},
     ],
     [
       "a session key",
       () =>
-        ptdhGrantRequest({ principal: GIVER, signer: session }, grantInput()),
-      "Proxy TDH is given with a wallet, not a session key.",
+        ptdhGrantRequest({ principal: GRANTOR, signer: session }, grantInput()),
+      "Proxy TDH is granted with a wallet. A session key can't grant it.",
       {},
     ],
     [
       "no holders",
       () =>
-        ptdhGrantRequest(giver, grantInput({ grantees: [], amounts: [1n] })),
+        ptdhGrantRequest(grantor, grantInput({ grantees: [], amounts: [1n] })),
       "A grant names 1 to 20 holders.",
       { most: "20" },
     ],
@@ -300,7 +303,7 @@ describe("ptdhGrantRequest", () => {
       "one holder past maxGranteesPerTx",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: Array.from({ length: 21 }, (_, k) =>
               identity((k + 32).toString(16))
@@ -315,7 +318,7 @@ describe("ptdhGrantRequest", () => {
       "19 holders when one is a wallet",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [
               ...Array.from({ length: 18 }, (_, k) =>
@@ -331,25 +334,25 @@ describe("ptdhGrantRequest", () => {
     ],
     [
       "more amounts than holders",
-      () => ptdhGrantRequest(giver, grantInput({ amounts: [1n, 2n, 3n] })),
-      "Give one amount for all holders, or one for each.",
+      () => ptdhGrantRequest(grantor, grantInput({ amounts: [1n, 2n, 3n] })),
+      "Enter one amount for all holders, or one for each.",
       {},
     ],
     [
       "no amount",
-      () => ptdhGrantRequest(giver, grantInput({ amounts: [] })),
-      "Give one amount for all holders, or one for each.",
+      () => ptdhGrantRequest(grantor, grantInput({ amounts: [] })),
+      "Enter one amount for all holders, or one for each.",
       {},
     ],
     [
       "an amount of 0",
-      () => ptdhGrantRequest(giver, grantInput({ amounts: [5n, 0n] })),
+      () => ptdhGrantRequest(grantor, grantInput({ amounts: [5n, 0n] })),
       "Each amount is at least 1 TDH.",
       { least: "1" },
     ],
     [
       "an amount over uint64",
-      () => ptdhGrantRequest(giver, grantInput({ amounts: [1n << 64n] })),
+      () => ptdhGrantRequest(grantor, grantInput({ amounts: [1n << 64n] })),
       "That amount is more than the 6529 Network takes.",
       {},
     ],
@@ -357,7 +360,7 @@ describe("ptdhGrantRequest", () => {
       "a malformed identity id",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [
               identity("2b"),
@@ -372,7 +375,7 @@ describe("ptdhGrantRequest", () => {
       "a zero identity id",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({ grantees: [identity("00")], amounts: [1n] })
         ),
       "Holder 1 isn't an identity or a wallet.",
@@ -382,7 +385,7 @@ describe("ptdhGrantRequest", () => {
       "a malformed wallet",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({ grantees: [identity("2b"), holderWallet("0x12")] })
         ),
       "Holder 2 isn't an identity or a wallet.",
@@ -392,7 +395,7 @@ describe("ptdhGrantRequest", () => {
       "the zero wallet",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [holderWallet(`0x${"00".repeat(20)}`)],
             amounts: [1n],
@@ -405,7 +408,7 @@ describe("ptdhGrantRequest", () => {
       "a holder named twice",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [identity("2b"), identity("3c"), identity("2B")],
             amounts: [1n],
@@ -418,7 +421,7 @@ describe("ptdhGrantRequest", () => {
       "a wallet named twice",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [
               holderWallet(HOLDER_WALLET),
@@ -430,19 +433,19 @@ describe("ptdhGrantRequest", () => {
       { holder: "2" },
     ],
     [
-      "the giver's own identity as a holder",
+      "the grantor's own identity as a holder",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [
               identity("2b"),
-              { kind: "identity", principalId: GIVER, wallet: null },
+              { kind: "identity", principalId: GRANTOR, wallet: null },
             ],
             amounts: [1n],
           })
         ),
-      "Holder 2: you can't give proxy TDH to your own identity or its wallets.",
+      "Holder 2: you can't grant proxy TDH to your own identity or its wallets.",
       { holder: "2" },
     ],
     [
@@ -450,65 +453,65 @@ describe("ptdhGrantRequest", () => {
       () =>
         ptdhGrantRequest(
           {
-            principal: GIVER,
+            principal: GRANTOR,
             signer: { kind: "wallet", address: HOLDER_WALLET as Hex },
           },
           grantInput({
             grantees: [holderWallet(HOLDER_WALLET.toLowerCase())],
             amounts: [1n],
             // Refused even when the read didn't list it.
-            giverWallets: [],
+            grantorWallets: [],
           })
         ),
-      "Holder 1: you can't give proxy TDH to your own identity or its wallets.",
+      "Holder 1: you can't grant proxy TDH to your own identity or its wallets.",
       { holder: "1" },
     ],
     [
-      "another of the giver's wallets as a holder, in any case",
+      "another of the grantor's wallets as a holder, in any case",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             grantees: [
               identity("2b"),
               holderWallet(HOLDER_WALLET),
               holderWallet(
-                GIVER_OTHER_WALLET.toUpperCase().replace("0X", "0x")
+                GRANTOR_OTHER_WALLET.toUpperCase().replace("0X", "0x")
               ),
             ],
             amounts: [1n],
           })
         ),
-      "Holder 3: you can't give proxy TDH to your own identity or its wallets.",
+      "Holder 3: you can't grant proxy TDH to your own identity or its wallets.",
       { holder: "3" },
     ],
     [
       "end day 0",
-      () => ptdhGrantRequest(giver, grantInput({ endDay: 0 })),
+      () => ptdhGrantRequest(grantor, grantInput({ endDay: 0 })),
       "That end date isn't one the 6529 Network takes.",
       {},
     ],
     [
       "an end day past uint32",
-      () => ptdhGrantRequest(giver, grantInput({ endDay: 2 ** 32 })),
+      () => ptdhGrantRequest(grantor, grantInput({ endDay: 2 ** 32 })),
       "That end date isn't one the 6529 Network takes.",
       {},
     ],
     [
       "an end day 1 day after the TDH day in force",
-      () => ptdhGrantRequest(giver, grantInput({ endDay: TDH_DAY + 1 })),
+      () => ptdhGrantRequest(grantor, grantInput({ endDay: TDH_DAY + 1 })),
       "A grant ends 2 to 366 days from today.",
       { least: String(TDH_DAY + 2), most: String(TDH_DAY + 366) },
     ],
     [
       "an end day 367 days after the TDH day in force",
-      () => ptdhGrantRequest(giver, grantInput({ endDay: TDH_DAY + 367 })),
+      () => ptdhGrantRequest(grantor, grantInput({ endDay: TDH_DAY + 367 })),
       "A grant ends 2 to 366 days from today.",
       { least: String(TDH_DAY + 2), most: String(TDH_DAY + 366) },
     ],
     [
       "a TDH day that isn't a day number",
-      () => ptdhGrantRequest(giver, grantInput({ tdhDay: Number.NaN })),
+      () => ptdhGrantRequest(grantor, grantInput({ tdhDay: Number.NaN })),
       "Today's date on the 6529 Network isn't known yet.",
       {},
     ],
@@ -516,7 +519,7 @@ describe("ptdhGrantRequest", () => {
       "a malformed scope id",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             scope: { ...grantInput().scope, waves: ["0x1234"] },
           })
@@ -528,7 +531,7 @@ describe("ptdhGrantRequest", () => {
       "a scope of all votes and ratings with NIC too",
       () =>
         ptdhGrantRequest(
-          giver,
+          grantor,
           grantInput({
             scope: {
               ...grantInput().scope,
@@ -549,12 +552,12 @@ describe("ptdhRevokeRequest", () => {
   it("builds PTDH_REVOKE with the ids ascending, and the pinned types give its txId", () => {
     const low: Hex = `0x${"0a".repeat(32)}`;
     const high: Hex = `0x${"F0".repeat(32)}`;
-    const op = ptdhRevokeRequest(giver, { grantIds: [high, low] });
+    const op = ptdhRevokeRequest(grantor, { grantIds: [high, low] });
     const body = { grantIds: [low, high.toLowerCase()] };
     expect(op.primaryType).toBe("PtdhRevoke");
     expect(op.request).toEqual({
       opType: "PTDH_REVOKE",
-      principal: GIVER,
+      principal: GRANTOR,
       keyType: 1,
       signer: WALLET,
       body,
@@ -570,7 +573,7 @@ describe("ptdhRevokeRequest", () => {
     );
     expect(own.request.principal).toBeNull();
     const bySession = ptdhRevokeRequest(
-      { principal: GIVER, signer: session },
+      { principal: GRANTOR, signer: session },
       { grantIds: ids(PTDH_PARAMS.MAX_REVOKES_PER_TX) }
     );
     expect(bySession.request).toMatchObject({
@@ -584,32 +587,32 @@ describe("ptdhRevokeRequest", () => {
   it.each([
     [
       "no grant",
-      () => ptdhRevokeRequest(giver, { grantIds: [] }),
+      () => ptdhRevokeRequest(grantor, { grantIds: [] }),
       "End 1 to 16 grants at a time.",
       { most: "16" },
     ],
     [
       "one grant past maxRevokesPerTx",
-      () => ptdhRevokeRequest(giver, { grantIds: ids(17) }),
+      () => ptdhRevokeRequest(grantor, { grantIds: ids(17) }),
       "End 1 to 16 grants at a time.",
       { most: "16" },
     ],
     [
       "a malformed grant id",
-      () => ptdhRevokeRequest(giver, { grantIds: [...ids(1), "0x1234"] }),
+      () => ptdhRevokeRequest(grantor, { grantIds: [...ids(1), "0x1234"] }),
       "Grant 2 isn't a grant id.",
       { grant: "2" },
     ],
     [
       "a zero grant id",
-      () => ptdhRevokeRequest(giver, { grantIds: [`0x${"00".repeat(32)}`] }),
+      () => ptdhRevokeRequest(grantor, { grantIds: [`0x${"00".repeat(32)}`] }),
       "Grant 1 isn't a grant id.",
       { grant: "1" },
     ],
     [
       "a grant listed twice",
       () =>
-        ptdhRevokeRequest(giver, {
+        ptdhRevokeRequest(grantor, {
           grantIds: [`0x${"ab".repeat(32)}`, ...ids(1), `0x${"AB".repeat(32)}`],
         }),
       "Grant 3 is listed twice.",

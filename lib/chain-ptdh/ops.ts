@@ -20,7 +20,7 @@ import type { PtdhParty, PtdhScope } from "./gateway";
 
 /**
  * Proxy TDH's changes as `/v1/draft` requests with the EIP-712 primary type
- * each draft must carry: PTDH_GRANT (0x0801), which gives proxy TDH, and
+ * each draft must carry: PTDH_GRANT (0x0801), which grants proxy TDH, and
  * PTDH_REVOKE (0x0802), which ends grants. Field names follow chain-tx
  * `schema.rs`.
  *
@@ -28,10 +28,10 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * 6529 Network would refuse its body: a list past its limit, a malformed
  * id, a holder or a grant named twice, an amount out of range, or a body
  * that breaks step 6 (`checkBodyRules`). A grant is also refused when a holder
- * is the giver's own identity, the wallet that signs or another of the
- * giver's wallets, which the chain refuses only after it has charged the
- * fee. The caller reads the giver's wallets from the 6529 Network for the
- * grant (`giverWallets`), as the node's page does.
+ * is the grantor's own identity, the wallet that signs or another of the
+ * grantor's wallets, which the chain refuses only after it has charged the
+ * fee. The caller reads the grantor's wallets from the 6529 Network for the
+ * grant (`grantorWallets`), as the node's page does.
  * An id repeated in a scope is dropped instead, as the node's page does. The
  * end day must be 2 to 366 days after the TDH day in force, which the
  * caller reads from the 6529 Network for the grant (`tdhDay`).
@@ -103,11 +103,11 @@ export interface PtdhGrantInput {
   /** One amount for every holder, or one for each in the holders' order. */
   readonly amounts: readonly bigint[];
   /**
-   * The giver identity's wallets, as read from the 6529 Network for this
+   * The grantor identity's wallets, as read from the 6529 Network for this
    * grant. A wallet holder among them is refused: the chain refuses it
    * (0x280D) only after it has charged the fee.
    */
-  readonly giverWallets: readonly string[];
+  readonly grantorWallets: readonly string[];
 }
 
 const refused = (
@@ -222,23 +222,23 @@ function granteeOf(party: PtdhParty): PtdhGrantee | null {
 }
 
 const SELF_HOLDER =
-  "you can't give proxy TDH to your own identity or its wallets.";
+  "you can't grant proxy TDH to your own identity or its wallets.";
 
 /**
  * 1 to maxGranteesPerTx holders, or to 18 once any is a wallet, each well
- * formed, named once, and neither the giver's identity nor one of its
+ * formed, named once, and neither the grantor's identity nor one of its
  * wallets, the one that signs included (0x280D at the handler). The caps
  * hold for one plain wallet signature; see MAX_HOLDERS_WITH_WALLETS.
  */
 function granteeBodies(
   parties: readonly PtdhParty[],
-  giver: {
+  grantor: {
     readonly principal: Hex;
     readonly wallets: readonly (string | null)[];
   }
 ): PtdhGrantee[] {
   const ownWallets = new Set(
-    giver.wallets
+    grantor.wallets
       .map(walletOf)
       .filter((wallet): wallet is Hex => wallet !== null)
       .map(addressKeyId)
@@ -266,7 +266,7 @@ function granteeBodies(
     }
     const own =
       grantee.kind === PTDH_GRANTEE_KIND.IDENTITY
-        ? grantee.id === giver.principal
+        ? grantee.id === grantor.principal
         : ownWallets.has(grantee.id);
     if (own) {
       throw refused(`Holder ${holder}: ${SELF_HOLDER}`, { holder });
@@ -283,7 +283,7 @@ function granteeBodies(
 /** One amount, or one per holder, each from minGrantAmount to uint64. */
 function amountValues(amounts: readonly bigint[], holders: number): bigint[] {
   if (amounts.length !== 1 && amounts.length !== holders) {
-    throw refused("Give one amount for all holders, or one for each.");
+    throw refused("Enter one amount for all holders, or one for each.");
   }
   const least = PTDH_PARAMS.MIN_GRANT_AMOUNT;
   for (const amount of amounts) {
@@ -322,7 +322,7 @@ function endDayOf(endDay: number, tdhDay: number): number {
 }
 
 /**
- * PTDH_GRANT: the identity gives proxy TDH to each holder, from a wallet.
+ * PTDH_GRANT: the identity grants proxy TDH to each holder, from a wallet.
  * The chain refuses it from a session key and without an identity.
  */
 export function ptdhGrantRequest(
@@ -331,16 +331,18 @@ export function ptdhGrantRequest(
 ): ChainOperationRequest {
   const principal = idOf(actor.principal);
   if (principal === null) {
-    throw refused("Proxy TDH is given by an identity.");
+    throw refused("Proxy TDH is granted by an identity.");
   }
   if (actor.signer.kind !== "wallet") {
-    throw refused("Proxy TDH is given with a wallet, not a session key.");
+    throw refused(
+      "Proxy TDH is granted with a wallet. A session key can't grant it."
+    );
   }
   const scope = scopeBody(input.scope);
   const endDay = endDayOf(input.endDay, input.tdhDay);
   const grantees = granteeBodies(input.grantees, {
     principal,
-    wallets: [actor.signer.address, ...input.giverWallets],
+    wallets: [actor.signer.address, ...input.grantorWallets],
   });
   const amounts = amountValues(input.amounts, grantees.length);
   const body: PtdhGrantBody = { scope, endDay, grantees, amounts };
@@ -354,7 +356,7 @@ export function ptdhGrantRequest(
 }
 
 /**
- * PTDH_REVOKE: the giver ends grants it gave, or a holder ends grants it
+ * PTDH_REVOKE: the grantor ends grants it made, or a holder ends grants it
  * holds. A wallet that holds a grant on its own signs with no identity
  * (`principal` null). The ids go out ascending, as the chain takes them.
  */

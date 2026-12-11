@@ -66,9 +66,9 @@ export const OpType = {
   DECISION_CREATE: 0x0610,
   DECISION_ARCHIVE: 0x0611,
   RATING_SET: 0x0701,
-  /** P65 "Proxy TDH", rule version 10: an identity gives proxy TDH. */
+  /** P65 "Proxy TDH", rule version 10: an identity grants proxy TDH. */
   PTDH_GRANT: 0x0801,
-  /** P65 "Proxy TDH": the giver or a holder ends grants. */
+  /** P65 "Proxy TDH": the grantor or a holder ends grants. */
   PTDH_REVOKE: 0x0802,
   BALANCE_TRANSFER: 0x0901,
   FEE_SPONSOR_SET: 0x0a01,
