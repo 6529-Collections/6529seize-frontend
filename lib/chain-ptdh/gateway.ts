@@ -110,6 +110,17 @@ export class PtdhAnswerError extends Error {
   }
 }
 
+/**
+ * A grant list longer than the page reads (MAX_PAGES full pages). Reading
+ * again won't help, so the page says so instead of offering Try again.
+ */
+export class PtdhTooManyError extends PtdhAnswerError {
+  constructor() {
+    super("The 6529 Network listed more grants than this page can read.");
+    this.name = "PtdhTooManyError";
+  }
+}
+
 /** The node's largest page (chain-api ptdh.rs MAX_PAGE). */
 export const PTDH_PAGE_SIZE = 500;
 /** maxGrantsPerGrantor is 4,096, so 20 pages hold any list with room over. */
@@ -252,9 +263,7 @@ async function allGrants(
     }
     after = cursorOf(last);
   }
-  throw new PtdhAnswerError(
-    "The 6529 Network listed more grants than it can hold."
-  );
+  throw new PtdhTooManyError();
 }
 
 export const ptdhGateway = {

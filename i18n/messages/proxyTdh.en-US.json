@@ -24,6 +24,7 @@
   "proxyTdh.tab.loading": "Reading proxy TDH from the 6529 Network…",
   "proxyTdh.tab.readError": "Couldn't read proxy TDH from the 6529 Network.",
   "proxyTdh.tab.retry": "Try again",
+  "proxyTdh.tab.tooMany": "This identity's proxy TDH lists are too long to show here.",
   "proxyTdh.tab.youNoIdentity": "You have no identity on the 6529 Network yet, so there is no proxy TDH to show.",
   "proxyTdh.tab.theyNoIdentity": "{name} has no identity on the 6529 Network yet, so there is no proxy TDH to show.",
   "proxyTdh.tab.youGave": "Proxy TDH you granted",

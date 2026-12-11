@@ -275,7 +275,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       live.getByText("For votes in every wave decision", { exact: true })
     ).toBeVisible();
-    await expect(live.getByText(/Until 9 Jan 2027/)).toBeVisible();
+    await expect(live.getByText(/Until Jan 9, 2027/)).toBeVisible();
     await expect(live.getByTestId("proxy-tdh-status")).toHaveText("Active");
 
     const toggle = gave.getByRole("button", { name: "Show ended (1)" });

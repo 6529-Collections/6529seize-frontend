@@ -12382,7 +12382,8 @@
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
         "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
-        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
+        "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],
       "canonical_path": "/network/proxy-tdh",
       "related_paths": ["/{user}/proxy"],
@@ -12416,11 +12417,12 @@
       ],
       "facts": [
         "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The proxy TDH section needs a chain gateway. Where the build has none, the Proxy tab shows only on your own identity, with your older proxies alone.",
         "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
-        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
+        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date as a UTC day and the status. Amounts and dates follow the reader's locale, such as 12,000 TDH and Until Jan 9, 2027 in US English.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",
-        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
+        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets, its primary wallet included, have no identity on the 6529 Network yet, the tab says so. If one list is longer than the tab reads (20 pages of 500), it says so with no Try again. A name that fails to read shows as a short identity id, and the lists still show."
       ],
       "canonical_path": "/{user}/proxy",
       "related_paths": ["/network/proxy-tdh"],

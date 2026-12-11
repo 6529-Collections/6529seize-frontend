@@ -27,13 +27,16 @@ sees it. It only reads; nothing is signed here. On your own identity, the
   `Proxy TDH you hold`. On another identity they are
   `Proxy TDH <name> granted` and `Proxy TDH <name> holds`.
 - Each row shows:
-  - the amount in whole TDH, such as `12,000 TDH`;
+  - the amount in whole TDH, in the reader's locale, such as `12,000 TDH` in
+    US English or `12.000 TDH` in German;
   - `to <holder>` or `from <grantor>`. A known handle links to its identity
-    page. Otherwise the row says `identity 0x1234…abcd` or
+    page, underlined, so color isn't its only mark. Otherwise the row says
+    `identity 0x1234…abcd` or
     `wallet 0x1234…abcd`. Proxy TDH that one of the identity's wallets holds
     on its own adds `held by wallet 0x1234…abcd`;
   - `For <what it covers>`, such as `For votes in every wave decision`;
-  - `Until <end date>`, a UTC day such as `Until 9 Jan 2027`;
+  - `Until <end date>`, a UTC day in the reader's locale, such as
+    `Until Jan 9, 2027` in US English or `Until 9 Jan 2027` in UK English;
   - the status.
 - Statuses:
   - `Active`.
@@ -50,17 +53,27 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 
 - It finds the identity on the 6529 Network by the page's handle, as long as
   that identity also holds one of the page's wallets, else by the page's
-  wallets.
+  wallets. The page's primary wallet counts too, when the wallet list lacks
+  it.
 - It reads, at the chain head, every page of the proxy TDH the identity
   granted, the proxy TDH it holds, and the proxy TDH each of its wallets
   holds on its own. Each row is checked against the identity or wallet it
   was read for.
+- It reads at most 20 pages of 500 for one list. A longer list isn't cut
+  short: the tab says so instead.
+- It then reads the handles of up to 50 other identities in the lists. A
+  handle that fails to read leaves that identity as `identity 0x1234…abcd`,
+  and the lists still show.
 
 ## States
 
 - Loading: `Reading proxy TDH from the 6529 Network…`
 - A failed read: `Couldn't read proxy TDH from the 6529 Network.` with
   `Try again`. It never shows an empty list in place of an error.
+- A list longer than 20 pages:
+  `This identity's proxy TDH lists are too long to show here.`, with no
+  `Try again` and no automatic retry, since reading again won't change it.
+  Other failed reads retry as the rest of the site's reads do.
 - No identity on the 6529 Network yet: the tab says so.
 - Empty lists: `You haven't granted any proxy TDH.`,
   `No one has granted you proxy TDH.`, or the same with the identity's name.

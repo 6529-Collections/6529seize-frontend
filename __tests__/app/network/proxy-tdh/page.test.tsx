@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import ProxyTdhNetworkPage from "@/app/network/proxy-tdh/page.client";
 import { generateMetadata } from "@/app/network/proxy-tdh/page";
 import { useSetTitle } from "@/contexts/TitleContext";
@@ -34,6 +34,29 @@ describe("/network/proxy-tdh", () => {
       "/network/proxy-tdh"
     );
     expect(useSetTitle).toHaveBeenCalledWith("Proxy TDH | Network");
+  });
+
+  it("stacks the picture on a phone in page-sized text, under one name", () => {
+    render(<ProxyTdhNetworkPage />);
+    // CSS isn't applied here: each picture carries its own breakpoint class.
+    const stacked = screen.getByTestId("proxy-tdh-diagram-stacked");
+    const wide = screen.getByTestId("proxy-tdh-diagram-wide");
+    expect(stacked).toHaveClass("sm:tw-hidden");
+    expect(wide).toHaveClass("max-sm:tw-hidden");
+    for (const label of [
+      "You",
+      "Your TDH",
+      "Proxy TDH: an amount",
+      "until a date you set",
+      "Another identity",
+      "Votes with it for you",
+      "Either of you can end it at any time.",
+    ]) {
+      expect(within(stacked).getByText(label)).toBeInTheDocument();
+    }
+    expect(stacked).toHaveAttribute("aria-hidden", "true");
+    expect(wide).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("img")).toHaveLength(1);
   });
 
   it("says what proxy TDH is, what it covers, and when it starts and ends", () => {

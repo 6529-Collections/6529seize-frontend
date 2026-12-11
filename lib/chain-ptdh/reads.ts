@@ -44,20 +44,24 @@ function partiesOf(
   return [...ids.values()];
 }
 
+/**
+ * The handles of the other identities, by lowercase id. A name is extra: one
+ * that fails to read shows as a short id, and doesn't fail the lists.
+ */
 async function handlesOf(
   ids: readonly Hex[],
   signal?: AbortSignal
 ): Promise<Record<string, string>> {
-  const found = await Promise.all(
+  const found = await Promise.allSettled(
     ids.slice(0, MAX_NAMES).map(async (id) => {
       const identity = await chainGateway.getIdentity(id, signal);
       return [lower(id), identity?.handle ?? null] as const;
     })
   );
   const handles: Record<string, string> = {};
-  for (const [id, handle] of found) {
-    if (handle) {
-      handles[id] = handle;
+  for (const result of found) {
+    if (result.status === "fulfilled" && result.value[1]) {
+      handles[result.value[0]] = result.value[1];
     }
   }
   return handles;
