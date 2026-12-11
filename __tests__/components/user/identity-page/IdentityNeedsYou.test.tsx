@@ -50,13 +50,68 @@ beforeEach(() => {
         approvals: 1,
         needed: 2,
         amount: "250",
-        recipient: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
+        recipient: {
+          kind: "wallet",
+          wallet: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
+        },
       },
     ]) as never
   );
 });
 
+const approvalWith = (
+  amount: string | null,
+  recipient:
+    | { kind: "wallet"; wallet: `0x${string}` }
+    | { kind: "identity" }
+    | null
+) =>
+  approvals.mockReturnValue(
+    settled([
+      {
+        sharedWallet: north.sharedWallet as `0x${string}`,
+        approvals: 1,
+        needed: 2,
+        amount,
+        recipient,
+      },
+    ]) as never
+  );
+
 describe("IdentityNeedsYou", () => {
+  it("names an identity as the recipient, and leaves out an amount it couldn't read", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    approvalWith("250", { kind: "identity" });
+    const { unmount } = render(
+      <IdentityNeedsYou profile={apiIdentity("northlight")} />
+    );
+    expect(
+      screen.getByText(
+        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to an identity waits for your approval (1 of 2)"
+      )
+    ).toBeInTheDocument();
+    unmount();
+    approvalWith(null, { kind: "identity" });
+    const { unmount: unmountTo } = render(
+      <IdentityNeedsYou profile={apiIdentity("northlight")} />
+    );
+    expect(
+      screen.getByText(
+        "A payment from shared wallet 0x8a2f…61b9 to an identity waits for your approval (1 of 2)"
+      )
+    ).toBeInTheDocument();
+    unmountTo();
+    approvalWith("250", null);
+    render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText(
+        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 waits for your approval (1 of 2)"
+      )
+    ).toBeInTheDocument();
+  });
+
   it("keeps the payment's row without its amount when it couldn't be read", () => {
     auth.mockReturnValue({
       connectedProfile: apiIdentity("northlight"),

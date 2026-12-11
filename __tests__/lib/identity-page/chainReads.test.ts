@@ -29,6 +29,27 @@ const getState = jest.mocked(chainGateway.getState);
 const getControl = jest.mocked(chainGateway.getIdentityControl);
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
+/** The wallet with no identity that the shared wallet's payment goes to. */
+const PAYEE = "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13";
+
+const readNorthApprovals = () =>
+  readWaitingApprovals(north.primary as `0x${string}`);
+
+/** The fixture's answers, with the payment's action on its list row changed. */
+function withAction(
+  change: (action: Record<string, unknown>) => unknown
+): void {
+  get.mockImplementation(async (path: string) => {
+    const answer = gatewayAnswer(path);
+    if (path.endsWith("/proposals") && Array.isArray(answer)) {
+      return answer.map((row: Record<string, unknown>) => ({
+        ...row,
+        action: change(row["action"] as Record<string, unknown>),
+      })) as never;
+    }
+    return (answer ?? null) as never;
+  });
+}
 
 beforeEach(() => {
   get.mockImplementation(
@@ -156,13 +177,13 @@ describe("the identity page's chain reads", () => {
   });
 
   it("reads a shared wallet's open payment waiting for approval", async () => {
-    expect(await readWaitingApprovals(north.primary as `0x${string}`)).toEqual([
+    expect(await readNorthApprovals()).toEqual([
       {
         sharedWallet: north.sharedWallet,
         approvals: 1,
         needed: 2,
         amount: "250",
-        recipient: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
+        recipient: { kind: "wallet", wallet: PAYEE },
       },
     ]);
     expect(
@@ -170,14 +191,37 @@ describe("the identity page's chain reads", () => {
     ).toEqual([]);
   });
 
-  it("keeps the payment without its amount when the proposal read fails", async () => {
-    get.mockImplementation(async (path: string) => {
-      if (path.startsWith("/v1/proposal/")) {
-        throw new Error("gateway unavailable");
-      }
-      return (gatewayAnswer(path) ?? null) as never;
-    });
-    expect(await readWaitingApprovals(north.primary as `0x${string}`)).toEqual([
+  it("shows the wallet from the payment's to, never its padded recipient word", async () => {
+    const [row] = await readNorthApprovals();
+    expect(row?.recipient).toEqual({ kind: "wallet", wallet: PAYEE });
+    expect(JSON.stringify(row)).not.toContain("0x000000000000000000000000");
+  });
+
+  it("names an identity as the recipient when the payment goes to an account", async () => {
+    const account = `0x${"7a".repeat(32)}`;
+    withAction((action) => ({
+      ...action,
+      recipientKind: 1,
+      recipient: account,
+      to: { kind: "account", account },
+    }));
+    const [row] = await readNorthApprovals();
+    expect(row?.recipient).toEqual({ kind: "identity" });
+    expect(row?.amount).toBe("250");
+  });
+
+  it("leaves the amount out for an asset other than $fake6529", async () => {
+    withAction((action) => ({ ...action, assetId: `0x${"ab".repeat(32)}` }));
+    const [row] = await readNorthApprovals();
+    expect(row?.amount).toBeNull();
+    expect(row?.recipient).toEqual({ kind: "wallet", wallet: PAYEE });
+  });
+
+  it("keeps the payment without amount and recipient when its action isn't usable", async () => {
+    withAction((action) => ({ ...action, to: { kind: "other" } }));
+    expect((await readNorthApprovals())[0]?.recipient).toBeNull();
+    withAction(() => undefined);
+    expect(await readNorthApprovals()).toEqual([
       {
         sharedWallet: north.sharedWallet,
         approvals: 1,

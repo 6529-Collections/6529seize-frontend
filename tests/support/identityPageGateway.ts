@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import {
   keyAuthAtKey,
   keyAuthKey,
@@ -171,7 +172,7 @@ const BALANCES: Record<string, string> = {
 };
 
 const currency = (wallet: string) => ({
-  assetId: `0x${"00".repeat(31)}01`,
+  assetId: ASSET_6529_ID,
   amount: units(BALANCES[wallet] ?? "0"),
   kind: 1,
   kindName: "currency",
@@ -223,11 +224,20 @@ const HELD: Record<string, unknown[]> = {
  * $fake6529 to a wallet with no identity, made Wed 9 Dec 13:00 UTC, open
  * until Wed 16 Dec 13:00 UTC.
  */
+const PAYEE = "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13";
 const PROPOSAL = {
   proposalId: `0x${"5a".repeat(32)}`,
-  recipient: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
   createdMs: 1796821200000,
   expiresMs: 1797426000000,
+  /** As the list row carries a payment: the recipient word is padded. */
+  action: {
+    assetId: ASSET_6529_ID,
+    amount: units("250"),
+    recipientKind: 2,
+    recipient: `0x${"00".repeat(12)}${PAYEE.slice(2)}`,
+    to: { kind: "address", address: PAYEE },
+    memo: null,
+  },
 };
 
 const rule = (cls: number) => ({ class: cls, op: 1, inputs: [], arg: "0x00" });
@@ -340,23 +350,9 @@ export function gatewayAnswer(pathname: string): unknown {
         approvals: 1,
         createdMs: PROPOSAL.createdMs,
         expiresMs: PROPOSAL.expiresMs,
+        action: PROPOSAL.action,
       },
     ];
-  }
-  if (path === `/v1/proposal/${PROPOSAL.proposalId}`) {
-    return {
-      proposalId: PROPOSAL.proposalId,
-      account: north.sharedWallet,
-      status: "open",
-      takesApprovals: true,
-      createdMs: PROPOSAL.createdMs,
-      expiresMs: PROPOSAL.expiresMs,
-      action: {
-        kind: "transfer",
-        amount: units("250"),
-        recipient: PROPOSAL.recipient,
-      },
-    };
   }
   if (path === `/v1/policy/${north.principalId}`) {
     return {

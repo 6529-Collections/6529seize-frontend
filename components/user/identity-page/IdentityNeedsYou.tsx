@@ -10,6 +10,8 @@ import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+import type { SupportedLocale } from "@/i18n/locales";
+import type { WaitingApproval } from "@/lib/identity-page/chainReads";
 import { formatMoney } from "@/lib/identity-page/formatMoney";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
@@ -42,6 +44,33 @@ function InApp({ text }: { readonly text: string }) {
       {text}
     </span>
   );
+}
+
+/** A shared wallet's payment row: its amount and recipient when read. */
+function approvalText(locale: SupportedLocale, row: WaitingApproval): string {
+  const recipient =
+    row.recipient === null
+      ? null
+      : row.recipient.kind === "wallet"
+        ? shortWallet(row.recipient.wallet)
+        : t(locale, "identityPage.needs.anIdentity");
+  const params = {
+    amount: row.amount === null ? "" : formatMoney(locale, row.amount),
+    wallet: shortWallet(row.sharedWallet),
+    recipient: recipient ?? "",
+    approvals: formatInteger(locale, row.approvals),
+    needed: formatInteger(locale, row.needed),
+  };
+  if (row.amount !== null && recipient !== null) {
+    return t(locale, "identityPage.needs.approvalPayment", params);
+  }
+  if (row.amount !== null) {
+    return t(locale, "identityPage.needs.approvalAmount", params);
+  }
+  if (recipient !== null) {
+    return t(locale, "identityPage.needs.approvalTo", params);
+  }
+  return t(locale, "identityPage.needs.approval", params);
 }
 
 /**
@@ -109,21 +138,7 @@ export default function IdentityNeedsYou({
         {waiting.map((row, index) => (
           <NeedsRow
             key={`approval-${row.sharedWallet}-${index}`}
-            text={
-              row.amount !== null && row.recipient !== null
-                ? t(locale, "identityPage.needs.approvalPayment", {
-                    amount: formatMoney(locale, row.amount),
-                    wallet: shortWallet(row.sharedWallet),
-                    recipient: shortWallet(row.recipient),
-                    approvals: formatInteger(locale, row.approvals),
-                    needed: formatInteger(locale, row.needed),
-                  })
-                : t(locale, "identityPage.needs.approval", {
-                    wallet: shortWallet(row.sharedWallet),
-                    approvals: formatInteger(locale, row.approvals),
-                    needed: formatInteger(locale, row.needed),
-                  })
-            }
+            text={approvalText(locale, row)}
             action={
               <InApp text={t(locale, "identityPage.needs.approveInApp")} />
             }

@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import {
   chainGateway,
   chainGatewayGet,
@@ -309,60 +310,66 @@ export async function readWalletRules(
 }
 
 /** A shared wallet's payment that waits for this identity's approval. */
-interface WaitingApproval {
+export interface WaitingApproval {
   readonly sharedWallet: Hex;
   readonly approvals: number;
   readonly needed: number;
   /** The payment's $fake6529, as a decimal string; null when unread. */
   readonly amount: string | null;
   /** Who the payment goes to; null when unread. */
-  readonly recipient: Hex | null;
+  readonly recipient: PaymentRecipient | null;
 }
 
-/** The most open payments read one by one for their amount. */
-const MOST_PROPOSALS = 5;
+/** Who a payment goes to: a wallet, or an identity on the 6529 chain. */
+type PaymentRecipient =
+  | { readonly kind: "wallet"; readonly wallet: Hex }
+  | { readonly kind: "identity" };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 
 /**
- * One open payment's amount and recipient, from the proposal's action.
- * Any failure leaves both out: the row then shows without them.
+ * A payment's recipient from its action's `to`: a wallet's address, or
+ * an identity's account. Never the action's `recipient`, a 32-byte word
+ * that would show a wallet with its zero padding.
  */
-async function readProposalAction(
-  proposalId: string,
-  signal?: AbortSignal
-): Promise<{ amount: string | null; recipient: Hex | null }> {
-  const none = { amount: null, recipient: null };
-  try {
-    const proposal = await chainGatewayGet<{
-      readonly action?: {
-        readonly amount?: unknown;
-        readonly recipient?: unknown;
-      } | null;
-    } | null>(`/v1/proposal/${lower(proposalId)}`, {
-      signal,
-      query: HEAD,
-      nullOn404: true,
-    });
-    const amount = proposal?.action?.amount;
-    const recipient = asText(proposal?.action?.recipient);
-    const units =
-      typeof amount === "string" || typeof amount === "number"
-        ? `${amount}`
-        : "";
-    if (
-      !/^\d+$/.test(units) ||
-      !recipient ||
-      !/^0x[0-9a-f]+$/i.test(recipient)
-    ) {
-      return none;
-    }
-    return {
-      amount: unitsToDecimal(units, 18),
-      recipient: lower(recipient) as Hex,
-    };
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    return none;
+function recipientOf(to: unknown): PaymentRecipient | null {
+  if (!isRecord(to)) return null;
+  if (to["kind"] === "address") {
+    const address = asText(to["address"]);
+    return address && /^0x[0-9a-f]{40}$/i.test(address)
+      ? { kind: "wallet", wallet: lower(address) as Hex }
+      : null;
   }
+  if (to["kind"] === "account") {
+    return /^0x[0-9a-f]{64}$/i.test(asText(to["account"]) ?? "")
+      ? { kind: "identity" }
+      : null;
+  }
+  return null;
+}
+
+/**
+ * A payment's amount and recipient from the action on its list row. The
+ * amount counts only in the chain's currency, $fake6529; anything not
+ * readable leaves that part out, and the row shows without it.
+ */
+function paymentOf(action: unknown): {
+  amount: string | null;
+  recipient: PaymentRecipient | null;
+} {
+  if (!isRecord(action)) return { amount: null, recipient: null };
+  const asset = asText(action["assetId"]);
+  const units = action["amount"];
+  const inCurrency =
+    asset !== null && asset.toLowerCase() === ASSET_6529_ID.toLowerCase();
+  return {
+    amount:
+      inCurrency && typeof units === "string" && /^\d+$/.test(units)
+        ? unitsToDecimal(units, 18)
+        : null,
+    recipient: recipientOf(action["to"]),
+  };
 }
 
 /**
@@ -388,10 +395,10 @@ export async function readWaitingApprovals(
     shared.map(async (account) => {
       const proposals = await chainGatewayGet<
         | readonly {
-            readonly proposalId?: unknown;
             readonly status?: unknown;
             readonly approvals?: unknown;
             readonly memberApprovals?: unknown;
+            readonly action?: unknown;
           }[]
         | null
       >(`/v1/shared/${lower(account)}/proposals`, {
@@ -399,22 +406,14 @@ export async function readWaitingApprovals(
         query: HEAD,
         nullOn404: true,
       });
-      const open = (proposals ?? []).filter((row) => row.status === "open");
-      return Promise.all(
-        open.map(async (row, index) => {
-          const proposalId = asText(row.proposalId);
-          const action =
-            proposalId && index < MOST_PROPOSALS
-              ? await readProposalAction(proposalId, signal)
-              : { amount: null, recipient: null };
-          return {
-            sharedWallet: lower(account) as Hex,
-            approvals: asNumber(row.approvals) ?? 0,
-            needed: Math.max(asNumber(row.memberApprovals) ?? 0, 1),
-            ...action,
-          };
-        })
-      );
+      return (proposals ?? [])
+        .filter((row) => row.status === "open")
+        .map((row) => ({
+          sharedWallet: lower(account) as Hex,
+          approvals: asNumber(row.approvals) ?? 0,
+          needed: Math.max(asNumber(row.memberApprovals) ?? 0, 1),
+          ...paymentOf(row.action),
+        }));
     })
   );
   return lists.flat();
