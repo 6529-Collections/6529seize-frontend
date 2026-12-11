@@ -109,10 +109,13 @@ const CHAIN_IN_BLOCK_GATEWAY = "http://localhost:4398";
 const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
 // The identity page pack: two made-up identities on the API, and a chain
 // gateway address where nothing listens; the spec answers it in the browser.
-// The identity move is done, chain identity is on, and the page's two
-// switches (the Transactions shortcuts, xTDH hidden) are on.
+// The identity move is done and chain identity is on. The page's two
+// switches (the Transactions shortcuts, xTDH hidden) are off, as they ship;
+// PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns both on.
 const isIdentityPageSandbox =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SANDBOX === "1";
+const identityPageSwitchesOn =
+  process.env.PLAYWRIGHT_IDENTITY_PAGE_SWITCHES === "on";
 const identityPageSandbox = isIdentityPageSandbox
   ? require("./identityPageSandbox.cjs")
   : null;
@@ -3725,8 +3728,12 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
           NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
-          NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
-          NEXT_PUBLIC_IDENTITY_PAGE_HIDE_XTDH: "true",
+          ...(identityPageSwitchesOn
+            ? {
+                NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
+                NEXT_PUBLIC_IDENTITY_PAGE_HIDE_XTDH: "true",
+              }
+            : {}),
         }
       : {}),
     // Sandbox packs run the staging chat configuration (gap-only sync and

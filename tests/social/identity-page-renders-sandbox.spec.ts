@@ -5,6 +5,7 @@ import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
 import {
   IDENTITY_PAGE_FIXTURE as fixture,
   routeIdentityPageGateway,
+  type GatewayState,
 } from "../support/identityPageGateway";
 import {
   getSandboxApiOrigin,
@@ -68,12 +69,30 @@ const isSandboxNoise = (text: string) =>
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 
+/**
+ * The page's two switches as the server was started: off as they ship
+ * (xTDH shown, no Transactions shortcuts), or both on.
+ */
+const SWITCHES_ON = process.env["IDENTITY_PAGE_SWITCHES"] === "on";
+/** Only these tabs, when set (a comma list, "identity" for the first). */
+const ONLY_TABS = process.env["IDENTITY_PAGE_RENDER_TABS"]
+  ? new Set(process.env["IDENTITY_PAGE_RENDER_TABS"].split(","))
+  : null;
+
 type Scenario = {
   readonly name: string;
   readonly handle: string;
   /** The signed-in wallet; null: signed out. */
   readonly session: string | null;
   readonly own: boolean;
+  /** How the gateway answers; the fixture when left out. */
+  readonly gateway?: GatewayState;
+  /** Only these tabs; every tab when left out. */
+  readonly tabs?: readonly string[];
+  /** Whether "Nothing waits" shows its box; own pages only, when left out. */
+  readonly needsYou?: boolean;
+  /** Wallets marked as running validators, and the validator count. */
+  readonly validators?: { readonly wallets: number; readonly count: string };
 };
 
 const SCENARIOS: readonly Scenario[] = [
@@ -95,6 +114,47 @@ const SCENARIOS: readonly Scenario[] = [
     session: north.primary,
     own: false,
   },
+  // The states, with the switches as they ship.
+  ...(SWITCHES_ON
+    ? []
+    : ([
+        {
+          name: "state-new-identity-not-on-the-chain-yet",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "not-on-chain",
+          tabs: ["identity", "wallets", "validators", "control"],
+          needsYou: false,
+        },
+        {
+          name: "state-no-validators",
+          handle: quiet.handle,
+          session: north.primary,
+          own: false,
+          gateway: "no-validators",
+          tabs: ["identity", "wallets", "validators"],
+          validators: { wallets: 0, count: "0" },
+        },
+        {
+          name: "state-gateway-down",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "down",
+          tabs: ["identity", "wallets", "validators", "control"],
+          needsYou: false,
+        },
+        {
+          name: "state-nothing-waits",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "nothing-waits",
+          tabs: ["identity"],
+          needsYou: false,
+        },
+      ] satisfies Scenario[])),
 ];
 
 const WIDTHS = [
@@ -261,6 +321,10 @@ for (const width of WIDTHS) {
         const outsideHosts = new Set<string>();
         const unknownGatewayPaths: string[] = [];
         const tabFailures: string[] = [];
+        // With the gateway down, its failed reads are the state shown.
+        const isExpected = (text: string) =>
+          isSandboxNoise(text) ||
+          (scenario.gateway === "down" && /status of 503/.test(text));
         page.on("console", (message) => {
           if (message.type() === "error") {
             consoleErrors.push(message.text().slice(0, 1500));
@@ -281,7 +345,11 @@ for (const width of WIDTHS) {
           await route.abort("blockedbyclient");
         });
         await routeIdentityPageApi(page, baseURL);
-        await routeIdentityPageGateway(page, unknownGatewayPaths);
+        await routeIdentityPageGateway(
+          page,
+          unknownGatewayPaths,
+          scenario.gateway
+        );
         await hideNextDevOverlay(context);
         if (scenario.session) {
           await seedSession(context, scenario.session);
@@ -314,29 +382,46 @@ for (const width of WIDTHS) {
         );
         // Validators shows on every identity's page, for every visitor.
         expect(hrefs.some((href) => href.endsWith("/validators"))).toBe(true);
-        // The fixtures turn the xTDH switch on: no xTDH tab or figure.
-        expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
+        if (SWITCHES_ON) {
+          // The xTDH switch on: no xTDH tab or figure.
+          expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
+        }
+        const tabsShown = scenario.tabs ?? (ONLY_TABS ? [...ONLY_TABS] : null);
 
         try {
           for (const href of hrefs) {
             const tab =
               href.split("?")[0]!.split("/").filter(Boolean)[1] ?? "identity";
+            if (tabsShown && !tabsShown.includes(tab)) {
+              continue;
+            }
             await test
               .step(tab, async () => {
-                if (href !== hrefs[0] || tab !== "identity") {
+                if (page.url() !== new URL(href, baseURL).toString()) {
                   await page.goto(href, { timeout: 240_000 });
                   await settle(page);
                   await expectNoErrorScreen(page, consoleErrors);
                 }
-                await expect(page.locator("body")).not.toContainText("xTDH");
+                if (SWITCHES_ON) {
+                  await expect(page.locator("body")).not.toContainText("xTDH");
+                }
+                const validators = scenario.validators ?? {
+                  wallets: 1,
+                  count: "2",
+                };
+                const readsChain =
+                  scenario.gateway !== "down" &&
+                  scenario.gateway !== "not-on-chain";
                 if (tab === "wallets") {
                   await expect(
                     page.locator("[data-wallet-shortcuts]")
-                  ).toHaveCount(scenario.own ? 1 : 0);
+                  ).toHaveCount(scenario.own && SWITCHES_ON ? 1 : 0);
                   // Each identity has one wallet that runs validators.
-                  await expect(
-                    page.locator("[data-runs-validators]")
-                  ).toHaveCount(1);
+                  if (readsChain) {
+                    await expect(
+                      page.locator("[data-runs-validators]")
+                    ).toHaveCount(validators.wallets);
+                  }
                   if (scenario.own) {
                     // Signed in with the primary: the identity's own
                     // actions are here.
@@ -345,21 +430,21 @@ for (const width of WIDTHS) {
                     ).toBeVisible();
                   }
                 }
-                if (tab === "validators") {
+                if (tab === "validators" && readsChain) {
                   await expect(
                     page.locator("[data-validator-count]")
-                  ).toHaveAttribute("data-validator-count", "2");
+                  ).toHaveAttribute("data-validator-count", validators.count);
                 }
                 await expect(
                   page.locator("[data-identity-needs-you]")
-                ).toHaveCount(scenario.own ? 1 : 0);
+                ).toHaveCount((scenario.needsYou ?? scenario.own) ? 1 : 0);
 
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(
                   page,
                   "main[data-profile-shell]"
                 );
-                if (tab === "wallets" && scenario.own) {
+                if (tab === "wallets" && scenario.own && readsChain) {
                   // The primary's card open on its daily limit and
                   // recovery. The card's own labels are 6529.io's, so only
                   // the added rules are measured.
@@ -391,7 +476,7 @@ for (const width of WIDTHS) {
                   [
                     `${base}-full.png ${base}-first.png`,
                     `url=${href}`,
-                    `console_errors=${consoleErrors.filter((error) => !isSandboxNoise(error)).length}`,
+                    `console_errors=${consoleErrors.filter((error) => !isExpected(error)).length}`,
                     `outside_hosts=${outsideHosts.size}`,
                     `added_text_under_12px=${small.length}`,
                     ...small.map((entry) => `  added ${entry}`),
@@ -420,14 +505,14 @@ for (const width of WIDTHS) {
           );
           for (const error of new Set(consoleErrors)) {
             writeIndex(
-              `  console${isSandboxNoise(error) ? " (sandbox)" : ""}: ${error.replaceAll("\n", " ")}`
+              `  console${isExpected(error) ? " (sandbox)" : ""}: ${error.replaceAll("\n", " ")}`
             );
           }
         }
         expect.soft(tabFailures, "tabs that failed").toEqual([]);
         expect
           .soft(
-            consoleErrors.filter((error) => !isSandboxNoise(error)),
+            consoleErrors.filter((error) => !isExpected(error)),
             "console errors"
           )
           .toEqual([]);

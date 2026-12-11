@@ -461,9 +461,41 @@ function controlAnswer(path: string): unknown {
  * Answers every gateway request in the browser; records any path this
  * fixture doesn't know, and answers it as "not found".
  */
+/**
+ * How the gateway answers in a render: as the fixture, not at all (every
+ * read fails), with no chain identity for anyone yet, with no validator
+ * anywhere, or with nothing waiting for anyone.
+ */
+export type GatewayState =
+  | "fixture"
+  | "down"
+  | "not-on-chain"
+  | "no-validators"
+  | "nothing-waits";
+
+function stateAnswer(state: GatewayState, path: string): unknown {
+  if (state === "not-on-chain" && path.startsWith("/v1/identities/by-")) {
+    return null;
+  }
+  if (state === "no-validators" && path.startsWith("/v1/state/0x0c12")) {
+    return {
+      key: path.slice("/v1/state/".length),
+      value: null,
+      valueFields: null,
+    };
+  }
+  if (state === "nothing-waits") {
+    if (/^\/v1\/shared\/0x[0-9a-f]+\/proposals$/.test(path)) return [];
+    const held = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
+    if (held) return { address: held[1], waitingForYou: [] };
+  }
+  return gatewayAnswer(path);
+}
+
 export async function routeIdentityPageGateway(
   page: Page,
-  unknownPaths: string[]
+  unknownPaths: string[],
+  state: GatewayState = "fixture"
 ): Promise<void> {
   await page.route(`${fixture.gateway}/**`, async (route: Route) => {
     const request = route.request();
@@ -478,6 +510,14 @@ export async function routeIdentityPageGateway(
       });
       return;
     }
+    if (state === "down") {
+      await route.fulfill({
+        status: 503,
+        headers: CORS,
+        json: { error: "unavailable" },
+      });
+      return;
+    }
     const url = new URL(request.url());
     const path = url.pathname.toLowerCase();
     const control = controlAnswer(path);
@@ -485,7 +525,7 @@ export async function routeIdentityPageGateway(
       await route.fulfill({ headers: CORS, json: control });
       return;
     }
-    const data = gatewayAnswer(path);
+    const data = stateAnswer(state, path);
     if (data === undefined) {
       unknownPaths.push(`${request.method()} ${url.pathname}`);
       await route.fulfill({ headers: CORS, json: { data: null } });
