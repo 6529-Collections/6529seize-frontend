@@ -24,15 +24,21 @@ import "@/i18n/namespaces/identity-page";
 export function ProfileHeaderMetaItem({
   children,
   suppressHydrationWarning = false,
+  hiddenFromScreenReaders = false,
 }: {
   readonly children: ReactNode;
   readonly suppressHydrationWarning?: boolean;
+  /** For an item that only holds a place, with nothing to read. */
+  readonly hiddenFromScreenReaders?: boolean;
 }) {
   return (
     // The row wraps items onto new lines. An item wider than a narrow phone
     // (a long "Validator since" date at 320px) shrinks and wraps its own text,
     // and the dot stays level with its first line.
-    <div className="tw-flex tw-min-w-0 tw-items-start tw-gap-2">
+    <div
+      className="tw-flex tw-min-w-0 tw-items-start tw-gap-2"
+      aria-hidden={hiddenFromScreenReaders || undefined}
+    >
       <span
         aria-hidden="true"
         className="tw-mt-1.5 tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"

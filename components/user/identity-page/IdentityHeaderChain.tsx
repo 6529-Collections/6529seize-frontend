@@ -52,29 +52,18 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
   };
 }
 
-function onChainSince(ms: number): string {
-  return t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
-    date: formatUserProfileHeaderValidatorSince(ms),
-  });
-}
-
-/**
- * The placeholder's date. Every chain date so far falls in November or
- * December 2026, so the placeholder is close to the width of the line it
- * stands for.
- */
-const PLACEHOLDER_SINCE = Date.UTC(2026, 10, 30);
-
 /**
  * "On the chain since {date}", once the chain says when: an item of the
  * header's meta row, between the 6529.io date and "Validator since", dated
  * the way "Validator since" is, as a UTC day.
  *
- * The chain answers after the page is drawn. Until then, where it may still
- * answer, a placeholder of the line's height and width holds its place, so
- * "Validator since" doesn't move along the row, or down a line on a phone,
- * when the date comes. The placeholder's text is transparent and hidden
- * from screen readers; only its dot and a plain bar show.
+ * The chain answers after the page is drawn. Until then, where it can still
+ * answer, a placeholder of about the line's size holds its place, so
+ * "Validator since" doesn't move down a line on a phone when the date
+ * comes, and moves along the row by a few pixels at most. The placeholder
+ * has no words: only its dot and a plain bar show, and screen readers skip
+ * it. For an identity the chain doesn't hold, it goes once the read says
+ * so, and the row closes up.
  */
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
   const { ready, identity, chainIdentity } = useIdentityChainSummary(profile);
@@ -84,7 +73,9 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       // The wrapper draws no box, so the item sits in the row as the others do.
       <div className="tw-contents" data-chain-since="">
         <ProfileHeaderMetaItem>
-          {onChainSince(since.data)}
+          {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
+            date: formatUserProfileHeaderValidatorSince(since.data),
+          })}
         </ProfileHeaderMetaItem>
       </div>
     );
@@ -104,10 +95,16 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       aria-hidden="true"
       data-chain-since-placeholder=""
     >
-      <ProfileHeaderMetaItem>
-        <span className="tw-select-none tw-rounded tw-bg-iron-800 tw-text-transparent motion-safe:tw-animate-pulse">
-          {onChainSince(PLACEHOLDER_SINCE)}
-        </span>
+      <ProfileHeaderMetaItem hiddenFromScreenReaders>
+        {/*
+         * A bar inside one text line's height. Its width, 18.75em, is the
+         * middle of the line's width for November and December 2026 dates:
+         * 18.4em for "November 1, 2026" to 19.3em for "December 30, 2026",
+         * in the header's 13px Montserrat. That range comes from the font's
+         * own letter widths, matched to the line as measured in a 1440px
+         * render of the page.
+         */}
+        <span className="tw-my-0.5 tw-block tw-h-3 tw-w-[18.75em] tw-max-w-full tw-rounded tw-bg-iron-800 motion-safe:tw-animate-pulse" />
       </ProfileHeaderMetaItem>
     </div>
   );

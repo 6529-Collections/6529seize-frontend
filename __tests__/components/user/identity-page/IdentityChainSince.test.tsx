@@ -73,6 +73,15 @@ const fetching = {
 /** A read that won't run: no answer, and not fetching. */
 const idle = { ...fetching, isLoading: false };
 
+/** A read that failed, its retries done. */
+const failed = {
+  ...fetching,
+  isPending: false,
+  isLoading: false,
+  isError: true,
+  error: new Error("gateway: status of 503"),
+};
+
 const PLACEHOLDER = "[data-chain-since-placeholder]";
 
 describe("ChainSinceLine", () => {
@@ -123,6 +132,8 @@ describe("ChainSinceLine", () => {
     expect(dot?.tagName).toBe("SPAN");
     expect(dot).toHaveAttribute("aria-hidden", "true");
     expect(dot).toHaveClass("tw-rounded-full");
+    // Unlike the placeholder's, the date's item is read aloud.
+    expect(text.parentElement).not.toHaveAttribute("aria-hidden");
     // Its wrapper draws no box, so the item is the row's flex item.
     expect(container.querySelector("[data-chain-since]")).toHaveClass(
       "tw-contents"
@@ -147,15 +158,37 @@ describe("ChainSinceLine", () => {
     expect(container.querySelector("[data-chain-since]")).toBeNull();
     const slot = container.querySelector(PLACEHOLDER);
     expect(slot).not.toBeNull();
-    // Hidden from screen readers, and its words drawn in no colour: only
-    // the meta item's dot and a bar of the line's width show.
-    expect(slot).toHaveAttribute("aria-hidden", "true");
+    // No words at all, so nothing reads it as a date: only the meta
+    // item's dot and a plain bar show.
+    expect(slot!.textContent).toBe("");
     expect(slot).toHaveClass("tw-contents");
     const dot = slot!.querySelector("span.tw-rounded-full");
     expect(dot).toHaveAttribute("aria-hidden", "true");
     const bar = slot!.querySelector("p > span");
-    expect(bar).toHaveClass("tw-text-transparent", "tw-select-none");
-    expect(bar).toHaveTextContent(/^On the chain since \w+ \d{1,2}, \d{4}$/);
+    expect(bar).not.toBeNull();
+    expect(bar!.childNodes).toHaveLength(0);
+    // Screen readers skip the wrapper and the item itself.
+    expect(slot).toHaveAttribute("aria-hidden", "true");
+    expect(slot!.firstElementChild).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("leaves the placeholder out once the identity read fails", () => {
+    jest.mocked(useChainIdentityOf).mockReturnValue(failed as never);
+    since.mockReturnValue(idle as never);
+    const { container } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelector(PLACEHOLDER)).toBeNull();
+    expect(container.querySelector("[data-chain-since]")).toBeNull();
+  });
+
+  it("leaves the placeholder out once the date read fails", () => {
+    since.mockReturnValue(failed as never);
+    const { container } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelector(PLACEHOLDER)).toBeNull();
+    expect(container.querySelector("[data-chain-since]")).toBeNull();
   });
 
   it("holds the place before the page hydrates, as the server draws it", () => {
@@ -223,6 +256,8 @@ describe("ChainSinceLine", () => {
     expect(placeholder).not.toBeNull();
     expect(following(site, placeholder)).toBe(true);
     expect(following(placeholder, validator)).toBe(true);
+    // The row's text names no chain date until the chain gives one.
+    expect(container.textContent).not.toContain("On the chain since");
     const placeholderBox = placeholder.firstElementChild!.className;
 
     since.mockReturnValue(settled(north.createdMs) as never);
