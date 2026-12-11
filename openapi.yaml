@@ -24733,6 +24733,15 @@ paths:
         - WaveREP
       summary: Get wave REP rating
       operationId: getWaveRepRating
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepRating
       parameters:
         - name: id
           in: path
@@ -24763,12 +24772,25 @@ paths:
                 $ref: "#/components/schemas/ApiWaveRepRating"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/ratings/by-rater:
     get:
       tags:
         - WaveREP
       summary: Get wave REP ratings by rater
       operationId: getWaveRepRatingsByRater
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepRatingsByRater
       parameters:
         - name: id
           in: path
@@ -24817,14 +24839,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
+        "400":
+          description: >-
+            The route refuses the request: `page` or `page_size` is out of
+            range, or `order`, `order_by` or `category` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/overview:
     get:
       tags:
         - WaveREP
       summary: Get wave REP overview
       operationId: getWaveRepOverview
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepOverview
       parameters:
         - name: id
           in: path
@@ -24852,8 +24895,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveRepOverview"
+        "400":
+          description: >-
+            The route refuses the request: `page` or `page_size` is out of
+            range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/categories:
     get:
       tags:
@@ -24869,6 +24924,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepCategories
       parameters:
         - name: id
           in: path
@@ -24908,14 +24969,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveRepCategoriesPage"
+        "400":
+          description: >-
+            The route refuses the request: `page`, `page_size` or
+            `top_contributors_limit` is out of range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/categories/{category}/contributors:
     get:
       tags:
         - WaveREP
       summary: Get wave REP contributors for category
       operationId: getWaveRepCategoryContributors
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepCategoryContributors
       parameters:
         - name: id
           in: path
@@ -24951,14 +25033,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveRepContributorsPage"
+        "400":
+          description: >-
+            The route refuses the request: `category` is not a valid REP
+            category, or `page` or `page_size` is out of range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{waveId}/outcomes:
     get:
       tags:
         - Waves
       summary: Get wave outcomes
       operationId: getWaveOutcomes
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveOutcomes
       parameters:
         - name: waveId
           in: path
@@ -24999,14 +25102,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveOutcomesPage"
+        "400":
+          description: >-
+            The route refuses the request: `page`, `page_size` or
+            `sort_direction` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{waveId}/outcomes/{outcomeIndex}/distribution:
     get:
       tags:
         - Waves
       summary: Get wave outcome distribution
       operationId: getWaveOutcomeDistribution
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveOutcomeDistribution
       parameters:
         - name: waveId
           in: path
@@ -25052,8 +25176,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveOutcomeDistributionItemsPage"
+        "400":
+          description: >-
+            The route refuses the request: `outcomeIndex` is not a whole number
+            of at least 1, or `page`, `page_size` or `sort_direction` is not
+            valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/decisions:
     get:
       tags:
@@ -25062,6 +25199,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves/{id}/decisions instead.
       operationId: getWaveDecisions
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveDecisions
       parameters:
         - name: id
           in: path
@@ -25118,8 +25264,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDecisionsPage"
+        "400":
+          description: >-
+            The route refuses the request: `page`, `page_size`, `sort`,
+            `sort_direction` or `is_additional_action_promised` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/pauses:
     post:
       tags:
@@ -25193,6 +25351,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves/{waveId}/search instead.
       operationId: searchDropsInWave
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleSearchDropsInWave
       parameters:
         - name: waveId
           in: path
@@ -25229,8 +25396,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropWithoutWavesPageWithoutCount"
+        "400":
+          description: >-
+            The route refuses the request: `term` is missing or empty, or `page`
+            or `size` is out of range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /wave-media/prep:
     post:
       tags:
@@ -26066,6 +26245,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves/{id}/leaderboard instead.
       operationId: getWaveLeaderboard
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveLeaderboard
       parameters:
         - name: id
           in: path
@@ -26170,6 +26358,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropsLeaderboardPage"
+        "400":
+          description: >-
+            The route refuses the request: a filter, sort or paging value is not
+            valid, `unvoted_by_me` is set without signing in, or the wave is a
+            chat wave, which has no leaderboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/curations:
     get:
       tags:
@@ -26227,6 +26430,15 @@ paths:
         Deprecated. Use GET /v2/waves/{id}/curations/{curation_id}/drops
         instead.
       operationId: listWaveCurationDrops
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleListWaveCurationDrops
       parameters:
         - name: id
           in: path
@@ -26263,8 +26475,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCurationDropsPage"
+        "400":
+          description: >-
+            The route refuses the request: `page` or `page_size` is out of
+            range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave or curation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/curations/{curationId}:
     post:
       tags:
