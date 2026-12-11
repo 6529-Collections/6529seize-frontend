@@ -11206,6 +11206,55 @@ paths:
           description: A profile and ownership of uploaded media are required
         "429":
           description: API rate limit exceeded
+  /drop-media/ipfs-pin:
+    post:
+      tags:
+        - Drops
+      summary: Pin an uploaded media file to IPFS and return its address
+      description: >-
+        Requires an authenticated profile. Pins the published file of the
+        profile's own, ready drop-media upload to IPFS and returns its ipfs://
+        address. The address is a CIDv1 under one fixed import profile
+        (sha2-256, raw leaves, 262,144-byte chunks, balanced layout), so it can
+        be recomputed from the file's bytes. The file is pinned as the upload
+        flow published it, on its own, without a wrapping directory. Files above
+        50,000,000 bytes are refused. Pinning the same file again returns the
+        same address.
+      operationId: pinDropMediaToIpfs
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        cache: false
+        handler:
+          import: "@/api/drops/drop-media-ipfs-pin.handlers"
+          name: handlePinDropMediaToIpfs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiDropMediaIpfsPinRequest"
+      responses:
+        "200":
+          description: The pinned file's address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiDropMediaIpfsPinResponse"
+        "400":
+          description: Invalid input, empty media or media still processing
+        "401":
+          description: Authentication required
+        "403":
+          description: A profile and ownership of the uploaded media are required
+        "413":
+          description: The media is above the pin size limit
+        "429":
+          description: API rate limit exceeded
+        "502":
+          description: The IPFS node answered with an unexpected address
   /drop-media/prep:
     post:
       tags:
@@ -39792,6 +39841,46 @@ components:
             Base64 ThumbHash placeholder (https://evanw.github.io/thumbhash/),
             decodable with the thumbhash npm package. Omitted or null when
             unknown.
+    ApiDropMediaIpfsPinRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - media_url
+      properties:
+        media_url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: >-
+            Public URL of a ready drop-media upload owned by the authenticated
+            profile
+    ApiDropMediaIpfsPinResponse:
+      type: object
+      required:
+        - ipfs_url
+        - cid
+        - sha256
+        - size_bytes
+        - mime_type
+      properties:
+        ipfs_url:
+          type: string
+          description: The pinned file's address, ipfs:// followed by its CID
+        cid:
+          type: string
+          description: >-
+            Base32 CIDv1 of the file under the fixed import profile: a raw block
+            (bafkrei...) up to 262,144 bytes, a dag-pb root (bafybei...) above
+        sha256:
+          type: string
+          description: SHA-256 of the pinned bytes, as 64 lowercase hex characters
+        size_bytes:
+          type: integer
+          format: int64
+          description: Size of the pinned file in bytes
+        mime_type:
+          type: string
+          description: MIME type the upload declared
     ApiDropMediaStatus:
       type: string
       enum:
