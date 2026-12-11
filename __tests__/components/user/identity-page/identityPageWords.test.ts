@@ -60,7 +60,7 @@ describe("the identity page's words", () => {
 
   it("say what is coming in the same words as the validator app", () => {
     expect(messages["identityPage.coming.pictures"]).toBe(
-      "Upload your own picture and banner."
+      "Upload your own picture and banner"
     );
     expect(messages["identityPage.coming.shared"]).toBe(
       "About, website, classification and statements shared between validators"

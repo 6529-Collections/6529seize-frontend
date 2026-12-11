@@ -103,7 +103,7 @@
   "identityPage.needs.claimInApp": "Claim it in the validator app",
   "identityPage.needs.approveInApp": "Approve it in the validator app",
   "identityPage.coming.heading": "Coming soon",
-  "identityPage.coming.pictures": "Upload your own picture and banner.",
+  "identityPage.coming.pictures": "Upload your own picture and banner",
   "identityPage.coming.shared": "About, website, classification and statements shared between validators",
   "identityPage.coming.validatingToday": "Validating today, awards, and days signed and missed",
   "identityPage.coming.chainHistory": "Transactions on the 6529 chain",
