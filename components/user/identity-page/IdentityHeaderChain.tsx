@@ -59,13 +59,14 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
     return null;
   }
   return (
+    // On a phone it takes its own line, without the dot that would start it.
     <div
-      className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2"
+      className="tw-flex tw-flex-shrink-0 tw-basis-full tw-items-center tw-gap-2 sm:tw-basis-auto"
       data-chain-since=""
     >
       <span
         aria-hidden="true"
-        className="tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
+        className="tw-hidden tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400 sm:tw-block"
       />
       <p className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400">
         {t(locale, "identityPage.header.onChainSince", {
