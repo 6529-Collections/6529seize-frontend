@@ -43,6 +43,9 @@ function validatorsState({
   if (!readsChain()) {
     return <ChainReadState state="no-gateway" />;
   }
+  if (!summary.ready) {
+    return <ChainReadState state="reading" />;
+  }
   if (identity.isError || validators.isError) {
     return (
       <ChainReadState

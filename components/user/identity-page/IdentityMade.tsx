@@ -20,13 +20,13 @@ export default function IdentityMade({
   readonly profile: ApiIdentity;
 }) {
   const locale = useBrowserLocale();
-  const { chainIdentity, identity } = useIdentityChainSummary(profile);
+  const { chainIdentity, identity, ready } = useIdentityChainSummary(profile);
   const made = useMade(chainIdentity?.principalId ?? null);
-  if (!readsChain() || (identity.isSuccess && !chainIdentity)) {
+  if (!readsChain() || (ready && identity.isSuccess && !chainIdentity)) {
     return null;
   }
   let body;
-  if (identity.isError || made.isError) {
+  if (ready && (identity.isError || made.isError)) {
     body = (
       <ChainReadState
         state="error"

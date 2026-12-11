@@ -36,6 +36,9 @@ function controlState({
   if (!readsChain()) {
     return <ChainReadState state="no-gateway" />;
   }
+  if (!summary.ready) {
+    return <ChainReadState state="reading" />;
+  }
   if (summary.identity.isError || control.isError) {
     return (
       <ChainReadState

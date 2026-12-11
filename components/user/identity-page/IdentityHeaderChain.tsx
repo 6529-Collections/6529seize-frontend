@@ -6,6 +6,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import IdentityRing from "./IdentityRing";
 import {
   primaryWalletOf,
@@ -26,25 +27,32 @@ const DAY_FORMAT = {
  * The identity as the 6529 chain holds it: its wallets, the wallet that
  * stands for it and its validators. 6529.io's wallets fill in until the
  * chain answers, and where the identity has none on the chain.
+ *
+ * The server draws the page without the chain's answers, so they are used
+ * only once the browser has hydrated it ("ready"): an answer another part
+ * of the page already fetched would otherwise change what hydrates.
  */
 export function useIdentityChainSummary(profile: ApiIdentity) {
+  const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile);
-  const chainIdentity = identity.data ?? null;
+  const chainIdentity = ready ? (identity.data ?? null) : null;
   const validators = useIdentityValidators(chainIdentity);
+  const validatorRead = ready ? validators.data : undefined;
   const wallets =
     chainIdentity && chainIdentity.wallets.length > 0
       ? chainIdentity.wallets.map((wallet) => wallet.toLowerCase())
       : walletsOf(profile);
   const primary =
     chainIdentity?.primary.toLowerCase() ?? primaryWalletOf(profile);
-  const count = validators.data?.validators.length ?? 0;
+  const count = validatorRead?.validators.length ?? 0;
   return {
+    ready,
     identity,
     chainIdentity,
     validators,
     wallets,
     primary,
-    standsFor: validators.data?.standsFor ?? null,
+    standsFor: validatorRead?.standsFor ?? null,
     validatorCount: count,
     runsValidator: count > 0,
   };
