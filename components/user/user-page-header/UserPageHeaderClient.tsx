@@ -92,6 +92,55 @@ function getAboutStatement(
   );
 }
 
+function getWebsiteStatement(
+  statements: CicStatement[] | null | undefined
+): CicStatement | null {
+  return (
+    statements?.find(
+      (statement) => statement.statement_type === STATEMENT_TYPE.WEBSITE
+    ) ?? null
+  );
+}
+
+/** The website's address as a link; null when it isn't a web address. */
+function websiteLink(
+  value: string
+): { readonly href: string; readonly label: string } | null {
+  const raw = value.trim();
+  const withScheme = /^https?:/i.test(raw) ? raw : "https://" + raw;
+  if (!URL.canParse(withScheme)) {
+    return null;
+  }
+  const url = new URL(withScheme);
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return null;
+  }
+  const path = url.pathname === "/" ? "" : url.pathname;
+  return { href: url.href, label: url.host + path };
+}
+
+/** The identity's website from its statements, beside the figures. */
+function HeaderWebsite({ statement }: { readonly statement: CicStatement }) {
+  const link = websiteLink(statement.statement_value);
+  if (!link) {
+    return null;
+  }
+  return (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className="tw-inline-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline desktop-hover:hover:tw-text-iron-50"
+      data-header-website=""
+    >
+      <span className="tw-inline-flex tw-h-4 tw-w-4 tw-text-iron-400">
+        <WebsiteIcon />
+      </span>
+      {link.label}
+    </a>
+  );
+}
+
 function ProfilePreferencesButton({
   iconOnly = false,
 }: {
@@ -135,7 +184,6 @@ type ProfileHeaderActionColumnProps = Readonly<{
   followHandle: string | null;
   moderationControls: ProfileModerationControls;
   profile: ApiIdentity;
-  showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
 }>;
 
@@ -146,7 +194,6 @@ function ProfileHeaderActionColumn({
   followHandle,
   moderationControls,
   profile,
-  showSubscriptionStatus,
   websiteAction,
 }: ProfileHeaderActionColumnProps) {
   if (!canManageProfilePreferences && !websiteAction && !followHandle) {
@@ -198,11 +245,6 @@ function ProfileHeaderActionColumn({
           />
         ) : null}
       </div>
-      {showSubscriptionStatus ? (
-        <div className={isApp ? "tw-hidden" : "tw-hidden lg:tw-block"}>
-          <UserPageHeaderSubscriptionStatus profile={profile} layout="subtle" />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -225,6 +267,7 @@ type ProfileHeaderContentProps = Readonly<{
   showAbout: boolean;
   showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
+  websiteStatement: CicStatement | null;
 }>;
 
 function ProfileHeaderContent({
@@ -245,6 +288,7 @@ function ProfileHeaderContent({
   showAbout,
   showSubscriptionStatus,
   websiteAction,
+  websiteStatement,
 }: ProfileHeaderContentProps) {
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
@@ -311,7 +355,6 @@ function ProfileHeaderContent({
             followHandle={followHandle}
             moderationControls={moderationControls}
             profile={profile}
-            showSubscriptionStatus={showSubscriptionStatus}
             websiteAction={websiteAction}
           />
         </div>
@@ -363,6 +406,23 @@ function ProfileHeaderContent({
             followersCount={followersCount}
           />
         </div>
+
+        {!isApp && (websiteStatement || showSubscriptionStatus) ? (
+          <div
+            className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-4 lg:tw-self-start lg:tw-pt-5"
+            data-header-details=""
+          >
+            {websiteStatement ? (
+              <HeaderWebsite statement={websiteStatement} />
+            ) : null}
+            {showSubscriptionStatus ? (
+              <UserPageHeaderSubscriptionStatus
+                profile={profile}
+                layout="subtle"
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -536,6 +596,10 @@ export default function UserPageHeaderClient({
   );
 
   const showAbout = aboutStatement !== null;
+  const websiteStatement = useMemo(
+    () => getWebsiteStatement(statements),
+    [statements]
+  );
 
   const websiteAction =
     cmsWebsiteHref && profile.handle
@@ -752,6 +816,7 @@ export default function UserPageHeaderClient({
           showAbout={showAbout}
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
+          websiteStatement={websiteStatement}
         />
       </section>
       <MobileWrapperConfirmationDialog
