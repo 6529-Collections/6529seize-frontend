@@ -86,6 +86,7 @@ let publicWavePreviewReads = 0;
 let sandboxDropReaction = null;
 let sandboxWaveGuidelinesEnabled = false;
 let sandboxArtistActivityEnabled = false;
+let sandboxValidatorSince = null;
 let sandboxCollectedStatsEnabled = false;
 let sandboxSharedPostsEnabled = false;
 let sandboxSharedPostFeedEnabled = false;
@@ -2686,6 +2687,19 @@ function handleDiagnostics(method, pathname, url, res) {
     writeJson(res, 200, { ok: true });
     return true;
   }
+  if (pathname === "/__composer-sandbox/validator-since") {
+    if (method === "DELETE") {
+      sandboxValidatorSince = null;
+      writeJson(res, 200, { ok: true });
+      return true;
+    }
+    if (method === "POST") {
+      const value = Number(url.searchParams.get("value"));
+      sandboxValidatorSince = Number.isFinite(value) ? value : null;
+      writeJson(res, 200, { ok: true });
+      return true;
+    }
+  }
   if (
     pathname === "/__composer-sandbox/public-preview" &&
     isSafeReadMethod(method)
@@ -2711,6 +2725,7 @@ function handleDiagnostics(method, pathname, url, res) {
     sandboxDropReaction = null;
     sandboxWaveGuidelinesEnabled = false;
     sandboxArtistActivityEnabled = false;
+    sandboxValidatorSince = null;
     sandboxCollectedStatsEnabled = false;
     sandboxSharedPostsEnabled = false;
     sandboxSharedPostFeedEnabled = false;
@@ -3029,6 +3044,9 @@ const mockApiPatternReadRoutes = [
       normalised_handle: "following-artist-0",
       query: "following-artist-0",
       artist_of_prevote_cards: sandboxArtistActivityEnabled ? [1] : [],
+      ...(sandboxValidatorSince === null
+        ? {}
+        : { validator_since: sandboxValidatorSince }),
       wallets: [],
       primary_wallet: "0x0000000000000000000000000000000000000001",
       primary_address: "0x0000000000000000000000000000000000000001",

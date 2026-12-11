@@ -25,13 +25,16 @@ function ProfileHeaderMetaItem({
   readonly suppressHydrationWarning?: boolean;
 }) {
   return (
-    <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
+    // The row wraps items onto new lines. An item wider than a narrow phone
+    // (a long "Validator since" date at 320px) shrinks and wraps its own text,
+    // and the dot stays level with its first line.
+    <div className="tw-flex tw-min-w-0 tw-items-start tw-gap-2">
       <span
         aria-hidden="true"
-        className="tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
+        className="tw-mt-1.5 tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
       />
       <p
-        className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
+        className="tw-m-0 tw-min-w-0 tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
         suppressHydrationWarning={suppressHydrationWarning}
       >
         {children}
