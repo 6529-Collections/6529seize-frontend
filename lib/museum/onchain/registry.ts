@@ -17,6 +17,7 @@ import {
   ONCHAIN_MUSEUM_NETWORK,
   ONCHAIN_MUSEUM_SOURCE,
 } from "./constants";
+import { sealedReleasesOnly, type ReadVersions } from "./sealedReleases";
 import type { OnchainHashRef } from "./verify";
 
 /** Calls per `eth_call` to Multicall3; sized well under RPC gas caps. */
@@ -192,10 +193,18 @@ export interface RegistrySnapshot {
   readonly blockHash: Hex | null;
   readonly blockTimestamp: number;
   readonly checks: RegistryChecks;
+  /**
+   * The sealed releases. A read from the chain leaves out a release that is
+   * still open, and its versions and subjects with it (`sealedReleasesOnly`).
+   */
   readonly releases: readonly RegistryRelease[];
   readonly recordTypes: Readonly<Record<Hex, string>>;
   readonly canonicalizations: Readonly<Record<Hex, string>>;
   readonly schemas: Readonly<Record<Hex, RegistrySchema>>;
+  /**
+   * Every deletion in the registry's log, including those of versions and
+   * subjects an open release added, which `subjects` leaves out.
+   */
   readonly deletions: readonly RegistryDeletion[];
   readonly subjects: readonly RegistrySubject[];
   readonly rpc: { readonly httpRequests: number; readonly ethCalls: number };
@@ -667,13 +676,30 @@ async function readDetails(
   return { ...registrations, subjects };
 }
 
+/** Reads versions for `sealedReleasesOnly`, all at one block. */
+function versionReader(rpc: PublicClient, blockNumber: bigint): ReadVersions {
+  return async (requests) => {
+    const read = await readMany(
+      rpc,
+      blockNumber,
+      requests.map(({ subjectId, version }) =>
+        call("getVersion", [subjectId, version])
+      )
+    );
+    return requests.map((_, index) =>
+      toVersion(required(read[index], "getVersion") as Version)
+    );
+  };
+}
+
 /**
  * Reads the whole registry from state at the latest finalized block, named
- * by its number and hash: the code and interface checks, every release,
- * registration, deletion and subject with its current version. It reads no
- * subject from a contract whose code hash, interfaces or owner differ from
- * `ONCHAIN_MUSEUM_SOURCE`: it throws `RegistryTrustError` once the head is
- * read.
+ * by its number and hash: the code and interface checks, every sealed
+ * release, every registration and deletion, and every subject with its
+ * current version, as the sealed releases leave them (`sealedReleasesOnly`).
+ * It reads no subject from a contract whose code hash, interfaces or owner
+ * differ from `ONCHAIN_MUSEUM_SOURCE`: it throws `RegistryTrustError` once
+ * the head is read.
  */
 export async function readRegistrySnapshot(
   client: PublicClient | RegistryClientFactory
@@ -720,6 +746,11 @@ export async function readRegistrySnapshot(
   if (failure !== null) throw new RegistryTrustError(failure);
   const listing = await readListing(rpc, blockNumber, head);
   const details = await readDetails(rpc, blockNumber, listing);
+  const sealed = await sealedReleasesOnly(
+    versionReader(rpc, blockNumber),
+    listing,
+    details.subjects
+  );
 
   return {
     registry,
@@ -727,12 +758,12 @@ export async function readRegistrySnapshot(
     blockHash: block.hash,
     blockTimestamp: Number(block.timestamp),
     checks,
-    releases: listing.releases,
+    releases: sealed.releases,
     recordTypes: details.recordTypes,
     canonicalizations: details.canonicalizations,
     schemas: details.schemas,
     deletions: listing.deletions,
-    subjects: details.subjects,
+    subjects: sealed.subjects,
     rpc: { httpRequests: counter.httpRequests, ethCalls: counter.ethCalls },
   };
 }

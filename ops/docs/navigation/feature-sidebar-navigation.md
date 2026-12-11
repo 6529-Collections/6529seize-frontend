@@ -143,7 +143,8 @@ active on every `/ai` page, and is under `Pages` in page search.
   `/the-memes`, `/6529-gradient`, `/nextgen`, `/meme-lab`, `/rememes`,
   `/stream`, `/nft-activity`, `/meme-calendar`.
 - `NFTs > 6529 Stream` appears after `ReMemes` and before `NFT Activity` on
-  every host. It opens `/stream`, a short notice that 6529 Stream is being
+  every host. It opens `/stream`, the 6529 Stream auctions on the Sepolia test
+  network. Where Stream is off, `/stream` shows a short notice that it is being
   rebuilt, with a link to the 6529-works repository.
 - Open `Waves` routes:
   use the primary `Waves` row for `/waves`; use `Discover Waves` in the Waves
@@ -156,10 +157,11 @@ active on every `/ai` page, and is under `Pages` in page search.
 - Open `About > Network & Reputation` routes:
   `/network`, `/network/activity`, `/network/tdh`,
   `/network/xtdh` (`xTDH Overview`), `/xtdh` (`xTDH Allocations Dashboard`),
+  `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
-  `/network/nerd`, and
-  `/network/tdh/historic-boosts`.
+  `/network/nerd`, `/network/tdh/historic-boosts`, and
+  `/network/tdh/consolidation` (`Wallet Consolidation`).
 - Open `About > About 6529 > 6529 Apps` for the combined 6529 Mobile and 6529
   Desktop download page at `/about/6529-apps`.
 - Open `Drop Forge` from its standalone row after `About` when the current

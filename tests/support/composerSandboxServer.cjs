@@ -100,7 +100,9 @@ const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 const isE2eeSandbox = process.env.PLAYWRIGHT_E2EE_SANDBOX === "1";
 // A chain gateway address for the in-block pack: nothing listens there; the
 // spec answers its requests in the browser. The pack runs waves as moved to
-// the 6529 Network, with the sandbox wave among the waves that move.
+// the 6529 Network, with the sandbox wave among the waves that move. It runs
+// past the identity freeze and switch-on too, at the dates staging and
+// production use. The chain identity flows stay off.
 const isChainInBlockSandbox =
   process.env.PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX === "1";
 const CHAIN_IN_BLOCK_GATEWAY = "http://localhost:4398";
@@ -3709,6 +3711,8 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
           NEXT_PUBLIC_WAVES_FREEZE_AT: "2026-01-01T00:00:00Z",
           NEXT_PUBLIC_WAVES_SWITCH_ON_AT: "2026-01-02T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
         }
       : {}),
     // Sandbox packs run the staging chat configuration (gap-only sync and

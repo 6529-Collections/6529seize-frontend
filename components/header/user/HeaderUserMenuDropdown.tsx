@@ -31,6 +31,8 @@ import HeaderUserProxyDropdownItem from "./HeaderUserProxyDropdownItem";
 import HeaderBookmarksLink from "./HeaderBookmarksLink";
 import HeaderArtworkDocumentationLink from "./HeaderArtworkDocumentationLink";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import { hasOlderProxyAction } from "@/helpers/profile-proxy.helpers";
+import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 
 import DeviceSetupMenuAction from "@/components/device-signing/DeviceSetupMenuAction";
 import { isDeviceSecurityStatusEnabled } from "@/components/device-signing/DeviceSecurityStatus";
@@ -73,8 +75,16 @@ export default function HeaderUserMenuDropdown({
     sessionUpgradeRequired,
     setToast,
   } = useContext(AuthContext);
-  const hasProxySection =
-    !!activeProfileProxy || receivedProfileProxies.length > 0;
+  const identityEditingPaused = useIdentityEditingPaused();
+  // From the identity freeze, proxy TDH replaces REP and NIC proxies: the
+  // menu lists a received proxy with another action, or the one in use.
+  const menuProfileProxies = identityEditingPaused
+    ? receivedProfileProxies.filter(
+        (proxy) =>
+          proxy.id === activeProfileProxy?.id || hasOlderProxyAction(proxy)
+      )
+    : receivedProfileProxies;
+  const hasProxySection = !!activeProfileProxy || menuProfileProxies.length > 0;
   const hasConnectDeviceAction = onOpenConnect !== undefined;
   const hasSessionUpgradeAction =
     sessionUpgradeRequired && requestSessionUpgrade !== undefined;
@@ -301,7 +311,7 @@ export default function HeaderUserMenuDropdown({
                         </div>
                       </button>
                     </div>
-                    {receivedProfileProxies.map((profileProxy) => (
+                    {menuProfileProxies.map((profileProxy) => (
                       <HeaderUserProxyDropdownItem
                         key={profileProxy.id}
                         profileProxy={profileProxy}

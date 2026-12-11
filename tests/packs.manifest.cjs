@@ -533,8 +533,11 @@ const PACKS = [
   },
   sandboxPack(
     "test:e2e:chain-in-block-sandbox",
-    "Waves moved to the 6529 Network: an entry held until final, a vote told back in a block.",
-    ["tests/social/chain-in-block-sandbox.spec.ts"],
+    "The 6529 Network: a wave entry held until final, a vote told back in a block, and proxy TDH reads.",
+    [
+      "tests/social/chain-in-block-sandbox.spec.ts",
+      "tests/social/proxy-tdh-sandbox.spec.ts",
+    ],
     {
       ...AUTH_SANDBOX_ENV,
       PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX: "1",

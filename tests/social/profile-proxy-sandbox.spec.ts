@@ -43,6 +43,10 @@ function action(
   };
 }
 
+// The sandbox build sets no identity freeze, so REP and NIC rows and their
+// credit editors still show here, as they do before the freeze. The list
+// from the freeze, which drops them, is covered by UserPageProxy.test.tsx
+// and by proxy-tdh-sandbox.spec.ts, whose pack builds past the freeze.
 const PROXIES = [
   {
     id: "received",
@@ -689,9 +693,10 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       await expect(tabs).toHaveCSS("height", `${height}px`);
       await expect(assign).toHaveCSS("height", `${height}px`);
       const { topDifference, gap, right } = await assign.evaluate((button) => {
-        const tabList = button.parentElement!.parentElement!.querySelector(
-          '[role="tablist"]'
-        )!;
+        const tabList =
+          button.parentElement!.parentElement!.querySelector(
+            '[role="tablist"]'
+          )!;
         const tabsBox = tabList.getBoundingClientRect();
         const assignBox = button.getBoundingClientRect();
         return {
@@ -750,9 +755,9 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         ["Granted proxies", "48px"],
       ] as const) {
         const sectionTitle = main.getByText(title, { exact: true });
-        await expect(sectionTitle).toHaveCSS("font-size", "20px");
+        await expect(sectionTitle).toHaveCSS("font-size", "16px");
         await expect(sectionTitle).toHaveCSS("font-weight", "600");
-        await expect(sectionTitle).toHaveCSS("line-height", "28px");
+        await expect(sectionTitle).toHaveCSS("line-height", "24px");
         await expect(sectionTitle).toHaveCSS("color", "rgb(239, 239, 241)");
         await expect(sectionTitle).toHaveCSS("margin-top", margin);
         await expect(sectionTitle).toHaveCSS("margin-bottom", "20px");
