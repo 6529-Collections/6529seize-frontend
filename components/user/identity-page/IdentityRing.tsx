@@ -144,24 +144,34 @@ function IdentityRingFigure({
   const n = wallets.length;
   const W = 440;
   const R = 50;
-  const H = n > 8 ? 360 : n > 4 ? 260 : 220;
-  const cy = H / 2;
-  const rx = n === 1 ? 140 : 130;
+  const rx = n === 1 ? 110 : n === 2 ? 100 : 130;
   const ry = n > 8 ? 140 : n > 4 ? 100 : 76;
+  const angles = wallets.map((_, i) =>
+    n === 1
+      ? 0
+      : n === 2
+        ? i === 0
+          ? Math.PI
+          : 0
+        : -Math.PI / 2 + (2 * Math.PI * i) / n + (n % 2 ? 0 : Math.PI / n)
+  );
+  // A bead straight above or below the hub carries its labels over or
+  // under it: two lines of room there, otherwise room for validator dots.
+  function centred(a: number) {
+    return n <= 3 && Math.abs(Math.cos(a)) <= 0.25;
+  }
+  const side = (a: number) => (centred(a) ? Math.sign(Math.sin(a)) : 0);
+  const top = angles.some((a) => side(a) === -1) ? 46 : 24;
+  const bottom = angles.some((a) => side(a) === 1) ? 46 : 24;
+  const cy = n === 1 ? R + 8 : ry + top;
+  const H = n === 1 ? 2 * R + 16 : cy + ry + bottom;
   const cx = W / 2;
   const tags = n <= 6;
   const caption = ringCaption(locale, level, n, validators);
   const markLabel = t(locale, "validatorMark.label");
   const primaryWord = t(locale, "identityPage.ring.primary");
   const beads = wallets.map((wallet, i) => {
-    const a =
-      n === 1
-        ? 0
-        : n === 2
-          ? i === 0
-            ? Math.PI
-            : 0
-          : -Math.PI / 2 + (2 * Math.PI * i) / n + (n % 2 ? 0 : Math.PI / n);
+    const a = angles[i] ?? 0;
     return { wallet, a, x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
   });
   return (
@@ -191,15 +201,13 @@ function IdentityRingFigure({
         const isPrimary = same(wallet, primary);
         const runs = validators > 0 && same(wallet, standsFor);
         const cos = Math.cos(a);
-        const anchor =
-          n <= 3 && Math.abs(cos) <= 0.25
-            ? "middle"
-            : cos >= 0
-              ? "start"
-              : "end";
-        const lx = anchor === "start" ? x + 16 : anchor === "end" ? x - 16 : x;
+        const anchor = centred(a) ? "middle" : cos >= 0 ? "start" : "end";
+        const lx = anchor === "start" ? x + 20 : anchor === "end" ? x - 20 : x;
         const below = anchor === "middle" && Math.sin(a) > 0;
-        const ly = anchor === "middle" ? (below ? y + 30 : y - 34) : y + 4;
+        // Above a top bead the tag sits over the address; elsewhere under it.
+        const above = anchor === "middle" && !below;
+        const ly = anchor === "middle" ? (below ? y + 26 : y - 16) : y + 4;
+        const tagY = above ? ly - 16 : ly + 16;
         const tag = isPrimary && tags ? primaryWord : null;
         return (
           <g key={wallet} data-wallet={wallet}>
@@ -253,7 +261,7 @@ function IdentityRingFigure({
             {tag ? (
               <text
                 x={lx.toFixed(1)}
-                y={(ly + 16).toFixed(1)}
+                y={tagY.toFixed(1)}
                 textAnchor={anchor}
                 className="tw-fill-iron-400"
                 fontSize={12}

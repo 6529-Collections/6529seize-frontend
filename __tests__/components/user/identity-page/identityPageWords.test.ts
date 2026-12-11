@@ -10,6 +10,14 @@ const COMPONENTS = path.join(
   "identity-page"
 );
 
+/**
+ * JSX text between tags that holds letters. A tag ends in ">" (not "=>"),
+ * and the next one starts "</" or "<" and a letter (not "<=" or "< 0").
+ */
+const JSX_TEXT = /(?<![=-])>\s*([A-Za-z][^<>{}]*?)\s*<(?=[/A-Za-z])/g;
+const jsxTextIn = (source: string) =>
+  [...source.matchAll(JSX_TEXT)].map((match) => match[1]).filter(Boolean);
+
 describe("the identity page's words", () => {
   const values = Object.values(messages as Record<string, string>);
 
@@ -29,12 +37,15 @@ describe("the identity page's words", () => {
   });
 
   it("put no on-screen text in the components outside the messages", () => {
+    expect(jsxTextIn("<p>Send</p> <b>Claim<i>x</i></b>")).toEqual([
+      "Send",
+      "Claim",
+      "x",
+    ]);
+    expect(jsxTextIn("(a) => n <= 3 && b < 0 ? x : y")).toEqual([]);
     for (const file of fs.readdirSync(COMPONENTS)) {
       const source = fs.readFileSync(path.join(COMPONENTS, file), "utf8");
-      // JSX text between tags that holds letters: none; every word is a message.
-      const jsxText = [...source.matchAll(/>\s*([A-Za-z][^<>{}]*?)\s*</g)]
-        .map((match) => match[1])
-        .filter((text) => text && !/^[\w.]+\s*=>/.test(text));
+      const jsxText = jsxTextIn(source);
       expect({ file, jsxText }).toEqual({ file, jsxText: [] });
     }
   });
