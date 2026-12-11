@@ -62,6 +62,21 @@ describe("chainWavesErrorMessage", () => {
     }
   );
 
+  it.each(["vote", "ballot", "rating", "entry", "edit", "decision"] as const)(
+    "says a %s held while the connection catches up signed nothing, and charged nothing",
+    (write) => {
+      expect(
+        chainWavesErrorMessage(
+          "en-US",
+          new ChainOperationError("not_ready", "held"),
+          write
+        )
+      ).toBe(
+        "The 6529 Network connection is catching up, so nothing was signed. Try again once it's back."
+      );
+    }
+  );
+
   it("says a stale vote changed when the chain names the vote it replaces, else that the decision changed", () => {
     /** A refusal naming body field `field` (P40: detail `field << 16`). */
     const stale = (field: number, inMessage: boolean) =>

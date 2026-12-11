@@ -33,7 +33,8 @@ export class ChainOperationError extends Error {
       | "failed"
       | "timeout"
       | "stated"
-      | "fee_above_cap",
+      | "fee_above_cap"
+      | "not_ready",
     message: string,
     /** The chain's result name when it refused the change, e.g. STALE_VERSION. */
     readonly resultName: string | null = null,

@@ -149,6 +149,14 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("says a write held while the 6529 Network connection catches up signed nothing", () => {
+    const held = new ChainOperationError("not_ready", "held");
+    const words =
+      "The 6529 Network connection is catching up, so nothing was signed. Try again once it's back.";
+    expect(chainErrorMessage(L, held)).toBe(words);
+    expect(chainFailureText(L, held)).toBe(words);
+  });
+
   it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
     const notFinal = new ChainOperationError(
       "failed",

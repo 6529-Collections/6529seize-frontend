@@ -281,6 +281,9 @@ function siteRefusalMessage(
   if (error.reason === "timeout") {
     return t(locale, "chainIdentity.error.notFinalYet");
   }
+  if (error.reason === "not_ready") {
+    return t(locale, "chainIdentity.error.catchingUp");
+  }
   const maxFee = error.values["maxFee"];
   if (error.reason === "fee_above_cap" && maxFee !== undefined) {
     return t(locale, "chainIdentity.error.sessionFeeCap", {
@@ -305,10 +308,13 @@ export function chainFailureText(
   if (reason === null) {
     return t(locale, "chainIdentity.action.declined");
   }
-  // Sent or kept, not refused: the reason says where it stands.
+  // Sent or kept, not refused, or held before anything was signed: the
+  // reason says where it stands.
   if (
     error instanceof ChainOperationError &&
-    (error.reason === "timeout" || error.reason === "stated")
+    (error.reason === "timeout" ||
+      error.reason === "stated" ||
+      error.reason === "not_ready")
   ) {
     return reason;
   }

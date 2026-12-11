@@ -49,6 +49,23 @@ export function useChainRuleVersionQuery(enabled: boolean): number | null {
   return status.isError ? null : ruleVersionOf(status.data);
 }
 
+/**
+ * Whether the gateway says it is catching up: `ready` false in its status,
+ * its head behind the chain. Read with the rule version, every minute and
+ * when the tab comes back, so the page says so within a minute either way.
+ * After a failed read it says nothing.
+ */
+export function useChainCatchingUp(enabled: boolean): boolean {
+  const status = useQuery({
+    ...statusQuery,
+    enabled,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: "always",
+  });
+  return !status.isError && status.data?.ready === false;
+}
+
 /** The rule version for one write: read now unless just read; null if not. */
 export async function fetchChainRuleVersion(
   queryClient: QueryClient

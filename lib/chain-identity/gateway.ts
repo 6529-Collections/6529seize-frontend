@@ -452,7 +452,9 @@ const lower = (value: string): string => value.toLowerCase();
 export const chainGateway = {
   /**
    * The node's status; each read stamp names the network, and ruleVersion
-   * is the rule version at the head's next slot.
+   * is the rule version at the head's next slot. `ready` is false while the
+   * node's head is more than 15 slots behind the chain's clock (catching
+   * up, or the chain makes no blocks), and `notReady` says why.
    */
   getStatus: (signal?: AbortSignal) =>
     request<
@@ -460,6 +462,8 @@ export const chainGateway = {
           readonly finalized?: { readonly network?: Hex };
           readonly head?: { readonly network?: Hex };
           readonly ruleVersion?: number | null;
+          readonly ready?: boolean;
+          readonly notReady?: string;
         }
       | undefined
     >("GET", "/v1/status", { signal }),
