@@ -123,8 +123,9 @@ export const fullAddress = (address: string): string =>
     .slice(2)
     .replace(/(.{4})(?=.)/g, "$1 ")}`;
 
+/** An address shortened as 6529.io's chain pages show one. */
 const short = (address: string): string =>
-  `${address.slice(0, 6)}…${address.slice(-4)}`;
+  `${address.slice(0, 8)}…${address.slice(-6)}`;
 
 /** What the page read for the recipient as typed. */
 interface RecipientReads {

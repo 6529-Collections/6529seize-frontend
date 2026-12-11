@@ -158,8 +158,9 @@ async function connect(page: Page) {
   await expect(line).toHaveCount(0, { timeout: UI_TIMEOUT });
 }
 
+/** An address as the pages shorten it (shortHex). */
 const short = (address: string) =>
-  `${address.slice(0, 6)}…${address.slice(-4)}`;
+  `${address.slice(0, 8)}…${address.slice(-6)}`;
 
 async function render(
   page: Page,

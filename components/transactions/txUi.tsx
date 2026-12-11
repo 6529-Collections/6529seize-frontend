@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import {
   NETWORK_PAGE_TITLE_CLASSES,
   NETWORK_REFERENCE_PAGE_CLASSES,
@@ -165,7 +166,7 @@ export function TxConnectLine({
   if (wallet === null || connected === wallet) {
     return null;
   }
-  const short = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+  const short = shortHex(wallet);
   return (
     <div
       className="tw-flex tw-flex-wrap tw-items-center tw-gap-3"

@@ -337,7 +337,7 @@ describe("5: held transfers", () => {
       fromHeld: held(),
     });
     expect(h).toMatchObject({ state: "full", block: true });
-    expect(h.note?.values).toEqual({ address: "0x2222…2222", limit: 7 });
+    expect(h.note?.values).toEqual({ address: "0x222222…222222", limit: 7 });
   });
 
   it("refuses at the sender's limit from the read", () => {
