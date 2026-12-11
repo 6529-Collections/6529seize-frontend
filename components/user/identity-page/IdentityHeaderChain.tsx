@@ -16,7 +16,6 @@ import {
   walletsOf,
 } from "./useIdentityChain";
 
-
 /**
  * The identity as the 6529 chain holds it: its wallets, the wallet that
  * stands for it and its validators. 6529.io's wallets fill in until the

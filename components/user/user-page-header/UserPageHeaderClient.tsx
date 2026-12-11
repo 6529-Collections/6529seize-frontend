@@ -74,6 +74,8 @@ type Props = {
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
 const PROFILE_MOBILE_ONLY_CLASS = "lg:tw-hidden";
 const ABOUT_STATEMENT_TYPE: CicStatement["statement_type"] = STATEMENT_TYPE.BIO;
+const WEBSITE_STATEMENT_TYPE: CicStatement["statement_type"] =
+  STATEMENT_TYPE.WEBSITE;
 
 type WebsiteAction = Readonly<{
   href: string;
@@ -97,7 +99,7 @@ function getWebsiteStatement(
 ): CicStatement | null {
   return (
     statements?.find(
-      (statement) => statement.statement_type === STATEMENT_TYPE.WEBSITE
+      (statement) => statement.statement_type === WEBSITE_STATEMENT_TYPE
     ) ?? null
   );
 }

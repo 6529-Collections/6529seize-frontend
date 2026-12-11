@@ -177,7 +177,9 @@ function centredRoom(
     .filter((_, i) => centredSide(angles[i] ?? 0, n) === side)
     .map(
       (wallet) =>
-        46 + (runs(wallet) ? RUNNER_PAD : 0) + 16 * Math.max(0, tagLines(wallet) - 1)
+        46 +
+        (runs(wallet) ? RUNNER_PAD : 0) +
+        16 * Math.max(0, tagLines(wallet) - 1)
     );
   return Math.max(24, ...rooms);
 }
@@ -202,9 +204,7 @@ function IdentityRingFigure({
   const tags = n <= 6;
   const runsOf = (wallet: string) => validators > 0 && same(wallet, standsFor);
   const tagLines = (wallet: string) =>
-    tags
-      ? Number(same(wallet, primary)) + Number(runsOf(wallet))
-      : 0;
+    tags ? Number(same(wallet, primary)) + Number(runsOf(wallet)) : 0;
   // A bead straight above or below the hub carries its labels over or
   // under it: room for them there, otherwise room for validator dots.
   const top = centredRoom(-1, wallets, angles, tagLines, runsOf);
@@ -285,12 +285,7 @@ function IdentityRingFigure({
                 ))
               : null}
             {runs ? (
-              <RingValidatorMark
-                x={x}
-                y={y}
-                size={22}
-                label={markLabel}
-              />
+              <RingValidatorMark x={x} y={y} size={22} label={markLabel} />
             ) : (
               <circle
                 cx={x.toFixed(1)}

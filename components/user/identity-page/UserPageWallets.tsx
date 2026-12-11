@@ -44,15 +44,20 @@ const MANAGE_HREF = "/network/identity#chain-identity-wallets";
 /** "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL" */
 function holdsLine(locale: SupportedLocale, holdings: WalletHoldings): string {
   const plural = (count: number) => (count === 1 ? "one" : "other");
+  const nftsKey =
+    `identityPage.wallets.nfts.${plural(holdings.pieces)}` as const;
+  const worksKey =
+    `identityPage.wallets.fromWorks.${plural(holdings.works)}` as const;
   const nfts =
     holdings.pieces > 0
-      ? `${t(locale, `identityPage.wallets.nfts.${plural(holdings.pieces)}`, {
-          count: formatInteger(locale, holdings.pieces),
-        })}, ${t(
-          locale,
-          `identityPage.wallets.fromWorks.${plural(holdings.works)}`,
-          { count: formatInteger(locale, holdings.works) }
-        )}`
+      ? [
+          t(locale, nftsKey, {
+            count: formatInteger(locale, holdings.pieces),
+          }),
+          t(locale, worksKey, {
+            count: formatInteger(locale, holdings.works),
+          }),
+        ].join(", ")
       : t(locale, "identityPage.wallets.piecesNone");
   return [
     nfts,
@@ -249,7 +254,6 @@ function ManageWallets({
     </div>
   );
 }
-
 
 /**
  * The Wallets tab: the total on the 6529 chain, each wallet's $fake6529

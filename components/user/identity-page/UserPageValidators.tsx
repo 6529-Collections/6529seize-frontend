@@ -22,7 +22,6 @@ import { readsChain } from "./useIdentityChain";
 
 type IdentityChainSummary = ReturnType<typeof useIdentityChainSummary>;
 
-
 /** What the Validators card says while the chain has no answer, else null. */
 function validatorsState({
   summary,
