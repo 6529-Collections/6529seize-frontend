@@ -358,7 +358,7 @@ function submissionCreateRules(body: SubmissionCreateBody): ChainCodecError | nu
 }
 
 /**
- * P61 "Submission edits: rule version 16", step 6 in field order: entryId
+ * P61 "Submission edits: rule version 17", step 6 in field order: entryId
  * non-zero, expectedVersion at least 1, manifestHash non-zero, contentCid
  * a CID.
  */

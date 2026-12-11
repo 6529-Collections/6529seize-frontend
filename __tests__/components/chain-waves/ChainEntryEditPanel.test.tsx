@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { Hex } from "viem";
 import ChainEntryEditPanel from "@/components/chain-waves/ChainEntryEditPanel";
 import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
@@ -53,6 +59,16 @@ jest.mock("@/hooks/useWavesMovePhase", () => ({
   useChainWavesActive: () => true,
   useWaveMovedToChain: () => true,
 }));
+// A validator release that runs SUBMISSION_EDIT, unless a test says not.
+let mockEditsOnChain = true;
+jest.mock("@/lib/chain-waves/entryEditRelease", () => ({
+  get SUBMISSION_EDIT_ON_CHAIN() {
+    return mockEditsOnChain;
+  },
+}));
+beforeEach(() => {
+  mockEditsOnChain = true;
+});
 jest.mock("@/hooks/drops/useDropInteractionRules", () => ({
   useDropInteractionRules: () => ({ isAuthor: true }),
 }));
@@ -131,7 +147,7 @@ let mockViewerWallet: string | null = null;
 // The steps the entry was made with.
 let mockForm: "competition" | "memes" = "competition";
 // The rule version the slot reads; null when the read fails.
-let mockRuleVersion: number | null = 16;
+let mockRuleVersion: number | null = 17;
 
 /** An entry's content as a version stores it: the create-drop fields. */
 const fieldsWith = (title: string) => ({
@@ -223,7 +239,7 @@ const renderPanel = (drop: never) =>
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ChainEntryEditPanel drop={drop} ruleVersion={16} isAuthor />
+      <ChainEntryEditPanel drop={drop} ruleVersion={17} isAuthor />
     </QueryClientProvider>
   );
 
@@ -231,7 +247,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockViewerWallet = null;
   mockForm = "competition";
-  mockRuleVersion = 16;
+  mockRuleVersion = 17;
   getDecision.mockResolvedValue(null);
   inSubmitGroup.mockResolvedValue(undefined);
 });
@@ -409,10 +425,59 @@ describe("ChainEntryEditSlot", () => {
       screen.queryByRole("button", { name: EDIT_WORDS.action })
     ).not.toBeInTheDocument();
 
-    mockRuleVersion = 16;
+    mockRuleVersion = 17;
     slot.reread();
     expect(
       await screen.findByRole("button", { name: EDIT_WORDS.action })
     ).toBeInTheDocument();
+  });
+});
+
+describe("ChainEntryEditSlot before the chain takes edits", () => {
+  const renderSlot = (drop: never) =>
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <ChainEntryEditSlot drop={drop} />
+      </QueryClientProvider>
+    );
+
+  // The panel loads lazily. Showing Edit once first, at rule version 17
+  // with the switch on, loads it, so a slot that wrongly showed Edit below
+  // would mount the panel at once and read the entry's versions.
+  const loadPanel = async () => {
+    const shown = renderSlot(dropShowing("The first title"));
+    await screen.findByRole("button", { name: EDIT_WORDS.action });
+    shown.unmount();
+    versionsOf.mockClear();
+  };
+
+  it("shows no Edit at rule version 16, and reads nothing for it", async () => {
+    neverEdited("The first title");
+    await loadPanel();
+    mockRuleVersion = 16;
+    renderSlot(dropShowing("The first title"));
+
+    await act(async () => {});
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+    expect(versionsOf).not.toHaveBeenCalled();
+  });
+
+  it("shows no Edit at rule version 17 until a validator release runs SUBMISSION_EDIT", async () => {
+    neverEdited("The first title");
+    await loadPanel();
+    mockEditsOnChain = false;
+    renderSlot(dropShowing("The first title"));
+
+    await act(async () => {});
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+    expect(versionsOf).not.toHaveBeenCalled();
   });
 });
