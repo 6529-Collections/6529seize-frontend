@@ -8,6 +8,10 @@ export const CHAIN_LABEL_CLASS =
 
 export const CHAIN_HINT_CLASS = "tw-mb-0 tw-mt-1.5 tw-text-xs tw-text-iron-400";
 
+/** A hint that says what is wrong with its field. */
+export const CHAIN_HINT_ERROR_CLASS =
+  "tw-mb-0 tw-mt-1.5 tw-text-xs tw-text-error";
+
 export const shortHex = (value: string): string =>
   value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value;
 

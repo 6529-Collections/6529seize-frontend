@@ -5010,7 +5010,8 @@
         "Before the freeze on 29 November 2026: The recommended setup for new collectors: the vault signs once to set its ENS name and appoint the transaction wallet as Delegation Manager (use case 998) on Any Collection; the guided setup combines the wallets with the manager signing for the vault; optionally the manager delegates minting to the social wallet; airdrops without a delegation go to the wallet with the most TDH, usually the vault.",
         "When a wallet is connected, the Your setup section lists the profile's wallets with TDH, primary and connected badges, which wallet manages which, minting and airdrop delegations, and a checklist with links to fix missing steps.",
         "The page links to every tool: guided consolidation, appointing a manager, minting and airdrop delegations, primary address, locks, revoking, and the Wallet Checker. The original delegation, consolidation and Delegation Manager forms and Manage by Collection are under All tools.",
-        "Before the freeze on 29 November 2026: A Delegation Manager cannot move NFTs but can register anything in the vault's name, including consolidations and more managers; an expiry date does not limit it, only revoking does, and revoking it does not undo what it registered."
+        "Before the freeze on 29 November 2026: A Delegation Manager cannot move NFTs but can register anything in the vault's name, including consolidations and more managers; an expiry date does not limit it, only revoking does, and revoking it does not undo what it registered.",
+        "In the Delegations on the 6529 Network panel, a delegation needs an end date: the form offers UTC days from the day after tomorrow to just under a year ahead, and the delegation ends at 00:00 UTC on the day picked. Only the Primary Address use case can be set to Never. The 6529 Network refuses Never for any other use case, and any end date more than 366 days ahead, in a block that still takes the fee."
       ],
       "canonical_path": "/safe-collecting",
       "related_paths": [
@@ -5023,7 +5024,8 @@
       "tags": ["delegation", "wallet", "glossary"],
       "source_refs": [
         "ops/docs/delegation/README.md",
-        "ops/docs/delegation/flow-delegation-center-to-onchain-actions.md"
+        "ops/docs/delegation/flow-delegation-center-to-onchain-actions.md",
+        "ops/docs/profiles/feature-identity-on-6529-network.md"
       ]
     },
     {

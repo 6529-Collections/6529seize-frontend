@@ -12,7 +12,10 @@ import { formatFake6529 } from "./chainAmount";
 /**
  * The 6529 Network's refusals in plain words. The chain names each refusal
  * (its result names, e.g. `0x2702 OVER_RATING_BUDGET`); a name without a
- * sentence here is shown with the general one.
+ * sentence here is shown with the general one, which gives the name and no
+ * advice to try again: this site can't tell whether that change would pass
+ * the next time, and a refusal in a block takes its fee each time. Each
+ * sentence here says on its own whether to try again.
  */
 const KNOWN_NAMES = new Set([
   "ADDRESS_BOUND",
@@ -23,6 +26,7 @@ const KNOWN_NAMES = new Set([
   "CLUSTER_BOUND",
   "CREATE_THEN_CLAIM",
   "DELEGATION_ABSENT",
+  "DELEGATION_TERM",
   "EXPIRED",
   "EXPIRED_AT_EXECUTION",
   "FEE_ALLOWANCE_SPENT",
