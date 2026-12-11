@@ -6,6 +6,8 @@ import { encodeUnsignedTx, txHeader, txIdOf } from "@/lib/chain/codec/envelope";
 import { BALANCE_TRANSFER, PENDING_CLAIM } from "@/lib/chain/codec/ops";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 
+import { CHAIN_OPS } from "./chainOps";
+
 /**
  * The Transactions sandbox's 6529 chain gateway, answered in the browser.
  * "northlight" holds the signed-in wallet and one more, with transfers
@@ -14,6 +16,39 @@ import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
  * with a daily limit. Drafts are built here as the node builds them, so
  * the page's whole-draft check runs against real bytes. Every handle,
  * wallet and id is made up.
+ *
+ * Each answer has the shape the 6529 validator's gateway gives at release
+ * 0.31.10 (crates/chain-api/src/api_mode: routes.rs, draft.rs, held.rs,
+ * wallets.rs, sponsors.rs, reads.rs, json.rs): the same fields with the
+ * same types, u64 and up as strings where the route writes them so, and
+ * the read stamp on every answer. The rule version and the fee figures
+ * are the ones that release serves:
+ *
+ * - ruleVersion 16: crates/chain-node/release/schedule.json, rule version
+ *   16 from 2026-12-11.
+ * - 1.6e12 a byte and 1.6e10 an RU: the fee floors rule version 5 set
+ *   (chain-tx rules.rs RULE_V5_FEE_RESOURCES), which no later entry
+ *   changes; an idle chain's base fees are its floors.
+ * - A transfer signed with keyType 1: 342 bytes (chain-api fees.rs
+ *   TRANSFER_BYTES) and step 9's bound of 224,600 RU under held transfers
+ *   (fees.rs under_held_transfers_a_drafts_max_work_counts_the_held_credit);
+ *   rule versions 10 to 16 keep row 9's price table (chain-tx versions.rs).
+ * - A claim of n items: held_claim_start's 27,300 and held_claim_item's
+ *   23,200 each (chain-tx work.rs, row 6's table), keyType 1's sigWork
+ *   90,000 (work.rs SECP256K1_SIG_WORK), and the envelope's 236 state bytes
+ *   and the claim handler's 564 at 50 RU a byte (work.rs
+ *   ENVELOPE_STATE_BYTES, CLAIM_HANDLER_STATE_BYTES): 157,300 + 23,200 n.
+ *   The same parts give the transfer's 224,600: 55,300 + 24,600 opWork,
+ *   90,000, and (236 + 858) x 50.
+ * - Fee mode 1 adds three reads at 3,700 and a SponsorUse record's 156
+ *   bytes at 50: 18,900 (chain-exec fees/sponsor.rs bound, chain-tx
+ *   work/sponsor.rs).
+ * - A draft's maxWork is that bound plus 150,000 (draft.rs
+ *   DRAFT_WORK_MARGIN), its worst case is its bytes and maxWork at the
+ *   floors, and its maxFee is 9/4 of that (node-api transfer_most).
+ * - What a block charges, on the transaction's record: its bytes and the
+ *   bound less its state bytes, at the same floors. This is the sandbox's
+ *   own stand-in; the chain charges the work it measured.
  */
 
 export const TX_GATEWAY = "http://localhost:4397";
@@ -23,13 +58,19 @@ const ZERO32: Hex = `0x${"00".repeat(32)}`;
 const CURRENCY: Hex = `0x${"c6".repeat(32)}`;
 const ONE = 10n ** 18n;
 const DAY = 86_400_000;
-/** The node's fee per unit of work, in base units. */
-const BASE_FEE = 10_000_000_000n;
-const TRANSFER_WORK = 60_000n;
-/** Rule version 11's claim work: held_claim_start and held_claim_item. */
-const CLAIM_START_WORK = 27_300n;
-const CLAIM_ITEM_WORK = 23_200n;
-const RULE_VERSION = 11;
+const RULE_VERSION = 16;
+const BYTE_FEE = 1_600_000_000_000n;
+const RU_FEE = 16_000_000_000n;
+const TRANSFER_BYTES = 342;
+const TRANSFER_USED = 55_300n + 24_600n + 90_000n;
+const TRANSFER_STATE = (236n + 858n) * 50n;
+const CLAIM_START_USED = 27_300n + 90_000n;
+const CLAIM_ITEM_USED = 23_200n;
+const CLAIM_STATE = (236n + 564n) * 50n;
+const SPONSOR_MODE_1 = 3n * 3_700n + 156n * 50n;
+const DRAFT_WORK_MARGIN = 150_000n;
+const HEAD = 1205;
+const FINALIZED = 1203;
 
 export const units = (whole: string): string => {
   const [int = "0", fraction = ""] = whole.split(".");
@@ -82,7 +123,14 @@ export interface TxGatewayState {
   claimListed: boolean;
   /** Drafts and submits the page sent, and the drafts answered. */
   readonly drafts: Record<string, unknown>[];
-  readonly answered: { txId: Hex; unsigned: Hex; opType: number }[];
+  readonly answered: {
+    txId: Hex;
+    unsigned: Hex;
+    opType: number;
+    /** What a block charges for it: its work used at the floors. */
+    ruUsed: number;
+    feePaid: string;
+  }[];
   readonly submits: { unsigned: Hex; signatures: unknown[] }[];
   /** While set, drafts wait for it before they are answered. */
   hold: Promise<void> | null;
@@ -104,76 +152,120 @@ export const txGatewayState = (me: string): TxGatewayState => ({
   txStatus: "final",
 });
 
-const OPS = [
-  "BALANCE_TRANSFER",
-  "PENDING_CLAIM",
-  "ESCROW_CREATE",
-  "ESCROW_RELEASE",
-  "FEE_SPONSOR_SET",
-  "FEE_SPONSOR_REVOKE",
-  "NONCE_SKIP",
-  "IDENTITY_CREATE",
-  "HANDLE_CLAIM",
-  "PROFILE_REPLACE",
-  "IDENTITY_JOIN",
-  "IDENTITY_REMOVE",
-  "DELEGATION_SET",
-  "PROFILE_STATEMENT_SET",
-  "IDENTITY_MERGE",
-  "HANDLE_RELEASE",
-  "DELEGATION_RENOUNCE",
-  "RATING_SET",
-  "VOTE_SET",
-  "SUBMISSION_CREATE",
-  "SETTLEMENT_REQUEST",
-  "PTDH_GRANT",
-  "PTDH_REVOKE",
-  "PTDH_RATE",
-  "VALIDATOR_ENROLL",
-  "VALIDATOR_SEAT_SET",
-  "VALIDATOR_EXIT",
-  "WALLET_LOCK",
-  "POLICY_SET",
-  "SHARED_CREATE",
-  "RECOVERY_START",
-  "NFT_TRANSFER",
-  "RECEIPT_ACCEPT",
-  "WORK_CREATE",
-  "NFT_MINT",
-  "ORDER_CREATE",
-  "ORDER_FILL",
-  "CHANNEL_OPEN",
-  "PROVIDER_REGISTER",
-  "MODEL_REGISTER",
-];
+/**
+ * The operations GET /v1/ops lists, as ops_json writes each: every one the
+ * registry has a primary type for (the validator messages have none), at
+ * opVersion 1. principalZero is the rule set's own list, which no screen
+ * here reads; false throughout.
+ */
+export const LISTED_OPS = CHAIN_OPS.filter((op) => op.listed);
 
+/** GET /v1/ops at rule version 16, with or without PENDING_CLAIM. */
+function opsAnswer(claimListed: boolean) {
+  return {
+    ruleVersion: RULE_VERSION,
+    currencyAsset: CURRENCY,
+    rejoinWaitMs: DAY,
+    maxValidityMs: DAY,
+    assetCreateFee: "0",
+    nft: {
+      collectionCreateFee: "0",
+      workCreateFee: "0",
+      maxWorkCreators: 16,
+      maxWorkClasses: 16,
+      maxSplitRecipients: 16,
+      maxMintRecipients: 16,
+      maxMintUnits: 16,
+      maxRoyaltyBps: 10_000,
+      draftLifeMs: 30 * DAY,
+      heldSends: true,
+      receiptExpiryMs: 30 * DAY,
+      maxReceiptsPerRecipient: 64,
+      maxReceiptsPerSender: 64,
+    },
+    policyDelayMs: String(2 * DAY),
+    recoveryDelayMs: String(30 * DAY),
+    policyFeePerDay: (10n * ONE).toString(),
+    maxProposalMs: String(30 * DAY),
+    maxApprovalsPerTx: 43,
+    // ops_json's fit is null where the rule set has no shared wallets; no
+    // screen here reads it.
+    fit: null,
+    ops: LISTED_OPS.filter(
+      (op) => claimListed || op.name !== "PENDING_CLAIM"
+    ).map((op) => ({
+      opType: op.opType,
+      opVersion: op.opVersion,
+      name: op.name,
+      primaryType: op.primaryType,
+      body: op.body,
+      variant: op.variant,
+      principalZero: false,
+    })),
+  };
+}
+
+/**
+ * An identity as reads.rs identity writes it; the fields no screen here
+ * reads at their empty values.
+ */
 const identity = (
   principalId: Hex,
   handle: string,
-  wallets: readonly Hex[],
-  extra = {}
+  wallets: readonly Hex[]
 ) => ({
   principalId,
   kind: "identity",
   status: "active",
+  createdHeight: 12,
   handle,
   anchor: wallets[0],
+  founder: wallets[0],
   primary: wallets[0],
+  primarySource: "anchor",
   wallets,
   profile: null,
-  ...extra,
+  rep: { total: "0", raters: 0 },
+  nic: { total: "0", raters: 0 },
+  level: null,
+  handleClaim: null,
+  validatorSeat: null,
+  seatDefault: null,
+  mergedInto: null,
+  merge: null,
+  policy: null,
+  legacyId: null,
+  hasPolicy: false,
+  champion: false,
+  championFounder: false,
+  mergedFrom: [],
+});
+
+/** A read's stamp (routes.rs stamp): the side it read and the heights now. */
+const stamp = (at: "head" | "finalized", now: number) => ({
+  at,
+  height: at === "head" ? HEAD : FINALIZED,
+  root: `0x${(at === "head" ? HEAD : FINALIZED).toString(16).padStart(64, "b")}`,
+  slot: at === "head" ? 2_410 : 2_406,
+  time: at === "head" ? now - 2_000 : now - 10_000,
+  finalizedHeight: FINALIZED,
+  headHeight: HEAD,
+  network: TX_NETWORK,
 });
 
 const answer = (
   route: Route,
   data: unknown,
-  extra: Record<string, unknown> = {}
-) => route.fulfill({ headers: CORS, json: { data, ...extra } });
-const notFound = (route: Route) =>
+  read: Record<string, unknown> = stamp("head", Date.now())
+) => route.fulfill({ headers: CORS, json: { read, data } });
+const notFound = (route: Route, code = "not_found") =>
   route.fulfill({
     status: 404,
     headers: CORS,
-    json: { error: { code: "not_found" } },
+    json: {
+      read: stamp("head", Date.now()),
+      error: { code, message: "not here" },
+    },
   });
 
 const word = (address: string): Hex =>
@@ -190,14 +282,15 @@ function heldRead(state: TxGatewayState, address: string, now: number) {
       ? [
           { amount: "25", sender: SENDERS[0], days: 3 },
           { amount: "7.5", sender: SENDERS[1], days: 11 },
-          { amount: "140", sender: word(QUIETHARBOR.wallets[1]), days: 26 },
+          { amount: "140", sender: QUIETHARBOR.wallets[1], days: 26 },
         ].map((item, i) => ({
+          // held.rs: an address sender as its 20 bytes, u64s as strings
           pendingId: pendingId(i + 1),
-          sender: item.sender,
           amount: units(item.amount),
-          expiresAt: now + item.days * DAY,
-          sentAt: now - (30 - item.days) * DAY,
+          expiresAt: String(now + item.days * DAY),
+          sentAt: String(now - (30 - item.days) * DAY),
           txId: `0x${(i + 1).toString(16).padStart(64, "e")}`,
+          sender: item.sender,
         }))
       : [];
   return {
@@ -217,26 +310,88 @@ function heldRead(state: TxGatewayState, address: string, now: number) {
     },
     complete: true,
     minPendingAmount: units("1"),
-    pendingExpiryMs: 30 * DAY,
+    pendingExpiryMs: String(30 * DAY),
     claimMaxItems: 16,
   };
 }
 
-function walletRead(state: TxGatewayState, address: string) {
+/** The second wallet's helper: a key that co-signs its larger payments. */
+const HELPER = "0x6b2e9d4c1a8f7e3d5c0b9a2f4e6d8c1b3a5f7e20" as Hex;
+
+/**
+ * northlight's second wallet's rules (wallets.rs wallet), the two-signer
+ * policy that route's own test reads: it and a second key are members;
+ * MONEY and POLICY need both (ALL of members 0 and 1), RECOVERY the second
+ * key, EVERYDAY the wallet alone up to a daily limit of 10, with 3 left
+ * under "rules" and all 10 under "locked", where a live lock stops it
+ * paying alone.
+ */
+function walletRead(state: TxGatewayState, address: string, now: number) {
   if (address !== NORTHLIGHT.second || state.second === "none") {
     return null;
   }
-  return {
-    policy: {
-      members: [{ address: NORTHLIGHT.second }],
-      nodes: [{ class: 1, op: 1, arg: "0x00" }],
+  const member = (i: number, a: Hex) => ({
+    index: i,
+    kind: 1,
+    kindName: "wallet",
+    id: word(a),
+    address: a,
+  });
+  const policy = {
+    version: 2,
+    members: [member(0, NORTHLIGHT.second), member(1, HELPER)],
+    // the flat nodes, each class's run in order (shared.rs class and
+    // node); ALL's inputs name the run's earlier nodes
+    nodes: [
+      { class: 1, op: 1, inputs: [], arg: "0x00" },
+      { class: 1, op: 1, inputs: [], arg: "0x01" },
+      { class: 1, op: 2, inputs: [0, 1], arg: "0x" },
+      { class: 2, op: 1, inputs: [], arg: "0x00" },
+      { class: 2, op: 1, inputs: [], arg: "0x01" },
+      { class: 2, op: 2, inputs: [0, 1], arg: "0x" },
+      { class: 3, op: 1, inputs: [], arg: "0x01" },
+      { class: 4, op: 1, inputs: [], arg: "0x00" },
+    ],
+    rules: {
+      money: { all: [{ member: 0 }, { member: 1 }] },
+      policy: { all: [{ member: 0 }, { member: 1 }] },
+      recovery: { member: 1 },
+      everyday: { member: 0 },
     },
-    lock: state.second === "locked" ? { live: true } : null,
-    everyday:
-      state.second === "rules"
-        ? { dailyLimit: units("10"), left: units("3") }
+    dailyLimit: units("10"),
+    recoveryDelayDays: 30,
+    soloStop: null,
+  };
+  const used = state.second === "rules" ? units("7") : "0";
+  return {
+    wallet: address,
+    balance: units("40"),
+    timeMs: now,
+    policy,
+    seq: 3,
+    lock:
+      state.second === "locked"
+        ? {
+            locker: HELPER,
+            confirmed: 1,
+            sinceMs: now - DAY,
+            lapseAtMs: null,
+            live: true,
+            heldByRecovery: false,
+          }
         : null,
+    lockCooldown: [],
     pending: null,
+    everyday: {
+      dailyLimit: units("10"),
+      used,
+      atMs: now - 3_600_000,
+      usedNow: used,
+      left: state.second === "rules" ? units("3") : units("10"),
+      fullAtMs: state.second === "rules" ? now + 16 * 3_600_000 : now,
+    },
+    lastSoloStopMs: 0,
+    soloStopAgainAtMs: null,
   };
 }
 
@@ -245,14 +400,17 @@ const BALANCES = (state: TxGatewayState): Record<string, string> => ({
   [NORTHLIGHT.second]: units("40"),
 });
 
-/** A header as the node writes it (chain-api draft.rs): u64 and up as strings. */
+/**
+ * A header as the typed data's message writes it (chain-api draft.rs):
+ * u64 and up as strings, EIP-712's field names (tipPerRU).
+ */
 function nodeHeader(
   request: Record<string, unknown>,
-  work: bigint,
+  maxWork: bigint,
+  maxFee: bigint,
   now: number
 ) {
   const sponsored = request["feeMode"] === 1;
-  const worst = work * BASE_FEE;
   return {
     ruleVersion: RULE_VERSION,
     principal: ZERO32,
@@ -269,13 +427,33 @@ function nodeHeader(
     sponsorRef: sponsored
       ? String(request["sponsorRef"]).toLowerCase()
       : ZERO32,
-    maxFee: ((worst * 9n) / 4n).toString(),
-    maxWork: work.toString(),
+    maxFee: maxFee.toString(),
+    maxWork: maxWork.toString(),
     tipPerRU: "0",
   };
 }
 
 const big = (value: unknown) => BigInt(String(value));
+
+/** A transaction's fee at the floors for its bytes and work. */
+const atFloors = (bytes: number, work: bigint) =>
+  BigInt(bytes) * BYTE_FEE + work * RU_FEE;
+
+/**
+ * A draft's figures (module doc): its step 9 bound and the work a block
+ * uses, by operation and fee mode.
+ */
+function draftWork(transfer: boolean, items: number, sponsored: boolean) {
+  const used = transfer
+    ? TRANSFER_USED
+    : CLAIM_START_USED + CLAIM_ITEM_USED * BigInt(items);
+  const sponsorUsed = sponsored ? 3n * 3_700n : 0n;
+  const bound =
+    used +
+    (transfer ? TRANSFER_STATE : CLAIM_STATE) +
+    (sponsored ? SPONSOR_MODE_1 : 0n);
+  return { used: used + sponsorUsed, maxWork: bound + DRAFT_WORK_MARGIN };
+}
 
 /** The draft the node would answer for `request`. */
 export function nodeDraft(request: Record<string, unknown>, now: number) {
@@ -283,10 +461,120 @@ export function nodeDraft(request: Record<string, unknown>, now: number) {
   const primary = transfer ? "BalanceTransfer" : "PendingClaim";
   const askBody = (request["body"] ?? {}) as Record<string, unknown>;
   const ids = transfer ? [] : (askBody["pendingIds"] as Hex[]);
-  const work = transfer
-    ? TRANSFER_WORK
-    : CLAIM_START_WORK + CLAIM_ITEM_WORK * BigInt(ids.length);
-  const header = nodeHeader(request, work, now);
+  const work = draftWork(transfer, ids.length, request["feeMode"] === 1);
+  // The bytes don't depend on the figures: every header field is fixed in
+  // width, so a first pass at maxFee 0 gives the size.
+  const size = signedSize(
+    unsignedOf(
+      request,
+      askBody,
+      ids,
+      nodeHeader(request, work.maxWork, 0n, now)
+    )
+  );
+  const worst = atFloors(size, work.maxWork);
+  const header = nodeHeader(request, work.maxWork, (worst * 9n) / 4n, now);
+  const { tx, body } = unsignedOf(request, askBody, ids, header);
+  const sponsored = header.feeMode === 1;
+  const { tipPerRU, ...envelopeHeader } = header;
+  return {
+    txId: txIdOf(tx),
+    opType: transfer ? 0x0901 : 0x0903,
+    opName: request["opType"],
+    opVersion: 1,
+    typedData: {
+      domain: { name: "6529 Network", version: "1", salt: TX_NETWORK },
+      primaryType: primary,
+      types: {
+        EIP712Domain: [
+          { name: "name", type: "string" },
+          { name: "version", type: "string" },
+          { name: "salt", type: "bytes32" },
+        ],
+        ...pinnedTypes(primary),
+      },
+      message: { header, body },
+    },
+    unsigned: toHex(encodeUnsignedTx(tx)),
+    // The envelope's header is the record's JSON (header_json): tipPerRu.
+    envelope: {
+      networkId: TX_NETWORK,
+      header: { ...envelopeHeader, tipPerRu: tipPerRU },
+    },
+    signatures: [
+      { role: 0, keyType: 1, signer: String(request["signer"]).toLowerCase() },
+    ],
+    fee: {
+      maxWork: header.maxWork,
+      worst: worst.toString(),
+      maxFee: header.maxFee,
+      sizeBytes: size,
+    },
+    feePayer: sponsored
+      ? {
+          kind: "sponsor",
+          mode: 1,
+          account: SPONSOR,
+          allowanceId: ALLOWANCE,
+          paysFailure: true,
+          failurePayer: null,
+        }
+      : { kind: "wallet", account: String(request["signer"]).toLowerCase() },
+    sponsorApproval: null,
+    handleClaimTdh: null,
+    readAt: HEAD,
+    // whether the signer's wallet has rules on the chain; the route sets it
+    walletPolicy: false,
+  };
+}
+
+/** What a block charges for `draft` (module doc), for its record. */
+function chargeOf(
+  request: Record<string, unknown>,
+  draft: ReturnType<typeof nodeDraft>
+) {
+  const askBody = (request["body"] ?? {}) as { pendingIds?: unknown[] };
+  const { used } = draftWork(
+    draft.opType === 0x0901,
+    askBody.pendingIds?.length ?? 0,
+    request["feeMode"] === 1
+  );
+  return {
+    ruUsed: Number(used),
+    feePaid: atFloors(draft.fee.sizeBytes, used).toString(),
+  };
+}
+
+/**
+ * A transaction's bytes once signed with keyType 1: its unsigned bytes and
+ * the one signature, which a transfer's 342 bytes (fees.rs TRANSFER_BYTES)
+ * less its own unsigned bytes measure.
+ */
+function signedSize(built: ReturnType<typeof unsignedOf>): number {
+  const sample = unsignedOf(
+    { opType: "BALANCE_TRANSFER", signer: ZERO32.slice(0, 42) },
+    {
+      assetId: ZERO32,
+      amount: "0",
+      recipientKind: 2,
+      recipient: ZERO32,
+      memo: ZERO32,
+    },
+    [],
+    nodeHeader({ signer: ZERO32.slice(0, 42) }, 0n, 0n, 60_000)
+  );
+  const signature = TRANSFER_BYTES - encodeUnsignedTx(sample.tx).length;
+  return encodeUnsignedTx(built.tx).length + signature;
+}
+
+/** The unsigned transaction of `request` under `header`, and its body. */
+function unsignedOf(
+  request: Record<string, unknown>,
+  askBody: Record<string, unknown>,
+  ids: readonly Hex[],
+  header: ReturnType<typeof nodeHeader>
+) {
+  const transfer = request["opType"] === "BALANCE_TRANSFER";
   const body = transfer
     ? {
         assetId: String(askBody["assetId"]).toLowerCase(),
@@ -328,47 +616,7 @@ export function nodeDraft(request: Record<string, unknown>, now: number) {
         }
       : { pendingIds: ids.map((id) => id.toLowerCase() as Hex) },
   } as Parameters<typeof txIdOf>[0];
-  const sponsored = header.feeMode === 1;
-  return {
-    txId: txIdOf(tx),
-    opType: transfer ? 0x0901 : 0x0903,
-    opName: request["opType"],
-    opVersion: 1,
-    typedData: {
-      domain: { name: "6529 Network", version: "1", salt: TX_NETWORK },
-      primaryType: primary,
-      types: {
-        EIP712Domain: [
-          { name: "name", type: "string" },
-          { name: "version", type: "string" },
-          { name: "salt", type: "bytes32" },
-        ],
-        ...pinnedTypes(primary),
-      },
-      message: { header, body },
-    },
-    unsigned: toHex(encodeUnsignedTx(tx)),
-    envelope: { networkId: TX_NETWORK, header },
-    signatures: [
-      { role: 0, keyType: 1, signer: String(request["signer"]).toLowerCase() },
-    ],
-    fee: {
-      maxWork: header.maxWork,
-      worst: (work * BASE_FEE).toString(),
-      maxFee: header.maxFee,
-      sizeBytes: transfer ? 263 : 200 + 32 * ids.length,
-    },
-    feePayer: sponsored
-      ? {
-          kind: "sponsor",
-          mode: 1,
-          account: word(SPONSOR),
-          allowanceId: ALLOWANCE,
-          paysFailure: true,
-          failurePayer: word(SPONSOR),
-        }
-      : { kind: "wallet", account: word(String(request["signer"])) },
-  };
+  return { tx, body };
 }
 
 /** Answers every gateway read and write the Transactions pages make. */
@@ -381,10 +629,7 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
   const quiet = identity(
     QUIETHARBOR.principalId,
     QUIETHARBOR.handle,
-    QUIETHARBOR.wallets,
-    {
-      primarySource: "anchor",
-    }
+    QUIETHARBOR.wallets
   );
   await page.route(`${TX_GATEWAY}/**`, async (route) => {
     const request = route.request();
@@ -401,23 +646,27 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       });
     }
     if (path === "/v1/status") {
-      return answer(route, {
-        head: { network: TX_NETWORK, height: 1205 },
-        finalized: { network: TX_NETWORK, height: 1203 },
-        ruleVersion: RULE_VERSION,
+      // routes.rs status: data alone, no read stamp; its first fields, the
+      // ones a screen here could read
+      return route.fulfill({
+        headers: CORS,
+        json: {
+          data: {
+            api: 1,
+            node: "0.31.10",
+            ready: true,
+            notReady: null,
+            lagSlots: 0,
+            head: stamp("head", now),
+            finalized: stamp("finalized", now),
+            pinnable: null,
+            ruleVersion: RULE_VERSION,
+          },
+        },
       });
     }
     if (path === "/v1/ops") {
-      return answer(route, {
-        ruleVersion: RULE_VERSION,
-        maxValidityMs: DAY,
-        currencyAsset: CURRENCY,
-        ops: OPS.filter(
-          (name) => state.claimListed || name !== "PENDING_CLAIM"
-        ).map((name) => ({
-          name,
-        })),
-      });
+      return answer(route, opsAnswer(state.claimListed));
     }
     const byWallet = /^\/v1\/identities\/by-wallet\/(0x[0-9a-f]{40})$/.exec(
       path
@@ -449,37 +698,64 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
     }
     const wallet = /^\/v1\/wallets\/(0x[0-9a-f]{40})$/.exec(path);
     if (wallet) {
-      const read = walletRead(state, wallet[1] as string);
-      return read === null ? notFound(route) : answer(route, read);
+      const read = walletRead(state, wallet[1] as string, now);
+      return read === null ? notFound(route, "no_rules") : answer(route, read);
     }
     const sponsors = /^\/v1\/sponsors\/for\/(0x[0-9a-f]{40})$/.exec(path);
     if (sponsors) {
+      // sponsors.rs route_for: allowance_json, then covers and the slots
+      const mine = state.sponsored && sponsors[1] === state.me;
       return answer(route, {
-        allowances:
-          state.sponsored && sponsors[1] === state.me
-            ? [
-                {
-                  allowanceId: ALLOWANCE,
-                  sponsor: SPONSOR,
-                  covers: ["0x0901"],
-                  addressSlot: 0,
-                  left: units("5"),
-                  expiresAt: now + 20 * DAY,
-                  flags: 1,
-                },
-              ]
-            : [],
+        address: sponsors[1],
+        identity: mine ? NORTHLIGHT.principalId.toLowerCase() : null,
+        allowances: mine
+          ? [
+              {
+                allowanceId: ALLOWANCE,
+                sponsor: SPONSOR,
+                beneficiaries: [{ kind: "address", value: state.me }],
+                ops: [{ code: "0x0901", name: "BALANCE_TRANSFER" }],
+                perActionCap: units("1"),
+                perBeneficiaryCap: units("5"),
+                totalCap: units("5"),
+                perBeneficiaryDayCap: units("1"),
+                perBeneficiaryDayFailCap: units("1"),
+                flags: 1,
+                expiresAt: String(now + 20 * DAY),
+                left: units("5"),
+                uses: [],
+                covers: ["0x0901"],
+                addressSlot: 0,
+                identitySlot: null,
+              },
+            ]
+          : [],
+        complete: true,
+        asOf: HEAD,
       });
     }
     const balance = /^\/v1\/state\/0x090102([0-9a-f]{64})([0-9a-f]{64})$/.exec(
       path
     );
     if (balance) {
+      // json.rs record_json: the family, key, value and their fields; the
+      // value's bytes are the family, schema version 1 and the amount
+      // (chain-state records.rs encode_value)
       const holder = `0x${(balance[1] as string).slice(24)}`;
       const amount =
         `0x${balance[2]}` === CURRENCY ? BALANCES(state)[holder] : undefined;
       return answer(route, {
+        family: "0x0901",
         key: path.slice(10),
+        value: amount
+          ? `0x09010001${BigInt(amount).toString(16).padStart(32, "0")}`
+          : null,
+        name: "Balance",
+        keyFields: {
+          holderKind: 2,
+          holder: `0x${balance[1]}`,
+          assetId: `0x${balance[2]}`,
+        },
         valueFields: amount ? { amount } : null,
       });
     }
@@ -489,11 +765,16 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       if (state.hold !== null) {
         await state.hold;
       }
-      const draft = nodeDraft(body, Date.now());
+      const draft = {
+        ...nodeDraft(body, Date.now()),
+        walletPolicy:
+          body["signer"] === NORTHLIGHT.second && state.second !== "none",
+      };
       state.answered.push({
         txId: draft.txId,
         unsigned: draft.unsigned,
-        opType: body["opType"] === "BALANCE_TRANSFER" ? 0x0901 : 0x0903,
+        opType: draft.opType,
+        ...chargeOf(body, draft),
       });
       return answer(route, draft);
     }
@@ -503,35 +784,49 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
         signatures: unknown[];
       };
       state.submits.push(body);
-      return answer(route, { txId: null, accepted: true });
+      const drafted = state.answered.find((a) => a.unsigned === body.unsigned);
+      // draft.rs submit_within: the pool took it
+      return answer(route, {
+        txId: drafted?.txId ?? ZERO32,
+        accepted: true,
+        eligibleAt: now,
+        opType: drafted?.opType ?? 0,
+      });
     }
     const tx = /^\/v1\/tx\/(0x[0-9a-f]{64})$/.exec(path);
     if (tx) {
+      // draft.rs tx_status: in the pool, only the id and "pending"; in a
+      // block, the block, its place and the result. Read at the default
+      // side, the finalized one.
+      const done = state.answered.find((a) => a.txId === tx[1]);
+      const final = state.txStatus === "final" ? 1204 : FINALIZED;
+      const read = {
+        ...stamp("finalized", now),
+        height: final,
+        finalizedHeight: final,
+      };
+      if (state.txStatus === "pending") {
+        return answer(route, { txId: tx[1], status: "pending" }, read);
+      }
       return answer(
         route,
         {
+          txId: tx[1],
           status: state.txStatus,
-          height: state.txStatus === "pending" ? null : 1204,
           final: state.txStatus === "final",
-          ...(state.txStatus === "pending"
-            ? {}
-            : {
-                opType: state.answered.find((a) => a.txId === tx[1])?.opType,
-                result: {
-                  code: "0x0000",
-                  name: "OK",
-                  detail: 0,
-                  feePaid: "600000000000000",
-                  ruUsed: 60_000,
-                },
-              }),
-        },
-        {
-          read: {
-            headHeight: 1205,
-            finalizedHeight: state.txStatus === "final" ? 1204 : 1203,
+          height: 1204,
+          block: `0x${(1204).toString(16).padStart(64, "b")}`,
+          position: 0,
+          opType: done?.opType,
+          result: {
+            code: "0x0000",
+            name: "OK",
+            detail: 0,
+            feePaid: done?.feePaid ?? "0",
+            ruUsed: done?.ruUsed ?? 0,
           },
-        }
+        },
+        read
       );
     }
     return notFound(route);
