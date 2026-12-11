@@ -67,18 +67,23 @@ Upload each file in parts, then attach the URL that the API publishes it at:
 1. [Start a media upload](/reference/waves-and-drops/create-multipart-drop-media-url)
    with the file's `content_type` and `file_name`. The name must end in an
    extension that matches the type, such as `.jpg` for `image/jpeg`. The
-   response has the `upload_id` and `key` of the upload.
+   response has the `upload_id` and `key` of the upload, and
+   `first_part_upload_url`, the URL for part 1.
 2. Split the file into parts of 5 MiB; only the last part can be smaller. For
    each part, numbered from 1,
    [get a part URL](/reference/waves-and-drops/upload-part-of-drop-multipart-upload)
-   and `PUT` the part's bytes to it. Keep the `ETag` header of each response.
+   and `PUT` the part's bytes to it. Part 1 can use `first_part_upload_url`
+   instead. Keep the `ETag` header of each response.
 3. [Complete the upload](/reference/waves-and-drops/complete-drop-multipart-upload)
    with each part's number and `ETag`. The response has `media_url` and
    `mime_type`.
-4. An image is not published yet: the API first removes its metadata, such as
-   its location and camera. While `media_status` is `processing`,
+4. An image is published only after the API removes its metadata, such as its
+   location and camera. Completion waits up to 3 seconds for that: if it ends
+   in time, `media_status` is `ready`, or `failed` with `media_error`. While
+   `media_status` is `processing`,
    [read the upload's status](/reference/waves-and-drops/get-drop-media-upload-status)
-   until it is `ready`. Video, audio and GLB files are `ready` at once.
+   until it is `ready`; each read also waits up to 3 seconds. Video, audio and
+   GLB files are `ready` at once.
 
 Each file then goes into the drop's part. `url` is the `media_url`, and
 `mime_type` the completion's, since an AVIF image is published as WebP. An
