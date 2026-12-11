@@ -109,11 +109,21 @@ export default function IdentityNeedsYou({
         {waiting.map((row, index) => (
           <NeedsRow
             key={`approval-${row.sharedWallet}-${index}`}
-            text={t(locale, "identityPage.needs.approval", {
-              wallet: shortWallet(row.sharedWallet),
-              approvals: formatInteger(locale, row.approvals),
-              needed: formatInteger(locale, row.needed),
-            })}
+            text={
+              row.amount !== null && row.recipient !== null
+                ? t(locale, "identityPage.needs.approvalPayment", {
+                    amount: formatMoney(locale, row.amount),
+                    wallet: shortWallet(row.sharedWallet),
+                    recipient: shortWallet(row.recipient),
+                    approvals: formatInteger(locale, row.approvals),
+                    needed: formatInteger(locale, row.needed),
+                  })
+                : t(locale, "identityPage.needs.approval", {
+                    wallet: shortWallet(row.sharedWallet),
+                    approvals: formatInteger(locale, row.approvals),
+                    needed: formatInteger(locale, row.needed),
+                  })
+            }
             action={
               <InApp text={t(locale, "identityPage.needs.approveInApp")} />
             }

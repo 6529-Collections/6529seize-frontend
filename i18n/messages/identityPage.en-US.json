@@ -98,6 +98,7 @@
   "identityPage.needs.heading": "Anything that needs you",
   "identityPage.needs.claim": "{amount} $fake6529 waits for {wallet} to claim",
   "identityPage.needs.approval": "A payment from shared wallet {wallet} waits for your approval ({approvals} of {needed})",
+  "identityPage.needs.approvalPayment": "A payment of {amount} $fake6529 from shared wallet {wallet} to {recipient} waits for your approval ({approvals} of {needed})",
   "identityPage.needs.none": "Nothing needs you now.",
   "identityPage.needs.claimAction": "Claim",
   "identityPage.needs.claimInApp": "Claim it in the validator app",

@@ -313,6 +313,56 @@ interface WaitingApproval {
   readonly sharedWallet: Hex;
   readonly approvals: number;
   readonly needed: number;
+  /** The payment's $fake6529, as a decimal string; null when unread. */
+  readonly amount: string | null;
+  /** Who the payment goes to; null when unread. */
+  readonly recipient: Hex | null;
+}
+
+/** The most open payments read one by one for their amount. */
+const MOST_PROPOSALS = 5;
+
+/**
+ * One open payment's amount and recipient, from the proposal's action.
+ * Any failure leaves both out: the row then shows without them.
+ */
+async function readProposalAction(
+  proposalId: string,
+  signal?: AbortSignal
+): Promise<{ amount: string | null; recipient: Hex | null }> {
+  const none = { amount: null, recipient: null };
+  try {
+    const proposal = await chainGatewayGet<{
+      readonly action?: {
+        readonly amount?: unknown;
+        readonly recipient?: unknown;
+      } | null;
+    } | null>(`/v1/proposal/${lower(proposalId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    });
+    const amount = proposal?.action?.amount;
+    const recipient = asText(proposal?.action?.recipient);
+    const units =
+      typeof amount === "string" || typeof amount === "number"
+        ? `${amount}`
+        : "";
+    if (
+      !/^\d+$/.test(units) ||
+      !recipient ||
+      !/^0x[0-9a-f]+$/i.test(recipient)
+    ) {
+      return none;
+    }
+    return {
+      amount: unitsToDecimal(units, 18),
+      recipient: lower(recipient) as Hex,
+    };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return none;
+  }
 }
 
 /**
@@ -338,6 +388,7 @@ export async function readWaitingApprovals(
     shared.map(async (account) => {
       const proposals = await chainGatewayGet<
         | readonly {
+            readonly proposalId?: unknown;
             readonly status?: unknown;
             readonly approvals?: unknown;
             readonly memberApprovals?: unknown;
@@ -348,13 +399,22 @@ export async function readWaitingApprovals(
         query: HEAD,
         nullOn404: true,
       });
-      return (proposals ?? [])
-        .filter((row) => row.status === "open")
-        .map((row) => ({
-          sharedWallet: lower(account) as Hex,
-          approvals: asNumber(row.approvals) ?? 0,
-          needed: Math.max(asNumber(row.memberApprovals) ?? 0, 1),
-        }));
+      const open = (proposals ?? []).filter((row) => row.status === "open");
+      return Promise.all(
+        open.map(async (row, index) => {
+          const proposalId = asText(row.proposalId);
+          const action =
+            proposalId && index < MOST_PROPOSALS
+              ? await readProposalAction(proposalId, signal)
+              : { amount: null, recipient: null };
+          return {
+            sharedWallet: lower(account) as Hex,
+            approvals: asNumber(row.approvals) ?? 0,
+            needed: Math.max(asNumber(row.memberApprovals) ?? 0, 1),
+            ...action,
+          };
+        })
+      );
     })
   );
   return lists.flat();

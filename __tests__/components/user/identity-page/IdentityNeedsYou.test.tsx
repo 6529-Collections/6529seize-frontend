@@ -49,12 +49,37 @@ beforeEach(() => {
         sharedWallet: north.sharedWallet as `0x${string}`,
         approvals: 1,
         needed: 2,
+        amount: "250",
+        recipient: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
       },
     ]) as never
   );
 });
 
 describe("IdentityNeedsYou", () => {
+  it("keeps the payment's row without its amount when it couldn't be read", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    approvals.mockReturnValue(
+      settled([
+        {
+          sharedWallet: north.sharedWallet as `0x${string}`,
+          approvals: 1,
+          needed: 2,
+          amount: null,
+          recipient: null,
+        },
+      ]) as never
+    );
+    render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText(
+        "A payment from shared wallet 0x8a2f…61b9 waits for your approval (1 of 2)"
+      )
+    ).toBeInTheDocument();
+  });
+
   it("lists $fake6529 to claim and a shared wallet's payment on your own identity", () => {
     auth.mockReturnValue({
       connectedProfile: apiIdentity("northlight"),
@@ -68,7 +93,7 @@ describe("IdentityNeedsYou", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "A payment from shared wallet 0x8a2f…61b9 waits for your approval (1 of 2)"
+        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval (1 of 2)"
       )
     ).toBeInTheDocument();
     // The shipped build has no screen for either: each row says so on
