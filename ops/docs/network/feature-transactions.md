@@ -29,8 +29,8 @@ it.
   safety and shared wallets, NFTs and the market, and 6529 AI.
 - When transfers wait for the signed-in wallet, a strip at the top says how
   many and links to Claim.
-- `Signed in this browser` lists the last transactions this browser signed,
-  each linking to its record.
+- `Transactions sent from this browser` lists the last transactions this
+  browser signed, each linking to its record.
 - The page signs nothing itself.
 
 ## Send
@@ -76,12 +76,18 @@ it.
 
 ## The Record
 
-`/transactions/{txId}` follows a transaction this browser signed to final:
-signed, in a block, final, or dropped, expired, failed or replaced, one
-sentence each. It shows who sent it, to whom, the amount, the fee limit or
-the sponsorship, and the transaction id. A claim's record says which wallet
-the money arrived in. A transaction this browser has no record of gets one
-line and a link back.
+`/transactions/{txId}` follows a transaction to final: signed, in a block,
+final, or dropped, expired, failed or replaced, one sentence each.
+
+- First, what the 6529 Network says, the same in any browser: the kind, the
+  state, the block, the fee paid, the failure words and the transaction id.
+  Opened in a browser that didn't sign it, the record reads whole from this
+  part, and one line says the amount and recipient show in the browser that
+  signed it. An id the network has no transaction for says so.
+- Then, in the browser that signed it, `What you signed in this browser`:
+  the wallet that signed, the recipient, the amount, the fee limit or the
+  sponsorship, from the draft the wallet signed. A claim's record says which
+  wallet the money arrived in. Handles are read from the network by wallet.
 
 ## Related
 

@@ -150,9 +150,11 @@ describe("a record this browser signed", () => {
     );
     renderRecord();
 
-    const heading = await screen.findByText("What you signed in this browser");
-    const chain = screen.getByText("It's final.").closest("[data-chain]");
-    const signed = heading.closest("[data-signed]");
+    const final = await screen.findByText("It's final.");
+    const chain = final.closest("[data-chain]");
+    const signed = screen
+      .getByText("What you signed in this browser")
+      .closest("[data-signed]");
     expect(chain).not.toBeNull();
     expect(signed).not.toBeNull();
     expect(
@@ -162,9 +164,9 @@ describe("a record this browser signed", () => {
     const facts = within(signed as HTMLElement);
     expect(facts.getByText("12 $fake6529")).toBeInTheDocument();
     expect(facts.getByText(RECIPIENT)).toBeInTheDocument();
-    expect(
-      await facts.findByText(/a wallet of @quietharbor/)
-    ).toBeInTheDocument();
+    // The recipient's handle is the chain's, read by wallet, not stored.
+    expect(await facts.findByText(/\(@quietharbor\)/)).toBeInTheDocument();
+    expect(byWallet).toHaveBeenCalledWith(RECIPIENT, expect.anything());
     expect(
       screen.queryByText(
         "The amount and recipient show in the browser that signed it."
