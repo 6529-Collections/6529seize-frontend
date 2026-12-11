@@ -77,7 +77,7 @@ describe("the identity page's chain reads", () => {
         code: "9f3a2c71",
         wallet: north.validatorWallet,
         sharePercent: 50,
-        sinceMs: Date.parse("2026-10-19T00:00:00Z"),
+        sinceMs: Date.parse("2026-11-01T00:00:00Z"),
       },
       {
         code: "c7d2e9a4",
@@ -88,10 +88,36 @@ describe("the identity page's chain reads", () => {
     ]);
   });
 
-  it("reads no validators and no standing wallet for an identity with none", async () => {
+  it("reads quietharbor's two validators, named on the day it came onto the chain", async () => {
     const read = await readIdentityValidators(
       await identityOf(quiet.wallets[0]!)
     );
+    expect(read.standsFor).toBe(quiet.wallets[0]);
+    expect(read.validators).toEqual([
+      {
+        code: "51c0e7a2",
+        wallet: quiet.wallets[0],
+        sharePercent: 60,
+        sinceMs: Date.parse("2026-11-09T00:00:00Z"),
+      },
+      {
+        code: "a4e9b310",
+        wallet: quiet.wallets[0],
+        sharePercent: 40,
+        sinceMs: Date.parse("2026-11-09T00:00:00Z"),
+      },
+    ]);
+  });
+
+  it("reads no validators and no standing wallet for an identity with none", async () => {
+    const quietharbor = await identityOf(quiet.wallets[0]!);
+    // Only its second wallet, which runs none.
+    const read = await readIdentityValidators({
+      ...quietharbor,
+      wallets: [quiet.wallets[1]! as `0x${string}`],
+      validatorSeat: null,
+      seatDefault: null,
+    });
     expect(read).toEqual({ standsFor: null, validators: [] });
   });
 
@@ -131,11 +157,35 @@ describe("the identity page's chain reads", () => {
 
   it("reads a shared wallet's open payment waiting for approval", async () => {
     expect(await readWaitingApprovals(north.primary as `0x${string}`)).toEqual([
-      { sharedWallet: north.sharedWallet, approvals: 1, needed: 2 },
+      {
+        sharedWallet: north.sharedWallet,
+        approvals: 1,
+        needed: 2,
+        amount: "250",
+        recipient: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
+      },
     ]);
     expect(
       await readWaitingApprovals(quiet.wallets[0] as `0x${string}`)
     ).toEqual([]);
+  });
+
+  it("keeps the payment without its amount when the proposal read fails", async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path.startsWith("/v1/proposal/")) {
+        throw new Error("gateway unavailable");
+      }
+      return (gatewayAnswer(path) ?? null) as never;
+    });
+    expect(await readWaitingApprovals(north.primary as `0x${string}`)).toEqual([
+      {
+        sharedWallet: north.sharedWallet,
+        approvals: 1,
+        needed: 2,
+        amount: null,
+        recipient: null,
+      },
+    ]);
   });
 
   it("reads control: signing rules, recovery, devices and Auto-approve", async () => {

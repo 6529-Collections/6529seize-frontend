@@ -9,7 +9,7 @@ import fixture from "./identityPageFixture.json";
 /**
  * The identity page sandbox's 6529 chain gateway, answered in the browser:
  * "northlight" with three wallets, two validators, $fake6529 waiting and a
- * shared wallet's payment; "quietharbor" with two wallets and no
+ * shared wallet's payment; "quietharbor" with two wallets and two
  * validators. Every handle, wallet, key and id is made up.
  */
 
@@ -17,9 +17,14 @@ const CORS = { "access-control-allow-origin": "*" };
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 const ONE = 10n ** 18n;
-/** Days are UTC days from 1 Jan 1970. */
-const FIRST_DAY = 20_745;
+/** Days are UTC days from 1 Jan 1970: Sun 1 Nov 2026, the chain's first. */
+const FIRST_DAY = 20_758;
+/** Thu 12 Nov 2026. */
 const SECOND_DAY = 20_769;
+/** Mon 9 Nov 2026, the day quietharbor came onto the chain. */
+const QUIET_DAY = 20_766;
+/** Thu 10 Dec 2026, the last counted TDH day. */
+const TDH_DAY = 20_797;
 
 const units = (whole: string) => {
   const [int = "0", fraction = ""] = whole.split(".");
@@ -60,7 +65,7 @@ const NORTHLIGHT = chainIdentity(
     hasPolicy: true,
     validatorSeat: { account: north.validatorWallet, setHeight: 1810 },
     seatDefault: { account: north.validatorWallet },
-    level: { level: 134, tdh: "91204330", tdhDay: 20_791 },
+    level: { level: 134, tdh: "91204330", tdhDay: TDH_DAY },
     rep: { total: "4952507", raters: 497 },
     nic: { total: "2818500", raters: 141 },
   }
@@ -72,7 +77,9 @@ const QUIETHARBOR = chainIdentity(
   quiet.wallets,
   {
     createdHeight: quiet.createdHeight,
-    level: { level: 61, tdh: "1211820", tdhDay: 20_791 },
+    validatorSeat: { account: quiet.wallets[0], setHeight: 13040 },
+    seatDefault: { account: quiet.wallets[0] },
+    level: { level: 61, tdh: "1211820", tdhDay: TDH_DAY },
     rep: { total: "318400", raters: 64 },
     nic: { total: "142000", raters: 23 },
   }
@@ -91,43 +98,68 @@ const BLOCK_TIMES = new Map<number, number>([
 const pubkey = (code: string) => `0x${"8b".repeat(44)}${code}`;
 const keyId = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
 
-const VALIDATOR_KEYS = [
-  { id: keyId(0x9f3a), code: "9f3a2c71", day: FIRST_DAY },
-  { id: keyId(0xc7d2), code: "c7d2e9a4", day: SECOND_DAY },
+interface FixtureKey {
+  readonly id: string;
+  readonly code: string;
+  readonly day: number;
+  readonly share: number;
+}
+
+const VALIDATOR_KEYS: readonly FixtureKey[] = [
+  { id: keyId(0x9f3a), code: "9f3a2c71", day: FIRST_DAY, share: 5000 },
+  { id: keyId(0xc7d2), code: "c7d2e9a4", day: SECOND_DAY, share: 5000 },
 ];
+
+const QUIET_KEYS: readonly FixtureKey[] = [
+  { id: keyId(0x51c0), code: "51c0e7a2", day: QUIET_DAY, share: 6000 },
+  { id: keyId(0xa4e9), code: "a4e9b310", day: QUIET_DAY, share: 4000 },
+];
+
+/** One wallet's validator authorization and its keys, as chain state. */
+function validatorState(
+  wallet: string,
+  keys: readonly FixtureKey[],
+  weight: string
+): (readonly [string, Record<string, unknown>])[] {
+  const authDay = Math.min(...keys.map((key) => key.day));
+  return [
+    [
+      validatorAuthKey(wallet),
+      {
+        authVersion: 1,
+        authDay,
+        wallet,
+        machineGroup: 0,
+        keys: keys.length,
+        listed: keys.length,
+        candidateAt: "0",
+        weight,
+        weightDay: TDH_DAY,
+        authorizedMs: String(authDay * 86_400_000),
+        lastVoteMs: String(TDH_DAY * 86_400_000),
+      },
+    ],
+    ...keys.flatMap((key, index) => [
+      [keyAuthAtKey(wallet, index), { keyId: key.id }] as const,
+      [
+        keyAuthKey(key.id),
+        {
+          account: wallet,
+          pubkey: pubkey(key.code),
+          share: key.share,
+          status: 1,
+          changedDay: key.day,
+          index,
+        },
+      ] as const,
+    ]),
+  ];
+}
 
 /** The chain state the Validators tab reads, by key. */
 const STATE = new Map<string, Record<string, unknown>>([
-  [
-    validatorAuthKey(north.validatorWallet),
-    {
-      authVersion: 1,
-      authDay: FIRST_DAY,
-      wallet: north.validatorWallet,
-      machineGroup: 0,
-      keys: 2,
-      listed: 2,
-      candidateAt: "0",
-      weight: "3200",
-      weightDay: 20_791,
-      authorizedMs: String(FIRST_DAY * 86_400_000),
-      lastVoteMs: "1796025600000",
-    },
-  ],
-  ...VALIDATOR_KEYS.flatMap((key, index) => [
-    [keyAuthAtKey(north.validatorWallet, index), { keyId: key.id }] as const,
-    [
-      keyAuthKey(key.id),
-      {
-        account: north.validatorWallet,
-        pubkey: pubkey(key.code),
-        share: 5000,
-        status: 1,
-        changedDay: key.day,
-        index,
-      },
-    ] as const,
-  ]),
+  ...validatorState(north.validatorWallet, VALIDATOR_KEYS, "3200"),
+  ...validatorState(quiet.wallets[0]!, QUIET_KEYS, "840"),
 ]);
 
 const BALANCES: Record<string, string> = {
@@ -184,6 +216,18 @@ const HELD: Record<string, unknown[]> = {
       expiresAt: 1797000000000,
     },
   ],
+};
+
+/**
+ * The shared wallet's payment waiting for northlight's approval: 250.00
+ * $fake6529 to a wallet with no identity, made Wed 9 Dec 13:00 UTC, open
+ * until Wed 16 Dec 13:00 UTC.
+ */
+const PROPOSAL = {
+  proposalId: `0x${"5a".repeat(32)}`,
+  recipient: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
+  createdMs: 1796821200000,
+  expiresMs: 1797426000000,
 };
 
 const rule = (cls: number) => ({ class: cls, op: 1, inputs: [], arg: "0x00" });
@@ -290,13 +334,29 @@ export function gatewayAnswer(pathname: string): unknown {
   if (path === `/v1/shared/${north.sharedWallet}/proposals`) {
     return [
       {
-        proposalId: `0x${"5a".repeat(32)}`,
+        proposalId: PROPOSAL.proposalId,
         status: "open",
         memberApprovals: 2,
         approvals: 1,
-        expiresMs: 1797000000000,
+        createdMs: PROPOSAL.createdMs,
+        expiresMs: PROPOSAL.expiresMs,
       },
     ];
+  }
+  if (path === `/v1/proposal/${PROPOSAL.proposalId}`) {
+    return {
+      proposalId: PROPOSAL.proposalId,
+      account: north.sharedWallet,
+      status: "open",
+      takesApprovals: true,
+      createdMs: PROPOSAL.createdMs,
+      expiresMs: PROPOSAL.expiresMs,
+      action: {
+        kind: "transfer",
+        amount: units("250"),
+        recipient: PROPOSAL.recipient,
+      },
+    };
   }
   if (path === `/v1/policy/${north.principalId}`) {
     return {
@@ -359,7 +419,7 @@ function controlAnswer(path: string): unknown {
       controlRule: true,
       decides: true,
       policyInForce: identity === NORTHLIGHT,
-      tdhDay: 20_791,
+      tdhDay: TDH_DAY,
       wallets: identity.wallets.map((wallet, index) => ({
         wallet,
         standing: index < 2 ? "senior" : "junior",
