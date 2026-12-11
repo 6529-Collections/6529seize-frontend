@@ -9,6 +9,9 @@ Open Data docs cover dataset download routes under `/open-data/*`.
   `/open-data/network-metrics`, `/open-data/meme-subscriptions`,
   `/open-data/6529bot`, `/open-data/rememes`, `/open-data/team`, and
   `/open-data/royalties`.
+- xTDH grants file links: `/open-data/xtdh-grants.csv` and
+  `/open-data/xtdh-grants/{day}.csv`, for 11 to 14 December 2026. They
+  redirect to the daily CSV files and aren't pages.
 - Entry paths:
   - Web sidebar (desktop and mobile web): `About -> Data & Developer Tools -> Open Data`
   - Native app menu: `About -> Data & Developer Tools -> Open Data`
@@ -31,6 +34,7 @@ Open Data docs cover dataset download routes under `/open-data/*`.
 ## Features
 
 - [Open Data Hub](feature-open-data-hub.md)
+- [xTDH Grants Files](feature-xtdh-grants-files.md)
 - [Consolidated Network Metrics Downloads](feature-network-metrics-downloads.md)
 - [6529bot Usage](feature-6529bot-usage.md)
 - [Meme Subscriptions](feature-meme-subscriptions.md)

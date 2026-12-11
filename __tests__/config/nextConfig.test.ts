@@ -49,6 +49,12 @@ describe("shared Next config", () => {
     expect(sharedConfig(publicEnv, "").experimental?.agentUpgrade).toBe(false);
   });
 
+  it("leaves out the client router filter, which only the Pages Router reads", () => {
+    expect(
+      sharedConfig(publicEnv, "").experimental?.clientRouterFilter
+    ).toBe(false);
+  });
+
   it("does not publish production browser source maps by default", () => {
     expect(
       sharedConfig(publicEnv, "").productionBrowserSourceMaps

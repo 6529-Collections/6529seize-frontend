@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useChainId } from "wagmi";
 import { Chain, mainnet, sepolia } from "wagmi/chains";
+import { publicEnv } from "@/config/env";
 import { MEMES_CONTRACT } from "@/constants/constants";
 
 // 6529Deployer contract
@@ -24,7 +25,9 @@ export function useDropForgeMintingConfig(): {
   contract: string;
 } {
   const chainId = useChainId();
-  const isTestnet = chainId === sepolia.id;
+  // Testnet mode only where Drop Forge's own testnet switch is on: Sepolia can be in
+  // the wallet stack for other reasons (6529 Stream's STREAM_ENABLED).
+  const isTestnet = publicEnv.DROP_FORGE_TESTNET === true && chainId === sepolia.id;
 
   return useMemo(() => {
     if (isTestnet) {
