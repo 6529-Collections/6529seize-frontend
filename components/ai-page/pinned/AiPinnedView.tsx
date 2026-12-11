@@ -333,7 +333,7 @@ function Detail({
         )}
         {/* A converted entry says so even when its weights have no source
             to link. */}
-        {(row.source || row.converted) && (
+        {(Boolean(row.source) || row.converted) && (
           <Fact label={text.detail.source}>
             {row.source && row.sourceUrl && (
               <a
