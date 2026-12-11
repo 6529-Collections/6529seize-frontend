@@ -75,7 +75,7 @@
     }
   },
   "CacheBehaviors": {
-    "Quantity": 5,
+    "Quantity": 6,
     "Items": [
       {
         "PathPattern": "/_next/static/*",
@@ -192,6 +192,31 @@
         "Compress": true,
         "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
         "OriginRequestPolicyId": "216adef6-5c7f-47e4-b989-5492eafa07d3",
+        "ResponseHeadersPolicyId": "523c541d-ef9e-4d82-8b4f-11a94b76d5c8",
+        "SmoothStreaming": false,
+        "FieldLevelEncryptionId": "",
+        "LambdaFunctionAssociations": {
+          "Quantity": 0
+        },
+        "FunctionAssociations": {
+          "Quantity": 0
+        }
+      },
+      {
+        "PathPattern": "/ai/models/pinned/files/*",
+        "TargetOriginId": "production-alb-https",
+        "ViewerProtocolPolicy": "redirect-to-https",
+        "AllowedMethods": {
+          "Quantity": 7,
+          "Items": ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"],
+          "CachedMethods": {
+            "Quantity": 2,
+            "Items": ["GET", "HEAD"]
+          }
+        },
+        "Compress": true,
+        "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+        "OriginRequestPolicyId": "33f36d7e-f396-46d9-90e0-52428a34d9dc",
         "ResponseHeadersPolicyId": "523c541d-ef9e-4d82-8b4f-11a94b76d5c8",
         "SmoothStreaming": false,
         "FieldLevelEncryptionId": "",
