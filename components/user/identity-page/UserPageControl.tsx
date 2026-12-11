@@ -92,7 +92,9 @@ function signingWords(locale: SupportedLocale, rule: SigningRule): string {
 /** Your own signing rules, wallets, recovery code, devices and Auto-approve. */
 function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
   const locale = useBrowserLocale();
-  const seniors = read.control?.seniors ?? null;
+  // Seniority says who changes your wallets only while no policy is in
+  // force; under a policy, the signing rules above say who signs.
+  const seniors = read.control?.decides ? read.control.seniors : null;
   const walletCount = read.control?.wallets.length ?? null;
   const autoApproveOn =
     read.devices === 1

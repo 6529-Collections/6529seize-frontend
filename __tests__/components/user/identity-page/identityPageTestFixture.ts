@@ -105,7 +105,12 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
 ];
 
 export const NORTH_CONTROL: IdentityControlRead = {
+  // As the chain answers it: northlight's policy is in force, so
+  // seniority decides no change of its wallets.
   control: {
+    controlRule: true,
+    decides: false,
+    policyInForce: true,
     seniors: 2,
     wallets: [
       { wallet: hex(north.primary), standing: "senior" },

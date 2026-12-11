@@ -97,6 +97,7 @@
   "chainIdentity.session.unsupported": "This browser can't keep a key safely, so your wallet signs each change.",
   "chainIdentity.wallets.heading": "Wallets",
   "chainIdentity.wallets.body": "Any of these wallets can sign for your identity. Your identity always keeps at least one wallet.",
+  "chainIdentity.wallets.bodyUnderRules": "Your signing rules say which of these wallets sign. Your identity always keeps at least one wallet.",
   "chainIdentity.wallets.current": "This wallet",
   "chainIdentity.wallets.longStanding": "Long-standing",
   "chainIdentity.wallets.leave": "Leave this identity",

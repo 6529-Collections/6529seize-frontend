@@ -49,7 +49,11 @@ describe("UserPageControl", () => {
     ).toBeInTheDocument();
     // The fixture's rule: any one of its two wallets signs.
     expect(screen.getByText("Any one of 2 wallets signs")).toBeInTheDocument();
-    expect(screen.getByText("2 of 3 wallets")).toBeInTheDocument();
+    // Under the policy, seniority changes no wallet: no such line.
+    expect(
+      screen.queryByText("Wallets that can change your wallets")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("2 of 3 wallets")).not.toBeInTheDocument();
     expect(screen.getByText("Set")).toBeInTheDocument();
     expect(screen.getByText("2 devices act for you")).toBeInTheDocument();
     expect(screen.getByText("On for 1 of 2 devices")).toBeInTheDocument();
@@ -57,6 +61,28 @@ describe("UserPageControl", () => {
     expect(
       screen.getByText("Recovery contacts for the identity")
     ).toBeInTheDocument();
+  });
+
+  it("names the wallets that can change your wallets while no policy is in force", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    control.mockReturnValue(
+      settled({
+        ...NORTH_CONTROL,
+        control: {
+          ...NORTH_CONTROL.control!,
+          decides: true,
+          policyInForce: false,
+        },
+        rules: null,
+      }) as never
+    );
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText("Wallets that can change your wallets")
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 of 3 wallets")).toBeInTheDocument();
   });
 
   it.each([

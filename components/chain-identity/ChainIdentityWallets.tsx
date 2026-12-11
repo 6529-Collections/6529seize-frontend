@@ -39,7 +39,7 @@ import {
   subscribeStartedJoins,
 } from "@/lib/chain-identity/pendingJoin";
 import { chainRelay } from "@/lib/chain-identity/relay";
-import { walletSigner } from "@/lib/chain-identity/signers";
+import { shortWallet, walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
 import ChainStartedJoin, { type ControlReadStatus } from "./ChainStartedJoin";
 import ChainWaitingChanges from "./ChainWaitingChanges";
@@ -374,7 +374,13 @@ export default function ChainIdentityWallets({
     <ChainSection
       id="chain-identity-wallets"
       heading={compact?.heading ?? t(locale, "chainIdentity.wallets.heading")}
-      body={t(locale, "chainIdentity.wallets.body")}
+      body={t(
+        locale,
+        // Under a policy, its rules say which wallets sign, not "any".
+        compact && control.data?.policyInForce
+          ? "chainIdentity.wallets.bodyUnderRules"
+          : "chainIdentity.wallets.body"
+      )}
     >
       <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
         {identity.wallets.map((item) => (
@@ -385,7 +391,7 @@ export default function ChainIdentityWallets({
             <span className="tw-min-w-0 tw-font-mono tw-text-sm tw-text-iron-200">
               {/* The address may break anywhere; its tags never do. */}
               <span className="tw-break-all" title={compact ? item : undefined}>
-                {compact ? shortHex(item) : item}
+                {compact ? shortWallet(item) : item}
               </span>
               {tagged(item) && sameWallet(item, wallet) && (
                 <span

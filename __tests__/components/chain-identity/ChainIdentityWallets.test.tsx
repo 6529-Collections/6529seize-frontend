@@ -10,7 +10,6 @@ import {
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
 import ChainIdentityWallets from "@/components/chain-identity/ChainIdentityWallets";
-import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { chainRelay } from "@/lib/chain-identity/relay";
@@ -355,6 +354,9 @@ it("keeps the wallet being added fixed while the fee is shown", async () => {
   expect(input).toBeDisabled();
 });
 
+/** A wallet as the identity page's Each wallet rows show it. */
+const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+
 describe("under the identity control rule", () => {
   const typeFreeWallet = async () => {
     gateway["getWalletMembership"]!.mockResolvedValue({
@@ -596,14 +598,35 @@ describe("under the identity control rule", () => {
     // The wallet not on the page's list keeps its tag here.
     await waitFor(() => expect(rows[1]).toHaveTextContent("Long-standing"));
     expect(rows[0]).not.toHaveTextContent(IDENTITY_WALLET);
-    expect(rows[0]).toHaveTextContent(shortHex(IDENTITY_WALLET));
-    expect(rows[1]).toHaveTextContent(shortHex(OTHER_WALLET));
+    // The same short form as the page's Each wallet rows: 0x1234…abcd.
+    expect(rows[0]).toHaveTextContent(short(IDENTITY_WALLET));
+    expect(rows[1]).toHaveTextContent(short(OTHER_WALLET));
     expect(rows[0]).not.toHaveTextContent("This wallet");
     expect(rows[0]).not.toHaveTextContent("Long-standing");
     // Leave stays on this wallet's own line.
     expect(
       within(rows[0]!).getByRole("button", { name: "Leave this identity" })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "under a policy in force, its rules",
+      { decides: false, policyInForce: true },
+      "Your signing rules say which of these wallets sign. Your identity always keeps at least one wallet.",
+    ],
+    [
+      "while seniority decides, any wallet",
+      { decides: true, policyInForce: false },
+      "Any of these wallets can sign for your identity. Your identity always keeps at least one wallet.",
+    ],
+  ])("compact: says who signs, %s", async (_case, read, words) => {
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead(read));
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, undefined, {
+      heading: "Add or remove wallets",
+      listedElsewhere: [],
+    });
+    expect(await screen.findByText(words)).toBeInTheDocument();
   });
 
   it("says no wallet can start a change while none is long-standing", async () => {
