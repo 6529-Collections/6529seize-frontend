@@ -200,7 +200,7 @@ export async function findStartableItems(): Promise<PendingStart[]> {
 }
 
 /** What the pages show of a work waiting to start. */
-export interface StartPreview {
+interface StartPreview {
   readonly title: string | null;
   readonly description: string | null;
   /** The art, or the work's small preview image when the art cannot be shown from the chain. */

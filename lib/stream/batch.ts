@@ -131,7 +131,7 @@ function byGas(a: PlannedCall, b: PlannedCall): number {
 }
 
 /** The transactions of a run. */
-export interface TransactionPlan {
+interface TransactionPlan {
   /** Transactions that only store pieces of files, sent first. They need no signature. */
   readonly pieces: PlannedCall[][];
   /** The transactions that carry every other call, in order; the first also stores the pieces that fit beside them. */
@@ -241,7 +241,7 @@ function keyOf(request: StreamTxRequest): string {
 }
 
 /** What a round of a run reads from the chain. */
-export interface RoundPlan {
+interface RoundPlan {
   /** The pieces of files the content store does not hold yet. */
   readonly pieces: readonly PlannedCall[];
   /** Every other missing call with its gas; the requests may be stand-ins (nothing is signed for this). */

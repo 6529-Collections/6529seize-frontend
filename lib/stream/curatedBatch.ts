@@ -53,7 +53,7 @@ import { streamTx, type StreamTxRequest } from "./streamTx";
  * after a failure, a replaced transaction or a reload, and a piece of art
  * counts as stored only once the content store holds it.
  */
-export interface CuratedBatchOptions {
+interface CuratedBatchOptions {
   /**
    * False stops before the start: the files, the package and the lead's
    * acceptance only (a work that waits for its collaborators, or a start that

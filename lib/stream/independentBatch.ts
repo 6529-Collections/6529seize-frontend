@@ -37,7 +37,7 @@ import { streamTx } from "./streamTx";
  * before the start (the artist lets anyone start it later, or collaborators
  * must consent first); a run that starts the sale itself has no use for it.
  */
-export interface IndependentBatchOptions {
+interface IndependentBatchOptions {
   /** False stops before the start: the files and the start file only. */
   readonly start: boolean;
 }

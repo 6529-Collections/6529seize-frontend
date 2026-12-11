@@ -21,7 +21,7 @@ const LABEL =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
 /** The two steps anyone takes to put a waiting work on sale: the start, then its details. */
-export function useStartSteps(start: PendingStart): Step<{ tokenId?: bigint }>[] {
+function useStartSteps(start: PendingStart): Step<{ tokenId?: bigint }>[] {
   const locale = useBrowserLocale();
   return [
     {
