@@ -46,14 +46,19 @@ function InApp({ text }: { readonly text: string }) {
   );
 }
 
+/** Who a payment goes to, in words; null when it wasn't read. */
+function recipientWords(
+  locale: SupportedLocale,
+  recipient: WaitingApproval["recipient"]
+): string | null {
+  if (recipient === null) return null;
+  if (recipient.kind === "wallet") return shortWallet(recipient.wallet);
+  return t(locale, "identityPage.needs.anIdentity");
+}
+
 /** A shared wallet's payment row: its amount and recipient when read. */
 function approvalText(locale: SupportedLocale, row: WaitingApproval): string {
-  const recipient =
-    row.recipient === null
-      ? null
-      : row.recipient.kind === "wallet"
-        ? shortWallet(row.recipient.wallet)
-        : t(locale, "identityPage.needs.anIdentity");
+  const recipient = recipientWords(locale, row.recipient);
   const params = {
     amount: row.amount === null ? "" : formatMoney(locale, row.amount),
     wallet: shortWallet(row.sharedWallet),
