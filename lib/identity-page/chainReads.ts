@@ -388,6 +388,8 @@ export async function readWalletRules(
 /** A shared wallet's payment that waits for this identity's approval. */
 export interface WaitingApproval {
   readonly sharedWallet: Hex;
+  /** The shared wallet's handle on the 6529 chain; null when it has none. */
+  readonly sharedHandle: string | null;
   readonly proposalId: string;
   /** How many of the shared wallet's members have approved so far. */
   readonly approvedSoFar: number;
@@ -472,19 +474,28 @@ export async function readWaitingApprovals(
   yourWallets: readonly string[] = [wallet]
 ): Promise<WaitingApproval[]> {
   const mine = new Set(yourWallets.map(lower));
-  const memberships = await chainGatewayGet<
-    readonly { readonly account?: unknown; readonly member?: unknown }[] | null
-  >(`/v1/policy/by-member/${lower(wallet)}`, {
+  // What the chain says of the wallet, and the accounts whose signing
+  // rules name it: { wallet, proven, boundTo, accounts: [...] }.
+  const memberships = await chainGatewayGet<{
+    readonly accounts?: readonly {
+      readonly account?: unknown;
+      readonly kind?: unknown;
+      readonly handle?: unknown;
+      readonly member?: unknown;
+    }[];
+  } | null>(`/v1/policy/by-member/${lower(wallet)}`, {
     signal,
     query: HEAD,
     nullOn404: true,
   });
-  const shared = (memberships ?? [])
-    .filter((row) => row.member === true)
-    .map((row) => asText(row.account))
-    .filter((account): account is string => account !== null);
+  const shared = (memberships?.accounts ?? []).flatMap((row) => {
+    const account = asText(row.account);
+    return row.kind === "shared" && row.member === true && account
+      ? [{ account, handle: asText(row.handle) }]
+      : [];
+  });
   const lists = await Promise.all(
-    shared.map(async (account) => {
+    shared.map(async ({ account, handle }) => {
       const proposals = await chainGatewayGet<
         | readonly {
             readonly proposalId?: unknown;
@@ -516,6 +527,7 @@ export async function readWaitingApprovals(
           if (approvedByYou) return null;
           return {
             sharedWallet: lower(account) as Hex,
+            sharedHandle: handle,
             proposalId: lower(proposalId),
             approvedSoFar: asNumber(row.memberApprovals) ?? 0,
             ...paymentOf(row.action),

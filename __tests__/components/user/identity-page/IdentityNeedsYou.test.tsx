@@ -47,6 +47,7 @@ beforeEach(() => {
     settled([
       {
         sharedWallet: north.sharedWallet as `0x${string}`,
+        sharedHandle: null,
         proposalId: PROPOSAL_ID,
         approvedSoFar: 1,
         amount: "250",
@@ -73,6 +74,7 @@ const approvalWith = (
     settled([
       {
         sharedWallet: north.sharedWallet as `0x${string}`,
+        sharedHandle: null,
         proposalId: PROPOSAL_ID,
         approvedSoFar,
         amount,
@@ -148,6 +150,30 @@ describe("IdentityNeedsYou", () => {
     }
   );
 
+  it("names the shared wallet by its handle when it has one", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    approvals.mockReturnValue(
+      settled([
+        {
+          sharedWallet: north.sharedWallet as `0x${string}`,
+          sharedHandle: "harborfund",
+          proposalId: PROPOSAL_ID,
+          approvedSoFar: 0,
+          amount: "250",
+          recipient: null,
+        },
+      ]) as never
+    );
+    render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText(
+        "A payment of 250.00 $fake6529 from shared wallet harborfund waits for your approval"
+      )
+    ).toBeInTheDocument();
+  });
+
   it("keeps the payment's row without its amount when it couldn't be read", () => {
     auth.mockReturnValue({
       connectedProfile: apiIdentity("northlight"),
@@ -156,6 +182,7 @@ describe("IdentityNeedsYou", () => {
       settled([
         {
           sharedWallet: north.sharedWallet as `0x${string}`,
+          sharedHandle: null,
           proposalId: PROPOSAL_ID,
           approvedSoFar: 1,
           amount: null,

@@ -61,7 +61,8 @@ function approvalText(locale: SupportedLocale, row: WaitingApproval): string {
   const recipient = recipientWords(locale, row.recipient);
   const params = {
     amount: row.amount === null ? "" : formatMoney(locale, row.amount),
-    wallet: shortWallet(row.sharedWallet),
+    // The shared wallet by its handle when it has one, else its address.
+    wallet: row.sharedHandle ?? shortWallet(row.sharedWallet),
     recipient: recipient ?? "",
   };
   const payment = paymentWords(
@@ -158,9 +159,9 @@ export default function IdentityNeedsYou({
             action={claimAction}
           />
         ))}
-        {waiting.map((row, index) => (
+        {waiting.map((row) => (
           <NeedsRow
-            key={`approval-${row.sharedWallet}-${index}`}
+            key={`approval-${row.proposalId}`}
             text={approvalText(locale, row)}
             action={
               <InApp text={t(locale, "identityPage.needs.approveInApp")} />

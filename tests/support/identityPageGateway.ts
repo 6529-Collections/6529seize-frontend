@@ -140,7 +140,9 @@ function validatorState(
         weight,
         weightDay: TDH_DAY,
         authorizedMs: String(authDay * 86_400_000),
-        lastVoteMs: String(TDH_DAY * 86_400_000),
+        // A counted vote an hour before the fixture loads, so its
+        // validators stay inside the 7-day lease on any day it runs.
+        lastVoteMs: String(Date.now() - 3_600_000),
       },
     ],
     ...keys.flatMap((key, index) => [
@@ -334,18 +336,29 @@ export function gatewayAnswer(pathname: string): unknown {
   }
   match = /^\/v1\/policy\/by-member\/(0x[0-9a-f]{40})$/.exec(path);
   if (match) {
-    return match[1] === north.primary
-      ? [
-          {
-            account: north.sharedWallet,
-            kind: "shared",
-            handle: null,
-            member: true,
-            inWaitingChange: false,
-            classes: [],
-          },
-        ]
-      : [];
+    // As the chain answers it: what it says of the wallet, and the
+    // accounts whose signing rules name it (none for most wallets).
+    const identity = IDENTITY_BY_WALLET.get(match[1]!) as
+      | { readonly principalId: string }
+      | undefined;
+    return {
+      wallet: match[1],
+      proven: true,
+      boundTo: identity?.principalId ?? null,
+      accounts:
+        match[1] === north.primary
+          ? [
+              {
+                account: north.sharedWallet,
+                kind: "shared",
+                handle: null,
+                member: true,
+                inWaitingChange: false,
+                classes: ["money", "policy"],
+              },
+            ]
+          : [],
+    };
   }
   if (path === `/v1/shared/${north.sharedWallet}/proposals`) {
     return [

@@ -12,6 +12,7 @@ import {
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
 import { gatewayAnswer } from "../../../tests/support/identityPageGateway";
+import { validatorAuthKey } from "@/lib/identity-page/validatorKeys";
 import fixture from "../../../tests/support/identityPageFixture.json";
 
 // The identity page's made-up gateway fixture answers every read here.
@@ -75,6 +76,8 @@ function withAction(
   });
 }
 
+/** When this file loaded, after the fixture, on the real clock. */
+const LOADED_AT = Date.now();
 /** "Now" in the fixture: Fri 11 Dec 2026, 13:00 UTC. */
 const FIXTURE_NOW = Date.parse("2026-12-11T13:00:00Z");
 const DAY = 86_400_000;
@@ -251,6 +254,17 @@ describe("the identity page's chain reads", () => {
     expect(read.validators).toEqual([]);
   });
 
+  it("gives the fixture's validators a vote from the day it loads, so renders pass on any day", () => {
+    for (const wallet of [north.validatorWallet, quiet.wallets[0]!]) {
+      const auth = gatewayAnswer(`/v1/state/${validatorAuthKey(wallet)}`) as {
+        valueFields: { lastVoteMs: string };
+      };
+      const lastVote = Number(auth.valueFields.lastVoteMs);
+      expect(lastVote).toBeLessThanOrEqual(LOADED_AT);
+      expect(LOADED_AT - lastVote).toBeLessThan(DAY);
+    }
+  });
+
   it("still counts a validator whose last vote is inside the 7 days", async () => {
     withValidatorAuth((fields) => ({
       ...fields,
@@ -266,7 +280,7 @@ describe("the identity page's chain reads", () => {
 
   it("checks the lease at the time it is given", async () => {
     const northlight = await identityOf(north.primary);
-    const later = FIXTURE_NOW + 30 * DAY;
+    const later = Date.parse("2100-01-01T00:00:00Z");
     expect(
       (await readIdentityValidators(northlight, undefined, later)).validators
     ).toEqual([]);
@@ -310,6 +324,7 @@ describe("the identity page's chain reads", () => {
     expect(await readNorthApprovals()).toEqual([
       {
         sharedWallet: north.sharedWallet,
+        sharedHandle: null,
         proposalId: PROPOSAL_ID,
         approvedSoFar: 1,
         amount: "250",
@@ -319,6 +334,70 @@ describe("the identity page's chain reads", () => {
     expect(
       await readWaitingApprovals(quiet.wallets[0] as `0x${string}`)
     ).toEqual([]);
+  });
+
+  it("reads by-member as the chain answers it: the wallet's facts and its accounts", async () => {
+    // The shape chain-api's own by-member tests expect.
+    get.mockImplementation(async (path: string) => {
+      if (path.startsWith("/v1/policy/by-member/")) {
+        return {
+          wallet: north.primary,
+          proven: true,
+          boundTo: north.principalId,
+          accounts: [
+            {
+              account: north.sharedWallet,
+              kind: "shared",
+              handle: null,
+              member: true,
+              inWaitingChange: false,
+              classes: ["money", "policy"],
+            },
+          ],
+        } as never;
+      }
+      return (gatewayAnswer(path) ?? null) as never;
+    });
+    const rows = await readNorthApprovals();
+    expect(rows.map((row) => row.proposalId)).toEqual([PROPOSAL_ID]);
+  });
+
+  it("names the shared wallet by its handle, and reads only shared accounts it is a member of", async () => {
+    get.mockImplementation(async (path: string) => {
+      const answer = gatewayAnswer(path) as {
+        accounts?: Record<string, unknown>[];
+      } | null;
+      if (path.startsWith("/v1/policy/by-member/") && answer?.accounts) {
+        return {
+          ...answer,
+          accounts: [
+            ...answer.accounts.map((row) => ({ ...row, handle: "harborfund" })),
+            // An identity it signs for, and a waiting change it is only
+            // named in: neither has payments waiting for it.
+            {
+              account: north.principalId,
+              kind: "identity",
+              handle: "northlight",
+              member: true,
+            },
+            {
+              account: `0x${"3c".repeat(32)}`,
+              kind: "shared",
+              handle: null,
+              member: false,
+            },
+          ],
+        } as never;
+      }
+      return (answer ?? null) as never;
+    });
+    const rows = await readNorthApprovals();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.sharedHandle).toBe("harborfund");
+    expect(get).not.toHaveBeenCalledWith(
+      `/v1/shared/${north.principalId}/proposals`,
+      expect.anything()
+    );
   });
 
   it("leaves out a payment that no longer takes approvals", async () => {
@@ -393,6 +472,7 @@ describe("the identity page's chain reads", () => {
     expect(await readNorthApprovals()).toEqual([
       {
         sharedWallet: north.sharedWallet,
+        sharedHandle: null,
         proposalId: PROPOSAL_ID,
         approvedSoFar: 1,
         amount: null,
