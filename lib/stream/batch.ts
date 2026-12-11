@@ -24,6 +24,12 @@ export const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
 export interface PlannedCall {
   readonly request: StreamTxRequest;
   readonly gas: bigint;
+  /**
+   * Names a call whose request is not the same each time it is built: one
+   * that carries a signature, or the stand-in for it. A run knows the call by
+   * this name once it has been sent, whatever its request held.
+   */
+  readonly id?: string | undefined;
 }
 
 /**
@@ -262,15 +268,41 @@ interface RoundArgs {
   readonly pauseMs?: number | undefined;
 }
 
-/** The next transaction of a run, or null when nothing is left for this mode. `signed` tells whether it carries signatures. */
-async function nextTransaction(args: RoundArgs): Promise<{ request: StreamTxRequest; signed: boolean } | null> {
+/** What a run knows a call by from one round to the next: its name, or the call itself when it is the same every time. */
+function identityOf(call: PlannedCall): string {
+  if (call.id !== undefined) return call.id;
+  if (call.request === STAND_IN) throw new Error("a stand-in call needs an id");
+  return keyOf(call.request);
+}
+
+/** The next transaction of a run. */
+interface NextTransaction {
+  /** The calls it carries, by identity. Nothing is signed to know them. */
+  readonly calls: readonly string[];
+  /** Builds the transaction. For one that carries signatures, this is where the wallet signs. */
+  readonly request: () => Promise<StreamTxRequest>;
+  readonly signed: boolean;
+}
+
+/** The next transaction of a run, or null when nothing is left for this mode. */
+async function nextTransaction(args: RoundArgs): Promise<NextTransaction | null> {
   const { pieces, outline, build } = await args.plan();
   const reserve = args.mode === "pieces" && args.reserveGas !== undefined ? [{ gas: args.reserveGas, request: STAND_IN }] : [];
   const early = planTransactions({ pieces, rest: [...outline, ...reserve] }).pieces[0];
-  // A transaction of pieces has nothing to refuse, and may use more gas than the relay simulates.
-  if (early) return { request: batchRequest(early, { simulate: totalGas(early) <= MAX_SIMULATED_GAS }), signed: false };
+  if (early) {
+    return {
+      calls: early.map(identityOf),
+      // A transaction of pieces has nothing to refuse, and may use more gas than the relay simulates.
+      request: () => Promise.resolve(batchRequest(early, { simulate: totalGas(early) <= MAX_SIMULATED_GAS })),
+      signed: false,
+    };
+  }
   if (args.mode === "pieces" || outline.length === 0) return null;
-  return { request: batchRequest(planTransactions({ pieces, rest: await build() }).rest[0]!), signed: true };
+  return {
+    calls: planTransactions({ pieces, rest: outline }).rest[0]!.map(identityOf),
+    request: async () => batchRequest(planTransactions({ pieces, rest: await build() }).rest[0]!),
+    signed: true,
+  };
 }
 
 /**
@@ -280,27 +312,32 @@ async function nextTransaction(args: RoundArgs): Promise<{ request: StreamTxRequ
  * every other call. So a run resumes after a failure, a replaced transaction
  * or a reload, and nothing counts as done until the chain shows it.
  *
+ * A read right after a transaction can lag behind it, in whole or in part.
+ * A round whose plan still holds a call that already went through is read
+ * again, and nothing is built for it: the wallet is not asked to sign again,
+ * and no call is sent twice.
+ *
  * Returns whether anything was sent.
  */
 export async function sendInRounds(args: RoundArgs): Promise<boolean> {
   let sent = false;
-  let last: string | null = null;
+  /** The calls of the transactions that went through in this run of the loop. */
+  const done = new Set<string>();
   let stale = 0;
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const next = await nextTransaction(args);
     if (!next) return sent;
-    const key = keyOf(next.request);
-    if (key === last) {
-      // The chain read does not show the transaction just sent yet: read again before sending anything twice.
+    if (next.calls.some((call) => done.has(call))) {
       stale += 1;
       if (stale > STALE_READS) throw new CreateRunError("failed", "the chain does not show the last transaction yet");
       await new Promise((resolve) => setTimeout(resolve, args.pauseMs ?? STALE_PAUSE_MS));
       continue;
     }
     stale = 0;
-    if (next.signed) await sendWithKeptSignature(() => args.send(next.request), () => args.onRefusal?.());
-    else await args.send(next.request);
-    last = key;
+    const request = await next.request();
+    if (next.signed) await sendWithKeptSignature(() => args.send(request), () => args.onRefusal?.());
+    else await args.send(request);
+    for (const call of next.calls) done.add(call);
     sent = true;
   }
   throw new CreateRunError("failed", "the run did not finish");

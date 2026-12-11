@@ -91,9 +91,11 @@ async function readState(context: IndependentWorkContext, options: IndependentBa
 /**
  * Every call still missing besides the pieces of files, in order. `real`
  * false gives the start's gas without reading the collaborators' consents.
- * A work not minted yet gets the contract's next token ID (`totalMinted` + 1):
- * if someone else mints in between, the transaction does nothing and the next
- * try reads the number again.
+ * A work not minted yet gets the contract's next token ID (`totalMinted` + 1).
+ * If another mint in this contract lands in between, the calls after the
+ * start name that other token: its record takes only its own item, so the
+ * whole transaction reverts, nothing changes, and the next try reads the
+ * number again.
  */
 async function restCalls(context: IndependentWorkContext, state: IndependentState, options: IndependentBatchOptions, real: boolean): Promise<PlannedCall[]> {
   const instance = getStreamInstance();
@@ -116,7 +118,7 @@ async function restCalls(context: IndependentWorkContext, state: IndependentStat
         args: [context.token, encodeIndependentMint(item, mediaList, consents)],
       });
     }
-    calls.push({ gas: CALL_GAS.independentStart, request });
+    calls.push({ id: `start:${context.token}`, gas: CALL_GAS.independentStart, request });
   }
   if (context.editionsToken && !state.editionOpen) {
     calls.push({

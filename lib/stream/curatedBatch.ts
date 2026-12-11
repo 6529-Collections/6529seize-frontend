@@ -239,8 +239,15 @@ function afterStartCalls(run: CuratedWorkContext, now: RunState, tokenId: bigint
  * null they only carry their gas, to group transactions and count prompts.
  *
  * A work not minted yet gets the next token ID (`totalMinted` + 1, then + 2):
- * the calls after its start name that token. If someone else mints in between,
- * the transaction does nothing and the next try reads the number again.
+ * the calls after its start name that token. If someone else mints in
+ * between, they name the other work's token. A record or an edition sale
+ * takes only a token's own item, so the whole transaction then reverts and
+ * nothing changes; that counts as a refusal, so the kept signatures are
+ * dropped and the next try reads the number and signs again. With neither
+ * call, only the mark that a token's files are stored names the other token.
+ * The contract checks that mark for itself, so it is true of that work or the
+ * transaction reverts; when it goes through, the next round marks this
+ * work's own token.
  */
 async function restCalls(
   runs: readonly CuratedWorkContext[],
@@ -251,9 +258,11 @@ async function restCalls(
   const calls = [...state.manifests];
   const lead = runs[0]!;
   if (!state.registered) {
-    calls.push({ gas: CALL_GAS.registerPackage, request: io ? await registerRequest(lead.packageRoot!) : STAND_IN });
+    calls.push({ id: `register:${lead.packageRoot!}`, gas: CALL_GAS.registerPackage, request: io ? await registerRequest(lead.packageRoot!) : STAND_IN });
   }
-  if (!state.accepted) calls.push({ gas: CALL_GAS.acceptPackage, request: io ? await acceptRequest(lead, io) : STAND_IN });
+  if (!state.accepted) {
+    calls.push({ id: `accept:${lead.packageRoot!}`, gas: CALL_GAS.acceptPackage, request: io ? await acceptRequest(lead, io) : STAND_IN });
+  }
   if (!options.start) return calls;
   let nextToken = state.totalMinted;
   const reserved = new Set(runs.flatMap((run) => (run.heldMove ? [run.heldMove.move.nonce] : [])));
@@ -263,7 +272,7 @@ async function restCalls(
     if (tokenId === 0n) {
       nextToken += 1n;
       tokenId = nextToken;
-      calls.push({ gas: CALL_GAS.curatedStart, request: io ? await startRequest(run, io, reserved) : STAND_IN });
+      calls.push({ id: `start:${index}:${run.itemHash!}`, gas: CALL_GAS.curatedStart, request: io ? await startRequest(run, io, reserved) : STAND_IN });
     }
     calls.push(...afterStartCalls(run, now, tokenId));
   }

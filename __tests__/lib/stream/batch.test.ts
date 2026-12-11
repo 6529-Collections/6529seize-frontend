@@ -23,6 +23,7 @@ import {
   pieceGas,
   planTransactions,
   sendInRounds,
+  STAND_IN,
   storageCalls,
   totalGas,
   type PlannedCall,
@@ -311,6 +312,50 @@ describe("sendInRounds", () => {
     await expect(sendInRounds({ send, mode: "all", plan, pauseMs: 0 })).resolves.toBe(true);
     expect(send).toHaveBeenCalledTimes(1);
     expect(reads).toBe(4);
+  });
+
+  it("signs nothing again while a read lags behind a signed transaction", async () => {
+    // The outline names the signed call. Each build stands for a wallet prompt, and gives a request of its own.
+    const outline: PlannedCall[] = [{ id: "start:0", gas: 3_300_000n, request: STAND_IN }];
+    let reads = 0;
+    let builds = 0;
+    const build = jest.fn(() => {
+      builds += 1;
+      return Promise.resolve([{ ...other(3_300_000n, builds), id: "start:0" }]);
+    });
+    const send = jest.fn((_request: StreamTxRequest) => Promise.resolve({}));
+    const plan = () => {
+      reads += 1;
+      // The first two reads after the send still show the start as missing.
+      return Promise.resolve({ pieces: [], outline: reads <= 3 ? outline : [], build });
+    };
+    await expect(sendInRounds({ send, mode: "all", plan, pauseMs: 0 })).resolves.toBe(true);
+    expect(build).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(reads).toBe(4);
+  });
+
+  it("sends no call twice when a read shows only part of the last transaction", async () => {
+    const rest = [other(320_000n, 1), other(900_000n, 2)];
+    let reads = 0;
+    const send = jest.fn((_request: StreamTxRequest) => Promise.resolve({}));
+    const plan = () => {
+      reads += 1;
+      // After the send, one read shows the first call and not yet the second.
+      let missing: PlannedCall[] = [];
+      if (reads === 1) missing = rest;
+      else if (reads === 2) missing = [rest[1]!];
+      return Promise.resolve({ pieces: [], outline: missing, build: () => Promise.resolve(missing) });
+    };
+    await expect(sendInRounds({ send, mode: "all", plan, pauseMs: 0 })).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(reads).toBe(3);
+  });
+
+  it("refuses a stand-in call that has no name to know it by", async () => {
+    const outline: PlannedCall[] = [{ gas: 3_300_000n, request: STAND_IN }];
+    const plan = () => Promise.resolve({ pieces: [], outline, build: () => Promise.resolve(outline) });
+    await expect(sendInRounds({ send: jest.fn(), mode: "all", plan })).rejects.toThrow("needs an id");
   });
 
   it("stops when the chain never shows the transaction it sent", async () => {
