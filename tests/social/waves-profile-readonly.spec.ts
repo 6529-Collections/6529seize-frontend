@@ -408,6 +408,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
           id: grantId,
           grantor: {
             id: "thumbnail-grantor",
+            chain_id: null,
             handle: PROFILE_HANDLE,
             primary_address: "0x0000000000000000000000000000000000000001",
             pfp: null,

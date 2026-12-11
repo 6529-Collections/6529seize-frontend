@@ -157,6 +157,7 @@ export const profileAndConsolidationsToProfileMin = ({
     ? (() => {
         return {
           id: profile.id,
+          chain_id: profile.chain_id ?? null,
           active_main_stage_submission_ids:
             profile.active_main_stage_submission_ids,
           winner_main_stage_drop_ids: profile.winner_main_stage_drop_ids,
