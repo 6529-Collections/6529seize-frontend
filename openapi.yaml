@@ -5155,7 +5155,9 @@ paths:
         Finds up to 10 community members, for a search box. A full wallet
         address returns the member it belongs to. Other text returns the closest
         matches by handle and ENS name. Text shorter than 3 or longer than 100
-        characters returns an empty list.
+        characters returns an empty list. For up to 100 handle matches with full
+        identity objects, or to filter by wave, group or classification, use GET
+        /identities.
       operationId: getCommunityMembers
       security: []
       x-6529-router:
@@ -5181,6 +5183,7 @@ paths:
           required: false
           schema:
             type: string
+          example: punk
         - name: sort
           in: query
           description: >-
@@ -15090,7 +15093,8 @@ paths:
         Returns the identities whose handle contains `handle`. An exact match
         comes first, then handles that start with it, then the rest. Within each
         group, the highest level comes first. Without `handle`, it lists
-        identities from the highest level down.
+        identities from the highest level down. For a search box that also
+        matches ENS names and full wallet addresses, use GET /community-members.
       operationId: searchIdentities
       security:
         - {}
@@ -15103,6 +15107,7 @@ paths:
           schema:
             type: string
             minLength: 3
+          example: punk
         - name: wave_id
           description: >-
             Only identities that can read this wave. A wave you can't read
