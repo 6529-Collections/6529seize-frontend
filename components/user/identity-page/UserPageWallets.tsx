@@ -349,13 +349,6 @@ function walletBadge(
   );
 }
 
-/**
- * The Wallets tab: the total on the 6529 chain, each wallet's $fake6529
- * and what it holds there, Primary, and the wallet card (Etherscan,
- * OpenSea, ENS, Wallet Checker, Safe Collecting). On your own identity,
- * the shortcuts into the Transactions page, adding or removing wallets,
- * and each wallet's daily limit and recovery when its card opens.
- */
 /** What the total says while the holdings aren't read: why, or reading. */
 function holdingsState(
   ready: boolean,
@@ -378,6 +371,13 @@ function holdingsState(
   return null;
 }
 
+/**
+ * The Wallets tab: the total on the 6529 chain, each wallet's $fake6529
+ * and what it holds there, Primary, and the wallet card (Etherscan,
+ * OpenSea, ENS, Wallet Checker, Safe Collecting). On your own identity,
+ * the shortcuts into the Transactions page, adding or removing wallets,
+ * and each wallet's daily limit and recovery when its card opens.
+ */
 export default function UserPageWallets({
   profile,
 }: {
