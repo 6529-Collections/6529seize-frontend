@@ -113,7 +113,7 @@ function RunsValidators({ count }: { readonly count: number }) {
       className="tw-inline-flex tw-items-center tw-gap-1.5 tw-font-sans tw-text-xs tw-font-semibold tw-text-primary-300"
       data-runs-validators=""
     >
-      <ValidatorMark size="md" />
+      <ValidatorMark size="md" interactive={false} />
       {t(
         locale,
         count === 1

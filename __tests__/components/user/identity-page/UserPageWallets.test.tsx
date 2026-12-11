@@ -168,6 +168,9 @@ describe("UserPageWallets", () => {
     ).not.toBeNull();
     expect(badges[0]).toHaveTextContent("Runs 2 validators");
     expect(badges[0]?.closest("[data-badge]")).not.toBeNull();
+    // The badge sits inside the card's open button, so its mark is a
+    // picture, never a button of its own.
+    expect(badges[0]?.querySelector("button")).toBeNull();
     // Someone else's page shows no daily limits.
     expect(screen.queryByText(/a day$/)).not.toBeInTheDocument();
   });
