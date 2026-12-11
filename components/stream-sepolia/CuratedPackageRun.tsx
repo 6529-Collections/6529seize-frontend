@@ -10,11 +10,13 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 import { parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
-import { curatedPrompts, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
+import { curatedPrompts, linkCuratedArt, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
 import { curatedPreflight, ensureCollection, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
+import type { ArtPins } from "@/lib/stream/ipfsArt";
 
 import { FilesFailed, LINK, RunHeader, usePromptCount, useWorkFiles, type StoredFiles } from "./createShared";
 import type { CreatedWork } from "./CuratedRun";
@@ -61,14 +63,17 @@ async function packagePreflight(works: readonly StoredFiles[], editionCap: numbe
 export function CuratedPackageRun({
   draft,
   viewer,
+  pins,
   onDone,
 }: {
   readonly draft: Draft;
   readonly viewer: Address;
+  /** The art already pinned on IPFS, by work; null when all art goes on chain. */
+  readonly pins?: ArtPins | null | undefined;
   readonly onDone: (work: CreatedWork) => void;
 }) {
   const locale = useBrowserLocale();
-  const { works, failed, retry } = useWorkFiles(draft, viewer);
+  const { works, failed, retry } = useWorkFiles(draft, viewer, pins);
   const editionCap = draft.editions ? (parseCap(draft.cap) ?? 0) : null;
   const check = useQuery({
     queryKey: [
@@ -141,6 +146,7 @@ function PackageSteps({
     runs: works.map((work) => ({
       artist: viewer,
       media: work.media,
+      artUri: work.artUri ?? undefined,
       record: work.record,
       collectionId: sharedCollectionId,
       editionCap,
@@ -213,6 +219,15 @@ function PackageSteps({
       },
     }
   );
+  // Art on IPFS is linked once the sales have started: the contract takes each link from the artist's own wallet.
+  if (context.runs.some((run) => run.artUri)) {
+    steps.push({
+      id: "link",
+      label: t(locale, "streamSepolia.create.step.link"),
+      help: t(locale, "streamSepolia.create.step.linkManyHelp"),
+      run: (ctx, io) => linkCuratedArt(ctx.runs, io),
+    });
+  }
   return (
     <>
       <RunHeader files={works} curated newCollection={needsCollection} editions={draft.editions} prompts={prompts.count} />

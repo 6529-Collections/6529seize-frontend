@@ -2,6 +2,7 @@ import { saleId as saleIdOf, walletProof } from "@6529-collections/stream-sdk";
 import type { Address } from "viem";
 
 import { editionAuctionAbi, openGateAbi, packageRegistryAbi, saleStarterAbi, streamAbi, workFactsAbi } from "./abis";
+import { artLinked, linkArt } from "./artLink";
 import {
   CALL_GAS,
   planTransactions,
@@ -15,7 +16,7 @@ import {
 import { getStreamClient } from "./clientSource";
 import type { StoredFile } from "./content";
 import type { CreateIo, SigningIo } from "./create";
-import { assertRunWallet } from "./createErrors";
+import { assertRunWallet, CreateRunError } from "./createErrors";
 import {
   acceptanceSignature,
   ensurePrepared,
@@ -52,6 +53,12 @@ import { streamTx, type StreamTxRequest } from "./streamTx";
  * Every round reads the chain and sends only what is missing, so a run resumes
  * after a failure, a replaced transaction or a reload, and a piece of art
  * counts as stored only once the content store holds it.
+ *
+ * Art stored on IPFS (`artUri`) is registered without its bytes: no pieces are
+ * sent for it and its work is never marked complete on chain (the contract
+ * would refuse, and the refusal would undo the whole transaction). Its address
+ * is linked afterwards by `linkCuratedArt`, in a transaction of the artist's
+ * own: `WorkDelivery.addLocator` takes the call from the artist only.
  */
 interface CuratedBatchOptions {
   /**
@@ -75,6 +82,8 @@ interface RunState {
   readonly editionOpen: boolean;
   readonly opened: boolean;
   readonly complete: boolean;
+  /** The art's IPFS address is registered for the work, or the art is not on IPFS. */
+  readonly linked: boolean;
 }
 
 interface CuratedState {
@@ -88,7 +97,7 @@ interface CuratedState {
 
 function runFiles(run: CuratedWorkContext): FileToStore[] {
   const files: FileToStore[] = [
-    { file: run.media, onChain: true },
+    { file: run.media, onChain: !run.artUri },
     { file: run.record, onChain: true },
   ];
   if (run.extras?.license) files.push({ file: run.extras.license.text, onChain: true });
@@ -105,9 +114,9 @@ async function prepare(runs: readonly CuratedWorkContext[], account: Address): P
 async function readRunState(run: CuratedWorkContext): Promise<RunState> {
   const instance = getStreamInstance();
   const minted = await mintedTokenOf(run, run.item!);
-  if (minted === 0n) return { minted, editionOpen: false, opened: false, complete: false };
+  if (minted === 0n) return { minted, editionOpen: false, opened: false, complete: false, linked: !run.artUri };
   run.tokenId = minted;
-  const [editionOpen, facts] = await Promise.all([
+  const [editionOpen, facts, linked] = await Promise.all([
     run.editionCap === null
       ? Promise.resolve(true)
       : editionSaleExists(instance.addresses.editionAuction, saleIdOf(instance.addresses.streamEditions, minted)),
@@ -117,8 +126,11 @@ async function readRunState(run: CuratedWorkContext): Promise<RunState> {
       functionName: "factsOf",
       args: [instance.addresses.stream, minted],
     }),
+    run.artUri
+      ? artLinked({ token: instance.addresses.stream, tokenId: minted, fileId: run.media.fileId, uri: run.artUri })
+      : Promise.resolve(true),
   ]);
-  return { minted, editionOpen, opened: facts.opened, complete: facts.onChainComplete };
+  return { minted, editionOpen, opened: facts.opened, complete: facts.onChainComplete, linked };
 }
 
 async function readState(runs: readonly CuratedWorkContext[], account: Address, extraFiles: readonly StoredFile[]): Promise<CuratedState> {
@@ -219,7 +231,8 @@ function afterStartCalls(run: CuratedWorkContext, now: RunState, tokenId: bigint
       }),
     });
   }
-  if (!now.complete) {
+  // Art on IPFS is never complete on chain: the mark would revert, and the whole transaction with it.
+  if (!now.complete && !run.artUri) {
     calls.push({
       gas: CALL_GAS.markComplete,
       request: streamTx({
@@ -349,6 +362,25 @@ export function sendCurated(runs: readonly CuratedWorkContext[], io: SigningIo, 
 }
 
 /**
+ * Links each work's art on IPFS to its address, from the artist's wallet: one
+ * transaction a work, sent only for a work whose address is not registered
+ * yet. The sale must have started (the record is open from then). False when
+ * nothing was sent.
+ */
+export async function linkCuratedArt(runs: readonly CuratedWorkContext[], io: CreateIo): Promise<boolean> {
+  await prepare(runs, io.account);
+  const token = getStreamInstance().addresses.stream;
+  let sent = false;
+  for (const run of runs) {
+    if (!run.artUri) continue;
+    const tokenId = await mintedTokenOf(run, run.item!);
+    if (tokenId === 0n) throw new CreateRunError("notStarted", "the art is linked once the sale has started");
+    if (await linkArt({ token, tokenId, fileId: run.media.fileId, uri: run.artUri }, io)) sent = true;
+  }
+  return sent;
+}
+
+/**
  * The calls a signed start depends on that are not on chain yet (the files'
  * registrations, the package, the acceptance), for simulating the start after
  * them. The pieces of the files are left out: a start does not read them.
@@ -389,7 +421,7 @@ export async function curatedPrompts(
       registered: false,
       accepted: false,
       totalMinted: 0n,
-      runs: runs.map(() => ({ minted: 0n, editionOpen: false, opened: false, complete: false })),
+      runs: runs.map((run) => ({ minted: 0n, editionOpen: false, opened: false, complete: false, linked: !run.artUri })),
     };
   } else {
     await prepare(runs, account);
@@ -402,9 +434,11 @@ export async function curatedPrompts(
   const unminted = state.runs.filter((run) => run.minted === 0n).length;
   // After the collaborators: the start, or the signed start's file.
   const second = waits && unminted > 0 ? 1 : 0;
+  // Art on IPFS is linked once its sale has started, one transaction a work; a start left to anyone has none yet.
+  const links = shelve ? 0 : state.runs.filter((run) => !run.linked).length;
   return {
     signatures: (state.accepted ? 0 : 1) + unminted,
-    transactions: plan.pieces.length + plan.rest.length + second + (fresh ? 1 : 0),
+    transactions: plan.pieces.length + plan.rest.length + second + links + (fresh ? 1 : 0),
     artTransactions: plan.pieces.length,
   };
 }

@@ -7,16 +7,21 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
+import { ipfsCanTake, MAX_IPFS_ART_BYTES, type ArtStorage } from "@/lib/stream/artStorage";
 import { MAX_MEDIA_BYTES, MAX_PREVIEW_BYTES, prepareMedia } from "@/lib/stream/content";
 import { parseShare, type CollaboratorDraft } from "@/lib/stream/collaborators";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import { artOnChainOnly, collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { FIELD_LABEL, HINT } from "./createShared";
-import { formatCount, formatShare } from "./format";
+import { formatBytes, formatCount, formatShare } from "./format";
 
 export const EMPTY_DRAFT: Draft = {
   media: null,
+  // Off chain by default, as the contracts' design has it (6529-stream ADR 0001, section 8): the
+  // file itself can be put on chain later by anyone, and on-chain art is never forced.
+  storage: "ipfs",
   title: "",
   description: "",
   artistName: "",
@@ -32,21 +37,31 @@ export const EMPTY_DRAFT: Draft = {
   moreWorks: [],
 };
 
-function mediaHint(busy: boolean, media: Draft["media"], locale: SupportedLocale): string {
+function mediaHint(busy: boolean, media: Draft["media"], storage: ArtStorage, locale: SupportedLocale): string {
   if (busy) return t(locale, "streamSepolia.create.artPreparing");
+  const ipfsMax = formatBytes(MAX_IPFS_ART_BYTES, locale);
   if (!media) {
-    return t(locale, "streamSepolia.create.artHelp", { max: formatCount(Math.floor(MAX_MEDIA_BYTES / 1024), locale) });
+    return storage === "ipfs"
+      ? t(locale, "streamSepolia.create.artHelpIpfs", { max: ipfsMax })
+      : t(locale, "streamSepolia.create.artHelp", { max: formatCount(Math.floor(MAX_MEDIA_BYTES / 1024), locale) });
   }
-  return t(locale, "streamSepolia.create.artSize", { size: formatCount(Math.ceil(media.bytes.length / 1024), locale) });
+  const chainSize = formatCount(Math.ceil(media.bytes.length / 1024), locale);
+  if (storage === "onchain") return t(locale, "streamSepolia.create.artSize", { size: chainSize });
+  // IPFS was chosen: say when this file cannot go there, so the artist is not surprised by an on-chain fee.
+  return media.original
+    ? t(locale, "streamSepolia.create.artSizeIpfs", { size: formatBytes(media.original.bytes.length, locale) })
+    : t(locale, "streamSepolia.create.artChainOnly", { max: ipfsMax, size: chainSize });
 }
 
 function MediaPicker({
   media,
+  storage,
   onChange,
   idPrefix = "stream-create",
   label,
 }: {
   readonly media: Draft["media"];
+  readonly storage: ArtStorage;
   readonly onChange: (media: Draft["media"]) => void;
   readonly idPrefix?: string;
   readonly label?: string;
@@ -73,7 +88,12 @@ function MediaPicker({
           try {
             const prepared = await prepareMedia(file);
             if (prepared) {
-              onChange(prepared);
+              // Kept as picked for IPFS, which stores the file as it is; the prepared copy is what goes on chain.
+              const mimeType = file.type.toLowerCase();
+              const original = ipfsCanTake(mimeType, file.size)
+                ? { bytes: new Uint8Array(await file.arrayBuffer()), mimeType, name: file.name }
+                : undefined;
+              onChange({ ...prepared, original });
             } else {
               setError(t(locale, "streamSepolia.create.artTooLarge"));
               onChange(null);
@@ -84,7 +104,7 @@ function MediaPicker({
         }}
       />
       <p id={`${idPrefix}-media-hint`} className={HINT}>
-        {mediaHint(busy, media, locale)}
+        {mediaHint(busy, media, storage, locale)}
       </p>
       {error ? (
         <p role="alert" className="tw-m-0 tw-mt-1 tw-text-sm tw-text-red">
@@ -143,6 +163,45 @@ function EditionsField({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Where the art is stored: on IPFS as it is (the default), or every byte on chain. */
+function StorageField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+  const locale = useBrowserLocale();
+  // Art IPFS cannot take goes on chain whatever was chosen: show that, and keep the choice for the next file.
+  const chainOnly = artOnChainOnly(draft);
+  const shown: ArtStorage = chainOnly ? "onchain" : draft.storage;
+  const option = (value: ArtStorage, title: string, help: string) => (
+    <label className={`tw-flex tw-items-start tw-gap-3 tw-text-sm tw-text-iron-100 ${chainOnly && value === "ipfs" ? "tw-opacity-50" : ""}`}>
+      <input
+        type="radio"
+        name="stream-create-storage"
+        className="tw-mt-1 tw-accent-primary-500"
+        checked={shown === value}
+        disabled={chainOnly && value === "ipfs"}
+        onChange={() => onChange({ storage: value })}
+      />
+      <span>
+        <span className="tw-block tw-font-semibold">{title}</span>
+        <span className="tw-block tw-text-xs tw-text-iron-400">{help}</span>
+      </span>
+    </label>
+  );
+  return (
+    <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
+      <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-200">{t(locale, "streamSepolia.create.storage")}</legend>
+      {option(
+        "ipfs",
+        t(locale, "streamSepolia.create.storageIpfs"),
+        t(locale, "streamSepolia.create.storageIpfsHelp", { max: formatBytes(MAX_IPFS_ART_BYTES, locale) })
+      )}
+      {option(
+        "onchain",
+        t(locale, "streamSepolia.create.storageChain"),
+        t(locale, "streamSepolia.create.storageChainHelp", { max: formatCount(Math.floor(MAX_MEDIA_BYTES / 1024), locale) })
+      )}
+    </fieldset>
   );
 }
 
@@ -316,6 +375,7 @@ function MoreWorksField({ draft, onChange }: { readonly draft: Draft; readonly o
             idPrefix={`stream-more-${index}`}
             label={t(locale, "streamSepolia.create.moreWorkArt", { n: String(index + 2) })}
             media={work.media}
+            storage={draft.storage}
             onChange={(media) => update(index, { media })}
           />
           <div>
@@ -429,7 +489,8 @@ export function WorkForm({
   const royaltyValid = parseRoyalty(draft.royalty) !== null;
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
-      <MediaPicker media={draft.media} onChange={(media) => onChange({ media })} />
+      <MediaPicker media={draft.media} storage={draft.storage} onChange={(media) => onChange({ media })} />
+      <StorageField draft={draft} onChange={onChange} />
       <div>
         <label htmlFor="stream-create-title" className={FIELD_LABEL}>
           {t(locale, "streamSepolia.create.titleField")}

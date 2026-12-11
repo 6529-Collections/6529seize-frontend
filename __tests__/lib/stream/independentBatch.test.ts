@@ -8,7 +8,7 @@ import { MULTICALL3 } from "@/lib/stream/batch";
 import { toStoredFile } from "@/lib/stream/content";
 import * as create from "@/lib/stream/create";
 import type { IndependentWorkContext } from "@/lib/stream/create";
-import { independentPrompts, sendIndependent, storeIndependentArt } from "@/lib/stream/independentBatch";
+import { independentPrompts, linkIndependentArt, sendIndependent, storeIndependentArt } from "@/lib/stream/independentBatch";
 import * as consentRead from "@/lib/stream/independentConsentRead";
 import * as reads from "@/lib/stream/reads";
 import type { StreamTxRequest } from "@/lib/stream/streamTx";
@@ -47,10 +47,12 @@ interface Chain {
   editionOpen: boolean;
   opened: boolean;
   complete: boolean;
+  /** The IPFS addresses linked to the work's art. */
+  links: string[];
 }
 
 function newChain(): Chain {
-  return { pieces: new Set(), files: new Set(), approved: false, minted: 0n, editionOpen: false, opened: false, complete: false };
+  return { pieces: new Set(), files: new Set(), approved: false, minted: 0n, editionOpen: false, opened: false, complete: false, links: [] };
 }
 
 function revertOf(functionName: string): Error {
@@ -74,6 +76,8 @@ function serve(chain: Chain) {
         return Promise.resolve({ opened: chain.opened, onChainComplete: chain.complete });
       case "itemOf":
         return Promise.resolve({ used: chain.minted !== 0n, approved: chain.approved, royaltyRate: ROYALTY });
+      case "locators":
+        return Promise.resolve(chain.links.map((uri) => ({ kind: 2, uri })));
       default:
         return Promise.reject(new Error(`unexpected read ${functionName}`));
     }
@@ -128,6 +132,7 @@ function apply(chain: Chain, context: IndependentWorkContext, call: Call) {
   if (call.name === "open" && call.contract === "editions") chain.editionOpen = true;
   if (call.name === "open" && call.contract === "facts") chain.opened = true;
   if (call.name === "markOnChainComplete") chain.complete = true;
+  if (call.name === "addLocator") chain.links.push((call.args[3] as { uri: string }).uri);
 }
 
 /** A wallet that sends, and a chain that takes what it is sent. */
@@ -227,6 +232,53 @@ describe("an Independent run with large art", () => {
     expect(sent).toHaveLength(3);
     expect(names(sent[2]!).filter((name) => name === "writeChunk")).toHaveLength(2);
     expect(names(sent[2]!)).toContain("start");
+  });
+});
+
+describe("an Independent run with art on IPFS", () => {
+  const URI = "ipfs://bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku";
+
+  it("registers the art without its bytes, opens the record without the completion mark, and links the art", async () => {
+    // Twelve pieces: on chain this art would take eleven transactions of its own.
+    const context = { ...(await work(12 * FULL_PIECE)), artUri: URI };
+    const chain = { ...newChain(), approved: true };
+    serve(chain);
+    // Two transactions, counted before the first prompt: the run, then the link.
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 2, artTransactions: 0 });
+    const { io, sent } = wallet(chain, context);
+    await expect(storeIndependentArt(context, io, { start: true })).resolves.toBe(false);
+    await expect(sendIndependent(context, io, { start: true })).resolves.toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(names(sent[0]!)).toEqual(["writeChunk", "registerManifest", "registerManifest", "start", "open"]);
+
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 1, artTransactions: 0 });
+    await expect(linkIndependentArt(context, io)).resolves.toBe(true);
+    expect(sent[1]).toEqual([
+      { contract: "direct", name: "addLocator", args: [TOKEN, TOTAL_MINTED + 1n, context.media.fileId, { kind: 2, uri: URI }] },
+    ]);
+    // Run again: nothing is sent, and nothing is left to count.
+    await expect(linkIndependentArt(context, io)).resolves.toBe(false);
+    await expect(sendIndependent(context, io, { start: true })).resolves.toBe(false);
+    expect(io.send).toHaveBeenCalledTimes(2);
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 0, artTransactions: 0 });
+    expect(chain.complete).toBe(false);
+  });
+
+  it("counts no link, and refuses to send one, while the sale has not started", async () => {
+    const context = { ...(await work(12 * FULL_PIECE)), artUri: URI };
+    const chain = { ...newChain(), approved: true };
+    serve(chain);
+    await expect(independentPrompts(context, ARTIST, { start: false })).resolves.toEqual({ signatures: 0, transactions: 1, artTransactions: 0 });
+    const { io } = wallet(chain, context);
+    await expect(linkIndependentArt(context, io)).rejects.toMatchObject({ errorName: "notStarted" });
+    expect(io.send).not.toHaveBeenCalled();
+  });
+
+  it("sends no link for art stored on chain", async () => {
+    const context = await work(700);
+    const { io } = wallet(newChain(), context);
+    await expect(linkIndependentArt(context, io)).resolves.toBe(false);
+    expect(io.send).not.toHaveBeenCalled();
   });
 });
 

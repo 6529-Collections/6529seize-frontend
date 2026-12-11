@@ -12,9 +12,11 @@ import { formatList } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { draftReady, parseCap, type Draft } from "@/lib/stream/createDraft";
+import type { ArtPins } from "@/lib/stream/ipfsArt";
 import { LISTING_ACTIVE } from "@/lib/stream/independent";
 import { getStreamInstance } from "@/lib/stream/instances";
 
+import { ArtOnIpfs } from "./ArtOnIpfs";
 import { LINK } from "./createShared";
 import { CuratedRun, type CreatedWork } from "./CuratedRun";
 import { artistContracts, DeployContract, DeployEditionsContract } from "./DeployContract";
@@ -142,7 +144,8 @@ function CreateFlow({
   readonly product: string;
   readonly editionsAvailable: boolean;
   readonly aside?: ReactNode;
-  readonly run: (args: { draft: Draft; viewer: Address; onDone: (work: CreatedWork) => void }) => ReactNode;
+  /** The run, once any art for IPFS is pinned: `pins` holds it by work, or is null when all art goes on chain. */
+  readonly run: (args: { draft: Draft; viewer: Address; pins: ArtPins | null; onDone: (work: CreatedWork) => void }) => ReactNode;
 }) {
   const locale = useBrowserLocale();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -163,7 +166,11 @@ function CreateFlow({
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{reviewLine(draft, locale)}</p>
         <div className="tw-mt-4">
           <WalletGate reason={t(locale, "streamSepolia.create.connectToStart")}>
-            {viewer ? run({ draft, viewer, onDone: setDone }) : null}
+            {viewer ? (
+              <ArtOnIpfs draft={draft} viewer={viewer} onUseChain={() => update({ storage: "onchain" })}>
+                {(pins) => run({ draft, viewer, pins, onDone: setDone })}
+              </ArtOnIpfs>
+            ) : null}
           </WalletGate>
         </div>
       </section>
@@ -211,7 +218,7 @@ function StreamDoor({ viewer }: { readonly viewer: Address | undefined }) {
       curated
       product={t(locale, "streamSepolia.product.stream")}
       editionsAvailable
-      run={({ draft, viewer: artist, onDone }) => <CuratedRun key={artist} draft={draft} viewer={artist} onDone={onDone} />}
+      run={({ draft, viewer: artist, pins, onDone }) => <CuratedRun key={artist} draft={draft} viewer={artist} pins={pins} onDone={onDone} />}
     />
   );
 }
@@ -243,10 +250,11 @@ function IndependentDoor({ viewer }: { readonly viewer: Address | undefined }) {
       product={t(locale, "streamSepolia.preview.inContract", { name: oneOfOne.name })}
       editionsAvailable={!!editionsListed}
       aside={editionsListed ? null : <DeployEditionsContract oneOfOne={oneOfOne} existing={editions} />}
-      run={({ draft, viewer: artist, onDone }) => (
+      run={({ draft, viewer: artist, pins, onDone }) => (
         <IndependentRun
           key={artist}
           viewer={artist}
+          pins={pins}
           token={oneOfOne.token}
           editionsToken={editionsListed?.token ?? null}
           draft={draft}

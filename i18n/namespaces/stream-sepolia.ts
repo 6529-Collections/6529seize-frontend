@@ -117,7 +117,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.span.minute": "{minutes} minute",
   "streamSepolia.span.minutes": "{minutes} minutes",
 
-  "streamSepolia.art.loading": "Loading the art from Sepolia…",
+  "streamSepolia.art.loading": "Loading the art…",
   "streamSepolia.art.none": "No image",
 
   "streamSepolia.home.live": "On sale now",
@@ -296,7 +296,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.ed.open": "Open the edition sale",
   "streamSepolia.ed.openHelp": "Anyone can open it while the 1/1 is on sale. You pay only the gas fee.",
 
-  "streamSepolia.create.intro": "Make a work and put it up for auction. On these test pages the image is written to Sepolia itself, so the page shrinks it to fit.",
+  "streamSepolia.create.intro": "Make a work and put it up for auction. You choose where its art is kept: on IPFS, or written to Sepolia itself.",
   "streamSepolia.create.streamClosed":
     "Not open on this test instance.",
   "streamSepolia.create.art": "Art",

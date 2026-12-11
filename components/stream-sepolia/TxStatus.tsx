@@ -3,6 +3,7 @@
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import { sepoliaTxUrl } from "./format";
@@ -10,6 +11,8 @@ import type { TxState } from "./useStreamTx";
 
 export const KNOWN_ERRORS: Record<string, MessageKey> = {
   InvalidLeadArtist: "streamSepolia.tx.error.invalidLeadArtist",
+  InvalidLocator: "streamSepolia.tx.error.invalidLocator",
+  RecordNotOpen: "streamSepolia.tx.error.recordNotOpen",
   InvalidLicenseId: "streamSepolia.tx.error.invalidLicenseId",
   InvalidWorkTerms: "streamSepolia.tx.error.invalidWorkTerms",
   InvalidItemSale: "streamSepolia.tx.error.invalidWorkTerms",
