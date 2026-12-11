@@ -186,19 +186,33 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
               const { x, y, width, height } = node.getBoundingClientRect();
               return { x, y, width, height };
             };
+            // boundingBox() returns null for an element with no box. Keep that
+            // check by reporting whether each element has one.
+            const hasBox = (node: Element) => node.getClientRects().length > 0;
             const read = () => ({
               details: box(detailsNode),
               metrics: box(metricsNode),
               summary: box(summaryNode),
               metricsAvailable: metricsNode.clientWidth,
               metricsContent: metricsNode.scrollWidth,
+              rendered: {
+                details: hasBox(detailsNode),
+                metrics: hasBox(metricsNode),
+                summary: hasBox(summaryNode),
+              },
             });
             const first = read();
             await new Promise((resolve) => setTimeout(resolve, 100));
             const layout = read();
+            // A node React replaced in the meantime is read again from fresh
+            // handles on the next poll.
+            const connected = [detailsNode, metricsNode, summaryNode].every(
+              (node) => node.isConnected
+            );
             return {
               layout,
-              settled: JSON.stringify(first) === JSON.stringify(layout),
+              settled:
+                connected && JSON.stringify(first) === JSON.stringify(layout),
             };
           },
           handles
@@ -228,7 +242,9 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
         summary: summaryBounds,
         metricsAvailable,
         metricsContent,
+        rendered,
       } = await readSettledSummaryLayout();
+      expect(rendered).toEqual({ details: true, metrics: true, summary: true });
       expect(metricsContent).toBeLessThanOrEqual(metricsAvailable + 1);
       expect(detailsBounds.height).toBe(44);
       expect(detailsBounds.y).toBeGreaterThanOrEqual(
