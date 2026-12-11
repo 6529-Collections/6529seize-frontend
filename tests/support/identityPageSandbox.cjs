@@ -278,6 +278,63 @@ function subscriptionRead(pathname) {
   }));
 }
 
+/** Rep categories that add up to each identity's Rep in the header. */
+const REP_CATEGORIES = {
+  northlight: [
+    ["Collector", 2_400_000, 41],
+    ["Memes", 1_800_000, 37],
+    ["Generative art", 752_507, 12],
+  ],
+  quietharbor: [
+    ["Collector", 210_000, 9],
+    ["Photography", 108_400, 5],
+  ],
+};
+
+/**
+ * The Identity tab's Rep and NIC: totals that match the header's figures,
+ * and Rep's categories. Given (outgoing) ratings are none.
+ */
+function ratingsRead(pathname, url) {
+  const match =
+    /^\/api\/profiles\/([^/]+)\/(rep|cic)\/(overview|categories)$/.exec(
+      pathname
+    );
+  const found = match ? findIdentity(decodeURIComponent(match[1])) : null;
+  if (!match || !found) {
+    return null;
+  }
+  const given = url.searchParams.get("direction") === "outgoing";
+  const none = { data: [], page: 1, next: false };
+  const categories = given ? [] : (REP_CATEGORIES[found.handle] ?? []);
+  if (match[3] === "categories") {
+    return {
+      ...none,
+      data: categories.map(([category, total, raters]) => ({
+        category,
+        total_rep: total,
+        contributor_count: raters,
+        authenticated_user_contribution: null,
+        top_contributors: [],
+      })),
+    };
+  }
+  const raters = categories.reduce((sum, [, , count]) => sum + count, 0);
+  return match[2] === "rep"
+    ? {
+        total_rep: given ? 0 : found.rep,
+        authenticated_user_contribution: null,
+        contributor_count: raters,
+        contributors: none,
+      }
+    : {
+        total_cic: given ? 0 : found.cic,
+        authenticated_user_contribution: null,
+        contributor_count: given ? 0 : Math.max(1, Math.round(raters / 2)),
+        contributors: none,
+      };
+}
+
 /**
  * Answers the identity page's API reads for the two made-up identities;
  * returns false for everything else, so the sandbox's own answers apply.
@@ -306,6 +363,10 @@ function handleIdentityPageRead(pathname, url, res, writeJsonResponse) {
   const subscription = subscriptionRead(pathname);
   if (subscription) {
     return writeJsonResponse(res, subscription);
+  }
+  const ratings = ratingsRead(pathname, url);
+  if (ratings) {
+    return writeJsonResponse(res, ratings);
   }
   // Their drops and waves (Brain, Curation): none yet. Some reads ask for
   // "/api//drops".
