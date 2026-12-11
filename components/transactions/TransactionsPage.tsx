@@ -98,7 +98,7 @@ function Recent({
               {r.kind === "send"
                 ? t(locale, "transactions.recent.send", {
                     amount: formatFake6529(locale, BigInt(r.amount)),
-                    to: r.toHandle ? `@${r.toHandle}` : shortHex(r.to ?? ""),
+                    to: shortHex(r.to ?? ""),
                   })
                 : t(locale, "transactions.recent.claim", {
                     amount: formatFake6529(locale, BigInt(r.amount)),

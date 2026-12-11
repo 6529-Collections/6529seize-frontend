@@ -498,17 +498,56 @@ for (const width of WIDTHS) {
       await expect(
         main.getByRole("heading", { name: "12 $fake6529 to @quietharbor" })
       ).toBeVisible();
-      await expect(main.getByText(QUIETHARBOR.wallets[0])).toBeVisible();
-      await expect(main.getByText(txId)).toBeVisible();
+      // The chain's part first: kind, state, block and fee paid.
+      const chain = main.locator("[data-chain]");
+      await expect(chain.getByText("A transfer of $fake6529")).toBeVisible();
+      await expect(chain.getByText("1,204")).toBeVisible();
+      await expect(chain.getByText("0.0006 $fake6529")).toBeVisible();
+      await expect(chain.getByText(txId)).toBeVisible();
+      const signedPart = main.locator("[data-signed]");
       await expect(
-        main.getByText(`${short(setup.me)}, a wallet of @northlight`)
+        signedPart.getByRole("heading", {
+          name: "What you signed in this browser",
+        })
+      ).toBeVisible();
+      await expect(signedPart.getByText(QUIETHARBOR.wallets[0])).toBeVisible();
+      await expect(
+        signedPart.getByText(`${short(setup.me)}, a wallet of @northlight`)
       ).toBeVisible();
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "record",
-        "The record of a send, followed to final: who sent it, to whom, the amount, the fee limit and the transaction id."
+        "The record of a send, followed to final: the chain's part (kind, state, block, fee paid, id), then what was signed in this browser."
+      );
+
+      // Another browser keeps nothing: the chain's part alone, and one line
+      // on where the amount and recipient show.
+      await page.evaluate(() =>
+        localStorage.removeItem("6529.transactions.records")
+      );
+      await page.reload();
+      await expect(main.getByText("It's final.")).toBeVisible({
+        timeout: UI_TIMEOUT,
+      });
+      await expect(chain.getByText("A transfer of $fake6529")).toBeVisible();
+      await expect(chain.getByText("1,204")).toBeVisible();
+      await expect(chain.getByText("0.0006 $fake6529")).toBeVisible();
+      await expect(
+        main.getByText(
+          "The amount and recipient show in the browser that signed it."
+        )
+      ).toBeVisible();
+      await expect(
+        main.getByText("What you signed in this browser")
+      ).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-elsewhere",
+        "The same record opened in a browser that didn't sign it: the chain's part whole, and where the amount and recipient show."
       );
 
       // What was signed is the draft, checked, and what was sent is its bytes.

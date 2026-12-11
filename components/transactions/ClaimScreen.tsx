@@ -44,6 +44,7 @@ import {
   keepRecord,
   markReplaced,
   placeGone,
+  signedRecord,
 } from "@/lib/chain-transactions/status";
 
 import { signErrorText, unanswered } from "./txErrors";
@@ -129,11 +130,11 @@ function useClaimPick(items: readonly HeldItem[], max: number) {
 interface ClaimPlan {
   readonly wallet: Hex;
   readonly ids: readonly Hex[];
-  readonly total: bigint;
+  /** What each chosen transfer holds, by its id, from the held read. */
+  readonly amounts: ReadonlyMap<Hex, bigint>;
   readonly shown: Quote;
   readonly ops: OpsFacts;
   readonly networkId: Hex;
-  readonly handle: string | null;
 }
 
 /** Drafts, checks, signs and sends the claim; goes to its record. */
@@ -168,24 +169,16 @@ async function signClaim(
       clock: Date.now(),
     });
     txId = checked.txId;
-    const header = checked.typedData.message["header"] as Record<
-      string,
-      unknown
-    >;
     await signAndSubmit(config, plan.wallet, checked, () => {
       setPhase({ kind: "sending" });
-      keepRecord({
-        txId: checked.txId,
-        kind: "claim",
-        from: plan.wallet,
-        amount: plan.total.toString(),
-        items: plan.ids.length,
-        feeMost: String(header["maxFee"]),
-        sponsor: null,
+      // What was signed, from the wallet's checked copy of the draft.
+      const record = signedRecord("claim", checked, {
+        claimAmounts: plan.amounts,
         signedAt: Date.now(),
-        expiresAt: Number(header["expiresAt"]),
-        fromHandle: plan.handle,
       });
+      if (record !== null) {
+        keepRecord(record);
+      }
     });
     go(`/transactions/${checked.txId}`);
   } catch (error) {
@@ -344,12 +337,11 @@ function ClaimItems({
 function claimPlan(input: {
   readonly wallet: Hex | null;
   readonly connected: Hex | null;
-  readonly ids: readonly Hex[];
+  readonly picked: readonly HeldItem[];
   readonly check: ClaimCheck;
   readonly shown: Quote | null;
   readonly ops: OpsFacts | null | undefined;
   readonly networkId: Hex | null | undefined;
-  readonly handle: string | null;
 }): ClaimPlan | null {
   const { wallet, check, shown, ops, networkId } = input;
   if (
@@ -366,12 +358,11 @@ function claimPlan(input: {
   }
   return {
     wallet,
-    ids: input.ids,
-    total: check.total,
+    ids: input.picked.map((i) => i.pendingId),
+    amounts: new Map(input.picked.map((i) => [i.pendingId, i.amount])),
     shown,
     ops,
     networkId,
-    handle: input.handle,
   };
 }
 
@@ -397,7 +388,7 @@ export default function ClaimScreen() {
   useSetTitle(t(locale, "transactions.claim.title"));
   const router = useRouter();
   const config = useConfig();
-  const { open, wallet, connected, ops, network, identity } = useTxBase();
+  const { open, wallet, connected, ops, network } = useTxBase();
   const held = useHeld(wallet, open);
   const facts =
     typeof held.data === "object" && held.data !== null ? held.data : null;
@@ -423,12 +414,11 @@ export default function ClaimScreen() {
     : claimPlan({
         wallet,
         connected,
-        ids: pickedIds,
+        picked,
         check,
         shown,
         ops: ops.data,
         networkId: network.data,
-        handle: identity.data?.handle ?? null,
       });
 
   const frame = (body: ReactNode) => (

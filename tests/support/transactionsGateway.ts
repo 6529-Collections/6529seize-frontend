@@ -82,7 +82,7 @@ export interface TxGatewayState {
   claimListed: boolean;
   /** Drafts and submits the page sent, and the drafts answered. */
   readonly drafts: Record<string, unknown>[];
-  readonly answered: { txId: Hex; unsigned: Hex }[];
+  readonly answered: { txId: Hex; unsigned: Hex; opType: number }[];
   readonly submits: { unsigned: Hex; signatures: unknown[] }[];
   /** While set, drafts wait for it before they are answered. */
   hold: Promise<void> | null;
@@ -490,7 +490,11 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
         await state.hold;
       }
       const draft = nodeDraft(body, Date.now());
-      state.answered.push({ txId: draft.txId, unsigned: draft.unsigned });
+      state.answered.push({
+        txId: draft.txId,
+        unsigned: draft.unsigned,
+        opType: body["opType"] === "BALANCE_TRANSFER" ? 0x0901 : 0x0903,
+      });
       return answer(route, draft);
     }
     if (path === "/v1/submit" && request.method() === "POST") {
@@ -507,8 +511,20 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
         route,
         {
           status: state.txStatus,
-          height: 1204,
+          height: state.txStatus === "pending" ? null : 1204,
           final: state.txStatus === "final",
+          ...(state.txStatus === "pending"
+            ? {}
+            : {
+                opType: state.answered.find((a) => a.txId === tx[1])?.opType,
+                result: {
+                  code: "0x0000",
+                  name: "OK",
+                  detail: 0,
+                  feePaid: "600000000000000",
+                  ruUsed: 60_000,
+                },
+              }),
         },
         {
           read: {

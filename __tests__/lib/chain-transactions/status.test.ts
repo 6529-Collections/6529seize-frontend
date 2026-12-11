@@ -5,6 +5,7 @@ import {
   type ChainTxRead,
 } from "@/lib/chain-identity/gateway";
 import {
+  chainTxFacts,
   isSettled,
   keepRecord,
   markReplaced,
@@ -13,6 +14,7 @@ import {
   recordOf,
   refusalOf,
   refusalWords,
+  signedRecord,
   stateWords,
   txStateOf,
   type TxRecord,
@@ -176,5 +178,128 @@ describe("the record this browser keeps", () => {
       JSON.stringify([{ txId: "0x12", kind: "send" }, { kind: "other" }])
     );
     expect(readRecords()).toEqual([]);
+    window.localStorage.setItem(
+      "6529.transactions.records",
+      JSON.stringify([record(4, { amount: "12 $fake6529" }), record(5)])
+    );
+    expect(readRecords().map((r) => r.signedAt)).toEqual([5]);
+  });
+});
+
+describe("the chain's own facts of a transaction", () => {
+  const inBlock = (tx: Record<string, unknown>) =>
+    read({ status: "final", ...tx } as unknown as ChainTxRead["tx"]);
+
+  it("names a transfer or a claim by its operation, with block and fee paid", () => {
+    expect(
+      chainTxFacts(
+        inBlock({
+          opType: 0x0901,
+          height: 59_000,
+          result: { code: "0x0000", name: "OK", feePaid: "600000000000000" },
+        })
+      )
+    ).toEqual({ kind: "send", height: 59_000, feePaid: 600000000000000n });
+    expect(chainTxFacts(inBlock({ opType: "0x0903" })).kind).toBe("claim");
+    expect(chainTxFacts(inBlock({ opType: 0x0103 })).kind).toBe("other");
+  });
+
+  it("says nothing it wasn't told: a pending read, none, or no read yet", () => {
+    const none = { kind: null, height: null, feePaid: null };
+    expect(
+      chainTxFacts(read({ status: "pending" } as ChainTxRead["tx"]))
+    ).toEqual(none);
+    expect(chainTxFacts(read(null))).toEqual(none);
+    expect(chainTxFacts(undefined)).toEqual(none);
+    expect(
+      chainTxFacts(inBlock({ result: { feePaid: "-1" }, height: "9" })).feePaid
+    ).toBeNull();
+  });
+});
+
+describe("a record from the checked draft the wallet signed", () => {
+  const word = (address: string) => `0x${"00".repeat(12)}${address.slice(2)}`;
+  const FROM = `0x${"a1".repeat(20)}` as Hex;
+  const TO = `0x${"b2".repeat(20)}` as Hex;
+  const ID_A = `0x${"0a".repeat(32)}` as Hex;
+  const ID_B = `0x${"0b".repeat(32)}` as Hex;
+  const header = {
+    keyId: word(FROM),
+    maxFee: "1350000000000000",
+    expiresAt: "1796913120000",
+    feeMode: 3,
+    sponsorRef: `0x${"00".repeat(32)}`,
+  };
+  const signed = (body: Record<string, unknown>, over = {}) => ({
+    txId: `0x${"7c".repeat(32)}` as Hex,
+    typedData: { message: { header: { ...header, ...over }, body } },
+  });
+
+  it("takes a send's signer, amount, recipient, fee limit and window from the draft", () => {
+    const record = signedRecord(
+      "send",
+      signed({ amount: "12000000000000000000", recipient: word(TO) }),
+      { heldUntil: 9, sponsor: `0x${"5c".repeat(20)}`, signedAt: 1 }
+    );
+    expect(record).toEqual({
+      txId: `0x${"7c".repeat(32)}`,
+      kind: "send",
+      from: FROM,
+      to: TO,
+      amount: "12000000000000000000",
+      heldUntil: 9,
+      feeMost: "1350000000000000",
+      sponsor: null,
+      signedAt: 1,
+      expiresAt: 1796913120000,
+    });
+  });
+
+  it("names the sponsor only where the signed header has the fee paid by one", () => {
+    const sponsor = `0x${"5c".repeat(20)}` as Hex;
+    const record = signedRecord(
+      "send",
+      signed(
+        { amount: "1", recipient: word(TO) },
+        { feeMode: 1, sponsorRef: `0x${"33".repeat(32)}` }
+      ),
+      { sponsor, signedAt: 1 }
+    );
+    expect(record?.sponsor).toBe(sponsor);
+  });
+
+  it("totals a claim over the ids it signed, not the ones the page showed", () => {
+    const amounts = new Map<string, bigint>([
+      [ID_A, 25n],
+      [ID_B, 7n],
+      [`0x${"0c".repeat(32)}`, 140n],
+    ]);
+    const record = signedRecord("claim", signed({ pendingIds: [ID_A, ID_B] }), {
+      claimAmounts: amounts,
+      signedAt: 1,
+    });
+    expect(record).toMatchObject({ kind: "claim", amount: "32", items: 2 });
+    expect(
+      signedRecord(
+        "claim",
+        signed({ pendingIds: [ID_A, `0x${"0d".repeat(32)}`] }),
+        { claimAmounts: amounts, signedAt: 1 }
+      )
+    ).toBeNull();
+  });
+
+  it("keeps nothing from a draft without a signer word, a fee limit or a recipient", () => {
+    const body = { amount: "1", recipient: word(TO) };
+    expect(
+      signedRecord("send", signed(body, { keyId: FROM }), { signedAt: 1 })
+    ).toBeNull();
+    expect(
+      signedRecord("send", signed(body, { maxFee: "x" }), { signedAt: 1 })
+    ).toBeNull();
+    expect(
+      signedRecord("send", signed({ amount: "1", recipient: TO }), {
+        signedAt: 1,
+      })
+    ).toBeNull();
   });
 });

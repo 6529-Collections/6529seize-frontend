@@ -163,36 +163,180 @@ export function refusalWords(
   return key === undefined ? null : { tone: "bad", key };
 }
 
-/** What this browser keeps of a transaction it signed. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** What the chain's own read says (GET /v1/tx/{id}), the same in any browser. */
+export interface ChainTxFacts {
+  /** A transfer, a claim or another kind, by its operation; null while the read doesn't say. */
+  readonly kind: "send" | "claim" | "other" | null;
+  /** The height of the block that holds it. */
+  readonly height: number | null;
+  /** What it paid in its block (its result's feePaid). */
+  readonly feePaid: bigint | null;
+}
+
+const KINDS: Readonly<Record<number, "send" | "claim">> = {
+  0x0901: "send",
+  0x0903: "claim",
+};
+
+function opTypeOf(value: unknown): number | null {
+  if (typeof value === "number" && Number.isInteger(value)) {
+    return value;
+  }
+  return typeof value === "string" && /^0x[0-9a-fA-F]{1,4}$/.test(value)
+    ? Number.parseInt(value.slice(2), 16)
+    : null;
+}
+
+/** The read's facts beyond the state; all null until the chain has it. */
+export function chainTxFacts(
+  read: ChainTxRead | null | undefined
+): ChainTxFacts {
+  // The read carries more than ChainTxStatus types: opType and the result's
+  // feePaid (chain-api tx_status).
+  const tx: unknown = read?.tx ?? null;
+  if (!isRecord(tx)) {
+    return { kind: null, height: null, feePaid: null };
+  }
+  const op = opTypeOf(tx["opType"]);
+  const height = tx["height"];
+  const result = tx["result"];
+  const paid = isRecord(result) ? result["feePaid"] : undefined;
+  return {
+    kind: op === null ? null : (KINDS[op] ?? "other"),
+    height: typeof height === "number" ? height : null,
+    feePaid:
+      typeof paid === "string" && /^\d{1,39}$/.test(paid) ? BigInt(paid) : null,
+  };
+}
+
+/**
+ * What this browser keeps of a transaction it signed: the values of the
+ * checked draft the wallet signed, never the form's input. The chain's
+ * read (GET /v1/tx/{id}) gives its state, block and fee in any browser,
+ * but not these; they show only in the browser that signed it.
+ */
 export interface TxRecord {
   readonly txId: Hex;
   readonly kind: "send" | "claim";
+  /** The signing wallet: the header's keyId. */
   readonly from: Hex;
-  /** Send: the recipient, and the handle it was typed as. */
+  /** Send: the body's recipient address. */
   readonly to?: Hex;
-  readonly toHandle?: string | null;
-  /** Send: the amount; Claim: the total claimed. */
+  /** Send: the body's amount. Claim: the total the chosen transfers held. */
   readonly amount: string;
-  /** Claim: how many transfers it takes. */
+  /** Claim: how many transfers it takes, the body's pendingIds. */
   readonly items?: number;
   /** Send: when a held transfer comes back, ms; null when it lands at once. */
   readonly heldUntil?: number | null;
+  /** The header's maxFee. */
   readonly feeMost: string;
-  /** The sponsor whose allowance pays the fee. */
+  /** The sponsor of the allowance the header names; null for the wallet's own fee. */
   readonly sponsor?: Hex | null;
   readonly signedAt: number;
+  /** The header's expiresAt. */
   readonly expiresAt: number;
-  /** The identity's handle, where the wallet is in one. */
-  readonly fromHandle?: string | null;
   /** Its place in line went to another transaction (0x0301, 0x0381). */
   readonly replaced?: boolean;
 }
 
+/** An address from its word (twelve zero bytes, then the address). */
+function addressOfWord(value: unknown): Hex | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const word = value.toLowerCase();
+  return /^0x0{24}[0-9a-f]{40}$/.test(word) ? `0x${word.slice(26)}` : null;
+}
+
+const decimal = (value: unknown): string | null => {
+  const text = typeof value === "number" ? String(value) : value;
+  return typeof text === "string" && /^\d{1,78}$/.test(text) ? text : null;
+};
+
+/**
+ * A record from the checked draft the wallet signed: the signer, fee
+ * limit and window from its header; a send's amount and recipient, and a
+ * claim's pendingIds, from its body. `also` adds what the draft doesn't
+ * hold: what each claimed transfer holds, a held transfer's return date,
+ * the sponsor's address. Null where one of them is missing.
+ */
+export function signedRecord(
+  kind: "send" | "claim",
+  signed: {
+    readonly txId: Hex;
+    readonly typedData: { readonly message: Readonly<Record<string, unknown>> };
+  },
+  also: {
+    /** Claim: what each transfer it may take holds, by pendingId. */
+    readonly claimAmounts?: ReadonlyMap<string, bigint>;
+    readonly heldUntil?: number | null;
+    readonly sponsor?: Hex | null;
+    readonly signedAt: number;
+  }
+): TxRecord | null {
+  const header = signed.typedData.message["header"];
+  const body = signed.typedData.message["body"];
+  if (!isRecord(header) || !isRecord(body)) {
+    return null;
+  }
+  const from = addressOfWord(header["keyId"]);
+  const feeMost = decimal(header["maxFee"]);
+  const expiresAt = Number(decimal(header["expiresAt"]));
+  if (from === null || feeMost === null || !Number.isSafeInteger(expiresAt)) {
+    return null;
+  }
+  const base = {
+    txId: signed.txId,
+    kind,
+    from,
+    feeMost,
+    sponsor: whole(header["feeMode"]) === 1n ? (also.sponsor ?? null) : null,
+    signedAt: also.signedAt,
+    expiresAt,
+  };
+  if (kind === "claim") {
+    const total = claimTotal(body["pendingIds"], also.claimAmounts);
+    return total === null
+      ? null
+      : { ...base, amount: total.amount.toString(), items: total.items };
+  }
+  const to = addressOfWord(body["recipient"]);
+  const amount = decimal(body["amount"]);
+  return to === null || amount === null
+    ? null
+    : { ...base, to, amount, heldUntil: also.heldUntil ?? null };
+}
+
+/** The total the signed pendingIds hold; null where one isn't known. */
+function claimTotal(
+  ids: unknown,
+  amounts: ReadonlyMap<string, bigint> | undefined
+): { readonly amount: bigint; readonly items: number } | null {
+  if (!Array.isArray(ids) || amounts === undefined) {
+    return null;
+  }
+  let amount = 0n;
+  for (const id of ids) {
+    const held =
+      typeof id === "string" ? amounts.get(id.toLowerCase()) : undefined;
+    if (held === undefined) {
+      return null;
+    }
+    amount += held;
+  }
+  return { amount, items: ids.length };
+}
+
+function whole(value: unknown): bigint | null {
+  const text = decimal(value);
+  return text === null ? null : BigInt(text);
+}
+
 const STORE = "6529.transactions.records";
 const KEEP = 50;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function storage(): Storage | null {
   try {
@@ -202,21 +346,32 @@ function storage(): Storage | null {
   }
 }
 
+const isAddress = (value: unknown): boolean =>
+  typeof value === "string" && /^0x[0-9a-f]{40}$/.test(value);
+
+/** A record as this page writes it; anything else in the store is skipped. */
+function isKept(r: unknown): r is TxRecord {
+  return (
+    isRecord(r) &&
+    typeof r["txId"] === "string" &&
+    /^0x[0-9a-f]{64}$/.test(r["txId"]) &&
+    (r["kind"] === "send" || r["kind"] === "claim") &&
+    isAddress(r["from"]) &&
+    (r["to"] === undefined || isAddress(r["to"])) &&
+    decimal(r["amount"]) !== null &&
+    decimal(r["feeMost"]) !== null &&
+    typeof r["expiresAt"] === "number" &&
+    typeof r["signedAt"] === "number"
+  );
+}
+
 function parseRecords(raw: string | null | undefined): TxRecord[] {
   if (raw === null || raw === undefined || raw === "") {
     return [];
   }
   try {
     const list: unknown = JSON.parse(raw);
-    return Array.isArray(list)
-      ? list.filter(
-          (r): r is TxRecord =>
-            isRecord(r) &&
-            typeof r["txId"] === "string" &&
-            /^0x[0-9a-f]{64}$/.test(r["txId"]) &&
-            (r["kind"] === "send" || r["kind"] === "claim")
-        )
-      : [];
+    return Array.isArray(list) ? list.filter(isKept) : [];
   } catch {
     return [];
   }

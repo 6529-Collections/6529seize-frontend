@@ -103,14 +103,12 @@ function sendPlan(input: {
   readonly from: Hex | null;
   readonly connected: Hex | null;
   readonly to: Hex | null;
-  readonly recipient: Recipient;
   readonly units: bigint | null;
   readonly hold: Hold | null;
   readonly rulesSay: Say | null;
   readonly shown: Quote | null;
   readonly facts: OpsFacts;
   readonly networkId: Hex | null;
-  readonly me: ChainIdentity;
 }): SendPlan | null {
   const { from, to, units, hold, shown, networkId } = input;
   if (
@@ -129,13 +127,11 @@ function sendPlan(input: {
   return {
     from,
     to,
-    toHandle: input.recipient.via?.handle ?? null,
     amount: units,
     hold,
     shown,
     facts: input.facts,
     networkId,
-    fromHandle: input.me.handle,
   };
 }
 
@@ -399,14 +395,12 @@ function SendForm({
         from,
         connected,
         to,
-        recipient,
         units: amount.units,
         hold,
         rulesSay,
         shown,
         facts,
         networkId,
-        me,
       });
   const max = mostToSend(balance, shown);
 

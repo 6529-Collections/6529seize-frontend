@@ -44,6 +44,7 @@ import {
   keepRecord,
   markReplaced,
   placeGone,
+  signedRecord,
 } from "@/lib/chain-transactions/status";
 
 import { signErrorText, unanswered } from "./txErrors";
@@ -256,17 +257,15 @@ export function useTransferFee(input: {
 export interface SendPlan {
   readonly from: Hex;
   readonly to: Hex;
-  readonly toHandle: string | null;
   readonly amount: bigint;
   readonly hold: Hold;
   readonly shown: Quote;
   readonly facts: OpsFacts;
   readonly networkId: Hex;
-  readonly fromHandle: string | null;
 }
 
 /** What signing needs from the screen. */
-export interface SendDeps {
+interface SendDeps {
   readonly config: Config;
   readonly locale: SupportedLocale;
   readonly setPhase: (phase: SendPhase) => void;
@@ -331,26 +330,17 @@ export async function signTransfer(
       clock: Date.now(),
     });
     txId = checked.txId;
-    const header = checked.typedData.message["header"] as Record<
-      string,
-      unknown
-    >;
     await signAndSubmit(deps.config, plan.from, checked, () => {
       setPhase({ kind: "sending" });
-      keepRecord({
-        txId: checked.txId,
-        kind: "send",
-        from: plan.from,
-        to: plan.to,
-        toHandle: plan.toHandle,
-        amount: plan.amount.toString(),
+      // What was signed, from the wallet's checked copy of the draft.
+      const record = signedRecord("send", checked, {
         heldUntil: plan.hold.state === "waits" ? plan.hold.until : null,
-        feeMost: String(header["maxFee"]),
         sponsor: plan.shown.cover?.sponsor ?? null,
         signedAt: Date.now(),
-        expiresAt: Number(header["expiresAt"]),
-        fromHandle: plan.fromHandle,
       });
+      if (record !== null) {
+        keepRecord(record);
+      }
     });
     go(`/transactions/${checked.txId}`);
   } catch (error) {
