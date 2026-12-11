@@ -7,28 +7,16 @@ import type { Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
-import type { StoredFile } from "@/lib/stream/content";
-import { storeFile } from "@/lib/stream/create";
 import { parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
-import {
-  acceptCuratedPackage,
-  completeCuratedRecord,
-  curatedPreflight,
-  ensureCollection,
-  openCuratedEdition,
-  registerCuratedPackage,
-  startCuratedSale,
-  type CuratedWorkContext,
-} from "@/lib/stream/curatedCreate";
-import { prepareCuratedPackage } from "@/lib/stream/curatedPackage";
+import { curatedPrompts, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
+import { curatedPreflight, ensureCollection, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
 
-import { extraConfirmations, FilesFailed, LINK, RunHeader, useWorkFiles, type StoredFiles } from "./createShared";
+import { FilesFailed, LINK, RunHeader, usePromptCount, useWorkFiles, type StoredFiles } from "./createShared";
 import type { CreatedWork } from "./CuratedRun";
 import { errorNameOf } from "./sendStreamTx";
 import { StepRunner, type Step } from "./StepRunner";
@@ -111,78 +99,6 @@ export function CuratedPackageRun({
   );
 }
 
-/** A step's label for one work of the package: "Store the art (work 2)". */
-function ofWork(locale: SupportedLocale, key: MessageKey, index: number): string {
-  return t(locale, "streamSepolia.create.step.ofWork", { step: t(locale, key), n: String(index + 1) });
-}
-
-function storeStep(id: string, index: number, label: string, help: string | undefined, fileOf: (run: CuratedWorkContext) => StoredFile | null | undefined): Step<PackageRunContext> {
-  return {
-    id: `${id}-${index}`,
-    label,
-    help,
-    run: async (ctx, io) => {
-      const file = fileOf(ctx.runs[index]!);
-      return file ? (await storeFile(file, io)).sent : false;
-    },
-  };
-}
-
-/** Each work's files: art, record, and the license text and preview when the draft asks for them. */
-function fileSteps(works: readonly StoredFiles[], locale: SupportedLocale): Step<PackageRunContext>[] {
-  return works.flatMap((work, index) => {
-    const steps = [
-      storeStep("media", index, ofWork(locale, "streamSepolia.create.step.media", index), undefined, (run) => run.media),
-      storeStep("record", index, ofWork(locale, "streamSepolia.create.step.record", index), undefined, (run) => run.record),
-    ];
-    if (work.extras.license) {
-      steps.push(storeStep("licenseText", index, ofWork(locale, "streamSepolia.create.step.licenseText", index), undefined, (run) => run.extras?.license?.text));
-    }
-    if (work.extras.preview) {
-      steps.push(storeStep("preview", index, ofWork(locale, "streamSepolia.create.step.preview", index), undefined, (run) => run.extras?.preview));
-    }
-    return steps;
-  });
-}
-
-/**
- * Each work's sale: its start (with its proof), its edition sale when asked
- * for, and its details. Each work is its own group: one that fails leaves the
- * others to go on, and "Continue" retries it.
- */
-function saleSteps(count: number, editions: boolean, locale: SupportedLocale, onMinted: () => void): Step<PackageRunContext>[] {
-  return Array.from({ length: count }, (_unused, index) => {
-    const group = `work-${index}`;
-    const steps: Step<PackageRunContext>[] = [
-      {
-        id: `start-${index}`,
-        group,
-        label: ofWork(locale, "streamSepolia.create.step.curatedStart", index),
-        run: async (ctx, io) => {
-          const sent = await startCuratedSale(ctx.runs[index]!, io);
-          onMinted();
-          return sent;
-        },
-      },
-    ];
-    if (editions) {
-      steps.push({
-        id: `edition-${index}`,
-        group,
-        label: ofWork(locale, "streamSepolia.create.step.edition", index),
-        run: (ctx, io) => openCuratedEdition(ctx.runs[index]!, io),
-      });
-    }
-    steps.push({
-      id: `facts-${index}`,
-      group,
-      label: ofWork(locale, "streamSepolia.create.step.facts", index),
-      run: (ctx, io) => completeCuratedRecord(ctx.runs[index]!, io),
-    });
-    return steps;
-  }).flat();
-}
-
 /** Links to the works already on sale, as each one lands. */
 function MintedSoFar({ context }: { readonly context: PackageRunContext }) {
   const locale = useBrowserLocale();
@@ -231,9 +147,14 @@ function PackageSteps({
       extras: work.extras,
     })),
   }));
-  // Bumped when a work's sale starts, so its link shows while the rest go on.
+  // Bumped when the sales start, so their links show.
   const [, setMintedCount] = useState(0);
   const needsCollection = sharedCollectionId === null;
+  const prompts = usePromptCount(
+    [works.map((work) => `${work.media.sha256}:${work.record.sha256}`).join(","), editionCap, viewer.toLowerCase()],
+    () => curatedPrompts(context.runs, viewer, {})
+  );
+  if (!prompts.ready) return <StreamLoading />;
   const steps: Step<PackageRunContext>[] = [
     {
       id: "check",
@@ -245,7 +166,6 @@ function PackageSteps({
         return false;
       },
     },
-    ...fileSteps(works, locale),
   ];
   if (needsCollection) {
     steps.push({
@@ -259,39 +179,43 @@ function PackageSteps({
       },
     });
   }
+  // Art too large to ride with the last transactions goes first, in transactions of its own.
+  const artTransactions = prompts.count?.artTransactions ?? 1;
+  if (artTransactions > 0) {
+    steps.push({
+      id: "art",
+      label: t(locale, "streamSepolia.create.step.media"),
+      help: prompts.count ? t(locale, "streamSepolia.create.step.artHelp", { count: artTransactions }) : undefined,
+      run: (ctx, io) => storeCuratedArt(ctx.runs, io, { start: true }),
+    });
+  }
   steps.push(
     {
-      id: "package",
-      label: t(locale, "streamSepolia.create.step.package"),
-      help: t(locale, "streamSepolia.create.step.packageManyHelp", { count: works.length }),
-      run: async (ctx, io) => {
-        await prepareCuratedPackage(ctx.runs, io.account);
-        return registerCuratedPackage(ctx.runs[0]!, io);
-      },
+      id: "sign",
+      label: t(locale, "streamSepolia.create.step.sign"),
+      help: t(locale, "streamSepolia.create.step.signManyHelp", { count: works.length }),
+      run: (ctx, io) => signCurated(ctx.runs, io, { start: true }),
     },
     {
-      id: "accept",
-      label: t(locale, "streamSepolia.create.step.accept"),
-      help: t(locale, "streamSepolia.create.step.acceptManyHelp", { count: works.length }),
-      run: (ctx, io) => acceptCuratedPackage(ctx.runs[0]!, io),
-    },
-    ...saleSteps(works.length, draft.editions, locale, () => setMintedCount((count) => count + 1))
+      id: "sale",
+      label: t(locale, "streamSepolia.create.step.saleMany"),
+      help:
+        draft.editions && closeOffset
+          ? t(locale, "streamSepolia.create.step.saleHelpEdition", { offset: closeOffset })
+          : t(locale, "streamSepolia.create.step.saleManyHelp"),
+      run: async (ctx, io) => {
+        try {
+          return await sendCurated(ctx.runs, io, { start: true });
+        } finally {
+          // A transaction that went through before a later one failed leaves works on sale: show their links.
+          setMintedCount((count) => count + 1);
+        }
+      },
+    }
   );
-  if (draft.editions && closeOffset) {
-    // The edition window is the same for every work.
-    const first = steps.find((step) => step.id === "edition-0");
-    if (first) steps[steps.indexOf(first)] = { ...first, help: t(locale, "streamSepolia.create.step.editionHelpTimed", { offset: closeOffset }) };
-  }
-  // Steps for each work: files (chunks and registrations), start (a signature, then a send), edition sale,
-  // details (two sends). Steps run once: collection, package, acceptance (a signature, then a send).
-  const confirmations =
-    works.reduce((total, work) => total + work.media.chunks.length + 3 + extraConfirmations(work.extras) + 2 + (draft.editions ? 1 : 0) + 2, 0) +
-    (needsCollection ? 1 : 0) +
-    1 +
-    2;
   return (
     <>
-      <RunHeader files={works} curated newCollection={needsCollection} editions={draft.editions} confirmations={confirmations} />
+      <RunHeader files={works} curated newCollection={needsCollection} editions={draft.editions} prompts={prompts.count} />
       <p className="tw-m-0 tw-mb-3 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.create.packageResume")}</p>
       <StepRunner
         steps={steps}

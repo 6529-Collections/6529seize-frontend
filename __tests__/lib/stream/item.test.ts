@@ -7,8 +7,9 @@ import {
   itemFromStartCalldata,
   itemHashOf,
   mediaHashOf,
+  startsFromCalldata,
 } from "@/lib/stream/item";
-import type { Hex } from "viem";
+import { encodeFunctionData, multicall3Abi, type Hex } from "viem";
 
 // These vectors were recorded on r9 (its "6529 Works" signing names and hash labels).
 window.localStorage.setItem("stream-sepolia-instance", "r9");
@@ -48,5 +49,40 @@ describe("6529 Works item encoding", () => {
 
   it("ignores calldata of other calls", () => {
     expect(itemFromStartCalldata("0x12345678", false)).toBeNull();
+  });
+});
+
+describe("startsFromCalldata", () => {
+  const TARGET = "0x502BAD250caC71BB533d3B2E93fA828ab5A1fd22";
+  const start = fixture.input as Hex;
+  const batch = encodeFunctionData({
+    abi: multicall3Abi,
+    functionName: "aggregate3",
+    args: [
+      [
+        { target: TARGET, allowFailure: false, callData: "0x12345678" },
+        { target: TARGET, allowFailure: false, callData: start },
+        { target: TARGET, allowFailure: false, callData: start },
+      ],
+    ],
+  });
+
+  it("reads a direct start as one start", () => {
+    const starts = startsFromCalldata(start, false);
+    expect(starts).toHaveLength(1);
+    expect(itemHashOf(starts[0]!.item)).toBe(fixture.itemHash);
+  });
+
+  it("reads each start inside a Multicall3 batch and skips the other calls", () => {
+    const starts = startsFromCalldata(batch, false);
+    expect(starts).toHaveLength(2);
+    for (const started of starts) expect(itemHashOf(started.item)).toBe(fixture.itemHash);
+    // The batch holds Independent starts: a curated token finds none in it.
+    expect(startsFromCalldata(batch, true)).toEqual([]);
+  });
+
+  it("answers nothing for any other calldata", () => {
+    expect(startsFromCalldata("0x12345678", false)).toEqual([]);
+    expect(startsFromCalldata("0x", false)).toEqual([]);
   });
 });

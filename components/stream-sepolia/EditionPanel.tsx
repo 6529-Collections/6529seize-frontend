@@ -4,7 +4,7 @@ import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { editionAuctionAbi } from "@/lib/stream/abis";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useMemo } from "react";
-import type { Hex } from "viem";
+import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -514,11 +514,14 @@ function SettleAction({ detail, view }: { readonly detail: EditionDetail; readon
  */
 export function OpenEdition({
   detail,
+  token,
   tokenId,
   firstStartTx,
   curated,
 }: {
   readonly detail: EditionDetail;
+  /** The work's 1/1 contract. */
+  readonly token: Address;
   readonly tokenId: bigint;
   readonly firstStartTx: Hex | null;
   readonly curated: boolean;
@@ -541,7 +544,7 @@ export function OpenEdition({
             description={t(locale, "streamSepolia.ed.openHelp")}
             request={async () => {
               if (!firstStartTx) return null;
-              const started = await readStartItem(firstStartTx, curated);
+              const started = await readStartItem(firstStartTx, curated, { token, tokenId });
               if (!started) return null;
               return streamTx({
                 address: detail.auctionAddress,

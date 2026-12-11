@@ -10,7 +10,7 @@ import path from "node:path";
 
 import { encodeFunctionData, zeroAddress, type Abi, type AbiFunction, type AbiParameter, type Hex } from "viem";
 
-import { ACCOUNT_PARAMETERS, refuseCalldata, STREAM_WRITES } from "@/lib/stream-server/callRules";
+import { ACCOUNT_PARAMETERS, BATCHED_WRITES, refuseCalldata, STREAM_WRITES } from "@/lib/stream-server/callRules";
 
 const {
   accessManagerAbi,
@@ -61,7 +61,8 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   ],
   independentStream6529Abi: [
     "artistId", "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay",
-    "moduleOf", "name", "ownerOf", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
+    "moduleOf", "name", "ownerOf", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "totalMinted",
+    "workOf",
   ],
   independentStreamDeployerAbi: ["deployed"],
   independentStreamEditions6529Abi: ["balanceOf", "editionOf", "isMinter", "rebindDelay", "stream", "uri"],
@@ -76,7 +77,7 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   statementLogAbi: ["chainOf", "latestDisputeOutcome"],
   stream6529Abi: [
     "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay", "moduleOf", "name",
-    "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
+    "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "totalMinted", "workOf",
   ],
   streamDirectory6529Abi: ["moduleDelay", "moduleOf", "pendingModule", "unclaimedPeriod"],
   streamEditions6529Abi: [
@@ -112,10 +113,25 @@ const PAGE_WRITES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * The page writes a create run sends as one Multicall3 transaction
+ * (lib/stream/batch.ts): exactly what BATCHED_WRITES lists. Every other page
+ * write is refused inside a multicall.
+ */
+const BATCHED_PAGE_WRITES: Readonly<Record<string, readonly string[]>> = {
+  contentStoreAbi: ["registerManifest", "writeChunk"],
+  englishAuctionAbi: ["start"],
+  independentEditionAuctionAbi: ["open"],
+  packageRegistryAbi: ["acceptPackage", "registerPackage"],
+  saleStarterAbi: ["start"],
+  streamWorkFacts6529Abi: ["markOnChainComplete", "open"],
+  uniformEditionAuctionAbi: ["open"],
+};
+
+/**
  * Writes only the SDK sends, by (ABI, function), with the SDK action that sends
- * each. No page imports these actions (the pages' startCuratedSale and
- * startIndependentSale are their own, in lib/stream), and the relay does not
- * simulate them. forward is refused everywhere.
+ * each. No page imports these actions (the pages' own starts are in
+ * lib/stream), and the relay does not simulate them. forward is refused
+ * everywhere.
  */
 const SDK_ONLY: Readonly<Record<string, string>> = {
   "claimRouterAbi.claim": "claimMany",
@@ -162,6 +178,8 @@ const EXPLICIT_CALLS: readonly {
   { file: "lib/stream/network.ts", sites: [], abi: "streamDirectory6529Abi", functions: ["moduleDelay"] },
   // Pass-throughs: the transaction senders forward their caller's call object.
   { file: "components/stream-sepolia/sendStreamTx.ts", sites: ["request.functionName"], functions: [] },
+  // The create runs' batch encodes each call it was given, and compares what it sends.
+  { file: "lib/stream/batch.ts", sites: ["inner.functionName", "request.functionName"], functions: [] },
   { file: "lib/stream/sdkClients.ts", sites: ["request.functionName"], functions: [] },
   { file: "dist/actions/shared.js", sites: ["call.functionName", "call.functionName", "call.functionName"], functions: [] },
   // The read helpers, whose read("…") calls the scan reads.
@@ -337,9 +355,22 @@ describe("refuseCalldata", () => {
         for (const data of encoded(abi, name)) {
           // Sent from the account the sample arguments deliver to.
           await expect(refuseCalldata([abi], data, false, isTarget, ACCOUNT)).resolves.toBeNull();
-          await expect(refuseCalldata([abi], data, true, isTarget, ACCOUNT)).resolves.toBe("A multicall may only read.");
+          // Inside a multicall only a create run's calls are simulated; the caller there is Multicall3.
+          const batched = BATCHED_PAGE_WRITES[abiName]?.includes(name) ?? false;
+          await expect(refuseCalldata([abi], data, true, isTarget)).resolves.toBe(
+            batched ? null : `The relay does not simulate ${name} inside a multicall.`
+          );
         }
       }
+    }
+  });
+
+  it("simulates inside a multicall exactly a create run's calls, each a page write", () => {
+    expect(BATCHED_WRITES.size).toBe(Object.keys(BATCHED_PAGE_WRITES).length);
+    for (const [abiName, names] of Object.entries(BATCHED_PAGE_WRITES)) {
+      const abi = abiNamed(abiName);
+      expect([...(BATCHED_WRITES.get(abi) ?? [])].sort()).toEqual([...names].sort());
+      for (const name of names) expect(STREAM_WRITES.get(abi)?.has(name)).toBe(true);
     }
   });
 
@@ -370,6 +401,9 @@ describe("refuseCalldata", () => {
       const contract = setting.contract.charAt(0).toLowerCase() + setting.contract.slice(1);
       sent.add(`${contract}Abi.${setting.getter.replace("()", "")}`);
     }
+    // A create run's batch goes to Multicall3, which is no Stream contract: the relay checks
+    // each call inside it against BATCHED_WRITES.
+    expect(sent.delete("multicall3Abi.aggregate3")).toBe(true);
     for (const pair of [...sent]) {
       const [abi = "", name = ""] = pair.split(".");
       for (const target of TARGETS_OF[abi] ?? []) {

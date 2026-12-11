@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -10,8 +11,7 @@ import "@/i18n/namespaces/stream-sepolia";
 import type { PendingStart } from "@/lib/stream/startFile";
 import { publishStartedWork, startFromFile } from "@/lib/stream/startShelf";
 
-
-import { workHref } from "./StreamNav";
+import { waitingWorkHref, workHref } from "./StreamNav";
 import { StepRunner, type Step } from "./StepRunner";
 import { formatSpan } from "./format";
 import { usePendingStarts, useSaleTerms, useStartPreview } from "./useStreamData";
@@ -20,14 +20,10 @@ import { useStreamWallet, WalletGate } from "./WalletGate";
 const LABEL =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
-function StartCard({ start, canSend }: { readonly start: PendingStart; readonly canSend: boolean }) {
+/** The two steps anyone takes to put a waiting work on sale: the start, then its details. */
+export function useStartSteps(start: PendingStart): Step<{ tokenId?: bigint }>[] {
   const locale = useBrowserLocale();
-  const router = useRouter();
-  const preview = useStartPreview(start);
-  const terms = useSaleTerms();
-  const title = preview.data?.title ?? t(locale, "streamSepolia.start.untitled");
-  const [run] = useState<{ tokenId?: bigint }>(() => ({}));
-  const steps: Step<{ tokenId?: bigint }>[] = [
+  return [
     {
       id: "start",
       label: t(locale, "streamSepolia.start.button"),
@@ -45,35 +41,62 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
       run: (ctx, io) => (ctx.tokenId === undefined ? Promise.resolve(false) : publishStartedWork(start, ctx.tokenId, io)),
     },
   ];
+}
+
+/** Starts a waiting work's sale and goes to the work, where opening its edition sale is the next action. */
+export function StartSale({ start }: { readonly start: PendingStart }) {
+  const locale = useBrowserLocale();
+  const router = useRouter();
+  const steps = useStartSteps(start);
+  const [run] = useState<{ tokenId?: bigint }>(() => ({}));
+  return (
+    <StepRunner
+      steps={steps}
+      context={run}
+      startLabel={t(locale, "streamSepolia.start.button")}
+      onFinished={(ctx) => {
+        if (ctx.tokenId !== undefined) router.push(workHref({ token: start.token, tokenId: ctx.tokenId }));
+      }}
+    />
+  );
+}
+
+function StartCard({ start, canSend }: { readonly start: PendingStart; readonly canSend: boolean }) {
+  const locale = useBrowserLocale();
+  const preview = useStartPreview(start);
+  const terms = useSaleTerms();
+  const title = preview.data?.title ?? t(locale, "streamSepolia.start.untitled");
+  const href = waitingWorkHref(start.itemHash);
   return (
     <li className="tw-flex tw-flex-col tw-gap-3">
-      <div className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
+      <Link
+        href={href}
+        aria-label={title}
+        className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950"
+      >
         {preview.data?.image ? (
           // Art is a data URL read from the chain; next/image cannot optimize it.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview.data.image} alt={title} className="tw-h-full tw-w-full tw-object-contain" />
+          <img src={preview.data.image} alt="" className="tw-h-full tw-w-full tw-object-contain" />
         ) : null}
-      </div>
+      </Link>
       <div>
-        <p className="tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-text-iron-50">{title}</p>
+        <p className="tw-m-0 tw-truncate tw-text-base tw-font-semibold">
+          <Link href={href} className="tw-text-iron-50 tw-no-underline hover:tw-underline">
+            {title}
+          </Link>
+        </p>
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.start.status")}</p>
+        {preview.data?.artStored === false ? (
+          <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-amber-300">{t(locale, "streamSepolia.start.artMissing")}</p>
+        ) : null}
         {terms.data !== undefined && terms.data.duration > 0 ? (
           <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-500">
             {t(locale, "streamSepolia.saleLength", { duration: formatSpan(terms.data.duration, locale) })}
           </p>
         ) : null}
       </div>
-      {canSend ? (
-        <StepRunner
-          steps={steps}
-          context={run}
-          startLabel={t(locale, "streamSepolia.start.button")}
-          onFinished={(ctx) => {
-            // Straight to the work, where opening its edition sale is the next action.
-            if (ctx.tokenId !== undefined) router.push(workHref({ token: start.token, tokenId: ctx.tokenId }));
-          }}
-        />
-      ) : null}
+      {canSend ? <StartSale start={start} /> : null}
     </li>
   );
 }

@@ -27,7 +27,7 @@ import { HistoryUnavailableError, isHistoryUnavailable, isPrunedHistory, noteHis
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
-import { itemFromStartCalldata, type StartedWork } from "./item";
+import { itemHashOf, startsFromCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
 /** Blocks per log request: the log RPCs in client.ts serve this range. */
@@ -294,10 +294,16 @@ async function readArtistWallet(artistId: bigint): Promise<Address> {
   return root && !isZeroAddress(root) ? root : fallback;
 }
 
-/** The item and media a work was minted from, read from its first start transaction. */
+/**
+ * The item and media a work was minted from, read from its first start
+ * transaction. A transaction that started several sales at once (a package of
+ * several works sent as one batch) holds several items: `work` picks the one
+ * whose hash the token stores.
+ */
 export async function readStartItem(
   startTx: Hex,
-  curated: boolean
+  curated: boolean,
+  work?: { readonly token: Address; readonly tokenId: bigint }
 ): Promise<StartedWork | null> {
   // The hash comes from a log, so the transaction exists: a provider that answers "not found" (or
   // EIP-4444 error code 4444) has pruned it. Asked up to three more times, after 0.4 s, 0.8 s and
@@ -305,7 +311,10 @@ export async function readStartItem(
   for (let attempt = 0; ; attempt++) {
     try {
       const tx = await getStreamClient().getTransaction({ hash: startTx });
-      return itemFromStartCalldata(tx.input, curated);
+      const starts = startsFromCalldata(tx.input, curated);
+      if (starts.length <= 1 || !work) return starts[0] ?? null;
+      const stored = await getStreamClient().readContract({ address: work.token, abi: streamAbi, functionName: "itemHashOf", args: [work.tokenId] });
+      return starts.find((start) => itemHashOf(start.item) === stored) ?? null;
     } catch (error) {
       const pruned = error instanceof TransactionNotFoundError || isPrunedHistory(error);
       if (!pruned) throw error;
@@ -725,7 +734,7 @@ export async function readWorkArt(args: {
   });
   let primary = facts.opened ? facts.media[0] : undefined;
   if (!primary && args.firstStartTx) {
-    const started = await readStartItem(args.firstStartTx, args.curated);
+    const started = await readStartItem(args.firstStartTx, args.curated, { token: args.token, tokenId: args.tokenId });
     primary = started?.media[0];
   }
   if (!primary) return null;

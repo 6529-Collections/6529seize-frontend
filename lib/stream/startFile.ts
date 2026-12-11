@@ -15,6 +15,8 @@ import { LISTING_ACTIVE } from "./independent";
 import { unlessHistory } from "./history";
 import { gatherConsents, readConsentFiles } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
+import { FILE_ROLE } from "@6529-collections/stream-sdk";
+
 import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
@@ -197,27 +199,65 @@ export async function findStartableItems(): Promise<PendingStart[]> {
   });
 }
 
-/** The title and picture of a work waiting to start, from its stored record and media. */
-export async function readStartPreview(start: Pick<PendingStart, "item" | "media">): Promise<{ title: string | null; image: string | null }> {
-  // Both files are checked against the store's recorded hash; the image also against the
+/** What the pages show of a work waiting to start. */
+export interface StartPreview {
+  readonly title: string | null;
+  readonly description: string | null;
+  /** The art, or the work's small preview image when the art cannot be shown from the chain. */
+  readonly image: string | null;
+  /**
+   * False when the art's bytes are not all on chain yet (a piece was never
+   * stored): `image` is then the work's preview, if it has one.
+   */
+  readonly artStored: boolean;
+}
+
+/**
+ * The title, description and picture of a work waiting to start, from its
+ * stored record and media. The picture is the art when all of it is on chain;
+ * otherwise the work's preview file, so a card is not left blank.
+ */
+export async function readStartPreview(start: Pick<PendingStart, "item" | "media">): Promise<StartPreview> {
+  // Every file is checked against the store's recorded hash; the media also against the
   // hash the start request names for it.
-  const [record, primary] = await Promise.all([
+  const primaryFile = start.media[0];
+  const previewFile = start.media.find((file, index) => index > 0 && file.role === FILE_ROLE.PREVIEW);
+  const [record, primary, artStored] = await Promise.all([
     readVerifiedFile({ fileId: start.item.recordFileId, maxBytes: 16_384n }),
-    start.media[0]
-      ? readVerifiedFile({ fileId: start.media[0].fileId, maxBytes: 262_144n, expectedSha256: start.media[0].sha256Hash })
+    primaryFile
+      ? readVerifiedFile({ fileId: primaryFile.fileId, maxBytes: 262_144n, expectedSha256: primaryFile.sha256Hash })
       : Promise.resolve(null),
+    primaryFile ? isFileStored(primaryFile.fileId) : Promise.resolve(false),
   ]);
-  let title: string | null = null;
-  if (record) {
-    try {
-      const json = JSON.parse(new TextDecoder().decode(record.bytes)) as { name?: unknown };
-      title = typeof json.name === "string" ? json.name : null;
-    } catch {
-      title = null;
-    }
+  const { title, description } = recordText(record?.bytes);
+  let shown = primary?.mimeType.startsWith("image/") ? primary : null;
+  if (!shown && previewFile) {
+    const preview = await readVerifiedFile({ fileId: previewFile.fileId, maxBytes: 16_384n, expectedSha256: previewFile.sha256Hash });
+    shown = preview?.mimeType.startsWith("image/") ? preview : null;
   }
-  const image = primary?.mimeType.startsWith("image/") ? mediaDataUrl(primary.bytes, primary.mimeType) : null;
-  return { title, image };
+  return { title, description, image: shown ? mediaDataUrl(shown.bytes, shown.mimeType) : null, artStored };
+}
+
+/** The title and description a stored record gives; neither when it is missing or is not JSON. */
+function recordText(bytes: Uint8Array | undefined): { title: string | null; description: string | null } {
+  if (!bytes) return { title: null, description: null };
+  try {
+    const json = JSON.parse(new TextDecoder().decode(bytes)) as { name?: unknown; description?: unknown };
+    return {
+      title: typeof json.name === "string" ? json.name : null,
+      description: typeof json.description === "string" && json.description.trim() !== "" ? json.description : null,
+    };
+  } catch {
+    return { title: null, description: null };
+  }
+}
+
+/** Whether every byte of a file is in the content store. A failed read counts as stored: only a clear "no" is reported. */
+async function isFileStored(fileId: Hex): Promise<boolean> {
+  const complete = await getStreamClient()
+    .readContract({ address: getStreamInstance().addresses.contentStore, abi: contentStoreAbi, functionName: "isComplete", args: [fileId] })
+    .catch(() => null);
+  return complete !== false;
 }
 
 /** An Independent work waiting for a collaborator's consent, with the rate and contract the consent is for. */

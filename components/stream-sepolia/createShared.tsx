@@ -6,16 +6,16 @@ import type { Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import type { PromptCount } from "@/lib/stream/batch";
 import { getStreamClient } from "@/lib/stream/client";
 import { estimateCreateGas, makePreview, recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
-import { storeFile, type WorkExtras } from "@/lib/stream/create";
+import type { WorkExtras } from "@/lib/stream/create";
 import { collaboratorsOf, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import { getStreamInstance } from "@/lib/stream/instances";
 
 import { formatEth, shortAddress } from "./format";
-import type { Step } from "./StepRunner";
 
 export const FIELD_LABEL = "tw-mb-1.5 tw-block tw-text-sm tw-font-semibold tw-text-iron-200";
 export const HINT = "tw-m-0 tw-mt-1.5 tw-text-xs tw-text-iron-500";
@@ -132,22 +132,45 @@ export function FilesFailed({ onRetry }: { readonly onRetry: () => void }) {
 const TINY_FEE = 10_000_000_000_000n;
 
 /**
- * Said before the first confirmation: how many wallet confirmations follow at
- * most (steps already done are skipped) and roughly what they cost in test ETH.
+ * How many times the wallet will ask during a run, counted from what the
+ * chain holds now (pieces of files already stored, a package already
+ * accepted). `key` names the run; `read` counts. Null while it is read, or if
+ * the read fails: the run then shows every step and no count.
+ */
+export function usePromptCount(key: readonly unknown[], read: () => Promise<PromptCount>): { count: PromptCount | null; ready: boolean } {
+  const query = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "createPrompts", ...key],
+    queryFn: read,
+    // Read once per run and never again while it is on screen: the run's list of steps is built
+    // from this count, and a new count halfway (after the art is stored, say) would change the
+    // list under the artist. The steps read the chain again themselves.
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
+  });
+  return { count: query.data ?? null, ready: !query.isLoading };
+}
+
+/**
+ * Said before the first prompt: how many times the wallet will ask (to sign,
+ * which costs nothing, and to send) and roughly what the run costs in test ETH.
  */
 export function RunHeader({
   files,
   curated,
   newCollection,
   editions,
-  confirmations,
+  prompts,
 }: {
   /** One work's files, or every work's in a package of several. */
   readonly files: StoredFiles | readonly StoredFiles[];
   readonly curated: boolean;
   readonly newCollection: boolean;
   readonly editions: boolean;
-  readonly confirmations: number;
+  /** The wallet prompts the run asks for; null when they could not be counted. */
+  readonly prompts: PromptCount | null;
 }) {
   const locale = useBrowserLocale();
   const gasPrice = useQuery({
@@ -182,12 +205,22 @@ export function RunHeader({
         ? t(locale, "streamSepolia.create.feeTiny", { amount: formatEth(TINY_FEE, locale) })
         : t(locale, "streamSepolia.create.feeEstimate", { amount: formatEth(estimatedFee, locale) });
   }
+  let asks: string | null = null;
+  if (prompts) {
+    asks =
+      prompts.signatures > 0
+        ? t(locale, "streamSepolia.create.prompts", { signatures: prompts.signatures, transactions: prompts.transactions })
+        : t(locale, "streamSepolia.create.promptsSendOnly", { transactions: prompts.transactions });
+  }
   return (
     <>
-      <p className="tw-m-0 tw-mb-3 tw-text-sm tw-text-iron-300">
-        {t(locale, "streamSepolia.create.confirmations", { count: confirmations })}
-        {fee ? ` ${fee}` : null}
-      </p>
+      {asks || fee ? (
+        <p className="tw-m-0 tw-mb-3 tw-text-sm tw-text-iron-300">
+          {asks}
+          {asks && fee ? " " : null}
+          {fee}
+        </p>
+      ) : null}
       {works.some((work) => work.extras.previewSkipped) ? (
         <p role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-amber-300">
           {t(locale, "streamSepolia.create.previewSkipped")}
@@ -195,38 +228,4 @@ export function RunHeader({
       ) : null}
     </>
   );
-}
-
-/**
- * The steps that store a run's extra files (another license's text, the
- * preview), placed after the record. None when the work has neither.
- */
-export function extraFileSteps<Context extends { readonly extras?: WorkExtras | undefined }>(
-  extras: WorkExtras,
-  locale: SupportedLocale
-): Step<Context>[] {
-  const steps: Step<Context>[] = [];
-  if (extras.license) {
-    steps.push({
-      id: "licenseText",
-      label: t(locale, "streamSepolia.create.step.licenseText"),
-      help: t(locale, "streamSepolia.create.step.licenseTextHelp", { spdx: extras.license.spdxId }),
-      run: async (ctx, io) => (ctx.extras?.license ? (await storeFile(ctx.extras.license.text, io)).sent : false),
-    });
-  }
-  if (extras.preview) {
-    steps.push({
-      id: "preview",
-      label: t(locale, "streamSepolia.create.step.preview"),
-      help: t(locale, "streamSepolia.create.step.previewHelp"),
-      run: async (ctx, io) => (ctx.extras?.preview ? (await storeFile(ctx.extras.preview, io)).sent : false),
-    });
-  }
-  return steps;
-}
-
-/** Wallet confirmations the extra files add at most: each file's chunks and its registration. */
-export function extraConfirmations(extras: WorkExtras): number {
-  const files = [extras.license?.text, extras.preview].filter((file): file is StoredFile => !!file);
-  return files.reduce((total, file) => total + file.chunks.length + 1, 0);
 }

@@ -17,6 +17,11 @@ export function workHref(work: { readonly token: string; readonly tokenId: bigin
   return `${STREAM_BASE}/work/${work.token}/${work.tokenId.toString()}`;
 }
 
+/** The page of a work approved by its artist whose sale has not started: it has no token yet, so its item's hash names it. */
+export function waitingWorkHref(itemHash: string): string {
+  return `${STREAM_BASE}/waiting/${itemHash}`;
+}
+
 const LINKS: readonly { href: string; key: MessageKey }[] = [
   { href: STREAM_BASE, key: "streamSepolia.nav.works" },
   { href: `${STREAM_BASE}/create`, key: "streamSepolia.nav.create" },

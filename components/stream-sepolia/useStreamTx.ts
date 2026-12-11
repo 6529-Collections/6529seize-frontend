@@ -8,6 +8,7 @@ import { useWriteContract } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 
 import { errorNameOf, sendStreamTx, StreamTxError, type TxRequest, type TxState } from "./sendStreamTx";
+import { useWalletTransaction } from "./useWalletTransaction";
 import { useStreamWallet } from "./WalletGate";
 
 export type { TxRequest, TxState } from "./sendStreamTx";
@@ -17,6 +18,7 @@ export function useStreamTx() {
   const { address } = useStreamWallet();
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
+  const walletTransaction = useWalletTransaction();
   const [state, setState] = useState<TxState>({ phase: "idle" });
 
   const send = useCallback(
@@ -27,6 +29,7 @@ export function useStreamTx() {
           account: address,
           request,
           writeContractAsync: writeContractAsync as never,
+          walletTransaction,
           onState: setState,
         });
         await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
@@ -40,7 +43,7 @@ export function useStreamTx() {
         return null;
       }
     },
-    [address, queryClient, writeContractAsync]
+    [address, queryClient, walletTransaction, writeContractAsync]
   );
 
   return { state, send };

@@ -12,10 +12,12 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 
 import { sepoliaTxUrl } from "./format";
+import { runAfterReplacement } from "./replacedRetry";
 import { markRunActive } from "./runInProgress";
 import { runStepList } from "./runStepList";
 import { TxStatus } from "./TxStatus";
 import { errorNameOf, sendStreamTx, StreamTxError, type TxRequest, type TxState } from "./sendStreamTx";
+import { useWalletTransaction } from "./useWalletTransaction";
 import { useStreamWallet, WalletGate } from "./WalletGate";
 
 export interface StepIo {
@@ -73,6 +75,7 @@ export function StepRunner<Context>({
   const queryClient = useQueryClient();
   const { writeContractAsync } = useWriteContract();
   const { signTypedDataAsync } = useSignTypedData();
+  const walletTransaction = useWalletTransaction();
   const [statuses, setStatuses] = useState<Record<string, StepStatus>>({});
   const [hashes, setHashes] = useState<Record<string, Hex[]>>({});
   const [current, setCurrent] = useState<{ id: string; tx: TxState } | null>(null);
@@ -91,6 +94,7 @@ export function StepRunner<Context>({
           account,
           request,
           writeContractAsync: writeContractAsync as never,
+          walletTransaction,
           onState: (tx) => {
             if (tx.hash) {
               const hash = tx.hash;
@@ -120,7 +124,17 @@ export function StepRunner<Context>({
           setStatuses((all) => ({ ...all, [step.id]: "running" }));
           setCurrent({ id: step.id, tx: { phase: "idle" } });
         },
-        run: (step) => step.run(context, ioFor(step)),
+        run: (step) =>
+          runAfterReplacement({
+            isReplaced: (error) => errorNameOf(error) === "replaced",
+            run: (canSend) => {
+              const io = ioFor(step);
+              if (canSend) return step.run(context, io);
+              // After a replaced transaction the step only reads: a prompt it would open stops it.
+              const stop = () => Promise.reject(new StreamTxError("replaced"));
+              return step.run(context, { account: io.account, send: stop, signTypedData: stop }).then(() => true);
+            },
+          }),
         onDone: (step, sent) => setStatuses((all) => ({ ...all, [step.id]: sent ? "done" : "skipped" })),
         onFail: (step, error) => {
           setStatuses((all) => ({ ...all, [step.id]: "failed" }));

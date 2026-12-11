@@ -1,0 +1,371 @@
+/**
+ * @jest-environment node
+ */
+import { BaseError, ContractFunctionRevertedError, decodeFunctionData, zeroAddress, type Abi, type Hex } from "viem";
+
+import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
+import { contentStoreAbi, packageRegistryAbi, saleStarterAbi, workFactsAbi } from "@/lib/stream/abis";
+import { MULTICALL3 } from "@/lib/stream/batch";
+import { toStoredFile } from "@/lib/stream/content";
+import { curatedPrompts, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
+import * as curatedCreate from "@/lib/stream/curatedCreate";
+import type { CuratedWorkContext } from "@/lib/stream/curatedCreate";
+import { prepareCuratedPackage } from "@/lib/stream/curatedPackage";
+import { getStreamInstance } from "@/lib/stream/instances";
+import type { StreamTxRequest } from "@/lib/stream/streamTx";
+
+const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
+jest.mock("@/lib/stream/clientSource", () => ({
+  getStreamClient: () => mockClient,
+  getStreamLogClient: () => mockClient,
+  STREAM_CHAIN: { id: 11_155_111 },
+}));
+
+// The signatures themselves are covered in curatedSigning.test.ts; here they are counted.
+jest.mock("@/lib/stream/curatedCreate", () => ({
+  ...jest.requireActual("@/lib/stream/curatedCreate"),
+  acceptanceSignature: jest.fn(),
+  moveSignature: jest.fn(),
+  mintedTokenOf: jest.fn(),
+}));
+jest.mock("@/lib/stream/reads", () => ({ editionSaleExists: jest.fn(() => Promise.resolve(false)) }));
+
+const mocked = jest.mocked(curatedCreate);
+const ARTIST = "0x1e6078F7d688591823f77B0c1104D66aE1A442B5" as const;
+const CC0 = `0x${"cc".repeat(32)}` as Hex;
+const SIGNATURE = `0x${"5a".repeat(65)}` as Hex;
+const FULL_PIECE = 24_575;
+const TOTAL_MINTED = 41n;
+
+/** What the chain holds: stored pieces, registered files, the package, the acceptance and minted works. */
+interface Chain {
+  readonly pieces: Set<Hex>;
+  readonly files: Set<Hex>;
+  registered: boolean;
+  accepted: boolean;
+  /** Item hash of each minted work, with its token. */
+  readonly minted: Map<Hex, bigint>;
+  readonly complete: Set<bigint>;
+}
+
+function newChain(): Chain {
+  return { pieces: new Set(), files: new Set(), registered: false, accepted: false, minted: new Map(), complete: new Set() };
+}
+
+function serve(chain: Chain) {
+  mockClient.readContract.mockImplementation(({ functionName, args }: { functionName: string; args?: readonly unknown[] }) => {
+    switch (functionName) {
+      case "artistIdOf":
+        return Promise.resolve(0n);
+      case "cc0TextFileId":
+        return Promise.resolve(CC0);
+      case "preview":
+        return Promise.resolve([{}, {}]);
+      case "chunkPointer":
+        return Promise.resolve(chain.pieces.has(args![0] as Hex) ? ARTIST : zeroAddress);
+      case "fileInfo":
+        return chain.files.has(args![0] as Hex) ? Promise.resolve({}) : Promise.reject(revertOf("fileInfo"));
+      case "packageOf":
+        return Promise.resolve([chain.registered ? 1 : 0, CC0, ARTIST]);
+      case "acceptedAs":
+        return Promise.resolve(chain.accepted ? 1n : 0n);
+      case "totalMinted":
+        return Promise.resolve(TOTAL_MINTED + BigInt(chain.minted.size));
+      case "attestationOf":
+        return Promise.resolve([CC0, "0x"]);
+      case "factsOf":
+        return Promise.resolve({ opened: true, onChainComplete: chain.complete.has(args![1] as bigint) });
+      default:
+        return Promise.reject(new Error(`unexpected read ${functionName}`));
+    }
+  });
+  mocked.mintedTokenOf.mockImplementation((context) => Promise.resolve(chain.minted.get(context.itemHash!) ?? 0n));
+}
+
+function revertOf(functionName: string): Error {
+  return new BaseError("reverted", { cause: new ContractFunctionRevertedError({ abi: contentStoreAbi, data: "0x", functionName }) });
+}
+
+const ABIS: readonly Abi[] = [contentStoreAbi, packageRegistryAbi, saleStarterAbi, workFactsAbi];
+
+/** The calls of a sent transaction, decoded: `[function, args]` each. */
+function callsOf(request: StreamTxRequest): { name: string; args: readonly unknown[] }[] {
+  const decode = (data: Hex) => {
+    for (const abi of ABIS) {
+      try {
+        const decoded = decodeFunctionData({ abi, data });
+        return { name: decoded.functionName as string, args: (decoded.args ?? []) as readonly unknown[] };
+      } catch {
+        // another contract's call
+      }
+    }
+    throw new Error("a call of no known contract");
+  };
+  if (request.address !== MULTICALL3) return [{ name: request.functionName, args: request.args ?? [] }];
+  const [inner] = request.args as [readonly { allowFailure: boolean; callData: Hex }[]];
+  expect(inner.every((call) => !call.allowFailure)).toBe(true);
+  return inner.map((call) => decode(call.callData));
+}
+
+/** A wallet that signs and sends, and a chain that takes what it is sent. */
+function wallet(chain: Chain, runs: readonly CuratedWorkContext[]) {
+  const sent: { name: string; args: readonly unknown[] }[][] = [];
+  const io = {
+    account: ARTIST,
+    signTypedData: jest.fn((_data: unknown) => Promise.resolve(SIGNATURE)),
+    send: jest.fn((request: StreamTxRequest) => {
+      const calls = callsOf(request);
+      sent.push(calls);
+      for (const call of calls) apply(chain, runs, call);
+      return Promise.resolve({ logs: [] } as never);
+    }),
+  };
+  return { io, sent };
+}
+
+function apply(chain: Chain, runs: readonly CuratedWorkContext[], call: { name: string; args: readonly unknown[] }) {
+  const files = runs.flatMap((run) => [run.media, run.record]);
+  if (call.name === "writeChunk") {
+    const data = call.args[0] as Hex;
+    for (const file of files) {
+      file.chunks.forEach((chunk, index) => {
+        if (`0x${Buffer.from(chunk).toString("hex")}` === data) chain.pieces.add(file.chunkHashes[index]!);
+      });
+    }
+  }
+  if (call.name === "registerManifest") {
+    const sha = call.args[4] as Hex;
+    for (const file of files) if (file.sha256 === sha) chain.files.add(file.fileId);
+  }
+  if (call.name === "registerPackage") chain.registered = true;
+  if (call.name === "acceptPackage") chain.accepted = true;
+  if (call.name === "start") {
+    // Sales start in the order sent: each mints the next token.
+    const next = runs.find((run) => !chain.minted.has(run.itemHash!))!;
+    chain.minted.set(next.itemHash!, TOTAL_MINTED + BigInt(chain.minted.size) + 1n);
+  }
+  if (call.name === "markOnChainComplete") chain.complete.add(call.args[1] as bigint);
+}
+
+async function work(seed: number, artBytes: number): Promise<CuratedWorkContext> {
+  return {
+    artist: ARTIST,
+    // No two pieces of a file alike: the content store keeps a repeated piece once.
+    media: await toStoredFile(Uint8Array.from({ length: artBytes }, (_unused, index) => (seed + index) % 251), "image/png"),
+    record: await toStoredFile(new Uint8Array([seed, 4, 5]), "application/json"),
+    collectionId: 2n,
+    editionCap: null,
+  };
+}
+
+/** A run whose item and root are built, as the page's first step leaves it. */
+async function prepared(seeds: readonly [number, number][]): Promise<CuratedWorkContext[]> {
+  const runs = await Promise.all(seeds.map(([seed, bytes]) => work(seed, bytes)));
+  serve(newChain());
+  await prepareCuratedPackage(runs, ARTIST);
+  return runs;
+}
+
+beforeEach(() => {
+  mockClient.readContract.mockReset();
+  mocked.acceptanceSignature.mockReset();
+  mocked.moveSignature.mockReset();
+  // Each asks the wallet once and returns what the page keeps; a kept one is reused without asking.
+  mocked.acceptanceSignature.mockImplementation(async (holder, io) => {
+    if (holder.heldAcceptance) return holder.heldAcceptance;
+    const signature = await io.signTypedData({ kind: "acceptance" });
+    return { acceptance: { account: io.account, profileId: CC0, profileDocHash: CC0, deadline: 99n }, signature };
+  });
+  let nonce = 0n;
+  mocked.moveSignature.mockImplementation(async (context, io, target) => {
+    if (context.heldMove) return context.heldMove;
+    const signature = await io.signTypedData({ kind: "move" });
+    return { move: { packageRoot: target.packageRoot, itemHash: target.itemHash, nonce: nonce++, deadline: 99n }, signature };
+  });
+});
+
+describe("a curated run with small art", () => {
+  it("asks for two signatures, then sends one transaction with every call", async () => {
+    const runs = await prepared([[1, 900]]);
+    const chain = newChain();
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 1, artTransactions: 0 });
+    await expect(storeCuratedArt(runs, io, { start: true })).resolves.toBe(false);
+    await expect(signCurated(runs, io, { start: true })).resolves.toBe(true);
+    expect(io.signTypedData).toHaveBeenCalledTimes(2);
+    expect(io.send).not.toHaveBeenCalled();
+
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
+    // The signatures made before are the ones sent: the wallet is not asked again.
+    expect(io.signTypedData).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.map((call) => call.name)).toEqual([
+      "writeChunk",
+      "writeChunk",
+      "registerManifest",
+      "registerManifest",
+      "registerPackage",
+      "acceptPackage",
+      "start",
+      "markOnChainComplete",
+    ]);
+    // The call after the start names the token the start will mint: the contract's next ID.
+    const instance = getStreamInstance();
+    expect(sent[0]!.at(-1)!.args).toEqual([instance.addresses.stream, TOTAL_MINTED + 1n]);
+    expect(sent[0]!.at(-2)!.args.slice(0, 2)).toEqual([instance.addresses.englishAuction, instance.addresses.stream]);
+    expect(runs[0]!.tokenId).toBe(TOTAL_MINTED + 1n);
+
+    // Run again: the chain has it all, so nothing is asked and nothing is sent.
+    await expect(signCurated(runs, io, { start: true })).resolves.toBe(false);
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(false);
+    expect(io.send).toHaveBeenCalledTimes(1);
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 0, transactions: 0, artTransactions: 0 });
+  });
+
+  it("counts one more transaction when the shared collection does not exist yet", async () => {
+    const runs = await prepared([[1, 900]]);
+    serve(newChain());
+    const fresh = [{ ...runs[0]!, collectionId: null }];
+    await expect(curatedPrompts(fresh, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 2, artTransactions: 0 });
+  });
+});
+
+describe("a curated run with large art", () => {
+  // The first tester's file: 82,160 bytes, four pieces. It took 15 wallet prompts before.
+  const ART_BYTES = 3 * FULL_PIECE + 8_435;
+
+  it("stores the art in three transactions, then two signatures and one transaction", async () => {
+    const runs = await prepared([[2, ART_BYTES]]);
+    const chain = newChain();
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+
+    // Six wallet prompts in all, where the page asked fifteen times before.
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 4, artTransactions: 3 });
+    await expect(storeCuratedArt(runs, io, { start: true })).resolves.toBe(true);
+    expect(sent.map((calls) => calls.map((call) => call.name))).toEqual([["writeChunk"], ["writeChunk"], ["writeChunk"]]);
+    // Art is stored before anything is signed.
+    expect(io.signTypedData).not.toHaveBeenCalled();
+    // The transactions of pieces are too large for the relay to simulate; they carry nothing a contract could refuse.
+    expect(io.send.mock.calls[0]![0]).toMatchObject({ simulate: false });
+
+    await signCurated(runs, io, { start: true });
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
+    expect(io.signTypedData).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(4);
+    expect(sent[3]!.map((call) => call.name)).toEqual([
+      "writeChunk",
+      "writeChunk",
+      "registerManifest",
+      "registerManifest",
+      "registerPackage",
+      "acceptPackage",
+      "start",
+      "markOnChainComplete",
+    ]);
+    expect(io.send.mock.calls[3]![0]).not.toHaveProperty("simulate");
+  });
+
+  it("resumes with only the piece the chain does not hold", async () => {
+    // The tester's work as it stands: registered, accepted and minted, one piece of art never stored.
+    const runs = await prepared([[3, ART_BYTES]]);
+    const chain = newChain();
+    const { media, record } = runs[0]!;
+    media.chunkHashes.forEach((hash, index) => index !== 2 && chain.pieces.add(hash));
+    chain.pieces.add(record.chunkHashes[0]!);
+    chain.files.add(media.fileId).add(record.fileId);
+    chain.registered = true;
+    chain.accepted = true;
+    chain.minted.set(runs[0]!.itemHash!, 7n);
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+
+    // The missing piece is a full one, so it goes alone; then the mark that needed it.
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 0, transactions: 2, artTransactions: 1 });
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
+    expect(io.signTypedData).not.toHaveBeenCalled();
+    expect(sent.map((calls) => calls.map((call) => call.name))).toEqual([["writeChunk"], ["markOnChainComplete"]]);
+    expect(sent[1]![0]!.args[1]).toBe(7n);
+  });
+});
+
+describe("a curated run that stops before the start", () => {
+  it("sends the files, the package and the acceptance with one signature", async () => {
+    const runs = await prepared([[4, 900]]);
+    const chain = newChain();
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+    await expect(curatedPrompts(runs, ARTIST, { waitsForCollaborators: true })).resolves.toEqual({
+      signatures: 2,
+      transactions: 2,
+      artTransactions: 0,
+    });
+    await expect(sendCurated(runs, io, { start: false })).resolves.toBe(true);
+    expect(io.signTypedData).toHaveBeenCalledTimes(1);
+    expect(sent[0]!.map((call) => call.name).slice(-2)).toEqual(["registerPackage", "acceptPackage"]);
+    // Later, the start alone: one more signature and one more transaction.
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
+    expect(io.signTypedData).toHaveBeenCalledTimes(2);
+    expect(sent[1]!.map((call) => call.name)).toEqual(["start", "markOnChainComplete"]);
+  });
+});
+
+describe("a package of several works", () => {
+  it("signs one acceptance and a move per work, and starts every sale in one transaction", async () => {
+    const runs = await prepared([
+      [5, 400],
+      [6, 500],
+      [7, 600],
+    ]);
+    const chain = newChain();
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 4, transactions: 1, artTransactions: 0 });
+    await signCurated(runs, io, { start: true });
+    expect(io.signTypedData).toHaveBeenCalledTimes(4);
+    // Each work's move has its own nonce.
+    const reserved = mocked.moveSignature.mock.calls.map((call) => [...(call[3] ?? [])].length);
+    expect(reserved).toEqual([0, 1, 2]);
+    await sendCurated(runs, io, { start: true });
+    expect(sent).toHaveLength(1);
+    const names = sent[0]!.map((call) => call.name);
+    expect(names.filter((name) => name === "start")).toHaveLength(3);
+    expect(names.filter((name) => name === "acceptPackage")).toHaveLength(1);
+    // Each work's last call names its own token: the next three IDs, in package order.
+    const marked = sent[0]!.filter((call) => call.name === "markOnChainComplete").map((call) => call.args[1]);
+    expect(marked).toEqual([TOTAL_MINTED + 1n, TOTAL_MINTED + 2n, TOTAL_MINTED + 3n]);
+    expect(runs.map((run) => run.tokenId)).toEqual(marked);
+  });
+});
+
+describe("kept signatures", () => {
+  it("are reused after a rejected or replaced send, and dropped when a contract refuses them", async () => {
+    const runs = await prepared([[8, 900]]);
+    const chain = newChain();
+    serve(chain);
+    const { io } = wallet(chain, runs);
+    await signCurated(runs, io, { start: true });
+    for (const name of ["rejected", "replaced"]) {
+      io.send.mockRejectedValueOnce(new StreamTxError(name));
+      await expect(sendCurated(runs, io, { start: true })).rejects.toMatchObject({ errorName: name });
+      expect(runs[0]!.heldAcceptance).toBeDefined();
+      expect(runs[0]!.heldMove).toBeDefined();
+    }
+    io.send.mockRejectedValueOnce(new StreamTxError("InvalidSignature"));
+    await expect(sendCurated(runs, io, { start: true })).rejects.toMatchObject({ errorName: "InvalidSignature" });
+    expect(runs[0]!.heldAcceptance).toBeUndefined();
+    expect(runs[0]!.heldMove).toBeUndefined();
+    // "Continue" signs again and sends.
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
+    expect(io.signTypedData).toHaveBeenCalledTimes(4);
+  });
+
+  it("refuse another wallet before anything is read or signed", async () => {
+    const runs = await prepared([[9, 900]]);
+    const other = { account: "0x625a35f75aB095D331b189B0DF59C46717fA1EA2" as const, send: jest.fn(), signTypedData: jest.fn() };
+    await expect(sendCurated(runs, other, { start: true })).rejects.toMatchObject({ errorName: "wrongAccount" });
+    expect(other.signTypedData).not.toHaveBeenCalled();
+  });
+});

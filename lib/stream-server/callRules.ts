@@ -51,8 +51,9 @@ import {
  * - The selector must be a function of the target's own ABI (the SDK's
  *   generated ABIs, one per deployment record name).
  * - A view or pure function may be read. A function that writes may only be
- *   simulated if it is one the pages send (STREAM_WRITES), and never inside a
- *   multicall.
+ *   simulated if it is one the pages send (STREAM_WRITES). Inside a multicall
+ *   only the calls of a create run may be simulated (BATCHED_WRITES): the
+ *   pages send those as one Multicall3 transaction.
  * - Token transfers, forwards and execute are refused on every contract.
  * - Every address argument that names a contract the function calls (`token`,
  *   `asset`, `source` and the like) must be a Stream target; an asset or
@@ -125,7 +126,7 @@ export const LISTED_TOKEN_ABIS: readonly Abi[] = [independentStream6529Abi, inde
 export const STREAM_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi, ReadonlySet<string>>([
   // lib/stream/accountChange.ts
   [accountsAbi, new Set(["cancelChange", "executeChange", "stageChange"])],
-  // SDK storeFile (CuratedRun, CuratedPackageRun, IndependentRun)
+  // lib/stream/batch.ts (CuratedRun, CuratedPackageRun, IndependentRun); SDK storeFile (RecordEditor and others)
   [contentStoreAbi, new Set(["registerManifest", "writeChunk"])],
   [
     englishAuctionAbi,
@@ -141,28 +142,50 @@ export const STREAM_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi,
       "withdrawBid",
       // components/stream-sepolia/RefundBanner.tsx
       "claim",
-      // lib/stream/create.ts, curatedCreate.ts, curatedShelf.ts, startFile.ts
+      // lib/stream/independentBatch.ts, startShelf.ts
       "start",
     ]),
   ],
   // EditionPanel.tsx, EditionRaiseAction.tsx, EditionBidComposer.tsx, MyActivity.tsx (claimBid),
-  // RefundBanner.tsx (claim), create.ts and startShelf.ts (open)
+  // RefundBanner.tsx (claim), curatedBatch.ts, independentBatch.ts, curatedCreate.ts and startShelf.ts (open)
   [uniformEditionAuctionAbi, new Set(["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"])],
   [independentEditionAuctionAbi, new Set(["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"])],
   // lib/stream/create.ts
   [independentStreamDeployerAbi, new Set(["deploy"])],
   [independentStreamRegistryAbi, new Set(["approveItem", "register"])],
-  // lib/stream/curatedCreate.ts (createCollection, registerPackage, acceptPackage); MyActivity.tsx (revokeMove)
+  // lib/stream/curatedCreate.ts (createCollection, acceptPackage); curatedBatch.ts (registerPackage,
+  // acceptPackage); MyActivity.tsx (revokeMove)
   [sepoliaOpenGateAbi, new Set(["createCollection"])],
   [packageRegistryAbi, new Set(["acceptPackage", "registerPackage", "revokeMove"])],
-  // lib/stream/create.ts, curatedCreate.ts, startShelf.ts
+  // lib/stream/curatedBatch.ts, curatedCreate.ts, curatedShelf.ts, startShelf.ts
   [saleStarterAbi, new Set(["start"])],
   // MyActivity.tsx, WorkMoney.tsx (release); lib/stream/release.ts (releaseWithAuthorization, revokeNonce)
   [splitLedgerAbi, new Set(["release", "releaseWithAuthorization", "revokeNonce"])],
-  // create.ts, curatedCreate.ts, startShelf.ts, PublishRecord.tsx
+  // curatedBatch.ts, independentBatch.ts, curatedCreate.ts, startShelf.ts, PublishRecord.tsx
   [streamWorkFacts6529Abi, new Set(["markOnChainComplete", "open"])],
   // lib/stream/record.ts (RecordEditor)
   [workRulesAbi, new Set(["finalize", "setRecord"])],
+]);
+
+/**
+ * The page writes that may also be simulated inside a Multicall3 aggregate3
+ * call: the calls of a create run, which lib/stream/batch.ts sends as one
+ * transaction (curatedBatch.ts and independentBatch.ts build them). Each is in
+ * STREAM_WRITES too, and takes the same address checks as at the top level.
+ * None depends on its sender, and none hands a token or ETH to an address the
+ * caller names: a start mints into the auction itself. A write that delivers
+ * to the caller (DELIVERS_TO_CALLER) is never here, since inside a multicall
+ * the caller is Multicall3. The whole multicall still runs within one call's
+ * gas cap. Add a write only with the batch that sends it.
+ */
+export const BATCHED_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi, ReadonlySet<string>>([
+  [contentStoreAbi, new Set(["registerManifest", "writeChunk"])],
+  [englishAuctionAbi, new Set(["start"])],
+  [uniformEditionAuctionAbi, new Set(["open"])],
+  [independentEditionAuctionAbi, new Set(["open"])],
+  [packageRegistryAbi, new Set(["acceptPackage", "registerPackage"])],
+  [saleStarterAbi, new Set(["start"])],
+  [streamWorkFacts6529Abi, new Set(["markOnChainComplete", "open"])],
 ]);
 
 /**
@@ -328,7 +351,8 @@ type IsStreamTarget = (address: unknown) => Promise<boolean>;
 
 /**
  * Why this calldata may not run on a target with these ABIs, or null when it
- * may. `inMulticall` allows reads only; `from` is the call's own sender.
+ * may. `inMulticall` allows reads and a create run's calls only; `from` is the
+ * call's own sender.
  */
 export async function refuseCalldata(
   abis: readonly Abi[],
@@ -349,8 +373,10 @@ export async function refuseCalldata(
 function refuseWrite({ abi, item, args }: DecodedCall, inMulticall: boolean, from: string | undefined): string | null {
   const reads = item.stateMutability === "view" || item.stateMutability === "pure";
   if (reads) return null;
-  if (inMulticall) return "A multicall may only read.";
   if (!STREAM_WRITES.get(abi)?.has(item.name)) return `The relay does not simulate ${item.name}.`;
+  if (inMulticall) {
+    return BATCHED_WRITES.get(abi)?.has(item.name) ? null : `The relay does not simulate ${item.name} inside a multicall.`;
+  }
   const receiver = DELIVERS_TO_CALLER.get(abi)?.get(item.name);
   if (receiver === undefined) return null;
   const to = args[item.inputs.findIndex((input) => input.name === receiver)];

@@ -40,6 +40,8 @@ export const STREAM_RPC_METHODS: readonly string[] = [
   "eth_getTransactionByHash",
   "eth_getTransactionReceipt",
   "eth_gasPrice",
+  // components/stream-sepolia/txWait.ts: whether a sent transaction's nonce has been used.
+  "eth_getTransactionCount",
 ];
 const READ_METHODS = new Set(STREAM_RPC_METHODS);
 
@@ -280,7 +282,8 @@ async function isStreamContract(address: unknown): Promise<boolean> {
 
 /**
  * The calls inside a Multicall3 aggregate3 call; every one must itself be a
- * Stream read. Viem's multicall3Abi decodes only aggregate3, getEthBalance
+ * Stream read, or one of a create run's calls (callRules' BATCHED_WRITES).
+ * Viem's multicall3Abi decodes only aggregate3, getEthBalance
  * and getCurrentBlockTimestamp; the last two carry no call list, and any other
  * selector does not decode, so both are refused.
  */
@@ -375,7 +378,7 @@ async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
     return refuseCalldata(abisAt(call.to ?? ""), call.data, false, isStreamContract, call.from);
   }
   const calls = multicallCalls(call.data);
-  if (!calls) return "Multicall3 is relayed only for aggregate3 reads.";
+  if (!calls) return "Multicall3 is relayed only for aggregate3.";
   for (const { target, callData } of calls) {
     // Multicall3 is a Stream target only at the top level: nested, it would relay any call again.
     if (typeof target === "string" && target.toLowerCase() === MULTICALL3.toLowerCase()) {
@@ -404,6 +407,15 @@ async function refuseCallBlock(block: unknown): Promise<Refusal> {
   if (number < earliestStartBlock()) return "A call cannot read before the instances' first block.";
   if (number > (await headBlock()) + BLOCK_WINDOW_AHEAD) return "A call's block is too far past the head.";
   return null;
+}
+
+/** A nonce read: one account's confirmed transaction count, at "latest" only. */
+function refuseNonceRead(params: readonly unknown[]): Refusal {
+  const [account, block] = params;
+  if (params.length > 2 || typeof account !== "string" || !isAddress(account, { strict: false })) {
+    return "A nonce read takes an address and a block tag.";
+  }
+  return block === undefined || block === "latest" ? null : "A nonce read must ask for \"latest\".";
 }
 
 function blockOf(value: unknown): bigint | "latest" | null {
@@ -521,6 +533,7 @@ export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise
   if (request.method === "eth_call") return refuseCall(request.params);
   if (request.method === "eth_getLogs") return refuseLogScan(request.params);
   if (request.method === "eth_getBlockByNumber") return refuseBlockRead(request.params);
+  if (request.method === "eth_getTransactionCount") return refuseNonceRead(request.params);
   return null;
 }
 

@@ -1,10 +1,9 @@
-import { accountsAbi, englishAuctionAbi, independentDeployerAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, workFactsAbi } from "./abis";
+import { accountsAbi, englishAuctionAbi, independentDeployerAbi, independentRegistryAbi, workFactsAbi } from "./abis";
 import {
   ENCODING,
   INDEPENDENT_FORM,
   itemProblems,
   manifestId,
-  saleId as saleIdOf,
   storeFile as sdkStoreFile,
   walletProof,
 } from "@6529-collections/stream-sdk";
@@ -16,22 +15,17 @@ import { artistIdFor, profileFieldsOf } from "./accounts";
 import { splitDraft, type Collaborator } from "./collaborators";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { getStreamClient } from "./clientSource";
-import { toStoredFile, type StoredFile } from "./content";
+import type { StoredFile } from "./content";
 import { consentTypedData, listingSubject, registrationTypedData } from "./independent";
-import { gatherConsents } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
-import { encodeStartFile, START_FILE_MIME } from "./startFile";
 import { streamTx, type StreamTxRequest } from "./streamTx";
 import {
   buildItem,
-  encodeEditionOpenData,
-  encodeIndependentMint,
   itemHashOf,
   mediaListOf,
   type MediaFile,
   type PackageItem,
 } from "./item";
-import { editionSaleExists } from "./reads";
 import { streamClientsFor } from "./sdkClients";
 import { sameAddress, ZERO_ADDRESS } from "./state";
 
@@ -116,7 +110,7 @@ export function cc0TextFileId(): Promise<Hex> {
  * Builds the work's item from its files. Every step calls it, so a step that
  * runs after a reload rebuilds what earlier steps knew from the chain.
  */
-async function prepareIndependentItem(context: IndependentWorkContext, artist: Address) {
+export async function prepareIndependentItem(context: IndependentWorkContext, artist: Address) {
   // The payee is the artist's account ID, read from Accounts (not assumed to be the address).
   context.artistId ??= await artistIdFor(artist);
   context.primaryFileId ??= fileIdOf(context.media);
@@ -160,26 +154,6 @@ export async function approveIndependentItem(context: IndependentWorkContext, io
   return true;
 }
 
-/**
- * Stores the start request as a public file, so that anyone can start the sale
- * of the approved work (an approval alone is only a hash). Returns false when
- * the sale already started or the file is already stored.
- */
-export async function storeStartFile(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
-  assertRunWallet(context.artist, io.account);
-  if (!context.item || !context.mediaList) await prepareIndependentItem(context, io.account);
-  const minted = await getStreamClient().readContract({
-    address: context.token,
-    abi: streamAbi,
-    functionName: "tokenOfContent",
-    args: [context.media.sha256],
-  });
-  if (minted > 0n) return false;
-  const file = await toStoredFile(encodeStartFile(context.token, context.item!, context.mediaList!), START_FILE_MIME);
-  const { sent } = await storeFile(file, io);
-  return sent;
-}
-
 /** The token a sale start minted, from its SaleStarted log. */
 export function tokenIdFromStart(receipt: TransactionReceipt, token: Address): bigint | null {
   const logs = parseEventLogs({ abi: englishAuctionAbi, logs: receipt.logs, eventName: "SaleStarted" });
@@ -194,7 +168,7 @@ export function tokenIdFromStart(receipt: TransactionReceipt, token: Address): b
  * again only once the network released it to this artist (and not as the
  * burned item): see mintedTokenFromItem.
  */
-async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigint> {
+export async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigint> {
   return mintedTokenFromItem({
     token: context.token,
     item: context.item!,
@@ -218,90 +192,6 @@ export async function independentPreflight(context: IndependentWorkContext, acco
       throw new CreateRunError("invalidSplit", "a collaborator is the artist's account or listed twice");
     }
   }
-}
-
-export async function startIndependentSale(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
-  assertRunWallet(context.artist, io.account);
-  if (!context.item || !context.mediaList) await prepareIndependentItem(context, io.account);
-  const minted = await mintedFromThisItem(context);
-  if (minted > 0n) {
-    context.tokenId = minted;
-    return false;
-  }
-  // Each collaborator's consent, in party order (none for a work by one artist).
-  const { consents, missing } = await gatherConsents(context.token, context.item!, context.royaltyRate);
-  if (missing.length > 0) throw new CreateRunError("waitingForParties", `${missing.length} collaborators have not consented yet`);
-  const receipt = await io.send(streamTx({
-    address: getStreamInstance().addresses.englishAuction,
-    abi: englishAuctionAbi,
-    functionName: "start",
-    args: [context.token, encodeIndependentMint(context.item!, context.mediaList!, consents)],
-  }));
-  const tokenId = tokenIdFromStart(receipt, context.token);
-  if (tokenId === null) throw new CreateRunError("failed", "no SaleStarted");
-  context.tokenId = tokenId;
-  return true;
-}
-
-/** The work's item and token, rebuilt from the chain when a step runs after a reload. Throws if the sale never started. */
-async function ensureStarted(context: IndependentWorkContext, artist: Address) {
-  if (!context.item || !context.mediaList) await prepareIndependentItem(context, artist);
-  if (context.tokenId === undefined) {
-    const minted = await mintedFromThisItem(context);
-    if (minted === 0n) throw new CreateRunError("notStarted", "the sale has not started");
-    context.tokenId = minted;
-  }
-  return { item: context.item!, mediaList: context.mediaList!, tokenId: context.tokenId };
-}
-
-export async function openIndependentEdition(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
-  assertRunWallet(context.artist, io.account);
-  if (!context.editionsToken) return false;
-  const { item, tokenId } = await ensureStarted(context, io.account);
-  const address = getStreamInstance().addresses.independentEditionAuction;
-  const saleId = saleIdOf(context.editionsToken, tokenId);
-  if (await editionSaleExists(address, saleId)) return false;
-  await io.send(streamTx({
-    address,
-    abi: independentEditionAuctionAbi,
-    functionName: "open",
-    args: [context.editionsToken, tokenId, encodeEditionOpenData({ item, media: [] }, false)],
-  }));
-  return true;
-}
-
-/** Opens the work's on-chain record and marks its media complete, so wallets show the art. */
-export async function openWorkRecord(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
-  assertRunWallet(context.artist, io.account);
-  const { item, mediaList, tokenId } = await ensureStarted(context, io.account);
-  const facts = getStreamInstance().addresses.workFacts;
-  const client = getStreamClient();
-  let sent = false;
-  const current = await client.readContract({
-    address: facts,
-    abi: workFactsAbi,
-    functionName: "factsOf",
-    args: [context.token, tokenId],
-  });
-  if (!current.opened) {
-    await io.send(streamTx({
-      address: facts,
-      abi: workFactsAbi,
-      functionName: "open",
-      args: [context.token, tokenId, item, mediaList],
-    }));
-    sent = true;
-  }
-  if (!current.onChainComplete) {
-    await io.send(streamTx({
-      address: facts,
-      abi: workFactsAbi,
-      functionName: "markOnChainComplete",
-      args: [context.token, tokenId],
-    }));
-    sent = true;
-  }
-  return sent;
 }
 
 export interface SigningIo extends CreateIo {
