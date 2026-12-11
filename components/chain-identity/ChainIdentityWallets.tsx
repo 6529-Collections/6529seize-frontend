@@ -302,6 +302,27 @@ function leaveRulesNote(
 }
 
 /**
+ * The section's line on who signs, from the control read. Under a policy in
+ * force, its rules say which wallets sign and which approve a new one; where
+ * the wallets' standing decides, each wallet signs on its own but only
+ * long-standing wallets change the wallets; until the read is in, or where
+ * neither decides, any wallet signs.
+ */
+function bodyKeyOf(
+  control:
+    | { readonly policyInForce: boolean; readonly decides: boolean }
+    | undefined
+) {
+  if (control?.policyInForce === true) {
+    return "chainIdentity.wallets.bodyUnderRules" as const;
+  }
+  if (control?.decides === true) {
+    return "chainIdentity.wallets.bodyControl" as const;
+  }
+  return "chainIdentity.wallets.body" as const;
+}
+
+/**
  * The identity's wallets: IDENTITY_REMOVE for this wallet itself, unless it
  * is the last (the 6529 Network takes a removal only from the wallet being
  * removed), and IDENTITY_JOIN, which this wallet signs first and 6529.io's
@@ -546,20 +567,11 @@ export default function ChainIdentityWallets({
     });
   };
 
-  // Under a policy in force, its rules say which wallets sign and which
-  // approve a new one; no wallet signs just by being one of them.
-  const underRules = control.data?.policyInForce === true;
-
   return (
     <ChainSection
       id="chain-identity-wallets"
       heading={compact?.heading ?? t(locale, "chainIdentity.wallets.heading")}
-      body={t(
-        locale,
-        underRules
-          ? "chainIdentity.wallets.bodyUnderRules"
-          : "chainIdentity.wallets.body"
-      )}
+      body={t(locale, bodyKeyOf(control.data))}
     >
       <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
         {identity.wallets.map((item) => (

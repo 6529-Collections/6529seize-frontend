@@ -443,7 +443,13 @@ describe("under the identity control rule", () => {
     renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
     await typeFreeWallet();
     expect(screen.getByRole("button", { name: "Add wallet" })).toBeEnabled();
-    expect(screen.queryByText(/long-standing/)).not.toBeInTheDocument();
+    // No wait is claimed: the only words naming long-standing wallets are
+    // the section's line about adding or removing one.
+    expect(screen.getAllByText(/long-standing/)).toEqual([
+      screen.getByText((text) =>
+        text.startsWith("Each wallet signs on its own")
+      ),
+    ]);
   });
 
   it("won't start a join from a wallet that isn't long-standing", async () => {
@@ -649,8 +655,13 @@ describe("under the identity control rule", () => {
       "Your signing rules say which of these wallets sign. Your identity always keeps at least one wallet.",
     ],
     [
-      "while seniority decides, any wallet",
+      "while the wallets' standing decides, each wallet but long-standing ones for changes",
       { decides: true, policyInForce: false },
+      "Each wallet signs on its own, but adding or removing another wallet needs your long-standing wallets. Your identity always keeps at least one wallet.",
+    ],
+    [
+      "with neither rules nor standing deciding, any wallet",
+      { controlRule: false, decides: false, policyInForce: false },
       "Any of these wallets can sign for your identity. Your identity always keeps at least one wallet.",
     ],
   ])("compact: says who signs, %s", async (_case, read, words) => {
@@ -659,6 +670,11 @@ describe("under the identity control rule", () => {
       heading: "Add or remove wallets",
       listedElsewhere: [],
     });
+    await waitFor(() =>
+      expect(gateway["getIdentityControl"]).toHaveBeenCalled()
+    );
+    // Once the control read is in.
+    await act(async () => {});
     expect(await screen.findByText(words)).toBeInTheDocument();
   });
 
@@ -672,7 +688,7 @@ describe("under the identity control rule", () => {
     [
       "while seniority decides",
       { decides: true, policyInForce: false },
-      "Any of these wallets can sign for your identity.",
+      "Each wallet signs on its own, but adding or removing another wallet needs your long-standing wallets.",
       "Both wallets sign. This wallet signs first.",
     ],
   ])(
