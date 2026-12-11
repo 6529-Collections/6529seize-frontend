@@ -201,9 +201,11 @@ describe("the record this browser keeps", () => {
     ]);
     // The wallet as the page may hold it, checksummed (EIP-55).
     expect(
-      openFrom(records, "0x52908400098527886E0F7030069857D2E4169EE7", 1_000).map(
-        (r) => r.signedAt
-      )
+      openFrom(
+        records,
+        "0x52908400098527886E0F7030069857D2E4169EE7",
+        1_000
+      ).map((r) => r.signedAt)
     ).toEqual([1, 5]);
     expect(openFrom(records, from, 4_000_000)).toEqual([]);
   });

@@ -674,7 +674,9 @@ for (const width of WIDTHS) {
       setup.state.second = "locked";
       await from.selectOption(NORTHLIGHT.second);
       await expect(
-        main.getByText("This wallet is locked, so it can't send on its own now.")
+        main.getByText(
+          "This wallet is locked, so it can't send on its own now."
+        )
       ).toBeVisible({
         timeout: UI_TIMEOUT,
       });
