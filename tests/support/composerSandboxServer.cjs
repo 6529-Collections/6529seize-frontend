@@ -96,6 +96,12 @@ let sandboxRuleGroupSequence = 0;
 const sandboxRuleGroups = new Map();
 const sandboxRuleGroupWallets = new Map();
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+// The Transactions pack: the page on, past the identity switch-on, with a
+// chain gateway address nothing listens on; the spec answers it in the
+// browser.
+const isTransactionsSandbox =
+  process.env.PLAYWRIGHT_TRANSACTIONS_SANDBOX === "1";
+const TRANSACTIONS_GATEWAY = "http://localhost:4397";
 // Multi-user end-to-end encrypted messages (D109) for the E2EE pack only.
 const isE2eeSandbox = process.env.PLAYWRIGHT_E2EE_SANDBOX === "1";
 // A chain gateway address for the in-block pack: nothing listens there; the
@@ -3674,6 +3680,16 @@ function buildPublicRuntime() {
     // ("Sign to enable both") that the E2EE pack signs in through.
     // Read-state sync between one user's devices (D175) is on too; set the
     // variable to "false" to run the pack without it.
+    ...(isTransactionsSandbox
+      ? {
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: TRANSACTIONS_GATEWAY,
+          NEXT_PUBLIC_CHAIN_NETWORK_ID: `0x${"0".repeat(60)}6529`,
+          NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
+          NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
+          NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+        }
+      : {}),
     ...(isE2eeSandbox
       ? {
           NEXT_PUBLIC_E2EE_DM_ENABLED: "true",
