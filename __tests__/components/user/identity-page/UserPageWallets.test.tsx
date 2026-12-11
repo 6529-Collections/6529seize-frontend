@@ -73,7 +73,10 @@ jest.mock(
         {profile.wallets.map(({ wallet }) => (
           <li key={wallet} data-wallet={wallet}>
             <span data-badge="">{walletBadge?.(wallet)}</span>
-            {walletDetails?.(wallet)}
+            {/* As the row does: a body only for details it is given. */}
+            {walletDetails?.(wallet) == null ? null : (
+              <div data-details="">{walletDetails(wallet)}</div>
+            )}
             {walletOpenDetails?.(wallet)}
           </li>
         ))}
@@ -311,6 +314,24 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(useChainControlOf).toHaveBeenLastCalledWith(null);
     expect(tagsOf(north.primary)).toEqual([]);
     expect(screen.queryByTestId("chain-identity-wallets")).toBeNull();
+  });
+});
+
+describe("UserPageWallets when the chain couldn't be read", () => {
+  it("puts no empty body under a wallet row it has no holdings for", () => {
+    signedInAs(null);
+    jest.mocked(useWalletHoldings).mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isSuccess: false,
+      isError: true,
+      refetch: jest.fn(),
+    } as never);
+    const { container } = render(
+      <UserPageWallets profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelectorAll("[data-wallet]")).toHaveLength(3);
+    expect(container.querySelector("[data-details]")).toBeNull();
   });
 });
 

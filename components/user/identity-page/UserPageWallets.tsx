@@ -438,9 +438,11 @@ export default function UserPageWallets({
           <UserPageIdentityStatementsConsolidatedAddresses
             profile={profile}
             heading={t(locale, "identityPage.wallets.each")}
-            walletDetails={(wallet) => (
-              <WalletChainDetails holdings={byWallet.get(wallet)} />
-            )}
+            walletDetails={(wallet) => {
+              // No holdings read for it: no details, not an empty strip.
+              const row = byWallet.get(wallet);
+              return row ? <WalletChainDetails holdings={row} /> : null;
+            }}
             walletBadge={(wallet) =>
               walletBadge(locale, wallet, {
                 runner,
