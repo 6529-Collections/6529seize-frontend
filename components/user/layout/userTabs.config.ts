@@ -1,4 +1,5 @@
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { getUserProfileTabsMessage } from "./user-tabs.messages";
 
 export type UserPageVisibilityContext = {
@@ -37,6 +38,17 @@ const TAB_DEFINITIONS = [
     route: "curations",
   },
   {
+    id: "wallets",
+    titleKey: "user.profile.tabs.wallets",
+    route: "wallets",
+  },
+  {
+    // On every identity's page, for every visitor.
+    id: "validators",
+    titleKey: "user.profile.tabs.validators",
+    route: "validators",
+  },
+  {
     id: "collected",
     titleKey: "user.profile.tabs.collected",
     route: "collected",
@@ -46,6 +58,14 @@ const TAB_DEFINITIONS = [
     titleKey: "user.profile.tabs.xtdh",
     route: "xtdh",
     badgeKey: "user.profile.tabs.badges.beta",
+    isVisible: () => !isIdentityPageXtdhHidden(),
+  },
+  {
+    id: "subscriptions",
+    titleKey: "user.profile.tabs.subscriptions",
+    route: "subscriptions",
+    isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
+      !hideSubscriptions,
   },
   {
     id: "proxy",
@@ -57,11 +77,14 @@ const TAB_DEFINITIONS = [
       isOwnProfile || getChainGatewayUrl() !== null,
   },
   {
-    id: "subscriptions",
-    titleKey: "user.profile.tabs.subscriptions",
-    route: "subscriptions",
-    isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
-      !hideSubscriptions,
+    id: "control",
+    titleKey: "user.profile.tabs.control",
+    route: "control",
+  },
+  {
+    id: "history",
+    titleKey: "user.profile.tabs.history",
+    route: "history",
   },
 ] as const satisfies readonly UserPageTabDefinition[];
 

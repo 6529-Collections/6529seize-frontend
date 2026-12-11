@@ -219,12 +219,15 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
   canEdit,
   isOpen,
   onToggleOpen,
+  details,
 }: {
   readonly address: ApiWallet;
   readonly primaryAddress: string | null;
   readonly canEdit: boolean;
   readonly isOpen: boolean;
   readonly onToggleOpen: () => void;
+  /** Shown under the wallet's row: what it holds on the 6529 chain. */
+  readonly details?: ReactNode;
 }) {
   const locale = useBrowserLocale();
   const { setToast } = useAuth();
@@ -592,6 +595,12 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
             </button>
           </div>
         </div>
+
+        {details ? (
+          <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-px-3 tw-py-2.5">
+            {details}
+          </div>
+        ) : null}
 
         {isOpen && (
           <div

@@ -1,0 +1,67 @@
+"use client";
+
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
+import { useIdentityChainSummary } from "./IdentityHeaderChain";
+import {
+  ChainReadState,
+  IDENTITY_CARD_CLASS,
+  IdentitySection,
+} from "./identityPageUi";
+import { readsChain, useMade } from "./useIdentityChain";
+
+/** The Collected tab's "Made": the works and collections it made on the chain. */
+export default function IdentityMade({
+  profile,
+}: {
+  readonly profile: ApiIdentity;
+}) {
+  const locale = useBrowserLocale();
+  const { chainIdentity, identity } = useIdentityChainSummary(profile);
+  const made = useMade(chainIdentity?.principalId ?? null);
+  if (!readsChain() || (identity.isSuccess && !chainIdentity)) {
+    return null;
+  }
+  let body;
+  if (identity.isError || made.isError) {
+    body = (
+      <ChainReadState
+        state="error"
+        onRetry={() => {
+          void identity.refetch();
+          void made.refetch();
+        }}
+      />
+    );
+  } else if (!made.data) {
+    body = <ChainReadState state="reading" />;
+  } else if (made.data.works === 0 && made.data.collections === 0) {
+    body = (
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "identityPage.collected.madeNone")}
+      </p>
+    );
+  } else {
+    body = (
+      <p className="tw-m-0 tw-text-base tw-text-iron-100">
+        {t(locale, "identityPage.collected.madeCounts", {
+          works: formatInteger(locale, made.data.works),
+          collections: formatInteger(locale, made.data.collections),
+        })}
+      </p>
+    );
+  }
+  return (
+    <div className="tw-mt-10" data-identity-made="">
+      <IdentitySection
+        id="identity-made"
+        heading={t(locale, "identityPage.collected.made")}
+      >
+        <div className={IDENTITY_CARD_CLASS}>{body}</div>
+      </IdentitySection>
+    </div>
+  );
+}

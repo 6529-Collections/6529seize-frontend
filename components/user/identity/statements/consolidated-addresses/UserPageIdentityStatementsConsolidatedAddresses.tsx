@@ -2,7 +2,7 @@
 
 import { getSafeCollectingSectionPath } from "@/components/delegation/safe-collecting-routes";
 
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -74,8 +74,11 @@ function sortByPrimary(
  */
 export default function UserPageIdentityStatementsConsolidatedAddresses({
   profile,
+  walletDetails,
 }: {
   readonly profile: ApiIdentity;
+  /** Under each wallet's row: what it holds on the 6529 chain. */
+  readonly walletDetails?: ((wallet: string) => ReactNode) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { limits } = useConsolidationPolicy();
@@ -153,6 +156,7 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
             primaryAddress={primaryAddress}
             canEdit={canEdit}
             isOpen={expandedWallet === wallet.wallet.toLowerCase()}
+            details={walletDetails?.(wallet.wallet.toLowerCase())}
             onToggleOpen={() => {
               const normalizedWallet = wallet.wallet.toLowerCase();
               setExpandedWallet((current) =>

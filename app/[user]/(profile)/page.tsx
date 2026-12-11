@@ -125,18 +125,18 @@ async function prepareRepTab({
     queryFn: () => loadProfileStatements(user),
   });
 
-  if (initialActivityLogParams.handleOrWallet) {
-    // The browser's breakpoint remains authoritative. Guess only which page
-    // to prefetch so a normal visit doesn't run both activity queries.
-    const { device } = userAgent({ headers: requestHeaders });
-    const mobile =
-      requestHeaders.get("sec-ch-ua-mobile") === "?1" ||
-      device.type === "mobile" ||
-      device.type === "tablet";
+  // The browser's breakpoint remains authoritative. On a phone the REP card
+  // shows its activity here; the whole Activity Log is in the History tab.
+  const { device } = userAgent({ headers: requestHeaders });
+  const mobile =
+    requestHeaders.get("sec-ch-ua-mobile") === "?1" ||
+    device.type === "mobile" ||
+    device.type === "tablet";
+  if (initialActivityLogParams.handleOrWallet && mobile) {
     const params = convertActivityLogParams({
       params: {
         ...initialActivityLogParams,
-        matter: mobile ? RateMatter.REP : null,
+        matter: RateMatter.REP,
       },
       disableActiveGroup: false,
     });
