@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import IdentityNeedsYou from "@/components/user/identity-page/IdentityNeedsYou";
+import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import {
   useChainIdentityOf,
   useIdentityValidators,
@@ -18,6 +19,10 @@ import {
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
+jest.mock("@/lib/identity-page/switches", () => ({
+  isTransactionsPageOn: jest.fn(() => false),
+  isIdentityPageXtdhHidden: jest.fn(() => false),
+}));
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   ...jest.requireActual("@/components/user/identity-page/useIdentityChain"),
   useChainIdentityOf: jest.fn(),
@@ -59,17 +64,38 @@ describe("IdentityNeedsYou", () => {
       screen.getByRole("heading", { name: "Anything that needs you" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText("25 $fake6529 waits for 0xa1c4…9f02 to claim")
+      screen.getByText("25.00 $fake6529 waits for 0xa1c4…9f02 to claim")
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute(
-      "href",
-      "/northlight/wallets"
-    );
     expect(
       screen.getByText(
-        "A payment from shared wallet 0x2b7d…2e90 waits for your approval (1 of 2)"
+        "A payment from shared wallet 0x8a2f…61b9 waits for your approval (1 of 2)"
       )
     ).toBeInTheDocument();
+    // The shipped build has no screen for either: each row says so on
+    // its own line, with no button.
+    const rows = document.querySelectorAll("[data-needs-row]");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Claim it in the validator app");
+    expect(rows[1]).toHaveTextContent("Approve it in the validator app");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("with the Transactions page on, Claim leads there; approvals still go to the validator app", () => {
+    jest.mocked(isTransactionsPageOn).mockReturnValue(true);
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
+    const rows = document.querySelectorAll("[data-needs-row]");
+    expect(screen.getByRole("link", { name: "Claim" })).toHaveAttribute(
+      "href",
+      "/transactions/claim"
+    );
+    expect(rows[0]?.querySelector("a")).not.toBeNull();
+    expect(rows[1]).toHaveTextContent("Approve it in the validator app");
+    expect(rows[1]?.querySelector("a")).toBeNull();
+    jest.mocked(isTransactionsPageOn).mockReturnValue(false);
   });
 
   it("shows nothing to a visitor or on someone else's identity, and reads nothing for them", () => {

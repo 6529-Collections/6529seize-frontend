@@ -1,23 +1,56 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+import { formatMoney } from "@/lib/identity-page/formatMoney";
+import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
 import { shortWallet } from "./IdentityRing";
 import { useWaitingApprovals, useWalletHoldings } from "./useIdentityChain";
 
+const ROW_CLASS =
+  "tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-gap-y-1 tw-text-sm tw-text-iron-200 sm:tw-grid-cols-[minmax(0,1fr)_auto]";
+
+/** One row: what waits, and on the same line what to do about it. */
+function NeedsRow({
+  text,
+  action,
+}: {
+  readonly text: string;
+  readonly action: ReactNode;
+}) {
+  return (
+    <li className={ROW_CLASS} data-needs-row="">
+      <span>{text}</span>
+      <span className="sm:tw-text-right">{action}</span>
+    </li>
+  );
+}
+
+/** Where 6529.io has no screen for it: plain words, no button. */
+function InApp({ text }: { readonly text: string }) {
+  return (
+    <span className="tw-text-[13px] tw-text-iron-400" data-needs-in-app="">
+      {text}
+    </span>
+  );
+}
+
 /**
  * "Anything that needs you", above the tabs on your own identity only:
  * $fake6529 waiting for one of your wallets to claim, and a shared
- * wallet's payment waiting for your approval. Nothing waiting, nothing
- * shows.
+ * wallet's payment waiting for your approval, each with what to do.
+ * 6529.io claims only once its Transactions page ships; until then, and
+ * for approvals, the row says to use the validator app. Nothing waiting,
+ * nothing shows.
  */
 export default function IdentityNeedsYou({
   profile,
@@ -40,9 +73,16 @@ export default function IdentityNeedsYou({
   if (!claims.length && !waiting.length) {
     return null;
   }
-  const walletsHref = `/${encodeURIComponent(
-    (profile.handle ?? summary.wallets[0] ?? "").toLowerCase()
-  )}/wallets`;
+  const claimAction = isTransactionsPageOn() ? (
+    <Link
+      href="/transactions/claim"
+      className="desktop-hover:hover:tw-text-primary-200 tw-font-semibold tw-text-primary-300 tw-no-underline"
+    >
+      {t(locale, "identityPage.needs.claimAction")}
+    </Link>
+  ) : (
+    <InApp text={t(locale, "identityPage.needs.claimInApp")} />
+  );
   return (
     <section
       aria-labelledby="identity-needs-you-heading"
@@ -57,35 +97,27 @@ export default function IdentityNeedsYou({
       </h2>
       <ul className="tw-m-0 tw-mt-2 tw-list-none tw-space-y-2 tw-p-0">
         {claims.map((row) => (
-          <li
+          <NeedsRow
             key={`claim-${row.wallet}`}
-            className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-text-sm tw-text-iron-200"
-          >
-            <span>
-              {t(locale, "identityPage.needs.claim", {
-                amount: formatDecimalString(locale, row.waiting),
-                wallet: shortWallet(row.wallet),
-              })}
-            </span>
-            <Link
-              href={walletsHref}
-              className="desktop-hover:hover:tw-text-primary-200 tw-font-semibold tw-text-primary-300 tw-no-underline"
-            >
-              {t(locale, "identityPage.needs.open")}
-            </Link>
-          </li>
+            text={t(locale, "identityPage.needs.claim", {
+              amount: formatMoney(locale, row.waiting),
+              wallet: shortWallet(row.wallet),
+            })}
+            action={claimAction}
+          />
         ))}
         {waiting.map((row, index) => (
-          <li
+          <NeedsRow
             key={`approval-${row.sharedWallet}-${index}`}
-            className="tw-text-sm tw-text-iron-200"
-          >
-            {t(locale, "identityPage.needs.approval", {
+            text={t(locale, "identityPage.needs.approval", {
               wallet: shortWallet(row.sharedWallet),
               approvals: formatInteger(locale, row.approvals),
               needed: formatInteger(locale, row.needed),
             })}
-          </li>
+            action={
+              <InApp text={t(locale, "identityPage.needs.approveInApp")} />
+            }
+          />
         ))}
       </ul>
     </section>
