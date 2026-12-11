@@ -186,7 +186,7 @@ const TX_GROUPS: readonly TxGroup[] = [
   ]),
   group("validators", [
     row("validators", "enroll", "VALIDATOR_ENROLL", APP),
-    row("validators", "seat", "VALIDATOR_SEAT_SET", APP),
+    row("validators", "seat", "VALIDATOR_SEAT_SET", NOT_YET),
     row("validators", "payout", "PAYOUT_SET", NOT_YET),
     row("validators", "exit", "VALIDATOR_EXIT", APP),
     row("validators", "configure", "VALIDATOR_CONFIGURE", VALIDATORS),

@@ -153,6 +153,32 @@ describe("every row", () => {
     }
   });
 
+  it("sends a person to the validator app only for what its pages sign", () => {
+    // chain.js NEVER_SIGNED at the 6529 validator's release/0.31.10: the
+    // operations no page of the validator app signs.
+    const neverSigned = new Set([
+      "ACCOUNT_CONTROL_CHANGE",
+      "IDENTITY_KEEP",
+      "IDENTITY_LEAVE",
+      "CAPABILITY_ACCEPT",
+      "PAYOUT_SET",
+      "MISBEHAVIOR_SUBMIT",
+      "PROTOCOL_UPGRADE_SCHEDULE",
+      "PROTOCOL_UPGRADE_CANCEL",
+      "VALIDATOR_SEAT_SET",
+      "EXTERNAL_CHECKPOINT_SUBMIT",
+      "EXTERNAL_INPUT_SUBMIT",
+      "PAYMENT_HOLD",
+    ]);
+    const inApp = rows
+      .filter((r) => r.where.kind === "validatorApp")
+      .map((r) => r.op);
+    expect(inApp.filter((op) => neverSigned.has(op))).toEqual([]);
+    const seat = rows.find((r) => r.op === "VALIDATOR_SEAT_SET");
+    expect(words[seat?.name ?? ""]).toBe("Name your validator");
+    expect(seat?.where.kind).toBe("notYet");
+  });
+
   it("is unique in its group", () => {
     for (const g of groups) {
       expect(new Set(g.rows.map((r) => r.id)).size).toBe(g.rows.length);
