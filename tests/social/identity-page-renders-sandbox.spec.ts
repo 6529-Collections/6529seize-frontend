@@ -453,7 +453,7 @@ for (const width of WIDTHS) {
                 if (scenario.gateway === "control-down" && tab === "wallets") {
                   await expect(
                     page.getByText(
-                      "This page couldn't read your signing rules. It asks again in a moment."
+                      "This page couldn't read who approves changes to your wallets, so you can't add a wallet or leave yet. It asks again in a moment."
                     )
                   ).toBeVisible({ timeout: 30_000 });
                 }

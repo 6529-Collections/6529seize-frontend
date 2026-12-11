@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { isAddress, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
@@ -107,12 +107,8 @@ function addWalletHint(
 function joinBlockedText(
   locale: SupportedLocale,
   start: JoinStart | null,
-  unread: boolean,
   noLongStanding: boolean
 ): string | null {
-  if (unread) {
-    return t(locale, "chainIdentity.wallets.controlUnread");
-  }
   if (start === null) {
     return null;
   }
@@ -206,9 +202,37 @@ function rulesInForceOf(
     if (policyRead.status !== "read") return policyRead.status;
     return policyRead.inForce ? "inForce" : "none";
   }
-  if (control.data) return control.data.policyInForce ? "inForce" : "none";
-  // A failed read, or one that found no identity.
-  return control.isError || control.data === null ? "error" : "reading";
+  const state = controlReadState(control);
+  if (state === "failed") return "error";
+  if (state === "reading" || !control.data) return "reading";
+  return control.data.policyInForce ? "inForce" : "none";
+}
+
+/**
+ * Where a read stands: in, still out, or failed. A read that found
+ * nothing counts as failed, and so does a later read that failed while an
+ * earlier one stays on screen: nothing starts from a read that may be out
+ * of date.
+ */
+type ReadState = "in" | "reading" | "failed";
+
+function controlReadState(control: {
+  readonly data: unknown;
+  readonly isError: boolean;
+}): ReadState {
+  if (control.isError || control.data === null) return "failed";
+  return control.data === undefined ? "reading" : "in";
+}
+
+function policyReadState(policy: PolicyGate | undefined): ReadState {
+  if (policy === undefined || policy.status === "read") return "in";
+  return policy.status === "error" ? "failed" : "reading";
+}
+
+/** The two reads Add a wallet needs, as one: the worse of the two. */
+function bothReads(first: ReadState, second: ReadState): ReadState {
+  if (first === "failed" || second === "failed") return "failed";
+  return first === "reading" || second === "reading" ? "reading" : "in";
 }
 
 type PolicyJoin = "none" | "reading" | "error" | "alone" | "needsOthers";
@@ -219,11 +243,6 @@ function policyJoinOf(
   policy: PolicyGate | undefined,
   wallet: string
 ): PolicyJoin {
-  // Without the page's policy read, Add waits on this section's control
-  // read itself: its form shows, and no join starts until that read is in.
-  if (policy === undefined && (rules === "reading" || rules === "error")) {
-    return "none";
-  }
   if (rules !== "inForce") return rules;
   if (policy?.status !== "read") return "needsOthers";
   return policy.joinsAlone.some((item) => sameWallet(item, wallet))
@@ -240,21 +259,31 @@ function addBodyKeyOf(policyJoin: PolicyJoin) {
   return null;
 }
 
-/**
- * What Add a wallet says in place of its form under a policy, if anything.
- * A failed read is said once in the section: under the wallets, where the
- * leave line goes, when that line shows.
- */
+/** What Add a wallet says in place of its form under a policy, if anything. */
 function joinRulesHint(
   locale: SupportedLocale,
-  policyJoin: PolicyJoin,
-  errorSaidAbove: boolean
+  policyJoin: PolicyJoin
 ): string | null {
-  if (policyJoin === "needsOthers") {
-    return t(locale, "chainIdentity.wallets.addNeedsRules");
+  return policyJoin === "needsOthers"
+    ? t(locale, "chainIdentity.wallets.addNeedsRules")
+    : null;
+}
+
+/**
+ * Add a wallet's one line while its reads aren't in: checking while they
+ * load; once one failed, that adding waits, unless the line under the
+ * wallets already says so for leaving too.
+ */
+function addReadsLine(
+  locale: SupportedLocale,
+  reads: ReadState,
+  saidWithLeave: boolean
+): string | null {
+  if (reads === "reading") {
+    return t(locale, "chainIdentity.wallets.addChecking");
   }
-  if (policyJoin === "error" && !errorSaidAbove) {
-    return t(locale, "chainIdentity.wallets.rulesReadError");
+  if (reads === "failed" && !saidWithLeave) {
+    return t(locale, "chainIdentity.wallets.unreadAdd");
   }
   return null;
 }
@@ -311,7 +340,8 @@ function leaveHintOf(
     case "needsOthers":
       return t(locale, "chainIdentity.wallets.leaveNeedsRules");
     case "error":
-      return t(locale, "chainIdentity.wallets.rulesReadError");
+      // The read that decides leaving failed: one line for both actions.
+      return t(locale, "chainIdentity.wallets.unreadLeave");
     case "reading":
       return null;
   }
@@ -494,9 +524,6 @@ export default function ChainIdentityWallets({
   const blockedText = joinBlockedText(
     locale,
     start,
-    // Any failed read, also a later one that keeps an earlier read on
-    // screen: no join starts from a read that may be out of date.
-    control.isError,
     control.data?.seniors === 0
   );
   const waits = start?.kind === "waits" ? start : null;
@@ -518,14 +545,29 @@ export default function ChainIdentityWallets({
     : blockedText;
   // Under a policy whose rule needs more than this wallet, no join starts
   // here: this page can't collect the other approvals.
-  const joinHint =
-    joinRulesHint(locale, policyJoin, mayLeave && leaveHintText !== null) ??
-    waitingHint;
+  const joinHint = joinRulesHint(locale, policyJoin) ?? waitingHint;
   const addBodyKey = addBodyKeyOf(policyJoin);
   const joinNoteKey =
     waitDate === null
       ? "chainIdentity.wallets.joinNote"
       : "chainIdentity.wallets.joinNoteWaits";
+  // Add needs both reads in: this section's control read, and the page's
+  // policy read where it gives one. Until then it shows one line only.
+  const addReads = bothReads(
+    controlReadState(control),
+    policyReadState(policyRead)
+  );
+  // Leave needs only the read that decides it: the page's policy read
+  // where it gives one, else this section's control read.
+  const leaveReads =
+    policyRead === undefined
+      ? controlReadState(control)
+      : policyReadState(policyRead);
+  const addLine = addReadsLine(
+    locale,
+    addReads,
+    mayLeave && policyLeave === "error"
+  );
   const canJoin =
     typedOk &&
     readiness?.kind === "free" &&
@@ -536,18 +578,29 @@ export default function ChainIdentityWallets({
   // Under a policy, only where this wallet's signature alone does.
   const canLeave = mayLeave && LEAVE_OFFERED.has(policyLeave);
 
-  // A wallet free to join waits on the control read too before Add.
-  const readinessText =
-    control.isPending && typedOk && readiness?.kind === "free"
-      ? t(locale, "chainIdentity.wallets.checking")
-      : addWalletHint(locale, {
-          typed,
-          typedOk,
-          readiness,
-          principalId: identity.principalId,
-          checking: membership.isFetching,
-          error: membership.isError ? membership.error : null,
-        });
+  // A confirm open when a read it rests on goes out again or fails is
+  // withdrawn: no fee or Sign shows from a read that may be out of date.
+  const cancelJoin = join.cancel;
+  const joinConfirming = join.state.kind === "confirm";
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change, react-you-might-not-need-an-effect/no-derived-state -- A read that fails after the confirm opened arrives from the query, with no user event; the confirm is withdrawn when it does.
+    if (addReads !== "in" && joinConfirming) cancelJoin();
+  }, [addReads, joinConfirming, cancelJoin]);
+  const cancelLeave = leave.cancel;
+  const leaveConfirming = leave.state.kind === "confirm";
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-derived-state -- A read that fails after the confirm opened arrives from the query, with no user event; the confirm is withdrawn when it does.
+    if (leaveReads !== "in" && leaveConfirming) cancelLeave();
+  }, [leaveReads, leaveConfirming, cancelLeave]);
+
+  const readinessText = addWalletHint(locale, {
+    typed,
+    typedOk,
+    readiness,
+    principalId: identity.principalId,
+    checking: membership.isFetching,
+    error: membership.isError ? membership.error : null,
+  });
 
   const startLeave = () => {
     setLeaveHandedOff(false);
@@ -688,12 +741,12 @@ export default function ChainIdentityWallets({
         <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
           {t(locale, "chainIdentity.wallets.addHeading")}
         </h3>
-        {addBodyKey !== null && (
+        {addReads === "in" && addBodyKey !== null && (
           <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
             {t(locale, addBodyKey, { time: joinWindow(locale) })}
           </p>
         )}
-        {waits !== null && waitDate !== null && (
+        {addReads === "in" && waits !== null && waitDate !== null && (
           <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-200">
             {t(locale, "chainIdentity.wallets.joinWaits", {
               count: waits.seniors,
@@ -716,9 +769,12 @@ export default function ChainIdentityWallets({
             ))}
           </ul>
         )}
-        {joinHint === null &&
-        policyJoin !== "reading" &&
-        policyJoin !== "error" ? (
+        {addReads !== "in" && addLine !== null && (
+          <p aria-live="polite" className={CHAIN_HINT_CLASS}>
+            {addLine}
+          </p>
+        )}
+        {addReads === "in" && joinHint === null && (
           <>
             <label
               htmlFor="chain-identity-join-wallet"
@@ -758,8 +814,9 @@ export default function ChainIdentityWallets({
               {readinessText}
             </p>
           </>
-        ) : (
-          joinHint !== null && <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
+        )}
+        {addReads === "in" && joinHint !== null && (
+          <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
         )}
         <ChainActionStatus
           state={
