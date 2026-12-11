@@ -365,15 +365,22 @@ export default function ChainIdentityWallets({
             key={item}
             className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-px-3 tw-py-2"
           >
-            <span className="tw-min-w-0 tw-break-all tw-font-mono tw-text-sm tw-text-iron-200">
-              {item}
+            <span className="tw-min-w-0 tw-font-mono tw-text-sm tw-text-iron-200">
+              {/* The address may break anywhere; its tags never do. */}
+              <span className="tw-break-all">{item}</span>
               {sameWallet(item, wallet) && (
-                <span className="tw-ml-2 tw-font-sans tw-text-xs tw-text-iron-400">
+                <span
+                  className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
+                  data-wallet-tag=""
+                >
                   {t(locale, "chainIdentity.wallets.current")}
                 </span>
               )}
               {control.data?.decides && isSenior(control.data, item) && (
-                <span className="tw-ml-2 tw-font-sans tw-text-xs tw-text-iron-400">
+                <span
+                  className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
+                  data-wallet-tag=""
+                >
                   {t(locale, "chainIdentity.wallets.longStanding")}
                 </span>
               )}

@@ -523,6 +523,17 @@ describe("under the identity control rule", () => {
     await waitFor(() => expect(rows[0]).toHaveTextContent("Long-standing"));
     expect(rows[0]).toHaveTextContent("This wallet");
     expect(rows[1]).not.toHaveTextContent("Long-standing");
+    // Only the address breaks anywhere: a tag stays whole, never
+    // "Long-s" on one line and "tanding" on the next.
+    const tags = rows[0]!.querySelectorAll("[data-wallet-tag]");
+    expect([...tags].map((tag) => tag.textContent)).toEqual([
+      "This wallet",
+      "Long-standing",
+    ]);
+    for (const tag of tags) {
+      expect(tag).toHaveClass("tw-whitespace-nowrap");
+      expect(tag.closest(".tw-break-all")).toBeNull();
+    }
   });
 
   it("says no wallet can start a change while none is long-standing", async () => {
