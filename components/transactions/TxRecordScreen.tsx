@@ -257,7 +257,7 @@ function ChainPart({
         read={read}
         failed={failed}
       />
-      {kind === "send" && view !== "notFound" && (
+      {kind === "send" && (view === "waiting" || view === "in_block") && (
         <p className="tw-m-0 tw-text-xs tw-text-iron-400">
           {t(locale, "transactions.record.final")}
         </p>

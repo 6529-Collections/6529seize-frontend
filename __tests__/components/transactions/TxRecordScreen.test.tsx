@@ -98,6 +98,8 @@ describe("a record with nothing stored in this browser", () => {
     expect(facts.getByText(TX_ID)).toBeInTheDocument();
     expect(document.querySelector('[data-steps="final"]')).toBeInTheDocument();
     expect(readTx).toHaveBeenCalledWith(TX_ID, expect.anything());
+    // Final already: no "final in about 10 minutes" under it.
+    expect(screen.queryByText(/can't be undone/)).not.toBeInTheDocument();
   });
 
   it("says once where the amount and recipient show, and nothing signed", async () => {
@@ -113,6 +115,23 @@ describe("a record with nothing stored in this browser", () => {
     expect(
       screen.queryByText("What you signed in this browser")
     ).not.toBeInTheDocument();
+  });
+
+  it("says a transfer in a block can't be undone and is final in about 10 minutes", async () => {
+    readTx.mockResolvedValue({
+      ...finalTransfer,
+      tx: { ...finalTransfer.tx, status: "in_block", final: false },
+    });
+    renderRecord();
+
+    expect(
+      await screen.findByText(
+        "A transfer can't be undone, and it's final in about 10 minutes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-steps="in_block"]')
+    ).toBeInTheDocument();
   });
 
   it("says the chain has no such transaction where the read finds none", async () => {
