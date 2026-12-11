@@ -600,11 +600,13 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   if (state === "no-rules") {
     if (path === `/v1/identities/${north.principalId}/control`) {
       return {
-        ...(gatewayAnswer(path) as object),
+        ...(controlAnswer(path) as object),
         decides: true,
         policyInForce: false,
       };
     }
+    const control = controlAnswer(path);
+    if (control !== undefined) return control;
     if (path === `/v1/policy/${north.principalId}`) {
       return {
         ...(gatewayAnswer(path) as object),
@@ -690,7 +692,8 @@ export async function routeIdentityPageGateway(
     }
     const url = new URL(request.url());
     const path = url.pathname.toLowerCase();
-    const control = controlAnswer(path);
+    // A state that changes a control read answers it first.
+    const control = state === "no-rules" ? undefined : controlAnswer(path);
     const data = control === undefined ? stateAnswer(state, path) : control;
     if (data === undefined) {
       unknownPaths.push(`${request.method()} ${url.pathname}`);
