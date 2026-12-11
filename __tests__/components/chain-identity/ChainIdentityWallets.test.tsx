@@ -153,6 +153,10 @@ function expectAddHeldBack() {
   ).not.toBeInTheDocument();
 }
 
+/** Add a wallet's heading, if it shows. */
+const addHeading = () =>
+  screen.queryByRole("heading", { name: "Add a wallet", level: 3 });
+
 /** Exactly one line in the section says a read failed. */
 function expectOneReadLine() {
   expect(
@@ -918,6 +922,7 @@ describe("under the identity control rule", () => {
       if (leaveOffered) {
         // Leaving itself is never a control change: the policy read decides.
         expect(shown).not.toHaveAttribute("id");
+        expect(addHeading()).toBeInTheDocument();
         expect(
           screen.getByRole("button", { name: "Leave this identity" })
         ).toHaveAccessibleDescription(
@@ -928,6 +933,8 @@ describe("under the identity control rule", () => {
         expect(
           screen.queryByRole("button", { name: "Leave this identity" })
         ).not.toBeInTheDocument();
+        // The leave line says adding waits: no empty Add a wallet heading.
+        expect(addHeading()).not.toBeInTheDocument();
       }
     }
   );
@@ -945,6 +952,7 @@ describe("under the identity control rule", () => {
       expect(await screen.findByText(UNREAD_ADD)).not.toHaveAttribute("id");
       expectOneReadLine();
       expectAddHeldBack();
+      expect(addHeading()).toBeInTheDocument();
     }
   );
 
@@ -1261,6 +1269,13 @@ describe("under the identity control rule", () => {
       expect(
         screen.queryByText((text) => text.startsWith("Any of these wallets"))
       ).not.toBeInTheDocument();
+      // Checking shows under Add a wallet; a failed read's one line under
+      // the wallets says adding waits, so no empty heading stands below it.
+      if (line === CHECKING_READS) {
+        expect(addHeading()).toBeInTheDocument();
+      } else {
+        expect(addHeading()).not.toBeInTheDocument();
+      }
     }
   );
 

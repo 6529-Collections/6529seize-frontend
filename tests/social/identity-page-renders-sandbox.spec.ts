@@ -476,7 +476,16 @@ for (const width of WIDTHS) {
                       page.getByRole("main").locator("[data-runs-validators]")
                     ).toHaveCount(validators.wallets);
                   }
-                  if (scenario.own) {
+                  if (scenario.own && scenario.gateway === "control-down") {
+                    // The one line under the wallets says adding waits:
+                    // Add a wallet shows no empty heading below it.
+                    await expect(
+                      page.getByRole("heading", {
+                        name: "Add a wallet",
+                        level: 3,
+                      })
+                    ).toHaveCount(0);
+                  } else if (scenario.own) {
                     // Signed in with the primary: the identity's own
                     // actions are here.
                     await expect(

@@ -51,7 +51,11 @@ import {
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
-import { shownBeforeHandOff, useChainAction } from "./useChainAction";
+import {
+  type ChainActionState,
+  shownBeforeHandOff,
+  useChainAction,
+} from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 import { useChainSigner } from "./useChainSigner";
 import { utcDayText, waitDaysText } from "./controlWords";
@@ -563,11 +567,10 @@ export default function ChainIdentityWallets({
     policyRead === undefined
       ? controlReadState(control)
       : policyReadState(policyRead);
-  const addLine = addReadsLine(
-    locale,
-    addReads,
-    mayLeave && policyLeave === "error"
-  );
+  // Where the leave line under the wallets says adding waits too.
+  const addSaidAbove =
+    addReads === "failed" && mayLeave && policyLeave === "error";
+  const addLine = addReadsLine(locale, addReads, addSaidAbove);
   const canJoin =
     typedOk &&
     readiness?.kind === "free" &&
@@ -592,6 +595,15 @@ export default function ChainIdentityWallets({
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-derived-state -- A read that fails after the confirm opened arrives from the query, with no user event; the confirm is withdrawn when it does.
     if (leaveReads !== "in" && leaveConfirming) cancelLeave();
   }, [leaveReads, leaveConfirming, cancelLeave]);
+
+  const joinShown: ChainActionState =
+    join.state.kind === "held" && waiting === undefined
+      ? { kind: "idle" }
+      : join.state;
+  // With nothing of its own to show, Add a wallet shows no heading either:
+  // no started join, no join under way, and the leave line says it waits.
+  const addBlockEmpty =
+    addSaidAbove && started.length === 0 && joinShown.kind === "idle";
 
   const readinessText = addWalletHint(locale, {
     typed,
@@ -737,10 +749,18 @@ export default function ChainIdentityWallets({
         />
       )}
 
-      <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
-        <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
-          {t(locale, "chainIdentity.wallets.addHeading")}
-        </h3>
+      <div
+        className={
+          addBlockEmpty
+            ? undefined
+            : "tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4"
+        }
+      >
+        {!addBlockEmpty && (
+          <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
+            {t(locale, "chainIdentity.wallets.addHeading")}
+          </h3>
+        )}
         {addReads === "in" && addBodyKey !== null && (
           <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
             {t(locale, addBodyKey, { time: joinWindow(locale) })}
@@ -819,11 +839,7 @@ export default function ChainIdentityWallets({
           <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
         )}
         <ChainActionStatus
-          state={
-            join.state.kind === "held" && waiting === undefined
-              ? { kind: "idle" }
-              : join.state
-          }
+          state={joinShown}
           note={
             joinTarget === null
               ? undefined
