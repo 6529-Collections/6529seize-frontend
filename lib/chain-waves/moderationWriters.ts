@@ -10,7 +10,7 @@ import {
   freshDocNonce,
   storeDoc,
 } from "./docs";
-import { isResultDueSoon, RESULT_MARGIN_MS, resultDueAt } from "./entryEdit";
+import { isResultDueSoon, resultDueAt } from "./entryEdit";
 import { getCheckedDecision, resolveLatestEntry } from "./entryGateway";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { wavesGateway, type ChainDecision } from "./gateway";
@@ -48,7 +48,7 @@ const COUNTING =
 const RESULT_SOON =
   "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
 const LATE_DRAFT =
-  "The 6529 Network gateway drafted this disqualification to expire too close to the decision's next result. Nothing was signed. Try again.";
+  "The 6529 Network gateway drafted this disqualification to expire after the decision's next result. Nothing was signed. Try again.";
 const DISQUALIFY_PENDING =
   "The disqualification was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
 
@@ -140,22 +140,26 @@ const isCounting = (decision: ChainDecision): boolean =>
   decision.due || (decision.phase !== undefined && decision.phase !== "open");
 
 /**
- * Whether a published decision counts its next result within
- * RESULT_MARGIN_MS of `nowMs`. From that time until the result is counted
- * the chain refuses a disqualification in a block (RESULT_PENDING) and
- * still takes its fee. An ENDED or ARCHIVED decision counts no results.
+ * Whether a published decision counts its next result within a minute of
+ * `nowMs` (entryEdit.ts's RESULT_MARGIN_MS). From that time until the
+ * result is counted the chain refuses a disqualification in a block
+ * (RESULT_PENDING) and still takes its fee. An ENDED or ARCHIVED decision
+ * counts no results.
  */
 const resultSoon = (decision: ChainDecision, nowMs: number): boolean =>
   decision.status === "published" && isResultDueSoon(decision, nowMs);
 
 /**
- * The expiresAt a disqualification drafted at `nowMs` carries:
- * RESULT_MARGIN_MS before a published decision's next result time. The
- * chain checks that the decision isn't due at its block's time. A draft
- * valid for the gateway's own hour can land after the result time, and
- * the chain then refuses it and keeps its fee. Null when the gateway's
- * hour ends first, or when the decision counts no more results: an ENDED
- * or ARCHIVED one counts none, so its stale result time limits nothing.
+ * The expiresAt a disqualification drafted at `nowMs` carries: a published
+ * decision's next result time, as an entry edit's draft does. The chain
+ * checks that the decision isn't due at its block's time. A draft valid
+ * for the gateway's own hour can land after the result time, and the
+ * chain then refuses it and keeps its fee. A block holds a draft only
+ * before its expiry, so one that expires at the result time can't land
+ * after it. resultSoon has already refused one with less than a minute
+ * left. Null when the gateway's hour ends first, or when the decision
+ * counts no more results: an ENDED or ARCHIVED one counts none, so its
+ * stale result time limits nothing.
  */
 function disqualifyExpiresAt(
   decision: ChainDecision,
@@ -168,8 +172,7 @@ function disqualifyExpiresAt(
   if (dueAt === null) {
     return null;
   }
-  const latest = dueAt - RESULT_MARGIN_MS;
-  return latest < nowMs + DRAFT_VALID_MS ? latest : null;
+  return dueAt < nowMs + DRAFT_VALID_MS ? dueAt : null;
 }
 
 /**
@@ -213,14 +216,13 @@ interface ChainDisqualifyReceipt {
  * wallet's identity. Before the wallet prompt it reads the entry, its
  * decision, its wave and the identity's rights there at the head, and
  * refuses what MODERATION_DECIDE's checks would: an entry not ACTIVE, a
- * decision counting a result or due to count one within RESULT_MARGIN_MS,
- * a wave not OPEN, or a signer who is neither a manager nor a moderator of
- * the wave. Near a published decision's result time the draft expires
- * that margin before it (disqualifyExpiresAt), and a later drafted expiry
- * is refused before the wallet signs. One entry an action; the operation
- * itself takes up to 16 (moderationOps.ts). In 6529 Desktop, whose wallet
- * forwarding doesn't list the operation, it stops before anything is read
- * or signed.
+ * decision counting a result or due to count one within a minute, a wave
+ * not OPEN, or a signer who is neither a manager nor a moderator of the
+ * wave. Near a published decision's result time the draft expires at that
+ * time (disqualifyExpiresAt), and a later drafted expiry is refused before
+ * the wallet signs. One entry an action; the operation itself takes up to
+ * 16 (moderationOps.ts). In 6529 Desktop, whose wallet forwarding doesn't
+ * list the operation, it stops before anything is read or signed.
  */
 export async function disqualifyChainEntry(
   config: Config,

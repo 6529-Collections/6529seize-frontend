@@ -209,9 +209,10 @@ key), from the drop menu and the mobile menu:
   the entry and its version, and a commitment to that document. The network
   keeps only the commitment, a fingerprint of the document, and not where
   the document is stored, so nothing on the network leads a reader to the
-  reason. Anyone who has a copy can check it against the commitment. A
-  disqualification doesn't end: the entry can't win, and each voter gets
-  their votes on it back with their next vote in the decision.
+  reason. The page doesn't show the reason to anyone yet: not the entrant,
+  and not the moderator once the dialog closes. A disqualification doesn't
+  end: the entry can't win, and each voter gets their votes on it back with
+  their next vote in the decision.
 - Before the wallet prompt, the page reads the entry, its decision, its wave
   and the wallet's rights on the network. An entry no longer in the running,
   a result being counted, a closed wave, or a wallet that neither manages
@@ -221,9 +222,11 @@ key), from the drop menu and the mobile menu:
   decision's next result time until that result is counted, and still takes
   the fee. Less than a minute before that time, the page refuses before
   anything is signed. Otherwise, when that time is within the gateway's
-  hour, the draft expires a minute before it, and a draft the gateway gives
-  a later expiry isn't signed. An ended or archived decision counts no
-  results, so its result time limits nothing.
+  hour, the draft expires at that time, as an entry edit's does, and a draft
+  the gateway gives a later expiry isn't signed. A block holds a draft only
+  before it expires, so every draft the page signs has at least a minute to
+  land, and none can land after the result time. An ended or archived
+  decision counts no results, so its result time limits nothing.
 - Once a block holds it, a toast says `Entry disqualified.` and the wave's
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.

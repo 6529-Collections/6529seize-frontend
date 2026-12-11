@@ -525,7 +525,7 @@ describe("disqualifyChainEntry near a result time", () => {
   const RESULT_SOON =
     "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
   const LATE_DRAFT =
-    "The 6529 Network gateway drafted this disqualification to expire too close to the decision's next result. Nothing was signed. Try again.";
+    "The 6529 Network gateway drafted this disqualification to expire after the decision's next result. Nothing was signed. Try again.";
 
   /** A published rank decision that counts its next result at `at`. */
   const resultAt = (at: number, overrides: Record<string, unknown> = {}) =>
@@ -581,13 +581,14 @@ describe("disqualifyChainEntry near a result time", () => {
     }
   );
 
-  it("signs just over a minute before a result, with the draft expiring a minute before it", async () => {
+  it("signs a minute and a millisecond before a result, with the draft expiring at the result time", async () => {
     gateway.getDecision.mockResolvedValue(resultAt(NOW + MINUTE + 1));
     run.mockResolvedValueOnce(inBlock);
     await expect(
       disqualifyChainEntry(config, WALLET, input())
     ).resolves.toMatchObject({ txId: TX });
-    expect(sentRequest()?.expiresAt).toBe(NOW + 1);
+    // The draft has 60,001 ms to reach a block.
+    expect(sentRequest()?.expiresAt).toBe(NOW + MINUTE + 1);
   });
 
   it("refuses when the result comes within a minute while the reason is stored", async () => {
@@ -604,20 +605,17 @@ describe("disqualifyChainEntry near a result time", () => {
   });
 
   it.each([
-    ["half an hour away", NOW + 30 * MINUTE, NOW + 29 * MINUTE],
-    ["just inside the gateway's hour", NOW + HOUR + MINUTE - 1, NOW + HOUR - 1],
-  ])(
-    "drafts to expire a minute before a result %s",
-    async (_name, at, expiresAt) => {
-      gateway.getDecision.mockResolvedValue(resultAt(at));
-      run.mockResolvedValueOnce(inBlock);
-      await disqualifyChainEntry(config, WALLET, input());
-      expect(sentRequest()?.expiresAt).toBe(expiresAt);
-    }
-  );
+    ["half an hour away", NOW + 30 * MINUTE],
+    ["just inside the gateway's hour", NOW + HOUR - 1],
+  ])("drafts to expire at a result time %s", async (_name, at) => {
+    gateway.getDecision.mockResolvedValue(resultAt(at));
+    run.mockResolvedValueOnce(inBlock);
+    await disqualifyChainEntry(config, WALLET, input());
+    expect(sentRequest()?.expiresAt).toBe(at);
+  });
 
   it.each([
-    ["at the end of the gateway's hour", NOW + HOUR + MINUTE],
+    ["at the end of the gateway's hour", NOW + HOUR],
     ["beyond the gateway's hour", NOW + 2 * HOUR],
   ])(
     "leaves the gateway's hour to a draft whose result is %s",
@@ -629,20 +627,20 @@ describe("disqualifyChainEntry near a result time", () => {
     }
   );
 
-  it("refuses a draft that expires after a minute before the result, before the wallet signs", async () => {
+  it("refuses a draft that expires after the result time, before the wallet signs", async () => {
     const at = NOW + 30 * MINUTE;
     gateway.getDecision.mockResolvedValue(resultAt(at));
-    draftExpiring(at - MINUTE + 1);
+    draftExpiring(at + 1);
     await expect(disqualifyChainEntry(config, WALLET, input())).rejects.toThrow(
       LATE_DRAFT
     );
     expect(walletSign()).not.toHaveBeenCalled();
   });
 
-  it("signs a draft that expires a minute before the result", async () => {
+  it("signs a draft that expires at the result time", async () => {
     const at = NOW + 30 * MINUTE;
     gateway.getDecision.mockResolvedValue(resultAt(at));
-    draftExpiring(at - MINUTE);
+    draftExpiring(at);
     await expect(
       disqualifyChainEntry(config, WALLET, input())
     ).resolves.toMatchObject({ txId: TX });

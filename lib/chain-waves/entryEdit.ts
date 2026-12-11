@@ -85,7 +85,7 @@ const lower = (value: string): string => value.toLowerCase();
  * clock a little off, and from that time on the chain refuses an edit
  * (RESULT_PENDING) and still takes its fee.
  */
-export const RESULT_MARGIN_MS = 60_000;
+const RESULT_MARGIN_MS = 60_000;
 
 /**
  * When the decision next counts its result (ms): a ranked decision with a
