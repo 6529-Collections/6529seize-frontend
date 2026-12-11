@@ -96,6 +96,7 @@
   "identityPage.collected.collections.other": "{count} collections",
   "identityPage.collected.madeNone": "Nothing made on the 6529 chain yet.",
   "identityPage.needs.heading": "Anything that needs you",
+  "identityPage.needs.readError": "Couldn't read what waits for you on the 6529 chain.",
   "identityPage.needs.claim": "{amount} $fake6529 waits for {wallet} to claim",
   "identityPage.needs.approval": "A payment from shared wallet {wallet} waits for your approval",
   "identityPage.needs.approvalPayment": "A payment of {amount} $fake6529 from shared wallet {wallet} to {recipient} waits for your approval",

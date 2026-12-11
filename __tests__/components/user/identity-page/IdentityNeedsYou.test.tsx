@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import IdentityNeedsYou from "@/components/user/identity-page/IdentityNeedsYou";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
@@ -270,4 +270,41 @@ describe("IdentityNeedsYou", () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it.each([
+    ["the holdings", "holdings"],
+    ["the payments", "approvals"],
+  ])(
+    "says on your own identity when %s couldn't be read, with Try again",
+    (_, which) => {
+      auth.mockReturnValue({
+        connectedProfile: apiIdentity("northlight"),
+      } as never);
+      const refetch = jest.fn();
+      const failed = {
+        data: undefined,
+        isPending: false,
+        isSuccess: false,
+        isError: true,
+        refetch,
+      };
+      if (which === "holdings") {
+        holdings.mockReturnValue(failed as never);
+        approvals.mockReturnValue(settled([]) as never);
+      } else {
+        holdings.mockReturnValue(
+          settled(
+            NORTH_HOLDINGS.map((row) => ({ ...row, waiting: "0" }))
+          ) as never
+        );
+        approvals.mockReturnValue(failed as never);
+      }
+      render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't read what waits for you on the 6529 chain."
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    }
+  );
 });

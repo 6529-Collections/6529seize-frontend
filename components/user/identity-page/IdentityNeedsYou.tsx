@@ -16,6 +16,7 @@ import { formatMoney } from "@/lib/identity-page/formatMoney";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
 import { shortWallet } from "./IdentityRing";
+import { ChainReadState } from "./identityPageUi";
 import { useWaitingApprovals, useWalletHoldings } from "./useIdentityChain";
 
 const ROW_CLASS =
@@ -123,7 +124,9 @@ export default function IdentityNeedsYou({
   }
   const claims = (holdings.data ?? []).filter((row) => row.waiting !== "0");
   const waiting = approvals.data ?? [];
-  if (!claims.length && !waiting.length) {
+  // A read that failed says so, with Try again: what waits may be unread.
+  const failed = holdings.isError || approvals.isError;
+  if (!claims.length && !waiting.length && !failed) {
     return null;
   }
   const claimAction = isTransactionsPageOn() ? (
@@ -148,6 +151,18 @@ export default function IdentityNeedsYou({
       >
         {t(locale, "identityPage.needs.heading")}
       </h2>
+      {failed ? (
+        <div className="tw-mt-2">
+          <ChainReadState
+            state="error"
+            errorText={t(locale, "identityPage.needs.readError")}
+            onRetry={() => {
+              if (holdings.isError) void holdings.refetch();
+              if (approvals.isError) void approvals.refetch();
+            }}
+          />
+        </div>
+      ) : null}
       <ul className="tw-m-0 tw-mt-2 tw-list-none tw-space-y-2 tw-p-0">
         {claims.map((row) => (
           <NeedsRow

@@ -145,7 +145,8 @@ const SCENARIOS: readonly Scenario[] = [
           own: true,
           gateway: "down",
           tabs: ["identity", "wallets", "validators", "control"],
-          needsYou: false,
+          // It says it couldn't read what waits for you.
+          needsYou: true,
         },
         {
           name: "state-nothing-waits",

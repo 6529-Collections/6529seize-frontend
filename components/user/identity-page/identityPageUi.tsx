@@ -77,9 +77,12 @@ export function ComingRow({ label }: { readonly label: ReactNode }) {
 export function ChainReadState({
   state,
   onRetry,
+  errorText,
 }: {
   readonly state: "reading" | "error" | "no-gateway";
   readonly onRetry?: (() => void) | undefined;
+  /** What failed, in place of "Couldn't read the 6529 chain." */
+  readonly errorText?: string | undefined;
 }) {
   const locale = useBrowserLocale();
   if (state === "reading") {
@@ -99,7 +102,7 @@ export function ChainReadState({
   return (
     <div role="alert" className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "identityPage.common.readError")}
+        {errorText ?? t(locale, "identityPage.common.readError")}
       </p>
       {onRetry ? (
         <button
