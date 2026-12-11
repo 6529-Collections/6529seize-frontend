@@ -128,16 +128,37 @@ describe("ChainSinceLine", () => {
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
     const text = screen.getByText("On the chain since November 13, 2026");
-    const dot = text.previousElementSibling;
+    const dot = text.closest("p")!.previousElementSibling;
     expect(dot?.tagName).toBe("SPAN");
     expect(dot).toHaveAttribute("aria-hidden", "true");
     expect(dot).toHaveClass("tw-rounded-full");
     // Unlike the placeholder's, the date's item is read aloud.
-    expect(text.parentElement).not.toHaveAttribute("aria-hidden");
+    const item =
+      container.querySelector("[data-chain-since]")!.firstElementChild;
+    expect(item).not.toHaveAttribute("aria-hidden");
     // Its wrapper draws no box, so the item is the row's flex item.
     expect(container.querySelector("[data-chain-since]")).toHaveClass(
       "tw-contents"
     );
+  });
+
+  it("gives the line tabular digits and the placeholder's width, whatever the date", () => {
+    since.mockReturnValue(settled(north.createdMs) as never);
+    const { container, unmount } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    const line = screen.getByText("On the chain since November 13, 2026");
+    expect(line).toHaveClass("tw-tabular-nums", "tw-min-w-[21em]");
+    expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
+      "On the chain since November 13, 2026"
+    );
+    unmount();
+
+    since.mockReturnValue(fetching as never);
+    const held = render(<ChainSinceLine profile={apiIdentity("northlight")} />);
+    const bar = held.container.querySelector(`${PLACEHOLDER} p > span`);
+    // One shared width: the date never makes the item wider or narrower.
+    expect(bar).toHaveClass("tw-min-w-[21em]");
   });
 
   it("leaves the line out when no time is known", () => {
