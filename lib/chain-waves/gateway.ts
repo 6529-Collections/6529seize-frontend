@@ -70,7 +70,7 @@ export interface ChainEntry {
   readonly decisionId: Hex;
   readonly author: Hex;
   readonly version: number;
-  /** "edited" from rule version 16: an edit replaced it (status 5). */
+  /** "edited" from rule version 17: an edit replaced it (status 5). */
   readonly status:
     | "active"
     | "winner"

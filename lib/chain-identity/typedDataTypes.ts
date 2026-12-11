@@ -112,7 +112,7 @@ const WAVES_BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["entryId", "bytes32"],
     ["expectedVersion", "uint32"],
   ],
-  // Rule version 16 (P61 "Submission edits"): withdrawal's fields, then
+  // Rule version 17 (P61 "Submission edits"): withdrawal's fields, then
   // the new content's as SUBMISSION_CREATE has them.
   SubmissionEdit: [
     ["entryId", "bytes32"],
@@ -302,7 +302,7 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["memo", "bytes32"],
   ],
   // Rule version 7 (P61 1.15 and 1.16): groups, waves, decisions, entries,
-  // votes and polls (lib/chain-waves); and rule version 16's entry edit.
+  // votes and polls (lib/chain-waves); and rule version 17's entry edit.
   ...WAVES_BODIES,
 };
 
