@@ -21,6 +21,10 @@
 import type { Hex } from "viem";
 
 import { PTDH_BODY_TYPES } from "@/__tests__/lib/chain-ptdh/fixtures/ptdhVectors";
+import {
+  PENDING_CLAIM_TYPES,
+  T4_BALANCE_TRANSFER,
+} from "@/__tests__/lib/chain-transactions/fixtures/transferVectors";
 
 export const NETWORK = {
   chainId: "6529-devnet-1",
@@ -138,6 +142,17 @@ export const P40_TYPES: Readonly<Record<string, { typeHash: Hex; bodyType: strin
   PtdhRevoke: {
     typeHash: "0x1858023d2fc82b6b54789a3e90d0602c5ce0b0119aac4a0d2ae88ed921b683b0",
     bodyType: PTDH_BODY_TYPES.PtdhRevokeBody.encodeType,
+  },
+  // P61 1.10's money as the validator's vectors give it (transferVectors.ts):
+  // BalanceTransfer's type hash is published, PendingClaim's computed there.
+  BalanceTransfer: {
+    typeHash: T4_BALANCE_TRANSFER.typeHash,
+    bodyType:
+      "BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)",
+  },
+  PendingClaim: {
+    typeHash: PENDING_CLAIM_TYPES.typeHash,
+    bodyType: PENDING_CLAIM_TYPES.bodyType,
   },
 };
 
