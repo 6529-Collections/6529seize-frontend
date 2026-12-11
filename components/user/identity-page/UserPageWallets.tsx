@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import { useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
@@ -18,6 +19,9 @@ import { formatDecimalString, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+import "@/i18n/namespaces/chain-identity";
+import { isSenior } from "@/lib/chain-identity/controlChanges";
+import type { ChainIdentityControl } from "@/lib/chain-identity/gateway";
 import type {
   ChainIdentityRead,
   WalletHoldings,
@@ -34,6 +38,7 @@ import {
 import { identityName } from "./identityName";
 import {
   readsChain,
+  useChainControlOf,
   useWalletHoldings,
   useWalletRules,
 } from "./useIdentityChain";
@@ -205,37 +210,50 @@ function ManageWallets({
   name,
   wallets,
   identity,
+  managed,
+  listedElsewhere,
   onChanged,
 }: {
   readonly name: string;
   readonly wallets: readonly string[];
   readonly identity: ChainIdentityRead | null;
+  /** The wallet signed in, when the 6529 chain's wallet changes show. */
+  readonly managed: Hex | null;
+  /** The wallets the "Each wallet" list shows, with their tags. */
+  readonly listedElsewhere: readonly string[];
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
   const config = useConfig();
   const hydrated = useHasHydrated();
   const { address } = useSeizeConnectContext();
-  const active = useChainIdentityActive();
   if (!hydrated) {
     return null;
   }
-  const signedIn = address?.toLowerCase() ?? null;
-  const inIdentity = !!signedIn && wallets.includes(signedIn);
-  if (isChainIdentityEnabled() && active && inIdentity && identity && address) {
+  if (managed && identity) {
+    // Its own titled card: the wallets by short address with Leave, and
+    // Add a wallet; each wallet's details stay on its row above.
     return (
       <ChainIdentityWallets
-        wallet={address as Hex}
+        wallet={managed}
         config={config}
         identity={identity}
         rejoinWaitMs={null}
         onChanged={onChanged}
+        compact={{
+          heading: t(locale, "identityPage.wallets.manageHeading"),
+          listedElsewhere,
+        }}
       />
     );
   }
+  const signedIn = address?.toLowerCase() ?? null;
+  const inIdentity = !!signedIn && wallets.includes(signedIn);
   if (inIdentity) {
     return (
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+      <div
+        className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
+      >
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {t(locale, "identityPage.wallets.manageHeading")}
         </p>
@@ -244,7 +262,9 @@ function ManageWallets({
     );
   }
   return (
-    <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+    <div
+      className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
+    >
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
         {t(locale, "identityPage.wallets.manageConnect", { name })}
       </p>
@@ -255,6 +275,77 @@ function ManageWallets({
         {t(locale, "identityPage.wallets.manageLink")}
       </Link>
     </div>
+  );
+}
+
+/**
+ * The wallet signed in, when the 6529 chain's own wallet changes show on
+ * this page: your identity on the chain, signed in with one of its wallets.
+ */
+function useManagedWallet(
+  isOwn: boolean,
+  wallets: readonly string[],
+  identity: ChainIdentityRead | null
+): Hex | null {
+  const hydrated = useHasHydrated();
+  const { address } = useSeizeConnectContext();
+  const active = useChainIdentityActive();
+  const signedIn = address?.toLowerCase() ?? null;
+  const shows =
+    hydrated &&
+    isOwn &&
+    isChainIdentityEnabled() &&
+    active &&
+    identity !== null &&
+    signedIn !== null &&
+    wallets.includes(signedIn);
+  return shows ? (address as Hex) : null;
+}
+
+/**
+ * What an "Each wallet" row's head says beside its address: that it runs
+ * the identity's validators, and, where the wallet changes show, "This
+ * wallet" and "Long-standing" as the wallet changes would tag it.
+ */
+function walletBadge(
+  locale: SupportedLocale,
+  wallet: string,
+  input: {
+    readonly runner: string | null;
+    readonly validatorCount: number;
+    readonly managed: Hex | null;
+    readonly control: ChainIdentityControl | null;
+  }
+): ReactNode {
+  const tags: string[] = [];
+  if (input.managed && wallet === input.managed.toLowerCase()) {
+    tags.push(t(locale, "chainIdentity.wallets.current"));
+  }
+  if (
+    input.managed &&
+    input.control?.decides &&
+    isSenior(input.control, wallet as Hex)
+  ) {
+    tags.push(t(locale, "chainIdentity.wallets.longStanding"));
+  }
+  if (wallet !== input.runner && tags.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      {wallet === input.runner ? (
+        <RunsValidators count={input.validatorCount} />
+      ) : null}
+      {tags.map((tag) => (
+        <span
+          key={tag}
+          className="tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
+          data-wallet-tag=""
+        >
+          {tag}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -290,6 +381,18 @@ export default function UserPageWallets({
     summary.runsValidator && summary.standsFor
       ? summary.standsFor.toLowerCase()
       : null;
+  const managed = useManagedWallet(
+    isOwn,
+    summary.wallets,
+    summary.chainIdentity
+  );
+  const control = useChainControlOf(
+    managed && summary.chainIdentity ? summary.chainIdentity.principalId : null
+  );
+  // The wallets the "Each wallet" list shows: 6529.io's for the identity.
+  const listed = (profile.wallets ?? []).map((item) =>
+    item.wallet.toLowerCase()
+  );
 
   let chainState = null;
   if (!readsChain()) {
@@ -339,9 +442,12 @@ export default function UserPageWallets({
               <WalletChainDetails holdings={byWallet.get(wallet)} />
             )}
             walletBadge={(wallet) =>
-              wallet === runner ? (
-                <RunsValidators count={summary.validatorCount} />
-              ) : null
+              walletBadge(locale, wallet, {
+                runner,
+                validatorCount: summary.validatorCount,
+                managed,
+                control: control.data ?? null,
+              })
             }
             walletOpenDetails={
               isOwn
@@ -353,17 +459,17 @@ export default function UserPageWallets({
           />
         </div>
         {isOwn ? (
-          <div className={IDENTITY_CARD_CLASS}>
-            <ManageWallets
-              name={name}
-              wallets={summary.wallets}
-              identity={summary.chainIdentity}
-              onChanged={() => {
-                void summary.identity.refetch();
-                void holdings.refetch();
-              }}
-            />
-          </div>
+          <ManageWallets
+            name={name}
+            wallets={summary.wallets}
+            identity={summary.chainIdentity}
+            managed={managed}
+            listedElsewhere={listed}
+            onChanged={() => {
+              void summary.identity.refetch();
+              void holdings.refetch();
+            }}
+          />
         ) : null}
       </IdentitySection>
     </div>

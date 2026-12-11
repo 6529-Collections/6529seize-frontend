@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
 import ChainIdentityWallets from "@/components/chain-identity/ChainIdentityWallets";
+import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { chainRelay } from "@/lib/chain-identity/relay";
@@ -97,7 +98,8 @@ const identity = (wallets: string[]): ChainIdentity =>
 function renderWallets(
   wallets: string[],
   rejoinWaitMs: number | null = DAY,
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  compact?: { heading: string; listedElsewhere: string[] }
 ) {
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -109,6 +111,7 @@ function renderWallets(
       identity={identity(wallets)}
       rejoinWaitMs={rejoinWaitMs}
       onChanged={jest.fn()}
+      {...(compact ? { compact } : {})}
     />,
     { wrapper: Wrapper }
   );
@@ -534,6 +537,73 @@ describe("under the identity control rule", () => {
       expect(tag).toHaveClass("tw-whitespace-nowrap");
       expect(tag.closest(".tw-break-all")).toBeNull();
     }
+  });
+
+  it("lists each wallet whole, under Wallets, with its tags, unless asked to be compact", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        wallets: [
+          { wallet: IDENTITY_WALLET, standing: "senior" },
+          { wallet: OTHER_WALLET, standing: "senior" },
+        ],
+        seniors: 2,
+        atOnceSigners: 1,
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Wallets" })
+    ).toBeInTheDocument();
+    const rows = within(screen.getAllByRole("list")[0]!).getAllByRole(
+      "listitem"
+    );
+    await waitFor(() => expect(rows[1]).toHaveTextContent("Long-standing"));
+    expect(rows[0]).toHaveTextContent(IDENTITY_WALLET);
+    expect(rows[1]).toHaveTextContent(OTHER_WALLET);
+    expect(rows[0]).toHaveTextContent("This wallet");
+  });
+
+  it("compact: names each wallet short under the page's heading, and tags only the wallets the page doesn't list", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        wallets: [
+          { wallet: IDENTITY_WALLET, standing: "senior" },
+          { wallet: OTHER_WALLET, standing: "senior" },
+        ],
+        seniors: 2,
+        atOnceSigners: 1,
+      })
+    );
+    renderWallets(
+      [IDENTITY_WALLET, OTHER_WALLET],
+      DAY,
+      undefined,
+      // The page lists this wallet with its tags; not the other one.
+      {
+        heading: "Add or remove wallets",
+        listedElsewhere: [IDENTITY_WALLET.toUpperCase().replace("0X", "0x")],
+      }
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Add or remove wallets" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: "Wallets" })
+    ).not.toBeInTheDocument();
+    const rows = within(screen.getAllByRole("list")[0]!).getAllByRole(
+      "listitem"
+    );
+    // The wallet not on the page's list keeps its tag here.
+    await waitFor(() => expect(rows[1]).toHaveTextContent("Long-standing"));
+    expect(rows[0]).not.toHaveTextContent(IDENTITY_WALLET);
+    expect(rows[0]).toHaveTextContent(shortHex(IDENTITY_WALLET));
+    expect(rows[1]).toHaveTextContent(shortHex(OTHER_WALLET));
+    expect(rows[0]).not.toHaveTextContent("This wallet");
+    expect(rows[0]).not.toHaveTextContent("Long-standing");
+    // Leave stays on this wallet's own line.
+    expect(
+      within(rows[0]!).getByRole("button", { name: "Leave this identity" })
+    ).toBeInTheDocument();
   });
 
   it("says no wallet can start a change while none is long-standing", async () => {

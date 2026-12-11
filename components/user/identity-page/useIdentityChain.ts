@@ -5,6 +5,7 @@ import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   readChainSince,
   readChainIdentityOf,
@@ -142,6 +143,21 @@ export function useIdentityControl(principalId: Hex | null | undefined) {
     queryFn: ({ signal }) => readIdentityControl(principalId!, signal),
     enabled: readsChain() && !!principalId,
     staleTime: STALE_MS,
+  });
+}
+
+/**
+ * The identity's control read (its long-standing wallets and changes
+ * waiting), under the key the page's wallet changes read it by, so the
+ * two share one read.
+ */
+export function useChainControlOf(principalId: Hex | null) {
+  return useQuery({
+    queryKey: [QueryKey.CHAIN_IDENTITY, "control", principalId],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityControl(principalId!, signal),
+    enabled: readsChain() && !!principalId,
+    staleTime: 5_000,
   });
 }
 

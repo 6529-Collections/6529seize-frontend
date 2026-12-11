@@ -169,6 +169,7 @@ export default function ChainIdentityWallets({
   rejoinWaitMs,
   onChanged,
   onIncluded,
+  compact,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
@@ -184,6 +185,18 @@ export default function ChainIdentityWallets({
    * identity reads without this wallet, so the page shows where it stands.
    */
   readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
+  /**
+   * For a page that lists the identity's wallets itself, with their
+   * details: this section takes that page's heading, names each wallet by
+   * its short address, and tags only the wallets that page doesn't list,
+   * since it tags the ones it lists on their own rows. Off by default.
+   */
+  readonly compact?:
+    | {
+        readonly heading: string;
+        readonly listedElsewhere: readonly string[];
+      }
+    | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
@@ -311,6 +324,11 @@ export default function ChainIdentityWallets({
     });
   };
 
+  // A wallet another list on the page tags is not tagged again here.
+  const tagged = (item: string) =>
+    !compact ||
+    !compact.listedElsewhere.some((listed) => sameWallet(listed, item));
+
   // Shown only while the wallet is asked to confirm leaving.
   const leaveText = leaveNote(locale, { rejoinWaitMs, nowMs });
 
@@ -356,7 +374,7 @@ export default function ChainIdentityWallets({
   return (
     <ChainSection
       id="chain-identity-wallets"
-      heading={t(locale, "chainIdentity.wallets.heading")}
+      heading={compact?.heading ?? t(locale, "chainIdentity.wallets.heading")}
       body={t(locale, "chainIdentity.wallets.body")}
     >
       <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
@@ -367,8 +385,10 @@ export default function ChainIdentityWallets({
           >
             <span className="tw-min-w-0 tw-font-mono tw-text-sm tw-text-iron-200">
               {/* The address may break anywhere; its tags never do. */}
-              <span className="tw-break-all">{item}</span>
-              {sameWallet(item, wallet) && (
+              <span className="tw-break-all" title={compact ? item : undefined}>
+                {compact ? shortHex(item) : item}
+              </span>
+              {tagged(item) && sameWallet(item, wallet) && (
                 <span
                   className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
                   data-wallet-tag=""
@@ -376,14 +396,16 @@ export default function ChainIdentityWallets({
                   {t(locale, "chainIdentity.wallets.current")}
                 </span>
               )}
-              {control.data?.decides && isSenior(control.data, item) && (
-                <span
-                  className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
-                  data-wallet-tag=""
-                >
-                  {t(locale, "chainIdentity.wallets.longStanding")}
-                </span>
-              )}
+              {tagged(item) &&
+                control.data?.decides &&
+                isSenior(control.data, item) && (
+                  <span
+                    className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
+                    data-wallet-tag=""
+                  >
+                    {t(locale, "chainIdentity.wallets.longStanding")}
+                  </span>
+                )}
             </span>
             {canLeave && sameWallet(item, wallet) && (
               <Button

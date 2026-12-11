@@ -5,13 +5,16 @@ import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
 import WalletShortcuts from "@/components/user/identity-page/WalletShortcuts";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
 import {
+  useChainControlOf,
   useChainIdentityOf,
   useIdentityValidators,
   useWalletHoldings,
   useWalletRules,
 } from "@/components/user/identity-page/useIdentityChain";
+import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import {
+  NORTH_CONTROL,
   NORTH_HOLDINGS,
   NORTH_VALIDATORS,
   apiIdentity,
@@ -36,9 +39,18 @@ jest.mock("wagmi", () => ({
 jest.mock("@/hooks/useIdentityMovePhase", () => ({
   useChainIdentityActive: () => true,
 }));
+jest.mock("@/lib/chain-identity/config", () => ({
+  ...jest.requireActual("@/lib/chain-identity/config"),
+  isChainIdentityEnabled: jest.fn(() => false),
+}));
+// The props the wallet changes get, for the tests to read.
+let mockChainWallets: Record<string, unknown> | null = null;
 jest.mock("@/components/chain-identity/ChainIdentityWallets", () => ({
   __esModule: true,
-  default: () => <div data-testid="chain-identity-wallets" />,
+  default: (props: Record<string, unknown>) => {
+    mockChainWallets = props;
+    return <div data-testid="chain-identity-wallets" />;
+  },
 }));
 // The wallets card itself has its own tests; here it lists each wallet with
 // what the Wallets tab puts under its row.
@@ -76,6 +88,7 @@ jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useIdentityValidators: jest.fn(),
   useWalletHoldings: jest.fn(),
   useWalletRules: jest.fn(),
+  useChainControlOf: jest.fn(() => ({ data: undefined })),
 }));
 
 const transactionsOn = jest.mocked(isTransactionsPageOn);
@@ -236,6 +249,68 @@ describe("UserPageWallets", () => {
     transactionsOn.mockReturnValue(true);
     rerender(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(screen.getByRole("link", { name: "Send" })).toBeInTheDocument();
+  });
+});
+
+describe("UserPageWallets with the 6529 chain's wallet changes", () => {
+  beforeEach(() => {
+    mockChainWallets = null;
+    jest.mocked(isChainIdentityEnabled).mockReturnValue(true);
+    jest
+      .mocked(useChainControlOf)
+      .mockReturnValue(
+        settled({ ...NORTH_CONTROL.control, decides: true }) as never
+      );
+    signedInAs("northlight");
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.primary } as never);
+  });
+  afterEach(() => {
+    jest.mocked(isChainIdentityEnabled).mockReturnValue(false);
+  });
+
+  const tagsOf = (wallet: string) =>
+    [
+      ...document
+        .querySelector(`[data-wallet="${wallet}"] [data-badge]`)!
+        .querySelectorAll("[data-wallet-tag]"),
+    ].map((tag) => tag.textContent);
+
+  it("tags This wallet and Long-standing on the Each wallet rows", () => {
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(useChainControlOf).toHaveBeenLastCalledWith(north.principalId);
+    expect(tagsOf(north.primary)).toEqual(["This wallet", "Long-standing"]);
+    expect(tagsOf(north.validatorWallet)).toEqual(["Long-standing"]);
+    expect(tagsOf(north.madeWallet)).toEqual([]);
+  });
+
+  it("titles the wallet changes Add or remove wallets and leaves the tags of the listed wallets to their rows", () => {
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(mockChainWallets?.["compact"]).toEqual({
+      heading: "Add or remove wallets",
+      listedElsewhere: [north.primary, north.validatorWallet, north.madeWallet],
+    });
+    expect(mockChainWallets?.["wallet"]).toBe(north.primary);
+  });
+
+  it("puts the wallet changes in no card of the tab's own: they are one", () => {
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(
+      screen
+        .getByTestId("chain-identity-wallets")
+        .closest(".tw-border-iron-800")
+    ).toBeNull();
+  });
+
+  it("tags nothing and reads no control signed in with a wallet not the identity's", () => {
+    jest.mocked(useSeizeConnectContext).mockReturnValue({
+      address: "0xe7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7",
+    } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(useChainControlOf).toHaveBeenLastCalledWith(null);
+    expect(tagsOf(north.primary)).toEqual([]);
+    expect(screen.queryByTestId("chain-identity-wallets")).toBeNull();
   });
 });
 
