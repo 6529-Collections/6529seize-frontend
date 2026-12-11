@@ -8,6 +8,7 @@ export const CMS_RESERVED_PROFILE_SEGMENTS = [
   "groups",
   "identity",
   "proxy",
+  "proxy-tdh",
   "subscriptions",
   "waves",
   "xtdh",
