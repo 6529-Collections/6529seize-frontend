@@ -15,7 +15,8 @@
  *
  * PTDH_GRANT and PTDH_REVOKE (P65, proxy TDH) are copied from the
  * validator's schema registry, chain-tx `schema.rs`: field order, CE types
- * and list maxima.
+ * and list maxima. So are BALANCE_TRANSFER and PENDING_CLAIM (P61 1.10),
+ * which the Transactions page's Send and Claim sign.
  */
 import type { StructType, ValueOf } from "./schema";
 import {
@@ -71,6 +72,8 @@ export const OpType = {
   /** P65 "Proxy TDH": the grantor or a holder ends grants. */
   PTDH_REVOKE: 0x0802,
   BALANCE_TRANSFER: 0x0901,
+  /** P61 1.10: an address claims the transfers held for it. */
+  PENDING_CLAIM: 0x0903,
   FEE_SPONSOR_SET: 0x0a01,
   FEE_SPONSOR_REVOKE: 0x0a02,
   VALIDATOR_ENROLL: 0x0c01,
@@ -280,6 +283,31 @@ export const PTDH_REVOKE_BODY = struct("PtdhRevokeBody", [
   ["grantIds", list(bytes32, PTDH_LIST_MAX.REVOKES)],
 ]);
 
+// ------------------------------------------------------ P61 1.10 money
+
+/** BalanceTransfer.recipientKind: an identity, or an address word. */
+export const RECIPIENT_KIND = { PRINCIPAL: 1, ADDRESS: 2 } as const;
+
+/** The most transfers one PENDING_CLAIM takes: its set's CE maximum. */
+export const PENDING_CLAIM_MAX = 16;
+
+/** P61 1.10, opVersion 1: chain-tx `schema.rs` 0x0901. */
+export const BALANCE_TRANSFER_BODY = struct("BalanceTransferBody", [
+  ["assetId", bytes32],
+  ["amount", u128],
+  ["recipientKind", u8],
+  ["recipient", bytes32],
+  ["memo", optional(bytes32)],
+]);
+
+/**
+ * P61 1.10, opVersion 1: chain-tx `schema.rs` 0x0903. A CE `set`, so the
+ * ids are ascending and none repeats.
+ */
+export const PENDING_CLAIM_BODY = struct("PendingClaimBody", [
+  ["pendingIds", set(bytes32, PENDING_CLAIM_MAX)],
+]);
+
 export type GroupRef = ValueOf<typeof GROUP_REF>;
 export type Scope = ValueOf<typeof SCOPE>;
 export type BudgetLimit = ValueOf<typeof BUDGET_LIMIT>;
@@ -296,6 +324,8 @@ export type GrantScope = ValueOf<typeof GRANT_SCOPE>;
 export type PtdhGrantee = ValueOf<typeof PTDH_GRANTEE>;
 export type PtdhGrantBody = ValueOf<typeof PTDH_GRANT_BODY>;
 export type PtdhRevokeBody = ValueOf<typeof PTDH_REVOKE_BODY>;
+export type BalanceTransferBody = ValueOf<typeof BALANCE_TRANSFER_BODY>;
+export type PendingClaimBody = ValueOf<typeof PENDING_CLAIM_BODY>;
 
 /** One envelope operation at one opVersion. */
 export interface OperationSchema<B extends StructType = StructType> {
@@ -345,6 +375,16 @@ export const PTDH_REVOKE = operation(
   "PtdhRevoke",
   PTDH_REVOKE_BODY
 );
+export const BALANCE_TRANSFER = operation(
+  "BALANCE_TRANSFER",
+  "BalanceTransfer",
+  BALANCE_TRANSFER_BODY
+);
+export const PENDING_CLAIM = operation(
+  "PENDING_CLAIM",
+  "PendingClaim",
+  PENDING_CLAIM_BODY
+);
 
 /** The operations this client can encode and decode, by (opType, opVersion). */
 export const OPERATIONS: readonly OperationSchema[] = [
@@ -358,6 +398,8 @@ export const OPERATIONS: readonly OperationSchema[] = [
   RATING_SET,
   PTDH_GRANT,
   PTDH_REVOKE,
+  BALANCE_TRANSFER,
+  PENDING_CLAIM,
 ];
 
 export function findOperation(opType: number, opVersion: number): OperationSchema | null {

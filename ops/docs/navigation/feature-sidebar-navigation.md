@@ -65,6 +65,9 @@ everyone, signed in or not. It sits beside the validator because both are
 because the `/ai` pages are. It uses the same styling as the other rows, is
 active on every `/ai` page, and is under `Pages` in page search.
 
+Where the build has the Transactions page, `Transactions` follows `6529 AI`
+and links to `/transactions`. It is active on every `/transactions` page.
+
 ## Location in the Site
 
 - Web routes rendered with `WebLayout` or `SmallScreenLayout` (non-app).

@@ -302,6 +302,8 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["recipient", "bytes32"],
     ["memo", "bytes32"],
   ],
+  // P61 1.10: an address claims the transfers held for it (Transactions).
+  PendingClaim: [["pendingIds", "bytes32[]"]],
   // Rule version 7 (P61 1.15 and 1.16): groups, waves, decisions, entries,
   // votes and polls (lib/chain-waves); and rule version 17's entry edit.
   ...WAVES_BODIES,
