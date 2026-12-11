@@ -48,4 +48,27 @@ describe("IdentityRing", () => {
     );
     expect(container.textContent).not.toMatch(/profile/i);
   });
+
+  it("keeps the validator wallet's words inside the wide ring", () => {
+    const { container } = render(
+      <IdentityRing
+        name="northlight"
+        level={134}
+        wallets={WALLETS}
+        primary={north.primary}
+        standsFor={north.validatorWallet}
+        validators={2}
+      />
+    );
+    const wide = container.querySelector('[data-identity-ring="wide"]');
+    const width = Number(wide?.getAttribute("width"));
+    const runs = wide?.querySelector("[data-ring-runs]");
+    expect(runs).toHaveTextContent("Runs 2 validators");
+    expect(runs?.getAttribute("text-anchor")).toBe("start");
+    // Seven units a letter is a little over the 12 px type's width.
+    const end =
+      Number(runs?.getAttribute("x")) + 7 * (runs?.textContent ?? "").length;
+    expect(end).toBeLessThanOrEqual(width);
+    expect(width).toBeGreaterThanOrEqual(440);
+  });
 });

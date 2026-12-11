@@ -164,6 +164,38 @@ function beadLabel(x: number, y: number, a: number, n: number, pad: number) {
   };
 }
 
+/** About how wide a 12 px label is: a little over, so none is cut. */
+function labelWidth(text: string): number {
+  return 7 * text.length;
+}
+
+/** Where a bead's labels run across, from its label point and anchor. */
+function labelSpan(
+  lx: number,
+  anchor: "start" | "middle" | "end",
+  width: number
+): readonly [number, number] {
+  if (anchor === "start") return [lx, lx + width];
+  if (anchor === "end") return [lx - width, lx];
+  return [lx - width / 2, lx + width / 2];
+}
+
+/**
+ * Where the hub sits across, and how wide the picture is, so every bead
+ * and every label fits: centred in the usual width when they fit, wider
+ * when they do not. Spans are measured from the hub.
+ */
+function fitAcross(
+  spans: readonly (readonly [number, number])[],
+  minWidth: number
+): { readonly cx: number; readonly width: number } {
+  const margin = 4;
+  const left = Math.min(...spans.map(([from]) => from));
+  const right = Math.max(...spans.map(([, to]) => to));
+  const width = Math.max(minWidth, Math.ceil(right - left + 2 * margin));
+  return { cx: (width - (right - left)) / 2 - left, width };
+}
+
 /** Room over or under the ring for a centred bead's labels. */
 function centredRoom(
   side: number,
@@ -211,7 +243,6 @@ function IdentityRingFigure({
   const bottom = centredRoom(1, wallets, angles, tagLines, runsOf);
   const cy = n === 1 ? R + 8 : ry + top;
   const H = n === 1 ? 2 * R + 16 : cy + ry + bottom;
-  const cx = W / 2;
   const caption = ringCaption(locale, level, n, validators);
   const markLabel = t(locale, "validatorMark.label");
   const primaryWord = t(locale, "identityPage.ring.primary");
@@ -222,14 +253,34 @@ function IdentityRingFigure({
       : "identityPage.wallets.runs.other",
     { count: formatInteger(locale, validators) }
   );
+  const labelsOf = (wallet: string) => [
+    shortWallet(wallet),
+    ...(tags && same(wallet, primary) ? [primaryWord] : []),
+    ...(tags && runsOf(wallet) ? [runsWords] : []),
+  ];
+  // Measured from the hub: the ring, each bead with its dots, and each
+  // bead's labels, so a long label beside the ring is never cut.
+  const spans = [
+    [-rx - 2, rx + 2] as const,
+    ...wallets.flatMap((wallet, i) => {
+      const a = angles[i] ?? 0;
+      const ox = rx * Math.cos(a);
+      const runs = runsOf(wallet);
+      const reach = runs ? 24 : 9;
+      const { anchor, lx } = beadLabel(ox, 0, a, n, runs ? RUNNER_PAD : 0);
+      const width = Math.max(...labelsOf(wallet).map(labelWidth));
+      return [[ox - reach, ox + reach] as const, labelSpan(lx, anchor, width)];
+    }),
+  ];
+  const { cx, width: wide } = fitAcross(spans, W);
   const beads = wallets.map((wallet, i) => {
     const a = angles[i] ?? 0;
     return { wallet, a, x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
   });
   return (
     <svg
-      viewBox={`0 0 ${W} ${H}`}
-      width={W}
+      viewBox={`0 0 ${wide} ${H}`}
+      width={wide}
       height={H}
       role="img"
       aria-label={t(locale, "identityPage.ring.label", { name, caption })}
