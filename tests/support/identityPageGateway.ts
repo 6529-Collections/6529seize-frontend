@@ -208,11 +208,21 @@ const ASSETS: Record<string, unknown[]> = {
   ],
 };
 
+/** One holding as /v1/holdings/by-wallet gives it: counts as strings. */
+const holding = (work: string, quantity: string) => ({
+  workId: `0x${work.repeat(32)}`,
+  classIndex: 1,
+  numbered: false,
+  quantity,
+  locked: "0",
+  granted: "0",
+  primaryQty: "0",
+  openReceipts: 0,
+  avgAcquiredMs: 1796000000000,
+});
+
 const HOLDINGS: Record<string, unknown[]> = {
-  [north.primary]: [
-    { workId: `0x${"a1".repeat(32)}`, quantity: 5 },
-    { workId: `0x${"a2".repeat(32)}`, quantity: 3 },
-  ],
+  [north.primary]: [holding("a1", "5"), holding("a2", "3")],
 };
 
 const HELD: Record<string, unknown[]> = {
@@ -220,7 +230,11 @@ const HELD: Record<string, unknown[]> = {
     {
       pendingId: `0x${"e1".repeat(32)}`,
       amount: units("25"),
-      expiresAt: 1797000000000,
+      expiresAt: "1797000000000",
+      sentAt: "1796400000000",
+      txId: `0x${"e2".repeat(32)}`,
+      // A made-up wallet that sent it.
+      sender: `0x${"5e".repeat(20)}`,
     },
   ],
 };
@@ -233,8 +247,8 @@ const HELD: Record<string, unknown[]> = {
 const PAYEE = "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13";
 const PROPOSAL = {
   proposalId: `0x${"5a".repeat(32)}`,
-  createdMs: 1796821200000,
-  expiresMs: 1797426000000,
+  createdMs: "1796821200000",
+  expiresMs: "1797426000000",
   /** The shared wallet's other member, made up. */
   otherMember: `0x${"2b6d".repeat(10)}`,
   /** As the list row carries a payment: the recipient word is padded. */
@@ -244,12 +258,24 @@ const PROPOSAL = {
     recipientKind: 2,
     recipient: `0x${"00".repeat(12)}${PAYEE.slice(2)}`,
     to: { kind: "address", address: PAYEE },
-    memo: null,
+    memo: `0x${"00".repeat(32)}`,
+    opType: "0x0901",
   },
 };
 
 const rule = (cls: number) => ({ class: cls, op: 1, inputs: [], arg: "0x00" });
-const member = (kind: number, id: string) => ({ kind, id });
+const MEMBER_KINDS: Record<number, string> = {
+  1: "wallet",
+  2: "account",
+  3: "helper",
+  4: "helperAccount",
+};
+const member = (kind: number, address: string) => ({
+  kind,
+  kindName: MEMBER_KINDS[kind] ?? "unknown",
+  id: `0x${address.slice(2).padStart(64, "0")}`,
+  address,
+});
 
 /**
  * Each wallet's own rules, as the validator page's made-up identity has
@@ -310,7 +336,12 @@ export function gatewayAnswer(pathname: string): unknown {
   if (match) {
     const time = BLOCK_TIMES.get(Number(match[1]));
     return time
-      ? { height: Number(match[1]), slot: 0, time, root: null }
+      ? {
+          height: Number(match[1]),
+          slot: 0,
+          time,
+          root: `0x${"b0".repeat(32)}`,
+        }
       : null;
   }
   match = /^\/v1\/state\/(0x[0-9a-f]+)$/.exec(path);
@@ -332,7 +363,16 @@ export function gatewayAnswer(pathname: string): unknown {
   if (match) return WALLET_RULES[match[1]!] ?? null;
   match = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
   if (match) {
-    return { address: match[1], waitingForYou: HELD[match[1]!] ?? [] };
+    const waiting = HELD[match[1]!] ?? [];
+    return {
+      address: match[1],
+      usedChain: true,
+      holdsNow: true,
+      waitingForYou: waiting,
+      yourWaitingSends: [],
+      complete: true,
+      counts: { asSender: 0, asRecipient: waiting.length },
+    };
   }
   match = /^\/v1\/policy\/by-member\/(0x[0-9a-f]{40})$/.exec(path);
   if (match) {
@@ -364,6 +404,10 @@ export function gatewayAnswer(pathname: string): unknown {
     return [
       {
         proposalId: PROPOSAL.proposalId,
+        account: north.sharedWallet,
+        creator: { member: true },
+        ruleVersion: 9,
+        queuedMs: "0",
         status: "open",
         takesApprovals: true,
         closedWhy: null,
@@ -426,6 +470,10 @@ export function gatewayAnswer(pathname: string): unknown {
       pending: null,
       seq: "3",
       nowMs: "1797000000000",
+      cameDue: false,
+      wallets: [north.primary, north.validatorWallet, north.madeWallet].map(
+        (address) => ({ address, proven: true })
+      ),
     };
   }
   if (path === `/v1/identities/${north.principalId}/keys`) {
@@ -443,17 +491,23 @@ export function gatewayAnswer(pathname: string): unknown {
       more: false,
     };
   }
+  const page = (name: string, rows: unknown[]) => ({
+    count: rows.length,
+    more: false,
+    next: null,
+    [name]: rows,
+  });
   if (path === `/v1/works/by-identity/${north.principalId}`) {
-    return { works: [{ workId: `0x${"b1".repeat(32)}` }] };
+    return page("works", [{ workId: `0x${"b1".repeat(32)}` }]);
   }
   if (path === `/v1/collections/by-identity/${north.principalId}`) {
-    return { collections: [{ collectionId: `0x${"c1".repeat(32)}` }] };
+    return page("collections", [{ collectionId: `0x${"c1".repeat(32)}` }]);
   }
-  if (
-    path === `/v1/works/by-identity/${quiet.principalId}` ||
-    path === `/v1/collections/by-identity/${quiet.principalId}`
-  ) {
-    return { works: [], collections: [] };
+  if (path === `/v1/works/by-identity/${quiet.principalId}`) {
+    return page("works", []);
+  }
+  if (path === `/v1/collections/by-identity/${quiet.principalId}`) {
+    return page("collections", []);
   }
   return undefined;
 }
@@ -473,7 +527,7 @@ function controlAnswer(path: string): unknown {
     data: {
       principalId: identity.principalId,
       controlRule: true,
-      decides: true,
+      decides: identity !== NORTHLIGHT,
       policyInForce: identity === NORTHLIGHT,
       tdhDay: TDH_DAY,
       wallets: identity.wallets.map((wallet, index) => ({
