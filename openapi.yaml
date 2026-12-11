@@ -11653,6 +11653,7 @@ paths:
           required: true
           schema:
             type: string
+            format: uuid
       responses:
         "200":
           description: successful operation
@@ -14890,7 +14891,7 @@ paths:
           in: query
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
         - name: include_profile_groups
           description: Include pure profile groups in search results
