@@ -318,7 +318,7 @@ function walletBadge(
   }
 ): ReactNode {
   const tags: string[] = [];
-  if (input.managed && wallet === input.managed.toLowerCase()) {
+  if (wallet === input.managed?.toLowerCase()) {
     tags.push(t(locale, "chainIdentity.wallets.current"));
   }
   if (
@@ -356,6 +356,28 @@ function walletBadge(
  * the shortcuts into the Transactions page, adding or removing wallets,
  * and each wallet's daily limit and recovery when its card opens.
  */
+/** What the total says while the holdings aren't read: why, or reading. */
+function holdingsState(
+  ready: boolean,
+  holdings: Pick<
+    ReturnType<typeof useWalletHoldings>,
+    "isError" | "isPending" | "refetch"
+  >
+): ReactNode {
+  if (!readsChain()) {
+    return <ChainReadState state="no-gateway" />;
+  }
+  if (!ready || (!holdings.isError && holdings.isPending)) {
+    return <ChainReadState state="reading" />;
+  }
+  if (holdings.isError) {
+    return (
+      <ChainReadState state="error" onRetry={() => void holdings.refetch()} />
+    );
+  }
+  return null;
+}
+
 export default function UserPageWallets({
   profile,
 }: {
@@ -394,18 +416,7 @@ export default function UserPageWallets({
     item.wallet.toLowerCase()
   );
 
-  let chainState = null;
-  if (!readsChain()) {
-    chainState = <ChainReadState state="no-gateway" />;
-  } else if (!summary.ready) {
-    chainState = <ChainReadState state="reading" />;
-  } else if (holdings.isError) {
-    chainState = (
-      <ChainReadState state="error" onRetry={() => void holdings.refetch()} />
-    );
-  } else if (holdings.isPending) {
-    chainState = <ChainReadState state="reading" />;
-  }
+  const chainState = holdingsState(summary.ready, holdings);
 
   return (
     <div className="tw-space-y-6" data-identity-tab="wallets">

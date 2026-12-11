@@ -94,6 +94,10 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
   const locale = useBrowserLocale();
   const seniors = read.control?.seniors ?? null;
   const walletCount = read.control?.wallets.length ?? null;
+  const autoApproveOn =
+    read.devices === 1
+      ? "identityPage.control.autoApproveOn.one"
+      : "identityPage.control.autoApproveOn.other";
   return (
     <>
       <IdentityFact label={t(locale, "identityPage.control.signingRules")}>
@@ -125,16 +129,10 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
       </IdentityFact>
       <IdentityFact label={t(locale, "identityPage.control.autoApprove")}>
         {read.autoApprove > 0
-          ? t(
-              locale,
-              read.devices === 1
-                ? "identityPage.control.autoApproveOn.one"
-                : "identityPage.control.autoApproveOn.other",
-              {
-                count: formatInteger(locale, read.autoApprove),
-                total: formatInteger(locale, read.devices),
-              }
-            )
+          ? t(locale, autoApproveOn, {
+              count: formatInteger(locale, read.autoApprove),
+              total: formatInteger(locale, read.devices),
+            })
           : t(locale, "identityPage.control.autoApproveOff")}
       </IdentityFact>
       <IdentityFact label={t(locale, "identityPage.control.waiting")}>

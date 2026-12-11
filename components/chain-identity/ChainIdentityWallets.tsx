@@ -326,8 +326,7 @@ export default function ChainIdentityWallets({
 
   // A wallet another list on the page tags is not tagged again here.
   const tagged = (item: string) =>
-    !compact ||
-    !compact.listedElsewhere.some((listed) => sameWallet(listed, item));
+    !compact?.listedElsewhere.some((listed) => sameWallet(listed, item));
 
   // Shown only while the wallet is asked to confirm leaving.
   const leaveText = leaveNote(locale, { rejoinWaitMs, nowMs });
