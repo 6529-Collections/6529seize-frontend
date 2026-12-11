@@ -366,6 +366,21 @@ describe("proxy", () => {
       }
     );
 
+    it("sends a failed answer to the error page, as the rest of the proxy does", async () => {
+      jest.useFakeTimers({ now: new Date("2026-12-13T09:00:00.000Z") });
+      const fetchMock = mockMediaHost(200);
+      // The one throw the grants answer can make: a time limit it can't set.
+      jest.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+        throw new RangeError("no time limit");
+      });
+      const request = createRequest("/open-data/xtdh-grants.csv");
+
+      await proxy(request);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockRedirect).toHaveBeenCalledWith(new URL("/error", request.url));
+    });
+
     it("answers a day's link with a plain 404 when its file isn't out", async () => {
       jest.useFakeTimers({ now: new Date("2026-12-13T09:00:00.000Z") });
       const fetchMock = mockMediaHost(403);

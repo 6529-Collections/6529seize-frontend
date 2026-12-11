@@ -35,8 +35,9 @@ xTDH update is done. So a file can be late, or missing for its day.
 
 - From 01:30 UTC on a day, its file is checked with one uncached `HEAD`
   request to the media host, with a 2 second timeout. Only a 2xx answer
-  counts as out. The media host answers a missing file with 403, and that,
-  any other answer, a failure or a timeout all count as not out.
+  counts as out, and a redirect isn't followed. The media host answers a
+  missing file with 403, and that, any other answer, a failure or a timeout
+  all count as not out.
 - The fixed link checks the days from the newest one linked back to
   11 December, at most four checks, and leads to the newest file that is
   out. From 14 December 01:30 UTC on, the newest day linked is 14 December.
@@ -68,8 +69,9 @@ Each is a 404 with one line of plain text:
 - From 01:30 UTC on, each answer waits for the media host. When the host
   doesn't answer, a day's link waits up to 2 seconds and the fixed link up
   to 3 seconds.
-- If the media host is slow, the fixed link can answer that no file is out
-  while an older file is out.
+- If the media host is slow to answer, a link can wrongly say a file isn't
+  out. Each visit checks again, so opening the link again gives the right
+  answer once the host answers in time.
 
 ## Related Pages
 

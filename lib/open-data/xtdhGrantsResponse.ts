@@ -54,8 +54,9 @@ function linkedThrough(now: Date): string {
 }
 
 // The media host answers a missing file with 403, as a private bucket does,
-// so only a 2xx counts. A failure or a timeout counts as missing too.
-// `deadline`, when given, also ends the HEAD.
+// so only a 2xx counts. A redirect isn't followed, so only the file's own
+// answer counts. A failure or a timeout counts as missing too. `deadline`,
+// when given, also ends the HEAD.
 async function fileIsOut(
   day: XtdhGrantsFileDay,
   check: XtdhGrantsFileCheck,
@@ -67,6 +68,7 @@ async function fileIsOut(
     const response = await fetchFile(fileUrl(day), {
       method: "HEAD",
       cache: "no-store",
+      redirect: "manual",
       signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout,
     });
     return response.ok;

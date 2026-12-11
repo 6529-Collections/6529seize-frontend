@@ -63,8 +63,8 @@ function respond(
 ) {
   return xtdhGrantsPathResponse(path, at(now), {
     fetch: host,
-    timeoutMs,
-    newestTimeoutMs,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(newestTimeoutMs === undefined ? {} : { newestTimeoutMs }),
   });
 }
 
@@ -118,7 +118,7 @@ describe("isXtdhGrantsPath", () => {
 });
 
 describe("the check on the media host", () => {
-  it("sends one uncached HEAD for the file, with a timeout", async () => {
+  it("sends one uncached HEAD for the file, with a timeout, following no redirect", async () => {
     const host = filesOut("2026-12-12");
     expectRedirect(
       await respond(
@@ -129,14 +129,19 @@ describe("the check on the media host", () => {
       "2026-12-12"
     );
     expect(host).toHaveBeenCalledTimes(1);
-    const [url, init] = host.mock.calls[0];
+    const [url, init] = host.mock.calls[0] ?? [];
     expect(url).toBe(`${FILE_URL}2026-12-12.csv`);
-    expect(init).toMatchObject({ method: "HEAD", cache: "no-store" });
+    expect(init).toMatchObject({
+      method: "HEAD",
+      cache: "no-store",
+      redirect: "manual",
+    });
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it.each([
     ["a 403, the host's answer for a missing file", 403],
+    ["a redirect, which it doesn't follow", 302],
     ["a 404", 404],
     ["a 500", 500],
     ["a failed request", "fails"],
