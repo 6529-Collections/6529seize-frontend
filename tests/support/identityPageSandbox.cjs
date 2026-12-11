@@ -38,9 +38,12 @@ function identity(fields) {
   };
 }
 
+// The signed document's two banner colors, the same as the validator page's.
 const northlight = identity({
   id: north.profileId,
   handle: north.handle,
+  banner1: "#1f3a8a",
+  banner2: "#0f766e",
   cic: 2818500,
   rep: 4952507,
   tdh: 91204330,
@@ -57,6 +60,8 @@ const northlight = identity({
 const quietharbor = identity({
   id: quiet.profileId,
   handle: quiet.handle,
+  banner1: "#7c2d12",
+  banner2: "#a16207",
   cic: 142000,
   rep: 318400,
   tdh: 1211820,
@@ -110,6 +115,7 @@ const STATEMENTS = {
       "https://northlight.example",
       2
     ),
+    statement(northlight, "DISCORD", "SOCIAL_MEDIA_ACCOUNT", "northlight", 3),
   ],
   [quiet.handle]: [],
 };
@@ -278,17 +284,32 @@ function subscriptionRead(pathname) {
   }));
 }
 
-/** Rep categories that add up to each identity's Rep in the header. */
+/**
+ * Rep categories that add up to each identity's Rep in the header, the
+ * same as the validator page's.
+ */
 const REP_CATEGORIES = {
   northlight: [
-    ["Collector", 2_400_000, 41],
-    ["Memes", 1_800_000, 37],
-    ["Generative art", 752_507, 12],
+    ["Builder", 1_820_400, 212],
+    ["Artist", 1_104_900, 151],
+    ["Collector", 806_250, 98],
+    ["Community", 512_000, 77],
+    ["Educator", 300_100, 41],
+    ["Memes", 208_857, 30],
+    ["Curation", 120_000, 22],
+    ["Coding", 80_000, 15],
   ],
   quietharbor: [
-    ["Collector", 210_000, 9],
-    ["Photography", 108_400, 5],
+    ["Artist", 201_000, 40],
+    ["Community", 81_400, 18],
+    ["Memes", 36_000, 9],
   ],
+};
+
+/** How many identities rate each one, for Rep and for NIC. */
+const RATERS = {
+  northlight: { rep: 497, nic: 141 },
+  quietharbor: { rep: 64, nic: 23 },
 };
 
 /**
@@ -319,20 +340,142 @@ function ratingsRead(pathname, url) {
       })),
     };
   }
-  const raters = categories.reduce((sum, [, , count]) => sum + count, 0);
+  const raters = RATERS[found.handle] ?? { rep: 0, nic: 0 };
   return match[2] === "rep"
     ? {
         total_rep: given ? 0 : found.rep,
         authenticated_user_contribution: null,
-        contributor_count: raters,
+        contributor_count: given ? 0 : raters.rep,
         contributors: none,
       }
     : {
         total_cic: given ? 0 : found.cic,
         authenticated_user_contribution: null,
-        contributor_count: given ? 0 : Math.max(1, Math.round(raters / 2)),
+        contributor_count: given ? 0 : raters.nic,
         contributors: none,
       };
+}
+
+/** Followers of each identity, and how many northlight follows. */
+const FOLLOWERS = { northlight: 1284, quietharbor: 236 };
+const NORTHLIGHT_FOLLOWING = 312;
+
+function followRead(pathname) {
+  const incoming =
+    /^\/api\/identity-subscriptions\/incoming\/IDENTITY\/([^/]+)$/.exec(
+      pathname
+    );
+  if (incoming) {
+    const found = findIdentity(incoming[1]);
+    return found
+      ? { data: [], count: FOLLOWERS[found.handle] ?? 0, page: 1, next: false }
+      : null;
+  }
+  if (pathname === "/api/identity-subscriptions/outgoing/IDENTITY") {
+    // The signed-in identity is northlight's own; the list itself stays
+    // closed in the renders, so only the count matters.
+    return { data: [], count: NORTHLIGHT_FOLLOWING, page: 1, next: false };
+  }
+  return null;
+}
+
+/**
+ * northlight's wallets are consolidated with each other on 6529.io, so its
+ * wallet card shows Safe Collecting.
+ */
+function consolidationsRead(pathname) {
+  const match = /^\/api\/consolidations\/(0x[0-9a-f]{40})$/.exec(pathname);
+  const found = match ? findIdentity(match[1]) : null;
+  if (!found || found !== northlight) {
+    return null;
+  }
+  const wallets = northlight.wallets.map((row) => row.wallet);
+  const pairs = wallets
+    .slice(1)
+    .map((other, index) => ({
+      created_at: "2024-05-02T10:00:00.000Z",
+      block: 19_780_000 + index,
+      wallet1: wallets[0],
+      wallet2: other,
+      confirmed: true,
+      wallet1_registered_at: 1714644000,
+      wallet2_registered_at: 1714644600,
+      wallet1_display: null,
+      wallet2_display: null,
+    }))
+    .filter((row) => row.wallet1 === match[1] || row.wallet2 === match[1]);
+  return { data: pairs, count: pairs.length, page: 1, next: false };
+}
+
+/** A made-up card picture: two colors and the card's number. */
+function cardImage(id, from, to) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="200" cy="170" r="88" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="10"/><text x="200" y="350" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#ffffff" fill-opacity="0.85" text-anchor="middle">#${id}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** northlight's collected cards: made-up names and pictures. */
+const NORTHLIGHT_CARDS = [
+  [4, "Harbor Lights", "SZN1", "#1f3a8a", "#0f766e", 3, 48_210, 112],
+  [17, "Paper Moons", "SZN1", "#7c2d12", "#db2777", 1, 31_904, 405],
+  [33, "Long Run", "SZN2", "#065f46", "#a3e635", 2, 27_150, 288],
+  [58, "Open Field", "SZN3", "#312e81", "#38bdf8", 1, 19_633, 760],
+  [92, "Night Signal", "SZN4", "#111827", "#f59e0b", 4, 16_880, 95],
+  [141, "Salt and Iron", "SZN6", "#3f3f46", "#e11d48", 1, 9_412, 1_204],
+  [203, "Slow Weather", "SZN8", "#0c4a6e", "#e0f2fe", 2, 6_027, 644],
+  [267, "Common Ground", "SZN9", "#14532d", "#fde047", 1, 3_118, 1_890],
+].map(([id, name, szn, from, to, seized, tdh, rank]) => ({
+  collection: "MEMES",
+  token_id: id,
+  token_name: name,
+  img: cardImage(id, from, to),
+  tdh,
+  rank,
+  seized_count: seized,
+  szn,
+}));
+
+/** The Collected tab's figures for northlight's cards above. */
+function collectedStats() {
+  const bySeason = new Map();
+  for (const card of NORTHLIGHT_CARDS) {
+    const season = `Season ${card.szn.slice(3)}`;
+    const row = bySeason.get(season) ?? { unique: 0, held: 0 };
+    bySeason.set(season, {
+      unique: row.unique + 1,
+      held: row.held + card.seized_count,
+    });
+  }
+  return {
+    boost: 1.12,
+    nextgen_balance: 0,
+    gradients_balance: 0,
+    memes_balance: NORTHLIGHT_CARDS.reduce(
+      (sum, card) => sum + card.seized_count,
+      0
+    ),
+    unique_memes: NORTHLIGHT_CARDS.length,
+    seasons: [...bySeason].map(([season, row]) => ({
+      season,
+      total_cards_in_season: 47,
+      sets_held: 0,
+      partial_set_unique_cards_held: row.unique,
+      total_cards_held: row.held,
+    })),
+  };
+}
+
+function collectedRead(pathname) {
+  const stats = /^\/api\/collected-stats\/([^/]+)$/.exec(pathname);
+  if (stats) {
+    return findIdentity(stats[1]) === northlight ? collectedStats() : null;
+  }
+  const match = /^\/api\/profiles\/([^/]+)\/collected$/.exec(pathname);
+  const found = match ? findIdentity(match[1]) : null;
+  if (!found) {
+    return null;
+  }
+  const cards = found === northlight ? NORTHLIGHT_CARDS : [];
+  return { count: cards.length, page: 1, next: false, data: cards };
 }
 
 /**
@@ -367,6 +510,13 @@ function handleIdentityPageRead(pathname, url, res, writeJsonResponse) {
   const ratings = ratingsRead(pathname, url);
   if (ratings) {
     return writeJsonResponse(res, ratings);
+  }
+  const answer =
+    followRead(pathname) ??
+    consolidationsRead(pathname) ??
+    collectedRead(pathname);
+  if (answer) {
+    return writeJsonResponse(res, answer);
   }
   // Their drops and waves (Brain, Curation): none yet. Some reads ask for
   // "/api//drops".

@@ -134,8 +134,8 @@ const BALANCES: Record<string, string> = {
   [north.primary]: "12480.5",
   [north.validatorWallet]: "3200",
   [north.madeWallet]: "0",
-  [quiet.wallets[0]!]: "840",
-  [quiet.wallets[1]!]: "0",
+  [quiet.wallets[0]!]: "840.25",
+  [quiet.wallets[1]!]: "120",
 };
 
 const currency = (wallet: string) => ({
