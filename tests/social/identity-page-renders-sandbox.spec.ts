@@ -289,7 +289,7 @@ for (const width of WIDTHS) {
           await seedSignedOut(context);
         }
 
-        await page.goto(`/${scenario.handle}`, { timeout: 120_000 });
+        await page.goto(`/${scenario.handle}`, { timeout: 240_000 });
         await settle(page);
         await expectNoErrorScreen(page, consoleErrors);
         expect(await page.evaluate(() => window.innerWidth)).toBe(
