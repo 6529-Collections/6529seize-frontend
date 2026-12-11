@@ -148,6 +148,16 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
   default: () => useDeviceInfoMock(),
 }));
+// The emoji catalogs, not loaded: the editor imports every code as an emoji.
+const mockEmojiCatalogs = {
+  emojiMap: [],
+  emojiData: null,
+  findCustomEmoji: () => null,
+  findNativeEmoji: () => null,
+};
+jest.mock("@/contexts/EmojiContext", () => ({
+  useEmoji: () => mockEmojiCatalogs,
+}));
 jest.mock(
   "@/components/drops/create/lexical/plugins/mentions/MentionsPlugin",
   () => {
@@ -297,6 +307,9 @@ jest.mock("lexical", () => ({
 
 const EditDropLexical =
   require("@/components/waves/drops/EditDropLexical").default;
+const { EMOJI_TRANSFORMER: emojiTransformer } = jest.requireActual(
+  "@/components/drops/create/lexical/transformers/EmojiTransformer"
+) as { EMOJI_TRANSFORMER: unknown };
 
 describe("EditDropLexical", () => {
   const defaultProps = {
@@ -380,6 +393,23 @@ describe("EditDropLexical", () => {
     expect(exportDropMarkdownMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.arrayContaining([groupMentionTransformerMock])
+    );
+  });
+
+  it("keeps emoji codes for import, export and typing, as the create editor does", () => {
+    editorMock.update.mockImplementationOnce((callback: () => void) =>
+      callback()
+    );
+    render(<EditDropLexical {...defaultProps} />);
+
+    expect(markdownShortcutTransformers).toContain(emojiTransformer);
+    expect(convertFromMarkdownStringMock).toHaveBeenCalledWith(
+      "Initial content here",
+      expect.arrayContaining([emojiTransformer])
+    );
+    expect(exportDropMarkdownMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.arrayContaining([emojiTransformer])
     );
   });
 

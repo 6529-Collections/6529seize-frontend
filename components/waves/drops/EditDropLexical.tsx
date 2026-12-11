@@ -2,6 +2,7 @@
 
 import {
   $convertFromMarkdownString,
+  type TextMatchTransformer,
   type Transformer,
 } from "@lexical/markdown";
 import type { InitialConfigType } from "@lexical/react/LexicalComposer";
@@ -22,12 +23,14 @@ import {
   KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
   type EditorState,
+  type LexicalEditor,
   type LexicalNode,
   type RootNode,
 } from "lexical";
 import React, {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -63,6 +66,8 @@ import { MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transform
 import { GROUP_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/GroupMentionTransformer";
 import { getMentionedGroupsFromEditorState } from "@/components/drops/create/lexical/utils/groupMentionDetection";
 import { WAVE_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/WaveMentionTransformer";
+import { EMOJI_TRANSFORMER } from "@/components/drops/create/lexical/transformers/EmojiTransformer";
+import { useEmoji } from "@/contexts/EmojiContext";
 import type { MentionedUser, MentionedWave } from "@/entities/IDrop";
 import { ApiDropGroupMention } from "@/generated/models/ApiDropGroupMention";
 import type { ApiDropMentionedUser } from "@/generated/models/ApiDropMentionedUser";
@@ -115,11 +120,62 @@ const EDIT_MARKDOWN_TRANSFORMERS = [
   GROUP_MENTION_TRANSFORMER,
   HASHTAG_TRANSFORMER,
   WAVE_MENTION_TRANSFORMER,
+  EMOJI_TRANSFORMER,
 ];
 
 const EDIT_MARKDOWN_SHORTCUT_TRANSFORMERS = EDIT_MARKDOWN_TRANSFORMERS.filter(
   (transformer) => transformer !== GROUP_MENTION_TRANSFORMER
 );
+
+/**
+ * The import list for a drop opened once both emoji catalogs have loaded:
+ * a code becomes an emoji only if a catalog has it, as EmojiPlugin decides.
+ * Any other code, such as ":30:" in "10:30:45", stays text, so it saves as
+ * written, in bold or italics too.
+ */
+const getKnownEmojiImportTransformers = (
+  isKnownEmoji: (emojiId: string) => boolean
+): Transformer[] => {
+  const knownEmojiTransformer: TextMatchTransformer = {
+    ...EMOJI_TRANSFORMER,
+    replace: (textNode, match) => {
+      if (isKnownEmoji(match[1] ?? "")) {
+        EMOJI_TRANSFORMER.replace(textNode, match);
+      }
+    },
+  };
+  return EDIT_MARKDOWN_TRANSFORMERS.map((transformer) =>
+    transformer === EMOJI_TRANSFORMER ? knownEmojiTransformer : transformer
+  );
+};
+
+const MAX_SETTLE_PASSES = 10;
+
+// The markdown Save sends for an editor state.
+const exportEditorMarkdown = (editorState: EditorState) =>
+  removeBlankLinePlaceholders(
+    exportDropMarkdown(editorState, EDIT_MARKDOWN_TRANSFORMERS)
+  );
+
+/**
+ * Commits, now, the updates the last commit set off, and returns the
+ * editor's markdown. A commit's listeners can queue updates, such as
+ * EmojiPlugin turning a known code left as text into an emoji with a space
+ * after it. A discrete update commits whatever is pending with it, and one
+ * that leaves the editor state as it was had nothing pending. Call it
+ * outside React effects: a discrete commit renders the editor's decorators
+ * with flushSync, which React refuses while it runs effects.
+ */
+const settleEditorMarkdown = (editor: LexicalEditor): string => {
+  for (let pass = 0; pass < MAX_SETTLE_PASSES; pass += 1) {
+    const before = editor.getEditorState();
+    editor.update(() => undefined, { discrete: true });
+    if (editor.getEditorState() === before) {
+      break;
+    }
+  }
+  return exportEditorMarkdown(editor.getEditorState());
+};
 
 const areMentionedUsersEqual = (
   left: ApiDropMentionedUser[],
@@ -206,17 +262,29 @@ function InitialContentPlugin({
   initialContent,
   transformers,
   mentionedProfileIdsByHandle,
+  isKnownEmoji,
+  getLoadedMarkdown,
+  setLoadedMarkdown,
 }: {
   initialContent: string;
   transformers: Transformer[];
   mentionedProfileIdsByHandle: ReadonlyMap<string, string>;
+  // Changes whenever the emoji catalog does.
+  isKnownEmoji: (emojiId: string) => boolean;
+  getLoadedMarkdown: () => string | null;
+  setLoadedMarkdown: (markdown: string | null) => void;
 }) {
   const [editor] = useLexicalComposerContext();
+  // The import uses the transformers of the moment the drop loads. They
+  // change when the emoji catalog arrives, which must not load the drop
+  // again over the user's changes.
+  const getTransformers = useEffectEvent(() => transformers);
 
   useEffect(() => {
-    editor.update(() => {
+    const importTransformers = getTransformers();
+    const $loadDrop = () => {
       const normalizedContent = normalizeDropMarkdown(initialContent);
-      $convertFromMarkdownString(normalizedContent, transformers);
+      $convertFromMarkdownString(normalizedContent, importTransformers);
 
       const root = $getRoot();
       convertCodeNodesToFences(root);
@@ -252,8 +320,41 @@ function InitialContentPlugin({
       }
 
       $selectEndOfRootBlock(root);
+    };
+
+    // Save's no-change baseline: the editor's own markdown once the load,
+    // and every update its commit set off, have committed. The load
+    // commits in a microtask. This callback runs in that commit and queues
+    // the settling for right after it, in the same task, so no input of
+    // the user's can come first. Until then, or if the load never commits,
+    // Save compares with the drop text.
+    setLoadedMarkdown(null);
+    editor.update($loadDrop, {
+      onUpdate: () => {
+        queueMicrotask(() => {
+          setLoadedMarkdown(settleEditorMarkdown(editor));
+        });
+      },
     });
-  }, [editor, initialContent, mentionedProfileIdsByHandle, transformers]);
+  }, [editor, initialContent, mentionedProfileIdsByHandle, setLoadedMarkdown]);
+
+  // EmojiPlugin, rendered before this plugin, converts codes again when the
+  // emoji catalog changes: its effect has already run and queued that
+  // update, which commits in a microtask. If the drop is still as loaded,
+  // the baseline is taken again after it. Once the user has changed the
+  // drop, the baseline stays.
+  useEffect(() => {
+    const loadedMarkdown = getLoadedMarkdown();
+    if (
+      loadedMarkdown === null ||
+      exportEditorMarkdown(editor.getEditorState()) !== loadedMarkdown
+    ) {
+      return;
+    }
+    queueMicrotask(() => {
+      setLoadedMarkdown(settleEditorMarkdown(editor));
+    });
+  }, [editor, getLoadedMarkdown, isKnownEmoji, setLoadedMarkdown]);
 
   return null;
 }
@@ -381,6 +482,13 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
     useState<ApiMentionedWave[]>(initialWaveMentions);
   const editorRef = useRef<HTMLDivElement>(null);
   const editorStateRef = useRef<EditorState | null>(null);
+  const loadedMarkdownRef = useRef<string | null>(null);
+  // InitialContentPlugin reads and sets Save's no-change baseline through
+  // these two functions.
+  const getLoadedMarkdown = useCallback(() => loadedMarkdownRef.current, []);
+  const setLoadedMarkdown = useCallback((markdown: string | null) => {
+    loadedMarkdownRef.current = markdown;
+  }, []);
   const mentionsRef = useRef<NewMentionsPluginHandles>(null);
   const saveInProgressRef = useRef(false);
   const waveMentionsRef = useRef<NewWaveMentionsPluginHandles>(null);
@@ -394,6 +502,26 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
   const editorInitialContent = useMemo(
     () => addBlankLinePlaceholders(normalizedInitialContent),
     [normalizedInitialContent]
+  );
+  const { emojiMap, emojiData, findCustomEmoji, findNativeEmoji } = useEmoji();
+  const isKnownEmoji = useCallback(
+    (emojiId: string) =>
+      findCustomEmoji(emojiId) !== null || findNativeEmoji(emojiId) !== null,
+    [findCustomEmoji, findNativeEmoji]
+  );
+  // Both catalogs have loaded. Until then, or after a failed load, the
+  // custom list has no category and the native data no emojis. An empty
+  // custom list still makes one category.
+  const isEmojiCatalogLoaded =
+    emojiMap.length > 0 && emojiData?.emojis !== undefined;
+  // Before that, every code loads as an emoji node, which saves as written
+  // in plain text.
+  const importTransformers = useMemo(
+    () =>
+      isEmojiCatalogLoaded
+        ? getKnownEmojiImportTransformers(isKnownEmoji)
+        : EDIT_MARKDOWN_TRANSFORMERS,
+    [isEmojiCatalogLoaded, isKnownEmoji]
   );
   const hasInitialAdminOnlyGroupMention = initialGroupMentions.some(
     isAdminOnlyGroupMention
@@ -444,9 +572,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
       return normalizedInitialContent;
     }
 
-    return removeBlankLinePlaceholders(
-      exportDropMarkdown(editorState, EDIT_MARKDOWN_TRANSFORMERS)
-    );
+    return exportEditorMarkdown(editorState);
   }, [editorState, normalizedInitialContent]);
   const isSaveBlockedByLinks =
     !!linkRestrictionMessage && containsDisallowedLink(currentMarkdown);
@@ -496,9 +622,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         expansion?.editorState ?? editorStateRef.current ?? editorState;
       if (!latestEditorState) return;
 
-      const sanitizedMarkdown = removeBlankLinePlaceholders(
-        exportDropMarkdown(latestEditorState, EDIT_MARKDOWN_TRANSFORMERS)
-      );
+      const sanitizedMarkdown = exportEditorMarkdown(latestEditorState);
       const sanitizedMentionedGroups = getMentionedGroupsFromEditorState(
         latestEditorState,
         canResolveAdminOnlyGroupMentions
@@ -509,8 +633,13 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
       );
       mentionedUsersRef.current = currentMentionedUsers;
 
+      // Formatting around an emoji, or a code block, can export otherwise
+      // than the drop text with no change by the user, so the editor's own
+      // markdown as loaded is the baseline.
+      const loadedMarkdown =
+        loadedMarkdownRef.current ?? normalizedInitialContent;
       if (
-        sanitizedMarkdown.trim() === normalizedInitialContent.trim() &&
+        sanitizedMarkdown.trim() === loadedMarkdown.trim() &&
         areMentionedGroupsEqual(
           sanitizedMentionedGroups,
           initialGroupMentions
@@ -593,8 +722,11 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
           <RootBlockGuardPlugin />
           <InitialContentPlugin
             initialContent={editorInitialContent}
-            transformers={EDIT_MARKDOWN_TRANSFORMERS}
+            transformers={importTransformers}
             mentionedProfileIdsByHandle={initialMentionProfileIdsByHandle}
+            isKnownEmoji={isKnownEmoji}
+            getLoadedMarkdown={getLoadedMarkdown}
+            setLoadedMarkdown={setLoadedMarkdown}
           />
           <FocusPlugin isApp={isApp} />
           <KeyboardPlugin

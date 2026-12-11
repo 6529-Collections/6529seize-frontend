@@ -160,4 +160,20 @@ describe("EmojiContext", () => {
     const native = result.current.findNativeEmoji("nonexistent");
     expect(native).toBeNull();
   });
+
+  it("findNativeEmoji returns null for members every object has", async () => {
+    const { result } = renderHook(() => useEmoji(), {
+      wrapper: ({ children }) => <EmojiProvider>{children}</EmojiProvider>,
+    });
+
+    await act(async () => {
+      await result.current.loadNativeEmojis();
+    });
+
+    expect(result.current.findNativeEmoji("smile")?.skins[0]?.native).toBe(
+      "😊"
+    );
+    expect(result.current.findNativeEmoji("constructor")).toBeNull();
+    expect(result.current.findNativeEmoji(":toString:")).toBeNull();
+  });
 });
