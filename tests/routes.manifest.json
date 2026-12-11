@@ -2215,6 +2215,26 @@
     "/xtdh": {
       "classification": "crawlable",
       "family": "info"
+    },
+    "/transactions": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/[txId]": {
+      "classification": "exempt",
+      "exemptReason": "A transaction's record on the 6529 Network transactions page, behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it reads a record this browser kept when it signed."
+    },
+    "/transactions/ask": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/claim": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/send": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     }
   }
 }

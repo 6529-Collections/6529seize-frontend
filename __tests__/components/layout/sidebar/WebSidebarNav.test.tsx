@@ -50,6 +50,12 @@ jest.mock("@/hooks/useDropForgePermissions", () => ({
   }),
 }));
 
+let mockTransactionsOn = false;
+jest.mock("@/lib/identity-page/switches", () => ({
+  isIdentityPageXtdhHidden: () => false,
+  isTransactionsPageOn: () => mockTransactionsOn,
+}));
+
 jest.mock("@/hooks/useUnreadIndicator", () => ({
   useUnreadIndicator: () => ({ hasUnread: false }),
 }));
@@ -88,6 +94,7 @@ describe("WebSidebarNav", () => {
     mockConnectionState = "disconnected";
     mockUsePathname.mockReturnValue("/waves");
     mockCanAccessDropForge = false;
+    mockTransactionsOn = false;
     mockModeratorAccess = {
       data: {
         moderator: false,
@@ -154,6 +161,27 @@ describe("WebSidebarNav", () => {
       expect(ai).toHaveAttribute("href", "/ai");
       expect(ai).toHaveAttribute("aria-current", "page");
       expect(ai).toHaveAttribute("data-tooltip-content", "6529 AI");
+    }
+  );
+
+  it("shows no Transactions row where the build doesn't have the page", () => {
+    render(<WebSidebarNav isCollapsed={false} />);
+    expect(screen.queryByRole("link", { name: "Transactions" })).toBeNull();
+  });
+
+  it.each([false, true])(
+    "links Transactions after 6529 AI where the build has the page (collapsed=%s)",
+    (collapsed) => {
+      mockTransactionsOn = true;
+      mockUsePathname.mockReturnValue("/transactions/send");
+      render(<WebSidebarNav isCollapsed={collapsed} />);
+      const transactions = screen.getByRole("link", { name: "Transactions" });
+      expect(transactions).toHaveAttribute("href", "/transactions");
+      expect(transactions).toHaveAttribute("aria-current", "page");
+      expectDocumentOrder([
+        screen.getByRole("link", { name: "6529 AI" }),
+        transactions,
+      ]);
     }
   );
 
