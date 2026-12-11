@@ -1,3 +1,4 @@
+import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import { getUserProfileTabsMessage } from "./user-tabs.messages";
 
 export type UserPageVisibilityContext = {
@@ -47,17 +48,20 @@ const TAB_DEFINITIONS = [
     badgeKey: "user.profile.tabs.badges.beta",
   },
   {
+    id: "proxy",
+    titleKey: "user.profile.tabs.proxy",
+    route: "proxy",
+    // Proxy TDH, read from the 6529 Network where this build has a gateway,
+    // for every visitor; the older proxies only on your own identity.
+    isVisible: ({ isOwnProfile }: UserPageVisibilityContext) =>
+      isOwnProfile || getChainGatewayUrl() !== null,
+  },
+  {
     id: "subscriptions",
     titleKey: "user.profile.tabs.subscriptions",
     route: "subscriptions",
     isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
       !hideSubscriptions,
-  },
-  {
-    id: "proxy",
-    titleKey: "user.profile.tabs.proxy",
-    route: "proxy",
-    isVisible: ({ isOwnProfile }: UserPageVisibilityContext) => isOwnProfile,
   },
 ] as const satisfies readonly UserPageTabDefinition[];
 

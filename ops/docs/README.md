@@ -103,7 +103,9 @@ March 19, 2026.
 - [EMMA](emma/README.md): `/emma`, `/emma/plans`, `/emma/plans/{planId}`
 - [Open Data](open-data/README.md): `/open-data`, `/open-data/6529bot`,
   `/open-data/meme-subscriptions`, `/open-data/network-metrics`,
-  `/open-data/rememes`, `/open-data/royalties`, `/open-data/team`
+  `/open-data/rememes`, `/open-data/royalties`, `/open-data/team`, and the
+  xTDH grants file links `/open-data/xtdh-grants.csv` and
+  `/open-data/xtdh-grants/{day}.csv`
 - [Network Museum](museum/README.md): `/museum/network` and
   `/museum/network/{param*}`
 - [Education](education/README.md): `/education`, its Tweetstorms and Podcasts
@@ -171,7 +173,8 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/open-data`,
   `/open-data/6529bot`, `/open-data/meme-subscriptions`,
   `/open-data/network-metrics`, `/open-data/rememes`,
-  `/open-data/royalties`, `/open-data/team`
+  `/open-data/royalties`, `/open-data/team`,
+  `/open-data/xtdh-grants.csv`, `/open-data/xtdh-grants/{day}.csv`
 - Shared app-shell behavior:
   [Navigation](navigation/README.md) and [Shared](shared/README.md),
   including `/open-mobile` and `/about/6529-apps`

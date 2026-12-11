@@ -41,6 +41,7 @@ reference routes.
 
 - [xTDH Network Overview](feature-xtdh-network-overview.md)
 - [xTDH Rules and Distribution Formula](feature-xtdh-formulas.md)
+- [Proxy TDH](feature-proxy-tdh.md)
 - [TDH Boost Rules](feature-tdh-boost-rules.md)
 - [How TDH Is Calculated](feature-tdh-how-it-works.md)
 - [TDH v1.4 Specification](feature-tdh-specification.md)

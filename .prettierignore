@@ -18,6 +18,8 @@ __tests__/fixtures/museum-onchain-profile/payloads
 __tests__/fixtures/museum-onchain-profile/texts
 # Written by 6529 AI's build_models_page.py and replaced as a whole.
 lib/ai-page/content/models/*.json
+# Written by scripts/ai-page/build-pinned-models.mjs and replaced as a whole.
+lib/ai-page/content/pinned/*.json
 coverage
 content/delegation
 public/delegation-content

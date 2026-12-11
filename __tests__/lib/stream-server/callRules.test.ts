@@ -489,6 +489,39 @@ describe("refuseCalldata", () => {
     );
   });
 
+  it("checks a contract inside a tuple, whether its fields decode by name or by position", async () => {
+    const named = [
+      {
+        type: "function",
+        name: "peek",
+        stateMutability: "view",
+        inputs: [{ name: "f", type: "tuple", components: [{ name: "n", type: "uint256" }, { name: "gizmo", type: "address" }] }],
+        outputs: [],
+      },
+    ] as const satisfies Abi;
+    const positional = [
+      {
+        type: "function",
+        name: "peek",
+        stateMutability: "view",
+        inputs: [{ name: "f", type: "tuple[]", components: [{ type: "uint256" }, { type: "address" }] }],
+        outputs: [],
+      },
+    ] as const satisfies Abi;
+    const byName = (address: string) =>
+      encodeFunctionData({ abi: named, functionName: "peek", args: [{ n: 1n, gizmo: address as Hex }] });
+    const byPosition = (address: string) =>
+      encodeFunctionData({ abi: positional, functionName: "peek", args: [[[1n, address as Hex]]] } as never);
+    await expect(refuseCalldata([named], byName(STREAM), false, isTarget)).resolves.toBeNull();
+    await expect(refuseCalldata([named], byName(STRANGER), false, isTarget)).resolves.toBe(
+      "The call's gizmo argument must be a 6529 Stream contract."
+    );
+    await expect(refuseCalldata([positional], byPosition(STREAM), false, isTarget)).resolves.toBeNull();
+    await expect(refuseCalldata([positional], byPosition(STRANGER), false, isTarget)).resolves.toBe(
+      "The call's address argument must be a 6529 Stream contract."
+    );
+  });
+
   it("treats an address argument with an unclassified name as a contract", async () => {
     const abi = [
       { type: "function", name: "peek", stateMutability: "view", inputs: [{ name: "gizmo", type: "address" }], outputs: [] },

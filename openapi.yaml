@@ -17841,6 +17841,13 @@ paths:
         - NFT Link
       summary: Get marketplace data about NFT link
       operationId: getNftLinkData
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/nft-links/nft-links.handlers"
+          name: handleGetNftLinkData
       parameters:
         - name: url
           in: query
@@ -17853,8 +17860,13 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ApiNftLinkResponse"
+                $ref: "#/components/schemas/ApiNftLinkResponse"
+        "400":
+          description: The `url` query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market-depth/{contract}/{token_id}:
     get:
       tags:
@@ -21118,6 +21130,12 @@ paths:
       summary: Search REP categories
       operationId: searchRepCategories
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/profiles/rep-category-search.handlers"
+          name: handleSearchRepCategories
       parameters:
         - name: param
           in: query
@@ -21147,6 +21165,12 @@ paths:
       description: Check whether an exact category name is allowed for REP.
       operationId: checkRepCategoryAvailability
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/profiles/rep-category-search.handlers"
+          name: handleCheckRepCategoryAvailability
       parameters:
         - name: param
           in: query
@@ -21179,6 +21203,12 @@ paths:
         Totals combine profile REP and publicly visible Wave REP.
       operationId: getTopRepCategories
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/profiles/rep-category-search.handlers"
+          name: handleGetTopRepCategories
       responses:
         "200":
           description: Ranked REP categories with rating totals and counts.

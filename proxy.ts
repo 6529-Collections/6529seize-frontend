@@ -39,6 +39,10 @@ import {
   hasMalformedWaveId,
   MALFORMED_WAVE_ROUTE,
 } from "@/lib/proxy/waveRoutes";
+import {
+  isXtdhGrantsPath,
+  xtdhGrantsPathResponse,
+} from "@/lib/open-data/xtdhGrantsResponse";
 import { handleValidatorPageGate } from "@/lib/validator-page/proxyGate";
 import { isE2eeFlagEnabled } from "@/config/e2eeFlag";
 import { publicEnv } from "./config/env";
@@ -421,6 +425,13 @@ export default async function proxy(req: NextRequest) {
       isRetiredReviewDataRequest(req)
     ) {
       return plainNotFoundResponse();
+    }
+
+    // The xTDH grants file links redirect to public files on the media host,
+    // so they are answered here, before the staging gate, and add no route.
+    // Every other path pays only isXtdhGrantsPath's string compares.
+    if (isXtdhGrantsPath(req.nextUrl.pathname)) {
+      return await xtdhGrantsPathResponse(req.nextUrl.pathname, new Date());
     }
 
     const redirectResponse = handleRedirects(req);

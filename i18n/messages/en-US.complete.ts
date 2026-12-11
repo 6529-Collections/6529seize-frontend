@@ -21,6 +21,7 @@ import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-td
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
+import { PROXY_TDH_MESSAGES } from "@/i18n/namespaces/proxy-tdh";
 import { PROVENANCE_EXPLORER_MESSAGES } from "@/i18n/namespaces/provenance-explorer";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
@@ -70,6 +71,7 @@ export const EN_US_MESSAGES = {
   ...NFT_DELEGATION_MOVE_MESSAGES,
   ...SAFE_COLLECTING_NETWORK_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
+  ...PROXY_TDH_MESSAGES,
   ...PROVENANCE_EXPLORER_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_SITE_MESSAGES,

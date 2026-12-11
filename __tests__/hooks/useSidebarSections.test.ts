@@ -143,6 +143,7 @@ describe("useSidebarSections", () => {
       },
       { name: "xTDH Overview", href: "/network/xtdh" },
       { name: "xTDH Allocations Dashboard", href: "/xtdh" },
+      { name: "Proxy TDH", href: "/network/proxy-tdh" },
       { name: "Wave Score", href: "/network/wave-score" },
       {
         name: "REP Categories",

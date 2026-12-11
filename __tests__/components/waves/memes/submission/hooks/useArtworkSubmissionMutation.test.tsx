@@ -54,7 +54,7 @@ jest.mock("@/services/api/common-api", () => ({
 const mockChainEntrySubmit = jest.fn();
 const mockChainEntryEdit = jest.fn();
 let mockChainEntriesActive = false;
-// Rule version 16 on the chain: entries there can be edited there.
+// Rule version 17 on the chain: entries there can be edited there.
 let mockChainEditsOn = false;
 jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   useChainEntrySubmit: () =>
@@ -1082,8 +1082,8 @@ describe("editing an entry on the 6529 Network", () => {
     );
   });
 
-  it("before rule version 16, says the 6529 Network takes no edits yet, sending nothing", async () => {
-    // The route check reads the rule version: below 16 it refuses, in the
+  it("before rule version 17, says the 6529 Network takes no edits yet, sending nothing", async () => {
+    // The route check reads the rule version: below 17 it refuses, in the
     // words of that refusal.
     mockEditRoute.mockRejectedValue(
       new ChainOperationError(

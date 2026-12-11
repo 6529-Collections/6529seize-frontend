@@ -96,6 +96,68 @@ issues in their own lead.
   headed "GPU", with a note under the count line, so the names have the
   room, and a card's versions and scores fold behind a button. "How to
   read this page" sits under the notice, folded, at every width.
+- **Pinned models** (`/ai/models/pinned`, linked under "How to read this
+  page" on Models): every entry of the interim model registry that 6529
+  pins on its own IPFS origin. Four counts sit at the top: entries,
+  entries 6529 AI can serve, conditional licenses, and the size on the
+  origin. Under them, "Where the list comes from" names the 6529-ai
+  commit the data comes from. It says the registry index lists every
+  entry, and a 6529 AI deploy config names it (`[registry] index` in
+  6529-ai's `deploy/aws/registry-cpu.toml`). It also says that the page
+  doesn't give the index's CID: the index also lists the models whose
+  CIDs the site doesn't offer.
+- **Pin them yourself**, on the same page, asks people who only want a
+  download to use Hugging Face, and asks for pinners. With IPFS on,
+  6529 AI asks IPFS peers for a model before its other sources
+  (`docs/install/ipfs.md` in 6529-ai), so each pinner is one more
+  source. The section says the whole list downloads its full size and
+  that Kubo uploads what it holds. The steps use Kubo:
+  1. Install it.
+  2. Optionally set `IPFS_PATH`, with a command for macOS or Linux and
+     one for Windows PowerShell. Both name a folder called `ipfs-models`
+     in the home folder, and the page says to change it to a folder on
+     the disk with the space. It says to set it in every terminal that
+     runs `ipfs`, and again after a restart.
+  3. Run `ipfs init --profile server` (plain `ipfs init` on a home
+     computer).
+  4. Run `ipfs daemon`.
+  5. In a second terminal, since the first runs Kubo, copy the folder
+     and manifest CIDs of every entry whose license is
+     permissive and applies everywhere. The step gives their whole
+     folders' size. Save them as `cids.txt`: `pbpaste` on a Mac,
+     `Get-Clipboard` in PowerShell, or a text editor on Linux.
+  6. Pin each one, with a command for macOS or Linux and one for Windows
+     PowerShell.
+- The table has a search (name, publisher, or folder or manifest CID)
+  and filters for serving, license class and engine. A row gives what
+  the entry does, its engine, license and size, and its folder and
+  manifest CIDs with copy buttons. When the entry's weights name a
+  Hugging Face source, the row also links to it at the pinned revision. The CID columns
+  show from 1280 px; a phone keeps the name and size. Badges mark the entries 6529 AI doesn't serve yet, a
+  Mac-only (MLX) entry, a conditional license, a license that doesn't
+  apply in some territories, and a model whose refusals were removed. A
+  row opens to the model, its format, both CIDs in full, its source, its
+  license and conditions, and its files with each file's role and CID.
+  Under the table, the folders on the origin that no entry lists. No
+  IPFS host or gateway is named or linked. No CID held only by the
+  models the site doesn't offer is shown: not their folders, manifests
+  or own files, nor the registry index. A file they share with an open
+  entry, such as the Qwen2.5-VL 7B text encoder that HunyuanVideo-1.5
+  shares with two Apache-2.0 models, shows in those models' rows.
+- A row's CIDs and files come from `/ai/models/pinned/files/<entry>`,
+  answered per request. An open entry's CIDs (its license is permissive
+  and applies everywhere) come with the page, and its files load by GET
+  when the row first opens. A conditional entry's CIDs
+  aren't in the page at all, neither its HTML nor its inline data: the
+  row's "I accept the license" button sends a POST with
+  `{"accept": true}`, and the answer is not cached. The acceptance lasts
+  until the page reloads. An entry whose license doesn't apply in some
+  territories gets no CIDs from the site, whatever its license class:
+  the route refuses it with 451, because the site can't reliably tell
+  where a visitor is. Its row links to Hugging Face instead, and a test
+  checks that each of these rows keeps its link. The page
+  asks, and can do no more: the registry index lists every entry's
+  CIDs, and anyone can read it.
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so
   `/ai/releases#0.1.0-rc.3` lands on it. Each has its version with a
@@ -175,6 +237,40 @@ picture, put the new file in `public/ai/use/` and set its size and crop
 in `useImages.ts`; a test reads each file's size and checks each crop
 lies inside it.
 
+## The pinned models data
+
+`lib/ai-page/content/pinned/pinned.json` and `files.json` are written by
+`scripts/ai-page/build-pinned-models.mjs` from a checkout of the public
+6529-ai repository at one commit (format `6529.io.ai-pinned-models.v1`
+and `6529.io.ai-pinned-files.v1`). It reads `pins/registry/index.json`,
+every manifest under `pins/registry/manifests/`, `pins/ipfs.tsv`,
+`pins/registry/left-out.tsv` and `crates/ai-models/src/registry.rs`
+through `git show`, and computes the index's CID from its bytes. From
+`registry.rs` it takes only the model names in `ENGINE_ABORTS` and
+`SPEECH_REFUSALS`, and stops if either names none. The script holds its
+own copy of the service's `modality_of`, which decides the route that
+serves a model, so a change there needs the same change in the script.
+Two more lists in the script are hand copies too: `SERVED_ENGINES`, the
+engines 6529 AI runs, and `REFUSALS_REMOVED_NAMES`, the models whose
+refusals were removed under a name that doesn't say so. Each entry also
+gets its whole folder's size from `pins/ipfs.tsv`, since entries that
+share a folder list only their own files. The Hugging Face link comes
+from the weights' own source only. A README can name a base model or
+another size, so an entry whose weights have no source gets no link.
+When the registry changes, run
+`node scripts/ai-page/build-pinned-models.mjs <6529-ai checkout> [commit]`
+and commit both files as written. The commit defaults to the checkout's
+`origin/main`. Prettier leaves them as they are. Then run
+`6529 run test __tests__/lib/ai-page/pinned.test.tsx
+__tests__/components/ai-page/AiPinnedView.test.tsx` before committing:
+the counts, the hidden set and the links are pinned there.
+
+The floor test in `__tests__/lib/ai-page/pinned.test.tsx` pins the
+hidden set at 20 CIDs with exactly one shared file, so it fails when a
+new snapshot changes either. Before changing its numbers, check
+that every CID a territory-limited model shares is held by an open
+entry: the page shows such a CID in that entry's rows.
+
 ## The models data
 
 `lib/ai-page/content/models/models.json` and `sections.json` are written
@@ -187,7 +283,9 @@ lib/ai-page/content/models/models.json
 lib/ai-page/content/models/published.json`, which reads, for each model,
 the day its repository was made on Hugging Face (the original model's,
 for a quantization, conversion or repackaging) for "Newest first".
-Prettier leaves the three files as they are written.
+Prettier leaves the three files as they are written. One hand edit
+stands until the next build: the license summaries use the words
+6529-ai #60 gave condition bit 0.
 `lib/ai-page/models.ts` reads them and gives the page each model's
 facets for the search and the filter, and its scores in one scale.
 

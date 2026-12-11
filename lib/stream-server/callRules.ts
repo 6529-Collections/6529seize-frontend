@@ -286,7 +286,9 @@ function decodeAgainst(abis: readonly Abi[], data: string): DecodedCall | null {
     if (!item) continue;
     try {
       const decoded = decodeFunctionData({ abi: [item], data: data as Hex });
-      return { abi, item, args: decoded.args ?? [] };
+      // A function without inputs decodes with no args at run time.
+      const args = (decoded.args as readonly unknown[] | undefined) ?? [];
+      return { abi, item, args };
     } catch {
       return null;
     }
@@ -310,18 +312,19 @@ function addressesIn(parameter: AbiParameter, value: unknown, out: { name: strin
   if (parameter.type === "tuple" && "components" in parameter) {
     const components = parameter.components;
     components.forEach((component, index) => {
-      const field =
-        Array.isArray(value)
-          ? value[index]
-          : typeof value === "object" && value !== null
-            ? (value as Record<string, unknown>)[component.name ?? ""]
-            : undefined;
-      addressesIn(component, field, out);
+      addressesIn(component, tupleField(value, index, component.name ?? ""), out);
     });
   }
 }
 
-export type IsStreamTarget = (address: unknown) => Promise<boolean>;
+/** A tuple's field, by position when viem decoded it as an array, else by name. */
+function tupleField(value: unknown, index: number, name: string): unknown {
+  if (Array.isArray(value)) return (value as readonly unknown[])[index];
+  if (typeof value === "object" && value !== null) return (value as Record<string, unknown>)[name];
+  return undefined;
+}
+
+type IsStreamTarget = (address: unknown) => Promise<boolean>;
 
 /**
  * Why this calldata may not run on a target with these ABIs, or null when it
@@ -338,21 +341,27 @@ export async function refuseCalldata(
   if (typeof data !== "string") return "A call must name a function.";
   const decoded = decodeAgainst(abis, data);
   if (!decoded) return "The call is not a function of its 6529 Stream contract.";
-  const { abi, item, args } = decoded;
-  if (isRefusedEverywhere(item.name)) return `The relay does not run ${item.name}.`;
+  if (isRefusedEverywhere(decoded.item.name)) return `The relay does not run ${decoded.item.name}.`;
+  return refuseWrite(decoded, inMulticall, from) ?? (await refuseAddresses(decoded, isStreamTarget));
+}
+
+/** Why a write may not be simulated, or null when it may (or the call only reads). */
+function refuseWrite({ abi, item, args }: DecodedCall, inMulticall: boolean, from: string | undefined): string | null {
   const reads = item.stateMutability === "view" || item.stateMutability === "pure";
-  if (!reads) {
-    if (inMulticall) return "A multicall may only read.";
-    if (!STREAM_WRITES.get(abi)?.has(item.name)) return `The relay does not simulate ${item.name}.`;
-    const receiver = DELIVERS_TO_CALLER.get(abi)?.get(item.name);
-    if (receiver !== undefined) {
-      const index = item.inputs.findIndex((input) => input.name === receiver);
-      const to = args[index];
-      if (typeof from !== "string" || typeof to !== "string" || to.toLowerCase() !== from.toLowerCase()) {
-        return `The relay simulates ${item.name} only to the call's own from.`;
-      }
-    }
+  if (reads) return null;
+  if (inMulticall) return "A multicall may only read.";
+  if (!STREAM_WRITES.get(abi)?.has(item.name)) return `The relay does not simulate ${item.name}.`;
+  const receiver = DELIVERS_TO_CALLER.get(abi)?.get(item.name);
+  if (receiver === undefined) return null;
+  const to = args[item.inputs.findIndex((input) => input.name === receiver)];
+  if (typeof from !== "string" || typeof to !== "string" || to.toLowerCase() !== from.toLowerCase()) {
+    return `The relay simulates ${item.name} only to the call's own from.`;
   }
+  return null;
+}
+
+/** Why an address argument may not go through, or null when every one may. */
+async function refuseAddresses({ abi, item, args }: DecodedCall, isStreamTarget: IsStreamTarget): Promise<string | null> {
   const found: { name: string; address: unknown }[] = [];
   item.inputs.forEach((input, index) => addressesIn(input, args[index], found));
   const keys = KEY_ARGUMENTS.get(abi)?.get(item.name);

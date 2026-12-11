@@ -44,17 +44,23 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   POLL_CLOSED: "This poll is closed.",
   POLL_CHOICES: "That's more options than this poll allows.",
   POLL_NOT_ELIGIBLE: "You can't answer this poll.",
+  // The node's rules don't run this operation, as with an entry edit before
+  // a validator release runs SUBMISSION_EDIT. The node won't draft one (422
+  // not_admitted, worded the same in refusalSentence), so nothing is signed;
+  // one already signed gets 0x0106 UNKNOWN_OP when it is sent.
+  UNKNOWN_OP: "The 6529 Network doesn't take this change yet.",
 };
 
 /** Which write a refusal answers, for the sentences that differ by write. */
-type ChainWavesWrite =
+export type ChainWavesWrite =
   | "vote"
   | "ballot"
   | "rating"
   | "entry"
   | "withdrawal"
   | "edit"
-  | "decision";
+  | "decision"
+  | "decisionAdmin";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -99,13 +105,31 @@ const BY_WRITE: Readonly<
     DECISION_NOT_DRAFT:
       "This draft changed on the 6529 Network since you opened it. Reload the page.",
   },
+  // WAVE_PAUSE_SET, WAVE_PAUSE_REMOVE and DECISION_ARCHIVE: their
+  // handlers' refusals (P61 1.16), 0x2610 PAUSE_IN_PAST, 0x2611
+  // PAUSE_ENDED, 0x2613 PAUSE_LIMIT and 0x2503 DESIGNATED among them.
+  decisionAdmin: {
+    NOT_FOUND: "This decision or its pause isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager can pause, resume or archive a decision here, and only the wave's controller can archive one that has been published.",
+    STALE_VERSION:
+      "This decision changed on the 6529 Network since you opened it. Reload the page.",
+    DECISION_NOT_OPEN:
+      "This decision can't take that change now. Reload the page to see where it stands.",
+    PAUSE_IN_PAST:
+      "The pause's start time came before a block took it, so it didn't go in. Try again.",
+    PAUSE_ENDED: "This pause has already ended.",
+    PAUSE_LIMIT: "This decision has as many pauses as the 6529 Network allows.",
+    DESIGNATED:
+      "This decision is the wave's designated decision, so it can't be archived.",
+  },
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be withdrawn.",
   },
-  // SUBMISSION_EDIT (rule version 16): its handler's checks, and the
+  // SUBMISSION_EDIT (rule version 17): its handler's checks, and the
   // refusals before it that an edit can meet.
   edit: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
@@ -167,6 +191,11 @@ const refusalSentence = (
   error: unknown,
   write: ChainWavesWrite
 ): string | undefined => {
+  // The draft's refusal of an operation the node's rules don't run names
+  // no code, only the rule version and the operation.
+  if (error instanceof ChainGatewayError && error.code === "not_admitted") {
+    return WAVES_REFUSALS["UNKNOWN_OP"];
+  }
   const name = chainRefusalName(error);
   if (name === null) {
     return undefined;
