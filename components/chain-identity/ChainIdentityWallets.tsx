@@ -370,14 +370,17 @@ export default function ChainIdentityWallets({
     });
   };
 
+  // Under a policy in force, its rules say which wallets sign and which
+  // approve a new one; no wallet signs just by being one of them.
+  const underRules = control.data?.policyInForce === true;
+
   return (
     <ChainSection
       id="chain-identity-wallets"
       heading={compact?.heading ?? t(locale, "chainIdentity.wallets.heading")}
       body={t(
         locale,
-        // Under a policy, its rules say which wallets sign, not "any".
-        compact && control.data?.policyInForce
+        underRules
           ? "chainIdentity.wallets.bodyUnderRules"
           : "chainIdentity.wallets.body"
       )}
@@ -452,9 +455,13 @@ export default function ChainIdentityWallets({
           {t(locale, "chainIdentity.wallets.addHeading")}
         </h3>
         <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-          {t(locale, "chainIdentity.wallets.addBody", {
-            time: joinWindow(locale),
-          })}
+          {t(
+            locale,
+            underRules
+              ? "chainIdentity.wallets.addBodyUnderRules"
+              : "chainIdentity.wallets.addBody",
+            { time: joinWindow(locale) }
+          )}
         </p>
         {waits !== null && waitDate !== null && (
           <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-200">

@@ -107,6 +107,7 @@
   "chainIdentity.wallets.leaveAfter": "Afterwards, manage your identity from one of its other wallets. This browser's key, if it is on, keeps signing for your identity until you turn it off.",
   "chainIdentity.wallets.addHeading": "Add a wallet",
   "chainIdentity.wallets.addBody": "Both wallets sign. This wallet signs first. Then sign in to 6529.io with the new wallet, on this device or another, open this page and sign there. The new wallet has {time} to sign. Add only a wallet you control: it can sign for your identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow.",
+  "chainIdentity.wallets.addBodyUnderRules": "Your signing rules say which of your wallets approve a new wallet, and the new wallet signs too. This wallet signs first. Then sign in to 6529.io with the new wallet, on this device or another, open this page and sign there. The new wallet has {time} to sign. Add only a wallet you control. Once it has joined, it signs for your identity only as your signing rules allow.",
   "chainIdentity.wallets.addLabel": "Wallet address",
   "chainIdentity.wallets.addInvalid": "Enter a wallet address.",
   "chainIdentity.wallets.addAction": "Add wallet",

@@ -629,6 +629,40 @@ describe("under the identity control rule", () => {
     expect(await screen.findByText(words)).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      "under a policy in force",
+      { decides: false, policyInForce: true },
+      "Your signing rules say which of these wallets sign.",
+      "Your signing rules say which of your wallets approve a new wallet, and the new wallet signs too.",
+    ],
+    [
+      "while seniority decides",
+      { decides: true, policyInForce: false },
+      "Any of these wallets can sign for your identity.",
+      "Both wallets sign. This wallet signs first.",
+    ],
+  ])(
+    "says who signs and who approves a new wallet, %s",
+    async (_case, read, body, add) => {
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead(read));
+      renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+      expect(
+        await screen.findByText((text) => text.startsWith(body))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText((text) => text.startsWith(add))
+      ).toBeInTheDocument();
+      if (read.policyInForce) {
+        expect(
+          screen.queryByText((text) =>
+            text.includes("as its other wallets can")
+          )
+        ).not.toBeInTheDocument();
+      }
+    }
+  );
+
   it("says no wallet can start a change while none is long-standing", async () => {
     gateway["getIdentityControl"]!.mockResolvedValue(
       controlRead({
