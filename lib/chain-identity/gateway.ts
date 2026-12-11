@@ -411,40 +411,53 @@ async function request<T>(
   if (type !== null) {
     headers["Content-Type"] = type;
   }
-  const timeout = withTimeout(options.signal);
-  let response: Response;
-  try {
-    response = await fetch(urlOf(path, options), {
-      method,
-      headers,
-      body,
-      credentials: "omit",
-      cache: "no-store",
-      signal: timeout.signal,
-    });
-  } catch {
-    throw new ChainGatewayError(
+  const noAnswer = () =>
+    new ChainGatewayError(
       0,
       "network",
       "The 6529 Network gateway did not answer."
     );
+  // fetch resolves at the headers, so the deadline and the caller's abort
+  // stay on until the body is read too.
+  const timeout = withTimeout(options.signal);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(urlOf(path, options), {
+        method,
+        headers,
+        body,
+        credentials: "omit",
+        cache: "no-store",
+        signal: timeout.signal,
+      });
+    } catch {
+      throw noAnswer();
+    }
+    if (response.status === 404 && options.nullOn404 === true) {
+      return null as T;
+    }
+    const parsed: unknown = await response.json().catch(() => {
+      // A body cut off by the deadline or the abort is no answer; a body
+      // that isn't JSON still reads as null.
+      if (timeout.signal.aborted) {
+        throw noAnswer();
+      }
+      return null;
+    });
+    if (response.status === 404 && options.bodyOn404 === true) {
+      return parsed as T;
+    }
+    if (!response.ok) {
+      throw refusalOf(response.status, parsed);
+    }
+    if (options.bare === true) {
+      return parsed as T;
+    }
+    return (parsed as Envelope<T> | null)?.data as T;
   } finally {
     timeout.done();
   }
-  if (response.status === 404 && options.nullOn404 === true) {
-    return null as T;
-  }
-  const parsed: unknown = await response.json().catch(() => null);
-  if (response.status === 404 && options.bodyOn404 === true) {
-    return parsed as T;
-  }
-  if (!response.ok) {
-    throw refusalOf(response.status, parsed);
-  }
-  if (options.bare === true) {
-    return parsed as T;
-  }
-  return (parsed as Envelope<T> | null)?.data as T;
 }
 
 const lower = (value: string): string => value.toLowerCase();

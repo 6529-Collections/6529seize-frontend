@@ -1,5 +1,10 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  chainGatewayGet,
+  ChainGatewayError,
+  DEFAULT_TIMEOUT_MS,
+} from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -144,6 +149,58 @@ describe("gateway requests", () => {
   it("names an unreachable gateway as status 0", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     await expect(chainGateway.getOps()).rejects.toMatchObject({ status: 0 });
+  });
+
+  it("still reads a body that isn't JSON as no data", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected token");
+      },
+    });
+    await expect(chainGatewayGet("/v1/ops")).resolves.toBeUndefined();
+  });
+});
+
+describe("a body that stalls after the headers", () => {
+  // fetch resolves at the headers; the body read then fails only when the
+  // request's signal aborts, as a real stalled body does.
+  const stalledBody = (_url: string, init: { signal: AbortSignal }) =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () =>
+        new Promise((_resolve, reject) => {
+          const cut = () => reject(new Error("The body read was aborted."));
+          if (init.signal.aborted) {
+            cut();
+          }
+          init.signal.addEventListener("abort", cut, { once: true });
+        }),
+    });
+
+  afterEach(() => jest.useRealTimers());
+
+  it("is no answer once the deadline passes", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody);
+    const read = chainGateway.getOps();
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+    await outcome;
+  });
+
+  it("is no answer once the caller aborts", async () => {
+    fetchMock.mockImplementation(stalledBody);
+    const caller = new AbortController();
+    const read = chainGatewayGet("/v1/ops", { signal: caller.signal });
+    await Promise.resolve();
+    caller.abort();
+    await expect(read).rejects.toMatchObject({ status: 0, code: "network" });
   });
 });
 
