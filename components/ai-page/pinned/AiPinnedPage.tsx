@@ -26,6 +26,7 @@ const TWO_DECIMALS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const GITHUB = "https://github.com";
 // Filled in the browser, per model.
 const TERRITORIES_SLOT = "{territories}";
+const COUNTRY_SLOT = "{country}";
 // The manifest's file roles, as 6529-ai's FILE_ROLES lists them.
 const FILE_ROLES = [
   "weights",
@@ -87,7 +88,8 @@ function territoryWords(excluded: readonly string[]): string | null {
  * One entry as the client table gets it. Only an open entry (permissive,
  * applying everywhere) carries its CIDs. A conditional entry's stay on the
  * server until the visitor accepts the license, and a territory-limited
- * entry's aren't offered at all, so neither is in the props or inline data.
+ * entry's also until the files route finds the license applies in the
+ * visitor's country, so neither is in the props or inline data.
  * @api Exported for the page's tests.
  */
 export function aiPinnedRow(entry: AiPinnedEntry): AiPinnedRow {
@@ -194,9 +196,30 @@ function viewText(): AiPinnedText {
     notOffered: {
       body: t(LOCALE, "ai.pinned.notOffered.body", {
         territories: TERRITORIES_SLOT,
+        country: COUNTRY_SLOT,
       }),
+      unknown: t(LOCALE, "ai.pinned.notOffered.unknown", {
+        territories: TERRITORIES_SLOT,
+      }),
+      failed: k("ai.pinned.notOffered.failed"),
+      counted: t(LOCALE, "ai.pinned.notOffered.counted", {
+        country: COUNTRY_SLOT,
+        group: "{group}",
+      }),
+      groups: Object.fromEntries(
+        (["EU", "GB", "US"] as const).map((code) => [
+          code,
+          t(LOCALE, `ai.pinned.territory.${code}`),
+        ])
+      ),
       hf: k("ai.pinned.notOffered.hf"),
       short: k("ai.pinned.notOffered.short"),
+    },
+    where: {
+      short: k("ai.pinned.where.short"),
+      retry: k("ai.pinned.where.retry"),
+      checking: k("ai.pinned.where.checking"),
+      here: t(LOCALE, "ai.pinned.where.here", { country: COUNTRY_SLOT }),
     },
     roles: Object.fromEntries(
       FILE_ROLES.map((role) => [
