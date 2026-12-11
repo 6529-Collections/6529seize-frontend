@@ -184,10 +184,17 @@ const SCENARIOS: readonly Scenario[] = [
       ] satisfies Scenario[])),
 ];
 
-const WIDTHS = [
+// 1440 and 390 by default; IDENTITY_PAGE_RENDER_WIDTHS picks others, such
+// as a 360 phone.
+const ALL_WIDTHS = [
   { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
   { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
+  { name: "360", viewport: { width: 360, height: 780 }, mobile: true },
 ] as const;
+const WIDTH_NAMES = new Set(
+  (process.env["IDENTITY_PAGE_RENDER_WIDTHS"] ?? "1440,390").split(",")
+);
+const WIDTHS = ALL_WIDTHS.filter((width) => WIDTH_NAMES.has(width.name));
 
 async function seedSession(context: BrowserContext, wallet: string) {
   const jwt = [
@@ -510,6 +517,16 @@ for (const width of WIDTHS) {
                 await expect(
                   page.getByRole("main").locator("[data-validator-mark]")
                 ).toHaveCount(0);
+                if (scenario.handle === north.handle) {
+                  await expect(
+                    page
+                      .getByRole("main")
+                      .getByText("Validator since November 1, 2026", {
+                        exact: true,
+                      })
+                      .filter({ visible: true })
+                  ).toHaveCount(1);
+                }
 
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(

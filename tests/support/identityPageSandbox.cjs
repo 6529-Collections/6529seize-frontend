@@ -49,6 +49,8 @@ const northlight = identity({
   tdh: 91204330,
   tdh_rate: 61420,
   level: 134,
+  // It runs validators: 6529.io's header says since when, as the API does.
+  validator_since: Date.UTC(2026, 10, 1),
   primary_wallet: north.primary,
   wallets: [
     wallet(north.primary, 88004330),
