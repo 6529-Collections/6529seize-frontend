@@ -21,6 +21,21 @@ const WALLET: Hex = `0x${"cd".repeat(20)}`;
 
 const word = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
 
+const SCOPE: PtdhGrant["scope"] = {
+  scopeId: word(9),
+  flags: 0,
+  unlimited: false,
+  nic: false,
+  repAnyCategory: false,
+  repCategories: [{ id: word(7), name: "Art" }],
+  waveRepAnyWave: false,
+  waveRepWaves: [],
+  allDecisions: false,
+  waves: [word(8)],
+  decisions: [],
+  families: { rep: true, nic: false, waveRep: false, decisions: true },
+};
+
 function grant(overrides: Partial<PtdhGrant>): PtdhGrant {
   return {
     grantId: word(1),
@@ -35,7 +50,7 @@ function grant(overrides: Partial<PtdhGrant>): PtdhGrant {
     settleDay: 20_700,
     cutDay: 0,
     votesEnded: false,
-    scope: {} as PtdhGrant["scope"],
+    scope: SCOPE,
     ...overrides,
   };
 }
@@ -85,6 +100,63 @@ describe("ptdhGateway.grantsByGiver", () => {
     await expect(ptdhGateway.grantsByGiver(ALICE)).rejects.toBeInstanceOf(
       PtdhAnswerError
     );
+  });
+
+  it("reads an empty list as no grants", async () => {
+    gatewayGet.mockResolvedValueOnce([]);
+    await expect(ptdhGateway.grantsByGiver(ALICE)).resolves.toEqual([]);
+  });
+
+  it.each([
+    ["no JSON or no data", undefined],
+    ["data null", null],
+    ["an object", {}],
+    ["a string", "[]"],
+  ])("refuses a page of %s as no answer", async (_, answer) => {
+    gatewayGet.mockResolvedValueOnce(answer);
+    await expect(ptdhGateway.grantsByGiver(ALICE)).rejects.toThrow(
+      new PtdhAnswerError("The 6529 Network sent no answer.")
+    );
+  });
+
+  it("refuses a missing later page, not only the first", async () => {
+    gatewayGet
+      .mockResolvedValueOnce(givenPage(0, PTDH_PAGE_SIZE))
+      .mockResolvedValueOnce(null);
+    await expect(ptdhGateway.grantsByGiver(ALICE)).rejects.toThrow(
+      new PtdhAnswerError("The 6529 Network sent no answer.")
+    );
+  });
+
+  const NOT_IN_FULL = new PtdhAnswerError(
+    "The 6529 Network answered with a grant it didn't describe in full."
+  );
+  const withScope = (scope: unknown) =>
+    grant({ scope: scope as PtdhGrant["scope"] });
+
+  it.each([
+    ["no scope", withScope(undefined)],
+    ["an empty scope", withScope({})],
+    ["waves that aren't a list", withScope({ ...SCOPE, waves: null })],
+    ["a decision that isn't an id", withScope({ ...SCOPE, decisions: [7] })],
+    ["no wave REP waves", withScope({ ...SCOPE, waveRepWaves: undefined })],
+    [
+      "a category with no id",
+      withScope({ ...SCOPE, repCategories: [{ name: "Art" }] }),
+    ],
+    ["no families", withScope({ ...SCOPE, families: undefined })],
+    [
+      "a family that isn't true or false",
+      withScope({ ...SCOPE, families: { ...SCOPE.families, rep: "yes" } }),
+    ],
+    ["no grantee", grant({ grantee: null as never })],
+    ["an unknown status", grant({ status: "paused" as never })],
+    ["an amount that isn't a string", grant({ amount: 100 as never })],
+    ["no grantor", grant({ grantor: undefined as never })],
+    ["a row that isn't an object", "grant" as unknown as PtdhGrant],
+  ])("refuses a grant with %s", async (_, row) => {
+    gatewayGet.mockResolvedValueOnce([...givenPage(0, 1), row]);
+    await expect(ptdhGateway.grantsByGiver(ALICE)).rejects.toThrow(NOT_IN_FULL);
   });
 });
 

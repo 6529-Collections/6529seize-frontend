@@ -98,7 +98,11 @@ export interface PtdhHolder {
   readonly checkedDay: number;
 }
 
-/** An answer that names another identity, wallet or grant than the one asked for. */
+/**
+ * An answer the page can't use: none at all, a grant it doesn't describe in
+ * full, or one that names another identity, wallet or grant than the one
+ * asked for.
+ */
 export class PtdhAnswerError extends Error {
   constructor(message: string) {
     super(message);
@@ -117,6 +121,60 @@ const isWallet = (id: Hex): boolean => id.length === 42;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+const isString = (value: unknown): value is string => typeof value === "string";
+const isStringOrNull = (value: unknown): boolean =>
+  value === null || isString(value);
+const isStringList = (value: unknown): boolean =>
+  Array.isArray(value) && value.every(isString);
+
+const STATUSES: readonly unknown[] = ["pending", "active", "ended"];
+const SCOPE_LISTS = ["waveRepWaves", "waves", "decisions"] as const;
+const FAMILIES = ["rep", "nic", "waveRep", "decisions"] as const;
+
+/** Whether `scope` has the lists and families a grant's words are read from. */
+function isScope(scope: unknown): boolean {
+  if (!isRecord(scope)) {
+    return false;
+  }
+  const categories = scope["repCategories"];
+  const families = scope["families"];
+  return (
+    Array.isArray(categories) &&
+    categories.every(
+      (category) =>
+        isRecord(category) &&
+        isString(category["id"]) &&
+        isStringOrNull(category["name"])
+    ) &&
+    SCOPE_LISTS.every((key) => isStringList(scope[key])) &&
+    isRecord(families) &&
+    FAMILIES.every((key) => typeof families[key] === "boolean")
+  );
+}
+
+/**
+ * Whether `row` is a grant the page can show: the fields it pages, sorts and
+ * words it by, a grantee party, and a scope with its lists and families.
+ */
+function isGrant(row: unknown): row is PtdhGrant {
+  if (!isRecord(row)) {
+    return false;
+  }
+  const grantee = row["grantee"];
+  return (
+    isString(row["grantId"]) &&
+    isString(row["grantor"]) &&
+    typeof row["index"] === "number" &&
+    STATUSES.includes(row["status"]) &&
+    isString(row["amount"]) &&
+    typeof row["endDay"] === "number" &&
+    isRecord(grantee) &&
+    (grantee["kind"] === "identity" || grantee["kind"] === "wallet") &&
+    isStringOrNull(grantee["principalId"]) &&
+    isStringOrNull(grantee["wallet"]) &&
+    isScope(row["scope"])
+  );
+}
 
 /**
  * Whether `party` is the identity or wallet `id` names. Anything but a party
@@ -135,8 +193,9 @@ function partyIs(party: unknown, id: Hex): boolean {
 }
 
 /**
- * Every page of a grant list, each row checked against the id asked for.
- * A page shorter than the node's largest is the last.
+ * Every page of a grant list, each row checked for the fields the page reads
+ * and against the id asked for. A page shorter than the node's largest is the
+ * last.
  */
 async function allGrants(
   path: string,
@@ -147,21 +206,32 @@ async function allGrants(
   const rows: PtdhGrant[] = [];
   let after: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const batch = await chainGatewayGet<readonly PtdhGrant[] | null>(path, {
+    // A 2xx with no JSON or no data reads as undefined, and data: null as
+    // null. As for holder(), anything but a list is no answer; an empty list
+    // is no grants.
+    const batch = await chainGatewayGet<unknown>(path, {
       signal,
       query: { ...HEAD, limit: PTDH_PAGE_SIZE, after },
     });
-    const list = batch ?? [];
-    for (const row of list) {
+    if (!Array.isArray(batch)) {
+      throw new PtdhAnswerError("The 6529 Network sent no answer.");
+    }
+    let last: PtdhGrant | undefined;
+    for (const row of batch) {
+      if (!isGrant(row)) {
+        throw new PtdhAnswerError(
+          "The 6529 Network answered with a grant it didn't describe in full."
+        );
+      }
       if (!belongs(row)) {
         throw new PtdhAnswerError(
           "The 6529 Network answered with a grant for someone else."
         );
       }
       rows.push(row);
+      last = row;
     }
-    const last = list.at(-1);
-    if (list.length < PTDH_PAGE_SIZE || last === undefined) {
+    if (batch.length < PTDH_PAGE_SIZE || last === undefined) {
       return rows;
     }
     after = cursorOf(last);

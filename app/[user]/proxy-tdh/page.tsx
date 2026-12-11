@@ -11,5 +11,7 @@ export default async function ProxyTdhRedirectPage({
   if (!user) {
     notFound();
   }
-  redirect(`/${user}/proxy`);
+  // The segment arrives decoded, so "%2Fexample.com" is "/example.com".
+  // Unencoded, it would make "//example.com/proxy", another site.
+  redirect(`/${encodeURIComponent(user)}/proxy`);
 }
