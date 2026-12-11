@@ -25,7 +25,6 @@ import QuickDirectMessagesGate from "@/components/messages/quick-dms/QuickDirect
 import { NotificationsProvider } from "@/components/notifications/NotificationsContext";
 import ReactQueryWrapper from "@/components/react-query-wrapper/ReactQueryWrapper";
 import NewVersionToast from "@/components/utils/NewVersionToast";
-import DesktopUpdateNotice from "@/components/desktop/DesktopUpdateNotice";
 import { ActiveGroupProvider } from "@/contexts/ActiveGroupContext";
 import { EditingDropProvider } from "@/contexts/EditingDropContext";
 import { EmojiProvider } from "@/contexts/EmojiContext";
@@ -67,6 +66,14 @@ import DesktopTitleStrip from "@/components/header/titlebar/DesktopTitleStrip";
 // load carries only this loader. It renders nothing.
 const ChainInBlockNotices = dynamic(
   () => import("@/components/chain-waves/ChainInBlockNotices"),
+  { ssr: false }
+);
+
+// The 6529 Desktop update notice renders nothing on the web or before an
+// update. It asks for a check when it mounts and reads the stored state, so
+// loading it after the page misses nothing and keeps it out of every page.
+const DesktopUpdateNotice = dynamic(
+  () => import("@/components/desktop/DesktopUpdateNotice"),
   { ssr: false }
 );
 
