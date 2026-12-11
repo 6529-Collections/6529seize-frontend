@@ -46,9 +46,10 @@ describe("UserPageValidators", () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByText("9f3a2c71")).toBeInTheDocument();
     expect(within(rows[0]!).getByText("50%")).toBeInTheDocument();
-    expect(within(rows[0]!).getByText("19 Oct 2026")).toBeInTheDocument();
+    expect(within(table).getByText("Named on")).toBeInTheDocument();
+    expect(within(rows[0]!).getByText("Sun 1 Nov 2026")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("c7d2e9a4")).toBeInTheDocument();
-    expect(within(rows[1]!).getByText("12 Nov 2026")).toBeInTheDocument();
+    expect(within(rows[1]!).getByText("Thu 12 Nov 2026")).toBeInTheDocument();
     expect(screen.getAllByLabelText("Runs a validator")).toHaveLength(1);
   });
 

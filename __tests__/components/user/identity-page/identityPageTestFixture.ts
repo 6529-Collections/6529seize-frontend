@@ -66,7 +66,7 @@ export const NORTH_VALIDATORS: Awaited<
       code: "9f3a2c71",
       wallet: hex(north.validatorWallet),
       sharePercent: 50,
-      sinceMs: Date.parse("2026-10-19T00:00:00Z"),
+      sinceMs: Date.parse("2026-11-01T00:00:00Z"),
     },
     {
       code: "c7d2e9a4",

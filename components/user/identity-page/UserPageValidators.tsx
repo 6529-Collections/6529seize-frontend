@@ -5,7 +5,7 @@ import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { dayMonthYear } from "@/lib/identity-page/dayMonthYear";
+import { weekdayDate } from "@/lib/identity-page/dayMonthYear";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
@@ -142,7 +142,7 @@ function ValidatorList({
                   <td className="tw-py-3">
                     {validator.sinceMs === null
                       ? "—"
-                      : dayMonthYear(locale, validator.sinceMs)}
+                      : weekdayDate(locale, validator.sinceMs)}
                   </td>
                 </tr>
               ))}
