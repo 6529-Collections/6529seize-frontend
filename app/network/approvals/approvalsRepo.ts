@@ -15,7 +15,8 @@
  * version 2: with the URL set, the page says that the reviews are public and
  * that this version was reviewed once.
  *
- * A test pins this value to `null`. Change that test in the same commit that
- * sets the URL.
+ * A test pins this value. Change that test in the same commit that changes
+ * the URL.
  */
-export const APPROVALS_REPO_URL: string | null = null;
+export const APPROVALS_REPO_URL: string | null =
+  "https://github.com/6529-Collections/6529chain-approvals";
