@@ -23,6 +23,8 @@ import { followInBlock, followedInBlock } from "@/lib/chain-waves/inBlockWatch";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     getTx: jest.fn(),
     getState: jest.fn(),

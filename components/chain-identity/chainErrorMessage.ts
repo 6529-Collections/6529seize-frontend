@@ -220,6 +220,24 @@ function relayErrorMessage(
   return t(locale, "chainIdentity.error.generic");
 }
 
+/** The sentence for a write held before the 6529 Network took it. */
+function notReadyKey(error: ChainOperationError): MessageKey {
+  const unsent = error.values["held"] === "before_send";
+  if (error.values["cause"] === "unreachable") {
+    return unsent
+      ? "chainIdentity.error.unreachableUnsent"
+      : "chainIdentity.error.unreachable";
+  }
+  if (error.values["cause"] === "busy") {
+    return unsent
+      ? "chainIdentity.error.busyUnsent"
+      : "chainIdentity.error.busyUnsigned";
+  }
+  return unsent
+    ? "chainIdentity.error.catchingUpUnsent"
+    : "chainIdentity.error.catchingUp";
+}
+
 /** The reason to show, or null when the person declined in the wallet. */
 export function chainErrorMessage(
   locale: SupportedLocale,
@@ -281,6 +299,9 @@ function siteRefusalMessage(
   if (error.reason === "timeout") {
     return t(locale, "chainIdentity.error.notFinalYet");
   }
+  if (error.reason === "not_ready") {
+    return t(locale, notReadyKey(error));
+  }
   const maxFee = error.values["maxFee"];
   if (error.reason === "fee_above_cap" && maxFee !== undefined) {
     return t(locale, "chainIdentity.error.sessionFeeCap", {
@@ -305,10 +326,13 @@ export function chainFailureText(
   if (reason === null) {
     return t(locale, "chainIdentity.action.declined");
   }
-  // Sent or kept, not refused: the reason says where it stands.
+  // Sent or kept, not refused, or held before anything was signed: the
+  // reason says where it stands.
   if (
     error instanceof ChainOperationError &&
-    (error.reason === "timeout" || error.reason === "stated")
+    (error.reason === "timeout" ||
+      error.reason === "stated" ||
+      error.reason === "not_ready")
   ) {
     return reason;
   }

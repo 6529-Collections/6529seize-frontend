@@ -87,6 +87,7 @@ import {
   getMemesHeaderDropActionState,
 } from "./waveDropAction.helpers";
 import { getWaveReplyEligibility } from "@/helpers/waves/wave-chat-replies.helpers";
+import ChainCatchingUpNotice from "@/components/chain-waves/ChainCatchingUpNotice";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import ViewsBelowNotice from "./layout/ViewsBelowNotice";
 import { useElementHeight } from "./layout/useElementHeight";
@@ -743,6 +744,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
         {!isDm && (
           <div ref={noticeRef} className="tw-flow-root tw-shrink-0">
+            <ChainCatchingUpNotice className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4" />
             <WavesMoveNotice
               className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4"
               wave={wave}
