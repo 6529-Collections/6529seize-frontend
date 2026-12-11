@@ -503,6 +503,7 @@ const NAVIGATION_MESSAGES = objectMessages("navigation", {
   "section.utility": "Utility",
   "section.account": "Account",
   "waves.discover": "Discover Waves",
+  "validatorMark.label": "Runs a validator",
   "network.nerd": "Network Nerd",
   "subsection.networkPeople": "Network & Reputation",
   "subsection.networkData": "Network & Reputation",
