@@ -7,6 +7,7 @@ import { Fragment } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 import type { PendingStart } from "@/lib/stream/startFile";
 
 import { formatSpan } from "./format";
@@ -102,8 +103,10 @@ function WaitingWork({ start }: { readonly start: PendingStart }) {
               {t(locale, "streamSepolia.saleLength", { duration: formatSpan(terms.data.duration, locale) })}
             </p>
           ) : null}
-          {preview.data?.artStored === false ? (
-            <p className="tw-m-0 tw-mt-1 tw-text-amber-300">{t(locale, "streamSepolia.waiting.artMissing")}</p>
+          {preview.data?.artStored === false && !preview.data.artFromIpfs ? (
+            <p className={`tw-m-0 tw-mt-1 ${preview.data.artOffChain ? "tw-text-iron-400" : "tw-text-amber-300"}`}>
+              {t(locale, preview.data.artOffChain ? "streamSepolia.waiting.artOffChain" : "streamSepolia.waiting.artMissing")}
+            </p>
           ) : null}
         </div>
         {canSend ? <StartSale start={start} /> : <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>}

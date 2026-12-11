@@ -8,6 +8,7 @@ import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 import type { PendingStart } from "@/lib/stream/startFile";
 import { publishStartedWork, startFromFile } from "@/lib/stream/startShelf";
 
@@ -83,8 +84,10 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
         <span className="tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 group-hover:tw-text-white">{title}</span>
       </Link>
       <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.start.status")}</p>
-      {preview.data?.artStored === false ? (
-        <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-amber-300">{t(locale, "streamSepolia.start.artMissing")}</p>
+      {preview.data?.artStored === false && !preview.data.artFromIpfs ? (
+        <p className={`tw-m-0 tw-mt-1 tw-text-xs ${preview.data.artOffChain ? "tw-text-iron-400" : "tw-text-amber-300"}`}>
+          {t(locale, preview.data.artOffChain ? "streamSepolia.start.artOffChain" : "streamSepolia.start.artMissing")}
+        </p>
       ) : null}
       {terms.data !== undefined && terms.data.duration > 0 ? (
         <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-500">
