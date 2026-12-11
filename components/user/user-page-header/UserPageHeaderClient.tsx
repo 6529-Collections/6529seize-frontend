@@ -386,6 +386,15 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
+        {websiteStatement ? (
+          <div
+            className={`tw-mb-4 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
+            data-header-website-phone=""
+          >
+            <HeaderWebsite statement={websiteStatement} />
+          </div>
+        ) : null}
+
         {showSubscriptionStatus ? (
           <div className={isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}>
             <UserPageHeaderSubscriptionStatus
