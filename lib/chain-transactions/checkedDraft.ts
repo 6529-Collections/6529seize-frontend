@@ -516,7 +516,9 @@ function domainProblems(
   const domain: unknown = typedData.domain;
   if (
     !isRecord(domain) ||
-    Object.keys(domain).sort().join(",") !== "name,salt,version" ||
+    Object.keys(domain)
+      .sort((a, b) => (a < b ? -1 : Number(a > b)))
+      .join(",") !== "name,salt,version" ||
     domain["name"] !== "6529 Network" ||
     domain["version"] !== "1"
   ) {

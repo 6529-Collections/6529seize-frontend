@@ -245,6 +245,17 @@ describe("a draft of what was asked", () => {
     expect(checked.draft.typedData).toBe(checked.typedData);
   });
 
+  it("passes with the domain's fields in another order", () => {
+    const ask = sendAsk();
+    const draft = nodeDraft(ask, {
+      typedExtra: (typed) => {
+        const { name, version, salt } = typed.domain as Record<string, unknown>;
+        return { ...typed, domain: { salt, version, name } };
+      },
+    });
+    expect(draftProblems(draft, ask, ctx)).toEqual([]);
+  });
+
   it("passes for a sponsored transfer in fee mode 1", () => {
     const ask = sendAsk({ feeMode: 1, sponsorRef: ALLOWANCE });
     expect(draftProblems(nodeDraft(ask), ask, ctx)).toEqual([]);
@@ -463,6 +474,16 @@ describe("a draft that isn't what was asked is refused before signing", () => {
       typedExtra: (typed) => ({
         ...typed,
         domain: { ...typed.domain, name: "6529 Other" },
+      }),
+    });
+    expect(refused(draft)).toContain("it isn't for the 6529 network");
+  });
+
+  it("a domain with a field the chain's domain doesn't have", () => {
+    const draft = nodeDraft(ask, {
+      typedExtra: (typed) => ({
+        ...typed,
+        domain: { ...typed.domain, chainId: 1 },
       }),
     });
     expect(refused(draft)).toContain("it isn't for the 6529 network");

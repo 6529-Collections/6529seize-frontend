@@ -47,6 +47,16 @@ describe("the rows the chain runs", () => {
     expect(groups.map((g) => g.id)).toEqual(["money", "other"]);
   });
 
+  it("lists the operations it has no row for in code-unit order", () => {
+    const groups = offeredGroups(
+      new Set(["STAKE_LOCK", "STAKELOCK", "0x2a01", "0x0b99", "ALPHA_OP"]),
+      true
+    );
+    expect(groups.find((g) => g.id === "other")?.rows.map((r) => r.op)).toEqual(
+      ["0x0b99", "0x2a01", "ALPHA_OP", "STAKELOCK", "STAKE_LOCK"]
+    );
+  });
+
   it("shows only the rows whose operation is listed, and drops empty groups", () => {
     const groups = offeredGroups(
       new Set(["BALANCE_TRANSFER", "PTDH_GRANT"]),

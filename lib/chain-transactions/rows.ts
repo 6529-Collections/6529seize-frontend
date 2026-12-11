@@ -232,7 +232,7 @@ function runningGroups(names: ReadonlySet<string>): TxGroup[] {
   }));
   const others = [...names]
     .filter((op) => !ROW_OPS.has(op))
-    .sort()
+    .sort((a, b) => (a < b ? -1 : Number(a > b)))
     .map(otherRow);
   return [...groups, group("other", others)].filter((g) => g.rows.length > 0);
 }
