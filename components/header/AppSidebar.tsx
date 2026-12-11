@@ -29,6 +29,11 @@ import {
 } from "@/components/navigation/aiNavigation";
 import { usePathname } from "next/navigation";
 import WatchTowerIcon from "../common/icons/WatchTowerIcon";
+import {
+  isTransactionsNavigationActive,
+  showTransactionsNavigation,
+  TRANSACTIONS_NAVIGATION,
+} from "@/components/navigation/transactionsNavigation";
 import AppSidebarHeader from "./AppSidebarHeader";
 import AppSidebarMenuItems from "./AppSidebarMenuItems";
 import AppUserConnect from "./AppUserConnect";
@@ -142,6 +147,16 @@ export default function AppSidebar({
         icon: AI_NAVIGATION.icon,
         active: isAiNavigationActive(pathname),
       },
+      ...(showTransactionsNavigation()
+        ? [
+            {
+              label: TRANSACTIONS_NAVIGATION.label,
+              path: TRANSACTIONS_NAVIGATION.href,
+              icon: TRANSACTIONS_NAVIGATION.icon,
+              active: isTransactionsNavigationActive(pathname),
+            },
+          ]
+        : []),
       sectionMap.get("about"),
       ...(showDropForge ? [dropForgeItem] : []),
       ...(showModeration
