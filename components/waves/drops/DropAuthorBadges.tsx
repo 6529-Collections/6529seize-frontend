@@ -26,6 +26,8 @@ import {
 } from "./WaveCompetitionBadges";
 import { WaveCompetitionPreviewModal } from "./WaveCompetitionPreviewModal";
 import { isAnonymousAuthor } from "@/helpers/anonymous-author.helpers";
+import { toValidatorSince } from "@/helpers/validator-badge.helpers";
+import { ValidatorBadge } from "./ValidatorBadge";
 
 interface DropAuthorBadgesProfile {
   readonly is_anonymous?: boolean;
@@ -52,12 +54,14 @@ interface DropAuthorBadgesProfile {
   readonly profile_wave_name?: string | null;
   readonly profile_wave_pfp?: string | null;
   readonly is_wave_creator?: boolean | null;
+  readonly validator_since?: number | null;
   readonly badges?: {
     readonly artist_of_main_stage_submissions?: number | null;
     readonly artist_of_memes?: number | null;
     readonly profile_wave_id?: string | null;
     readonly profile_wave_name?: string | null;
     readonly profile_wave_pfp?: string | null;
+    readonly validator_since?: number | null;
   } | null;
   readonly wave_participation?: {
     readonly is_participant: boolean;
@@ -108,6 +112,10 @@ const getProfileWaveName = (profile: DropAuthorBadgesProfile): string | null =>
 const getProfileWavePfp = (profile: DropAuthorBadgesProfile): string | null =>
   getTrimmedText(profile.profile_wave_pfp) ??
   getTrimmedText(profile.badges?.profile_wave_pfp);
+
+const getValidatorSince = (profile: DropAuthorBadgesProfile): number | null =>
+  toValidatorSince(profile.validator_since) ??
+  toValidatorSince(profile.badges?.validator_since);
 
 const copyArray = <T,>(value?: readonly T[] | null): T[] =>
   value !== null && value !== undefined ? [...value] : [];
@@ -168,6 +176,8 @@ export const DropAuthorBadges: React.FC<DropAuthorBadgesProps> = ({
   const profileWaveName = getProfileWaveName(profile);
   const profileWavePfp = getProfileWavePfp(profile);
   const hasProfileWaveBadge = showProfileWaveBadge && profileWaveId !== null;
+  const validatorSince = getValidatorSince(profile);
+  const hasValidatorBadge = validatorSince !== null;
   const profileWaveIdentity = getProfileWaveIdentity(profile);
   const waveParticipation = wave ? profile.wave_participation : null;
   const isWaveParticipant = waveParticipation?.is_participant === true;
@@ -233,7 +243,10 @@ export const DropAuthorBadges: React.FC<DropAuthorBadgesProps> = ({
 
   if (
     isAnonymousAuthor(profile) ||
-    (!hasActivityBadge && !hasProfileWaveBadge && !hasWaveCompetitionBadge)
+    (!hasActivityBadge &&
+      !hasValidatorBadge &&
+      !hasProfileWaveBadge &&
+      !hasWaveCompetitionBadge)
   ) {
     return null;
   }
@@ -257,6 +270,13 @@ export const DropAuthorBadges: React.FC<DropAuthorBadgesProps> = ({
             trophyCount={trophyCount}
             onBadgeClick={onArtistBadgeClick}
             tooltipId={`${tooltipIdPrefix}-activity`}
+            size={size}
+          />
+        )}
+        {hasValidatorBadge && (
+          <ValidatorBadge
+            validatorSince={validatorSince}
+            tooltipId={`${tooltipIdPrefix}-validator`}
             size={size}
           />
         )}
