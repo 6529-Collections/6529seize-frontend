@@ -282,10 +282,10 @@ site. Wave settings can't be changed here yet. Chat keeps working. Waves and
 decisions made outside 6529.io show here once their documents reach the 6529
 Network.
 
-Wave and decision settings other than a decision's pauses and archive,
-deleting someone else's entry (a wave manager or moderator disqualifies it
-instead), new waves and decisions, and new polls stay paused until their own
-changes reach this site.
+Wave and decision settings other than a decision's pauses and archive, new
+waves and decisions, and new polls stay paused until their own changes reach
+this site. So does deleting someone else's entry: a wave manager or moderator
+disqualifies it instead.
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
