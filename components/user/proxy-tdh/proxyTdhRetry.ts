@@ -7,7 +7,8 @@ import { PtdhTooManyError } from "@/lib/chain-ptdh/gateway";
  * would read all of its pages again behind "Reading…" before the tab says so.
  *
  * The client's rule is read as TanStack Query reads it: a function as is, a
- * number as a count of retries, true as always, and 3 when it sets none.
+ * number as a count of retries, true as always, and, when it sets none,
+ * TanStack's browser default of 3. This tab reads only in the browser.
  */
 export function proxyTdhRetry(client: QueryClient) {
   const retry = client.getDefaultOptions().queries?.retry;
