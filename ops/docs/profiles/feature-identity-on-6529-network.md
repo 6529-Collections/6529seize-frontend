@@ -105,6 +105,11 @@ can't read.
   instead: a toast for REP and NIC, a line by the fee for a profile save.
 - An added wallet has 23 hours to sign. 6529.io holds the first signature
   until then. From one browser, a wallet starts one join at a time.
+- An identity's chain id, `0x` and 64 hex digits, also opens its profile:
+  `/{chainId}` redirects to `/{handle}` and `/{chainId}/brain` to
+  `/{handle}/brain`, on every profile tab, and keeps the query parameters. A
+  parameter given more than once arrives once, its values joined by commas.
+  An identity without a handle stays at `/{chainId}`.
 
 ## Troubleshooting
 

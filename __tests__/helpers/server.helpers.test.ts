@@ -32,6 +32,34 @@ describe("server.helpers", () => {
     expect(res!.redirect.destination).toBe("/Alice/page?x=1");
   });
 
+  it.each([null, "brain", "collected"])(
+    "userPageNeedsRedirect sends a chain identity id to the handle (tab %s)",
+    (subroute) => {
+      const chainId =
+        "0xcc935c4b04350fc90545fd16311c578ed394e14dd839f9937c71ab6576f93490";
+      const res = userPageNeedsRedirect({
+        profile: { handle: "GelatoGenesis" },
+        req: { query: { user: chainId, drop: "d1" } },
+        subroute,
+      } as any);
+      const path = subroute ? `/GelatoGenesis/${subroute}` : "/GelatoGenesis";
+      expect(res!.redirect.destination).toBe(`${path}?drop=d1`);
+    }
+  );
+
+  it("userPageNeedsRedirect keeps an identity without a handle on its URL", () => {
+    const res = userPageNeedsRedirect({
+      profile: { handle: null },
+      req: {
+        query: {
+          user: "0xcc935c4b04350fc90545fd16311c578ed394e14dd839f9937c71ab6576f93490",
+        },
+      },
+      subroute: null,
+    } as any);
+    expect(res).toBeNull();
+  });
+
   it("getUserProfileActivityLogs returns fallback on error", async () => {
     mockedFetch.mockRejectedValue(new Error("fail"));
     const data = await getUserProfileActivityLogs({
