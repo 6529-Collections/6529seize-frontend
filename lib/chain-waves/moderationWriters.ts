@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   DocClass,
@@ -9,11 +10,12 @@ import {
   freshDocNonce,
   storeDoc,
 } from "./docs";
+import { isResultDueSoon, RESULT_MARGIN_MS, resultDueAt } from "./entryEdit";
 import { getCheckedDecision, resolveLatestEntry } from "./entryGateway";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { wavesGateway, type ChainDecision } from "./gateway";
 import { moderationDisqualify, type ModerationSubject } from "./moderationOps";
-import { identityOfWallet, walletSigning } from "./signing";
+import { identityOfWallet, walletSigning, type ChainSigning } from "./signing";
 
 /**
  * Disqualifying an entry on the 6529 Network: MODERATION_DECIDE, signed by
@@ -43,6 +45,10 @@ const NOT_ACTIVE =
   "This entry is no longer in the running, so it can't be disqualified.";
 const COUNTING =
   "This decision is counting its result. Try again in a few minutes.";
+const RESULT_SOON =
+  "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
+const LATE_DRAFT =
+  "The 6529 Network gateway drafted this disqualification to expire too close to the decision's next result. Nothing was signed. Try again.";
 const DISQUALIFY_PENDING =
   "The disqualification was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
 
@@ -51,6 +57,12 @@ const refuse = (sentence: string): never => {
 };
 
 const lower = (value: string): string => value.toLowerCase();
+
+/**
+ * The gateway drafts a write to expire an hour after its own time when it
+ * is given no expiresAt (chain-api `VALID_MS`).
+ */
+const DRAFT_VALID_MS = 3_600_000;
 
 /**
  * The moderator's reason, version 1: the document a MODERATION_DECIDE's
@@ -127,6 +139,57 @@ function checkedReason(reason: string): string {
 const isCounting = (decision: ChainDecision): boolean =>
   decision.due || (decision.phase !== undefined && decision.phase !== "open");
 
+/**
+ * Whether a published decision counts its next result within
+ * RESULT_MARGIN_MS of `nowMs`. From that time until the result is counted
+ * the chain refuses a disqualification in a block (RESULT_PENDING) and
+ * still takes its fee. An ENDED or ARCHIVED decision counts no results.
+ */
+const resultSoon = (decision: ChainDecision, nowMs: number): boolean =>
+  decision.status === "published" && isResultDueSoon(decision, nowMs);
+
+/**
+ * The expiresAt a disqualification drafted at `nowMs` carries:
+ * RESULT_MARGIN_MS before a published decision's next result time. The
+ * chain checks that the decision isn't due at its block's time. A draft
+ * valid for the gateway's own hour can land after the result time, and
+ * the chain then refuses it and keeps its fee. Null when the gateway's
+ * hour ends first, or when the decision counts no more results: an ENDED
+ * or ARCHIVED one counts none, so its stale result time limits nothing.
+ */
+function disqualifyExpiresAt(
+  decision: ChainDecision,
+  nowMs: number
+): number | null {
+  if (decision.status !== "published") {
+    return null;
+  }
+  const dueAt = resultDueAt(decision);
+  if (dueAt === null) {
+    return null;
+  }
+  const latest = dueAt - RESULT_MARGIN_MS;
+  return latest < nowMs + DRAFT_VALID_MS ? latest : null;
+}
+
+/**
+ * The wallet's signing, refusing a draft that expires after `latestMs`
+ * before the wallet is asked.
+ */
+const expiringBy = (signing: ChainSigning, latestMs: number): ChainSigning => ({
+  ...signing,
+  signer: {
+    ...signing.signer,
+    sign: async (draft) => {
+      const expiresAt = draftExpiresAt(draft);
+      if (expiresAt === null || expiresAt > latestMs) {
+        refuse(LATE_DRAFT);
+      }
+      return signing.signer.sign(draft);
+    },
+  },
+});
+
 interface ChainDisqualifyInput {
   /** The drop the entry is, by 6529.io's id: its latest version is read. */
   readonly dropId: string;
@@ -150,11 +213,14 @@ interface ChainDisqualifyReceipt {
  * wallet's identity. Before the wallet prompt it reads the entry, its
  * decision, its wave and the identity's rights there at the head, and
  * refuses what MODERATION_DECIDE's checks would: an entry not ACTIVE, a
- * decision counting a result, a wave not OPEN, or a signer who is neither
- * a manager nor a moderator of the wave. One entry an action; the
- * operation itself takes up to 16 (moderationOps.ts). In 6529 Desktop,
- * whose wallet forwarding doesn't list the operation, it stops before
- * anything is read or signed.
+ * decision counting a result or due to count one within RESULT_MARGIN_MS,
+ * a wave not OPEN, or a signer who is neither a manager nor a moderator of
+ * the wave. Near a published decision's result time the draft expires
+ * that margin before it (disqualifyExpiresAt), and a later drafted expiry
+ * is refused before the wallet signs. One entry an action; the operation
+ * itself takes up to 16 (moderationOps.ts). In 6529 Desktop, whose wallet
+ * forwarding doesn't list the operation, it stops before anything is read
+ * or signed.
  */
 export async function disqualifyChainEntry(
   config: Config,
@@ -175,6 +241,10 @@ export async function disqualifyChainEntry(
   const decision = await getCheckedDecision(entry.decisionId, signal);
   if (isCounting(decision)) {
     refuse(COUNTING);
+  }
+  // The chain checks the result time at the block's time, not the head's.
+  if (resultSoon(decision, Date.now())) {
+    refuse(RESULT_SOON);
   }
   const wave = await wavesGateway.getWave(decision.waveId, signal);
   if (wave === null) {
@@ -208,15 +278,26 @@ export async function disqualifyChainEntry(
     createdAt: Date.now(),
   });
   await storeDoc(document.bytes, signal);
+  // The reads and the store take time: the result time is checked again.
+  const now = Date.now();
+  if (resultSoon(decision, now)) {
+    refuse(RESULT_SOON);
+  }
+  const expiresAt = disqualifyExpiresAt(decision, now);
+  const signing = walletSigning(config, wallet);
   const sent = await sendWalletWrite(
-    (actor) =>
-      moderationDisqualify(moderator.principalId, actor, {
+    (actor) => {
+      const operation = moderationDisqualify(moderator.principalId, actor, {
         waveId: wave.waveId,
         policyVersion: wave.policyVersion,
         subjects,
         reasonHash: document.reasonHash,
-      }),
-    walletSigning(config, wallet),
+      });
+      return expiresAt === null
+        ? operation
+        : { ...operation, request: { ...operation.request, expiresAt } };
+    },
+    expiresAt === null ? signing : expiringBy(signing, expiresAt),
     {
       pending: () => new ChainOperationError("timeout", DISQUALIFY_PENDING),
       onStage: input.onStage,

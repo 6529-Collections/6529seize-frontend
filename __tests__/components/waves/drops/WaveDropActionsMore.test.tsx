@@ -77,6 +77,23 @@ jest.mock("@/components/utils/animation/CommonAnimationOpacity", () => ({
 jest.mock("react-tooltip", () => ({
   Tooltip: ({ children }: any) => <>{children}</>,
 }));
+let mockChainActive = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useChainWavesActive: () => mockChainActive,
+}));
+jest.mock("@/components/chain-waves/useChainModerator", () => ({
+  useChainModerator: () => true,
+}));
+jest.mock(
+  "@/components/chain-waves/ChainEntryDisqualifyDialog",
+  () =>
+    ({ drop }: { drop: { id: string } }) => (
+      <div role="dialog" aria-label="Disqualify this entry">
+        {drop.id}
+      </div>
+    )
+);
 
 const mockedUseDropInteractionRules = jest.mocked(useDropInteractionRules);
 const mockedUseDropLinkPreviewToggleControl = jest.mocked(
@@ -99,6 +116,7 @@ const drop = {
 
 describe("WaveDropActionsMore", () => {
   beforeEach(() => {
+    mockChainActive = false;
     updateMembershipAsync.mockClear();
     mockedUseCanShowDropCurationsAction.mockReturnValue({
       showManageCurations: false,
@@ -342,6 +360,37 @@ describe("WaveDropActionsMore", () => {
     expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
     expect(screen.queryByTestId("dropdown")).toBeNull();
   });
+  it("offers Disqualify to a moderator on an entry in a moved wave, and opens its confirmation", async () => {
+    mockChainActive = true;
+    render(
+      <WaveDropActionsMore
+        drop={{
+          ...drop,
+          drop_type: "PARTICIPATORY",
+          author: { id: "author-1", handle: "artist" },
+        }}
+      />
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Disqualify this entry" })
+    ).toHaveTextContent("drop-1");
+    expect(screen.queryByTestId("dropdown")).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer Disqualify before the wave's writes go to the 6529 Network", async () => {
+    render(
+      <WaveDropActionsMore drop={{ ...drop, drop_type: "PARTICIPATORY" }} />
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+
+    expect(screen.queryByRole("button", { name: "Disqualify" })).toBeNull();
+  });
+
   it("returns keyboard focus to More after bookmarking", async () => {
     const user = userEvent.setup();
     render(<WaveDropActionsMore drop={drop} />);

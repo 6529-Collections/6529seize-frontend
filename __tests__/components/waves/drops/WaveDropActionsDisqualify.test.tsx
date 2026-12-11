@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
 import { invalidateChainEntryQueries } from "@/components/chain-waves/useChainEntryWriters";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import WaveDropActionsDisqualify from "@/components/waves/drops/WaveDropActionsDisqualify";
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -156,6 +157,20 @@ describe("Disqualify in a drop's menu", () => {
       screen.queryByRole("button", { name: "Disqualify" })
     ).not.toBeInTheDocument();
   });
+
+  it.each(["checking", "unavailable"] as const)(
+    "is not offered while the page's check of the wave is %s",
+    (writeCheck) => {
+      render(
+        <WavesMoveScope wave={undefined} waveId={null} writeCheck={writeCheck}>
+          <WaveDropActionsDisqualify drop={entry()} onSelect={jest.fn()} />
+        </WavesMoveScope>
+      );
+      expect(
+        screen.queryByRole("button", { name: "Disqualify" })
+      ).not.toBeInTheDocument();
+    }
+  );
 });
 
 describe("the disqualify confirmation", () => {

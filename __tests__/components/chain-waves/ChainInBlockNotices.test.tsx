@@ -157,6 +157,44 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names a disqualification, and gives its refusals in its own words", async () => {
+    const disqualify = { primaryType: "ModerationDecide" } as const;
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", disqualify),
+        "in_block",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your disqualification: Waiting for a block" });
+    const notActive = await inBlockNotice(
+      "en-US",
+      record("failed", { ...disqualify, resultName: "ENTRY_NOT_ACTIVE" }),
+      "in_block",
+      AFTER
+    );
+    expect(notActive).toMatchObject({
+      type: "error",
+      title: "Your disqualification: Failed",
+    });
+    expect(String(notActive?.description)).toContain(
+      "This entry is no longer in the running, so it can't be disqualified."
+    );
+    expect(String(notActive?.description)).not.toContain("takes votes");
+    const notModerator = await inBlockNotice(
+      "en-US",
+      record("failed", {
+        ...disqualify,
+        resultName: "NOT_AUTHORIZED_FOR_OBJECT",
+      }),
+      "in_block",
+      AFTER
+    );
+    expect(String(notModerator?.description)).toContain(
+      "Only a wave manager or moderator can disqualify an entry here."
+    );
+  });
+
   it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {
     // A REP or NIC rating shares RatingSet with wave REP; it names itself.
     const named = { primaryType: "RatingSet", write: null } as const;

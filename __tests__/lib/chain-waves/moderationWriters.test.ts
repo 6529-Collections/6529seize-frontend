@@ -8,6 +8,7 @@ import {
   runOperation,
   verifyDraft,
 } from "@/lib/chain-identity/operation";
+import { walletSigner } from "@/lib/chain-identity/signers";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { DocClass, docCid, docCommitment } from "@/lib/chain-waves/docs";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
@@ -516,4 +517,150 @@ describe("disqualifyChainEntry", () => {
     expect(failure).toMatchObject({ reason: "timeout" });
     expect((failure as Error).message).toContain("isn't in a block yet");
   });
+});
+
+describe("disqualifyChainEntry near a result time", () => {
+  const MINUTE = 60_000;
+  const HOUR = 3_600_000;
+  const RESULT_SOON =
+    "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
+  const LATE_DRAFT =
+    "The 6529 Network gateway drafted this disqualification to expire too close to the decision's next result. Nothing was signed. Try again.";
+
+  /** A published rank decision that counts its next result at `at`. */
+  const resultAt = (at: number, overrides: Record<string, unknown> = {}) =>
+    decision({
+      config: { firstResult: String(NOW - HOUR) },
+      nextResultTime: at,
+      ...overrides,
+    });
+
+  /** The request the writer handed to the chain write. */
+  const sentRequest = () =>
+    run.mock.calls[0]?.[0] as { readonly expiresAt?: number } | undefined;
+
+  /** Runs the write with a gateway draft that expires at `expiresAt`. */
+  const draftExpiring = (expiresAt: number) =>
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign({
+          ...inBlock.draft,
+          typedData: {
+            ...inBlock.draft.typedData,
+            message: { header: { expiresAt: String(expiresAt) } },
+          },
+        });
+        return inBlock;
+      }
+    );
+
+  const walletSign = () =>
+    (
+      (walletSigner as jest.Mock).mock.results[0]?.value as {
+        sign: jest.Mock;
+      }
+    ).sign;
+
+  it.each([
+    ["exactly a minute away", MINUTE],
+    ["less than a minute away", MINUTE - 1],
+    ["passed but not yet due at the head", -1],
+  ])(
+    "refuses a result %s before anything is stored or signed",
+    async (_name, lead) => {
+      gateway.getDecision.mockResolvedValue(resultAt(NOW + lead));
+      await expect(
+        disqualifyChainEntry(config, WALLET, input())
+      ).rejects.toThrow(RESULT_SOON);
+      expect(uploadDoc).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
+  it("signs just over a minute before a result, with the draft expiring a minute before it", async () => {
+    gateway.getDecision.mockResolvedValue(resultAt(NOW + MINUTE + 1));
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      disqualifyChainEntry(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(sentRequest()?.expiresAt).toBe(NOW + 1);
+  });
+
+  it("refuses when the result comes within a minute while the reason is stored", async () => {
+    gateway.getDecision.mockResolvedValue(resultAt(NOW + 90_000));
+    uploadDoc.mockImplementationOnce(async () => {
+      clock.mockReturnValue(NOW + 30_000);
+      return {};
+    });
+    await expect(disqualifyChainEntry(config, WALLET, input())).rejects.toThrow(
+      RESULT_SOON
+    );
+    expect(uploadDoc).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["half an hour away", NOW + 30 * MINUTE, NOW + 29 * MINUTE],
+    ["just inside the gateway's hour", NOW + HOUR + MINUTE - 1, NOW + HOUR - 1],
+  ])(
+    "drafts to expire a minute before a result %s",
+    async (_name, at, expiresAt) => {
+      gateway.getDecision.mockResolvedValue(resultAt(at));
+      run.mockResolvedValueOnce(inBlock);
+      await disqualifyChainEntry(config, WALLET, input());
+      expect(sentRequest()?.expiresAt).toBe(expiresAt);
+    }
+  );
+
+  it.each([
+    ["at the end of the gateway's hour", NOW + HOUR + MINUTE],
+    ["beyond the gateway's hour", NOW + 2 * HOUR],
+  ])(
+    "leaves the gateway's hour to a draft whose result is %s",
+    async (_name, at) => {
+      gateway.getDecision.mockResolvedValue(resultAt(at));
+      run.mockResolvedValueOnce(inBlock);
+      await disqualifyChainEntry(config, WALLET, input());
+      expect(sentRequest()).not.toHaveProperty("expiresAt");
+    }
+  );
+
+  it("refuses a draft that expires after a minute before the result, before the wallet signs", async () => {
+    const at = NOW + 30 * MINUTE;
+    gateway.getDecision.mockResolvedValue(resultAt(at));
+    draftExpiring(at - MINUTE + 1);
+    await expect(disqualifyChainEntry(config, WALLET, input())).rejects.toThrow(
+      LATE_DRAFT
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("signs a draft that expires a minute before the result", async () => {
+    const at = NOW + 30 * MINUTE;
+    gateway.getDecision.mockResolvedValue(resultAt(at));
+    draftExpiring(at - MINUTE);
+    await expect(
+      disqualifyChainEntry(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(walletSign()).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["an ended", { status: "ended" }],
+    ["an archived", { status: "archived" }],
+  ])(
+    "takes no limit from %s decision's result time, which counts no result",
+    async (_name, overrides) => {
+      gateway.getDecision.mockResolvedValue(resultAt(NOW + 1_000, overrides));
+      run.mockResolvedValueOnce(inBlock);
+      await expect(
+        disqualifyChainEntry(config, WALLET, input())
+      ).resolves.toMatchObject({ txId: TX });
+      expect(sentRequest()).not.toHaveProperty("expiresAt");
+    }
+  );
 });

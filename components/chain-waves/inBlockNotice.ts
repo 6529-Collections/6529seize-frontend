@@ -28,6 +28,8 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   SubmissionEdit: "edit",
   DecisionCreate: "decision",
   DecisionOpen: "decision",
+  // Its refusals take BY_WRITE.disqualify's words, the kind's own name.
+  ModerationDecide: "disqualify",
 };
 
 /**
