@@ -331,9 +331,11 @@ function Detail({
             </Fact>
           </>
         )}
-        {row.source && (
+        {/* A converted entry says so even when its weights have no source
+            to link. */}
+        {(row.source || row.converted) && (
           <Fact label={text.detail.source}>
-            {row.sourceUrl ? (
+            {row.source && row.sourceUrl && (
               <a
                 href={row.sourceUrl}
                 target="_blank"
@@ -342,9 +344,8 @@ function Detail({
               >
                 {row.source}
               </a>
-            ) : (
-              row.source
             )}
+            {row.source && !row.sourceUrl && row.source}
             {row.converted && (
               <span className="tw-block tw-text-xs tw-text-iron-400">
                 {text.detail.converted}

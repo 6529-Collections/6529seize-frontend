@@ -156,6 +156,11 @@ describe("/ai/models/pinned", () => {
       expect(byName.get(name)?.hf).toBeNull();
     }
     expect(snapshot.entries.filter((e) => e.hf)).toHaveLength(245);
+    // The site offers no CIDs for the territory-limited models, so their
+    // Hugging Face link is their only download path here.
+    for (const entry of limited) {
+      expect(entry.hf).not.toBeNull();
+    }
   });
 
   it("lists only open entries' CIDs to pin, with whole folders' size", () => {

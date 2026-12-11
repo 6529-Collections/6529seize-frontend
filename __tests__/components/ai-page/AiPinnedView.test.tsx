@@ -129,6 +129,24 @@ describe("AiPinnedView's license gate", () => {
     }
   });
 
+  it("says a converted entry was converted, with or without a source link", async () => {
+    const converted = props.rows.filter((row) => row.converted);
+    const unlinked = converted.find((row) => !row.sourceUrl)!;
+    const linked = converted.find((row) => row.sourceUrl)!;
+    const user = userEvent.setup();
+    render(<AiPinnedView {...props} rows={[unlinked, linked]} />);
+    for (const row of [unlinked, linked]) {
+      await user.click(
+        screen.getByRole("button", { name: `Show details: ${row.name}` })
+      );
+      expect(
+        within(document.getElementById(`pinned-${row.name}`)!).getByText(
+          /^6529 converted these files/
+        )
+      ).toBeInTheDocument();
+    }
+  });
+
   it("offers no acceptance, and asks for nothing, for a territory-limited entry", async () => {
     const user = userEvent.setup();
     render(<AiPinnedView {...props} rows={rows} />);
