@@ -12,6 +12,7 @@ import type { TraitsData } from "../types/TraitsData";
 import { buildSubmissionMetadata } from "./submissionMetadata";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { withStaysOnSite } from "@/lib/waves-move/scope";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 interface PreviewMediaSelection {
   readonly mediaSource: "upload" | "url";
@@ -168,6 +169,7 @@ export const buildPreviewDrop = ({
         connectedProfile?.winner_main_stage_drop_ids ?? [],
       is_wave_creator: connectedProfile?.is_wave_creator ?? false,
       artist_of_prevote_cards: connectedProfile?.artist_of_prevote_cards ?? [],
+      ...pickValidatorSince(connectedProfile),
       classification:
         connectedProfile?.classification ?? ApiProfileClassification.Pseudonym,
       sub_classification: connectedProfile?.sub_classification ?? null,

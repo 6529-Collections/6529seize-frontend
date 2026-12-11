@@ -13,7 +13,35 @@ import {
   getUserProfileHeaderDisplayName,
   getUserProfileHeaderMessage,
 } from "../user-page-header.messages";
+import {
+  formatValidatorSinceDate,
+  toValidatorSince,
+} from "@/helpers/validator-badge.helpers";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { ReactNode } from "react";
+
+function ProfileHeaderMetaItem({
+  children,
+  suppressHydrationWarning = false,
+}: {
+  readonly children: ReactNode;
+  readonly suppressHydrationWarning?: boolean;
+}) {
+  return (
+    <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
+      <span
+        aria-hidden="true"
+        className="tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
+      />
+      <p
+        className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
+        suppressHydrationWarning={suppressHydrationWarning}
+      >
+        {children}
+      </p>
+    </div>
+  );
+}
 
 export default function UserPageHeaderName({
   profile,
@@ -36,6 +64,11 @@ export default function UserPageHeaderName({
   const profileEnabledLabel = profileEnabledAt
     ? formatUserProfileHeaderMonthYear(profileEnabledAt)
     : null;
+  const validatorSince = toValidatorSince(profile.validator_since);
+  const validatorSinceLabel =
+    validatorSince === null
+      ? null
+      : formatValidatorSinceDate(DEFAULT_LOCALE, validatorSince);
 
   const showTitle = variant !== "meta";
   const showMeta = variant !== "title";
@@ -88,21 +121,20 @@ export default function UserPageHeaderName({
             </div>
           </UserPageClassificationWrapper>
           {profileEnabledLabel && (
-            <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
-              <span
-                aria-hidden="true"
-                className="tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
-              />
-              <p
-                className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
-                suppressHydrationWarning
-              >
-                {getUserProfileHeaderMessage(
-                  "user.profileHeader.name.profileEnabled",
-                  { date: profileEnabledLabel }
-                )}
-              </p>
-            </div>
+            <ProfileHeaderMetaItem suppressHydrationWarning>
+              {getUserProfileHeaderMessage(
+                "user.profileHeader.name.profileEnabled",
+                { date: profileEnabledLabel }
+              )}
+            </ProfileHeaderMetaItem>
+          )}
+          {validatorSinceLabel && (
+            <ProfileHeaderMetaItem>
+              {getUserProfileHeaderMessage(
+                "user.profileHeader.name.validatorSince",
+                { date: validatorSinceLabel }
+              )}
+            </ProfileHeaderMetaItem>
           )}
         </div>
       )}

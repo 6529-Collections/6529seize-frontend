@@ -43005,6 +43005,13 @@ components:
           nullable: true
         is_wave_creator:
           type: boolean
+        validator_since:
+          type: integer
+          format: int64
+          description: >-
+            Start of the first UTC day one of the identity's wallets was a 6529
+            Network validator, in milliseconds since the epoch. Present only
+            while the identity is a validator.
     ApiIdentityActivity:
       type: object
       required:
@@ -43099,6 +43106,13 @@ components:
         profile_wave_pfp:
           type: string
           nullable: true
+        validator_since:
+          type: integer
+          format: int64
+          description: >-
+            Start of the first UTC day one of the identity's wallets was a 6529
+            Network validator, in milliseconds since the epoch. Present only
+            while the identity is a validator.
     ApiIdentityOverviewContextProfileContext:
       type: object
       required:
@@ -50979,6 +50993,13 @@ components:
           nullable: true
         is_wave_creator:
           type: boolean
+        validator_since:
+          type: integer
+          format: int64
+          description: >-
+            Start of the first UTC day one of the identity's wallets was a 6529
+            Network validator, in milliseconds since the epoch. Present only
+            while the identity is a validator.
     ApiProfileMinsPage:
       type: object
       required:
