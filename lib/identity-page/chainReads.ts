@@ -603,6 +603,35 @@ export interface IdentityControlRead {
   /** Its devices: session keys that act for it, and those with Auto-approve. */
   readonly devices: number;
   readonly autoApprove: number;
+  /**
+   * The wallets that approve a new wallet by themselves under the
+   * identity's policy: bound members that meet its policy rule alone.
+   * Empty with no policy.
+   */
+  readonly joinsAlone: readonly string[];
+}
+
+/**
+ * The bound members that meet the policy's rule for policy changes, a
+ * join among them, alone, while that rule signs directly.
+ */
+function joinsAloneOf(policy: unknown): readonly string[] {
+  if (!isRecord(policy) || !Array.isArray(policy["members"])) return [];
+  const rule = (Array.isArray(policy["rules"]) ? policy["rules"] : [])
+    .filter(isRecord)
+    .find((item) => item["class"] === "policy");
+  if (rule?.["direct"] !== true || !Array.isArray(rule["alone"])) {
+    return [];
+  }
+  const alone = new Set(rule["alone"]);
+  return policy["members"].filter(isRecord).flatMap((member, position) => {
+    const index =
+      typeof member["index"] === "number" ? member["index"] : position;
+    const address = asText(member["address"]);
+    return alone.has(index) && member["bound"] === true && address
+      ? [address.toLowerCase()]
+      : [];
+  });
 }
 
 export async function readIdentityControl(
@@ -640,6 +669,7 @@ export async function readIdentityControl(
       : null,
     devices: active.length,
     autoApprove: active.filter((key) => key.grant?.live === true).length,
+    joinsAlone: joinsAloneOf(policy?.policy),
   };
 }
 

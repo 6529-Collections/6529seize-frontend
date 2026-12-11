@@ -122,6 +122,7 @@ export const NORTH_CONTROL: IdentityControlRead = {
   rules: { signing: { kind: "any", n: 2 }, recovery: true },
   devices: 2,
   autoApprove: 1,
+  joinsAlone: [hex(north.primary), hex(north.validatorWallet)],
 };
 
 /** A settled react-query result for a mocked hook. */

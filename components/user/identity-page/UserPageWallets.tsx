@@ -39,6 +39,7 @@ import { identityName } from "./identityName";
 import {
   readsChain,
   useChainControlOf,
+  useIdentityControl,
   useWalletHoldings,
   useWalletRules,
 } from "./useIdentityChain";
@@ -227,6 +228,11 @@ function ManageWallets({
   const config = useConfig();
   const hydrated = useHasHydrated();
   const { address } = useSeizeConnectContext();
+  // The policy, from the read the Control tab makes: whether this wallet
+  // approves a new wallet alone.
+  const policy = useIdentityControl(
+    managed && identity ? identity.principalId : null
+  );
   if (!hydrated) {
     return null;
   }
@@ -240,6 +246,7 @@ function ManageWallets({
         identity={identity}
         rejoinWaitMs={null}
         onChanged={onChanged}
+        joinsAlone={policy.isPending ? null : (policy.data?.joinsAlone ?? [])}
         compact={{
           heading: t(locale, "identityPage.wallets.manageHeading"),
           listedElsewhere,

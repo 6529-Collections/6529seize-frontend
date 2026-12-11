@@ -98,7 +98,8 @@ function renderWallets(
   wallets: string[],
   rejoinWaitMs: number | null = DAY,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  compact?: { heading: string; listedElsewhere: string[] }
+  compact?: { heading: string; listedElsewhere: string[] },
+  joinsAlone?: readonly string[] | null
 ) {
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -111,6 +112,7 @@ function renderWallets(
       rejoinWaitMs={rejoinWaitMs}
       onChanged={jest.fn()}
       {...(compact ? { compact } : {})}
+      {...(joinsAlone === undefined ? {} : { joinsAlone })}
     />,
     { wrapper: Wrapper }
   );
@@ -499,7 +501,10 @@ describe("under the identity control rule", () => {
         pending: [waitingChange()],
       })
     );
-    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    // This wallet approves a new wallet alone under the policy.
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, undefined, undefined, [
+      IDENTITY_WALLET,
+    ]);
     await typeFreeWallet();
     expect(screen.getByRole("button", { name: "Add wallet" })).toBeEnabled();
     expect(
@@ -646,7 +651,14 @@ describe("under the identity control rule", () => {
     "says who signs and who approves a new wallet, %s",
     async (_case, read, body, add) => {
       gateway["getIdentityControl"]!.mockResolvedValue(controlRead(read));
-      renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+      // This wallet approves a new wallet alone under the policy.
+      renderWallets(
+        [IDENTITY_WALLET, OTHER_WALLET],
+        DAY,
+        undefined,
+        undefined,
+        [IDENTITY_WALLET]
+      );
       expect(
         await screen.findByText((text) => text.startsWith(body))
       ).toBeInTheDocument();
@@ -662,6 +674,83 @@ describe("under the identity control rule", () => {
       }
     }
   );
+
+  const NEEDS_RULES =
+    "Your signing rules decide who approves a new wallet. This page can't collect those approvals yet.";
+  it.each([
+    [
+      "a policy, and this wallet approves alone",
+      true,
+      [IDENTITY_WALLET],
+      "form",
+    ],
+    ["a policy, and this wallet needs others", true, [OTHER_WALLET], "line"],
+    ["a policy, and no wallet approves alone", true, [], "line"],
+    ["a policy, and no policy read given", true, undefined, "line"],
+    ["no policy", false, undefined, "today"],
+  ] as const)(
+    "offers Add a wallet as the rules allow: %s",
+    async (_case, policyInForce, joinsAlone, shown) => {
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ decides: !policyInForce, policyInForce })
+      );
+      renderWallets(
+        [IDENTITY_WALLET, OTHER_WALLET],
+        DAY,
+        undefined,
+        undefined,
+        joinsAlone
+      );
+      await waitFor(() =>
+        expect(gateway["getIdentityControl"]).toHaveBeenCalled()
+      );
+      const underRules = (text: string) =>
+        text.startsWith("Your signing rules say which of your wallets approve");
+      if (shown === "line") {
+        expect(await screen.findByText(NEEDS_RULES)).toBeInTheDocument();
+        expect(
+          screen.queryByLabelText("Wallet address")
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText(underRules)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText((text) => text.startsWith("Both wallets sign."))
+        ).not.toBeInTheDocument();
+        return;
+      }
+      expect(
+        await screen.findByText(
+          shown === "form"
+            ? underRules
+            : (text: string) => text.startsWith("Both wallets sign.")
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Wallet address")).toBeInTheDocument();
+      expect(screen.queryByText(NEEDS_RULES)).not.toBeInTheDocument();
+    }
+  );
+
+  it("shows no Add a wallet form under a policy while the policy is read", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ decides: false, policyInForce: true })
+    );
+    renderWallets(
+      [IDENTITY_WALLET, OTHER_WALLET],
+      DAY,
+      undefined,
+      undefined,
+      null
+    );
+    await waitFor(() =>
+      expect(gateway["getIdentityControl"]).toHaveBeenCalled()
+    );
+    expect(
+      await screen.findByText((text) =>
+        text.startsWith("Your signing rules say which of these wallets sign.")
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+    expect(screen.queryByText(NEEDS_RULES)).not.toBeInTheDocument();
+  });
 
   it("says no wallet can start a change while none is long-standing", async () => {
     gateway["getIdentityControl"]!.mockResolvedValue(

@@ -580,10 +580,53 @@ describe("the identity page's chain reads", () => {
     expect(read.devices).toBe(2);
     expect(read.autoApprove).toBe(1);
     expect(read.control?.seniors).toBe(2);
+    expect(read.joinsAlone).toEqual([
+      north.primary.toLowerCase(),
+      north.validatorWallet.toLowerCase(),
+    ]);
     const none = await readIdentityControl(quiet.principalId as `0x${string}`);
     expect(none.rules).toBeNull();
     expect(none.devices).toBe(0);
+    expect(none.joinsAlone).toEqual([]);
   });
+
+  // Made-up members: one bound, one not, one named only by the money rule.
+  const MEMBER_A = `0x${"a1".repeat(20)}`;
+  const MEMBER_B = `0x${"b2".repeat(20)}`;
+  const MEMBER_C = `0x${"c3".repeat(20)}`;
+  it.each([
+    ["the bound members the policy rule names alone", true, [MEMBER_A]],
+    ["none while the policy rule doesn't sign directly", false, []],
+  ])(
+    "reads which wallets approve a new wallet alone: %s",
+    async (_, direct, joinsAlone) => {
+      get.mockImplementation(async (path: string) => {
+        const answer = gatewayAnswer(path) as { policy?: object } | null;
+        if (path === `/v1/policy/${north.principalId}` && answer?.policy) {
+          return {
+            ...answer,
+            policy: {
+              ...answer.policy,
+              members: [
+                { index: 0, address: MEMBER_A, bound: true },
+                { index: 1, address: MEMBER_B, bound: false },
+                { index: 2, address: MEMBER_C, bound: true },
+              ],
+              rules: [
+                { class: "money", tree: null, direct: true, alone: [2] },
+                { class: "policy", tree: null, direct, alone: [0, 1] },
+              ],
+            },
+          } as never;
+        }
+        return (answer ?? null) as never;
+      });
+      const read = await readIdentityControl(
+        north.principalId as `0x${string}`
+      );
+      expect(read.joinsAlone).toEqual(joinsAlone);
+    }
+  );
 
   it("counts what the identity made", async () => {
     expect(await readMade(north.principalId as `0x${string}`)).toEqual({

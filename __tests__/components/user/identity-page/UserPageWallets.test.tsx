@@ -6,6 +6,7 @@ import WalletShortcuts from "@/components/user/identity-page/WalletShortcuts";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
 import {
   useChainControlOf,
+  useIdentityControl,
   useChainIdentityOf,
   useIdentityValidators,
   useWalletHoldings,
@@ -92,6 +93,7 @@ jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useWalletHoldings: jest.fn(),
   useWalletRules: jest.fn(),
   useChainControlOf: jest.fn(() => ({ data: undefined })),
+  useIdentityControl: jest.fn(() => ({ data: undefined, isPending: true })),
 }));
 
 const transactionsOn = jest.mocked(isTransactionsPageOn);
@@ -286,6 +288,23 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(tagsOf(north.primary)).toEqual(["This wallet", "Long-standing"]);
     expect(tagsOf(north.validatorWallet)).toEqual(["Long-standing"]);
     expect(tagsOf(north.madeWallet)).toEqual([]);
+  });
+
+  it("tells Add a wallet which wallets approve a new one alone, from the policy read", () => {
+    jest
+      .mocked(useIdentityControl)
+      .mockReturnValue(settled(NORTH_CONTROL) as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(useIdentityControl).toHaveBeenLastCalledWith(north.principalId);
+    expect(mockChainWallets?.["joinsAlone"]).toEqual(NORTH_CONTROL.joinsAlone);
+  });
+
+  it("tells Add a wallet the policy is still read while it is", () => {
+    jest
+      .mocked(useIdentityControl)
+      .mockReturnValue({ data: undefined, isPending: true } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(mockChainWallets?.["joinsAlone"]).toBeNull();
   });
 
   it("titles the wallet changes Add or remove wallets and leaves the tags of the listed wallets to their rows", () => {

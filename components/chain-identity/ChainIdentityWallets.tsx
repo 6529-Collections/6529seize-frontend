@@ -162,6 +162,30 @@ function leaveNote(
  * removed), and IDENTITY_JOIN, which this wallet signs first and 6529.io's
  * relay holds until the new wallet signs, on this device or another.
  */
+type PolicyJoin = "none" | "reading" | "alone" | "needsOthers";
+
+/** Under a policy in force, whether this section can offer `wallet` a join. */
+function policyJoinOf(
+  policyInForce: boolean,
+  joinsAlone: readonly string[] | null | undefined,
+  wallet: string
+): PolicyJoin {
+  if (!policyInForce) return "none";
+  if (joinsAlone === null) return "reading";
+  return (joinsAlone ?? []).some((item) => sameWallet(item, wallet))
+    ? "alone"
+    : "needsOthers";
+}
+
+/** Add a wallet's text; none while no join can be offered. */
+function addBodyKeyOf(policyJoin: PolicyJoin) {
+  if (policyJoin === "alone") {
+    return "chainIdentity.wallets.addBodyUnderRules" as const;
+  }
+  if (policyJoin === "none") return "chainIdentity.wallets.addBody" as const;
+  return null;
+}
+
 export default function ChainIdentityWallets({
   wallet,
   config,
@@ -170,6 +194,7 @@ export default function ChainIdentityWallets({
   onChanged,
   onIncluded,
   compact,
+  joinsAlone,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
@@ -197,6 +222,14 @@ export default function ChainIdentityWallets({
         readonly listedElsewhere: readonly string[];
       }
     | undefined;
+  /**
+   * Under a policy in force: the wallets that approve a new wallet by
+   * themselves, from the identity's policy, or null while it is read. A
+   * join's signers must meet the policy's rule and this section collects
+   * one wallet's signature, so it offers a join only to such a wallet; not
+   * given, it offers none under a policy.
+   */
+  readonly joinsAlone?: readonly string[] | null | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
@@ -277,11 +310,23 @@ export default function ChainIdentityWallets({
   const waitDate =
     waits === null ? null : utcDayText(locale, waits.appliesFromMs);
   // In place of the form: the join already started, or why none can start.
-  const joinHint = waiting
+  const policyJoin = policyJoinOf(
+    control.data?.policyInForce === true,
+    joinsAlone,
+    wallet
+  );
+  const waitingHint = waiting
     ? t(locale, "chainIdentity.wallets.oneAtATime", {
         wallet: shortHex(waiting.joiningWallet),
       })
     : blockedText;
+  // Under a policy whose rule needs more than this wallet, no join starts
+  // here: this page can't collect the other approvals.
+  const joinHint =
+    policyJoin === "needsOthers"
+      ? t(locale, "chainIdentity.wallets.addNeedsRules")
+      : waitingHint;
+  const addBodyKey = addBodyKeyOf(policyJoin);
   const joinNoteKey =
     waitDate === null
       ? "chainIdentity.wallets.joinNote"
@@ -291,7 +336,8 @@ export default function ChainIdentityWallets({
     readiness?.kind === "free" &&
     waiting === undefined &&
     start !== null &&
-    blockedText === null;
+    blockedText === null &&
+    (policyJoin === "none" || policyJoin === "alone");
   // Only this wallet can leave, and never as the identity's last wallet.
   const canLeave =
     identity.wallets.length > 1 &&
@@ -454,15 +500,11 @@ export default function ChainIdentityWallets({
         <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
           {t(locale, "chainIdentity.wallets.addHeading")}
         </h3>
-        <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-          {t(
-            locale,
-            underRules
-              ? "chainIdentity.wallets.addBodyUnderRules"
-              : "chainIdentity.wallets.addBody",
-            { time: joinWindow(locale) }
-          )}
-        </p>
+        {addBodyKey !== null && (
+          <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+            {t(locale, addBodyKey, { time: joinWindow(locale) })}
+          </p>
+        )}
         {waits !== null && waitDate !== null && (
           <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-200">
             {t(locale, "chainIdentity.wallets.joinWaits", {
@@ -486,7 +528,7 @@ export default function ChainIdentityWallets({
             ))}
           </ul>
         )}
-        {joinHint === null ? (
+        {joinHint === null && policyJoin !== "reading" ? (
           <>
             <label
               htmlFor="chain-identity-join-wallet"
