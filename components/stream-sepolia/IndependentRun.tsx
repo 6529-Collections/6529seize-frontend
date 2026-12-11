@@ -6,14 +6,15 @@ import type { Address } from "viem";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import type { StoredFile } from "@/lib/stream/content";
-import { approveIndependentItem, independentPreflight, type IndependentWorkContext, type WorkExtras } from "@/lib/stream/create";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
+import { approveIndependentItem, independentPreflight, type IndependentWorkContext } from "@/lib/stream/create";
 import { collaboratorsOf, parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
-import { independentPrompts, sendIndependent, storeIndependentArt } from "@/lib/stream/independentBatch";
+import { independentPrompts, linkIndependentArt, sendIndependent, storeIndependentArt } from "@/lib/stream/independentBatch";
 import { gatherConsents } from "@/lib/stream/independentConsentRead";
+import type { ArtPins } from "@/lib/stream/ipfsArt";
 
-import { FilesFailed, RunHeader, usePromptCount, useStoredFiles } from "./createShared";
+import { FilesFailed, RunHeader, usePromptCount, useStoredFiles, type StoredFiles } from "./createShared";
 import type { CreatedWork } from "./CuratedRun";
 import { StepRunner, type Step } from "./StepRunner";
 import { StreamLoading } from "./StreamLoading";
@@ -29,9 +30,11 @@ export function IndependentRun(props: {
   readonly token: Address;
   readonly editionsToken: Address | null;
   readonly draft: Draft;
+  /** The art already pinned on IPFS; null when it goes on chain. */
+  readonly pins?: ArtPins | null | undefined;
   readonly onDone: (work: CreatedWork) => void;
 }) {
-  const { files, failed, retry } = useStoredFiles(props.draft, props.viewer);
+  const { files, failed, retry } = useStoredFiles(props.draft, props.viewer, props.pins);
   if (failed) return <FilesFailed onRetry={retry} />;
   if (!files) return <StreamLoading />;
   return <IndependentSteps {...props} files={files} />;
@@ -49,7 +52,7 @@ function IndependentSteps({
   readonly token: Address;
   readonly editionsToken: Address | null;
   readonly draft: Draft;
-  readonly files: { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
+  readonly files: StoredFiles;
   readonly onDone: (work: CreatedWork) => void;
 }) {
   const locale = useBrowserLocale();
@@ -60,6 +63,7 @@ function IndependentSteps({
     token,
     editionsToken: draft.editions ? editionsToken : null,
     media: files.media,
+    artUri: files.artUri ?? undefined,
     record: files.record,
     royaltyRate: parseRoyalty(draft.royalty) ?? 6529,
     editionCap: draft.editions ? (parseCap(draft.cap) ?? 0) : null,
@@ -123,6 +127,15 @@ function IndependentSteps({
           : t(locale, "streamSepolia.create.step.saleHelp"),
       run: (ctx, io) => sendIndependent(ctx, io, { start: true }),
     });
+    // Art on IPFS is linked once the sale has started; the registry takes the link from the artist's own wallet.
+    if (context.artUri) {
+      steps.push({
+        id: "link",
+        label: t(locale, "streamSepolia.create.step.link"),
+        help: t(locale, "streamSepolia.create.step.linkHelp"),
+        run: (ctx, io) => linkIndependentArt(ctx, io),
+      });
+    }
   }
   // Nothing is paid for an image that is already another work in this contract.
   const first = steps[0]!;
@@ -136,7 +149,7 @@ function IndependentSteps({
   if (shelved) {
     return (
       <p role="status" className="tw-m-0 tw-text-sm tw-font-semibold tw-text-emerald-400">
-        {t(locale, "streamSepolia.create.shelvedDone")}
+        {t(locale, context.artUri ? "streamSepolia.create.shelvedDoneIpfs" : "streamSepolia.create.shelvedDone")}
       </p>
     );
   }

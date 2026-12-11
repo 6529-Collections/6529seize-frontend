@@ -2,6 +2,7 @@ import { saleId as saleIdOf } from "@6529-collections/stream-sdk";
 import type { Address } from "viem";
 
 import { englishAuctionAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, workFactsAbi } from "./abis";
+import { artLinked, linkArt } from "./artLink";
 import {
   CALL_GAS,
   planTransactions,
@@ -36,6 +37,10 @@ import { streamTx } from "./streamTx";
  * The start request is stored as a public start file only when the run stops
  * before the start (the artist lets anyone start it later, or collaborators
  * must consent first); a run that starts the sale itself has no use for it.
+ *
+ * Art stored on IPFS (`artUri`) is registered without its bytes and its work
+ * is never marked complete on chain; `linkIndependentArt` links its address
+ * afterwards, in a transaction of the artist's own.
  */
 interface IndependentBatchOptions {
   /** False stops before the start: the files and the start file only. */
@@ -50,6 +55,8 @@ interface IndependentState {
   readonly editionOpen: boolean;
   readonly opened: boolean;
   readonly complete: boolean;
+  /** The art's IPFS address is registered for the work, or the art is not on IPFS. */
+  readonly linked: boolean;
 }
 
 async function prepare(context: IndependentWorkContext, account: Address): Promise<void> {
@@ -57,11 +64,12 @@ async function prepare(context: IndependentWorkContext, account: Address): Promi
   if (!context.item || !context.mediaList) await prepareIndependentItem(context, account);
 }
 
-function ownFiles(context: IndependentWorkContext): StoredFile[] {
-  const files = [context.media, context.record];
+function ownFiles(context: IndependentWorkContext): FileToStore[] {
+  const files: StoredFile[] = [context.record];
   if (context.extras?.license) files.push(context.extras.license.text);
   if (context.extras?.preview) files.push(context.extras.preview);
-  return files;
+  // Art on IPFS is registered without its bytes.
+  return [{ file: context.media, onChain: !context.artUri }, ...files.map((file) => ({ file, onChain: true }))];
 }
 
 async function readState(context: IndependentWorkContext, options: IndependentBatchOptions): Promise<IndependentState> {
@@ -69,13 +77,13 @@ async function readState(context: IndependentWorkContext, options: IndependentBa
   const instance = getStreamInstance();
   const minted = await mintedFromThisItem(context);
   if (minted > 0n) context.tokenId = minted;
-  const files: FileToStore[] = ownFiles(context).map((file) => ({ file, onChain: true }));
+  const files = ownFiles(context);
   // Anyone can start an approved work from its start file; pointless once the sale has started.
   if (!options.start && minted === 0n) {
     const startFile = await toStoredFile(encodeStartFile(context.token, context.item!, context.mediaList!), START_FILE_MIME);
     files.push({ file: startFile, onChain: true });
   }
-  const [storage, totalMinted, editionOpen, facts] = await Promise.all([
+  const [storage, totalMinted, editionOpen, facts, linked] = await Promise.all([
     storageCalls(files),
     client.readContract({ address: context.token, abi: streamAbi, functionName: "totalMinted" }),
     minted === 0n || !context.editionsToken
@@ -84,8 +92,11 @@ async function readState(context: IndependentWorkContext, options: IndependentBa
     minted === 0n
       ? Promise.resolve({ opened: false, onChainComplete: false })
       : client.readContract({ address: instance.addresses.workFacts, abi: workFactsAbi, functionName: "factsOf", args: [context.token, minted] }),
+    minted === 0n || !context.artUri
+      ? Promise.resolve(!context.artUri)
+      : artLinked({ token: context.token, tokenId: minted, fileId: context.media.fileId, uri: context.artUri }),
   ]);
-  return { ...storage, minted, totalMinted, editionOpen, opened: facts.opened, complete: facts.onChainComplete };
+  return { ...storage, minted, totalMinted, editionOpen, opened: facts.opened, complete: facts.onChainComplete, linked };
 }
 
 /**
@@ -137,7 +148,8 @@ async function restCalls(context: IndependentWorkContext, state: IndependentStat
       request: streamTx({ address: instance.addresses.workFacts, abi: workFactsAbi, functionName: "open", args: [context.token, tokenId, item, mediaList] }),
     });
   }
-  if (!state.complete) {
+  // Art on IPFS is never complete on chain: the mark would revert, and the whole transaction with it.
+  if (!state.complete && !context.artUri) {
     calls.push({
       gas: CALL_GAS.markComplete,
       request: streamTx({ address: instance.addresses.workFacts, abi: workFactsAbi, functionName: "markOnChainComplete", args: [context.token, tokenId] }),
@@ -172,6 +184,19 @@ export function sendIndependent(context: IndependentWorkContext, io: CreateIo, o
   return sendMissing(context, io, options, "all");
 }
 
+/**
+ * Links the art on IPFS to its address, from the artist's wallet. The record
+ * must be open, which the run's last transaction does. False when the art is
+ * not on IPFS or its address is already registered (nothing sent).
+ */
+export async function linkIndependentArt(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
+  if (!context.artUri) return false;
+  await prepare(context, io.account);
+  const tokenId = await mintedFromThisItem(context);
+  if (tokenId === 0n) throw new CreateRunError("notStarted", "the art is linked once the sale has started");
+  return linkArt({ token: context.token, tokenId, fileId: context.media.fileId, uri: context.artUri }, io);
+}
+
 /** Whether the artist's approval of this run's item, at its royalty, is on chain (or already used by a start). */
 async function isApproved(context: IndependentWorkContext): Promise<boolean> {
   const current = await getStreamClient().readContract({
@@ -203,5 +228,7 @@ export async function independentPrompts(
     const later = await restCalls(context, { ...state, pieces: [], manifests: [] }, { start: true }, false);
     if (later.length > 0) transactions += 1;
   }
+  // Art on IPFS is linked once the sale has started; a start left to anyone has none yet.
+  if (options.start && !state.linked) transactions += 1;
   return { signatures: 0, transactions, artTransactions: plan.pieces.length };
 }

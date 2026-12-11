@@ -4,6 +4,7 @@ import { formatDate, formatInteger, formatNumber, formatPercent } from "@/i18n/f
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 
 /** An ETH amount with up to six decimals (eight below 0.001), in the viewer's number format. */
 export function formatEth(wei: bigint, locale: SupportedLocale): string {
@@ -11,6 +12,14 @@ export function formatEth(wei: bigint, locale: SupportedLocale): string {
   return formatNumber(locale, value, {
     maximumFractionDigits: value !== 0 && Math.abs(value) < 0.001 ? 8 : 6,
   });
+}
+
+/** A file size in KB below 1 MB, else in MB with one decimal (1,024 bytes to the KB, as the limits here count). */
+export function formatBytes(bytes: number, locale: SupportedLocale): string {
+  if (bytes < 1_048_576) return t(locale, "streamSepolia.size.kb", { size: formatInteger(locale, Math.ceil(bytes / 1024)) });
+  // Rounded down, so a limit is never shown larger than it is.
+  const tenths = Math.floor((bytes / 1_048_576) * 10) / 10;
+  return t(locale, "streamSepolia.size.mb", { size: formatNumber(locale, tenths, { maximumFractionDigits: 1 }) });
 }
 
 export function formatCount(value: number | bigint, locale: SupportedLocale): string {

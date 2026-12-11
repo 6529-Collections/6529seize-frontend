@@ -39,7 +39,7 @@ function Hero({ sale, now }: { readonly sale: SaleCard; readonly now: number }) 
       className="tw-grid tw-items-center tw-gap-6 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10"
     >
       <Link href={href} className="tw-block tw-rounded-lg focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
-        <StreamArt src={sale.art} title={title} size="large" />
+        <StreamArt src={sale.art} title={title} size="large" work={sale} />
       </Link>
       <div className="tw-min-w-0">
         <p className={LABEL}>{label}</p>

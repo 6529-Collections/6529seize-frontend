@@ -190,7 +190,7 @@ function WorkBody({ work, from }: { readonly work: StreamWork; readonly from?: S
         </Link>
       </nav>
       <div className="tw-grid tw-gap-8 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10">
-        <StreamArt src={work.work.art} title={title} size="large" />
+        <StreamArt src={work.work.art} title={title} size="large" work={work.work} />
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-5">
           <header>
             <p className={LABEL}>{t(locale, "streamSepolia.work.eyebrow", { product, id: work.work.tokenId })}</p>

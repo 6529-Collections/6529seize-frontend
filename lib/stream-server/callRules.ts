@@ -165,6 +165,8 @@ export const STREAM_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi,
   [streamWorkFacts6529Abi, new Set(["markOnChainComplete", "open"])],
   // lib/stream/record.ts (RecordEditor)
   [workRulesAbi, new Set(["finalize", "setRecord"])],
+  // lib/stream/artLink.ts (the create runs' last step, LinkArt.tsx): a work's art on IPFS, linked by its artist
+  [workDeliveryAbi, new Set(["addLocator"])],
 ]);
 
 /**
