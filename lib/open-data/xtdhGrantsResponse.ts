@@ -26,7 +26,7 @@ const HEAD_TIMEOUT_MS = 2000;
 const NEWEST_TIMEOUT_MS = 3000;
 
 /** How a link checks that a file is out. */
-export interface XtdhGrantsFileCheck {
+interface XtdhGrantsFileCheck {
   /** Sends the HEAD request: the global fetch unless a test passes one. */
   readonly fetch?: typeof fetch;
   /** The HEAD's time limit in ms. After it, the file counts as missing. */
