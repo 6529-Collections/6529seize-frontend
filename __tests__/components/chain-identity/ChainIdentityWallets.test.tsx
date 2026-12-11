@@ -83,6 +83,32 @@ jest.mock("@/lib/chain-identity/signers", () => ({
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => false,
 }));
+// Each frame a status block paints: its state, and whether the section then
+// says a read failed. A test can also press its confirm in such a frame,
+// before the section's effects run.
+const mockStatusFrames: { kind: string; unread: boolean }[] = [];
+let mockPressInUnreadFrame = false;
+jest.mock("@/components/chain-identity/ChainActionStatus", () => {
+  const react = jest.requireActual("react");
+  const actual = jest.requireActual(
+    "@/components/chain-identity/ChainActionStatus"
+  );
+  function RecordedStatus(props: {
+    readonly state: { readonly kind: string };
+    readonly onConfirm: () => void;
+  }) {
+    react.useLayoutEffect(() => {
+      const unread =
+        globalThis.document.body.textContent?.includes(
+          "couldn't read who approves"
+        ) ?? false;
+      mockStatusFrames.push({ kind: props.state.kind, unread });
+      if (mockPressInUnreadFrame && unread) props.onConfirm();
+    });
+    return react.createElement(actual.default, props);
+  }
+  return { __esModule: true, ...actual, default: RecordedStatus };
+});
 
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
 const DAY = 86_400_000;
@@ -157,6 +183,26 @@ function expectAddHeldBack() {
 const addHeading = () =>
   screen.queryByRole("heading", { name: "Add a wallet", level: 3 });
 
+/**
+ * Fails a control read under an open confirm, pressing the confirm in the
+ * first frame that says so, and returns the frames painted since.
+ */
+async function failUnderConfirm(client: QueryClient) {
+  const from = mockStatusFrames.length;
+  gateway["getIdentityControl"]!.mockRejectedValue(new Error("down"));
+  mockPressInUnreadFrame = true;
+  try {
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    // The section says so once the query passes the failure on.
+    await screen.findByText(UNREAD_LEAVE);
+  } finally {
+    mockPressInUnreadFrame = false;
+  }
+  return mockStatusFrames.slice(from);
+}
+
 /** Exactly one line in the section says a read failed. */
 function expectOneReadLine() {
   expect(
@@ -169,6 +215,8 @@ function expectOneReadLine() {
 beforeEach(() => {
   jest.clearAllMocks();
   localStorage.clear();
+  mockStatusFrames.length = 0;
+  mockPressInUnreadFrame = false;
   // Signed in to 6529.io as the identity with this wallet, the account on it.
   mockAuth = signedInAs(SIGNED_IN);
   mockAccount = IDENTITY_WALLET;
@@ -1002,12 +1050,45 @@ describe("under the identity control rule", () => {
     await typeFreeWallet();
     fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
     expect(await screen.findByText(/^Fee:/)).toBeInTheDocument();
-    gateway["getIdentityControl"]!.mockRejectedValue(new Error("down"));
-    await act(async () => {
-      await client.refetchQueries();
-    });
+    const frames = await failUnderConfirm(client);
     expect(await screen.findByText(UNREAD_LEAVE)).toBeInTheDocument();
+    // Not even the first frame that says the read failed shows the fee or
+    // Sign, and a press then signs nothing.
+    expect(frames.some((frame) => frame.unread)).toBe(true);
+    expect(
+      frames.filter((frame) => frame.unread && frame.kind === "confirm")
+    ).toEqual([]);
     expectAddHeldBack();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("never shows a draft that was still preparing as a confirm once a read fails", async () => {
+    let answer: (draft: ReturnType<typeof joinDraft>) => void = () => undefined;
+    gateway["draft"]!.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    (draftOperation as jest.Mock).mockImplementation(
+      jest.requireActual("@/lib/chain-identity/operation").draftOperation
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, client);
+    await typeFreeWallet();
+    fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
+    await waitFor(() => expect(gateway["draft"]).toHaveBeenCalled());
+    const frames = await failUnderConfirm(client);
+    expect(await screen.findByText(UNREAD_LEAVE)).toBeInTheDocument();
+    const from = mockStatusFrames.length;
+    await act(async () => answer(joinDraft()));
+    expect(
+      [...frames, ...mockStatusFrames.slice(from)].filter(
+        (frame) => frame.unread && frame.kind === "confirm"
+      )
+    ).toEqual([]);
+    expect(screen.queryByText(/^Fee:/)).not.toBeInTheDocument();
     expect(mockSign).not.toHaveBeenCalled();
   });
 
@@ -1052,11 +1133,12 @@ describe("under the identity control rule", () => {
     expect(
       screen.getByRole("button", { name: "Sign with wallet" })
     ).toBeInTheDocument();
-    gateway["getIdentityControl"]!.mockRejectedValue(new Error("down"));
-    await act(async () => {
-      await client.refetchQueries();
-    });
+    const frames = await failUnderConfirm(client);
     expect(await screen.findByText(UNREAD_LEAVE)).toBeInTheDocument();
+    expect(frames.some((frame) => frame.unread)).toBe(true);
+    expect(
+      frames.filter((frame) => frame.unread && frame.kind === "confirm")
+    ).toEqual([]);
     expect(screen.queryByText(/^Fee:/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Sign with wallet" })

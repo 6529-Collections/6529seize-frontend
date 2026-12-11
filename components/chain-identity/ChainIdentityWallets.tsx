@@ -234,6 +234,17 @@ function policyReadState(policy: PolicyGate | undefined): ReadState {
 }
 
 /** The two reads Add a wallet needs, as one: the worse of the two. */
+/**
+ * A confirm shows its fee and Sign only while the reads it rests on are in.
+ * The withdraw effects reset the action too, but only after a paint.
+ */
+function confirmWhileRead(
+  state: ChainActionState,
+  reads: ReadState
+): ChainActionState {
+  return state.kind === "confirm" && reads !== "in" ? { kind: "idle" } : state;
+}
+
 function bothReads(first: ReadState, second: ReadState): ReadState {
   if (first === "failed" || second === "failed") return "failed";
   return first === "reading" || second === "reading" ? "reading" : "in";
@@ -596,10 +607,12 @@ export default function ChainIdentityWallets({
     if (leaveReads !== "in" && leaveConfirming) cancelLeave();
   }, [leaveReads, leaveConfirming, cancelLeave]);
 
-  const joinShown: ChainActionState =
+  const joinShown = confirmWhileRead(
     join.state.kind === "held" && waiting === undefined
       ? { kind: "idle" }
-      : join.state;
+      : join.state,
+    addReads
+  );
   // With nothing of its own to show, Add a wallet shows no heading either:
   // no started join, no join under way, and the leave line says it waits.
   const addBlockEmpty =
@@ -734,9 +747,15 @@ export default function ChainIdentityWallets({
         </p>
       )}
       <ChainActionStatus
-        state={shownBeforeHandOff(leave.state, leaveHandedOff)}
+        state={confirmWhileRead(
+          shownBeforeHandOff(leave.state, leaveHandedOff),
+          leaveReads
+        )}
         note={leaveText}
-        onConfirm={() => void leave.confirm()}
+        onConfirm={() => {
+          // Nothing is signed from a read that went out under the confirm.
+          if (leaveReads === "in") void leave.confirm();
+        }}
         onCancel={leave.cancel}
       />
       {control.data && (
@@ -848,7 +867,10 @@ export default function ChainIdentityWallets({
                   date: waitDate ?? "",
                 })
           }
-          onConfirm={() => void join.confirm()}
+          onConfirm={() => {
+            // Nothing is signed from a read that went out under the confirm.
+            if (addReads === "in") void join.confirm();
+          }}
           onCancel={join.cancel}
         />
       </div>
