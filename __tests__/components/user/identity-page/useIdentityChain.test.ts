@@ -8,7 +8,10 @@ jest.mock("@tanstack/react-query", () => ({
 }));
 
 type IntervalOf = (query: {
-  readonly state: { readonly status: string };
+  readonly state: {
+    readonly status: string;
+    readonly data?: { readonly devices: number | null };
+  };
 }) => number | false;
 
 it("asks for the signing rules again in a moment after a failed read, and only then", () => {
@@ -19,4 +22,15 @@ it("asks for the signing rules again in a moment after a failed read, and only t
   expect(options.refetchInterval({ state: { status: "error" } })).toBe(10_000);
   expect(options.refetchInterval({ state: { status: "success" } })).toBe(false);
   expect(options.refetchInterval({ state: { status: "pending" } })).toBe(false);
+  // A read whose devices didn't read is asked again too.
+  expect(
+    options.refetchInterval({
+      state: { status: "success", data: { devices: null } },
+    })
+  ).toBe(10_000);
+  expect(
+    options.refetchInterval({
+      state: { status: "success", data: { devices: 2 } },
+    })
+  ).toBe(false);
 });

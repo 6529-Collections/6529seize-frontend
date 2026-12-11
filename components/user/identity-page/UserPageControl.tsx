@@ -126,23 +126,32 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
           ? t(locale, "identityPage.control.recoverySet")
           : t(locale, "identityPage.control.recoveryNotSet")}
       </IdentityFact>
-      <IdentityFact label={t(locale, "identityPage.control.devices")}>
-        {t(
-          locale,
-          read.devices === 1
-            ? "identityPage.control.devicesCount.one"
-            : "identityPage.control.devicesCount.other",
-          { count: formatInteger(locale, read.devices) }
-        )}
-      </IdentityFact>
-      <IdentityFact label={t(locale, "identityPage.control.autoApprove")}>
-        {read.autoApprove > 0
-          ? t(locale, autoApproveOn, {
-              count: formatInteger(locale, read.autoApprove),
-              total: formatInteger(locale, read.devices),
-            })
-          : t(locale, "identityPage.control.autoApproveOff")}
-      </IdentityFact>
+      {read.devices === null || read.autoApprove === null ? (
+        // The keys read failed on its own: one line for both rows.
+        <IdentityFact label={t(locale, "identityPage.control.devices")}>
+          {t(locale, "identityPage.control.devicesUnread")}
+        </IdentityFact>
+      ) : (
+        <>
+          <IdentityFact label={t(locale, "identityPage.control.devices")}>
+            {t(
+              locale,
+              read.devices === 1
+                ? "identityPage.control.devicesCount.one"
+                : "identityPage.control.devicesCount.other",
+              { count: formatInteger(locale, read.devices) }
+            )}
+          </IdentityFact>
+          <IdentityFact label={t(locale, "identityPage.control.autoApprove")}>
+            {read.autoApprove > 0
+              ? t(locale, autoApproveOn, {
+                  count: formatInteger(locale, read.autoApprove),
+                  total: formatInteger(locale, read.devices),
+                })
+              : t(locale, "identityPage.control.autoApproveOff")}
+          </IdentityFact>
+        </>
+      )}
       <IdentityFact label={t(locale, "identityPage.control.waiting")}>
         {formatInteger(locale, read.control?.pending.length ?? 0)}
       </IdentityFact>

@@ -85,6 +85,7 @@
   "identityPage.control.autoApproveOn.one": "On for {count} of {total} device",
   "identityPage.control.autoApproveOn.other": "On for {count} of {total} devices",
   "identityPage.control.autoApproveOff": "Off",
+  "identityPage.control.devicesUnread": "This page couldn't read your devices or their Auto-approve. It asks again in a moment.",
   "identityPage.control.waiting": "Changes waiting",
   "identityPage.control.readOnly": "This tab only shows them.",
   "identityPage.control.changeLink": "Change them on your identity on the 6529 Network",

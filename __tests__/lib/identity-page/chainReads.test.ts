@@ -594,6 +594,35 @@ describe("the identity page's chain reads", () => {
     ]);
     expect(read.waitingNames).toEqual([]);
     expect(none.policyMembers).toEqual([]);
+    expect(read.rulesInForce).toBe(true);
+    expect(none.rulesInForce).toBe(false);
+  });
+
+  it("keeps the signing rules when only the devices read fails, and says the devices are unread", async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path === `/v1/identities/${north.principalId}/keys`) {
+        throw new Error("down");
+      }
+      return (gatewayAnswer(path) ?? null) as never;
+    });
+    const read = await readIdentityControl(north.principalId as `0x${string}`);
+    expect(read.devices).toBeNull();
+    expect(read.autoApprove).toBeNull();
+    expect(read.rulesInForce).toBe(true);
+    expect(read.rules?.signing).toEqual({ kind: "any", n: 2 });
+    expect(read.control?.seniors).toBe(2);
+  });
+
+  it("fails as a whole when the policy read fails", async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path === `/v1/policy/${north.principalId}`) {
+        throw new Error("down");
+      }
+      return (gatewayAnswer(path) ?? null) as never;
+    });
+    await expect(
+      readIdentityControl(north.principalId as `0x${string}`)
+    ).rejects.toThrow("down");
   });
 
   it("reads the members a waiting change to the policy names", async () => {

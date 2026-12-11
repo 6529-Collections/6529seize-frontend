@@ -600,9 +600,14 @@ export interface IdentityControlRead {
     readonly signing: SigningRule;
     readonly recovery: boolean;
   } | null;
-  /** Its devices: session keys that act for it, and those with Auto-approve. */
-  readonly devices: number;
-  readonly autoApprove: number;
+  /** Whether the policy route gives a policy in force. */
+  readonly rulesInForce: boolean;
+  /**
+   * Its devices: session keys that act for it, and those with Auto-approve;
+   * null when the keys read failed, which leaves the rest of this read.
+   */
+  readonly devices: number | null;
+  readonly autoApprove: number | null;
   /**
    * The wallets that approve a new wallet by themselves under the
    * identity's policy: bound members that meet its policy rule alone.
@@ -678,9 +683,18 @@ export async function readIdentityControl(
       signal,
       query: HEAD,
       nullOn404: true,
-    }),
+    })
+      // A failed keys read leaves the signing rules read: the devices
+      // show as unread on their own.
+      .then(
+        (answer) => ({ answer }),
+        () => null
+      ),
   ]);
-  const active = (keys?.keys ?? []).filter((key) => key.status === "active");
+  const active =
+    keys === null
+      ? null
+      : (keys.answer?.keys ?? []).filter((key) => key.status === "active");
   return {
     control,
     rules: policy?.policy
@@ -689,8 +703,12 @@ export async function readIdentityControl(
           recovery: policy.policy.recovery === true,
         }
       : null,
-    devices: active.length,
-    autoApprove: active.filter((key) => key.grant?.live === true).length,
+    rulesInForce: isRecord(policy?.policy),
+    devices: active?.length ?? null,
+    autoApprove:
+      active === null
+        ? null
+        : active.filter((key) => key.grant?.live === true).length,
     joinsAlone: joinsAloneOf(policy?.policy),
     policyMembers: policyMembersOf(policy?.policy),
     waitingNames: policyMembersOf(

@@ -143,9 +143,12 @@ export function useIdentityControl(principalId: Hex | null | undefined) {
     queryFn: ({ signal }) => readIdentityControl(principalId!, signal),
     enabled: readsChain() && !!principalId,
     staleTime: STALE_MS,
-    // A failed read is asked again in a moment, as the Wallets tab says.
+    // A failed read, or one whose devices didn't read, is asked again in a
+    // moment, as the Wallets and Control tabs say.
     refetchInterval: (query) =>
-      query.state.status === "error" ? 10_000 : false,
+      query.state.status === "error" || query.state.data?.devices === null
+        ? 10_000
+        : false,
   });
 }
 

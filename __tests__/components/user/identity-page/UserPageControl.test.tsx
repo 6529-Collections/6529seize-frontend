@@ -139,6 +139,26 @@ describe("UserPageControl", () => {
     expect(screen.getByText("On for 1 of 1 device")).toBeInTheDocument();
   });
 
+  it("says the devices couldn't be read when only that read failed, and keeps the signing rules", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    control.mockReturnValue(
+      settled({ ...NORTH_CONTROL, devices: null, autoApprove: null }) as never
+    );
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.getByText("Any one of 2 wallets signs")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This page couldn't read your devices or their Auto-approve. It asks again in a moment."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Auto-approve")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText((text) => text.includes("signing rules"))
+    ).not.toBeInTheDocument();
+  });
+
   it("shows a visitor only whether the identity is merged, and reads no control", () => {
     auth.mockReturnValue({ connectedProfile: null } as never);
     render(<UserPageControl profile={apiIdentity("northlight")} />);
