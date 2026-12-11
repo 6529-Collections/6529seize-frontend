@@ -1,8 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  type DefaultOptions,
+} from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
+import { shouldRetryQuery } from "@/components/react-query-wrapper/utils/query-utils";
 import UserPageProxyTdh from "@/components/user/proxy-tdh/UserPageProxyTdh";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -100,10 +105,17 @@ function lists(overrides: Partial<ProxyTdhLists> = {}): ProxyTdhLists {
   };
 }
 
-function renderTab(profile: ApiIdentity = PROFILE) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+/** The app's own retry rule, with no wait between tries. */
+const APP_RETRY: DefaultOptions["queries"] = {
+  retry: shouldRetryQuery,
+  retryDelay: 0,
+};
+
+function renderTab(
+  profile: ApiIdentity = PROFILE,
+  queries: DefaultOptions["queries"] = { retry: false }
+) {
+  const client = new QueryClient({ defaultOptions: { queries } });
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -247,6 +259,24 @@ describe("UserPageProxyTdh", () => {
     expect(
       screen.queryByRole("button", { name: "Try again" })
     ).not.toBeInTheDocument();
+  });
+
+  it("reads a list too long to show only once, under the app's retry rule", async () => {
+    read.mockRejectedValue(new PtdhTooManyError());
+    renderTab(PROFILE, APP_RETRY);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This identity's proxy TDH lists are too long to show here."
+    );
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries any other failed read as the app's rule does", async () => {
+    read.mockRejectedValue(new Error("down"));
+    renderTab(PROFILE, APP_RETRY);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't read proxy TDH from the 6529 Network."
+    );
+    expect(read).toHaveBeenCalledTimes(4);
   });
 
   it("lists a grant with its amount, holder, scope, end date and status", async () => {

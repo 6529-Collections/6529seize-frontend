@@ -72,7 +72,8 @@ sees it. It only reads; nothing is signed here. On your own identity, the
   `Try again`. It never shows an empty list in place of an error.
 - A list longer than 20 pages:
   `This identity's proxy TDH lists are too long to show here.`, with no
-  `Try again`, since reading again won't change it.
+  `Try again` and no automatic retry, since reading again won't change it.
+  Other failed reads retry as the rest of the site's reads do.
 - No identity on the 6529 Network yet: the tab says so.
 - Empty lists: `You haven't granted any proxy TDH.`,
   `No one has granted you proxy TDH.`, or the same with the identity's name.

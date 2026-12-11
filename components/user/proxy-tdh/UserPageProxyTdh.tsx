@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -14,6 +14,7 @@ import { PtdhTooManyError } from "@/lib/chain-ptdh/gateway";
 import { readProxyTdh } from "@/lib/chain-ptdh/reads";
 import { shortOf } from "@/lib/chain-ptdh/words";
 import ProxyTdhList from "./ProxyTdhList";
+import { proxyTdhRetry } from "./proxyTdhRetry";
 
 const lower = (value: string | null | undefined): string | null =>
   value ? value.toLowerCase() : null;
@@ -41,6 +42,7 @@ export default function UserPageProxyTdh({
   }, [profile.wallets, profile.primary_wallet]);
   const name = profile.handle ?? shortOf(profile.primary_wallet);
   const isOwn = isOwnIdentity(connectedProfile, profile);
+  const client = useQueryClient();
 
   const lists = useQuery({
     queryKey: [
@@ -50,6 +52,7 @@ export default function UserPageProxyTdh({
     ],
     queryFn: ({ signal }) =>
       readProxyTdh({ handle: profile.handle, wallets }, signal),
+    retry: proxyTdhRetry(client),
   });
   // The lists, once read, of an identity; a wallet alone has none.
   const listed = lists.data?.principalId === null ? undefined : lists.data;
