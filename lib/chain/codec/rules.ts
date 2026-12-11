@@ -19,7 +19,7 @@
 import type { Hex } from "viem";
 
 import { hexBytes, isZeroValue } from "./ce";
-import { ChainCodecError, ChainResultCode, resultDetail } from "./errors";
+import { ChainCodecError, ChainResultCode } from "./errors";
 import { derivedId, ObjectKind, publicKeyId, repCategoryId } from "./ids";
 import {
   DISCUSS_PSEUDO_OP,
@@ -45,7 +45,8 @@ import {
   type VoteSetBody,
   type WaveCreateBody,
 } from "./ops";
-import { bytes16, bytes32 } from "./schema";
+import { ADDRESS_WORD, failure, isZero32 } from "./ruleBasics";
+import { bytes16 } from "./schema";
 import { balanceTransferRules, pendingClaimRules } from "./transferRules";
 
 export { TRANSFER_PARAMS } from "./transferRules";
@@ -111,11 +112,6 @@ function firstFailure(checks: readonly Check[]): ChainCodecError | null {
   return null;
 }
 
-function failure(code: number, reason: string, field: number, item = 0): ChainCodecError {
-  return new ChainCodecError(code, reason, ["body"], resultDetail(field, item));
-}
-
-const isZero32 = (value: Hex): boolean => isZeroValue(bytes32, value);
 const absBig = (value: bigint): bigint => (value < 0n ? -value : value);
 
 /** P40 §5.3: 3-15 bytes of `[a-z0-9_]`, already lowercased. */
@@ -597,7 +593,6 @@ function ratingSetRules(body: RatingSetBody, ctx: BodyRuleContext): ChainCodecEr
 
 // ------------------------------------------------------- P65 proxy TDH
 
-const ADDRESS_WORD = /^0x0{24}[0-9a-f]{40}$/i;
 const SCOPE_RESERVED_BITS = 0xe0;
 
 /** Whether `id` is above `previous` as bytes32 words (both 32-byte hex). */

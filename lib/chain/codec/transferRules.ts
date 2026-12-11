@@ -4,16 +4,13 @@
  * checkBodyRules runs them with the other operations' rules, so a client
  * checks them before asking a wallet to sign.
  */
-import type { Hex } from "viem";
-
-import { isZeroValue } from "./ce";
-import { ChainCodecError, ChainResultCode, resultDetail } from "./errors";
+import { ChainResultCode, type ChainCodecError } from "./errors";
 import {
   RECIPIENT_KIND,
   type BalanceTransferBody,
   type PendingClaimBody,
 } from "./ops";
-import { bytes32 } from "./schema";
+import { ADDRESS_WORD, failure, isZero32 } from "./ruleBasics";
 
 /**
  * BALANCE_TRANSFER's Params step 6 reads: maxAmount, which every rule set
@@ -22,20 +19,6 @@ import { bytes32 } from "./schema";
 export const TRANSFER_PARAMS = {
   MAX_AMOUNT: 21_000_000_000n * 10n ** 18n,
 } as const;
-
-// The same failure shape, zero test and address word as `rules.ts` uses.
-const ADDRESS_WORD = /^0x0{24}[0-9a-f]{40}$/i;
-
-function failure(
-  code: number,
-  reason: string,
-  field: number,
-  item = 0
-): ChainCodecError {
-  return new ChainCodecError(code, reason, ["body"], resultDetail(field, item));
-}
-
-const isZero32 = (value: Hex): boolean => isZeroValue(bytes32, value);
 
 /**
  * BALANCE_TRANSFER's step 6 (chain-tx `ops.rs`) under the rule sets in
