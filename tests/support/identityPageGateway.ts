@@ -583,16 +583,66 @@ const LIST_ROUTES =
 /**
  * How the gateway answers in a render: as the fixture, not at all (every
  * read fails), with no chain identity for anyone yet, with no validator
- * anywhere, or with nothing waiting for anyone.
+ * anywhere, with nothing waiting for anyone, with northlight under no
+ * signing rules, or with northlight's rules needing both its members.
  */
 export type GatewayState =
   | "fixture"
   | "down"
   | "not-on-chain"
   | "no-validators"
-  | "nothing-waits";
+  | "nothing-waits"
+  | "no-rules"
+  | "rules-need-two";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
+  // northlight with no signing rules: the wallets' standing decides.
+  if (state === "no-rules") {
+    if (path === `/v1/identities/${north.principalId}/control`) {
+      return {
+        ...(gatewayAnswer(path) as object),
+        decides: true,
+        policyInForce: false,
+      };
+    }
+    if (path === `/v1/policy/${north.principalId}`) {
+      return {
+        ...(gatewayAnswer(path) as object),
+        policy: null,
+        pending: null,
+        seq: null,
+      };
+    }
+  }
+  // northlight's rules need both of its members, so no wallet approves a
+  // change alone.
+  if (
+    state === "rules-need-two" &&
+    path === `/v1/policy/${north.principalId}`
+  ) {
+    const answer = gatewayAnswer(path) as {
+      readonly policy: { readonly rules: readonly object[] };
+    };
+    return {
+      ...answer,
+      policy: {
+        ...answer.policy,
+        rules: answer.policy.rules.map((rule) => ({
+          ...rule,
+          tree: {
+            op: "all",
+            of: [
+              { op: "member", member: 0 },
+              { op: "member", member: 1 },
+            ],
+          },
+          fewest: 2,
+          most: 2,
+          alone: [],
+        })),
+      },
+    };
+  }
   if (state === "not-on-chain" && path.startsWith("/v1/identities/by-")) {
     return null;
   }

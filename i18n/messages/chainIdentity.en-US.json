@@ -113,7 +113,7 @@
   "chainIdentity.wallets.leaveNeedsRules": "Your signing rules decide who approves this. This page can't collect those approvals yet.",
   "chainIdentity.wallets.leaveHintUnderRules": "Your signing rules let this wallet leave by signing for itself.",
   "chainIdentity.wallets.leaveRulesChange": "Leaving changes your signing rules. Until you set new ones, each change they cover needs every wallet they name that stays. A rules change or recovery waiting to take effect is dropped.",
-  "chainIdentity.wallets.leaveRulesEnd": "Leaving ends your signing rules: any one of your identity's wallets signs on its own again. A rules change or recovery waiting to take effect is dropped.",
+  "chainIdentity.wallets.leaveRulesEnd": "Leaving ends your signing rules. Each wallet then signs on its own, but adding or removing another wallet needs your long-standing wallets. A rules change or recovery waiting to take effect is dropped.",
   "chainIdentity.wallets.addLabel": "Wallet address",
   "chainIdentity.wallets.addInvalid": "Enter a wallet address.",
   "chainIdentity.wallets.addAction": "Add wallet",

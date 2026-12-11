@@ -83,6 +83,37 @@ describe("UserPageControl", () => {
       screen.getByText("Wallets that can change your wallets")
     ).toBeInTheDocument();
     expect(screen.getByText("2 of 3 wallets")).toBeInTheDocument();
+    // The next row says who changes your wallets, so this one says only
+    // that there are no rules.
+    expect(screen.getByText("None")).toBeInTheDocument();
+    expect(
+      screen.queryByText("None: any one of your wallets signs alone")
+    ).not.toBeInTheDocument();
+  });
+
+  it("says any one wallet signs alone where neither rules nor the wallets' standing decide", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    control.mockReturnValue(
+      settled({
+        ...NORTH_CONTROL,
+        control: {
+          ...NORTH_CONTROL.control!,
+          controlRule: false,
+          decides: false,
+          policyInForce: false,
+        },
+        rules: null,
+      }) as never
+    );
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText("None: any one of your wallets signs alone")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Wallets that can change your wallets")
+    ).not.toBeInTheDocument();
   });
 
   it.each([

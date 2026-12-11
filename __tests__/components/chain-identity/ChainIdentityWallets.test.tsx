@@ -808,9 +808,9 @@ describe("under the identity control rule", () => {
       true,
     ],
     [
-      "a member that approves alone, which a waiting change names",
+      "a member that approves alone, which a waiting change also names",
       readPolicy([IDENTITY_WALLET], undefined, [IDENTITY_WALLET]),
-      false,
+      true,
     ],
     [
       "a member of a 2 of 3 rule, which needs others",
@@ -888,9 +888,14 @@ describe("under the identity control rule", () => {
       RULES_CHANGE,
     ],
     [
+      "a member a waiting change also names",
+      readPolicy([IDENTITY_WALLET], undefined, [IDENTITY_WALLET]),
+      RULES_CHANGE,
+    ],
+    [
       "the last bound member",
       readPolicy([IDENTITY_WALLET], undefined, [], [OTHER_WALLET]),
-      "Leaving ends your signing rules: any one of your identity's wallets signs on its own again. A rules change or recovery waiting to take effect is dropped.",
+      "Leaving ends your signing rules. Each wallet then signs on its own, but adding or removing another wallet needs your long-standing wallets. A rules change or recovery waiting to take effect is dropped.",
     ],
     [
       "a wallet no rule names",

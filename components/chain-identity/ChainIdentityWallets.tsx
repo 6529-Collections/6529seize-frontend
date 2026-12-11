@@ -229,9 +229,11 @@ type PolicyLeave =
 /**
  * Under a policy in force, whether `wallet` can leave by signing alone. The
  * chain takes a wallet's leaving as a change to the rules when the policy in
- * force or its waiting change names it, and then only with the rules met;
- * a wallet neither names still leaves alone (chain-tx envelope.rs,
- * `self_removal_governed`).
+ * force or its waiting change names it, and then checks it against the
+ * policy in force: a member leaves where its signature alone meets that
+ * policy's rule, waiting change or not, and a wallet only the waiting change
+ * names is no member yet, so it can't. A wallet neither names still leaves
+ * alone (chain-tx envelope.rs, `self_removal_governed`).
  */
 function policyLeaveOf(
   policyInForce: boolean,
@@ -243,11 +245,10 @@ function policyLeaveOf(
   if (policy.status !== "read") return policy.status;
   const names = (list: readonly string[]) =>
     list.some((item) => sameWallet(item, wallet));
-  if (names(policy.waitingNames)) return "needsOthers";
-  if (!names(policy.members.map((member) => member.address))) {
-    return "unnamed";
+  if (names(policy.members.map((member) => member.address))) {
+    return names(policy.joinsAlone) ? "alone" : "needsOthers";
   }
-  return names(policy.joinsAlone) ? "alone" : "needsOthers";
+  return names(policy.waitingNames) ? "needsOthers" : "unnamed";
 }
 
 const LEAVE_OFFERED: ReadonlySet<PolicyLeave> = new Set([

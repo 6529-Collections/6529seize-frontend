@@ -96,6 +96,12 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
   // force; under a policy, the signing rules above say who signs.
   const seniors = read.control?.decides ? read.control.seniors : null;
   const walletCount = read.control?.wallets.length ?? null;
+  // Without rules, where the next row says which wallets change your
+  // wallets, this row says only that there are none.
+  const noRulesKey =
+    seniors !== null && walletCount !== null
+      ? "identityPage.control.noRulesShort"
+      : "identityPage.control.noRules";
   const autoApproveOn =
     read.devices === 1
       ? "identityPage.control.autoApproveOn.one"
@@ -105,7 +111,7 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
       <IdentityFact label={t(locale, "identityPage.control.signingRules")}>
         {read.rules
           ? signingWords(locale, read.rules.signing)
-          : t(locale, "identityPage.control.noRules")}
+          : t(locale, noRulesKey)}
       </IdentityFact>
       {seniors !== null && walletCount !== null ? (
         <IdentityFact label={t(locale, "identityPage.control.wallets")}>

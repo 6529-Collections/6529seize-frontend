@@ -66,6 +66,7 @@
   "identityPage.control.groups": "Groups",
   "identityPage.control.signingRules": "Signing rules",
   "identityPage.control.noRules": "None: any one of your wallets signs alone",
+  "identityPage.control.noRulesShort": "None",
   "identityPage.control.rulesAll": "{count} wallets sign together",
   "identityPage.control.rulesAtLeast": "{k} of {count} wallets sign",
   "identityPage.control.rulesAny": "Any one of {count} wallets signs",

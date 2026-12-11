@@ -149,6 +149,22 @@ const SCENARIOS: readonly Scenario[] = [
           needsYou: true,
         },
         {
+          name: "state-no-signing-rules",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "no-rules",
+          tabs: ["wallets", "control"],
+        },
+        {
+          name: "state-rules-need-two-wallets",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "rules-need-two",
+          tabs: ["wallets"],
+        },
+        {
           name: "state-nothing-waits",
           handle: north.handle,
           session: north.primary,
