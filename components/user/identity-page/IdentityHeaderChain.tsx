@@ -61,9 +61,11 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
  * September day and every year to 2030 is as wide. 20.5em keeps about 4px
  * over it, for fonts that draw a little wider on other systems. A narrower
  * month leaves a little space after the date: about 8.5px after a
- * two-digit November date.
+ * two-digit November date. The width gives way where the row is narrower,
+ * on the narrowest phones: there the item shrinks and its words wrap, as
+ * the row's other items do.
  */
-const DATE_WIDTH = "tw-min-w-[20.5em] tw-max-w-full";
+const DATE_WIDTH = "tw-w-[20.5em] tw-max-w-full";
 
 /**
  * "On the chain since {date}", once the chain says when: an item of the

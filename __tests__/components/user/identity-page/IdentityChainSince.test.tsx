@@ -151,7 +151,14 @@ describe("ChainSinceLine", () => {
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
     const line = screen.getByText("On the chain since November 13, 2026");
-    expect(line).toHaveClass("tw-tabular-nums", "tw-min-w-[20.5em]");
+    // A set width that gives way to a narrower row, not a minimum width,
+    // which would hold the item wider than a narrow phone.
+    expect(line).toHaveClass(
+      "tw-tabular-nums",
+      "tw-w-[20.5em]",
+      "tw-max-w-full"
+    );
+    expect(line.className).not.toMatch(/tw-min-w-/);
     expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
       "On the chain since November 13, 2026"
     );
@@ -161,7 +168,7 @@ describe("ChainSinceLine", () => {
     const held = render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     const bar = held.container.querySelector(`${PLACEHOLDER} p > span`);
     // One shared width: the date never makes the item wider or narrower.
-    expect(bar).toHaveClass("tw-min-w-[20.5em]");
+    expect(bar).toHaveClass("tw-w-[20.5em]", "tw-max-w-full");
   });
 
   it("leaves the line out when no time is known", () => {
