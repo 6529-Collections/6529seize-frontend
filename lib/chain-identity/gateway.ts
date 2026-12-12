@@ -373,7 +373,8 @@ interface RequestOptions {
   readonly takenOnOk?: boolean | undefined;
   /**
    * A 503 with the node's envelope answers its `data`, not an error: a node
-   * that isn't ready answers its status that way.
+   * that isn't ready answers its status that way. A body cut off by the
+   * deadline or an abort reads as no answer (status 0), as with bodyOn404.
    */
   readonly bodyOn503?: boolean | undefined;
   /** In place of DEFAULT_TIMEOUT_MS. */
@@ -463,9 +464,10 @@ async function request<T>(
       return null as T;
     }
     // A body cut off by the deadline or the abort is no answer only when
-    // the answer is in the body. Otherwise the status answers: a refusal
-    // stays a refusal, and a 2xx with `takenOnOk` was taken. A body that
-    // isn't JSON reads as null.
+    // the answer is in the body (a 2xx, a 404 with bodyOn404, a 503 with
+    // bodyOn503). Otherwise the status answers: a refusal stays a refusal,
+    // and a 2xx with `takenOnOk` was taken. A body that isn't JSON reads as
+    // null.
     const answerInBody = response.ok
       ? options.takenOnOk !== true
       : (response.status === 404 && options.bodyOn404 === true) ||

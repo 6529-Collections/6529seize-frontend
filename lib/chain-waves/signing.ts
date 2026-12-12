@@ -124,8 +124,9 @@ let latestCounted = 0;
  * Its sentence says the 6529 Network can't be reached, not that it is
  * catching up, and a 429 says it is busy.
  * `signed`: the write arrives with something the author already signed,
- * such as a drop the composer had signed, so the hold says nothing was
- * sent.
+ * such as a drop the composer had signed, or it runs again after the chain
+ * refused the nonce of a draft already signed (withNonceRedraft), so the
+ * hold says nothing was sent.
  */
 export async function assertGatewayReady(
   signal?: AbortSignal,

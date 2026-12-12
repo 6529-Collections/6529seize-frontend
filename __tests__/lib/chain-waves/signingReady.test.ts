@@ -187,6 +187,33 @@ describe("assertGatewayReady", () => {
       await jest.advanceTimersByTimeAsync(10_000);
       await settled;
     });
+
+    it("holds when a 503 arrives at once but its body stalls past 10 s", async () => {
+      // The headers come at once; the body fails only when the read's
+      // deadline aborts it, so the hold rests on that deadline covering
+      // the body too.
+      fetchMock.mockImplementation(
+        (_url: string, init: { readonly signal: AbortSignal }) =>
+          Promise.resolve({
+            ok: false,
+            status: 503,
+            json: () =>
+              new Promise((_resolve, reject) => {
+                init.signal.addEventListener("abort", () =>
+                  reject(new DOMException("aborted", "AbortError"))
+                );
+              }),
+          })
+      );
+
+      const check = assertGatewayReady();
+      const settled = expect(check).rejects.toMatchObject({
+        reason: "not_ready",
+        values: { cause: "unreachable" },
+      });
+      await jest.advanceTimersByTimeAsync(10_000);
+      await settled;
+    });
   });
 
   it("stops when the page cancels the write during the read", async () => {

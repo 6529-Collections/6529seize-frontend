@@ -273,6 +273,7 @@ function assertVoteTakeable(
  * `amount` already is the vote.
  */
 async function writeChainVoteOnce(
+  again: boolean,
   config: Config,
   wallet: Hex,
   input: {
@@ -282,7 +283,7 @@ async function writeChainVoteOnce(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
-  await assertGatewayReady(signal);
+  await assertGatewayReady(signal, { signed: again });
   const voter = await identityOfWallet(wallet, signal);
   const versions = await readEntryVersions(input.dropId, signal);
   const entry = versions.latest;
@@ -480,6 +481,7 @@ function assertBallotTakeable(
  * one set stands.
  */
 async function writeChainPollBallotOnce(
+  again: boolean,
   config: Config,
   wallet: Hex,
   input: {
@@ -488,7 +490,7 @@ async function writeChainPollBallotOnce(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<void> {
-  await assertGatewayReady(signal);
+  await assertGatewayReady(signal, { signed: again });
   const voter = await identityOfWallet(wallet, signal);
   const poll = await resolvePoll(input.pollId, signal);
   const selection = pollSelection(input.optionNumbers);
@@ -537,6 +539,7 @@ async function writeChainPollBallotOnce(
 
 /** Sets the identity's wave REP for a wave and category to `value`. */
 async function writeChainWaveRatingOnce(
+  again: boolean,
   config: Config,
   wallet: Hex,
   input: {
@@ -546,7 +549,7 @@ async function writeChainWaveRatingOnce(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<void> {
-  await assertGatewayReady(signal);
+  await assertGatewayReady(signal, { signed: again });
   const rater = await identityOfWallet(wallet, signal);
   const wave = await resolveWave(input.waveId, signal);
   // The chain refuses a wave's controller rating it (SELF_RATING) only in a
@@ -591,23 +594,31 @@ async function writeChainWaveRatingOnce(
  * once more: it reads again, then drafts and signs.
  */
 
+/**
+ * A writer's arguments after `again`, which is true on the second run: a
+ * hold then says nothing was sent, since the first run's draft was signed.
+ */
+type AfterAgain<F> = F extends (again: boolean, ...rest: infer R) => unknown
+  ? R
+  : never;
+
 /** `writeChainVoteOnce`, run once more after a nonce another write took. */
 export function writeChainVote(
-  ...args: Parameters<typeof writeChainVoteOnce>
+  ...args: AfterAgain<typeof writeChainVoteOnce>
 ): Promise<ChainVoteResult> {
-  return withNonceRedraft(() => writeChainVoteOnce(...args));
+  return withNonceRedraft((again) => writeChainVoteOnce(again, ...args));
 }
 
 /** `writeChainPollBallotOnce`, run again after a nonce another write took. */
 export function writeChainPollBallot(
-  ...args: Parameters<typeof writeChainPollBallotOnce>
+  ...args: AfterAgain<typeof writeChainPollBallotOnce>
 ): Promise<void> {
-  return withNonceRedraft(() => writeChainPollBallotOnce(...args));
+  return withNonceRedraft((again) => writeChainPollBallotOnce(again, ...args));
 }
 
 /** `writeChainWaveRatingOnce`, run again after a nonce another write took. */
 export function writeChainWaveRating(
-  ...args: Parameters<typeof writeChainWaveRatingOnce>
+  ...args: AfterAgain<typeof writeChainWaveRatingOnce>
 ): Promise<void> {
-  return withNonceRedraft(() => writeChainWaveRatingOnce(...args));
+  return withNonceRedraft((again) => writeChainWaveRatingOnce(again, ...args));
 }

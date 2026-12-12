@@ -235,6 +235,21 @@ describe("a body that stalls after the headers", () => {
     await outcome;
   });
 
+  it("is no answer for a not-ready 503 whose body is the answer", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody(503));
+    const read = chainGateway.getReadiness(
+      undefined,
+      WRITE_READINESS_TIMEOUT_MS
+    );
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(WRITE_READINESS_TIMEOUT_MS);
+    await outcome;
+  });
+
   describe("a submit the gateway took (200)", () => {
     it("still counts as taken when the caller aborts", async () => {
       fetchMock.mockImplementation(stalledBody(200));

@@ -573,6 +573,25 @@ describe("writeChainVote", () => {
     ).toEqual(["88", "93"]);
   });
 
+  it("says nothing was sent when its second run is held, since the first draft was signed", async () => {
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("VoteSet") as never)
+    );
+    (chainGateway.getReadiness as jest.Mock)
+      .mockResolvedValueOnce({ ready: true })
+      .mockResolvedValueOnce({ ready: false });
+
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).rejects.toMatchObject({
+      reason: "not_ready",
+      message:
+        "The 6529 Network connection is catching up, so nothing was sent.",
+      values: { held: "before_send" },
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("asks the wallet when the session key predates votes", async () => {
     sessionKey.mockResolvedValue(KEY);
     await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 3n });
