@@ -29,34 +29,42 @@ export async function routeAppKitHostedReads(
   );
 }
 
-/** AppKit's image id for its WalletConnect connector (PresetsUtil). */
-const WALLET_CONNECT_IMAGE_ID = "ef1a1fcf-7fe8-4d69-bd6d-fda1345b4400";
+/**
+ * AppKit's image ids for its WalletConnect and Browser Wallet (injected)
+ * connectors (PresetsUtil).
+ */
+const CONNECTOR_IMAGE_IDS = [
+  "ef1a1fcf-7fe8-4d69-bd6d-fda1345b4400",
+  "07ba87ed-43aa-4adf-4540-9e6a2b9cae00",
+] as const;
 
 /**
- * Made up: a plain square, no one's logo, in place of the WalletConnect
- * row's image in AppKit's connect modal.
+ * Made up: a plain square, no one's logo, in place of the connector rows'
+ * images in AppKit's connect modal.
  */
-const WALLET_CONNECT_IMAGE =
+const CONNECTOR_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#4b5563"/></svg>';
 
 /**
- * Answers AppKit's request for the WalletConnect connector's image
- * locally, and only that request. Without an image the modal's
- * WalletConnect row draws a fallback icon with an empty width and height,
- * which the browser reports as console errors; with one it draws the row
- * as it does when AppKit's image host answers. Register before AppKit
- * loads.
+ * Answers AppKit's requests for its WalletConnect and Browser Wallet
+ * connector images locally, and only those requests. Without an image a
+ * connector's row in the modal draws a fallback icon with an empty width
+ * and height, which the browser reports as console errors; with one it
+ * draws the row as it does when AppKit's image host answers. Register
+ * before AppKit loads.
  */
-export async function routeAppKitWalletConnectImage(
+export async function routeAppKitConnectorImages(
   page: Pick<Page, "route">
 ): Promise<void> {
-  await page.route(
-    `https://api.web3modal.org/public/getAssetImage/${WALLET_CONNECT_IMAGE_ID}?*`,
-    (route) =>
-      route.fulfill({
-        contentType: "image/svg+xml",
-        headers: { "access-control-allow-origin": "*" },
-        body: WALLET_CONNECT_IMAGE,
-      })
-  );
+  for (const id of CONNECTOR_IMAGE_IDS) {
+    await page.route(
+      `https://api.web3modal.org/public/getAssetImage/${id}?*`,
+      (route) =>
+        route.fulfill({
+          contentType: "image/svg+xml",
+          headers: { "access-control-allow-origin": "*" },
+          body: CONNECTOR_IMAGE,
+        })
+    );
+  }
 }
