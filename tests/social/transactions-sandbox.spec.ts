@@ -1019,7 +1019,7 @@ for (const width of WIDTHS) {
             targetKind: 1,
             target: QUIETHARBOR.principalId,
             category: id("0e"),
-            categoryName: "Builder",
+            categoryName: "Photography",
             value: "2500",
             priorVersion: "0",
           },
@@ -1028,13 +1028,13 @@ for (const width of WIDTHS) {
       );
       await open(rating, "done");
       await expect(sentence).toHaveText(
-        "@northlight rated @quietharbor 2,500 REP for Builder."
+        "@northlight rated @quietharbor 2,500 REP for Photography."
       );
       await expect(
         main.getByRole("heading", { name: "Rating", level: 1 })
       ).toBeVisible();
       await expect(main.getByText("It's final.")).toBeVisible();
-      await expect(what.getByText("Builder")).toBeVisible();
+      await expect(what.getByText("Photography")).toBeVisible();
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
