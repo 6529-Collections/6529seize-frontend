@@ -505,9 +505,7 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
  * its first version's id across edits), with an expiresAt no
  * later than the edit window's end, nor than a counted decision's next
  * result time, and nothing signed within a minute of that time. Never a
- * session key: the chain refuses
- * an edit from one. In 6529 Desktop, whose wallet doesn't sign an edit,
- * it stops before anything is read or signed. It signs nothing once a
+ * session key: the chain refuses an edit from one. It signs nothing once a
  * version other than `openedOn` is the latest, before the consent and
  * again just before the draft.
  */

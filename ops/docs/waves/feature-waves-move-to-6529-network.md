@@ -198,7 +198,8 @@ once 6529.io's index lists them:
   prompt. An entry brought over from 6529.io, one no longer in the running,
   or one past its 15 minutes gets a line saying so, and nothing is signed.
   The new version takes the entry's place, keeps its first submission time
-  and starts with no votes; the voters can use those votes again at once.
+  and starts with no votes; its voters get those votes back the next time
+  they vote in that decision.
   `SUBMISSION_EDIT_ON_CHAIN` (`lib/chain-waves/entryEditRelease.ts`) takes
   `Edit` away again if it is set to false.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
