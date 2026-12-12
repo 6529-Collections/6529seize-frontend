@@ -1,0 +1,129 @@
+{
+  "source": {
+    "file": "crates/chain-tx/vectors/spec/vectors-proposal-actions.json",
+    "commit": "0d5bd14f",
+    "sha256": "eae3b710a081b60996cb2a7f643b214b59fa0f37282945c036e5662860037ea7"
+  },
+  "types": [
+    {
+      "type": "PolicySet",
+      "encodeType": "PolicySet(TxHeader header,PolicySetBody body)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)PolicySetBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0xcc6b5c4bdb8c10ac93e41a3a9b591e578746543d85a84bd77359b0e64f95d3a0"
+    },
+    {
+      "type": "RecoveryStart",
+      "encodeType": "RecoveryStart(TxHeader header,RecoveryStartBody body)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)RecoveryStartBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0xbbc6f556849c047ffa70248ec34ccac2953895be5ec06730ab2c545bc05bed3f"
+    },
+    {
+      "type": "PolicyCancel",
+      "encodeType": "PolicyCancel(TxHeader header,PolicyCancelBody body)PolicyCancelBody(uint8 kind,bytes32 proposalId)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0xe518cbaf3d5f9d1b7ddd162b8e1feb12eed0ea6eb62154c8563c63e477f823fc"
+    },
+    {
+      "type": "ProposalCreate2Transfer",
+      "encodeType": "ProposalCreate2Transfer(TxHeader header,ProposalCreate2TransferBody body)BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)ProposalCreate2TransferBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,BalanceTransferBody action,uint32[] creatorIndices)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x3821dff899afefedf877efe3e12df9907f08919cf461def5a249d5bd4cc987b9"
+    },
+    {
+      "type": "ProposalCreate2TransferBody",
+      "encodeType": "ProposalCreate2TransferBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,BalanceTransferBody action,uint32[] creatorIndices)BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)",
+      "typeHash": "0x2f0ad21e56e9517557139bbad414cfea4370b3011a297c37c8829f11abd9b5de"
+    },
+    {
+      "type": "ProposalApprove3Transfer",
+      "encodeType": "ProposalApprove3Transfer(TxHeader header,ProposalApprove3TransferBody body)BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)ProposalApprove3TransferBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,BalanceTransferBody action,uint64 expiresAt,uint8 act)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x250af182e0b38108536848e19c55bf3015449fa5737eac26e76cfd0a83353207"
+    },
+    {
+      "type": "ProposalApprove3TransferBody",
+      "encodeType": "ProposalApprove3TransferBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,BalanceTransferBody action,uint64 expiresAt,uint8 act)BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)",
+      "typeHash": "0xe0809cf7b7b2b9018c9eb2f73d480d76b660d7e2edb6c91c993520390a34e37a"
+    },
+    {
+      "type": "ProposalCreate2PolicySet",
+      "encodeType": "ProposalCreate2PolicySet(TxHeader header,ProposalCreate2PolicySetBody body)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)PolicySetBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)ProposalCreate2PolicySetBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,PolicySetBody action,uint32[] creatorIndices)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x00f463c826416ab6b7955c9c10d3770630be6b6978654368cb8bd42c4559b230"
+    },
+    {
+      "type": "ProposalCreate2PolicySetBody",
+      "encodeType": "ProposalCreate2PolicySetBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,PolicySetBody action,uint32[] creatorIndices)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)PolicySetBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)",
+      "typeHash": "0xb92b333a19e3fd175bb4562878844c0343769510addc96445e8c3b72260a637c"
+    },
+    {
+      "type": "ApprovePolicySet",
+      "encodeType": "ApprovePolicySet(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,PolicySetBody action,uint64 expiresAt)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)PolicySetBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)",
+      "typeHash": "0xf791a633f4a0b355a467ab52ae351179ad206bd6b82241a5b189f3acd2042796"
+    },
+    {
+      "type": "ProposalApprove3PolicySet",
+      "encodeType": "ProposalApprove3PolicySet(TxHeader header,ProposalApprove3PolicySetBody body)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)PolicySetBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)ProposalApprove3PolicySetBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,PolicySetBody action,uint64 expiresAt,uint8 act)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x7f418d1682e68e058c21a25450574ea1c1aad05cbc444500ddc90163ebcb38fc"
+    },
+    {
+      "type": "ProposalApprove3PolicySetBody",
+      "encodeType": "ProposalApprove3PolicySetBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,PolicySetBody action,uint64 expiresAt,uint8 act)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)PolicySetBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)",
+      "typeHash": "0xe5753b14dbb97af90daf10dfcf4a61a37b8316cf325d3f99f0a3145351bcbf61"
+    },
+    {
+      "type": "ProposalCreate2RecoveryStart",
+      "encodeType": "ProposalCreate2RecoveryStart(TxHeader header,ProposalCreate2RecoveryStartBody body)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)ProposalCreate2RecoveryStartBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,RecoveryStartBody action,uint32[] creatorIndices)RecoveryStartBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x1f7722ea671e02361889644558221358b00e6b95007f6007bb564eac4272f41a"
+    },
+    {
+      "type": "ProposalCreate2RecoveryStartBody",
+      "encodeType": "ProposalCreate2RecoveryStartBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,RecoveryStartBody action,uint32[] creatorIndices)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)RecoveryStartBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)",
+      "typeHash": "0x2565a50d8f273e1d1b3bc81ce067ac544f998415f9526aad57a5c8bf2320c973"
+    },
+    {
+      "type": "ApproveRecoveryStart",
+      "encodeType": "ApproveRecoveryStart(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,RecoveryStartBody action,uint64 expiresAt)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)RecoveryStartBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)",
+      "typeHash": "0x3edc595838800fde254ffa8bbcf49da313e7b1b042e9442b1399ed82405954b4"
+    },
+    {
+      "type": "ProposalApprove3RecoveryStart",
+      "encodeType": "ProposalApprove3RecoveryStart(TxHeader header,ProposalApprove3RecoveryStartBody body)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)ProposalApprove3RecoveryStartBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,RecoveryStartBody action,uint64 expiresAt,uint8 act)RecoveryStartBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x5635e573d333029b9989c19aa3b01fdaef61d7710573fb58ed07987962a0a52e"
+    },
+    {
+      "type": "ProposalApprove3RecoveryStartBody",
+      "encodeType": "ProposalApprove3RecoveryStartBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,RecoveryStartBody action,uint64 expiresAt,uint8 act)PolicyMember(uint8 kind,bytes32 id)PolicyNode(uint8 class,uint8 op,uint8[] inputs,bytes arg)RecoveryStartBody(uint8 version,PolicyMember[] members,PolicyNode[] nodes)",
+      "typeHash": "0x96c9b38333a8650181881fecd1448b1944817305e54563ddf56ae2a637c396f1"
+    },
+    {
+      "type": "ProposalCreate2PolicyCancel",
+      "encodeType": "ProposalCreate2PolicyCancel(TxHeader header,ProposalCreate2PolicyCancelBody body)PolicyCancelBody(uint8 kind,bytes32 proposalId)ProposalCreate2PolicyCancelBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,PolicyCancelBody action,uint32[] creatorIndices)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0xefd0b19f780436eaac5feafda121b42c7561b29905ced0fd0cd06a12e745089f"
+    },
+    {
+      "type": "ProposalCreate2PolicyCancelBody",
+      "encodeType": "ProposalCreate2PolicyCancelBody(bytes32 account,uint64 expiresAt,uint16 opType,uint16 opVersion,PolicyCancelBody action,uint32[] creatorIndices)PolicyCancelBody(uint8 kind,bytes32 proposalId)",
+      "typeHash": "0x8756fcf2d93693ee5f6e074d8b1bb1c943996bf2ebfa3334e09e82935abffe39"
+    },
+    {
+      "type": "ApprovePolicyCancel",
+      "encodeType": "ApprovePolicyCancel(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,PolicyCancelBody action,uint64 expiresAt)PolicyCancelBody(uint8 kind,bytes32 proposalId)",
+      "typeHash": "0xabdf921765d2d377df29ac865b1f7a4d8299cb37c5fbb0618810e1b2c7c0c37c"
+    },
+    {
+      "type": "ProposalApprove3PolicyCancel",
+      "encodeType": "ProposalApprove3PolicyCancel(TxHeader header,ProposalApprove3PolicyCancelBody body)PolicyCancelBody(uint8 kind,bytes32 proposalId)ProposalApprove3PolicyCancelBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,PolicyCancelBody action,uint64 expiresAt,uint8 act)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x12ed717ab76f600b134936f01b0e3ce58a545ff0951f53a9a321b05bce82772b"
+    },
+    {
+      "type": "ProposalApprove3PolicyCancelBody",
+      "encodeType": "ProposalApprove3PolicyCancelBody(bytes32 proposalId,bytes32 account,uint16 opType,uint16 opVersion,PolicyCancelBody action,uint64 expiresAt,uint8 act)PolicyCancelBody(uint8 kind,bytes32 proposalId)",
+      "typeHash": "0x910a3a5378c5a4577b40de6860e0ce5f711f6544a762c6f11a8893d8b6e65321"
+    },
+    {
+      "type": "ProposalExecute3",
+      "encodeType": "ProposalExecute3(TxHeader header,ProposalExecute3Body body)ProposalExecute3Body(bytes32 proposalId,uint16 opType,uint16 opVersion)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0x488f27913461bc5d41e6498001e2441a57816e678a10d0eaac0360e9aaf30349"
+    },
+    {
+      "type": "ProposalExecute3Body",
+      "encodeType": "ProposalExecute3Body(bytes32 proposalId,uint16 opType,uint16 opVersion)",
+      "typeHash": "0xa5db3d360ea9b6a0b0fbd95ff3d08f043a9a06e16fa65e2538a8804038035ebf"
+    }
+  ]
+}
