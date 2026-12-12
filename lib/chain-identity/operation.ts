@@ -63,7 +63,13 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isZeroLike = (value: unknown): boolean => {
-  if (value === null || value === undefined || value === "" || value === 0) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    value === 0 ||
+    value === false
+  ) {
     return true;
   }
   if (typeof value === "string") {
@@ -71,6 +77,12 @@ const isZeroLike = (value: unknown): boolean => {
   }
   if (typeof value === "bigint") {
     return value === 0n;
+  }
+  // An absent optional struct is its zero value in EIP-712 (chain-spec
+  // 2.8): every field zero, as WAVE_POLICY_REPLACE's `decision` at a wave's
+  // own scope.
+  if (isRecord(value)) {
+    return Object.values(value).every(isZeroLike);
   }
   return Array.isArray(value) && value.length === 0;
 };

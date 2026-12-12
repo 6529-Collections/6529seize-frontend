@@ -4,6 +4,8 @@ jest.mock("@/hooks/waves/useWaveConfiguration", () => ({
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import WaveHeaderName from "@/components/waves/header/name/WaveHeaderName";
+import { AuthContext } from "@/components/auth/Auth";
+import { createMockAuthContext } from "@/__tests__/utils/testContexts";
 import { createMockApiWave } from "@/__tests__/utils/mockFactories";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
@@ -25,6 +27,20 @@ jest.mock(
   () => () => null
 );
 
+// Outside a wave that moved to the 6529 Network unless a test says so.
+const chainSettings = { onChain: false, canSign: false };
+/** The `ask` each render passed: whether the 6529 Network was asked. */
+const asked: (boolean | undefined)[] = [];
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: (
+    _wave: unknown,
+    options?: { readonly ask?: boolean }
+  ) => {
+    asked.push(options?.ask);
+    return { ...chainSettings, manager: "none", save: jest.fn() };
+  },
+}));
+
 jest.mock("@/helpers/waves/waves.helpers", () => ({
   ...jest.requireActual("@/helpers/waves/waves.helpers"),
   canEditWave: jest.fn(),
@@ -40,6 +56,52 @@ describe("WaveHeaderName", () => {
     chat: {
       scope: { group: { is_direct_message: false } },
     } as ApiWave["chat"],
+  });
+
+  afterEach(() => {
+    chainSettings.onChain = false;
+    chainSettings.canSign = false;
+    asked.length = 0;
+  });
+
+  it.each([true, false])(
+    "asks the 6529 Network only for someone 6529.io lists as an admin (%s)",
+    (listedAdmin) => {
+      (canEditWave as jest.Mock).mockReturnValue(listedAdmin);
+      render(<WaveHeaderName wave={wave} />);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every((ask) => ask === listedAdmin)).toBe(true);
+    }
+  );
+
+  it.each([true, false])(
+    "in a moved wave, offers the rename only when the 6529 Network lets sign (%s)",
+    (canSign) => {
+      chainSettings.onChain = true;
+      chainSettings.canSign = canSign;
+      // 6529.io lists them as an admin; the network decides.
+      (canEditWave as jest.Mock).mockReturnValue(true);
+      render(<WaveHeaderName wave={wave} />);
+      expect(
+        screen.queryByRole("button", { name: "Edit wave name" }) !== null
+      ).toBe(canSign);
+    }
+  );
+
+  it("offers no rename in a moved wave while acting as a proxy", () => {
+    chainSettings.onChain = true;
+    chainSettings.canSign = true;
+    (canEditWave as jest.Mock).mockReturnValue(true);
+    render(
+      <AuthContext.Provider
+        value={createMockAuthContext({
+          activeProfileProxy: { id: "proxy-1" } as never,
+        })}
+      >
+        <WaveHeaderName wave={wave} />
+      </AuthContext.Provider>
+    );
+    expect(screen.queryByRole("button", { name: "Edit wave name" })).toBeNull();
   });
 
   it("uses the desktop name as a rename trigger when user can edit", () => {
