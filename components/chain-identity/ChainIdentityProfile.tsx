@@ -54,6 +54,13 @@ const LABEL_KEYS = {
   banner2: "chainIdentity.profile.banner2",
 } as const;
 
+/** A colour the picker can show: "#1f3a8a". */
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** The colour picker as a round swatch, as 6529.io's settings show it. */
+const COLOR_SWATCH_CLASS =
+  "tw-block tw-size-10 tw-shrink-0 tw-cursor-pointer tw-overflow-hidden tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-ring-1 tw-ring-iron-700 focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 [&::-moz-color-swatch]:tw-rounded-full [&::-moz-color-swatch]:tw-border-0 [&::-webkit-color-swatch-wrapper]:tw-p-0 [&::-webkit-color-swatch]:tw-rounded-full [&::-webkit-color-swatch]:tw-border-0";
+
 const emptyDraft = (): Draft => ({
   classification: "",
   bio: "",
@@ -156,6 +163,47 @@ export default function ChainIdentityProfile({
     });
   };
 
+  // The banner colours as 6529.io's settings pick them: a swatch that opens
+  // the colour picker, with the hex kept only as the value.
+  const colorField = (key: "banner1" | "banner2") => {
+    const value = draft[key];
+    const hasColor = HEX_COLOR.test(value);
+    const noneId = `chain-profile-${key}-none`;
+    return (
+      <div key={key}>
+        <label htmlFor={`chain-profile-${key}`} className={CHAIN_LABEL_CLASS}>
+          {t(locale, LABEL_KEYS[key])}
+        </label>
+        <div className="tw-flex tw-min-h-10 tw-items-center tw-gap-3">
+          <input
+            id={`chain-profile-${key}`}
+            type="color"
+            className={COLOR_SWATCH_CLASS}
+            value={hasColor ? value.toLowerCase() : "#000000"}
+            aria-describedby={hasColor ? undefined : noneId}
+            disabled={action.busy || !current.data}
+            onChange={(event) => {
+              const picked = event.target.value;
+              // The saved colour picked again is no change: it would cost
+              // a fee for nothing.
+              set(
+                key,
+                picked.toLowerCase() === saved[key].toLowerCase()
+                  ? saved[key]
+                  : picked
+              );
+            }}
+          />
+          {hasColor ? null : (
+            <span id={noneId} className={CHAIN_HINT_CLASS}>
+              {t(locale, "chainIdentity.profile.colorNone")}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const textField = (key: Exclude<EditedKey, "classification" | "bio">) => (
     <div key={key}>
       <label htmlFor={`chain-profile-${key}`} className={CHAIN_LABEL_CLASS}>
@@ -228,8 +276,8 @@ export default function ChainIdentityProfile({
           />
         </div>
         {textField("avatar")}
-        {textField("banner1")}
-        {textField("banner2")}
+        {colorField("banner1")}
+        {colorField("banner2")}
       </div>
       <div className="tw-mt-4">
         <Button

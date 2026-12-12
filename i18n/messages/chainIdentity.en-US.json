@@ -84,6 +84,7 @@
   "chainIdentity.profile.avatar": "Picture URL",
   "chainIdentity.profile.banner1": "Banner color 1",
   "chainIdentity.profile.banner2": "Banner color 2",
+  "chainIdentity.profile.colorNone": "Not set",
   "chainIdentity.profile.action": "Save details",
   "chainIdentity.profile.unreadable": "Your current details couldn't be read. Saving replaces them with these fields.",
   "chainIdentity.profile.readError": "Your current details couldn't be read, so they can't be changed yet. Try again in a minute.",

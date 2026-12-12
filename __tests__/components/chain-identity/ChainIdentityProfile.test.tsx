@@ -100,6 +100,47 @@ it("sends only the edited field over the current document", async () => {
   });
 });
 
+it("picks the banner colours with a colour picker, the hex kept only as its value", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["banner1", "#1F3A8A"]]),
+    },
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+  const first = await screen.findByLabelText("Banner color 1");
+  const second = screen.getByLabelText("Banner color 2");
+  await waitFor(() => expect(first).toHaveValue("#1f3a8a"));
+  expect(first).toHaveAttribute("type", "color");
+  expect(second).toHaveAttribute("type", "color");
+  // No hex as text on the form; the unset colour says so.
+  expect(screen.queryByText(/#1f3a8a/i)).not.toBeInTheDocument();
+  expect(second).toHaveAccessibleDescription("Not set");
+  const save = screen.getByRole("button", { name: "Save details" });
+  // The saved colour picked again is no change.
+  fireEvent.change(first, { target: { value: "#1f3a8a" } });
+  expect(save).toBeDisabled();
+  fireEvent.change(second, { target: { value: "#223344" } });
+  expect(save).toBeEnabled();
+  expect(second).not.toHaveAccessibleDescription();
+  fireEvent.click(save);
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
+  const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
+    string,
+    string
+  >;
+  expect(Object.fromEntries(fields)).toEqual({
+    banner1: "#1F3A8A",
+    banner2: "#223344",
+  });
+});
+
 it("keeps save off until a field differs from the saved profile: it would still cost a fee", async () => {
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: {
