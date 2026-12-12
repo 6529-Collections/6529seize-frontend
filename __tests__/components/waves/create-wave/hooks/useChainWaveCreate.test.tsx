@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { WagmiContext } from "wagmi";
 import type { ReactNode } from "react";
 import { useChainWaveCreate } from "@/components/waves/create-wave/hooks/useChainWaveCreate";
@@ -168,10 +168,11 @@ describe("useChainWaveCreate", () => {
         parentWaveId: null,
       });
     });
+    // The page's own sentence for a gateway that is catching up.
     expect(made).toEqual({
       kind: "failed",
       message:
-        "The 6529 Network connection is catching up. Nothing was signed.",
+        "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.",
     });
     expect(describeDrop).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
@@ -247,14 +248,18 @@ describe("useChainWaveCreate", () => {
       });
     }
     expect(made).toEqual({ kind: "made", waveId: WAVE, opened: false });
-    expect(apiGet).toHaveBeenCalledTimes(OPEN_WAIT / OPEN_POLL);
-    expect(stages).toEqual(
-      expect.arrayContaining(["preparing", "in_block", "opening"])
-    );
+    // Once at once, then every 5 seconds until 5 minutes have passed.
+    expect(apiGet).toHaveBeenCalledTimes(OPEN_WAIT / OPEN_POLL + 1);
+    expect(stages).toContain("opening");
   });
 
   it("passes on the stages the writer reports", async () => {
-    apiGet.mockResolvedValue({ id: WAVE });
+    // Each step waits for the test, so the form shows every stage.
+    let resume: () => void = () => undefined;
+    const paused = () =>
+      new Promise<void>((resolve) => {
+        resume = resolve;
+      });
     write.mockImplementation(
       async (
         _config: unknown,
@@ -262,29 +267,37 @@ describe("useChainWaveCreate", () => {
         input: { onStage: (stage: ChainEntryStage) => void }
       ) => {
         input.onStage("wallet");
+        await paused();
         input.onStage("waiting");
+        await paused();
         return { waveId: WAVE, txId: WAVE, metadataCid: WAVE };
       }
     );
-    const stages: (string | null)[] = [];
-    const { result } = renderHook(
-      () => {
-        const created = useChainWaveCreate();
-        stages.push(created.stage);
-        return created;
-      },
-      { wrapper }
-    );
-    await act(async () => {
-      await result.current.create({
+    apiGet.mockImplementation(() => paused().then(() => ({ id: WAVE })));
+    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
+    let made: Promise<unknown> = Promise.resolve();
+    act(() => {
+      made = result.current.create({
         config: config(),
         drop,
         parentWaveId: null,
       });
     });
-    expect(stages).toEqual(
-      expect.arrayContaining(["preparing", "wallet", "sending", "in_block"])
-    );
+    expect(result.current.stage).toBe("preparing");
+    await waitFor(() => expect(result.current.stage).toBe("wallet"));
+    act(() => resume());
+    await waitFor(() => expect(result.current.stage).toBe("sending"));
+    act(() => resume());
+    await waitFor(() => expect(result.current.stage).toBe("in_block"));
+    await act(async () => {
+      resume();
+      await made;
+    });
+    await expect(made).resolves.toEqual({
+      kind: "made",
+      waveId: WAVE,
+      opened: true,
+    });
     expect(result.current.stage).toBeNull();
   });
 

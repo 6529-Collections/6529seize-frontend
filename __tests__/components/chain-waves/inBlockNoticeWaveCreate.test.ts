@@ -27,12 +27,14 @@ const record = (
 const AFTER = Date.UTC(2026, 11, 4, 19, 0);
 
 describe("a new wave a block took", () => {
-  it("is named as a new wave, not as a change", async () => {
+  it("is named as a new wave, not as a change", () => {
+    // Final straight from waiting: the last word wasn't done.
+    expect(inBlockNotice("en-US", record("final"), "waiting", AFTER)).toEqual({
+      type: "success",
+      title: "Your new wave: Done",
+    });
     expect(
-      await inBlockNotice("en-US", record("final"), "in_block", AFTER)
-    ).toEqual({ type: "success", title: "Your new wave: Done" });
-    expect(
-      await inBlockNotice("en-US", record("waiting"), "in_block", AFTER)
+      inBlockNotice("en-US", record("waiting"), "in_block", AFTER)
     ).toMatchObject({ title: "Your new wave: Waiting for a block" });
   });
 
@@ -43,22 +45,19 @@ describe("a new wave a block took", () => {
       "That admin group lets everyone in, so it can't manage a wave.",
     ],
     ["TARGET_INACTIVE", "Your identity isn't active on the 6529 Network."],
-  ])(
-    "gives the refusal %s in a new wave's own words",
-    async (resultName, words) => {
-      const notice = await inBlockNotice(
-        "en-US",
-        record("failed", { resultName }),
-        "in_block",
-        AFTER
-      );
-      expect(notice).toMatchObject({
-        type: "error",
-        title: "Your new wave: Failed",
-      });
-      expect(String(notice?.description)).toContain(words);
-    }
-  );
+  ])("gives the refusal %s in a new wave's own words", (resultName, words) => {
+    const notice = inBlockNotice(
+      "en-US",
+      record("failed", { resultName }),
+      "in_block",
+      AFTER
+    );
+    expect(notice).toMatchObject({
+      type: "error",
+      title: "Your new wave: Failed",
+    });
+    expect(String(notice?.description)).toContain(words);
+  });
 
   it("keeps a refusal before signing in the writer's own sentence", () => {
     expect(
