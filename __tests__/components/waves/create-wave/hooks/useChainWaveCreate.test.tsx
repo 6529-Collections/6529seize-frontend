@@ -215,36 +215,39 @@ describe("useChainWaveCreate", () => {
   });
 
   it("shows Uploading… only while there is a picture or media to upload", async () => {
-    const stages: (string | null)[] = [];
-    const render = () =>
-      renderHook(
-        () => {
-          const created = useChainWaveCreate();
-          stages.push(created.stage);
-          return created;
-        },
-        { wrapper }
+    // The uploads wait for the test, so the form shows the stage they run
+    // in. With every step resolved at once, React renders only the last.
+    const stageWhileUploading = async (given: CreateWaveConfig) => {
+      let resume: () => void = () => undefined;
+      describeDrop.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resume = () => resolve(uploaded);
+          })
       );
-    let hook = render();
-    await act(async () => {
-      await hook.result.current.create({
-        config: withImage(),
-        drop,
-        parentWaveId: null,
+      const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
+      let made: Promise<unknown> = Promise.resolve();
+      act(() => {
+        made = result.current.create({
+          config: given,
+          drop,
+          parentWaveId: null,
+        });
       });
-    });
-    expect(stages).toContain("uploading");
+      await waitFor(() => expect(describeDrop).toHaveBeenCalledTimes(1));
+      await act(async () => undefined);
+      const stage = result.current.stage;
+      await act(async () => {
+        resume();
+        await made;
+      });
+      expect(result.current.stage).toBeNull();
+      return stage;
+    };
 
-    stages.length = 0;
-    hook = render();
-    await act(async () => {
-      await hook.result.current.create({
-        config: config(),
-        drop,
-        parentWaveId: null,
-      });
-    });
-    expect(stages).not.toContain("uploading");
+    expect(await stageWhileUploading(withImage())).toBe("uploading");
+    describeDrop.mockClear();
+    expect(await stageWhileUploading(config())).toBe("preparing");
   });
 
   it("says an upload 6529.io refused in its own words", async () => {
