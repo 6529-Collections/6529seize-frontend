@@ -231,6 +231,9 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   `legacy_id`, the document of a wave made on the chain (it has no 6529.io
   id to check), and the chat group of a wave whose chat is off (6529.io has
   no row of it).
+- Slow mode turned off is written into the document as null, never left
+  out, so it also turns off a slow mode the document doesn't hold, such as
+  one a wave had on 6529.io before it moved.
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.

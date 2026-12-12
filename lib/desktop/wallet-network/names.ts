@@ -315,8 +315,11 @@ export type WaveSettingChange =
     }
   | {
       readonly field: "slowMode";
-      /** Milliseconds between posts; null for off. */
-      readonly before: number | null;
+      /**
+       * Milliseconds between posts; null for off; undefined when the
+       * document holds none (6529.io keeps its own).
+       */
+      readonly before: number | null | undefined;
       readonly after: number | null;
     };
 
@@ -545,18 +548,22 @@ const comparedName = (value: string): string =>
 
 /**
  * The settings a new document changes, in the page's order, or null when
- * one changes in a way the page would show as no change (hidden characters
- * in a name, or a key that appears or disappears with the same meaning on
- * 6529.io): such a change is refused, not shown. 6529.io reads an absent
- * flag as off and an absent or null slow mode as off, and keeps its own
- * reply settings when the document has none.
+ * the page refuses one: a change that would show as no change (hidden
+ * characters in a name, or a key that appears or disappears with the same
+ * meaning on 6529.io), or a slow mode removed. 6529.io reads an absent
+ * flag as off and a null slow mode as off, and keeps its own reply
+ * settings when the document has none. The website writes null to turn
+ * slow mode off. A slow mode removed comes only from an older writer, and
+ * once 6529.io keeps its own slow mode for a document without one, it no
+ * longer means off, so it is refused.
  */
 function settingChanges(
   before: WaveSettings,
   after: WaveSettings
 ): WaveSettingChange[] | null {
   const changes: WaveSettingChange[] = [];
-  // Set inside `add`: a change that would look the same before and after.
+  // Set inside `add` (a change that would look the same before and after)
+  // and for a slow mode removed.
   const unshowable: unknown[] = [];
   const add = <T>(
     raw: readonly [unknown, unknown],
@@ -591,11 +598,15 @@ function settingChanges(
       (from, to) => ({ field, before: from, after: to })
     );
   }
-  add(
-    [before.slowMode, after.slowMode],
-    [before.slowMode ?? null, after.slowMode ?? null],
-    (from, to) => ({ field: "slowMode", before: from, after: to })
-  );
+  if (after.slowMode === undefined) {
+    if (before.slowMode !== undefined) unshowable.push(before.slowMode);
+  } else if (after.slowMode !== before.slowMode) {
+    changes.push({
+      field: "slowMode",
+      before: before.slowMode,
+      after: after.slowMode,
+    });
+  }
   return unshowable.length > 0 ? null : changes;
 }
 

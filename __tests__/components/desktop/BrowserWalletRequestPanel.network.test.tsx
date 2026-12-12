@@ -1068,6 +1068,23 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       );
     });
 
+    it("shows a slow mode the document didn't hold, turned off", async () => {
+      jest.spyOn(networkNames, "readWavePolicyChange").mockResolvedValue({
+        kind: "changes",
+        changes: [{ field: "slowMode", before: undefined, after: null }],
+      });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        (await screen.findByText(/^Slow mode:/)).closest("li")
+      ).toHaveTextContent(
+        "Slow mode: Not set in the wave's document (6529.io keeps its own) to Off"
+      );
+    });
+
     it.each([
       ["stale", /doesn't match the wave on the 6529 Network/],
       ["other", /can't show everything this change does/],

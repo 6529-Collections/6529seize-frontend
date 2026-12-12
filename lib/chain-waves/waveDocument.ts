@@ -21,7 +21,10 @@ export interface WaveDocumentEdit {
   readonly name?: string | undefined;
   readonly adminDropDeletionEnabled?: boolean | undefined;
   readonly linksDisabled?: boolean | undefined;
-  /** null turns slow mode off. */
+  /**
+   * null turns slow mode off, written as null: a document without slow mode
+   * leaves 6529.io's own as it is.
+   */
   readonly slowModeCooldownMs?: number | null | undefined;
   readonly repliesOpen?: boolean | undefined;
   readonly repliesCollapsed?: boolean | undefined;
@@ -130,34 +133,31 @@ export function editWaveDocument(
     edit.slowModeCooldownMs !== undefined ||
     edit.repliesOpen !== undefined ||
     edit.repliesCollapsed !== undefined;
-  const docChat = next["chat"];
-  const hadChat = isRecord(docChat);
-  let chat = hadChat ? docChat : {};
-  if (edit.linksDisabled !== undefined) {
-    chat = withField(chat, "links_disabled", edit.linksDisabled);
-  }
-  if (edit.slowModeCooldownMs !== undefined) {
-    const slowMode = checkedSlowMode(edit.slowModeCooldownMs);
-    // A slow mode already null reads as off on 6529.io: off keeps it.
-    if (slowMode !== null || chat["slow_mode_cooldown_ms"] !== null) {
-      chat = withField(chat, "slow_mode_cooldown_ms", slowMode);
+  if (chatEdited) {
+    // A document whose chat isn't an object (none, null or a list) gets
+    // one holding the edited settings.
+    let chat = isRecord(next["chat"]) ? next["chat"] : {};
+    if (edit.linksDisabled !== undefined) {
+      chat = withField(chat, "links_disabled", edit.linksDisabled);
     }
-  }
-  if (edit.repliesOpen !== undefined || edit.repliesCollapsed !== undefined) {
-    let replies = isRecord(chat["replies"]) ? chat["replies"] : {};
-    if (edit.repliesOpen !== undefined) {
-      replies = withField(replies, "open", edit.repliesOpen);
+    if (edit.slowModeCooldownMs !== undefined) {
+      // Off is written as null, never as a missing key: 6529.io keeps its
+      // own slow mode when the document holds none.
+      chat = {
+        ...chat,
+        slow_mode_cooldown_ms: checkedSlowMode(edit.slowModeCooldownMs),
+      };
     }
-    if (edit.repliesCollapsed !== undefined) {
-      replies = withField(replies, "collapsed", edit.repliesCollapsed);
+    if (edit.repliesOpen !== undefined || edit.repliesCollapsed !== undefined) {
+      let replies = isRecord(chat["replies"]) ? chat["replies"] : {};
+      if (edit.repliesOpen !== undefined) {
+        replies = withField(replies, "open", edit.repliesOpen);
+      }
+      if (edit.repliesCollapsed !== undefined) {
+        replies = withField(replies, "collapsed", edit.repliesCollapsed);
+      }
+      chat = withField(chat, "replies", replies);
     }
-    chat = withField(chat, "replies", replies);
-  }
-  // A document whose chat isn't an object (none, null or a list) gets one
-  // only when the edit leaves a setting in it: slow mode turned off there
-  // would add an empty chat, which 6529.io reads as none, and still ask
-  // for a signature.
-  if (chatEdited && (hadChat || Object.keys(chat).length > 0)) {
     next = withField(next, "chat", chat);
   }
   return sameBytes(docBytes(next), docBytes(doc)) ? null : next;

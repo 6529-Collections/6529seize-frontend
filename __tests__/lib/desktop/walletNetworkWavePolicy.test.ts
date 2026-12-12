@@ -116,7 +116,7 @@ describe("a wave settings change on the browser wallet page", () => {
         { field: "name", before: "Garden Wave", after: "Garden Wave 2" },
         { field: "adminDropDeletion", before: false, after: true },
         { field: "repliesOpen", before: false, after: true },
-        { field: "slowMode", before: null, after: 30_000 },
+        { field: "slowMode", before: undefined, after: 30_000 },
       ],
     });
   });
@@ -238,12 +238,99 @@ describe("a wave settings change on the browser wallet page", () => {
     });
   });
 
-  it("refuses a key that appears with the same meaning on 6529.io", async () => {
-    // 6529.io reads an absent slow mode and a null one alike: off.
+  it("shows slow mode turned off on a document that didn't hold it", async () => {
+    // 6529.io keeps its own slow mode when the document has none; null is
+    // off, so the change can turn off a slow mode set on 6529.io.
     await expect(
-      answerFor(docBytes(withChat({ slow_mode_cooldown_ms: null })))
-    ).resolves.toEqual({ kind: "other" });
+      answerFor(
+        docBytes({
+          ...CURRENT,
+          chat: { ...CURRENT.chat, slow_mode_cooldown_ms: null },
+        })
+      )
+    ).resolves.toEqual({
+      kind: "changes",
+      changes: [{ field: "slowMode", before: undefined, after: null }],
+    });
   });
+
+  it.each([
+    ["a slow mode", 5000],
+    ["slow mode off", null],
+  ])(
+    "refuses %s removed from the document, which 6529.io may keep",
+    async (_name, slowMode) => {
+      const before = {
+        ...CURRENT,
+        chat: { ...CURRENT.chat, slow_mode_cooldown_ms: slowMode },
+      };
+      const beforeBytes = docBytes(before);
+      // An older writer turned slow mode off by removing the key.
+      const next = docBytes({ ...CURRENT, admin_drop_deletion_enabled: true });
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "other",
+      });
+    }
+  );
+
+  it.each([
+    ["a slow mode", 5000, { field: "slowMode", before: 5000, after: null }],
+    ["slow mode off", null, null],
+  ])(
+    "shows the website's own slow mode off on a document holding %s",
+    async (_name, slowMode, change) => {
+      const before = {
+        ...CURRENT,
+        chat: { ...CURRENT.chat, slow_mode_cooldown_ms: slowMode },
+      };
+      const beforeBytes = docBytes(before);
+      const edited = editWaveDocument(before, {
+        slowModeCooldownMs: null,
+        adminDropDeletionEnabled: true,
+      });
+      if (edited === null) throw new Error("the edit changed nothing");
+      const next = writtenBytes(edited);
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "changes",
+        changes: [
+          { field: "adminDropDeletion", before: false, after: true },
+          ...(change === null ? [] : [change]),
+        ],
+      });
+    }
+  );
+
+  it.each([
+    ["a chat that is null", null],
+    ["a chat that is a list", []],
+  ])(
+    "refuses the website's slow mode off on a document with %s",
+    async (_name, chat) => {
+      // The writer adds a chat holding null; the page doesn't describe a
+      // document whose chat isn't an object, so nothing is signed.
+      const { chat: _chat, ...rest } = CURRENT;
+      const before = { ...rest, chat };
+      const beforeBytes = docBytes(before);
+      const edited = editWaveDocument(before, { slowModeCooldownMs: null });
+      if (edited === null) throw new Error("the edit changed nothing");
+      const next = writtenBytes(edited);
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "other",
+      });
+    }
+  );
 
   it("shows a reply setting the document didn't hold as not set", async () => {
     const before = {
@@ -274,7 +361,12 @@ describe("a wave settings change on the browser wallet page", () => {
     [
       "slow mode",
       { slow_mode_cooldown_ms: 5000 },
-      { field: "slowMode", before: null, after: 5000 },
+      { field: "slowMode", before: undefined, after: 5000 },
+    ],
+    [
+      "slow mode off",
+      { slow_mode_cooldown_ms: null },
+      { field: "slowMode", before: undefined, after: null },
     ],
     [
       "reply",
@@ -305,7 +397,11 @@ describe("a wave settings change on the browser wallet page", () => {
     ],
     [
       { slowModeCooldownMs: 5000 },
-      { field: "slowMode", before: null, after: 5000 },
+      { field: "slowMode", before: undefined, after: 5000 },
+    ],
+    [
+      { slowModeCooldownMs: null },
+      { field: "slowMode", before: undefined, after: null },
     ],
     [
       { repliesOpen: true },
