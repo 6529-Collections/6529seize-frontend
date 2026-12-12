@@ -553,7 +553,13 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
     },
   });
   const view = kept === undefined ? null : viewOf(kept, read.data, now);
-  const reads = client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0;
+  // Each read counts, even one that brings the same row back: reading
+  // dataUpdatedAt renders the screen again after each, so it can say the
+  // details didn't arrive once the last re-read is in.
+  const reads =
+    read.dataUpdatedAt === 0
+      ? 0
+      : (client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0);
   const facts = chainTxFacts(read.data);
   const fromChain = readSource(read.data?.tx ?? null);
   const fromBrowser =
