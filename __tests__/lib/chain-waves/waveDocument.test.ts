@@ -114,7 +114,7 @@ describe("editWaveDocument", () => {
     ).toEqual({ ...DOC.chat, slow_mode_cooldown_ms: 5000 });
   });
 
-  describe("a document without chat settings", () => {
+  describe("a document whose chat holds no settings, or isn't an object", () => {
     const { chat: _chat, ...NO_CHAT } = DOC;
 
     it.each([
