@@ -192,12 +192,52 @@ export function ByValidators({ locale }: { readonly locale: SupportedLocale }) {
  * What it was signed with: the signer, the identity it acted for, each
  * value of its body, and the fee limit where this browser kept it.
  */
+/**
+ * Where the node gave the transaction's row without what was signed: still
+ * reading it again, or read again without it.
+ */
+export type BodyLate = "reading" | "missing" | null;
+
+function LateBody({
+  locale,
+  late,
+  onRetry,
+}: {
+  readonly locale: SupportedLocale;
+  readonly late: Exclude<BodyLate, null>;
+  readonly onRetry: () => void;
+}) {
+  if (late === "reading") {
+    return (
+      <p className="tw-m-0 tw-text-sm tw-text-iron-400" data-signed="reading">
+        {t(locale, "transactions.records.reading")}
+      </p>
+    );
+  }
+  return (
+    <div className="tw-flex tw-flex-col tw-items-start" data-signed="missing">
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300" role="status">
+        {t(locale, "transactions.records.missing")}
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className={`${TX_LINK} tw-mt-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm`}
+      >
+        {t(locale, "transactions.records.retry")}
+      </button>
+    </div>
+  );
+}
+
 export function RecordDetails({
   locale,
   model,
   source,
   feeMost,
   open,
+  late = null,
+  onRetry,
 }: {
   readonly locale: SupportedLocale;
   readonly model: RecordModel;
@@ -205,6 +245,8 @@ export function RecordDetails({
   /** The most it could pay, as this browser kept it; null where it didn't. */
   readonly feeMost: bigint | null;
   readonly open: boolean;
+  readonly late?: BodyLate;
+  readonly onRetry?: () => void;
 }) {
   const signer = source?.signer ?? null;
   const principal = source?.principal ?? null;
@@ -255,14 +297,19 @@ export function RecordDetails({
           )}
         </dl>
       )}
-      {(source?.body ?? null) === null && !model.byValidators && (
-        <p
-          className="tw-m-0 tw-text-sm tw-text-iron-400"
-          data-signed="elsewhere"
-        >
-          {t(locale, "transactions.records.elsewhere")}
-        </p>
+      {late !== null && onRetry !== undefined && (
+        <LateBody locale={locale} late={late} onRetry={onRetry} />
       )}
+      {late === null &&
+        (source?.body ?? null) === null &&
+        !model.byValidators && (
+          <p
+            className="tw-m-0 tw-text-sm tw-text-iron-400"
+            data-signed="elsewhere"
+          >
+            {t(locale, "transactions.records.elsewhere")}
+          </p>
+        )}
     </section>
   );
 }

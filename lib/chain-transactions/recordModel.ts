@@ -266,6 +266,18 @@ function caseOf(variant: unknown): number | string | null {
     : `${Number(opType)}/${Number(opVersion)}`;
 }
 
+/**
+ * Whether the node gave the transaction's row without what was signed: a
+ * busy gateway answers so for a while, and asking again gives it.
+ */
+export function rowLacksBody(tx: unknown): boolean {
+  if (!isRecord(tx) || !isRecord(tx["row"])) {
+    return false;
+  }
+  const row = tx["row"];
+  return !isRecord(row["op"]) && !isRecord(row["body"]);
+}
+
 /** The read's source, with what this browser kept filling what it lacks. */
 export function mergeSources(
   read: RecordSource | null,
