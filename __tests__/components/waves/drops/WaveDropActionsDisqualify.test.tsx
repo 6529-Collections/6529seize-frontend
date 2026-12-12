@@ -315,7 +315,7 @@ describe("the disqualify confirmation", () => {
     expect(dialog).toHaveTextContent(
       "Your wallet signs it and pays the fee from its own $fake6529."
     );
-    // The shared line that the result counts by itself isn't shown here.
+    // The line that says to try again in a few minutes isn't shown.
     expect(screen.queryByRole("alert")).toBeNull();
     expect(readSettlement).toHaveBeenCalledWith(DECISION, expect.anything());
 
