@@ -130,6 +130,8 @@ export interface ApiE2eeMe {
   pq_cutoff_at?: number | null;
   /** D258(b): this profile's current enrolment id, or null. */
   pq_enrolment_id?: string | null;
+  /** Only an explicit true permits a first enrolment. */
+  pq_enrolment_enabled?: boolean;
 }
 
 export interface ApiE2eeClaimTarget {

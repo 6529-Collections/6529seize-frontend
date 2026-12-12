@@ -35,6 +35,10 @@ export class ApiE2eeMe {
     * The caller\'s current post-quantum enrolment id, or null
     */
     'pq_enrolment_id': string | null;
+    /**
+    * Whether this server accepts first post-quantum enrolments. Only true enables opt-in. Missing or false never disables protection or recovery for an already enrolled profile.
+    */
+    'pq_enrolment_enabled'?: boolean;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -81,6 +85,12 @@ export class ApiE2eeMe {
             "name": "pq_enrolment_id",
             "baseName": "pq_enrolment_id",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "pq_enrolment_enabled",
+            "baseName": "pq_enrolment_enabled",
+            "type": "boolean",
             "format": ""
         }    ];
 

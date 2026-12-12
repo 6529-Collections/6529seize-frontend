@@ -140,7 +140,7 @@ describe("E2eePqEnrolDialog", () => {
     expect(screen.getByText("Step 1 of 4")).toBeVisible();
     expect(
       screen.getByText(
-        "Post-quantum keys protect your encrypted chats against future attacks on wallet keys."
+        "Even if someone can forge your wallet signature, that alone won’t let them add a device to your encrypted chats."
       )
     ).toBeVisible();
     expect(
@@ -202,10 +202,10 @@ describe("E2eePqEnrolDialog", () => {
 
     act(() => report?.({ done: 1, total: 2 }));
     expect(
-      screen.getByRole("heading", { name: "Re-authorizing your devices" })
+      screen.getByRole("heading", { name: "Approving your devices" })
     ).toBeVisible();
     expect(
-      screen.getAllByText("Re-authorizing your devices (1 of 2)")[0]
+      screen.getAllByText("Approving your devices (1 of 2)")[0]
     ).toBeVisible();
 
     await act(async () => finish(result({ revoked: 1 })));
@@ -217,6 +217,66 @@ describe("E2eePqEnrolDialog", () => {
     expect(screen.getByText("Revoked 1 device.")).toBeVisible();
     // The recovery secret is wiped once it is no longer needed.
     expect(secret).toEqual(new Uint8Array(32));
+  });
+
+  it("requires another review and leaves an arriving device unchecked", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockResolvedValueOnce(result({ revoked: 2 }));
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Old laptop/u }));
+    const arrival = device({
+      deviceKey: "0x" + "55".repeat(32),
+      label: "New laptop",
+      expiresAt: FAR,
+    });
+    act(() => engine.update({ devices: [...engine.getDevices(), arrival] }));
+    const confirm = screen.getByRole("button", { name: "These are all mine" });
+    const added = screen.getByRole("checkbox", { name: /New laptop/u });
+    expect(added).not.toBeChecked();
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(engine.enrolPq).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review updated list" })
+    );
+    expect(added).toBeEnabled();
+    expect(added).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /Old laptop/u })
+    ).not.toBeChecked();
+    expect(
+      screen.getByText("2 devices are revoked when you finish.")
+    ).toBeVisible();
+    fireEvent.click(confirm);
+    expect(await screen.findByText("Revoked 2 devices.")).toBeVisible();
+    expect(engine.enrolPq).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keepDeviceKeys: [THIS_KEY, PHONE_KEY],
+        confirmedDeviceKeys: [THIS_KEY, PHONE_KEY, OLD_KEY, arrival.deviceKey],
+      })
+    );
+  });
+
+  it("keeps late devices unchecked even when the first list was empty", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    const devices = [...engine.getDevices()];
+    engine.update({ devices: [] });
+    renderDialog(engine, manager);
+    await reachDevices();
+    act(() => engine.update({ devices }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review updated list" })
+    );
+    expect(
+      screen.getByRole("checkbox", { name: /Old laptop/u })
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /Chrome on Windows/u })
+    ).toBeChecked();
+    expect(engine.enrolPq).not.toHaveBeenCalled();
   });
 
   it("keeps at most 10 devices, and says to uncheck the rest", async () => {
@@ -344,7 +404,7 @@ describe("E2eePqEnrolDialog", () => {
         "6529.io refused this device’s own approval, so it can’t approve your other devices yet. Approve it with your recovery code."
       )
     ).toBeVisible();
-    expect(screen.queryByText(/^Not every step finished\./u)).toBeNull();
+    expect(screen.queryByText(/^Approvals are still running/u)).toBeNull();
   });
 
   it("counts the kept devices whose approval 6529.io refused", async () => {
@@ -398,6 +458,20 @@ describe("E2eePqEnrolDialog", () => {
     expect(
       screen.getByRole("heading", { name: "Enter your recovery code" })
     ).toBeVisible();
+  });
+
+  it("closes and wipes a first enrolment refused during the wallet prompt", async () => {
+    const { manager, secret } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockRejectedValueOnce(
+      new E2eeError("E2EE_PQ_UNAVAILABLE")
+    );
+    const onClose = renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(secret).toEqual(new Uint8Array(32));
+    expect(engine.enrolPq).toHaveBeenCalledTimes(1);
   });
 
   it("explains a declined wallet signature and tries again from the device list", async () => {
@@ -500,6 +574,22 @@ describe("E2eePqEnrolDialog", () => {
     expect(engine.enrolPq).toHaveBeenCalledTimes(1);
   });
 
+  it("wipes a reviewed secret when another device enrols with the flag still on", async () => {
+    const { manager, secret } = backupManager("on");
+    const engine = engineWithDevices();
+    const onClose = renderDialog(engine, manager);
+    await reachDevices();
+    act(() => {
+      engine.update({
+        pq: pqState({ enrolled: true, enrolmentId: ENROLMENT_ID }),
+      });
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(secret).toEqual(new Uint8Array(32));
+    expect(engine.enrolPq).not.toHaveBeenCalled();
+  });
+
   it("does not claim another device's first enrolment after an ambiguous failure", async () => {
     const { manager } = backupManager("on");
     const engine = engineWithDevices();
@@ -509,12 +599,11 @@ describe("E2eePqEnrolDialog", () => {
       });
       throw new Error("network");
     });
-    renderDialog(engine, manager);
+    const onClose = renderDialog(engine, manager);
     await reachDevices();
     fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
-    expect(
-      await screen.findByRole("heading", { name: "Confirm your devices" })
-    ).toBeVisible();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "Post-quantum protection is on" })
     ).toBeNull();
@@ -537,7 +626,7 @@ describe("E2eePqEnrolDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
     expect(
       await screen.findByText(
-        "Not every step finished. Your devices finish re-authorizing in the background. Check Devices & security for any device you unchecked."
+        "Approvals are still running in the background. Check Devices & security for any device you unchecked."
       )
     ).toBeVisible();
   });

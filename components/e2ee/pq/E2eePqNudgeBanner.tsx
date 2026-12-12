@@ -14,8 +14,9 @@ import { nextNudgeSnoozeMs, useNudgeSnoozeState } from "../nudgeSnoozeStorage";
 import { useE2eeNow } from "../useE2eeNow";
 import { formatPqCutoff } from "./e2eePqFormat";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
+import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import { pqNudgeStorage } from "./pqNudgeStorage";
-import { useE2eePq } from "./useE2eePq";
+import { type E2eePqView, isPqWaiting, useE2eePq } from "./useE2eePq";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -38,22 +39,53 @@ export function E2eePqNudgeBanner({
 }: {
   readonly className?: string | undefined;
 }) {
+  const { profileId } = useE2ee();
+  const view = useE2eePq();
+  if (
+    !profileId ||
+    !view ||
+    (!view.pq.enrolled && view.pq.enrolmentEnabled !== true)
+  ) {
+    return null;
+  }
+  if (
+    view.pq.thisDevice.keyConflict &&
+    !isPqWaiting(view) &&
+    !view.pq.ownKeyChange
+  ) {
+    return (
+      <div className={className}>
+        <E2eePqKeyConflictWarning />
+      </div>
+    );
+  }
+  return (
+    <PqNudgeContent className={className} profileId={profileId} view={view} />
+  );
+}
+
+function PqNudgeContent({
+  className,
+  profileId,
+  view,
+}: {
+  readonly className: string;
+  readonly profileId: string;
+  readonly view: E2eePqView;
+}) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const titleId = useId();
   const now = useE2eeNow();
-  const { profileId } = useE2ee();
-  const view = useE2eePq();
   const nudge = useNudgeSnoozeState(pqNudgeStorage, profileId);
   const [enrolling, setEnrolling] = useState(false);
-  const dialog =
-    enrolling && view ? (
-      <E2eePqEnrolDialog
-        engine={view.engine}
-        onClose={() => setEnrolling(false)}
-      />
-    ) : null;
-  if (!view || !profileId || view.pq.enrolled) {
+  const dialog = enrolling ? (
+    <E2eePqEnrolDialog
+      engine={view.engine}
+      onClose={() => setEnrolling(false)}
+    />
+  ) : null;
+  if (view.pq.enrolled) {
     // An enrolment that just finished keeps its dialog to its done step.
     return dialog;
   }

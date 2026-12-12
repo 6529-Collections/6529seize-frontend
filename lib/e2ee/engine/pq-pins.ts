@@ -81,6 +81,17 @@ const pinMatches = (pin: StoredPqPin, enrolment: ApiE2eePqEnrolment) =>
 // Server support and the cutoff
 // ---------------------------------------------------------------------------
 
+/** A later date or a missing value cannot postpone an observed cutoff. */
+function earliest(...values: (number | null | undefined)[]): number | null {
+  let result: number | null = null;
+  for (const value of values) {
+    if (typeof value === "number" && Number.isSafeInteger(value)) {
+      result = result === null ? value : Math.min(result, value);
+    }
+  }
+  return result;
+}
+
 /** This run's GET /e2ee/me carried the pq fields. */
 export const pqAvailable = (ctx: EngineContext): boolean =>
   ctx.pq.server !== null && ctx.pq.server !== undefined;
@@ -89,21 +100,21 @@ export const pqAvailable = (ctx: EngineContext): boolean =>
  * Remembers with the trust record that this device saw the server's pq
  * fields, and the cutoff they named (v1.3 section 11.2).
  */
-async function rememberPqServer(
+export async function rememberPqServer(
   ctx: EngineContext,
   cutoffAt: number | null
 ): Promise<void> {
   const trust = ctx.device?.trust;
   if (
     trust?.pqServerSeen === true &&
-    (trust.pqLastCutoffAt ?? null) === cutoffAt
+    (trust.pqLastCutoffAt ?? null) === earliest(trust.pqLastCutoffAt, cutoffAt)
   ) {
     return;
   }
   await updateTrust(ctx, (current) => ({
     ...current,
     pqServerSeen: true,
-    pqLastCutoffAt: cutoffAt,
+    pqLastCutoffAt: earliest(current.pqLastCutoffAt, cutoffAt),
   }));
 }
 
@@ -126,7 +137,11 @@ export async function notePqServer(
     }
     return;
   }
-  const cutoffAt = me.pq_cutoff_at ?? null;
+  const cutoffAt = earliest(
+    me.pq_cutoff_at,
+    previous?.cutoffAt,
+    ctx.device?.trust?.pqLastCutoffAt
+  );
   const enrolmentId =
     typeof me.pq_enrolment_id === "string" ? lower(me.pq_enrolment_id) : null;
   ctx.pq.server = { cutoffAt, enrolmentId };
@@ -136,26 +151,41 @@ export async function notePqServer(
   await rememberPqServer(ctx, cutoffAt);
 }
 
-/**
- * The cutoff this device goes by: this run's GET /e2ee/me, else the last
- * one it saw (v1.3 section 11.2).
- */
-const knownCutoff = (ctx: EngineContext): number | null => {
-  const server = ctx.pq.server;
-  return server ? server.cutoffAt : (ctx.device?.trust?.pqLastCutoffAt ?? null);
-};
-
-/** The cutoff: the person's record's, else the one this device goes by. */
+/** Keep the global and person-specific bounds across refresh and restart. */
 export const cutoffOf = (
   ctx: EngineContext,
-  evaluation: PqEvaluation | null
-): number | null => evaluation?.profile.cutoff_at ?? knownCutoff(ctx);
+  evaluation: PqEvaluation | null,
+  profileId = evaluation?.profileId ?? ctx.profileId
+): number | null =>
+  earliest(
+    ctx.pq.server?.cutoffAt,
+    ctx.device?.trust?.pqLastCutoffAt,
+    ctx.device?.trust?.pqProfileCutoffs?.[profileId],
+    evaluation?.profile.cutoff_at
+  );
+
+export async function rememberProfileCutoff(
+  ctx: EngineContext,
+  profileId: string,
+  observed: number
+): Promise<void> {
+  const saved = ctx.device?.trust?.pqProfileCutoffs?.[profileId];
+  const cutoff = earliest(saved, observed);
+  if (cutoff === null || cutoff === saved) {
+    return;
+  }
+  await updateTrust(ctx, (trust) => ({
+    ...trust,
+    pqProfileCutoffs: { ...trust.pqProfileCutoffs, [profileId]: cutoff },
+  }));
+}
 
 /** The cutoff has passed for `profileId` (judged without I/O). */
 export function pqCutoffPassed(ctx: EngineContext, profileId: string): boolean {
   const cutoff = cutoffOf(
     ctx,
-    pqAvailable(ctx) ? ctx.pq.snapshot(profileId) : null
+    pqAvailable(ctx) ? ctx.pq.snapshot(profileId) : null,
+    profileId
   );
   return cutoff !== null && ctx.now() >= cutoff;
 }

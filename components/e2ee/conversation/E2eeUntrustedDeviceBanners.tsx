@@ -306,13 +306,14 @@ export function E2eeUntrustedDeviceBanners({
           selfProfileId
         );
         const pqReason = isPqReason(device.reason);
-        const help = helpKey(device, self);
+        const actionable = hasActions(device, pq);
+        const help = actionable ? helpKey(device, self) : null;
         return (
           <E2eeBanner
             key={device.deviceKey}
             tone={device.reason === "pq-unapproved" ? "info" : "warning"}
             action={
-              hasActions(device, pq) ? (
+              actionable ? (
                 <BannerActions
                   device={device}
                   name={name}
@@ -334,7 +335,7 @@ export function E2eeUntrustedDeviceBanners({
             )}
             {help ? (
               <span className="tw-mt-1 tw-block tw-text-xs tw-opacity-80">
-                {t(locale, help)}
+                {t(locale, help, { name })}
               </span>
             ) : null}
             {failedKey === device.deviceKey ? (

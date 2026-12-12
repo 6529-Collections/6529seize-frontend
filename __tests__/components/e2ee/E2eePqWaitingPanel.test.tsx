@@ -96,6 +96,27 @@ describe("E2eePqWaitingPanel", () => {
     expect(code).toHaveClass("tw-font-mono");
   });
 
+  it("warns about a mismatched key without offering a code or hiding recovery", () => {
+    renderPanel(
+      waitingEngine({
+        enrolmentEnabled: false,
+        thisDevice: { keyConflict: true, approvalCode: null },
+        signingWaits: true,
+      })
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The approval key listed for this device doesn’t match"
+    );
+    expect(screen.queryByText("Preparing this device’s code…")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Prepare the code" })
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use your recovery code instead" })
+    );
+    expect(screen.getByLabelText("Recovery code")).toBeVisible();
+  });
+
   it("says the code is still being prepared before it is announced", () => {
     renderPanel(waitingEngine({ thisDevice: { approvalCode: null } }));
     expect(screen.getByText("Preparing this device’s code…")).toBeVisible();
@@ -223,7 +244,9 @@ describe("E2eePqWaitingPanel", () => {
       });
       renderInbox(engine);
       expect(
-        screen.getByRole("heading", { name: "Check your new security key" })
+        screen.getByRole("heading", {
+          name: "Check your post-quantum protection",
+        })
       ).toBeVisible();
       expect(
         screen.getByText(
@@ -257,12 +280,14 @@ describe("E2eePqWaitingPanel", () => {
       );
       renderInbox(engine);
       expect(
-        screen.getByText("Your security key changed on another device.")
+        screen.getByText(
+          "Your post-quantum protection changed on another device."
+        )
       ).toBeVisible();
       fireEvent.click(screen.getByRole("button", { name: "Accept" }));
       expect(
         await screen.findByText(
-          "This security key changed again. Check the new one before you accept it."
+          "Post-quantum protection changed again. Check the latest change before you accept it."
         )
       ).toBeVisible();
     });

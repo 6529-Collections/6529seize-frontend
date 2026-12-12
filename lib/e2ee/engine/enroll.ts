@@ -35,7 +35,7 @@ import {
   ONE_TIME_POOL,
   uploadKeyPackages,
 } from "./key-packages";
-import { notePqServer, pqMayRevoke } from "./pq-pins";
+import { notePqServer, pqMayRevoke, rememberPqServer } from "./pq-pins";
 import {
   isTrustedOwnRevoker,
   ownDeviceNeedsApproval,
@@ -651,13 +651,35 @@ export async function confirmOwnRejection(
  */
 type OwnRevocation = "none" | "verified" | "unverified";
 
+// The opt-in switch is independent of existing pins, grants and the cutoff.
+// A slow earlier response must never reopen it after an error or a refusal.
+async function readMeForRefresh(ctx: EngineContext): Promise<ApiE2eeMe> {
+  const read = ++ctx.pq.enrolmentRead;
+  try {
+    const me = await getOwnMe(ctx);
+    if (ctx.pq.enrolmentRead === read) {
+      ctx.pq.enrolmentEnabled = me.pq_enrolment_enabled === true;
+      await notePqServer(ctx, me);
+    } else if (typeof me.pq_cutoff_at === "number") {
+      // An older reply can tighten a deadline, never reopen enrolment.
+      await rememberPqServer(ctx, me.pq_cutoff_at);
+    }
+    return me;
+  } catch (error) {
+    if (ctx.pq.enrolmentRead === read) {
+      ctx.pq.closeEnrolment();
+      ctx.store.touch();
+    }
+    throw error;
+  }
+}
+
 /** Refreshes the device list and KeyPackage pool from GET /e2ee/me. */
 export async function refreshMe(
   ctx: EngineContext
 ): Promise<{ ownRevocation: OwnRevocation }> {
-  const me = await getOwnMe(ctx);
+  const me = await readMeForRefresh(ctx);
   ctx.lastMeAt = ctx.now();
-  await notePqServer(ctx, me);
   ctx.directory.seed(me.devices);
   const infos: E2eeDeviceInfo[] = [];
   for (const record of me.devices) {

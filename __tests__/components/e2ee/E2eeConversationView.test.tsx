@@ -956,7 +956,9 @@ describe("E2eeConversationView", () => {
       );
       const log = screen.getByRole("list", { name: "Messages" });
       const row = within(log)
-        .getByText("alice’s security keys changed")
+        .getByText(
+          "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+        )
         .closest("li");
       expect(row?.querySelector("time")).toHaveAttribute(
         "dateTime",
@@ -967,7 +969,9 @@ describe("E2eeConversationView", () => {
           name: "Verify this chat’s safety code",
         })
       ).toBeNull();
-      expect(liveRegionText()).toContain("alice’s security keys changed");
+      expect(liveRegionText()).toContain(
+        "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+      );
     });
 
     it("does not announce a saved key change again when paging to the latest messages", () => {
@@ -988,7 +992,9 @@ describe("E2eeConversationView", () => {
         engine.update({ messages: { [GROUP_G]: timeline.slice(0, 2) } })
       );
       act(() => engine.update({ messages: { [GROUP_G]: latest } }));
-      expect(liveRegionText()).not.toContain("alice’s security keys changed");
+      expect(liveRegionText()).not.toContain(
+        "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+      );
     });
 
     it("keeps hiding own-device notices saved before they named devices", () => {

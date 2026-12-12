@@ -151,7 +151,9 @@ export function E2eePqPersonKeyChanges({
             })}
           </span>
           <span className="tw-mt-1 tw-block tw-text-xs tw-opacity-80">
-            {t(locale, "e2ee.pq.banner.acceptHelp")}
+            {t(locale, "e2ee.pq.banner.acceptHelp", {
+              name: nameOf(change.profileId),
+            })}
           </span>
           {failed === change.profileId ? (
             <span role="alert" className="tw-mt-1 tw-block tw-text-rose-200">

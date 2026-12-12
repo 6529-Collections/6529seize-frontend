@@ -48,11 +48,75 @@ describe("the reminder to turn on post-quantum protection", () => {
     jest.useRealTimers();
   });
 
+  it.each([
+    ["inbox", E2eePqNudgeBanner],
+    ["settings", E2eePqCard],
+  ] as const)(
+    "requires explicit opt-in availability in %s",
+    (_label, Entry) => {
+      const missing = pqState();
+      Reflect.deleteProperty(missing, "enrolmentEnabled");
+      const engine = createFakeE2eeEngine({ pq: missing });
+      const { container } = renderWith(engine, <Entry />);
+      expect(container).toBeEmptyDOMElement();
+      act(() => engine.update({ pq: pqState({ enrolmentEnabled: false }) }));
+      expect(container).toBeEmptyDOMElement();
+      act(() => engine.update({ pq: pqState({ enrolmentEnabled: true }) }));
+      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+      expect(screen.getByRole("dialog")).toBeVisible();
+
+      // A stale dialog must disappear and stay closed on a later refresh.
+      act(() => engine.update({ pq: pqState({ enrolmentEnabled: false }) }));
+      expect(container).toBeEmptyDOMElement();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      act(() => engine.update({ pq: pqState({ enrolmentEnabled: true }) }));
+      expect(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(engine.enrolPq).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ["inbox", E2eePqNudgeBanner],
+    ["settings", E2eePqCard],
+  ] as const)(
+    "warns about a mismatched approval key in %s",
+    (_label, Entry) => {
+      const engine = createFakeE2eeEngine({ pq: pqState() });
+      renderWith(engine, <Entry />);
+      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+      act(() =>
+        engine.update({ pq: pqState({ thisDevice: { keyConflict: true } }) })
+      );
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "The approval key listed for this device doesn’t match"
+      );
+      act(() =>
+        engine.update({
+          pq: pqState({
+            enrolled: true,
+            enrolmentEnabled: false,
+            thisDevice: {
+              approved: true,
+              keyConflict: true,
+              needsKeyBinding: true,
+            },
+          }),
+        })
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This device can’t approve other devices."
+      );
+    }
+  );
+
   it("asks while the profile has no protection, and opens the steps here", () => {
     renderWith(createFakeE2eeEngine({ pq: pqState() }), <E2eePqNudgeBanner />);
     expect(
       screen.getByRole("region", {
-        name: "Protect your chats against future attacks on wallet keys",
+        name: "Choose which devices can join your encrypted chats",
       })
     ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
@@ -130,6 +194,30 @@ describe("the reminder to turn on post-quantum protection", () => {
 });
 
 describe("the post-quantum protection card", () => {
+  it("keeps approval and recovery when a sibling enrolled while opt-in is closed", () => {
+    const engine = createFakeE2eeEngine({ pq: pqState() });
+    renderWith(engine, <E2eePqCard />);
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    act(() => {
+      engine.update({
+        pq: pqState({
+          enrolmentEnabled: false,
+          enrolled: true,
+          thisDevice: { approved: false, approvalCode: "7K2M-QX9D-4HTR" },
+        }),
+      });
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+    expect(
+      screen.getByRole("status", { name: "Approval code" })
+    ).toHaveTextContent("7K2M-QX9D-4HTR");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use your recovery code instead" })
+    );
+    expect(screen.getByLabelText("Recovery code")).toBeVisible();
+  });
+
   it("is off with Turn on, and opens the steps", () => {
     renderWith(createFakeE2eeEngine({ pq: pqState() }), <E2eePqCard />);
     const card = screen.getByRole("region", {
@@ -157,9 +245,7 @@ describe("the post-quantum protection card", () => {
       name: "Post-quantum protection",
     });
     expect(card).toHaveTextContent("On");
-    expect(
-      screen.getByText("Re-authorizing your devices (1 of 3)")
-    ).toBeVisible();
+    expect(screen.getByText("Approving your devices (1 of 3)")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
 

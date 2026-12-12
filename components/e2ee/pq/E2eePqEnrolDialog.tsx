@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type ReactNode,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -38,6 +39,7 @@ import { useE2eeNow } from "../useE2eeNow";
 import { getPqEnrolError } from "./e2eePqErrors";
 import { formatPqPlatform } from "./e2eePqFormat";
 import { useE2eePqState } from "./useE2eePq";
+import { usePqDeviceChoices } from "./usePqDeviceChoices";
 
 type Step =
   | "why"
@@ -98,27 +100,13 @@ function wipeSecret(holder: { current: UnlockedBackup | null }): void {
   holder.current = null;
 }
 
-/** The devices to confirm: this profile's active, unexpired ones, this one first. */
-function enrolmentDevices(
-  devices: readonly E2eeDeviceInfo[],
-  now: number
-): E2eeDeviceInfo[] {
-  return devices
-    .filter((device) => device.revokedAt === null && device.expiresAt > now)
-    .toSorted(
-      (a, b) =>
-        Number(b.isThisDevice) - Number(a.isThisDevice) ||
-        a.createdAt - b.createdAt
-    );
-}
-
 function DeviceChoices({
   devices,
-  unchecked,
+  kept,
   onToggle,
 }: {
   readonly devices: readonly E2eeDeviceInfo[];
-  readonly unchecked: ReadonlySet<string>;
+  readonly kept: ReadonlySet<string>;
   readonly onToggle: (deviceKey: string, keep: boolean) => void;
 }) {
   const locale = useBrowserLocale();
@@ -130,7 +118,7 @@ function DeviceChoices({
           <label className="tw-flex tw-cursor-pointer tw-items-start tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-p-3 has-[:disabled]:tw-cursor-default">
             <input
               type="checkbox"
-              checked={device.isThisDevice || !unchecked.has(device.deviceKey)}
+              checked={kept.has(device.deviceKey)}
               disabled={device.isThisDevice}
               onChange={(event) =>
                 onToggle(device.deviceKey, event.target.checked)
@@ -245,6 +233,25 @@ function ProgressBody({
   );
 }
 
+function isStaleOptIn(
+  pq: ReturnType<typeof useE2eePqState>,
+  acceptedId: string | null,
+  errorKey: MessageKey | null,
+  step: Step
+): boolean {
+  if (acceptedId !== null && pq?.enrolmentId === acceptedId) {
+    return false;
+  }
+  if (pq?.enrolmentEnabled !== true || pq.thisDevice.keyConflict) {
+    return true;
+  }
+  // Allow the signing response to explain a mismatch without offering retry.
+  if (errorKey === "e2ee.pq.error.badResponse") {
+    return false;
+  }
+  return pq.enrolled && (step !== "sign" || pq.enrolmentId !== null);
+}
+
 interface StepContent {
   readonly body: ReactNode;
   readonly footer: ReactNode;
@@ -274,27 +281,40 @@ export function E2eePqEnrolDialog({
   const { manager, snapshot } = useE2eeBackup();
   // Turning protection on signs with this device's own wallet: with another
   // one connected, say which one before the recovery code is typed.
-  const walletToConnect =
-    useE2eePqState(engine)?.thisDevice.walletToConnect ?? null;
+  const pq = useE2eePqState(engine);
+  const walletToConnect = pq?.thisDevice.walletToConnect ?? null;
   const thisWallet =
     walletToConnect ??
     devices.find((device) => device.isThisDevice)?.wallet ??
     null;
   const secretRef = useRef<UnlockedBackup | null>(null);
   const closed = useRef(false);
+  // Read again after asynchronous work, including a close during unlock.
+  const isClosed = () => closed.current;
   const [step, setStep] = useState<Step>("why");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
-  const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
+  const selection = usePqDeviceChoices(devices, now);
   const [progress, setProgress] = useState<E2eePqProgress | null>(null);
   const [outcome, setOutcome] = useState<Outcome>(NO_OUTCOME);
   const [walletSlow, setWalletSlow] = useState(false);
   const flowRef = useRef<AbortController | null>(null);
+  const [acceptedId, setAcceptedId] = useState<string | null>(null);
+  const stale = isStaleOptIn(pq, acceptedId, errorKey, step);
 
-  // The secret never outlives the dialog, nor does a wallet prompt.
+  // End the secret and wallet prompt lifetime on either unmount or a
+  // change from another client. A locally accepted enrolment stays open.
+  const closeStale = useEffectEvent(() => {
+    prepared?.secret.fill(0);
+    onClose();
+  });
   useEffect(() => {
+    if (stale) {
+      closeStale();
+      return;
+    }
     const holder = secretRef;
     const flow = flowRef;
     closed.current = false;
@@ -303,7 +323,13 @@ export function E2eePqEnrolDialog({
       wipeSecret(holder);
       flow.current?.abort();
     };
-  }, []);
+  }, [stale]);
+
+  useEffect(() => {
+    return () => {
+      prepared?.secret.fill(0);
+    };
+  }, [prepared]);
 
   // A wallet that hasn't answered in a minute: offer Cancel.
   useEffect(() => {
@@ -320,19 +346,7 @@ export function E2eePqEnrolDialog({
   const phase = snapshot?.phase ?? null;
   const backupOn = phase === "on" || phase === "available";
   const backupOff = phase === "off" && manager !== null;
-  const choices = enrolmentDevices(devices, now);
-  const kept = new Set(
-    choices
-      .filter(
-        (device) => device.isThisDevice || !unchecked.has(device.deviceKey)
-      )
-      .map((device) => device.deviceKey)
-  );
-  // The engine revokes every other active device not kept: the unchecked
-  // ones and those whose 180 days ran out (not listed to choose from).
-  const revoking = devices.filter(
-    (device) => device.revokedAt === null && !kept.has(device.deviceKey)
-  ).length;
+  const { choices, kept, revoking } = selection;
   // 6529.io's device limit counts recent devices only, so there can be more.
   const tooMany = kept.size > PQ_MAX_ENROLMENT_DEVICES;
 
@@ -358,7 +372,12 @@ export function E2eePqEnrolDialog({
     }
     setBusy(true);
     try {
-      setPrepared(await manager.prepareBackup());
+      const backup = await manager.prepareBackup();
+      if (isClosed()) {
+        backup.secret.fill(0);
+        return;
+      }
+      setPrepared(backup);
       setStep("backup");
     } catch (error) {
       setErrorKey(getBackupErrorKey(error));
@@ -375,12 +394,13 @@ export function E2eePqEnrolDialog({
     setErrorKey(null);
     try {
       const unlocked = await manager.unlockRecoverySecret(recoveryCode);
-      if (closed.current) {
+      if (isClosed()) {
         unlocked.secret.fill(0);
         return;
       }
       wipeSecret(secretRef);
       secretRef.current = unlocked;
+      selection.review();
       setCode("");
       setStep("devices");
     } catch (error) {
@@ -415,6 +435,30 @@ export function E2eePqEnrolDialog({
     setStep("devices");
   };
 
+  const handleEnrolFailure = (error: unknown, storedId: string | null) => {
+    const errorCode = getE2eeErrorCode(error);
+    // The service can close first enrolment while the wallet is open.
+    if (errorCode === "E2EE_PQ_UNAVAILABLE") {
+      wipeSecret(secretRef);
+      onClose();
+      return;
+    }
+    // Another device's enrolment is never our partial success.
+    if (storedId !== null && engine.getPqState().enrolmentId === storedId) {
+      wipeSecret(secretRef);
+      const selfRefused = errorCode === "E2EE_PQ_SELF_REFUSED";
+      setOutcome({ ...NO_OUTCOME, partial: !selfRefused, selfRefused });
+      setStep("done");
+      return;
+    }
+    const failure = getPqEnrolError(error);
+    if (failure.step === "code" || errorCode === "E2EE_PQ_ALREADY_ENROLLED") {
+      wipeSecret(secretRef);
+    }
+    setErrorKey(failure.key);
+    setStep(failure.step);
+  };
+
   const enrol = async () => {
     // A second click before the step changes starts nothing.
     if (flowRef.current !== null) {
@@ -439,11 +483,10 @@ export function E2eePqEnrolDialog({
         expectedBackupId: secret.backupId,
         onStored: (id) => {
           storedId = id;
+          setAcceptedId(id);
         },
         keepDeviceKeys: [...kept],
-        confirmedDeviceKeys: devices
-          .filter((device) => device.revokedAt === null)
-          .map((device) => device.deviceKey),
+        confirmedDeviceKeys: selection.confirmedDeviceKeys,
         signal: flow.signal,
         onProgress: (next) => {
           if (!flow.signal.aborted) {
@@ -467,26 +510,7 @@ export function E2eePqEnrolDialog({
       if (flow.signal.aborted) {
         return;
       }
-      const errorCode = getE2eeErrorCode(error);
-      const failure = getPqEnrolError(error);
-      // An enrolment from a racing device is never our partial success.
-      const enrolledHere =
-        storedId !== null && engine.getPqState().enrolmentId === storedId;
-      if (enrolledHere) {
-        wipeSecret(secretRef);
-        const selfRefused = errorCode === "E2EE_PQ_SELF_REFUSED";
-        setOutcome({ ...NO_OUTCOME, partial: !selfRefused, selfRefused });
-        setStep("done");
-      } else {
-        if (
-          failure.step === "code" ||
-          errorCode === "E2EE_PQ_ALREADY_ENROLLED"
-        ) {
-          wipeSecret(secretRef);
-        }
-        setErrorKey(failure.key);
-        setStep(failure.step);
-      }
+      handleEnrolFailure(error, storedId);
     } finally {
       recoverySecret.fill(0);
       if (flowRef.current === flow) {
@@ -494,6 +518,10 @@ export function E2eePqEnrolDialog({
       }
     }
   };
+
+  if (stale) {
+    return null;
+  }
 
   if (step === "backup" && manager && prepared) {
     return (
@@ -603,6 +631,7 @@ export function E2eePqEnrolDialog({
       body: (
         <div className="tw-flex tw-flex-col tw-gap-3">
           <fieldset
+            disabled={selection.changed}
             aria-describedby={tooMany ? tooManyId : undefined}
             className="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-border-0 tw-p-0"
           >
@@ -611,22 +640,26 @@ export function E2eePqEnrolDialog({
             </legend>
             <DeviceChoices
               devices={choices}
-              unchecked={unchecked}
-              onToggle={(deviceKey, keep) => {
-                setUnchecked((current) => {
-                  const next = new Set(current);
-                  if (keep) {
-                    next.delete(deviceKey);
-                  } else {
-                    next.add(deviceKey);
-                  }
-                  return next;
-                });
-              }}
+              kept={kept}
+              onToggle={selection.toggle}
             />
           </fieldset>
           {/* Mounted throughout, so the cap and the count are announced. */}
           <div role="status" className="tw-flex tw-flex-col tw-gap-3">
+            {selection.changed ? (
+              <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
+                <p className={NOTE_CLASS}>
+                  {t(locale, "e2ee.pq.error.devicesChanged")}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={selection.review}
+                >
+                  {t(locale, "e2ee.pq.enrol.devices.review")}
+                </Button>
+              </div>
+            ) : null}
             {tooMany ? (
               <p id={tooManyId} className="tw-m-0 tw-text-sm tw-text-amber-200">
                 {t(locale, "e2ee.pq.enrol.devices.tooMany")}
@@ -656,7 +689,7 @@ export function E2eePqEnrolDialog({
           <Button
             variant="action"
             size="md"
-            disabled={tooMany}
+            disabled={selection.changed || tooMany || pq?.enrolled === true}
             onClick={() => void enrol()}
           >
             {t(locale, "e2ee.pq.enrol.devices.confirm")}

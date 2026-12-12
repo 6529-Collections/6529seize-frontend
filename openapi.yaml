@@ -12889,7 +12889,7 @@ paths:
         Signed by the device itself or by another active device of the same
         profile. While the profile has a post-quantum enrolment, a device
         approved under it is revoked only by itself or another approved device
-        (403 E2EE_NOT_YOUR_DEVICE, reason revoker_not_approved; D258(b) v1.2
+        (403 E2EE_FORBIDDEN, reason revoker_not_approved; D258(b) v1.2
         10.4). Idempotent. Removes the device from every delivery roster and
         deletes its unclaimed KeyPackages and pending welcomes. revoked_at is
         the server time after the profile lock, never at or before the profile's
@@ -13019,8 +13019,12 @@ paths:
         key_type 8; root and control key hashes nonzero and different;
         previous_root_key_hash zero; a nonce never used before; device_keys 1 to
         10 active devices of the caller hashing to device_set, one of which
-        announced the approval key whose hash is control_key_hash. New
-        enrolments require an active encrypted backup (400
+        announced the approval key whose hash is control_key_hash. First
+        enrolment requires pq_enrolment_enabled to be true on the server.
+        While off, a first enrolment returns 409 E2EE_PQ_CONFLICT
+        (enrolment_disabled), even without expected_backup_id. Existing
+        enrolments, exact retries and the reset policy are unaffected.
+        New enrolments require an active encrypted backup (400
         E2EE_BAD_PQ_ENROLMENT, reason backup_required). If expected_backup_id
         is supplied, a missing or changed active generation instead returns 409
         E2EE_PQ_CONFLICT (backup_changed). An exact retry returns the current
@@ -13653,7 +13657,8 @@ paths:
       description: >-
         Epoch 0 with the creator's declared commit key; the roster is the
         creator device. An enrolled creator must use a device with a current
-        post-quantum approval. Retrying an identical creation returns the
+        post-quantum approval (400 E2EE_BAD_REQUEST, reason
+        pq_approval_required). Retrying an identical creation returns the
         existing record. Requires a profile; proxies are rejected; 404
         E2EE_DISABLED while the feature flag is off.
       operationId: e2eeCreateGroup
@@ -13775,9 +13780,10 @@ paths:
         Signed by the epoch commit key. The first valid commit for an epoch
         wins. Later ones get 409 E2EE_EPOCH_CONFLICT with current_epoch. Adding
         a device without a current post-quantum approval returns 400
-        E2EE_BAD_REQUEST for enrolled profiles immediately, and for all profiles
-        from E2EE_PQ_CUTOFF. Requires a profile. Proxies are rejected. Returns
-        404 E2EE_DISABLED while the feature flag is off.
+        E2EE_BAD_REQUEST (reason pq_approval_required) for enrolled profiles
+        immediately, and for all profiles from E2EE_PQ_CUTOFF. Requires a
+        profile. Proxies are rejected. Returns 404 E2EE_DISABLED while the
+        feature flag is off.
       operationId: e2eeSubmitEntry
       security:
         - bearerAuth: []
@@ -13985,8 +13991,9 @@ paths:
         Signed by the current epoch commit key. Additions for enrolled profiles
         require a current post-quantum approval, including the requester's own
         devices. From E2EE_PQ_CUTOFF the same applies to other profiles even if
-        unenrolled. Requires a profile. Proxies are rejected. Returns 404
-        E2EE_DISABLED while the feature flag is off.
+        unenrolled. Missing approval returns 400 E2EE_BAD_REQUEST with reason
+        pq_approval_required. Requires a profile. Proxies are rejected. Returns
+        404 E2EE_DISABLED while the feature flag is off.
       operationId: e2eeRepairRoster
       security:
         - bearerAuth: []
@@ -42386,6 +42393,12 @@ components:
           type: string
           nullable: true
           description: The caller's current post-quantum enrolment id, or null
+        pq_enrolment_enabled:
+          type: boolean
+          description: >-
+            Whether this server accepts first post-quantum enrolments. Only
+            true enables opt-in. Missing or false never disables protection
+            or recovery for an already enrolled profile.
     ApiE2eeNotifyHint:
       type: object
       required:

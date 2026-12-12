@@ -184,7 +184,7 @@ describe("E2eeNewConversation", () => {
     expect(screen.getByText(line)).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Accept the new security key of alice",
+        name: "Accept the change to alice’s post-quantum protection",
       })
     );
     await waitFor(() =>

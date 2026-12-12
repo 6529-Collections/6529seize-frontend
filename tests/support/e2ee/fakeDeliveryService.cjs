@@ -479,6 +479,8 @@ function createFakeDeliveryService(options = {}) {
     replaceOneTime: options.replaceOneTime !== false,
     // D258(b): post-quantum device approval (see the header).
     pqEnabled: options.pqEnabled !== false,
+    // The enrollment fixtures exercise an API whose opt-in window is open.
+    pqEnrolmentEnabled: true,
     pqCutoffAt: options.pqCutoffAt ?? null,
     pqWalletReset: options.pqWalletReset === true,
     pqVerify: options.pqVerify || null,
@@ -1078,6 +1080,9 @@ function createFakeDeliveryService(options = {}) {
     ) {
       pqConflict("enrolled");
     }
+    if (!s.pqEnrolments.has(profileId) && s.pqEnrolmentEnabled !== true) {
+      pqConflict("enrolment_disabled");
+    }
     if (body.expected_backup_id !== undefined) {
       if (s.pqEnrolments.has(profileId)) {
         pqConflict("enrolled");
@@ -1440,6 +1445,7 @@ function createFakeDeliveryService(options = {}) {
       ...(s.pqEnabled
         ? {
             pq_cutoff_at: s.pqCutoffAt,
+            pq_enrolment_enabled: s.pqEnrolmentEnabled,
             pq_enrolment_id: s.pqEnrolments.get(profileId)?.id ?? null,
           }
         : {}),

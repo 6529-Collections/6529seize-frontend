@@ -219,15 +219,17 @@ describe("E2eeUntrustedDeviceBanners", () => {
         />
       );
       expect(
-        screen.getByText("alice’s security key changed.")
+        screen.getByText("alice’s post-quantum protection changed.")
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Accept it only if you have checked with them.")
+        screen.getByText(
+          "Ask alice in person or in another app if they made this change to their post-quantum protection. Accept only if they did."
+        )
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^Add device/u })).toBeNull();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the new security key of alice",
+          name: "Accept the change to alice’s post-quantum protection",
         })
       );
       await waitFor(() =>
@@ -236,7 +238,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       expect(engine.trustDevice).not.toHaveBeenCalled();
       // Ignore is about the person's key change, not one device.
       const ignore = screen.getByRole("button", {
-        name: "Ignore the new security key of alice",
+        name: "Ignore the change to alice’s post-quantum protection",
       });
       await waitFor(() => expect(ignore).toBeEnabled());
       fireEvent.click(ignore);
@@ -256,7 +258,12 @@ describe("E2eeUntrustedDeviceBanners", () => {
           })}
         />
       );
-      expect(screen.getByText("alice has a new security key.")).toBeVisible();
+      expect(
+        screen.getByText(
+          "This device is checking a change to alice’s post-quantum protection."
+        )
+      ).toBeVisible();
+      expect(screen.queryByText(/Accept only if/u)).toBeNull();
       expect(screen.queryByRole("button")).toBeNull();
     });
 
@@ -265,7 +272,10 @@ describe("E2eeUntrustedDeviceBanners", () => {
         "late" as const,
         "You turned on post-quantum protection on another device after the cutoff.",
       ],
-      ["replaced" as const, "Your security key changed on another device."],
+      [
+        "replaced" as const,
+        "Your post-quantum protection changed on another device.",
+      ],
     ])("says what changed about your own key (%s)", async (reason, text) => {
       const engine = createFakeE2eeEngine({
         pq: pqState({
@@ -286,7 +296,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
         screen.getByText("Accept it only if you made that change.")
       ).toBeVisible();
       fireEvent.click(
-        screen.getByRole("button", { name: /^Accept the new security key/u })
+        screen.getByRole("button", { name: /^Accept the change to/u })
       );
       await waitFor(() =>
         expect(engine.acceptPqKey).toHaveBeenCalledWith(SELF_ID, KEY_ID)
@@ -328,7 +338,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       );
       expect(
         screen.getByText(
-          "alice hasn’t turned on post-quantum protection, so their new device can’t join this chat."
+          "alice’s new device can’t join this chat. Ask them to turn on post-quantum protection in Devices & security."
         )
       ).toBeInTheDocument();
       expect(screen.queryByRole("button")).toBeNull();
@@ -354,10 +364,12 @@ describe("E2eeUntrustedDeviceBanners", () => {
           })}
         />
       );
-      expect(screen.getByText("alice’s security key changed.")).toBeVisible();
+      expect(
+        screen.getByText("alice’s post-quantum protection changed.")
+      ).toBeVisible();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the new security key of alice",
+          name: "Accept the change to alice’s post-quantum protection",
         })
       );
       expect(
@@ -387,11 +399,13 @@ describe("E2eeUntrustedDeviceBanners", () => {
       );
       expect(screen.getByText(WALLET_LINE)).toBeInTheDocument();
       expect(
-        screen.getByText("Accept it only if you have checked with them.")
+        screen.getByText(
+          "Ask alice in person or in another app if they made this change to their post-quantum protection. Accept only if they did."
+        )
       ).toBeInTheDocument();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the new security key of alice",
+          name: "Accept the change to alice’s post-quantum protection",
         })
       );
       await waitFor(() =>
@@ -400,13 +414,13 @@ describe("E2eeUntrustedDeviceBanners", () => {
       await waitFor(() =>
         expect(
           screen.getByRole("button", {
-            name: "Ignore the new security key of alice",
+            name: "Ignore the change to alice’s post-quantum protection",
           })
         ).toBeEnabled()
       );
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Ignore the new security key of alice",
+          name: "Ignore the change to alice’s post-quantum protection",
         })
       );
       await waitFor(() =>
@@ -435,7 +449,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       expect(screen.getAllByText(WALLET_LINE)).toHaveLength(1);
       expect(
         screen.getAllByRole("button", {
-          name: "Accept the new security key of alice",
+          name: "Accept the change to alice’s post-quantum protection",
         })
       ).toHaveLength(1);
     });
@@ -469,14 +483,16 @@ describe("E2eeUntrustedDeviceBanners", () => {
           "alice turned on post-quantum protection after the cutoff."
         )
       ).toBeInTheDocument();
-      expect(screen.queryByText(/security key changed/u)).toBeNull();
+      expect(screen.queryByText(/post-quantum protection changed/u)).toBeNull();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the new security key of alice",
+          name: "Accept the change to alice’s post-quantum protection",
         })
       );
       expect(
-        await screen.findByText("Couldn’t update the security key. Try again.")
+        await screen.findByText(
+          "Couldn’t update post-quantum protection. Try again."
+        )
       ).toBeInTheDocument();
     });
   });

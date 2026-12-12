@@ -131,6 +131,49 @@ describe("PqSigner and its worker", () => {
     await expect(signer.publicKeyFromSeed(SEED)).resolves.toHaveLength(32);
   });
 
+  it("drops foreign messages before the shipped worker reads the request", async () => {
+    const origin = "https://chat.example";
+    const postMessage = jest.fn();
+    const worker = Object.assign(new EventTarget(), {
+      location: { origin },
+      postMessage,
+    });
+    const originalSelf = Object.getOwnPropertyDescriptor(globalThis, "self");
+    Object.defineProperty(globalThis, "self", {
+      configurable: true,
+      value: worker,
+    });
+    try {
+      await jest.isolateModulesAsync(async () => {
+        await import(join(process.cwd(), "public", PQ_WORKER_MANIFEST.file));
+      });
+      // An id without a request gets a synchronous error, never a WASM load.
+      const send = (from: string) =>
+        worker.dispatchEvent(
+          new MessageEvent("message", { origin: from, data: { id: 7 } })
+        );
+      send("https://other.example");
+      expect(postMessage).not.toHaveBeenCalled();
+      send(origin);
+      expect(postMessage).toHaveBeenCalledWith(
+        {
+          id: 7,
+          ok: false,
+          error: expect.stringMatching(/^E2EE_PQ:BAD_INPUT:/u),
+        },
+        { transfer: [] }
+      );
+      send("");
+      expect(postMessage).toHaveBeenCalledTimes(2);
+    } finally {
+      if (originalSelf) {
+        Object.defineProperty(globalThis, "self", originalSelf);
+      } else {
+        Reflect.deleteProperty(globalThis, "self");
+      }
+    }
+  });
+
   it("ships the worker bundle its sources make", () => {
     const result = spawnSync(
       process.execPath,

@@ -852,8 +852,9 @@ an approval from one of your devices, or from your recovery code. That
 approval is a post-quantum signature (SLH-DSA-SHAKE-128s, FIPS 205), and your
 other devices and your chat partners trust the new device only with it.
 6529.io keeps the approvals, and every device checks them itself before it
-adds a device to a chat. It appears only where the 6529.io API supports device
-approval; elsewhere nothing changes.
+adds a device to a chat. You can turn on protection when 6529.io opens
+enrolment. If enrolment pauses, protected profiles keep their approval,
+recovery and device removal options. Your contacts still see key changes.
 
 Two kinds of key sign the approvals. The root key is derived from the 32-byte
 secret behind your encrypted backup's recovery code; it is never stored and
@@ -865,7 +866,7 @@ receives only the public halves and their hashes.
 
 The **Post-quantum protection** card on **Devices & security**, after
 **Encrypted backup**, reads **Off** with **Turn on**. The encrypted inbox
-also shows **Protect your chats against future attacks on wallet keys** with
+also shows **Choose which devices can join your encrypted chats** with
 **Turn on** and **Remind me in 7 days**, then **Remind me in 30 days**. Once
 6529.io sets a cutoff date, both show it, and the reminder never hides past
 the day before it.
@@ -880,8 +881,9 @@ the day before it.
    code, or one that belongs to another backup, is refused with the same
    messages as a restore.
 3. **Confirm your devices** lists every active device of your profile, with
-   this device checked and locked. Uncheck any device you don't recognize and
-   select **These are all mine**. Unchecked devices are revoked at the end,
+   this device checked and locked. Uncheck any device you don't recognize.
+   If the list changes, review it again. New devices start unchecked.
+   Select **These are all mine**. Unchecked devices are revoked at the end,
    once this device is approved; devices whose 180 days have run out aren't
    listed and are revoked too.
 4. Your wallet asks for one signature. It comes from this device's own
@@ -891,10 +893,10 @@ the day before it.
    signed. Declining the signature changes nothing. If the wallet hasn't
    answered after a minute, **Cancel** appears; after it, a late signature
    from the wallet is discarded and nothing is sent.
-5. **Re-authorizing your devices (1 of 3)** shows this device signing an
+5. **Approving your devices (1 of 3)** shows this device signing an
    approval for each kept device, about 2 seconds each on a computer. You can
    close the dialog: the rest continues in the background, and after 10
-   minutes any approved device of yours also signs what is left. Each device
+   minutes any device that can approve others can sign what is left. Each device
    reads the approvals again before each signature, so a device another one
    approved meanwhile is skipped.
 6. **Post-quantum protection is on** ends it. It says how many devices were
@@ -941,13 +943,16 @@ turned protection on: replacing the backup's recovery code later does not
 change the root key, so keep the earlier code as well. A different code says
 so and approves nothing.
 
-A device approved before it announced its own approval key (for example
-one kept in the list while its key was not yet announced) can't approve
-others. Its **Post-quantum protection** card says "Finish setting up this
+Other devices you kept can receive messages. Before one can approve
+another device, confirm its code on a device you already trust. Its
+**Post-quantum protection** card says "Finish setting up this
 device: enter this code on another of your devices." with its code; on a
 device that can approve, the card lists it as **Finish setting up
 {device}: enter the code it shows.** with a code field. Approving that code
-names the device's key in its approval.
+binds its approval key. The 12-character code represents 60 bits. Read
+it directly from the device you are setting up. If its listed key differs
+from its local key, that device shows a warning and cannot approve devices.
+Check your device list from another device you trust.
 
 While a device waits for approval it can't revoke an approved device:
 **Devices & security** shows "This device can’t revoke an approved device
@@ -964,7 +969,9 @@ them in the page (the page pauses for about 2 seconds for each).
 
 ### The cutoff
 
-6529.io sets a cutoff date as a server setting; until it does, no date shows.
+6529.io sets a cutoff date. Until then no date shows. Each device keeps
+the earliest date it has seen, including any earlier date it saw for a
+specific contact. A later or missing date cannot move it back.
 From the cutoff, no device of a person who hasn't turned protection on can
 be added to an encrypted chat. None of their devices joins a chat created
 from then on, and no new device of theirs joins any chat. Their devices
@@ -985,11 +992,12 @@ shows one of these banners, once per person:
 - **Waiting for {name} to approve their new device on one of their other
   devices.** The device stays out until they approve it; there is nothing to
   do here.
-- **{name}’s security key changed.** They set up protection again with
+- **{name}’s post-quantum protection changed.** They set up protection again with
   another root key. A late enrolment shows **{name} turned on post-quantum
   protection after the cutoff.** Another warning says **{name} turned on
   post-quantum protection with a wallet this device hasn’t seen for them.**
-  Check the change with them first. **Accept** trusts the exact key you
+  Ask them in person or in another app whether they set it up again.
+  Accept only if they did. **Accept** trusts the exact key you
   saw on this device and adds their approved devices. If the key changed
   again, you see a warning and your device trusts neither new key.
   **Ignore** hides the warning and keeps their devices out until their key
@@ -1009,21 +1017,28 @@ Once your device saves their key, wallet signatures alone stop counting and
 their banners offer no **Add device**. That holds even when 6529.io stops
 answering about device approval, as an older server does, or has not
 answered yet after a reload. Then none of that person's devices is added,
-and for everyone else the last cutoff date your device saw still applies.
+and the earliest cutoff your device saw still applies.
 A person whose listed protection doesn't carry a valid wallet signature
 has no device added at all.
 
 Your own key can change on another device: you turned protection on there
 after the cutoff, or set it up again. Your other devices then ask first.
-The encrypted inbox and the card show **Check your new security key** with
-"You turned on post-quantum protection on another device after the
-cutoff." or "Your security key changed on another device.", "Accept it
-only if you made that change." and **Accept**.
+The encrypted inbox and the card show **Check your post-quantum protection**.
+Accept only a change you made on another device.
 
-Limits: the messaging keys inside each chat stay Ed25519, which is not
-post-quantum, and the root key is only as hard to obtain as your recovery
-code. A device you kept in the list when you turned protection on is trusted
-as it stood. The SLH-DSA code in the browser (RustCrypto `slh-dsa` 0.2.0,
+### Limits of protection
+
+Message signatures inside a chat still use Ed25519. Keep the original
+protection code safe even after you change your backup code. Recovery
+checks the original root. It does not ask you to review each device
+or the control key in the record.
+
+Revocation relies on the server's timestamps for approvals and removals.
+A dishonest server could misstate their order and make an approval from
+a compromised device appear to predate its removal. Removing a device
+cannot recall messages it has already received.
+
+The SLH-DSA code in the browser (RustCrypto `slh-dsa` 0.2.0,
 compiled to WebAssembly) and on the server (`@noble/post-quantum` 0.7.1) has
 not been independently audited; the two check each other's signatures. The
 component tests cover these screens with a stand-in engine, and the engine

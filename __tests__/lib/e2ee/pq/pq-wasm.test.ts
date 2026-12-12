@@ -61,6 +61,19 @@ describe("pq-wasm (SLH-DSA-SHAKE-128s)", () => {
     });
   });
 
+  it("refuses changed bytes even when the module size matches", async () => {
+    // A successful load is cached. Exercise the check on a fresh loader.
+    await jest.isolateModulesAsync(async () => {
+      const { loadPqWasm: freshLoad } = await import("@/lib/e2ee/pq/wasm");
+      const bytes = wasmBytes();
+      bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 0xff;
+      expect(bytes).toHaveLength(PQ_WASM_MANIFEST.bytes);
+      await expect(freshLoad({ bytes })).rejects.toThrow(
+        /^E2EE_PQ:INTEGRITY: module hash/u
+      );
+    });
+  });
+
   it("checks NIST ACVP sigVer vectors", async () => {
     expect(sigVer.parameterSet).toBe("SLH-DSA-SHAKE-128s");
     const cases = sigVer.testGroups.flatMap((group) => {

@@ -480,6 +480,11 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       const world = await createWorld({ pqSigner: signer });
       const { a1, a2, id } = await enrolled(world);
       const [a1Key, a2Key] = [keyOf(a1), keyOf(a2)];
+      const code = a2.engine.getPqState().thisDevice.approvalCode ?? "";
+      await a1.engine.approveOwnDevice(code);
+      await settle(world);
+      const a2Grant = grantsOf(world, id, a2Key).at(-1);
+      expect(a2Grant?.approval_key_hash).not.toBe(ZERO32);
       const a1Grant = grantsOf(world, id, a1Key).at(-1);
       expect(a1Grant).toBeDefined();
       // Within the last 14 days of the 180.
@@ -500,18 +505,18 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       expect(renewed).toHaveLength(2);
       expect(renewed[1]).toMatchObject({
         approval_key_hash: a1Grant?.approval_key_hash,
-        signer_key_hash: grantsOf(world, id, a2Key)[0]?.approval_key_hash,
+        signer_key_hash: a2Grant?.approval_key_hash,
       });
       expect(renewed[1]?.expires_at).toBeGreaterThan(
         a1Grant?.expires_at ?? Number.POSITIVE_INFINITY
       );
-      expect(grantsOf(world, id, a2Key)).toHaveLength(2);
+      expect(grantsOf(world, id, a2Key)).toHaveLength(3);
       expect(a2.engine.getPqState().signingWaits).toBe(false);
 
       // A1 reads the record again first and leaves both alone.
       await pqEngine.runPqBackground(ctxOf(a1), noop);
       expect(grantsOf(world, id, a1Key)).toHaveLength(2);
-      expect(grantsOf(world, id, a2Key)).toHaveLength(2);
+      expect(grantsOf(world, id, a2Key)).toHaveLength(3);
     });
 
     it("signs in the page what waited, on Sign now", async () => {
@@ -547,7 +552,10 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
     it("keeps an approved device's key across a reload without a worker", async () => {
       const signer = createFakePqSigner();
       const world = await createWorld({ pqSigner: signer });
-      const { alice, a2 } = await enrolled(world);
+      const { alice, a1, a2 } = await enrolled(world);
+      const code = a2.engine.getPqState().thisDevice.approvalCode ?? "";
+      await a1.engine.approveOwnDevice(code);
+      await settle(world);
       signer.setWorker(false);
       stopDevice(world, a2);
       const reloaded = await startDevice(world, "alice", alice.account, {

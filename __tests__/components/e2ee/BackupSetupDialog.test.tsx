@@ -505,6 +505,8 @@ describe("BackupSetupDialog", () => {
     fireEvent.click(button("Continue"));
     expect(
       screen.getByRole("dialog", { name: "Save your new recovery code" })
-    ).toBeInTheDocument();
+    ).toHaveTextContent(
+      "Save the new code separately. If you use post-quantum protection, keep the code you used to turn it on."
+    );
   });
 });

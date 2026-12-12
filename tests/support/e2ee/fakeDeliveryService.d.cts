@@ -37,6 +37,7 @@ export interface FakeDeliveryService {
     }
   ): Promise<FakeResponse>;
   state: {
+    pqEnrolmentEnabled: unknown;
     pqActiveBackups: Map<string, string>;
     notifyLog: {
       group: string;

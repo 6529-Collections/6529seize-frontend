@@ -185,10 +185,12 @@ function ApprovalCode({
 export function E2eePqThisDeviceApproval({
   engine,
   approvalCode,
+  keyConflict,
   codeWaits = false,
 }: {
   readonly engine: E2eeEngine;
   readonly approvalCode: string | null;
+  readonly keyConflict: boolean;
   readonly codeWaits?: boolean;
 }) {
   const locale = useBrowserLocale();
@@ -196,18 +198,22 @@ export function E2eePqThisDeviceApproval({
   const [recovering, setRecovering] = useState(false);
   return (
     <div className="tw-flex tw-w-full tw-flex-col tw-items-center tw-gap-3">
-      <p className="tw-m-0 tw-text-sm tw-text-iron-200">
-        {t(locale, "e2ee.pq.waiting.instruction")}
-      </p>
-      <p id={labelId} className="tw-sr-only">
-        {t(locale, "e2ee.pq.waiting.codeLabel")}
-      </p>
-      <ApprovalCode
-        engine={engine}
-        approvalCode={approvalCode}
-        codeWaits={codeWaits}
-        labelId={labelId}
-      />
+      {keyConflict ? null : (
+        <>
+          <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+            {t(locale, "e2ee.pq.waiting.instruction")}
+          </p>
+          <p id={labelId} className="tw-sr-only">
+            {t(locale, "e2ee.pq.waiting.codeLabel")}
+          </p>
+          <ApprovalCode
+            engine={engine}
+            approvalCode={approvalCode}
+            codeWaits={codeWaits}
+            labelId={labelId}
+          />
+        </>
+      )}
       {recovering ? (
         <RecoveryApproval
           engine={engine}

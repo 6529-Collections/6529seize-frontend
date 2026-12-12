@@ -112,6 +112,7 @@ interface PqStateDeps {
    * true once they took it.
    */
   readonly reportKeyChange: (change: PqKeyChange) => Promise<boolean>;
+  readonly rememberCutoff?: (profileId: string, at: number) => Promise<void>;
 }
 
 const lower = (value: string): string => value.toLowerCase();
@@ -176,6 +177,15 @@ enrolment"). */
    * device approval: then nothing PQ happens).
    */
   server: PqServerFields | null | undefined = undefined;
+  /** Only the latest /me request can open first enrolment. Never persisted. */
+  enrolmentRead = 0;
+  enrolmentEnabled = false;
+
+  closeEnrolment(): void {
+    this.enrolmentRead += 1;
+    this.enrolmentEnabled = false;
+  }
+
   /** This device's approval key (public part), once loaded or made. */
   ownKey: PqPublicKey | null = null;
   /**
@@ -404,6 +414,10 @@ ${enrolmentId}`;
   ): Promise<PqEvaluation> {
     try {
       const profile = await this.read(profileId);
+      // Even a profile without an enrolment can supply an earlier cutoff.
+      if (typeof profile.cutoff_at === "number") {
+        await this.deps.rememberCutoff?.(profileId, profile.cutoff_at);
+      }
       const evaluation = await this.check(profileId, profile);
       // The caller may act on the returned evaluation immediately. A
       // delayed response cannot authorize anything after a revocation,

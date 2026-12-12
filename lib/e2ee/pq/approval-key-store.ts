@@ -15,8 +15,8 @@
  * Sealing and opening go through WebCrypto, which keeps its own copies of
  * the seed that no caller can wipe; the callers wipe theirs.
  *
- * `local-data.ts` loads this module with the page, so it holds only the
- * stores; loading and making a key (`approval-key.ts`) is the engine's.
+ * The sign-out flow loads this store only on local data removal.
+ * Loading and making a key (approval-key.ts) belongs to the engine.
  */
 import { bytesToHex, hexToBytes } from "viem";
 import {

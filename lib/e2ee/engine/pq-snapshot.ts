@@ -17,6 +17,7 @@ import { namesNoKey, signerRole } from "./pq-signing";
 
 const UNAVAILABLE_STATE: E2eePqState = {
   available: false,
+  enrolmentEnabled: false,
   enrolled: false,
   enrolmentId: null,
   cutoffAt: null,
@@ -26,6 +27,7 @@ const UNAVAILABLE_STATE: E2eePqState = {
     canApprove: false,
     approvalCode: null,
     needsKeyBinding: false,
+    keyConflict: false,
     walletToConnect: null,
   },
   pendingOwnDevices: [],
@@ -111,6 +113,7 @@ function computePqState(ctx: EngineContext): E2eePqState {
   const accepts = needsAccept(ctx);
   return {
     available: true,
+    enrolmentEnabled: ctx.pq.enrolmentEnabled,
     enrolled: enrolmentId !== null,
     enrolmentId,
     cutoffAt: cutoffOf(ctx, own),
@@ -122,7 +125,9 @@ function computePqState(ctx: EngineContext): E2eePqState {
         deviceKey !== null && ownKey !== null && ctx.pq.keyState === "announced"
           ? approvalCode(deviceKey, ownKey.keyHash)
           : null,
+      keyConflict: ctx.pq.keyState === "conflict",
       needsKeyBinding:
+        ctx.pq.keyState === "announced" &&
         approvedNow(verdict) &&
         own !== null &&
         deviceKey !== null &&

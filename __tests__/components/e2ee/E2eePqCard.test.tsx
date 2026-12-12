@@ -54,6 +54,7 @@ describe("E2eePqCard", () => {
     const engine = createFakeE2eeEngine({
       pq: pqState({
         enrolled: true,
+        enrolmentEnabled: false,
         thisDevice: { approved: true, canApprove: true },
         unboundOwnDevices: [PHONE],
       }),
@@ -128,7 +129,9 @@ describe("E2eePqCard", () => {
     );
     expect(screen.getByText("Waiting for approval")).toBeVisible();
     expect(
-      screen.getByText("Your security key changed on another device.")
+      screen.getByText(
+        "Your post-quantum protection changed on another device."
+      )
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Accept" })).toBeVisible();
     expect(screen.queryByText(CODE)).toBeNull();

@@ -152,8 +152,10 @@ export interface StoredTrust {
    * trusted by wallet again.
    */
   pqServerSeen?: boolean;
-  /** The last cutoff (ms, or null for none) those fields named. */
+  /** Earliest cutoff seen on this device via /me, including older stores. */
   pqLastCutoffAt?: number | null;
+  /** Earliest additional cutoff observed for each person's own record. */
+  pqProfileCutoffs?: Record<string, number>;
   /**
    * Per person, the enrolment id of a key change the user ignored: its
    * banners stay hidden until the person's key changes again.

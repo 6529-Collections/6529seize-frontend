@@ -153,11 +153,15 @@ describe("E2EE engine: post-quantum device approval", () => {
       reauthorization: null,
       needsAccept: [],
     });
-    // A2 was re-authorized with its own approval key, so it approves too.
+    // A2 can receive messages. Its announcement alone conveys no authority.
     expect(a2.engine.getPqState()).toMatchObject({
       enrolled: true,
       enrolmentId: id,
-      thisDevice: { approved: true, canApprove: true },
+      thisDevice: {
+        approved: true,
+        canApprove: false,
+        needsKeyBinding: true,
+      },
     });
     // Nobody lost a device in the existing chat.
     for (const device of [a1, a2, bob.primary]) {
@@ -559,7 +563,8 @@ describe("E2EE engine: post-quantum device approval", () => {
     await settle(world);
     expect(a2.engine.getPqState().thisDevice).toMatchObject({
       approved: true,
-      canApprove: true,
+      canApprove: false,
+      needsKeyBinding: true,
     });
     expect(a1.engine.getPqState().pendingOwnDevices).toEqual([]);
     expect(leafKeys(bob.primary.engine, g)).toContain(a2Key);

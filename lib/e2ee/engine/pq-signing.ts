@@ -313,9 +313,8 @@ async function reauthorizeOne(
       {
         enrolmentId: signer.enrolment.id,
         deviceKey: key,
-        approvalKeyHash: own
-          ? signer.ownKey.keyHash
-          : (current.announced.get(key) ?? ZERO32),
+        // Only an explicit code check can bind a sibling's approval key.
+        approvalKeyHash: own ? signer.ownKey.keyHash : ZERO32,
         ciphersuites: suites,
         signerKeyHash: signer.ownKey.keyHash,
       },
@@ -342,8 +341,8 @@ async function reauthorizeOne(
  * F2, resumable: signs a grant with this device's approval key for each
  * device `reauthorizationTargets` names, this device first (with the
  * unbound control key that is the only grant it may sign). Another
- * device's grant names its announced key when the announcement verifies,
- * else ZERO32. The record is read again before each signature, so a device
+ * device's grant always names ZERO32 until the user checks its code.
+ * The record is read again before each signature, so a device
  * a sibling approved meanwhile is skipped. A refusal of this device's own
  * grant stops the run (E2EE_PQ_SELF_REFUSED); another device's refusal is
  * counted and skipped. Either is not tried again in this run. Anything

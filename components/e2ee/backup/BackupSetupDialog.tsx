@@ -226,6 +226,7 @@ const REPLACE_KEYS: readonly MessageKey[] = [
 
 /** Step 2: the code, with Copy, Download and the paper option. */
 function SaveBody({
+  replacing,
   code,
   groups,
   onPaper,
@@ -233,6 +234,7 @@ function SaveBody({
   onSaved,
   onPaperChange,
 }: {
+  readonly replacing: boolean;
   readonly code: string;
   readonly groups: readonly CodeGroup[];
   readonly onPaper: boolean;
@@ -258,6 +260,11 @@ function SaveBody({
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
         {t(locale, "e2ee.backup.setup.save.body")}
       </p>
+      {replacing ? (
+        <p className="tw-m-0 tw-rounded-lg tw-bg-amber-500/10 tw-p-3 tw-text-sm tw-leading-6 tw-text-amber-100">
+          {t(locale, "e2ee.backup.setup.replace.keepCode")}
+        </p>
+      ) : null}
       <p id={labelId} className="tw-sr-only">
         {t(locale, "e2ee.backup.code.label")}
       </p>
@@ -597,6 +604,7 @@ export function BackupSetupDialog({
       ),
       body: (
         <SaveBody
+          replacing={replacing}
           code={prepared.code}
           groups={groups}
           onPaper={onPaper}

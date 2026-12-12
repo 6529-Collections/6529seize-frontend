@@ -11,6 +11,7 @@ import { ensureWasm, loadCurrentSuiteDevice } from "./enroll";
 import { E2eeError } from "./errors";
 import { newRuntime } from "./groups";
 import { reportPqKeyChange } from "./pq";
+import { rememberProfileCutoff } from "./pq-pins";
 import { PqState } from "./pq-state";
 import {
   createDefaultScheduler,
@@ -73,6 +74,11 @@ export function createContext(options: E2eeEngineOptions): EngineContext {
     verifyContractSignature: options.verifyContractSignature,
     signer: options.pqSigner,
     approvalKeyStore: options.pqApprovalKeyStore,
+    rememberCutoff: async (profileId, at) => {
+      if (holder.ctx && !isDisposed(holder.ctx)) {
+        await rememberProfileCutoff(holder.ctx, profileId, at);
+      }
+    },
     reportKeyChange: (change) =>
       holder.ctx
         ? reportPqKeyChange(holder.ctx, change)

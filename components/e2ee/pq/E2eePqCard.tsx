@@ -11,6 +11,7 @@ import type { E2eeEngine, E2eePqState } from "@/lib/e2ee/types";
 import { useE2eeNow } from "../useE2eeNow";
 import { E2eePqApproveForm } from "./E2eePqApproveForm";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
+import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import { E2eePqOwnKeyChange } from "./E2eePqOwnKeyChange";
 import { E2eePqThisDeviceApproval } from "./E2eePqThisDeviceApproval";
 import { getPqErrorKey } from "./e2eePqErrors";
@@ -159,6 +160,7 @@ function CardStatus({ view }: { readonly view: E2eePqView }) {
     return (
       <E2eePqThisDeviceApproval
         engine={engine}
+        keyConflict={pq.thisDevice.keyConflict}
         approvalCode={pq.thisDevice.approvalCode}
         codeWaits={pq.signingWaits}
       />
@@ -180,15 +182,20 @@ function CardStatus({ view }: { readonly view: E2eePqView }) {
  * and approvals that wait to be signed here.
  */
 export function E2eePqCard() {
+  const view = useE2eePq();
+  if (!view || (!view.pq.enrolled && view.pq.enrolmentEnabled !== true)) {
+    return null;
+  }
+  // Unmount the opt-in state when the capability disappears.
+  return <PqCardContent view={view} />;
+}
+
+function PqCardContent({ view }: { readonly view: E2eePqView }) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const now = useE2eeNow();
   const titleId = useId();
-  const view = useE2eePq();
   const [enrolling, setEnrolling] = useState(false);
-  if (!view) {
-    return null;
-  }
   const { engine, pq } = view;
   const pill = pillOf(view);
   const cutoff = pq.enrolled ? null : formatPqCutoff(locale, pq, now, zone);
@@ -199,7 +206,9 @@ export function E2eePqCard() {
       })
     : null;
   const finishCode =
-    pq.thisDevice.needsKeyBinding && !pq.ownKeyChange
+    pq.thisDevice.needsKeyBinding &&
+    !pq.thisDevice.keyConflict &&
+    !pq.ownKeyChange
       ? pq.thisDevice.approvalCode
       : null;
   return (
@@ -220,6 +229,7 @@ export function E2eePqCard() {
           {t(locale, PILLS[pill].key)}
         </span>
       </div>
+      {pq.thisDevice.keyConflict ? <E2eePqKeyConflictWarning /> : null}
       <CardStatus view={view} />
       {finishCode ? <FinishThisDevice code={finishCode} /> : null}
       {pq.thisDevice.canApprove && pq.unboundOwnDevices.length > 0 ? (
@@ -239,7 +249,7 @@ export function E2eePqCard() {
       {pq.signingWaits && !isPqWaiting(view) ? (
         <SigningWaits engine={engine} />
       ) : null}
-      {pq.enrolled ? null : (
+      {pq.enrolled || pq.thisDevice.keyConflict ? null : (
         <div className="tw-flex tw-flex-wrap tw-gap-2">
           <Button variant="action" size="sm" onClick={() => setEnrolling(true)}>
             {t(locale, "e2ee.pq.action.turnOn")}

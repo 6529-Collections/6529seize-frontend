@@ -342,6 +342,33 @@ function keptDevices(
   };
 }
 
+function checkEnrolmentAllowed(
+  ctx: EngineContext,
+  expectedBackupId: string | undefined
+): void {
+  const device = requireDevice(ctx);
+  // The dialog only creates a first enrolment. Never offer a wallet reset
+  // when another device has already established this profile's root.
+  if (
+    expectedBackupId !== undefined &&
+    (ctx.pq.server?.enrolmentId ||
+      device.trust?.pqPins?.[ctx.profileId] ||
+      device.trust?.pqSeen?.[ctx.profileId])
+  ) {
+    throw new E2eeError("E2EE_PQ_ALREADY_ENROLLED");
+  }
+  if (!ctx.pq.enrolmentEnabled && !ctx.pq.server?.enrolmentId) {
+    throw new E2eeError("E2EE_PQ_UNAVAILABLE");
+  }
+  // Contract v1.6: the enrolment is signed by this device's own wallet, the
+  // one its grant carries (contacts who saw this device pinned it; others
+  // may not have, and accept the key by hand). Another wallet of the profile
+  // may be one no contact and no other device of the profile ever pinned.
+  if (walletToConnect(ctx) !== null) {
+    throw new E2eeError("E2EE_PQ_OTHER_WALLET");
+  }
+}
+
 /**
  * F2: turns on post-quantum protection for this profile (see
  * E2eeEngine.enrolPq), signed by this device's own wallet. The enrolling
@@ -375,23 +402,7 @@ export async function enrolPq(
   await hooks.refreshMe();
   requirePq(ctx);
   const device = requireDevice(ctx);
-  // The dialog only creates a first enrolment. Never offer a wallet reset
-  // when another device has already established this profile's root.
-  if (
-    input.expectedBackupId !== undefined &&
-    (ctx.pq.server?.enrolmentId ||
-      device.trust?.pqPins?.[ctx.profileId] ||
-      device.trust?.pqSeen?.[ctx.profileId])
-  ) {
-    throw new E2eeError("E2EE_PQ_ALREADY_ENROLLED");
-  }
-  // Contract v1.6: the enrolment is signed by this device's own wallet, the
-  // one its grant carries (contacts who saw this device pinned it; others
-  // may not have, and accept the key by hand). Another wallet of the profile
-  // may be one no contact and no other device of the profile ever pinned.
-  if (walletToConnect(ctx) !== null) {
-    throw new E2eeError("E2EE_PQ_OTHER_WALLET");
-  }
+  checkEnrolmentAllowed(ctx, input.expectedBackupId);
   const deviceKey = device.deviceKey;
   const control = await ensureApprovalKey(ctx);
   if (control === null) {
@@ -437,6 +448,15 @@ export async function enrolPq(
         wallet_signature: walletSignature,
       });
     } catch (error) {
+      const apiError = asE2eeApiError(error);
+      if (
+        apiError?.code === "E2EE_PQ_CONFLICT" &&
+        apiError.reason === "enrolment_disabled"
+      ) {
+        ctx.pq.closeEnrolment();
+        touch(ctx);
+        throw new E2eeError("E2EE_PQ_UNAVAILABLE", undefined, { cause: error });
+      }
       throw pqRequestError(error);
     }
     // Pinned only as signed: the server's record must be this enrolment.
@@ -447,6 +467,8 @@ export async function enrolPq(
       throw new E2eeError("E2EE_PQ_BAD_RESPONSE");
     }
     await pinEnrolment(ctx, ctx.profileId, enrolment);
+    // Ignore a /me response that predates this accepted enrolment.
+    ctx.pq.enrolmentRead += 1;
     ctx.pq.server = {
       cutoffAt: ctx.pq.server?.cutoffAt ?? null,
       enrolmentId: lower(enrolment.id),

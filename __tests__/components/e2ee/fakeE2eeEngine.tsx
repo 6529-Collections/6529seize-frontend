@@ -22,6 +22,7 @@ import type {
 /** A server without post-quantum device approval (D258(b)). */
 const PQ_UNAVAILABLE: E2eePqState = {
   available: false,
+  enrolmentEnabled: false,
   enrolled: false,
   enrolmentId: null,
   cutoffAt: null,
@@ -31,6 +32,7 @@ const PQ_UNAVAILABLE: E2eePqState = {
     canApprove: false,
     approvalCode: null,
     needsKeyBinding: false,
+    keyConflict: false,
     walletToConnect: null,
   },
   pendingOwnDevices: [],
@@ -52,6 +54,7 @@ export const pqState = (
 ): E2eePqState => ({
   ...PQ_UNAVAILABLE,
   available: true,
+  enrolmentEnabled: true,
   checked: true,
   ...overrides,
   thisDevice: { ...PQ_UNAVAILABLE.thisDevice, ...overrides.thisDevice },

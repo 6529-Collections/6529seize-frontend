@@ -163,6 +163,8 @@ export interface E2eePqEnrolResult {
  */
 export interface E2eePqState {
   available: boolean;
+  /** The server accepts new opt-ins. Independent of existing protection. */
+  enrolmentEnabled: boolean;
   /** The profile has turned on post-quantum protection. */
   enrolled: boolean;
   /** Its current enrolment id, or null. */
@@ -183,11 +185,13 @@ export interface E2eePqState {
     /** The code this device shows to be approved (XXXX-XXXX-XXXX), once announced. */
     approvalCode: string | null;
     /**
-     * Approved, but its approval names no approval key of its own (it was
-     * approved before announcing one), so it can't approve devices yet:
+     * Approved, but its approval names no approval key of its own, so
+     * it can't approve devices yet:
      * another device of the profile approves `approvalCode` to finish it.
      */
     needsKeyBinding: boolean;
+    /** The listed approval key differs from this device's local key. */
+    keyConflict: boolean;
     /**
      * This device's own wallet (lowercase) while another wallet is
      * connected, else null. Turning protection on (`enrolPq`) signs with
