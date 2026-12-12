@@ -12,10 +12,10 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The longest term: 366 days (`MAX_TERM_S`, 31,622,400 seconds). */
-export const MAX_TERM_DAYS = 366;
+const MAX_TERM_DAYS = 366;
 
 /** The term the form starts with: a year. */
-export const DEFAULT_TERM_DAYS = 365;
+const DEFAULT_TERM_DAYS = 365;
 
 /** The use case with no term: the primary address. */
 export const NO_TERM_USE_CASE = 997;
