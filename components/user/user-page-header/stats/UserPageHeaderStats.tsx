@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -20,8 +20,16 @@ import UserPageFollowing from "../../following/UserPageFollowing";
 import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityChain";
-import { weekdayDate } from "@/lib/identity-page/weekdayDate";
+import {
+  readsChain,
+  useChainIdentityOf,
+  walletsOf,
+} from "@/components/user/identity-page/useIdentityChain";
+import {
+  weekdayDate,
+  weekdayDateNames,
+  type WeekdayDateNames,
+} from "@/lib/identity-page/weekdayDate";
 
 const DAY_MS = 86_400_000;
 
@@ -40,6 +48,21 @@ function useTdhDay(profile: ApiIdentity): string | null {
   if (!ready || typeof day !== "number") return null;
   if (level?.tdh !== String(profile.tdh)) return null;
   return weekdayDate(locale, day * DAY_MS, false);
+}
+
+/**
+ * The words a TDH day can have, where the page asks the chain for the
+ * identity: the stats row then puts TDH's change under the figure from
+ * the start, with room for the day the chain may name. The room stays
+ * when the chain names none, so the row never moves.
+ */
+function useTdhDayNames(profile: ApiIdentity): WeekdayDateNames | undefined {
+  const locale = useBrowserLocale();
+  const asks = readsChain() && walletsOf(profile).length > 0;
+  return useMemo(
+    () => (asks ? weekdayDateNames(locale) : undefined),
+    [asks, locale]
+  );
 }
 
 const SAFE_ROUTE_SEGMENT_PATTERN = /^[a-zA-Z0-9._-]+$/;
@@ -93,6 +116,7 @@ export default function UserPageHeaderStats({
   const routeHandle = sanitizeRouteSegment(handleOrWallet);
   const raters = useRaters(routeHandle);
   const tdhDay = useTdhDay(profile);
+  const tdhDayNames = useTdhDayNames(profile);
 
   if (!routeHandle) {
     return null;
@@ -116,6 +140,7 @@ export default function UserPageHeaderStats({
         showXtdh={!isIdentityPageXtdhHidden()}
         raters={raters}
         tdhDay={tdhDay}
+        tdhDayNames={tdhDayNames}
       />
       <UserPageFollowersModal
         profileId={profile.id}

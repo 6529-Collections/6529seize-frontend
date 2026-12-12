@@ -3,6 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { tRich } from "@/i18n/messages";
+import type { WeekdayDateNames } from "@/lib/identity-page/weekdayDate";
 import styles from "./UserStatsRow.module.css";
 import {
   formatUserStatsRowInteger,
@@ -39,6 +41,51 @@ interface UserStatsRowProps {
    * shows under the figure as "+61,420 on Thu 10 Dec".
    */
   readonly tdhDay?: string | null | undefined;
+  /**
+   * The words a TDH day can be written with. Given, TDH's change sits under
+   * the figure from the start, before the day is known, and an unseen copy
+   * holds room for the widest day, so the row keeps its place when the day
+   * comes.
+   */
+  readonly tdhDayNames?: WeekdayDateNames | undefined;
+}
+
+/** One cell, as wide as the widest of the words stacked in it. */
+function Widest({ words }: { readonly words: readonly string[] }) {
+  return (
+    <span className="tw-inline-grid">
+      {words.map((word) => (
+        <span key={word} className="tw-col-start-1 tw-row-start-1">
+          {word}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * "+61,420 on Wed 28 Sep" as wide as any day makes it: every weekday
+ * stacked in one cell and every month in another, so each takes the room
+ * of its widest word, with a two-digit day between them.
+ */
+function TdhDayRoom({
+  rate,
+  names,
+  locale,
+}: {
+  readonly rate: string;
+  readonly names: WeekdayDateNames;
+  readonly locale: SupportedLocale;
+}) {
+  return tRich(locale, "user.statsRow.rateOnDay", {
+    rate,
+    day: (
+      <span key="day">
+        <Widest words={names.weekdays} /> {names.day}{" "}
+        <Widest words={names.months} />
+      </span>
+    ),
+  });
 }
 
 export interface StatRaters {
@@ -73,6 +120,7 @@ export default function UserStatsRow({
   showXtdh = true,
   raters,
   tdhDay,
+  tdhDayNames,
 }: UserStatsRowProps) {
   const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
@@ -130,7 +178,8 @@ export default function UserStatsRow({
           );
 
           const raterCount = ratersOf(id, raters);
-          const rateUnder = id === "tdh" && showRate && !!tdhDay;
+          const rateUnder =
+            id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
           const link = (
             <Link
               key={id}
@@ -155,6 +204,13 @@ export default function UserStatsRow({
             </Link>
           );
           if (rateUnder) {
+            const change = tdhDay
+              ? getUserStatsRowMessage(
+                  "user.statsRow.rateOnDay",
+                  { rate: rateValue, day: tdhDay },
+                  locale
+                )
+              : `+${rateValue}`;
             return (
               <span
                 key={id}
@@ -162,13 +218,31 @@ export default function UserStatsRow({
                 data-tdh-day=""
               >
                 {link}
-                <span className={rateClasses}>
-                  {getUserStatsRowMessage(
-                    "user.statsRow.rateOnDay",
-                    { rate: rateValue, day: tdhDay },
-                    locale
-                  )}
-                </span>
+                {tdhDayNames ? (
+                  // The change and the day's room in one cell, the room
+                  // unseen; tabular digits make any two-digit day as wide
+                  // as the room's.
+                  <span className="tw-grid">
+                    <span
+                      className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                    >
+                      {change}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                      data-tdh-day-room=""
+                    >
+                      <TdhDayRoom
+                        rate={rateValue}
+                        names={tdhDayNames}
+                        locale={locale}
+                      />
+                    </span>
+                  </span>
+                ) : (
+                  <span className={rateClasses}>{change}</span>
+                )}
               </span>
             );
           }

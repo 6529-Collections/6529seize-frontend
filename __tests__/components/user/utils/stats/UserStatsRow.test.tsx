@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import UserStatsRow, {
   UserStatsRowSize,
 } from "@/components/user/utils/stats/UserStatsRow";
+import { weekdayDateNames } from "@/lib/identity-page/weekdayDate";
 
 describe("UserStatsRow", () => {
   it("shows how many identities rate NIC and Rep under each figure", () => {
@@ -45,6 +46,108 @@ describe("UserStatsRow", () => {
       "91,204,330 TDH+61,420 on Thu 10 Dec"
     );
     expect(screen.queryByText("+61,420")).not.toBeInTheDocument();
+  });
+
+  // Where the chain may name the day: the change sits under the figure
+  // from the start, beside an unseen copy that holds the widest day's room.
+  const tdhItem = (tdhDay: string | null) => {
+    const { container, unmount } = render(
+      <UserStatsRow
+        handle="bob"
+        tdh={91204330}
+        tdh_rate={61420}
+        xtdh={0}
+        xtdh_rate={0}
+        cic={0}
+        rep={0}
+        followersCount={0}
+        tdhDay={tdhDay}
+        tdhDayNames={weekdayDateNames("en-US")}
+      />
+    );
+    const item = container.querySelector("[data-tdh-day]");
+    const room = item?.querySelector("[data-tdh-day-room]");
+    const shown = room?.parentElement?.firstElementChild;
+    const found = {
+      item: !!item,
+      link: item?.firstElementChild?.textContent,
+      shown: shown?.textContent,
+      shownClass: shown?.getAttribute("class") ?? "",
+      room: room?.textContent,
+      roomClass: room?.getAttribute("class") ?? "",
+      roomHidden: room?.getAttribute("aria-hidden"),
+      roomCells: [...(room?.querySelectorAll(".tw-inline-grid") ?? [])].map(
+        (cell) => [...cell.children].map((word) => word.textContent)
+      ),
+    };
+    unmount();
+    return found;
+  };
+
+  it("puts TDH's change under the figure before the day comes, holding the day's room", () => {
+    const before = tdhItem(null);
+    expect(before.item).toBe(true);
+    expect(before.link).toBe("91,204,330 TDH");
+    expect(before.shown).toBe("+61,420");
+    expect(before.roomHidden).toBe("true");
+    expect(before.roomClass).toContain("tw-invisible");
+    for (const className of [
+      "tw-col-start-1",
+      "tw-row-start-1",
+      "tw-tabular-nums",
+    ]) {
+      expect(before.roomClass).toContain(className);
+      expect(before.shownClass).toContain(className);
+    }
+    // Every weekday in one cell and every month in another, around a
+    // two-digit day.
+    expect(before.roomCells).toEqual([
+      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ],
+    ]);
+    expect(before.room).toBe(
+      "+61,420 on SunMonTueWedThuFriSat 28 JanFebMarAprMayJunJulAugSepOctNovDec"
+    );
+  });
+
+  it("keeps the day's room the same once the day comes", () => {
+    const before = tdhItem(null);
+    const after = tdhItem("Thu 10 Dec");
+    expect(after.shown).toBe("+61,420 on Thu 10 Dec");
+    expect(after.link).toBe(before.link);
+    expect(after.room).toBe(before.room);
+    expect(after.roomCells).toEqual(before.roomCells);
+  });
+
+  it("keeps TDH's change beside the figure where no day can come", () => {
+    const { container } = render(
+      <UserStatsRow
+        handle="bob"
+        tdh={91204330}
+        tdh_rate={61420}
+        xtdh={0}
+        xtdh_rate={0}
+        cic={0}
+        rep={0}
+        followersCount={0}
+      />
+    );
+    expect(container.querySelector("[data-tdh-day]")).toBeNull();
+    expect(container.querySelector("[data-tdh-day-room]")).toBeNull();
+    expect(screen.getByText("+61,420")).toHaveClass("rate");
   });
 
   it("renders hovercard stat values and labels with the intended typography", () => {

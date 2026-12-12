@@ -3,6 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import React from "react";
 import UserPageHeaderStats from "@/components/user/user-page-header/stats/UserPageHeaderStats";
+import { weekdayDateNames } from "@/lib/identity-page/weekdayDate";
 
 jest.mock("@/hooks/useProfileQueryViewer", () => ({
   PENDING_PROFILE_QUERY_VIEWER: "pending",
@@ -13,10 +14,14 @@ let chainLevel: { level: number; tdh?: string; tdhDay?: number } | null = null;
 jest.mock("@/hooks/useHasHydrated", () => ({
   useHasHydrated: () => true,
 }));
+let chainRead = true;
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useChainIdentityOf: () => ({
     data: chainLevel ? { level: chainLevel } : null,
   }),
+  readsChain: () => chainRead,
+  walletsOf: (profile: { wallets?: { wallet: string }[] }) =>
+    (profile.wallets ?? []).map((entry) => entry.wallet),
 }));
 
 jest.mock("@/services/api/common-api", () => ({
@@ -65,7 +70,41 @@ describe("UserPageHeaderStats", () => {
     statsRowProps = null;
     followersModalProps = null;
     chainLevel = null;
+    chainRead = true;
   });
+
+  it.each([
+    ["the page asks the chain for a wallet's identity", true, ["0xa1"], true],
+    ["the identity has no wallet to ask by", true, [], false],
+    ["the page doesn't read the chain", false, ["0xa1"], false],
+  ])(
+    "holds room for the TDH day from the start only when %s",
+    (_, reads, wallets, held) => {
+      chainRead = reads;
+      renderStats(
+        <UserPageHeaderStats
+          profile={
+            {
+              id: "p1",
+              handle: "northlight",
+              tdh: 91_204_330,
+              tdh_rate: 61_420,
+              wallets: wallets.map((wallet) => ({ wallet })),
+            } as any
+          }
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      // Before the chain answers there is no day yet, only its room.
+      expect(statsRowProps.tdhDay).toBeNull();
+      if (held) {
+        expect(statsRowProps.tdhDayNames).toEqual(weekdayDateNames("en-US"));
+      } else {
+        expect(statsRowProps.tdhDayNames).toBeUndefined();
+      }
+    }
+  );
 
   it.each([
     ["the chain's TDH is 6529.io's", "91204330", "Thu 10 Dec"],
