@@ -193,7 +193,9 @@ describe("every row", () => {
     // The wave pages sign these through lib/chain-waves: entries and their
     // withdrawal (entryWriters.ts), votes and poll answers (writers.ts), a
     // decision made and opened (decisionWriters.ts), and a decision paused,
-    // let go on and archived (decisionAdminWriters.ts).
+    // let go on and archived (decisionAdminWriters.ts), a wave's rules and
+    // groups (waveSettings.ts), an entry disqualified (moderationWriters.ts),
+    // and a new group for a wave (groupWriters.ts).
     const onWaves = [
       "VOTE_SET",
       "SUBMISSION_CREATE",
@@ -204,6 +206,9 @@ describe("every row", () => {
       "WAVE_PAUSE_SET",
       "WAVE_PAUSE_REMOVE",
       "DECISION_ARCHIVE",
+      "WAVE_POLICY_REPLACE",
+      "MODERATION_DECIDE",
+      "GROUP_CREATE",
     ];
     for (const op of onWaves) {
       expect(rows.find((r) => r.op === op)?.where).toEqual({
@@ -211,6 +216,14 @@ describe("every row", () => {
         href: "/waves",
       });
     }
+  });
+
+  it("keeps changing a group in place off 6529.io", () => {
+    // 6529.io changes a group by making a new one and setting it on the
+    // wave, so no screen sends GROUP_REPLACE yet.
+    expect(rows.find((r) => r.op === "GROUP_REPLACE")?.where.kind).toBe(
+      "notYet"
+    );
   });
 
   it("is unique in its group", () => {
