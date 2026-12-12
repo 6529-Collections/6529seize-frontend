@@ -1245,6 +1245,11 @@ test.describe("the page's first HTML", () => {
         "summary_large_image"
       );
       expect(botHead).not.toContain(SITE_VALUES.about);
+      // The checks are the evidence, so their line is written before the
+      // picture, which can still time out on the stylesheets.
+      writeIndex(
+        `server-document-1440-first.html server-document-1440-head.html server-document-1440-bot-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the identity's card as og:image, as the page keeps 6529.io's picture | a link-preview bot (${PREVIEW_BOT_USER_AGENT}) gets the tags inside <head> | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+      );
       // The picture does need the stylesheets.
       await page.waitForLoadState("load", { timeout: 240_000 });
       await page.screenshot({
@@ -1252,7 +1257,7 @@ test.describe("the page's first HTML", () => {
         animations: "disabled",
       });
       writeIndex(
-        `server-document-1440-first.png server-document-1440-first.html server-document-1440-head.html server-document-1440-bot-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the identity's card as og:image, as the page keeps 6529.io's picture | a link-preview bot (${PREVIEW_BOT_USER_AGENT}) gets the tags inside <head> | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+        `server-document-1440-first.png | url=/${north.handle} | script off | the first HTML as drawn once its stylesheets load`
       );
     } finally {
       await close();
