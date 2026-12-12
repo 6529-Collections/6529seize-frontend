@@ -68,7 +68,8 @@ export type ChainWavesWrite =
   | "edit"
   | "decision"
   | "decisionAdmin"
-  | "settings";
+  | "settings"
+  | "poll";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -153,6 +154,19 @@ const BY_WRITE: Readonly<
     SUBJECT_NOT_IN_WAVE: "This entry isn't in this wave.",
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be disqualified.",
+  },
+  // POLL_CREATE's checks in a block: 0x1002 for a wave not on the chain,
+  // 0x2501 for a closed wave, 0x1004 for a signer who doesn't manage it,
+  // 0x1001 field 8 for a TDH day that changed after the draft, and 0x261A
+  // POLL_LIMIT for a wave with 16 open polls.
+  poll: {
+    NOT_FOUND: "This wave isn't on the 6529 Network.",
+    WAVE_CLOSED: "This wave is closed, so it can't take new polls.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only the wave's creator and admins can make polls here.",
+    STALE_VERSION:
+      "The TDH day changed while you were signing, so the poll wasn't made. Send it again.",
+    POLL_LIMIT: "This wave already has 16 open polls. Wait for one to close.",
   },
   // SUBMISSION_EDIT (rule version 17): its handler's checks, and the
   // refusals before it that an edit can meet.

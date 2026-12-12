@@ -37,6 +37,7 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   DecisionArchive: "decisionChange",
   WavePolicyReplace: "settings",
   ModerationDecide: "disqualify",
+  PollCreate: "poll",
 };
 
 /** The refusal sentences a write's failure takes. */
@@ -52,6 +53,7 @@ const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
   decisionChange: "decisionAdmin",
   settings: "settings",
   disqualify: "disqualify",
+  poll: "poll",
 };
 
 /**

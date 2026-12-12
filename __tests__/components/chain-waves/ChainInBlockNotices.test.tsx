@@ -222,6 +222,40 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names a new poll, and gives its refusals in a poll's own words", async () => {
+    const poll = { primaryType: "PollCreate" } as const;
+    expect(
+      await inBlockNotice("en-US", record("final", poll), "waiting", BEFORE)
+    ).toEqual({ type: "success", title: "Your poll: Done" });
+    for (const [resultName, sentence] of [
+      [
+        "POLL_LIMIT",
+        "This wave already has 16 open polls. Wait for one to close.",
+      ],
+      ["WAVE_CLOSED", "This wave is closed, so it can't take new polls."],
+      [
+        "NOT_AUTHORIZED_FOR_OBJECT",
+        "Only the wave's creator and admins can make polls here.",
+      ],
+      [
+        "STALE_VERSION",
+        "The TDH day changed while you were signing, so the poll wasn't made. Send it again.",
+      ],
+    ] as const) {
+      const notice = await inBlockNotice(
+        "en-US",
+        record("failed", { ...poll, resultName }),
+        "in_block",
+        AFTER
+      );
+      expect(notice).toMatchObject({
+        type: "error",
+        title: "Your poll: Failed",
+      });
+      expect(String(notice?.description)).toContain(sentence);
+    }
+  });
+
   it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {
     // A REP or NIC rating shares RatingSet with wave REP; it names itself.
     const named = { primaryType: "RatingSet", write: null } as const;
