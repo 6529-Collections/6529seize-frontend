@@ -3,6 +3,7 @@ import path from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
 import {
+  IDENTITY_PAGE_DOCUMENT,
   IDENTITY_PAGE_FIXTURE as fixture,
   routeIdentityPageGateway,
   type GatewayState,
@@ -184,6 +185,16 @@ const SCENARIOS: readonly Scenario[] = [
           gateway: "nothing-waits",
           tabs: ["identity"],
           needsYou: false,
+        },
+        {
+          // Its About and banner colours from its profile document on the
+          // chain, over 6529.io's.
+          name: "state-profile-document",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "profile-document",
+          tabs: ["identity"],
         },
       ] satisfies Scenario[])),
 ];
@@ -558,6 +569,23 @@ for (const width of WIDTHS) {
                       page.getByText("Add a wallet", { exact: true }).first()
                     ).toBeVisible();
                   }
+                }
+                if (scenario.gateway === "profile-document") {
+                  // The document's About and colours replace 6529.io's.
+                  await expect(page.locator("#profile-about")).toContainText(
+                    IDENTITY_PAGE_DOCUMENT.about,
+                    { timeout: 30_000 }
+                  );
+                  await expect(
+                    page.locator(
+                      "[data-profile-banner] div[style*='linear-gradient']"
+                    )
+                  ).toHaveAttribute(
+                    "style",
+                    new RegExp(
+                      `${IDENTITY_PAGE_DOCUMENT.banner1} 0%, ${IDENTITY_PAGE_DOCUMENT.banner2} 100%`
+                    )
+                  );
                 }
                 if (tab === "validators" && readsChain) {
                   await expect(

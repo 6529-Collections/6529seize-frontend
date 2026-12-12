@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
+import { prepareProfileDoc } from "@/lib/chain-identity/profileDoc";
+import { contentCidOf } from "@/lib/identity-content/contentCid";
 import {
   keyAuthAtKey,
   keyAuthKey,
@@ -104,6 +106,45 @@ const NORTHLIGHT_EIGHT_WALLETS = {
     ...NORTHLIGHT.wallets,
     ...[1, 2, 3, 4, 5].map((i) => `0x${String(i).padStart(40, "0")}`),
   ],
+};
+
+/**
+ * northlight's profile document as the move wrote it, with its own About and
+ * banner colours, and its 6529.io picture as a URL, which 6529.io doesn't
+ * fetch. Its bytes end in an empty signature (4 zero bytes).
+ */
+export const IDENTITY_PAGE_DOCUMENT = {
+  about:
+    "Northern skies, the Memes since season 2, and a few generative pieces.",
+  banner1: "#312e81",
+  banner2: "#be185d",
+} as const;
+const DOCUMENT_BYTES = (() => {
+  const { unsigned } = prepareProfileDoc(
+    {
+      principal: north.principalId as `0x${string}`,
+      version: 1,
+      prev: "0x",
+      fields: new Map([
+        ["avatar", "https://pictures.example/northlight.webp"],
+        ["banner1", IDENTITY_PAGE_DOCUMENT.banner1],
+        ["banner2", IDENTITY_PAGE_DOCUMENT.banner2],
+        ["bio", IDENTITY_PAGE_DOCUMENT.about],
+        ["displayName", north.handle],
+      ]),
+    },
+    `0x${"5d".repeat(32)}`
+  );
+  const bytes = new Uint8Array(unsigned.length + 4);
+  bytes.set(unsigned);
+  return bytes;
+})();
+const DOCUMENT_CID = contentCidOf(DOCUMENT_BYTES).hex;
+
+/** northlight with that profile document named on the chain. */
+const NORTHLIGHT_WITH_DOCUMENT = {
+  ...NORTHLIGHT,
+  profile: { docCid: DOCUMENT_CID, version: 1, updatedHeight: 2300 },
 };
 
 /** northlight with only its primary wallet on the chain. */
@@ -610,7 +651,8 @@ const LIST_ROUTES =
  * anywhere, with nothing waiting for anyone, with northlight under no
  * signing rules, with northlight's rules needing both its members, with
  * northlight's control read failing while the rest answers, or with
- * northlight holding eight wallets, or one, on the chain.
+ * northlight holding eight wallets, or one, on the chain, or with northlight's
+ * profile document named on the chain.
  */
 export type GatewayState =
   | "fixture"
@@ -622,7 +664,8 @@ export type GatewayState =
   | "rules-need-two"
   | "control-down"
   | "eight-wallets"
-  | "one-wallet";
+  | "one-wallet"
+  | "profile-document";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
   // northlight with no signing rules: the wallets' standing decides.
@@ -685,6 +728,10 @@ function stateAnswer(state: GatewayState, path: string): unknown {
     const identity = gatewayAnswer(path);
     return identity === NORTHLIGHT ? NORTHLIGHT_ONE_WALLET : identity;
   }
+  if (state === "profile-document" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT ? NORTHLIGHT_WITH_DOCUMENT : identity;
+  }
   if (state === "no-validators" && path.startsWith("/v1/state/0x0c12")) {
     return {
       key: path.slice("/v1/state/".length),
@@ -734,6 +781,14 @@ export async function routeIdentityPageGateway(
     }
     const url = new URL(request.url());
     const path = url.pathname.toLowerCase();
+    // A document's bytes, as the gateway serves them: raw, not in JSON.
+    if (state === "profile-document" && path === `/v1/docs/${DOCUMENT_CID}`) {
+      await route.fulfill({
+        headers: { ...CORS, "content-type": "application/octet-stream" },
+        body: Buffer.from(DOCUMENT_BYTES),
+      });
+      return;
+    }
     // A state that changes a control read answers it first.
     const control = state === "no-rules" ? undefined : controlAnswer(path);
     const data = control === undefined ? stateAnswer(state, path) : control;
