@@ -16,7 +16,6 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { amIUser } from "@/helpers/Helpers";
 import { PROFILE_PREFERENCES_HREF } from "@/helpers/preferences-navigation";
 import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
-import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
@@ -36,6 +35,10 @@ import UserPageHeaderBanner from "./banner/UserPageHeaderBanner";
 import UserPageHeaderName from "./name/UserPageHeaderName";
 import UserPageHeaderPfp from "./pfp/UserPageHeaderPfp";
 import UserPageHeaderPfpWrapper from "./pfp/UserPageHeaderPfpWrapper";
+import {
+  useHeaderContent,
+  type HeaderContent,
+} from "../identity-page/useIdentityContent";
 import UserPageHeaderStats from "./stats/UserPageHeaderStats";
 import UserPageHeaderSubscriptionStatus from "./UserPageHeaderSubscriptionStatus";
 import UserPageHeaderEditProfile from "./UserPageHeaderEditProfile";
@@ -211,6 +214,7 @@ type ProfileHeaderContentProps = Readonly<{
   moderationControls: ProfileModerationControls;
   normalizedHandleOrWallet: string;
   profile: ApiIdentity;
+  documentContent: HeaderContent;
   profileEnabledAt: string | null;
   profileLabel: string;
   showAbout: boolean;
@@ -231,6 +235,7 @@ function ProfileHeaderContent({
   mainAddress,
   moderationControls,
   normalizedHandleOrWallet,
+  documentContent,
   profile,
   profileEnabledAt,
   profileLabel,
@@ -264,6 +269,7 @@ function ProfileHeaderContent({
                   profileLabel={profileLabel}
                   defaultBanner1={banner1Color}
                   defaultBanner2={banner2Color}
+                  content={documentContent.picture}
                 />
               </UserPageHeaderPfpWrapper>
             </div>
@@ -347,7 +353,10 @@ function ProfileHeaderContent({
 
         {showAbout ? (
           <div className="lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-self-start lg:tw-pt-4">
-            <UserPageHeaderAbout statement={aboutStatement} />
+            <UserPageHeaderAbout
+              statement={aboutStatement}
+              documentText={documentContent.about}
+            />
           </div>
         ) : null}
 
@@ -494,8 +503,14 @@ export default function UserPageHeaderClient({
     [hydratedProfile, initialProfile]
   );
 
-  const banner1Color = getBannerColorValue(profile.banner1) ?? defaultBanner1;
-  const banner2Color = getBannerColorValue(profile.banner2) ?? defaultBanner2;
+  // The identity's profile document on the 6529 chain gives the picture,
+  // banner and About where it has them; 6529.io's own values fill the rest.
+  const documentContent = useHeaderContent(
+    profile,
+    defaultBanner1,
+    defaultBanner2
+  );
+  const { banner1Color, banner2Color } = documentContent;
 
   const mainAddress = useMemo(() => {
     const primaryWallet = profile.primary_wallet;
@@ -547,7 +562,7 @@ export default function UserPageHeaderClient({
     [statements]
   );
 
-  const showAbout = aboutStatement !== null;
+  const showAbout = aboutStatement !== null || documentContent.about !== null;
   const websiteStatement = useMemo(
     () => getWebsiteStatement(statements),
     [statements]
@@ -740,6 +755,7 @@ export default function UserPageHeaderClient({
             defaultBanner2={banner2Color}
             canEdit={false}
             profileLabel={profileLabel}
+            content={documentContent.banner}
           />
           {mobileOwnerControls ? (
             <div
@@ -762,6 +778,7 @@ export default function UserPageHeaderClient({
           mainAddress={mainAddress}
           moderationControls={moderationControls}
           normalizedHandleOrWallet={normalizedHandleOrWallet}
+          documentContent={documentContent}
           profile={profile}
           profileEnabledAt={profileEnabledAt}
           profileLabel={profileLabel}

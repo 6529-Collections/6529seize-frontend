@@ -78,6 +78,13 @@ function UserPageHeaderAboutStatementContent({
   );
 }
 
+/** About as the identity's profile document gives it. */
+export function UserPageHeaderAboutText({ value }: { readonly value: string }) {
+  return (
+    <UserPageHeaderAboutStatementContent key={value} statementValue={value} />
+  );
+}
+
 export default function UserPageHeaderAboutStatement({
   statement,
 }: {
