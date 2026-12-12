@@ -431,6 +431,103 @@ describe("a record from the chain alone", () => {
     }
   });
 
+  describe("counts the re-reads afresh", () => {
+    const bare = chainRead("final", 0x0103, {
+      row: {
+        name: "HANDLE_CLAIM",
+        opVersion: null,
+        op: null,
+        signer: { keyType: null, address: null },
+        principal: ALICE,
+      },
+    });
+    const ON_THEIR_WAY = "Its details are on their way from the network.";
+    const DIDNT_ARRIVE =
+      "Its details didn't arrive from the network. Try again in a moment.";
+    const tick = () =>
+      act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+    const screenFor = (txId: Hex, client: QueryClient) => (
+      <QueryClientProvider client={client}>
+        <TxRecordScreen txId={txId} />
+      </QueryClientProvider>
+    );
+    const newClient = () =>
+      new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    it("after a read that found no transaction", async () => {
+      jest.useFakeTimers({ advanceTimers: true });
+      try {
+        // Three reads without the details, then one that finds no
+        // transaction, then the details are missing again.
+        readTx
+          .mockResolvedValueOnce(bare)
+          .mockResolvedValueOnce(bare)
+          .mockResolvedValueOnce(bare)
+          .mockResolvedValueOnce({ tx: null, heights: HEIGHTS })
+          .mockResolvedValue(bare);
+        const client = newClient();
+        render(screenFor(TX_ID, client));
+        for (let i = 0; i < 4; i += 1) {
+          await tick();
+        }
+        expect(readTx).toHaveBeenCalledTimes(4);
+        expect(screen.queryByText(ON_THEIR_WAY)).not.toBeInTheDocument();
+
+        // Read again, as when the person comes back to the page.
+        await act(async () => {
+          await client.refetchQueries();
+        });
+        expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
+        for (let i = 0; i < 8; i += 1) {
+          await tick();
+        }
+        // Six reads from the one after the transaction was missing.
+        expect(readTx).toHaveBeenCalledTimes(4 + 6);
+        expect(await screen.findByText(DIDNT_ARRIVE)).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("for another transaction opened on the same screen", async () => {
+      jest.useFakeTimers({ advanceTimers: true });
+      try {
+        const next: Hex = `0x${"8d".repeat(32)}`;
+        let firstPending = true;
+        readTx.mockImplementation(async (txId: Hex) =>
+          txId === TX_ID && firstPending ? chainRead("pending", 0x0103) : bare
+        );
+        const client = newClient();
+        const view = render(screenFor(TX_ID, client));
+        // The first waits for its block over several reads, then comes
+        // without its details.
+        for (let i = 0; i < 8; i += 1) {
+          await tick();
+        }
+        firstPending = false;
+        await tick();
+        expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
+
+        view.rerender(screenFor(next, client));
+        const readsOfNext = () =>
+          readTx.mock.calls.filter(([txId]) => txId === next).length;
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(0);
+        });
+        expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
+        for (let i = 0; i < 8; i += 1) {
+          await tick();
+        }
+        expect(readsOfNext()).toBe(6);
+        expect(await screen.findByText(DIDNT_ARRIVE)).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
   it("says a record only validators send is sent by validators", async () => {
     readTx.mockResolvedValue(chainRead("final", 0x0c01));
     renderRecord();
