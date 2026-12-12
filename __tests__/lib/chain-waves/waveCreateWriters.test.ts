@@ -789,8 +789,12 @@ describe("createChainWave", () => {
   it("reads a wave signed that no block held in time as pending, and refuses another while it waits", async () => {
     const failure = await sendPending();
     expect(failure).toBeInstanceOf(WavePendingError);
-    // Its transaction, so the page can link to it.
-    expect(failure).toMatchObject({ reason: "timeout", txId: TX });
+    // Its transaction, so the page can link to it; its own name in logs.
+    expect(failure).toMatchObject({
+      reason: "timeout",
+      txId: TX,
+      name: "WavePendingError",
+    });
     expect((failure as Error).message).toBe(
       "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again."
     );

@@ -375,9 +375,12 @@ browser key), from Create Wave and from New subwave:
   the wave lands or can no longer land, the page refuses another new wave
   from that wallet the same way. Once a block holds it, the next Create
   says, as good news: Your last new wave is made, so nothing was signed.
-  Open it, or press Create again to make another. Its `Open it` opens the
-  wave, the form stays, and the Create after that goes ahead. A reload
-  forgets this.
+  Open it, or press Create again to make another. It asks 6529.io once,
+  without waiting, whether it lists the wave. If not, it says instead:
+  Your last new wave is made, so nothing was signed. 6529.io doesn't show
+  it yet. Open it in a few minutes, or press Create again to make another.
+  Either way its `Open it` opens the wave, the form stays, and the Create
+  after that goes ahead. A reload forgets this.
 - A refusal in a block after the form closed shows as
   `Your new wave: Failed`, naming a group the network doesn't have, an
   admin group that lets everyone in, or an identity that isn't active.

@@ -317,6 +317,7 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
       type: "success",
       message:
         "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another.",
+      autoClose: false,
       action: { label: "Open it" },
     });
     expect(toast.title).toBeUndefined();

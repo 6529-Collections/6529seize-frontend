@@ -100,13 +100,32 @@ const wait = (ms: number): Promise<void> =>
 const rejected = (message: string): ChainOperationError =>
   new ChainOperationError("rejected", message);
 
+/** Whether 6529.io lists the wave now: one ask, no wait. */
+const isListed = (waveId: string): Promise<boolean> =>
+  commonApiFetch<ApiWave>({
+    endpoint: `waves/${encodeURIComponent(waveId)}`,
+  }).then(
+    () => true,
+    // Not copied yet, or a blip.
+    () => false
+  );
+
 /** What the form hears when no wave was made this time, and why. */
-function unmadeResult(
+async function unmadeResult(
   locale: SupportedLocale,
   caught: unknown
-): ChainWaveCreateResult {
+): Promise<ChainWaveCreateResult> {
   if (caught instanceof LastWaveMadeError) {
-    return { kind: "lastMade", waveId: caught.waveId, message: caught.message };
+    // A block holds it, but 6529.io copies it later. A person who finds no
+    // wave there and presses Create again pays for a second one.
+    const listed = await isListed(caught.waveId);
+    return {
+      kind: "lastMade",
+      waveId: caught.waveId,
+      message: listed
+        ? caught.message
+        : t(locale, "chainIdentity.waves.create.lastMadeNotCopied"),
+    };
   }
   if (caught instanceof ChainOperationError && caught.reason === "timeout") {
     return {
@@ -153,13 +172,8 @@ export function useChainWaveCreate() {
   const waitForWave = async (waveId: string): Promise<boolean> => {
     const until = Date.now() + OPEN_WAIT_MS;
     while (mounted.current) {
-      try {
-        await commonApiFetch<ApiWave>({
-          endpoint: `waves/${encodeURIComponent(waveId)}`,
-        });
+      if (await isListed(waveId)) {
         return true;
-      } catch {
-        // Not copied yet, or a blip: ask again.
       }
       if (Date.now() + OPEN_POLL_MS > until) {
         return false;
@@ -271,7 +285,7 @@ export function useChainWaveCreate() {
       const opened = await waitForWave(receipt.waveId);
       return { kind: "made", waveId: receipt.waveId, opened };
     } catch (caught) {
-      return unmadeResult(locale, caught);
+      return await unmadeResult(locale, caught);
     } finally {
       setStage(null);
     }

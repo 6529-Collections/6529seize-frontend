@@ -503,4 +503,25 @@ describe("useChainWaveCreate", () => {
         "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another.",
     });
   });
+
+  it("asks 6529.io once whether it lists the landed wave, without waiting", async () => {
+    write.mockRejectedValue(new LastWaveMadeError(WAVE as never));
+    await createWith();
+    expect(apiGet).toHaveBeenCalledTimes(1);
+    expect(apiGet).toHaveBeenCalledWith({ endpoint: `waves/${WAVE}` });
+  });
+
+  it("says a landed wave 6529.io doesn't list yet can be opened in a few minutes", async () => {
+    write.mockRejectedValue(new LastWaveMadeError(WAVE as never));
+    apiGet.mockRejectedValue(new Error("Not found"));
+    const made = await createWith();
+    expect(made).toEqual({
+      kind: "lastMade",
+      waveId: WAVE,
+      message:
+        "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Open it in a few minutes, or press Create again to make another.",
+    });
+    // One ask, no wait: the form answers at once.
+    expect(apiGet).toHaveBeenCalledTimes(1);
+  });
 });
