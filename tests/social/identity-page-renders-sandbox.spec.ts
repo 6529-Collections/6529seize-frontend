@@ -71,9 +71,10 @@ const quiet = fixture.quietharbor;
 
 /**
  * The page's two switches as the server was started: off as they ship
- * (xTDH shown, no Transactions shortcuts), or both on.
+ * (xTDH shown, no Transactions shortcuts), or both on. The same variable
+ * the server reads.
  */
-const SWITCHES_ON = process.env["IDENTITY_PAGE_SWITCHES"] === "on";
+const SWITCHES_ON = process.env["PLAYWRIGHT_IDENTITY_PAGE_SWITCHES"] === "on";
 /** Only these tabs, when set (a comma list, "identity" for the first). */
 const ONLY_TABS = process.env["IDENTITY_PAGE_RENDER_TABS"]
   ? new Set(process.env["IDENTITY_PAGE_RENDER_TABS"].split(","))
