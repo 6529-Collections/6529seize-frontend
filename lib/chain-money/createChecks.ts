@@ -1,0 +1,383 @@
+import type { Hex } from "viem";
+
+import {
+  ESCROW_CONTROLLER,
+  ESCROW_PAYOUTS_MAX,
+  ESCROW_TEMPLATE,
+  MEMBER_KIND,
+  SPONSOR_FLAGS,
+  SPONSOR_LIST_MAX,
+  type EscrowCreateBody,
+  type FeeSponsorSetBody,
+} from "./ops";
+import { NOT_SPONSORED } from "./sponsorGuards";
+
+/**
+ * The checks a new escrow and a new fee sponsorship must pass before the
+ * chain takes them (their step 6: chain-tx `escrow.rs` check_create and
+ * `sponsor.rs` check_set, release 0.31.12), in the same field order, so
+ * the first problem a form shows is the one the chain would name. The
+ * draft the gateway checks before signing runs the same rules again.
+ */
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The rule set's bounds these checks use. GET /v1/ops doesn't serve them;
+ * these are the values rule version 11 put in force and rule version 16
+ * keeps (chain-tx `rules.rs` SUPPLY_CAP, `escrow.rs` ENTRY, `sponsor.rs`
+ * entry), and the draft check catches any later change.
+ */
+interface MoneyBounds {
+  /** The most any one amount may be: the supply cap, 21 billion. */
+  readonly maxAmount: bigint;
+  /** The latest an escrow's deadline may be, after the transaction's start. */
+  readonly maxEscrowMs: number;
+  /** The least time between a prize's result and its deadline. */
+  readonly settleMarginMs: number;
+  /** The latest a sponsorship may end, after the transaction's start. */
+  readonly maxSponsorMs: number;
+}
+
+export const MONEY_BOUNDS: MoneyBounds = {
+  maxAmount: 21_000_000_000n * 10n ** 18n,
+  maxEscrowMs: 350 * DAY_MS,
+  settleMarginMs: 7 * DAY_MS,
+  maxSponsorMs: 365 * DAY_MS,
+};
+
+const ZERO_WORD = `0x${"0".repeat(64)}` as Hex;
+const ZERO_ADDRESS = `0x${"0".repeat(40)}` as Hex;
+/** An address word's first 12 bytes, all zero. */
+const ADDRESS_WORD = `0x${"0".repeat(24)}`;
+const ADDRESS = /^0x[0-9a-f]{40}$/;
+const WORD = /^0x[0-9a-f]{64}$/;
+const lower = (value: string): Hex => value.toLowerCase() as Hex;
+const wordOf = (wallet: Hex): Hex =>
+  `0x${"0".repeat(24)}${lower(wallet).slice(2)}`;
+
+// ---------------------------------------------------------------- escrow
+
+/** A held payment: paid out by its controller, or sent back at its deadline. */
+export interface HeldEscrowInput {
+  readonly kind: "held";
+  readonly target: bigint;
+  /** What goes in now; the funder may add the rest later. */
+  readonly initialAmount: bigint;
+  readonly controller: {
+    readonly kind: "identity" | "wallet";
+    /** The identity's id, or the wallet's address. */
+    readonly account: Hex;
+  };
+  readonly deadline: number;
+  /** Where the money goes back to; null for the funder. */
+  readonly refundTo: Hex | null;
+  /** Each wallet paid, and how much. */
+  readonly payouts: readonly { readonly payee: Hex; readonly amount: bigint }[];
+}
+
+/** A prize: paid to a decision's winners once its result is counted. */
+export interface PrizeEscrowInput {
+  readonly kind: "prize";
+  readonly target: bigint;
+  readonly initialAmount: bigint;
+  readonly decisionId: Hex;
+  /** The result time it pays on. */
+  readonly resultTime: number;
+  readonly deadline: number;
+  readonly refundTo: Hex | null;
+  /** Each place from 1, and how much it wins. */
+  readonly payouts: readonly {
+    readonly rank: number;
+    readonly amount: bigint;
+  }[];
+}
+
+export type EscrowInput = HeldEscrowInput | PrizeEscrowInput;
+
+/** What a new escrow can't be, in the chain's field order. */
+type EscrowCreateProblem =
+  | "TARGET_RANGE"
+  | "INITIAL_OVER_TARGET"
+  | "CONTROLLER_MISSING"
+  | "DECISION_MISSING"
+  | "DEADLINE_PAST"
+  | "DEADLINE_TOO_FAR"
+  | "DEADLINE_BEFORE_SETTLING"
+  | "REFUND_TO_SIGNER"
+  | "NO_PAYOUTS"
+  | "TOO_MANY_PAYOUTS"
+  | "PAYOUT_ZERO"
+  | "PAYEE_MISSING"
+  | "PAYEE_TWICE"
+  | "PLACE_RANGE"
+  | "PLACE_TWICE"
+  | "PAYOUTS_NOT_TARGET";
+
+interface EscrowCheck {
+  readonly problem: EscrowCreateProblem;
+  /** The payout it is about, from 1 in the order given; 0 for none. */
+  readonly item: number;
+}
+
+interface CreateContext {
+  /** The currency in force, from GET /v1/ops. */
+  readonly currency: Hex;
+  /** The wallet that signs and funds it. */
+  readonly signer: Hex;
+  /** When the transaction may first run: the draft's start, in ms. */
+  readonly notBefore: number;
+  readonly bounds?: MoneyBounds;
+}
+
+const problem = (p: EscrowCreateProblem, item = 0): EscrowCheck => ({
+  problem: p,
+  item,
+});
+
+function payoutProblem(input: EscrowInput): EscrowCheck | null {
+  if (input.payouts.length === 0) {
+    return problem("NO_PAYOUTS");
+  }
+  if (input.payouts.length > ESCROW_PAYOUTS_MAX) {
+    return problem("TOO_MANY_PAYOUTS");
+  }
+  const seen = new Set<string>();
+  for (const [i, payout] of input.payouts.entries()) {
+    const item = i + 1;
+    if (payout.amount < 1n) {
+      return problem("PAYOUT_ZERO", item);
+    }
+    let key: string;
+    if (input.kind === "held") {
+      const payee = (payout as HeldEscrowInput["payouts"][number]).payee;
+      key = lower(payee);
+      if (!ADDRESS.test(key) || key === ZERO_ADDRESS) {
+        return problem("PAYEE_MISSING", item);
+      }
+    } else {
+      const { rank } = payout as PrizeEscrowInput["payouts"][number];
+      key = String(rank);
+      if (!Number.isInteger(rank) || rank < 1 || rank > ESCROW_PAYOUTS_MAX) {
+        return problem("PLACE_RANGE", item);
+      }
+    }
+    if (seen.has(key)) {
+      return problem(
+        input.kind === "held" ? "PAYEE_TWICE" : "PLACE_TWICE",
+        item
+      );
+    }
+    seen.add(key);
+  }
+  const sum = input.payouts.reduce((total, p) => total + p.amount, 0n);
+  return sum === input.target ? null : problem("PAYOUTS_NOT_TARGET");
+}
+
+/**
+ * The first thing the chain would refuse in `input`, or null. The
+ * escrow's own reads (an identity controller still a person, a prize's
+ * decision with its result time, the funder's balance) are the screen's
+ * to check; the chain names those when it runs it.
+ */
+export function escrowCreateProblem(
+  input: EscrowInput,
+  ctx: CreateContext
+): EscrowCheck | null {
+  const bounds = ctx.bounds ?? MONEY_BOUNDS;
+  if (input.target < 1n || input.target > bounds.maxAmount) {
+    return problem("TARGET_RANGE");
+  }
+  if (input.initialAmount > input.target) {
+    return problem("INITIAL_OVER_TARGET");
+  }
+  if (input.kind === "held") {
+    const account = lower(input.controller.account);
+    const ok =
+      input.controller.kind === "wallet"
+        ? ADDRESS.test(account) && account !== ZERO_ADDRESS
+        : WORD.test(account) && account !== ZERO_WORD;
+    if (!ok) {
+      return problem("CONTROLLER_MISSING");
+    }
+  } else {
+    const decision = lower(input.decisionId);
+    if (!WORD.test(decision) || decision === ZERO_WORD) {
+      return problem("DECISION_MISSING");
+    }
+    if (!Number.isSafeInteger(input.resultTime) || input.resultTime <= 0) {
+      return problem("DECISION_MISSING");
+    }
+  }
+  if (input.deadline <= ctx.notBefore) {
+    return problem("DEADLINE_PAST");
+  }
+  if (input.deadline - ctx.notBefore > bounds.maxEscrowMs) {
+    return problem("DEADLINE_TOO_FAR");
+  }
+  if (
+    input.kind === "prize" &&
+    input.deadline - input.resultTime < bounds.settleMarginMs
+  ) {
+    return problem("DEADLINE_BEFORE_SETTLING");
+  }
+  if (input.refundTo !== null && lower(input.refundTo) === lower(ctx.signer)) {
+    return problem("REFUND_TO_SIGNER");
+  }
+  return payoutProblem(input);
+}
+
+/**
+ * The ESCROW_CREATE body for `input`: a held payment's payees in the
+ * chain's order (ascending address), a prize's places ascending. Check
+ * `input` with escrowCreateProblem first.
+ */
+export function escrowCreateBody(
+  input: EscrowInput,
+  currency: Hex
+): EscrowCreateBody {
+  const common = {
+    assetId: lower(currency),
+    target: input.target,
+    initialAmount: input.initialAmount,
+    deadline: BigInt(input.deadline),
+    refundTo: input.refundTo === null ? ZERO_ADDRESS : lower(input.refundTo),
+  };
+  if (input.kind === "held") {
+    const wallet = input.controller.kind === "wallet";
+    return {
+      template: ESCROW_TEMPLATE.HELD,
+      ...common,
+      controllerKind: wallet
+        ? ESCROW_CONTROLLER.ADDRESS
+        : ESCROW_CONTROLLER.IDENTITY,
+      controller: wallet
+        ? wordOf(input.controller.account)
+        : lower(input.controller.account),
+      decisionId: ZERO_WORD,
+      resultTime: 0n,
+      payouts: input.payouts
+        .map((p) => ({ rank: 0, payee: lower(p.payee), amount: p.amount }))
+        .sort((a, b) => (a.payee < b.payee ? -1 : a.payee > b.payee ? 1 : 0)),
+    };
+  }
+  return {
+    template: ESCROW_TEMPLATE.PRIZE,
+    ...common,
+    controllerKind: ESCROW_CONTROLLER.NONE,
+    controller: ZERO_WORD,
+    decisionId: lower(input.decisionId),
+    resultTime: BigInt(input.resultTime),
+    payouts: input.payouts
+      .map((p) => ({ rank: p.rank, payee: ZERO_ADDRESS, amount: p.amount }))
+      .sort((a, b) => a.rank - b.rank),
+  };
+}
+
+// ---------------------------------------------------------- fee sponsors
+
+/** What a new sponsorship can't be, in the chain's field order. */
+type SponsorSetProblem =
+  | "NO_BENEFICIARIES"
+  | "TOO_MANY_BENEFICIARIES"
+  | "BENEFICIARY_MISSING"
+  | "BENEFICIARY_SELF"
+  | "NO_OPS"
+  | "TOO_MANY_OPS"
+  | "OP_NOT_SPONSORED"
+  | "PER_ACTION_RANGE"
+  | "PER_BENEFICIARY_RANGE"
+  | "TOTAL_RANGE"
+  | "DAY_RANGE"
+  | "DAY_FAIL_RANGE"
+  | "FAILURES_NEED_CAP"
+  | "FAIL_CAP_UNUSED"
+  | "TIPS_NEED_DAY_CAP"
+  | "FLAGS"
+  | "ENDS_PAST"
+  | "ENDS_TOO_FAR";
+
+/**
+ * The first thing the chain would refuse in sponsorship `body`, or null.
+ * `running` is every operation code the chain runs now (GET /v1/ops). The
+ * sponsor's balance and each identity it names are the screen's reads.
+ */
+export function sponsorSetProblem(
+  body: FeeSponsorSetBody,
+  ctx: CreateContext & { readonly running: ReadonlySet<number> }
+): SponsorSetProblem | null {
+  const bounds = ctx.bounds ?? MONEY_BOUNDS;
+  const most = bounds.maxAmount;
+  if (body.beneficiaries.length === 0) {
+    return "NO_BENEFICIARIES";
+  }
+  if (body.beneficiaries.length > SPONSOR_LIST_MAX.BENEFICIARIES) {
+    return "TOO_MANY_BENEFICIARIES";
+  }
+  // Each in turn, as the chain reads them: a known kind and a value, a
+  // wallet one an address other than the sponsor's own.
+  const self = wordOf(ctx.signer);
+  for (const m of body.beneficiaries) {
+    const value = lower(m.value);
+    const known =
+      m.kind === MEMBER_KIND.IDENTITY ||
+      (m.kind === MEMBER_KIND.ADDRESS && value.startsWith(ADDRESS_WORD));
+    if (!known || value === ZERO_WORD) {
+      return "BENEFICIARY_MISSING";
+    }
+    if (m.kind === MEMBER_KIND.ADDRESS && value === self) {
+      return "BENEFICIARY_SELF";
+    }
+  }
+  if (body.ops.length === 0) {
+    return "NO_OPS";
+  }
+  if (body.ops.length > SPONSOR_LIST_MAX.OPS) {
+    return "TOO_MANY_OPS";
+  }
+  if (body.ops.some((c) => NOT_SPONSORED.has(c) || !ctx.running.has(c))) {
+    return "OP_NOT_SPONSORED";
+  }
+  if (body.perActionCap < 1n || body.perActionCap > most) {
+    return "PER_ACTION_RANGE";
+  }
+  if (body.perBeneficiaryCap > most) {
+    return "PER_BENEFICIARY_RANGE";
+  }
+  if (body.totalCap < 1n || body.totalCap > most) {
+    return "TOTAL_RANGE";
+  }
+  if (body.perBeneficiaryDayCap > most) {
+    return "DAY_RANGE";
+  }
+  if (body.perBeneficiaryDayFailCap > most) {
+    return "DAY_FAIL_RANGE";
+  }
+  // A failure cap exactly when it pays for failed transactions too.
+  const failures = (body.flags & SPONSOR_FLAGS.FAILURES) !== 0;
+  const failCap = body.perBeneficiaryDayFailCap > 0n;
+  if (failures && !failCap) {
+    return "FAILURES_NEED_CAP";
+  }
+  if (!failures && failCap) {
+    return "FAIL_CAP_UNUSED";
+  }
+  const flags: readonly number[] = Object.values(SPONSOR_FLAGS);
+  if (!flags.includes(body.flags)) {
+    return "FLAGS";
+  }
+  if (
+    body.flags === SPONSOR_FLAGS.FAILURES_AND_TIPS &&
+    body.perBeneficiaryDayCap === 0n
+  ) {
+    return "TIPS_NEED_DAY_CAP";
+  }
+  const ends = Number(body.expiresAt);
+  if (ends <= ctx.notBefore) {
+    return "ENDS_PAST";
+  }
+  if (ends - ctx.notBefore > bounds.maxSponsorMs) {
+    return "ENDS_TOO_FAR";
+  }
+  return null;
+}

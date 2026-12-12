@@ -188,10 +188,42 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       },
     },
   },
-  ESCROW_FUND: { group: "money" },
-  ESCROW_RELEASE: { group: "money" },
-  ESCROW_REFUND: { group: "money" },
-  ESCROW_CANCEL: { group: "money" },
+  // Each escrow action's own refusals (chain-exec handlers/escrow.rs), in
+  // the words its screen shows before the wallet signs.
+  ESCROW_FUND: {
+    group: "money",
+    refused: [
+      "ESCROW_ASSET_RETIRED",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "ESCROW_TERMINAL",
+      "ESCROW_PAST_DEADLINE",
+      "OVERBOOKED",
+    ],
+  },
+  ESCROW_RELEASE: {
+    group: "money",
+    refused: [
+      "ESCROW_ASSET_RETIRED",
+      "ESCROW_TERMINAL",
+      "ESCROW_NOT_FUNDED",
+      "ESCROW_CONDITION_UNMET",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "ESCROW_PAST_DEADLINE",
+    ],
+  },
+  ESCROW_REFUND: {
+    group: "money",
+    refused: ["ESCROW_ASSET_RETIRED", "ESCROW_TERMINAL", "ESCROW_NOT_DUE"],
+  },
+  ESCROW_CANCEL: {
+    group: "money",
+    refused: [
+      "ESCROW_ASSET_RETIRED",
+      "ESCROW_TERMINAL",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "ESCROW_PAST_DEADLINE",
+    ],
+  },
   FEE_SPONSOR_SET: {
     group: "money",
     fields: {
@@ -201,7 +233,10 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       perBeneficiaryDayCap: FEE_OR_NONE,
     },
   },
-  FEE_SPONSOR_REVOKE: { group: "money" },
+  FEE_SPONSOR_REVOKE: {
+    group: "money",
+    refused: ["NOT_FOUND", "NOT_AUTHORIZED_FOR_OBJECT"],
+  },
   CHANNEL_OPEN: { group: "money" },
   CHANNEL_CLAIM: { group: "money" },
   CHANNEL_CLOSE_COOP: { group: "money" },

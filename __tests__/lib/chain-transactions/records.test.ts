@@ -81,6 +81,14 @@ const CHAIN_RESULTS = new Set([
   "GRANT_LIMIT",
   "GRANT_NOT_LIVE",
   "SKIP_RANGE",
+  // Escrow's, 0x2B01 to 0x2B07.
+  "ESCROW_TERMINAL",
+  "OVERBOOKED",
+  "ESCROW_NOT_FUNDED",
+  "ESCROW_NOT_DUE",
+  "ESCROW_CONDITION_UNMET",
+  "ESCROW_PAST_DEADLINE",
+  "ESCROW_ASSET_RETIRED",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
