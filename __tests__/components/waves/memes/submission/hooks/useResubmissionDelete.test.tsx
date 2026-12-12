@@ -316,7 +316,7 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     mockWithdrawEntry.mockRejectedValue(
       new ChainOperationError(
         "rejected",
-        "This decision is counting its result. Try again in a few minutes."
+        "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision."
       )
     );
     const { result, onClose } = setup();
@@ -324,7 +324,7 @@ describe("useResubmissionDelete on the 6529 Network", () => {
 
     await waitFor(() =>
       expect(result.current.deleteOriginalError).toBe(
-        "This decision is counting its result. Try again in a few minutes."
+        "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision."
       )
     );
     expect(onClose).not.toHaveBeenCalled();
