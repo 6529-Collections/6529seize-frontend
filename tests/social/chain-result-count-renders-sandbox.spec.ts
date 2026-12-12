@@ -337,7 +337,7 @@ test.describe("Counting a decision's result @auth @local-only", () => {
         "Your wallet signs it and pays the fee from its own $fake6529."
       );
       await expect(dialog).toContainText(
-        "This result has 28 entries left to count. One count takes up to 16 of them, so it needs more than one."
+        "This result has 28 entries left to count. One count takes up to 16 of them, so it needs about 2 counts. Each one is signed and pays its own fee."
       );
       await page.screenshot({
         path: testInfo.outputPath(`count-dialog-${size.width}.png`),
@@ -413,7 +413,7 @@ test.describe("Counting a decision's result @auth @local-only", () => {
           timeout: 40_000,
         })
         .toBeGreaterThan(0);
-      const told = page.getByText("Your count: Failed");
+      const told = page.getByText("Your result count: Failed");
       await expect(told).toBeVisible({ timeout: 40_000 });
       await expect(
         page.getByText("Someone else counted this result first.")
