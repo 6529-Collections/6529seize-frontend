@@ -159,7 +159,7 @@ it("says changes open at the switch-on, and reads nothing, before it", () => {
   render(<ChainIdentityPage />);
   expect(
     screen.getByText(
-      "Changes on the 6529 Network open here once identities have moved there."
+      "Changes on the 6529 chain open here once identities have moved there."
     )
   ).toBeInTheDocument();
   expect(gateway["getIdentityByWallet"]).not.toHaveBeenCalled();
@@ -213,7 +213,7 @@ it("asks for a wallet first", () => {
   render(<ChainIdentityPage />);
   expect(
     screen.getByText(
-      "Connect a wallet to see its identity on the 6529 Network."
+      "Connect a wallet to see its identity on the 6529 chain."
     )
   ).toBeInTheDocument();
   expect(
@@ -800,7 +800,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Your handle is your name on 6529.io and on the 6529 Network. Your identity doesn't have one yet."
+        "Your handle is your name on 6529.io and on the 6529 chain. Your identity doesn't have one yet."
       )
     ).toBeInTheDocument();
     await type("Tester_Two");

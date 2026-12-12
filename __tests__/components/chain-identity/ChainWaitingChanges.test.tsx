@@ -707,7 +707,7 @@ it("says in words why a change didn't apply, never the node's code", () => {
   expect(rows[1]).toHaveTextContent(
     "Removing 0x000000…0000cc didn't apply on December 15, 2026. The wallet that started it had left your identity."
   );
-  expect(rows[2]).toHaveTextContent(/The 6529 Network didn't say why\.$/);
+  expect(rows[2]).toHaveTextContent(/The 6529 chain didn't say why\.$/);
   const text = document.body.textContent ?? "";
   expect(text).not.toMatch(/wallet joined an identity|proposer no longer/);
   expect(text).not.toMatch(/\b99\b|reasonCode/);

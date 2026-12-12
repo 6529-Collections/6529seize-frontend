@@ -50,7 +50,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 
 const decision = jest.mocked(useIdentityPageDecision);
 const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
-const LINK = "Your identity on the 6529 Network";
+const LINK = "Your identity on the 6529 chain";
 
 const notice = () => screen.getByTestId("identity-move-notice");
 
@@ -126,7 +126,7 @@ describe("IdentityMoveNotice's link to /network/identity on an identity page", (
     render(<IdentityMoveNotice profile={NORTH} />);
     await waitFor(() =>
       expect(notice()).toHaveTextContent(
-        "Identities, handles, ratings, consolidations and delegations are on the 6529 Network. Change yours here, on your identity's tabs."
+        "Identities, handles, ratings, consolidations and delegations are on the 6529 chain. Change yours here, on your identity's tabs."
       )
     );
     expect(notice()).not.toHaveTextContent("Change yours there");

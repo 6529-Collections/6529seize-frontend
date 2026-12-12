@@ -320,7 +320,7 @@ it("removes only this wallet, and says before signing when it can join again, fr
     // Short paragraphs: what leaving does, then what comes after.
     expect(
       await screen.findByText(
-        "Once this wallet leaves, it no longer signs for your identity, and it can't join another identity or create one until Nov 26, 2026, 12:00 PM UTC. It can rejoin yours at any time. Its NFTs stop counting toward your identity's TDH; if the REP or NIC you have given then adds up to more than your TDH, the 6529 Network scales your ratings down."
+        "Once this wallet leaves, it no longer signs for your identity, and it can't join another identity or create one until Nov 26, 2026, 12:00 PM UTC. It can rejoin yours at any time. Its NFTs stop counting toward your identity's TDH; if the REP or NIC you have given then adds up to more than your TDH, the 6529 chain scales your ratings down."
       )
     ).toBeInTheDocument();
     expect(
@@ -362,7 +362,7 @@ it("says what leaving does, and claims no wait the chain didn't give", async () 
   );
   expect(
     await screen.findByText(
-      "Once this wallet leaves, it no longer signs for your identity. It can rejoin yours at any time. Its NFTs stop counting toward your identity's TDH; if the REP or NIC you have given then adds up to more than your TDH, the 6529 Network scales your ratings down."
+      "Once this wallet leaves, it no longer signs for your identity. It can rejoin yours at any time. Its NFTs stop counting toward your identity's TDH; if the REP or NIC you have given then adds up to more than your TDH, the 6529 chain scales your ratings down."
     )
   ).toBeInTheDocument();
   expect(
@@ -432,7 +432,7 @@ it("signs a join first and leaves it with 6529.io's relay for the new wallet", a
   // a wallet outside the identity no join.
   expect(
     await screen.findByText(
-      /^Waiting for 0x000000…0000bb to sign, until .+\. Sign in to 6529\.io with that wallet and open your identity on the 6529 Network\.$/
+      /^Waiting for 0x000000…0000bb to sign, until .+\. Sign in to 6529\.io with that wallet and open your identity on the 6529 chain\.$/
     )
   ).toBeInTheDocument();
   expect(
@@ -948,7 +948,7 @@ describe("under the identity control rule", () => {
       readPolicy([IDENTITY_WALLET]),
     ],
   ] as const)(
-    "sends the new wallet, under %s, to sign on its identity on the 6529 Network",
+    "sends the new wallet, under %s, to sign on its identity on the 6529 chain",
     async (_case, policyInForce, policyRead) => {
       gateway["getIdentityControl"]!.mockResolvedValue(
         controlRead({ decides: !policyInForce, policyInForce })
@@ -961,13 +961,13 @@ describe("under the identity control rule", () => {
         policyRead
       );
       const link = await screen.findByRole("link", {
-        name: "your identity on the 6529 Network",
+        name: "your identity on the 6529 chain",
       });
       // Not the identity page: it shows a wallet outside the identity no
       // join to sign.
       expect(link).toHaveAttribute("href", "/network/identity");
       expect(link.closest("p")).toHaveTextContent(
-        "open your identity on the 6529 Network and sign there."
+        "open your identity on the 6529 chain and sign there."
       );
       expect(screen.queryByText(/this page/)).not.toBeInTheDocument();
     }
