@@ -49,7 +49,7 @@ const WAVE_CLOSED =
 const NOT_ACTIVE =
   "This entry is no longer in the running, so it can't be disqualified.";
 const COUNTING =
-  "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision.";
+  "This decision's result hasn't been counted yet, so this can't change until it is.";
 const RESULT_SOON =
   "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
 const LATE_DRAFT =

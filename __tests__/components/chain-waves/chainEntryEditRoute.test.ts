@@ -208,7 +208,7 @@ describe("chainEntryEditRoute", () => {
     await expect(route(E)).rejects.toMatchObject({
       resultName: "RESULT_PENDING",
       message:
-        "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision.",
+        "This decision's result hasn't been counted yet, so this can't change until it is.",
     });
   });
 });

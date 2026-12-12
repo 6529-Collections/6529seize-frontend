@@ -195,7 +195,7 @@ describe("chainWavesErrorMessage", () => {
     ["WAVE_CLOSED", "This wave is closed."],
     [
       "RESULT_PENDING",
-      "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     ],
   ])("words %s for an entry", (name, sentence) => {
     expect(chainWavesErrorMessage("en-US", refused(name), "entry")).toBe(
@@ -339,7 +339,7 @@ describe("an entry edit's refusals", () => {
     ],
     [
       "RESULT_PENDING", // 0x2601, as for an entry
-      "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     ],
     [
       "PARTICIPATION_CLOSED", // 0x2608, as for an entry
@@ -378,7 +378,7 @@ describe("an entry edit's refusals", () => {
     expect(
       chainWavesErrorMessage("en-US", refused("RESULT_PENDING"), "edit")
     ).toBe(
-      `${CHARGED} This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision.`
+      `${CHARGED} This decision's result hasn't been counted yet, so this can't change until it is.`
     );
   });
 

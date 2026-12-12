@@ -355,7 +355,7 @@ export async function writeChainWithdrawal(
   if ((await getCheckedDecision(entry.decisionId, signal)).due) {
     throw new ChainOperationError(
       "rejected",
-      "This decision's result hasn't been counted yet. Anyone can count it with Count the result on the decision."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
   }
   await sendWalletWrite(
