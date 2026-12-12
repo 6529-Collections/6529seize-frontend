@@ -320,6 +320,100 @@ describe("the identity page's chain reads", () => {
     expect(validatorWallet.waiting).toBe("25");
   });
 
+  describe("a wallet's holdings past one page", () => {
+    /** A made-up holding row: one work, `quantity` pieces of it. */
+    const row = (work: number, quantity = "1") => ({
+      workId: `0x${work.toString(16).padStart(64, "0")}`,
+      quantity,
+    });
+    /** Answers the holdings read with `pages`, keyed by the `after` asked. */
+    function holdingsPages(
+      pages: Record<
+        string,
+        { holdings: unknown[]; more: boolean; next: unknown }
+      >
+    ) {
+      get.mockImplementation(async (path: string, options) => {
+        if (path.startsWith("/v1/holdings/by-wallet/")) {
+          const after = (options?.query as { after?: string } | undefined)
+            ?.after;
+          return (pages[after ?? ""] ?? null) as never;
+        }
+        return (gatewayAnswer(path) ?? null) as never;
+      });
+    }
+    const holdingsAfters = () =>
+      get.mock.calls
+        .filter(([path]) => path.startsWith("/v1/holdings/by-wallet/"))
+        .map(([, options]) => options?.query);
+    beforeEach(() => {
+      get.mockClear();
+    });
+
+    it("follows each page's next and counts every row", async () => {
+      // 1,000 works with one piece each, then one more piece of the first
+      // work and one of a new work on the second page.
+      const first = Array.from({ length: 1000 }, (_, i) => row(i + 1));
+      holdingsPages({
+        "": { holdings: first, more: true, next: "page-2" },
+        "page-2": {
+          holdings: [row(1, "2"), row(1001)],
+          more: false,
+          next: null,
+        },
+      });
+
+      const read = await readWalletHoldings(north.primary as `0x${string}`);
+
+      expect(read.pieces).toBe(1003);
+      expect(read.works).toBe(1001);
+      expect(holdingsAfters()).toEqual([
+        { at: "head", limit: 1000, after: undefined },
+        { at: "head", limit: 1000, after: "page-2" },
+      ]);
+    });
+
+    it.each([
+      ["gives no next page", null],
+      ["gives the same next page again", "page-2"],
+    ])(
+      "fails rather than count part of the rows when it %s",
+      async (_, next) => {
+        holdingsPages({
+          "": { holdings: [row(1)], more: true, next: "page-2" },
+          "page-2": { holdings: [row(2)], more: true, next },
+        });
+
+        await expect(
+          readWalletHoldings(north.primary as `0x${string}`)
+        ).rejects.toThrow(
+          "The 6529 Network said this wallet holds more NFTs but gave no next page."
+        );
+      }
+    );
+
+    it("stops at 20 pages", async () => {
+      get.mockImplementation(async (path: string, options) => {
+        if (path.startsWith("/v1/holdings/by-wallet/")) {
+          const after = (options?.query as { after?: string } | undefined)
+            ?.after;
+          const page = Number(after ?? "0");
+          return {
+            holdings: [row(page + 1)],
+            more: true,
+            next: String(page + 1),
+          } as never;
+        }
+        return (gatewayAnswer(path) ?? null) as never;
+      });
+
+      await expect(
+        readWalletHoldings(north.primary as `0x${string}`)
+      ).rejects.toThrow("This wallet holds more NFTs than this page reads.");
+      expect(holdingsAfters()).toHaveLength(20);
+    });
+  });
+
   it("reads a shared wallet's open payment waiting for approval", async () => {
     expect(await readNorthApprovals()).toEqual([
       {
