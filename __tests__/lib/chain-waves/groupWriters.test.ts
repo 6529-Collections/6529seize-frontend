@@ -20,7 +20,10 @@ import { resolveGroup } from "@/lib/chain-waves/ids";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn() },
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    getReadiness: jest.fn(async () => ({ ready: true })),
+  },
 }));
 jest.mock("@/lib/chain-identity/ratings", () => ({
   findChainIdentity: jest.fn(),

@@ -418,6 +418,8 @@ export async function writeChainWaveGroup(
     );
   }
   input.onStage?.("preparing");
+  // Before any read.
+  await assertGatewayReady(signal);
   const identity = await identityOfWallet(wallet, signal);
   const wave = hubOf(await resolveWave(input.waveId, signal));
   if (wave.status !== "open") {

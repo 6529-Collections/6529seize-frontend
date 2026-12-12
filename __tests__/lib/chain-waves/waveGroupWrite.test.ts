@@ -11,7 +11,11 @@ import { writeChainWaveGroup } from "@/lib/chain-waves/waveSettings";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn(), getDoc: jest.fn() },
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    getDoc: jest.fn(),
+    getReadiness: jest.fn(async () => ({ ready: true })),
+  },
   chainGatewayGet: jest.fn(),
 }));
 jest.mock("@/lib/chain-waves/ids", () => ({

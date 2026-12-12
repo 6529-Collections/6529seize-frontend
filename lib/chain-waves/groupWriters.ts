@@ -18,7 +18,7 @@ import { groupDefinitionOf, repRaterOf } from "./groupDefinition";
 import { chainGroupIdOf } from "./groupIds";
 import { groupCreate, groupReplace } from "./groupOps";
 import { resolveGroup } from "./ids";
-import { identityOfWallet, walletSigning } from "./signing";
+import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
 
 /**
  * Groups on the 6529 Network from 6529.io's group form: GROUP_CREATE for a
@@ -184,6 +184,8 @@ export async function writeChainGroupCreate(
 ): Promise<ChainGroupReceipt> {
   input.onStage?.("preparing");
   checkForm(input.payload, input.inDesktop);
+  // Before any read, and before the description document is stored.
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const { docCid, definition } = await definitionFor(
     input.payload,
@@ -223,6 +225,8 @@ export async function writeChainGroupReplace(
 ): Promise<ChainGroupReceipt> {
   input.onStage?.("preparing");
   checkForm(input.payload, input.inDesktop);
+  // Before any read, and before the description document is stored.
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const { groupId } = await resolveGroup(chainGroupIdOf(input.groupId), signal);
   const group = await wavesGateway.getGroupRecord(groupId, signal);
