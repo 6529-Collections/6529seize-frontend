@@ -173,6 +173,9 @@ export function chainOpRead(input: {
   };
   readonly feePaid: string;
   readonly final?: boolean;
+  /** Its body's version, 1 by default, and the case of a variant body. */
+  readonly opVersion?: number;
+  readonly variant?: Readonly<Record<string, unknown>> | null;
 }): ChainOpRead {
   const { refused } = input;
   const height = 1204;
@@ -188,8 +191,8 @@ export function chainOpRead(input: {
       kind: "op",
       name: input.name,
       opType: input.opType,
-      opVersion: 1,
-      variant: null,
+      opVersion: input.opVersion ?? 1,
+      variant: input.variant ?? null,
       op: input.op,
       signer: {
         keyType: input.signer === null ? 2 : 1,

@@ -1309,6 +1309,51 @@ for (const width of WIDTHS) {
         "A transfer of a token, final: said plainly, never as $fake6529, with the token and its units."
       );
 
+      // A shared wallet member takes back its approval of new signing
+      // rules: said as what it did, never as an approved payment.
+      const approval = id("74");
+      setup.state.ops.set(
+        approval,
+        chainOpRead({
+          ...signed,
+          txId: approval,
+          name: "PROPOSAL_APPROVE",
+          opType: 0x0109,
+          opVersion: 3,
+          variant: {
+            opType: 0x0105,
+            opVersion: 1,
+            primaryType: "ProposalApprove3PolicySet",
+          },
+          op: {
+            proposalId: id("9a"),
+            account: QUIETHARBOR.principalId,
+            opType: 0x0105,
+            opVersion: 1,
+            action: { version: 1, members: [], nodes: [] },
+            expiresAt: String(Date.UTC(2027, 0, 8)),
+            act: 2,
+          },
+          status: "final",
+        })
+      );
+      await open(approval, "done");
+      await expect(sentence).toHaveText(
+        "@northlight took back its approval of proposed new signing rules."
+      );
+      await expect(what.getByText("What the member does")).toBeVisible();
+      await expect(what.getByText("Takes back its approval")).toBeVisible();
+      await expect(main.getByText(/approved a proposed payment/)).toHaveCount(
+        0
+      );
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-approval",
+        "A shared wallet member taking back its approval of new signing rules, final: what it did, and the proposal it answered."
+      );
+
       // Signed in this browser, not yet in a block: what it asks.
       const asked = id("7f");
       setup.state.txStatus = "pending";
