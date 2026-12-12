@@ -96,6 +96,11 @@ const importLoader = () =>
     import("@/lib/ethereum/serverPublicClient"),
   ]);
 
+/** A client for 6529's RPC that gives its finalized block. */
+const answeringProbe = () => ({
+  getBlock: jest.fn().mockResolvedValue({ number: 1n }),
+});
+
 /** The loader with an empty cache, and the mocks it calls. */
 async function freshLoader() {
   let loaded: Awaited<ReturnType<typeof importLoader>> | undefined;
@@ -104,6 +109,10 @@ async function freshLoader() {
   });
   if (loaded === undefined) throw new Error("loader_not_loaded");
   const [runtime, registry, museum, server] = loaded;
+  // 6529's RPC answers the probe unless a test says otherwise.
+  jest
+    .mocked(server.createServerPublicClient)
+    .mockReturnValue(answeringProbe() as never);
   return {
     ...runtime,
     RegistryTrustError: registry.RegistryTrustError,
@@ -201,27 +210,59 @@ describe("getOnchainMuseum", () => {
     expect(await getRegistryFreeze()).toEqual({ successor: SUCCESSOR });
   });
 
+  const clientOptions = {
+    chain: ONCHAIN_MUSEUM_NETWORK.chain,
+    rpcUrl: ONCHAIN_MUSEUM_NETWORK.rpcUrl,
+    retryCount: 2,
+    retryDelay: 250,
+    timeoutMs: 1_000,
+    onFetchRequest: jest.fn(),
+  };
+
   it("reads the registry through 6529's RPC first and the browser's endpoint when it fails", async () => {
     const { getOnchainMuseum, read, build, createClient } = await freshLoader();
     read.mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
     build.mockResolvedValue(snapshotOf(false));
     await getOnchainMuseum();
+    // The probe: 6529's RPC alone, five seconds, no retries. The loader runs
+    // in its own module registry, so its chain object is a copy: match its ID.
+    expect(createClient).toHaveBeenNthCalledWith(1, {
+      chain: expect.objectContaining({ id: ONCHAIN_MUSEUM_NETWORK.chain.id }),
+      rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+      timeoutMs: 5_000,
+    });
     const factory = read.mock.calls[0]?.[0];
     if (typeof factory !== "function") throw new Error("factory_not_passed");
-    const options = {
-      chain: ONCHAIN_MUSEUM_NETWORK.chain,
-      rpcUrl: ONCHAIN_MUSEUM_NETWORK.rpcUrl,
-      retryCount: 2,
-      retryDelay: 250,
-      timeoutMs: 1_000,
-      onFetchRequest: jest.fn(),
-    };
-    factory(options);
-    expect(createClient).toHaveBeenCalledWith({
-      ...options,
+    factory(clientOptions);
+    expect(createClient).toHaveBeenLastCalledWith({
+      ...clientOptions,
       rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
       fallbackRpcUrls: [ONCHAIN_MUSEUM_NETWORK.rpcUrl],
     });
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("reads the whole load through the public endpoint when 6529's RPC does not give its finalized block", async () => {
+    const { getOnchainMuseum, read, build, createClient } = await freshLoader();
+    createClient.mockReturnValueOnce({
+      getBlock: jest
+        .fn()
+        .mockRejectedValue(
+          new Error(`timeout ${ONCHAIN_MUSEUM_NETWORK.serverRpcUrl}`)
+        ),
+    } as never);
+    read.mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    const factory = read.mock.calls[0]?.[0];
+    if (typeof factory !== "function") throw new Error("factory_not_passed");
+    factory(clientOptions);
+    // The browser's endpoint alone: no request of this load waits on 6529's RPC.
+    expect(createClient).toHaveBeenLastCalledWith(clientOptions);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenCalledWith(
+      "[museum] 6529 RPC did not give its finalized block; reading through the public endpoint"
+    );
   });
 
   it("reads once more after one pin failure and serves what the second read finds", async () => {
