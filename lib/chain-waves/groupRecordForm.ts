@@ -56,9 +56,11 @@ const METRICS: Readonly<Record<string, GroupMetric>> = {
   nic: GroupMetric.NIC,
 };
 
+const byKey = (x: string, y: string): number => x.localeCompare(y);
+
 const same = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length &&
-  [...a].sort().join("\n") === [...b].sort().join("\n");
+  [...a].sort(byKey).join("\n") === [...b].sort(byKey).join("\n");
 
 // The gateway's answer is read without a schema: a list may be missing, or
 // not a list at all.
