@@ -88,6 +88,16 @@ const CHAIN_RESULTS = new Set([
   "LOCK_REFUSED",
   "RECOVERY_PENDING",
   "MEMBER_UNPROVEN",
+  "LIMIT",
+  "TOO_MANY_PROPOSALS",
+  "PROPOSAL_CLOSED",
+  "NOT_PROPOSAL_MODE",
+  "CREATOR_NOT_ELIGIBLE",
+  "PROPOSAL_APPROVAL_INVALID",
+  "RULE_NOT_MET",
+  "APPROVAL_FORM",
+  "KEY_IN_USE",
+  "ACTION_OUT_OF_BOUNDS",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

@@ -106,7 +106,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
         : null;
     },
   },
-  SHARED_CREATE: { group: "money" },
+  SHARED_CREATE: { group: "money", refused: ["MEMBER_UNPROVEN"] },
   POLICY_SET: {
     group: "money",
     // opVersion 2, a wallet's own rules: its daily limit, how long a
@@ -167,9 +167,26 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
     group: "money",
     refused: ["LOCK_REFUSED", "SIGNER_THRESHOLD", "KEY_NOT_BOUND"],
   },
-  PROPOSAL_CREATE: { group: "money" },
+  PROPOSAL_CREATE: {
+    group: "money",
+    refused: [
+      "NOT_PROPOSAL_MODE",
+      "RULE_NOT_MET",
+      "LIMIT",
+      "CREATOR_NOT_ELIGIBLE",
+      "TOO_MANY_PROPOSALS",
+    ],
+  },
   PROPOSAL_APPROVE: {
     group: "money",
+    refused: [
+      "PROPOSAL_CLOSED",
+      "PROPOSAL_APPROVAL_INVALID",
+      "APPROVAL_FORM",
+      "KEY_IN_USE",
+      "SIGNER_THRESHOLD",
+      "KEY_NOT_BOUND",
+    ],
     variants: APPROVAL_VARIANTS,
     says: approvalSays,
     fields: {
@@ -191,7 +208,15 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       },
     },
   },
-  PROPOSAL_EXECUTE: { group: "money" },
+  PROPOSAL_EXECUTE: {
+    group: "money",
+    refused: [
+      "PROPOSAL_CLOSED",
+      "RULE_NOT_MET",
+      "APPROVAL_FORM",
+      "ACTION_OUT_OF_BOUNDS",
+    ],
+  },
   ESCROW_CREATE: {
     group: "money",
     fields: {
