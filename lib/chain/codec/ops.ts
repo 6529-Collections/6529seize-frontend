@@ -10,16 +10,23 @@
  *
  * Every body is versioned: opVersion 1 uses `<Name>` / `<Name>Body`, and a
  * layout change is a new opVersion with a renamed type (P40 §3.7 rules 1-2).
- * The other 24 envelope operations of P40 §3.2 are named in `OpType` but
- * have no schema here yet.
+ * The other envelope operations of P40 §3.2 are named in `OpType`; not all
+ * of them have a schema here.
  *
  * PTDH_GRANT and PTDH_REVOKE (P65, proxy TDH) are copied from the
  * validator's schema registry, chain-tx `schema.rs`: field order, CE types
  * and list maxima. So are BALANCE_TRANSFER and PENDING_CLAIM (P61 1.10),
  * which the Transactions page's Send and Claim sign.
+ *
+ * So are the operations the Transactions page's other screens sign: an
+ * identity's profile, handle, statements, wallets and merges, delegations
+ * and their managers, a nonce skip, and a proxy TDH grant's end and
+ * ratings. Those the chain added after Phase 1 have their codes in
+ * `LaterOpType`.
  */
 import type { StructType, ValueOf } from "./schema";
 import {
+  address,
   bool,
   bytes,
   bytes16,
@@ -85,6 +92,42 @@ export const OpType = {
 } as const;
 
 export type OpTypeName = keyof typeof OpType;
+
+/**
+ * Codes of operations the chain added after Phase 1 (chain-tx `schema.rs`)
+ * that this client encodes for the Transactions page. They are kept out of
+ * `OpType`, whose codes a capability grant's list is checked against
+ * (`rules.ts`): which of them a grant may list is for that check to add.
+ */
+export const LaterOpType = {
+  /** Rule version 6: a wallet joins an identity. */
+  IDENTITY_JOIN: 0x010f,
+  /** Rule version 6: a wallet of an identity removes another. */
+  IDENTITY_REMOVE: 0x0110,
+  /** Rule version 10: a wallet leaves its identity. */
+  IDENTITY_EXIT: 0x0112,
+  /** Rule version 10: an identity merges another into itself. */
+  IDENTITY_MERGE: 0x0113,
+  /** Rule version 10: more of a merge's units. */
+  IDENTITY_MERGE_STEP: 0x0114,
+  /** P61 1.14, rule version 6: a delegation record, and its end. */
+  DELEGATION_SET: 0x0120,
+  DELEGATION_REVOKE: 0x0121,
+  /** Rule version 10: a manager's records, and a delegate giving one up. */
+  DELEGATION_MANAGER_SET: 0x0122,
+  DELEGATION_MANAGER_REVOKE: 0x0123,
+  DELEGATION_RENOUNCE: 0x0124,
+  /** Rule version 10: an identity gives up its handle. */
+  HANDLE_RELEASE: 0x0130,
+  /** An identity's typed statements, by slot. */
+  PROFILE_STATEMENT_SET: 0x0131,
+  PROFILE_STATEMENT_REMOVE: 0x0132,
+  /** P65 "Proxy TDH": a grant's last day, and a rating under a grant. */
+  PTDH_END_SET: 0x0803,
+  PTDH_RATE: 0x0804,
+} as const;
+
+export type LaterOpTypeName = keyof typeof LaterOpType;
 
 /** P40 §3.3: the discussion right a KEY grant may list (never a transaction). */
 export const DISCUSS_PSEUDO_OP = 0x05f0;
@@ -308,6 +351,154 @@ export const PENDING_CLAIM_BODY = struct("PendingClaimBody", [
   ["pendingIds", set(bytes32, PENDING_CLAIM_MAX)],
 ]);
 
+// ------------------------------- identities, handles, delegations, nonces
+// Each at opVersion 1, as chain-tx `schema.rs` lists it under its code.
+
+/** 0x0102: an identity's profile document replaced. */
+export const PROFILE_REPLACE_BODY = struct("ProfileReplaceBody", [
+  ["expectedVersion", u32],
+  ["docCid", cidBytes],
+]);
+
+/** 0x0103: an identity takes a handle, naming the one it has now. */
+export const HANDLE_CLAIM_BODY = struct("HandleClaimBody", [
+  ["handle", string(15)],
+  ["expectedCurrent", string(15)],
+]);
+
+/** 0x0130: an identity gives up its handle. */
+export const HANDLE_RELEASE_BODY = struct("HandleReleaseBody", [
+  ["expectedCurrent", string(15)],
+]);
+
+/** 0x0131: a slot's typed statement, by its content's hash. */
+export const PROFILE_STATEMENT_SET_BODY = struct("ProfileStatementSetBody", [
+  ["slot", u8],
+  ["expectedVersion", u32],
+  ["type", u16],
+  ["contentHash", bytes32],
+]);
+
+/** 0x0132: a slot's statement removed. */
+export const PROFILE_STATEMENT_REMOVE_BODY = struct(
+  "ProfileStatementRemoveBody",
+  [
+    ["slot", u8],
+    ["expectedVersion", u32],
+  ]
+);
+
+/** 0x010F: a wallet joins the identity. */
+export const IDENTITY_JOIN_BODY = struct("IdentityJoinBody", [
+  ["wallet", address],
+]);
+
+/** 0x0110: a wallet of the identity removes another. */
+export const IDENTITY_REMOVE_BODY = struct("IdentityRemoveBody", [
+  ["wallet", address],
+]);
+
+/** 0x0112: a wallet leaves the identity `from`. */
+export const IDENTITY_EXIT_BODY = struct("IdentityExitBody", [
+  ["from", bytes32],
+]);
+
+/** 0x0113: the identity `from` merged into the signing identity. */
+export const IDENTITY_MERGE_BODY = struct("IdentityMergeBody", [
+  ["from", bytes32],
+  ["keepHandle", u8],
+  ["maxUnits", u16],
+]);
+
+/** 0x0114: up to `maxUnits` more of a merge into `into`. */
+export const IDENTITY_MERGE_STEP_BODY = struct("IdentityMergeStepBody", [
+  ["into", bytes32],
+  ["maxUnits", u16],
+]);
+
+/** 0x0120: a delegation record of the signer's. */
+export const DELEGATION_SET_BODY = struct("DelegationSetBody", [
+  ["collection", address],
+  ["delegate", address],
+  ["useCase", u16],
+  ["allTokens", u8],
+  ["tokenId", bytes32],
+  ["expiry", u64],
+]);
+
+/** 0x0121: a delegation record ended, by its key. */
+export const DELEGATION_REVOKE_BODY = struct("DelegationRevokeBody", [
+  ["scope", u8],
+  ["holder", bytes32],
+  ["collection", address],
+  ["delegate", address],
+  ["useCase", u16],
+  ["allTokens", u8],
+  ["tokenId", bytes32],
+]);
+
+/** 0x0122: a manager's delegation record for its holder. */
+export const DELEGATION_MANAGER_SET_BODY = struct("DelegationManagerSetBody", [
+  ["scope", u8],
+  ["holder", bytes32],
+  ["collection", address],
+  ["delegate", address],
+  ["useCase", u16],
+  ["allTokens", u8],
+  ["tokenId", bytes32],
+  ["expiry", u64],
+]);
+
+/** 0x0123: a manager ends a record, by its key. */
+export const DELEGATION_MANAGER_REVOKE_BODY = struct(
+  "DelegationManagerRevokeBody",
+  [
+    ["scope", u8],
+    ["holder", bytes32],
+    ["collection", address],
+    ["delegate", address],
+    ["useCase", u16],
+    ["allTokens", u8],
+    ["tokenId", bytes32],
+  ]
+);
+
+/** 0x0124: a delegate gives up a record that names it, by its key. */
+export const DELEGATION_RENOUNCE_BODY = struct("DelegationRenounceBody", [
+  ["scope", u8],
+  ["holder", bytes32],
+  ["collection", address],
+  ["delegate", address],
+  ["useCase", u16],
+  ["allTokens", u8],
+  ["tokenId", bytes32],
+]);
+
+/** 0x0201: a key's next number in a lane moved past a gap. */
+export const NONCE_SKIP_BODY = struct("NonceSkipBody", [
+  ["keyId", bytes32],
+  ["lane", u32],
+  ["newNext", u64],
+]);
+
+/** 0x0803: a proxy TDH grant's last day. */
+export const PTDH_END_SET_BODY = struct("PtdhEndSetBody", [
+  ["grantId", bytes32],
+  ["endDay", u32],
+]);
+
+/** 0x0804: RATING_SET's seven fields, then the grant it rates under. */
+export const PTDH_RATE_BODY = struct("PtdhRateBody", [
+  ["matter", u8],
+  ["targetKind", u8],
+  ["target", bytes32],
+  ["category", bytes32],
+  ["categoryName", string(100)],
+  ["value", i64],
+  ["priorVersion", u64],
+  ["grantId", bytes32],
+]);
+
 export type GroupRef = ValueOf<typeof GROUP_REF>;
 export type Scope = ValueOf<typeof SCOPE>;
 export type BudgetLimit = ValueOf<typeof BUDGET_LIMIT>;
@@ -331,27 +522,37 @@ export type PendingClaimBody = ValueOf<typeof PENDING_CLAIM_BODY>;
 export interface OperationSchema<B extends StructType = StructType> {
   readonly opType: number;
   readonly opVersion: number;
-  readonly name: OpTypeName;
+  readonly name: OpTypeName | LaterOpTypeName;
   /** EIP-712 primary type, `<Name>(TxHeader header,<Name>Body body)`. */
   readonly primaryType: string;
   readonly body: B;
 }
 
+const ALL_OP_TYPES = { ...OpType, ...LaterOpType };
+
 function operation<const B extends StructType>(
-  name: OpTypeName,
+  name: OpTypeName | LaterOpTypeName,
   primaryType: string,
   body: B
 ): OperationSchema<B> {
-  return { opType: OpType[name], opVersion: 1, name, primaryType, body };
+  return { opType: ALL_OP_TYPES[name], opVersion: 1, name, primaryType, body };
 }
 
-export const IDENTITY_CREATE = operation("IDENTITY_CREATE", "IdentityCreate", IDENTITY_CREATE_BODY);
+export const IDENTITY_CREATE = operation(
+  "IDENTITY_CREATE",
+  "IdentityCreate",
+  IDENTITY_CREATE_BODY
+);
 export const CAPABILITY_GRANT = operation(
   "CAPABILITY_GRANT",
   "CapabilityGrant",
   CAPABILITY_GRANT_BODY
 );
-export const WAVE_CREATE = operation("WAVE_CREATE", "WaveCreate", WAVE_CREATE_BODY);
+export const WAVE_CREATE = operation(
+  "WAVE_CREATE",
+  "WaveCreate",
+  WAVE_CREATE_BODY
+);
 export const SUBMISSION_CREATE = operation(
   "SUBMISSION_CREATE",
   "SubmissionCreate",
@@ -386,6 +587,92 @@ export const PENDING_CLAIM = operation(
   PENDING_CLAIM_BODY
 );
 
+// The Transactions page's other screens. These are encoded for the page's
+// own copy of a draft (lib/chain-transactions/checkedDraft.ts) and aren't in
+// OPERATIONS: the codec has no body rules for them, so it doesn't decode them.
+export const PROFILE_REPLACE = operation(
+  "PROFILE_REPLACE",
+  "ProfileReplace",
+  PROFILE_REPLACE_BODY
+);
+export const HANDLE_CLAIM = operation(
+  "HANDLE_CLAIM",
+  "HandleClaim",
+  HANDLE_CLAIM_BODY
+);
+export const HANDLE_RELEASE = operation(
+  "HANDLE_RELEASE",
+  "HandleRelease",
+  HANDLE_RELEASE_BODY
+);
+export const PROFILE_STATEMENT_SET = operation(
+  "PROFILE_STATEMENT_SET",
+  "ProfileStatementSet",
+  PROFILE_STATEMENT_SET_BODY
+);
+export const PROFILE_STATEMENT_REMOVE = operation(
+  "PROFILE_STATEMENT_REMOVE",
+  "ProfileStatementRemove",
+  PROFILE_STATEMENT_REMOVE_BODY
+);
+export const IDENTITY_JOIN = operation(
+  "IDENTITY_JOIN",
+  "IdentityJoin",
+  IDENTITY_JOIN_BODY
+);
+export const IDENTITY_REMOVE = operation(
+  "IDENTITY_REMOVE",
+  "IdentityRemove",
+  IDENTITY_REMOVE_BODY
+);
+export const IDENTITY_EXIT = operation(
+  "IDENTITY_EXIT",
+  "IdentityExit",
+  IDENTITY_EXIT_BODY
+);
+export const IDENTITY_MERGE = operation(
+  "IDENTITY_MERGE",
+  "IdentityMerge",
+  IDENTITY_MERGE_BODY
+);
+export const IDENTITY_MERGE_STEP = operation(
+  "IDENTITY_MERGE_STEP",
+  "IdentityMergeStep",
+  IDENTITY_MERGE_STEP_BODY
+);
+export const DELEGATION_SET = operation(
+  "DELEGATION_SET",
+  "DelegationSet",
+  DELEGATION_SET_BODY
+);
+export const DELEGATION_REVOKE = operation(
+  "DELEGATION_REVOKE",
+  "DelegationRevoke",
+  DELEGATION_REVOKE_BODY
+);
+export const DELEGATION_MANAGER_SET = operation(
+  "DELEGATION_MANAGER_SET",
+  "DelegationManagerSet",
+  DELEGATION_MANAGER_SET_BODY
+);
+export const DELEGATION_MANAGER_REVOKE = operation(
+  "DELEGATION_MANAGER_REVOKE",
+  "DelegationManagerRevoke",
+  DELEGATION_MANAGER_REVOKE_BODY
+);
+export const DELEGATION_RENOUNCE = operation(
+  "DELEGATION_RENOUNCE",
+  "DelegationRenounce",
+  DELEGATION_RENOUNCE_BODY
+);
+export const NONCE_SKIP = operation("NONCE_SKIP", "NonceSkip", NONCE_SKIP_BODY);
+export const PTDH_END_SET = operation(
+  "PTDH_END_SET",
+  "PtdhEndSet",
+  PTDH_END_SET_BODY
+);
+export const PTDH_RATE = operation("PTDH_RATE", "PtdhRate", PTDH_RATE_BODY);
+
 /** The operations this client can encode and decode, by (opType, opVersion). */
 export const OPERATIONS: readonly OperationSchema[] = [
   IDENTITY_CREATE,
@@ -402,7 +689,10 @@ export const OPERATIONS: readonly OperationSchema[] = [
   PENDING_CLAIM,
 ];
 
-export function findOperation(opType: number, opVersion: number): OperationSchema | null {
+export function findOperation(
+  opType: number,
+  opVersion: number
+): OperationSchema | null {
   return (
     OPERATIONS.find(
       (op) => op.opType === opType && op.opVersion === opVersion
