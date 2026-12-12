@@ -75,7 +75,7 @@ describe("the escrow picker", () => {
     );
     expect(list.rows.map((r) => r.id)).toEqual([`0x${"e5".repeat(32)}`]);
     expect(list.rows[0]?.lines).toContainEqual({
-      key: "transactions.do.money.escrow.funded",
+      key: "transactions.do.escrowFund.funded",
       values: { funded: "1.000000000000000001", target: "1,234" },
     });
     expect(list.notes).toEqual([]);
@@ -92,12 +92,12 @@ describe("the escrow picker", () => {
     );
     expect(list.rows).toEqual([]);
     expect(list.notes).toEqual([
-      { key: "transactions.do.money.escrow.none" },
+      { key: "transactions.do.escrowFund.none" },
       {
-        key: "transactions.do.money.escrow.skippedMany",
+        key: "transactions.do.escrowFund.skippedMany",
         values: { count: "2" },
       },
-      { key: "transactions.do.money.escrow.incomplete" },
+      { key: "transactions.do.escrowFund.incomplete" },
     ]);
     expect(keysOf(list).filter((k) => !Object.hasOwn(messages, k))).toEqual([]);
   });
@@ -111,13 +111,11 @@ describe("the escrow picker", () => {
       "cancelled",
     ]) {
       expect(
-        messages[`transactions.do.money.escrow.status.${status}`]
+        messages[`transactions.do.escrowFund.status.${status}`]
       ).toBeDefined();
     }
     for (const role of ["funder", "controller", "payee", "refund"]) {
-      expect(
-        messages[`transactions.do.money.escrow.role.${role}`]
-      ).toBeDefined();
+      expect(messages[`transactions.do.escrowFund.role.${role}`]).toBeDefined();
     }
   });
 });
@@ -154,7 +152,7 @@ describe("the sponsorship picker", () => {
     );
     expect(list.rows.map((r) => r.id)).toEqual([`0x${"a1".repeat(32)}`]);
     expect(list.rows[0]?.title).toEqual({
-      key: "transactions.do.money.sponsor.left",
+      key: "transactions.do.sponsorEnd.left",
       values: { left: "4.999999999999999993", total: "5" },
     });
     expect(keysOf(list).filter((k) => !Object.hasOwn(messages, k))).toEqual([]);
@@ -167,8 +165,8 @@ describe("the sponsorship picker", () => {
       "en-US"
     );
     expect(list.notes.map((n) => n.key)).toEqual([
-      "transactions.do.money.sponsor.none",
-      "transactions.do.money.sponsor.incomplete",
+      "transactions.do.sponsorEnd.none",
+      "transactions.do.sponsorEnd.incomplete",
     ]);
   });
 });

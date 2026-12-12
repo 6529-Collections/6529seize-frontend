@@ -17,6 +17,9 @@ import { endChoices } from "./sponsorGuards";
  * The rows a picker offers: the wallet's escrows an action may apply to,
  * and the sponsorships it can end, each as words with their values. Every
  * amount is exact, all 18 places where it has them, never rounded.
+ *
+ * The escrow picker's words are keyed under `escrowFund`, the first row
+ * that picks an escrow; the release, send-back and cancel rows share them.
  */
 
 export interface Words {
@@ -62,24 +65,24 @@ function escrowPickRow(row: EscrowRow, locale: SupportedLocale): PickRow {
     id: row.escrowId,
     title: {
       key: row.prize
-        ? "transactions.do.money.escrow.prize"
-        : "transactions.do.money.escrow.held",
+        ? "transactions.do.escrowFund.prize"
+        : "transactions.do.escrowFund.held",
     },
     lines: [
-      { key: `transactions.do.money.escrow.status.${row.status}` },
+      { key: `transactions.do.escrowFund.status.${row.status}` },
       {
-        key: "transactions.do.money.escrow.funded",
+        key: "transactions.do.escrowFund.funded",
         values: {
           funded: exactAmount(locale, row.funded),
           target: exactAmount(locale, row.target),
         },
       },
       {
-        key: "transactions.do.money.escrow.deadline",
+        key: "transactions.do.escrowFund.deadline",
         values: { date: dateOf(locale, row.deadline) },
       },
       ...row.roles.map(
-        (role): Words => ({ key: `transactions.do.money.escrow.role.${role}` })
+        (role): Words => ({ key: `transactions.do.escrowFund.role.${role}` })
       ),
     ],
   };
@@ -102,18 +105,18 @@ export function escrowPickList(
   );
   const notes: Words[] = [];
   if (rows.length === 0) {
-    notes.push({ key: "transactions.do.money.escrow.none" });
+    notes.push({ key: "transactions.do.escrowFund.none" });
   }
   if (list.skipped === 1) {
-    notes.push({ key: "transactions.do.money.escrow.skippedOne" });
+    notes.push({ key: "transactions.do.escrowFund.skippedOne" });
   } else if (list.skipped > 1) {
     notes.push({
-      key: "transactions.do.money.escrow.skippedMany",
+      key: "transactions.do.escrowFund.skippedMany",
       values: { count: String(list.skipped) },
     });
   }
   if (!list.complete) {
-    notes.push({ key: "transactions.do.money.escrow.incomplete" });
+    notes.push({ key: "transactions.do.escrowFund.incomplete" });
   }
   return { rows, notes };
 }
@@ -124,7 +127,7 @@ function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
   return {
     id: s.allowanceId,
     title: {
-      key: "transactions.do.money.sponsor.left",
+      key: "transactions.do.sponsorEnd.left",
       values: {
         left: exactAmount(locale, s.left),
         total: exactAmount(locale, s.totalCap),
@@ -132,13 +135,13 @@ function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
     },
     lines: [
       count === 1
-        ? { key: "transactions.do.money.sponsor.forOne" }
+        ? { key: "transactions.do.sponsorEnd.forOne" }
         : {
-            key: "transactions.do.money.sponsor.forMany",
+            key: "transactions.do.sponsorEnd.forMany",
             values: { count: String(count) },
           },
       {
-        key: "transactions.do.money.sponsor.ends",
+        key: "transactions.do.sponsorEnd.ends",
         values: { date: dateOf(locale, s.expiresAt) },
       },
     ],
@@ -156,10 +159,10 @@ export function sponsorshipPickList(
   );
   const notes: Words[] = [];
   if (rows.length === 0) {
-    notes.push({ key: "transactions.do.money.sponsor.none" });
+    notes.push({ key: "transactions.do.sponsorEnd.none" });
   }
   if (!list.complete) {
-    notes.push({ key: "transactions.do.money.sponsor.incomplete" });
+    notes.push({ key: "transactions.do.sponsorEnd.incomplete" });
   }
   return { rows, notes };
 }
