@@ -676,7 +676,7 @@ describe("the values of other groups' records", () => {
     expect(m.details).toEqual([]);
   });
 
-  it("shows an escrow's amounts in its asset, under its own labels", () => {
+  it("shows a held payment's amounts in its asset, under its own labels", () => {
     const body = {
       template: 1,
       assetId: CURRENCY,
@@ -697,7 +697,7 @@ describe("the values of other groups' records", () => {
     });
     expect(Object.keys(details(m))).not.toContain("Token");
     expect(Object.keys(details(m))).not.toContain("Rated");
-    expect(Object.keys(details(m))).not.toContain("Kind of escrow");
+    expect(Object.keys(details(m))).not.toContain("Kind of held payment");
     const token = model(source("ESCROW_CREATE", { ...body, assetId: TOKEN }));
     expect(details(token)).toMatchObject({
       Token: TOKEN,

@@ -287,4 +287,21 @@ describe("the words of every transaction's record", () => {
       /\b(xTDH|seat|seats|principal|roster|attest\w*|CID|profile|opType|nonce)\b/i;
     expect(record.filter(([, text]) => banned.test(text))).toEqual([]);
   });
+
+  it("calls money kept until it is paid out a held payment, on every screen and record", () => {
+    const words = Object.entries(messages).filter(([key]) =>
+      key.startsWith("transactions.")
+    );
+    expect(words.filter(([, text]) => /escrow/i.test(text))).toEqual([]);
+    for (const op of [
+      "ESCROW_CREATE",
+      "ESCROW_FUND",
+      "ESCROW_RELEASE",
+      "ESCROW_REFUND",
+      "ESCROW_CANCEL",
+    ]) {
+      expect(messages[`transactions.records.${op}.label`]).toBe("Held payment");
+    }
+    expect(messages["transactions.fields.escrowId"]).toBe("Held payment");
+  });
 });
