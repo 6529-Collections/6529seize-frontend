@@ -51,6 +51,12 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   UNKNOWN_OP: "The 6529 Network doesn't take this change yet.",
 };
 
+/**
+ * A caller's own words for a chain refusal by its name (already
+ * translated), or undefined to use the sentences below.
+ */
+type RefusalWords = (name: string) => string | undefined;
+
 /** Which write a refusal answers, for the sentences that differ by write. */
 export type ChainWavesWrite =
   | "vote"
@@ -60,7 +66,8 @@ export type ChainWavesWrite =
   | "withdrawal"
   | "edit"
   | "decision"
-  | "decisionAdmin";
+  | "decisionAdmin"
+  | "settings";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -123,6 +130,9 @@ const BY_WRITE: Readonly<
     DESIGNATED:
       "This decision is the wave's designated decision, so it can't be archived.",
   },
+  // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
+  // none of the votes' sentences applies to them.
+  settings: {},
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
@@ -230,10 +240,14 @@ const refusalSentence = (
 export function chainWavesErrorMessage(
   locale: SupportedLocale,
   error: unknown,
-  write: ChainWavesWrite = "vote"
+  write: ChainWavesWrite = "vote",
+  refusalFor?: RefusalWords
 ): string | null {
+  const name = chainRefusalName(error);
   const reason =
-    refusalSentence(error, write) ?? chainErrorMessage(locale, error);
+    (name === null ? undefined : refusalFor?.(name)) ??
+    refusalSentence(error, write) ??
+    chainErrorMessage(locale, error);
   if (reason === null) {
     return null;
   }
@@ -271,10 +285,11 @@ export function chainWriteFailure(
   locale: SupportedLocale,
   error: unknown,
   fallback: string,
-  write: ChainWavesWrite = "vote"
+  write: ChainWavesWrite = "vote",
+  refusalFor?: RefusalWords
 ): string {
   if (isChainError(error)) {
-    return chainWavesErrorMessage(locale, error, write) ?? fallback;
+    return chainWavesErrorMessage(locale, error, write, refusalFor) ?? fallback;
   }
   return isWavesOnChainRefusalError(error)
     ? t(locale, "wavesMove.onChainRefused")
