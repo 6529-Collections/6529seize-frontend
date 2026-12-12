@@ -894,10 +894,13 @@ device. Signing in again with your primary wallet doesn't count.
    Your existing devices and wallets get a notice when the request starts
    and when someone signs for it. Your chat partners don't get that notice.
 4. On your other device or with your other wallet, open the encrypted
-   inbox or **Devices & security**. Compare the request ID, requesting
-   device, protection key fingerprint and backup ID with the ones on the
-   first device. If you recognize the request and the details match, check
-   the box and sign for the notice. This signed receipt starts a separate
+   inbox or **Devices & security**. Both devices show a comparison code
+   in three groups of four digits. Check every digit against the device
+   that started the request. If the codes differ, cancel the request.
+   Expand **Details** to see the full request ID, device key, protection
+   key fingerprint, backup ID and wallets. If you made the request and
+   both codes match, check the box and sign for the notice.
+   This signed receipt starts a separate
    48-hour wait. More than 48 hours must remain before the request expires
    when you sign for it. If you didn't make the request, cancel it instead.
 5. After 48 hours, use **Refresh request** and confirm with the same device

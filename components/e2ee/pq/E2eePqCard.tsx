@@ -222,7 +222,10 @@ function PqCardContent({ view }: { readonly view: E2eePqView }) {
           id={titleId}
           className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50"
         >
-          {t(locale, "e2ee.pq.title")}
+          {t(
+            locale,
+            pq.enrolled ? "e2ee.pq.title" : "e2ee.pq.first.settingsTitle"
+          )}
         </h2>
         <span
           className={`tw-inline-flex tw-shrink-0 tw-items-center tw-rounded-full tw-px-2 tw-py-0.5 tw-text-xs tw-font-semibold ${PILLS[pill].className}`}

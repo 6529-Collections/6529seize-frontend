@@ -1,3 +1,4 @@
+import { sha256, stringToBytes } from "viem/utils";
 import type {
   ApiE2eePqFirstNotice,
   ApiE2eePqFirstState,
@@ -11,6 +12,22 @@ export interface ReviewSigner {
 }
 
 const WAIT_MS = 48 * 60 * 60 * 1000;
+
+/** Display only. The engine validates the notice's fixed-width hex fields
+ * and signs the full intent, never this shorter comparison. */
+export function firstComparisonCode(notice: ApiE2eePqFirstNotice): string {
+  const input = [
+    "6529/chat-protection/first-request-comparison/v1",
+    notice.request_id.toLowerCase(),
+    notice.device_key.toLowerCase(),
+    notice.root_key_hash.toLowerCase(),
+    notice.expected_backup_id.toLowerCase(),
+  ].join("\n");
+  const digest = sha256(stringToBytes(input));
+  const prefix = BigInt(digest.slice(0, 18)); // 0x and the first eight bytes
+  const digits = (prefix % 1_000_000_000_000n).toString().padStart(12, "0");
+  return [digits.slice(0, 4), digits.slice(4, 8), digits.slice(8)].join(" ");
+}
 
 /** Never use the old server's opt-in flag alone. The engine verifies the
  * negotiated version and the host before enabling a positive action. */

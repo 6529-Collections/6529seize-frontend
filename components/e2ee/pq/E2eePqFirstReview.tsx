@@ -13,9 +13,11 @@ import type {
 } from "@/lib/e2ee/api-types";
 import { formatE2eeDateTime } from "../e2eeFormat";
 import { useE2eeNow } from "../useE2eeNow";
+import { getPqFirstReviewError } from "./e2eePqErrors";
 import { E2eePqUnavailable } from "./E2eePqUnavailable";
 import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import {
+  firstComparisonCode,
   firstState,
   mayRestart,
   reviewActions,
@@ -70,13 +72,15 @@ function RequestDetails({ view, state, notice }: ReviewProps) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const date = (ms: number) => formatE2eeDateTime(locale, ms, zone);
-  const rows: [MessageKey, string | null | undefined][] = [
+  const times: DetailRow[] = [
     ["e2ee.pq.first.created", date(notice.created_at)],
     [
       "e2ee.pq.first.confirmAfter",
       notice.confirm_after === null ? null : date(notice.confirm_after),
     ],
     ["e2ee.pq.first.expires", date(notice.expires_at)],
+  ];
+  const details: DetailRow[] = [
     ["e2ee.pq.first.identity", state.profile_id],
     ["e2ee.pq.first.wallet", notice.primary_wallet],
     ["e2ee.pq.first.request", notice.request_id],
@@ -87,6 +91,34 @@ function RequestDetails({ view, state, notice }: ReviewProps) {
     ["e2ee.pq.first.yourWallet", view.pq.firstWallet],
     ["e2ee.pq.first.yourDevice", view.pq.firstDeviceKey],
   ];
+  return (
+    <>
+      <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
+        <p className="tw-m-0 tw-text-xs tw-font-medium tw-text-iron-300">
+          {t(locale, "e2ee.pq.first.comparison")}
+        </p>
+        <p
+          dir="ltr"
+          className="tw-m-0 tw-select-all tw-font-mono tw-text-xl tw-font-semibold tw-tabular-nums tw-text-iron-50"
+        >
+          {firstComparisonCode(notice)}
+        </p>
+      </div>
+      <NoticeFields rows={times} />
+      <details>
+        <summary className="tw-cursor-pointer tw-font-medium tw-text-iron-100">
+          {t(locale, "e2ee.pq.first.details")}
+        </summary>
+        <NoticeFields rows={details} />
+      </details>
+    </>
+  );
+}
+
+type DetailRow = readonly [MessageKey, string | null | undefined];
+
+function NoticeFields({ rows }: { readonly rows: readonly DetailRow[] }) {
+  const locale = useBrowserLocale();
   return (
     <dl className="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-2 tw-text-xs">
       {rows.map(([label, value]) =>
@@ -134,7 +166,8 @@ function RequestReview(props: ReviewProps) {
   const now = useE2eeNow();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
+  const refreshRequired = errorKey !== null;
   const inFlight = useRef(false);
   const { open, enabled, positive, action, cancel, showSigningHelp } =
     reviewActions(pq, state, notice, now);
@@ -143,12 +176,12 @@ function RequestReview(props: ReviewProps) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
-    setFailed(false);
     setChecked(false);
     try {
       await task();
-    } catch {
-      setFailed(true);
+      setErrorKey(null);
+    } catch (error) {
+      setErrorKey(getPqFirstReviewError(error));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -158,7 +191,7 @@ function RequestReview(props: ReviewProps) {
   const sign = (choice: ReviewAction, actor: string) => {
     // The engine rechecks the exact server challenge and expiry before signing.
     if (engine.getPqState().firstEnrolment?.request !== notice) {
-      setFailed(true);
+      setErrorKey("e2ee.pq.first.requestChanged");
       return;
     }
     void run(() =>
@@ -175,7 +208,7 @@ function RequestReview(props: ReviewProps) {
       key={signer.actor}
       variant={choice === "cancel" ? "secondary" : "action"}
       size="sm"
-      disabled={busy || (choice !== "cancel" && (!checked || failed))}
+      disabled={busy || (choice !== "cancel" && (!checked || refreshRequired))}
       onClick={() => sign(choice, signer.actor)}
     >
       {t(locale, LABELS[choice][signer.kind])}
@@ -212,7 +245,7 @@ function RequestReview(props: ReviewProps) {
             <input
               type="checkbox"
               checked={checked}
-              disabled={busy || failed}
+              disabled={busy || refreshRequired}
               className="tw-mt-1 tw-size-4 tw-shrink-0 tw-accent-primary-500"
               onChange={(event) => setChecked(event.target.checked)}
             />
@@ -223,9 +256,9 @@ function RequestReview(props: ReviewProps) {
           </div>
         </>
       ) : null}
-      {failed ? (
+      {errorKey ? (
         <p role="alert" className="tw-m-0 tw-text-rose-300">
-          {t(locale, "e2ee.pq.first.failed")}
+          {t(locale, errorKey, { wallet: pq.firstWallet ?? "" })}
         </p>
       ) : null}
       <div className="tw-flex tw-flex-wrap tw-gap-2">

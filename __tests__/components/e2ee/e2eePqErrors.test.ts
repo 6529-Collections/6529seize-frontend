@@ -4,6 +4,7 @@ import {
   isPqRevokeRefusal,
 } from "@/components/e2ee/pq/e2eePqErrors";
 import { E2eeApiError } from "@/lib/e2ee/api-errors";
+import { pqRequestError } from "@/lib/e2ee/engine/pq-signing";
 import { E2eeError } from "@/lib/e2ee/engine/errors";
 
 describe("post-quantum error copy", () => {
@@ -18,6 +19,33 @@ describe("post-quantum error copy", () => {
   ] as const)("maps %s", (code, key) => {
     expect(getPqErrorKey(new E2eeError(code))).toBe(key);
   });
+
+  it.each([
+    ["request_limit", "e2ee.pq.first.requestLimit"],
+    ["primary_too_recent", "e2ee.pq.first.primaryRecent"],
+    ["independent_proof_required", "e2ee.pq.first.history"],
+    ["primary_wallet_required", "e2ee.pq.first.primaryRequired"],
+    ["request_pending", "e2ee.pq.first.requestPending"],
+    ["request_changed", "e2ee.pq.first.requestChanged"],
+    ["acknowledgement_too_late", "e2ee.pq.first.tooLate"],
+    ["request_not_ready", "e2ee.pq.first.notReady"],
+    ["enrolment_disabled", "e2ee.pq.error.unavailableNow"],
+    ["unknown", "e2ee.pq.error.refused"],
+  ] as const)(
+    "shows the server refusal %s for both request and review",
+    (reason, key) => {
+      const error = pqRequestError(
+        new E2eeApiError({
+          status: 409,
+          code: "E2EE_PQ_CONFLICT",
+          reason,
+          message: "server response must never be displayed",
+        })
+      );
+      expect(getPqEnrolError(error)).toEqual({ key, step: "devices" });
+      expect(getPqErrorKey(error)).toBe(key);
+    }
+  );
 
   it("maps a server refusal the engine passed through, and anything else to the generic copy", () => {
     expect(

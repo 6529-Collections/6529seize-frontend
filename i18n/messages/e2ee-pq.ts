@@ -31,9 +31,9 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.ownKey.title": "Check your post-quantum protection",
   "e2ee.pq.nudge.title": "Choose which devices can join your encrypted chats",
   "e2ee.pq.nudge.body":
-    "Request post-quantum protection so a wallet signature alone can’t add a device. You’ll need a different device or wallet to confirm after 48 hours.",
+    "Request chat protection so a wallet signature alone can’t add a device. You’ll need a different device or wallet to confirm after 48 hours.",
   "e2ee.pq.nudge.snoozeUntil": "Remind me on {date}",
-  "e2ee.pq.enrol.title": "Request post-quantum protection",
+  "e2ee.pq.enrol.title": "Request chat protection",
   "e2ee.pq.enrol.why.protect":
     "Even if someone can forge your wallet signature, that alone won’t let them add a device to your encrypted chats.",
   "e2ee.pq.enrol.why.approve":
@@ -78,7 +78,26 @@ export const E2EE_PQ_MESSAGES = {
     "We couldn't deliver the security notice. Nothing has changed.",
   "e2ee.pq.first.primary":
     "Connect your primary wallet {wallet} to request protection.",
+  "e2ee.pq.first.settingsTitle": "Chat protection",
   "e2ee.pq.first.title": "Chat protection request",
+  "e2ee.pq.first.comparison": "Comparison code",
+  "e2ee.pq.first.details": "Details",
+  "e2ee.pq.first.requestLimit":
+    "You can make one chat protection request every 24 hours and up to three in 30 days. Wait until both limits allow another request.",
+  "e2ee.pq.first.primaryRecent":
+    "We need 48 hours of verified history with the same primary wallet before you can request chat protection.",
+  "e2ee.pq.first.primaryRequired":
+    "Connect your primary wallet to request chat protection.",
+  "e2ee.pq.first.requestPending":
+    "You already have a chat protection request. Check it in Devices & security.",
+  "e2ee.pq.first.requestChanged":
+    "This request changed. Refresh it and compare the codes again.",
+  "e2ee.pq.first.tooLate":
+    "This request expires too soon for the 48-hour wait. Cancel it or let it expire before making a new request.",
+  "e2ee.pq.first.notReady":
+    "You can confirm 48 hours after signing for the notice. Refresh the request after the wait.",
+  "e2ee.pq.first.rateLimited":
+    "Too many attempts. Wait a while before trying again.",
   "e2ee.pq.first.pending": "Waiting for a signed receipt",
   "e2ee.pq.first.received": "Notice received",
   "e2ee.pq.first.ready": "Ready for confirmation",
@@ -89,8 +108,8 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.first.receivedHelp":
     "The 48-hour wait starts when you sign for the notice. Use the same device or wallet to confirm after the wait. Protection stays off until you confirm.",
   "e2ee.pq.first.review":
-    "Compare the request, device and key with those on the device that started the request.",
-  "e2ee.pq.first.checked": "I made this request and the details match.",
+    "Compare all 12 digits with the code on the device that started this request. If they differ, cancel the request.",
+  "e2ee.pq.first.checked": "I made this request and both codes match.",
   "e2ee.pq.first.cancelled": "Request cancelled. Chat protection is still off.",
   "e2ee.pq.first.expired": "Request expired. Start a new request to try again.",
   "e2ee.pq.first.frozen":
@@ -207,8 +226,7 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.error.devicesChanged": "Your devices changed. Check the list again.",
   "e2ee.pq.error.backupChanged":
     "Your encrypted backup changed. Enter the current recovery code.",
-  "e2ee.pq.error.alreadyOn":
-    "Post-quantum protection is already on for your identity.",
+  "e2ee.pq.error.alreadyOn": "Chat protection is already on for your identity.",
   "e2ee.pq.error.notReady":
     "This device isn’t ready yet. Wait a moment and try again.",
   "e2ee.pq.error.otherWallet":

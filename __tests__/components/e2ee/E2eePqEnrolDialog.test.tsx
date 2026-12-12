@@ -144,7 +144,7 @@ describe("E2eePqEnrolDialog", () => {
     const { manager } = backupManager("on");
     renderDialog(engineWithDevices(), manager);
     expect(
-      screen.getByRole("heading", { name: "Request post-quantum protection" })
+      screen.getByRole("heading", { name: "Request chat protection" })
     ).toBeVisible();
     expect(screen.getByText("Step 1 of 4")).toBeVisible();
     expect(
@@ -489,6 +489,43 @@ describe("E2eePqEnrolDialog", () => {
         "Turning this on isn't available right now. Try again later."
       );
       expect(screen.queryByRole("button")).toBeNull();
+    }
+  );
+
+  it.each([
+    [
+      "request_limit",
+      /one chat protection request every 24 hours and up to three in 30 days/u,
+    ],
+    [
+      "primary_too_recent",
+      /We need 48 hours of verified history with the same primary wallet before you can request chat protection/u,
+    ],
+    [
+      "independent_proof_required",
+      /Your other device must have been registered for at least 48 hours/u,
+    ],
+  ] as const)(
+    "explains %s without advising an immediate retry",
+    async (reason, text) => {
+      const { manager } = backupManager("on");
+      const engine = engineWithDevices();
+      jest.mocked(engine.enrolPq).mockRejectedValueOnce(
+        new E2eeApiError({
+          status: 409,
+          code: "E2EE_PQ_CONFLICT",
+          reason,
+          message: "server text",
+        })
+      );
+      renderDialog(engine, manager);
+      await reachDevices();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Sign request in wallet" })
+      );
+      expect(await screen.findByText(text)).toBeVisible();
+      expect(screen.queryByText(/refused the request/u)).toBeNull();
+      expect(engine.enrolPq).toHaveBeenCalledTimes(1);
     }
   );
 

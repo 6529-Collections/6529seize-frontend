@@ -5,6 +5,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { firstComparisonCode } from "@/components/e2ee/pq/pqFirstReview";
+import { E2eeApiError } from "@/lib/e2ee/api-errors";
+import { E2eeError } from "@/lib/e2ee/engine/errors";
 import { E2eePqCard } from "@/components/e2ee/pq/E2eePqCard";
 import { E2eePqNudgeBanner } from "@/components/e2ee/pq/E2eePqNudgeBanner";
 import type {
@@ -135,7 +138,52 @@ describe("first protection request", () => {
     expect(
       screen.getByRole("button", { name: "Cancel request on this device" })
     ).toBeEnabled();
-    expect(screen.getByText(ID)).toBeVisible();
+    expect(screen.getByText("6447 5836 2555")).toBeVisible();
+    expect(screen.getByText(ID)).not.toBeVisible();
+  });
+
+  it.each([false, true])(
+    "shows the same code on the requesting and reviewing device in inbox=%s",
+    (inbox) => {
+      const engine = show(state(notice()), {}, inbox);
+      expect(screen.getByText("6447 5836 2555")).toBeVisible();
+      act(() =>
+        engine.update({
+          pq: pqState({
+            firstEnrolment: state(ready()),
+            firstDeviceKey: PRIOR,
+            firstWallet: OTHER,
+          }),
+        })
+      );
+      expect(screen.getByText("6447 5836 2555")).toBeVisible();
+      expect(screen.getByText("Earliest confirmation")).toBeVisible();
+      expect(screen.getByText(/Compare all 12 digits/u)).toBeVisible();
+      expect(
+        screen.getByRole("checkbox", {
+          name: "I made this request and both codes match.",
+        })
+      ).not.toBeChecked();
+      expect(screen.getByText(ID)).not.toBeVisible();
+      expect(engine.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+    }
+  );
+
+  it("keeps leading zeroes and binds all four fields independent of the receipt", () => {
+    const request = notice({ request_id: "0x" + "0e".repeat(32) });
+    expect(firstComparisonCode(request)).toBe("0480 0310 5058");
+    expect(firstComparisonCode(ready())).toBe(firstComparisonCode(notice()));
+    for (const key of [
+      "request_id",
+      "device_key",
+      "root_key_hash",
+      "expected_backup_id",
+    ] as const) {
+      const different = { ...request, [key]: request[key].slice(0, -1) + "a" };
+      expect(firstComparisonCode(different)).not.toBe(
+        firstComparisonCode(request)
+      );
+    }
   });
 
   it("hides a different identity's request", () => {
@@ -268,6 +316,13 @@ describe("first protection request", () => {
         "Check your other devices for a notice. After 48 hours, confirm this request from a different device or wallet you already used. If you didn't ask for this, cancel the request."
       )
     ).toBeVisible();
+    expect(screen.getByText("6447 5836 2555")).toBeVisible();
+    expect(screen.getByText("Expires")).toBeVisible();
+    expect(screen.getByText(ID)).not.toBeVisible();
+    fireEvent.click(screen.getByText("Details"));
+    const wallets = screen.getAllByText(PRIMARY);
+    expect(wallets).toHaveLength(2);
+    for (const wallet of wallets) expect(wallet).toBeVisible();
     for (const field of [
       DEVICE,
       ID,
@@ -420,6 +475,78 @@ describe("first protection request", () => {
       })
     );
   });
+
+  it.each([
+    [
+      new E2eeError("E2EE_SIGNATURE_REJECTED"),
+      "You declined the signature in your wallet. Nothing changed.",
+    ],
+    [
+      new E2eeError("E2EE_PQ_UNAVAILABLE"),
+      "Turning this on isn't available right now. Try again later.",
+    ],
+    [
+      new E2eeApiError({ status: 429, message: "private" }),
+      "Too many attempts. Wait a while before trying again.",
+    ],
+    [
+      new E2eeApiError({
+        status: 409,
+        code: "E2EE_PQ_CONFLICT",
+        reason: "request_changed",
+        message: "private",
+      }),
+      "This request changed. Refresh it and compare the codes again.",
+    ],
+  ] as const)("explains a known action error %s", async (error, message) => {
+    const engine = show(state(notice()), { firstWallet: OTHER });
+    jest.mocked(engine.actOnPqFirstEnrolment).mockRejectedValueOnce(error);
+    fireEvent.click(screen.getByRole("checkbox"));
+    click("Sign for notice with this wallet");
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Cancel request with this wallet" })
+    ).toBeEnabled();
+    expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    new E2eeError("E2EE_PQ_BAD_RESPONSE"),
+    new E2eeApiError({ status: 0, message: "offline" }),
+    new E2eeApiError({ status: 503, message: "unknown" }),
+    new TypeError("network"),
+  ])(
+    "requires a successful refresh and a new check after an ambiguous write %s",
+    async (error) => {
+      const engine = show(state(notice()), { firstDeviceKey: PRIOR });
+      jest.mocked(engine.actOnPqFirstEnrolment).mockRejectedValueOnce(error);
+      fireEvent.click(screen.getByRole("checkbox"));
+      click("Sign for notice on this device");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /verify the result/u
+      );
+      expect(screen.getByRole("checkbox")).toBeDisabled();
+      jest
+        .mocked(engine.refreshPqFirstEnrolment)
+        .mockRejectedValueOnce(new TypeError("offline"));
+      click("Refresh request");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Refresh request" })
+        ).toBeEnabled()
+      );
+      expect(screen.getByRole("checkbox")).toBeDisabled();
+      click("Refresh request");
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+      expect(screen.getByRole("checkbox")).toBeEnabled();
+      expect(screen.getByRole("checkbox")).not.toBeChecked();
+      expect(
+        screen.getByRole("button", { name: "Sign for notice on this device" })
+      ).toBeDisabled();
+      expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("only refreshes the notice when asked", async () => {
     const engine = show(state(notice()));

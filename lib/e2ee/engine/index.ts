@@ -4,7 +4,6 @@ import {
   getSavedAttachment,
   getSavedMessage,
   loadSavedHistory,
-  requireSavedMessage,
 } from "./history-read";
 import type { HistoryPageOptions } from "../history-order";
 import type { PollDefinition } from "../payload";
@@ -14,7 +13,6 @@ import type {
   E2eeEngineExt,
   E2eeEngineOptions,
   E2eeEngineStatus,
-  E2eeImported,
   E2eeMessage,
   E2eeReportPreview,
 } from "../types";
@@ -53,11 +51,10 @@ import {
 import { ReadSync } from "./read-sync";
 import { searchHistory } from "./history-search";
 import { latestReadSeq } from "./history";
+import { MessageActions } from "./message-actions";
 import { PollActions } from "./polls";
 import { refreshPqProfile, runPqBackground } from "./pq";
 import { PqActions } from "./pq-actions";
-import { previewReport, sendReport } from "./report";
-import { queueImported, queueMessage, queueTargeted } from "./send";
 import {
   createContext,
   memberProfileIds,
@@ -79,6 +76,7 @@ class E2eeEngineImpl implements E2eeEngineExt {
   private readonly conversationCreator: ConversationCreator;
   private readonly restarter: ConversationRestarter;
   private readonly unsent: UnsentMessages;
+  private readonly messages: MessageActions;
   private readonly polls: PollActions;
   private readonly enrollment: EnrollmentFlight;
   private readonly readSync: ReadSync;
@@ -113,6 +111,9 @@ class E2eeEngineImpl implements E2eeEngineExt {
       },
       refreshPq: (profileId) => refreshPqProfile(this.ctx, profileId),
     });
+    this.messages = new MessageActions(ctx, this.controller, () =>
+      this.requireReady()
+    );
     this.polls = new PollActions(
       ctx,
       this.controller,
@@ -493,39 +494,15 @@ class E2eeEngineImpl implements E2eeEngineExt {
 
   findDm = (profileId: string) => findDm(this.ctx, profileId);
 
-  async send(
-    g: string,
-    input: {
-      text: string;
-      mentions?: string[];
-      reply?: string | null;
-      files?: File[];
-    }
-  ): Promise<void> {
-    this.requireReady();
-    if ((input.files?.length ?? 0) > 0 && !this.ctx.store.attachmentsEnabled) {
-      throw new E2eeError("E2EE_ATTACHMENTS_DISABLED");
-    }
-    await queueMessage(this.ctx, g.toLowerCase(), input);
-    await this.controller.flush(g.toLowerCase());
+  send(g: string, input: Parameters<E2eeEngineExt["send"]>[1]): Promise<void> {
+    return this.messages.send(g, input);
   }
 
-  async sendImported(
+  sendImported(
     g: string,
-    input: {
-      text: string;
-      imported: E2eeImported;
-      reply?: string | null;
-      files?: File[];
-    }
+    input: Parameters<E2eeEngineExt["sendImported"]>[1]
   ): Promise<void> {
-    this.requireReady();
-    if ((input.files?.length ?? 0) > 0 && !this.ctx.store.attachmentsEnabled) {
-      throw new E2eeError("E2EE_ATTACHMENTS_DISABLED");
-    }
-    if (await queueImported(this.ctx, g.toLowerCase(), input)) {
-      await this.controller.flush(g.toLowerCase());
-    }
+    return this.messages.sendImported(g, input);
   }
 
   createPoll = (g: string, poll: PollDefinition) => this.polls.create(g, poll);
@@ -533,58 +510,16 @@ class E2eeEngineImpl implements E2eeEngineExt {
   updatePoll = (g: string, id: string, options: number[] | null) =>
     this.polls.update(g, id, options);
 
-  private ownMessage = (g: string, id: string) =>
-    requireSavedMessage(this.ctx, g, id);
-
-  async edit(g: string, id: string, text: string): Promise<void> {
-    this.requireReady();
-    const message = await this.ctx.queue.run(() => this.ownMessage(g, id));
-    if (
-      message.senderProfileId !== this.ctx.profileId ||
-      message.deleted ||
-      message.poll
-    ) {
-      throw new E2eeError("E2EE_NOT_SENDER");
-    }
-    await queueTargeted(this.ctx, g.toLowerCase(), (base) => ({
-      ...base,
-      t: "edit",
-      target: id,
-      text,
-      mentions: message.mentions,
-    }));
-    await this.controller.flush(g.toLowerCase());
+  edit(g: string, id: string, text: string): Promise<void> {
+    return this.messages.edit(g, id, text);
   }
 
-  async remove(g: string, id: string): Promise<void> {
-    this.requireReady();
-    const message = await this.ctx.queue.run(() => this.ownMessage(g, id));
-    if (message.senderProfileId !== this.ctx.profileId) {
-      throw new E2eeError("E2EE_NOT_SENDER");
-    }
-    await queueTargeted(this.ctx, g.toLowerCase(), (base) => ({
-      ...base,
-      t: "del",
-      target: id,
-    }));
-    await this.controller.flush(g.toLowerCase());
+  remove(g: string, id: string): Promise<void> {
+    return this.messages.remove(g, id);
   }
 
-  async react(
-    g: string,
-    id: string,
-    reaction: string,
-    on: boolean
-  ): Promise<void> {
-    this.requireReady();
-    await this.ctx.queue.run(() => this.ownMessage(g, id));
-    await queueTargeted(this.ctx, g.toLowerCase(), (base) => ({
-      ...base,
-      t: on ? "react" : "unreact",
-      target: id,
-      r: reaction,
-    }));
-    await this.controller.flush(g.toLowerCase());
+  react(g: string, id: string, reaction: string, on: boolean): Promise<void> {
+    return this.messages.react(g, id, reaction, on);
   }
 
   markRead(g: string): void {
@@ -678,30 +613,18 @@ class E2eeEngineImpl implements E2eeEngineExt {
     return this.restarter.restart(g);
   }
 
-  async report(
+  report(
     g: string,
     id: string,
     reason: string,
     notes?: string,
     options?: { includeOriginal?: boolean }
   ): Promise<void> {
-    this.requireReady();
-    await sendReport(
-      this.ctx,
-      g,
-      await this.ctx.queue.run(() => this.ownMessage(g, id)),
-      {
-        reason,
-        notes,
-        includeOriginal: options?.includeOriginal,
-      }
-    );
+    return this.messages.report(g, id, reason, notes, options);
   }
 
-  async reportPreview(g: string, id: string): Promise<E2eeReportPreview> {
-    return previewReport(
-      await this.ctx.queue.run(() => this.ownMessage(g, id))
-    );
+  reportPreview(g: string, id: string): Promise<E2eeReportPreview> {
+    return this.messages.reportPreview(g, id);
   }
 
   getMessage = (g: string, id: string) => getSavedMessage(this.ctx, g, id);

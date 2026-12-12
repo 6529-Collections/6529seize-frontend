@@ -22,6 +22,7 @@ const ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
   E2EE_PQ_REFUSED: REFUSED,
   E2EE_PQ_RESET_BLOCKED: REFUSED,
   E2EE_PQ_CONFLICT: REFUSED,
+  E2EE_RATE_LIMITED: "e2ee.pq.first.rateLimited",
   E2EE_BAD_PQ_ENROLMENT: REFUSED,
   E2EE_BAD_PQ_GRANT: REFUSED,
   E2EE_PQ_CODE_NO_MATCH: "e2ee.pq.error.noMatch",
@@ -34,10 +35,43 @@ const ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
   E2EE_PQ_KEY_CHANGED: "e2ee.pq.error.keyChanged",
 };
 
+// pqRequestError passes these conflicts through. Display only known reasons.
+const FIRST_CONFLICT_KEYS = new Map<string, MessageKey>([
+  ["request_limit", "e2ee.pq.first.requestLimit"],
+  ["primary_too_recent", "e2ee.pq.first.primaryRecent"],
+  ["independent_proof_required", "e2ee.pq.first.history"],
+  ["primary_wallet_required", "e2ee.pq.first.primaryRequired"],
+  ["request_pending", "e2ee.pq.first.requestPending"],
+  ["request_changed", "e2ee.pq.first.requestChanged"],
+  ["acknowledgement_too_late", "e2ee.pq.first.tooLate"],
+  ["request_not_ready", "e2ee.pq.first.notReady"],
+  ["enrolment_disabled", "e2ee.pq.error.unavailableNow"],
+  ["backup_changed", "e2ee.pq.error.backupChanged"],
+]);
+
 /** Copy for a post-quantum flow's failure (engine codes only, never text). */
 export function getPqErrorKey(error: unknown): MessageKey {
+  const api = asE2eeApiError(error);
+  if (api?.status === 429) return "e2ee.pq.first.rateLimited";
+  if (api?.code === "E2EE_PQ_CONFLICT" && api.reason) {
+    return FIRST_CONFLICT_KEYS.get(api.reason) ?? REFUSED;
+  }
   const code = getE2eeErrorCode(error);
   return (code ? ERROR_KEYS[code] : undefined) ?? "e2ee.pq.error.generic";
+}
+
+/** A write with no trustworthy answer may have taken effect. Never advise
+ * signing again until the person has refreshed the request. */
+export function getPqFirstReviewError(error: unknown): MessageKey {
+  const api = asE2eeApiError(error);
+  if (api && (api.status === 0 || api.status >= 500))
+    return "e2ee.pq.first.failed";
+  const key = getPqErrorKey(error);
+  if (key === "e2ee.pq.error.badResponse" || key === "e2ee.pq.error.generic")
+    return "e2ee.pq.first.failed";
+  if (key === "e2ee.pq.error.unavailable")
+    return "e2ee.pq.error.unavailableNow";
+  return key;
 }
 
 /**

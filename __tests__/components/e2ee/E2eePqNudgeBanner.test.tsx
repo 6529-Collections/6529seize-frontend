@@ -129,7 +129,7 @@ describe("the reminder to turn on post-quantum protection", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Request protection" }));
     expect(
-      screen.getByRole("heading", { name: "Request post-quantum protection" })
+      screen.getByRole("heading", { name: "Request chat protection" })
     ).toBeVisible();
   });
 
@@ -235,12 +235,12 @@ describe("the post-quantum protection card", () => {
   it("is off with Turn on, and opens the steps", () => {
     renderWith(createFakeE2eeEngine({ pq: pqState() }), <E2eePqCard />);
     const card = screen.getByRole("region", {
-      name: "Post-quantum protection",
+      name: "Chat protection",
     });
     expect(card).toHaveTextContent("Off");
     fireEvent.click(screen.getByRole("button", { name: "Request protection" }));
     expect(
-      screen.getByRole("heading", { name: "Request post-quantum protection" })
+      screen.getByRole("heading", { name: "Request chat protection" })
     ).toBeVisible();
   });
 
