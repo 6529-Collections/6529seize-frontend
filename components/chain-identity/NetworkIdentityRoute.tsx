@@ -26,7 +26,8 @@ export default function NetworkIdentityRoute() {
   const locale = useBrowserLocale();
   const router = useRouter();
   const hydrated = useHasHydrated();
-  const decision = useIdentityPageDecision();
+  // A failed read keeps the page here: its Try again reads in place.
+  const decision = useIdentityPageDecision({ holdFailure: true });
   const handle = hydrated ? decision : undefined;
 
   useEffect(() => {

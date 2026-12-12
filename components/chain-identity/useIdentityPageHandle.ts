@@ -18,6 +18,8 @@ interface Decision {
   readonly wallet: string;
   /** The identity page's handle to open, or null: /network/identity stays. */
   readonly handle: string | null;
+  /** The chain's answer for the wallet couldn't be read, so null for now. */
+  readonly failed: boolean;
 }
 
 /**
@@ -39,8 +41,16 @@ interface Decision {
  *
  * Undefined while it is still being made: while the wallet reconnects, or
  * while its reads come in.
+ *
+ * A read that fails decides that /network/identity stays, for now.
+ * `holdFailure` keeps that: /network/identity's own route holds it, so its
+ * Try again reads in place and never moves the page. Everywhere else a
+ * read that then works decides again, so the move notice and the Wallets
+ * tab don't link to /network/identity only for it to send you back.
  */
-export function useIdentityPageDecision(): string | null | undefined {
+export function useIdentityPageDecision({
+  holdFailure = false,
+}: { readonly holdFailure?: boolean } = {}): string | null | undefined {
   const active = useChainIdentityActive();
   const account = useAccount();
   const { address: signedIn } = useSeizeConnectContext();
@@ -70,23 +80,27 @@ export function useIdentityPageDecision(): string | null | undefined {
     enabled: candidate && fetchingProfile !== true,
   });
   const [decided, setDecided] = useState<Decision | null>(null);
-  // A read that failed leaves the page where it is, as no identity does,
-  // and that holds: the page's own read of the same answer starts again
-  // when it opens, and that must not take the page away while it reads.
-  const settled =
+  const answered =
     wallet !== null &&
-    (identity.isError ||
-      (identity.isSuccess &&
-        fetchingProfile !== true &&
-        (!candidate || page.isSuccess || page.isError)));
-  if (settled && decided?.wallet !== wallet) {
+    identity.isSuccess &&
+    fetchingProfile !== true &&
+    (!candidate || page.isSuccess || page.isError);
+  // A read that failed leaves the page where it is, as no identity does.
+  const settled = answered || (wallet !== null && identity.isError);
+  const again =
+    !holdFailure &&
+    answered &&
+    decided !== null &&
+    decided.wallet === wallet &&
+    decided.failed;
+  if (settled && (decided?.wallet !== wallet || again)) {
     const same =
       candidate &&
       page.isSuccess &&
       page.data !== null &&
       page.data.principalId.toLowerCase() ===
         identity.data?.principalId.toLowerCase();
-    setDecided({ wallet, handle: same ? handle : null });
+    setDecided({ wallet, handle: same ? handle : null, failed: !answered });
   }
   if (wallet !== null && decided?.wallet === wallet) {
     return decided.handle;

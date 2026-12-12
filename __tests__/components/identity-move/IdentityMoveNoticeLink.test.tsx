@@ -1,7 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useQueryClient } from "@tanstack/react-query";
 import IdentityMoveNotice from "@/components/identity-move/IdentityMoveNotice";
 import { useIdentityPageDecision } from "@/components/chain-identity/useIdentityPageHandle";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import { IDENTITY_WALLET } from "../../lib/chain-identity/joinFixture";
+import { SIGNED_IN } from "../../lib/chain-identity/signedInFixture";
 
 // Made-up identities; they are no one's.
 const NORTH = {
@@ -29,8 +34,22 @@ jest.mock("@/components/auth/Auth", () => ({
 jest.mock("@/components/chain-identity/useIdentityPageHandle", () => ({
   useIdentityPageDecision: jest.fn(),
 }));
+// For the decision itself: the wallet connected, and the chain's reads.
+const mockWallet = IDENTITY_WALLET;
+jest.mock("wagmi", () => ({
+  ...jest.requireActual("wagmi"),
+  useAccount: () => ({ address: mockWallet, status: "connected" }),
+}));
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: () => ({ address: mockWallet }),
+}));
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: { getIdentityByWallet: jest.fn() },
+}));
 
 const decision = jest.mocked(useIdentityPageDecision);
+const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
 const LINK = "Your identity on the 6529 Network";
 
 const notice = () => screen.getByTestId("identity-move-notice");
@@ -38,6 +57,67 @@ const notice = () => screen.getByTestId("identity-move-notice");
 beforeEach(() => {
   mockConnected = NORTH;
   decision.mockReset();
+  byWallet.mockReset();
+});
+
+describe("IdentityMoveNotice on your own page, with the page's own decision", () => {
+  // Made-up identity on the chain for the fixture's wallet; it is no one's.
+  const ON_CHAIN = {
+    principalId: `0x${"0a".repeat(32)}`,
+    kind: "identity",
+    status: "active",
+    handle: "tester_one",
+    anchor: IDENTITY_WALLET,
+    primary: IDENTITY_WALLET,
+    wallets: [IDENTITY_WALLET],
+    profile: null,
+  };
+  /** Try again: reads the chain again, as the page's own button does. */
+  function TryAgain() {
+    const queryClient = useQueryClient();
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          void queryClient.invalidateQueries({
+            queryKey: [QueryKey.CHAIN_IDENTITY],
+          })
+        }
+      >
+        Try again
+      </button>
+    );
+  }
+
+  beforeEach(() => {
+    mockConnected = SIGNED_IN;
+    decision.mockImplementation(
+      jest.requireActual("@/components/chain-identity/useIdentityPageHandle")
+        .useIdentityPageDecision
+    );
+  });
+
+  it("stops linking to /network/identity once a failed read works: that page would open this one again", async () => {
+    byWallet.mockRejectedValue(new Error("gateway down"));
+    render(
+      <>
+        <IdentityMoveNotice profile={SIGNED_IN} />
+        <TryAgain />
+      </>
+    );
+    expect(await screen.findByRole("link", { name: LINK })).toHaveAttribute(
+      "href",
+      "/network/identity"
+    );
+    byWallet.mockResolvedValue(ON_CHAIN as never);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(notice()).toHaveTextContent(
+        "Change yours here, on your identity's tabs."
+      )
+    );
+    expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
+  });
 });
 
 describe("IdentityMoveNotice's link to /network/identity on an identity page", () => {
