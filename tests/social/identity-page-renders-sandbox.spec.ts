@@ -114,6 +114,25 @@ const SITE_VALUES = {
 const rgb = (color: string) =>
   `rgb(${[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
 
+/** A link-preview bot that Next's htmlLimitedBots list names. */
+const PREVIEW_BOT_USER_AGENT = "Twitterbot/1.0";
+
+/** The <head> of some HTML, or "" where it has none. */
+const headOf = (html: string): string => {
+  const start = html.indexOf("<head");
+  const end = html.indexOf("</head>");
+  return start === -1 || end === -1 ? "" : html.slice(start, end + 7);
+};
+
+/** A meta tag's content as Next writes it, or null where it isn't there. */
+const metaContent = (
+  html: string,
+  attribute: "name" | "property",
+  key: string
+): string | null =>
+  new RegExp(`<meta ${attribute}="${key}" content="([^"]*)"`).exec(html)?.[1] ??
+  null;
+
 /**
  * The browser's own reads of the identity's document and, for the
  * import's document, of the import's status; null in a scenario with no
@@ -1160,39 +1179,75 @@ test.describe("the page's first HTML", () => {
         page.locator("a[data-header-website]").first()
       ).toHaveAttribute("href", new URL(IDENTITY_PAGE_DOCUMENT.website).href);
       // The tags link previews read follow the page. The description is the
-      // document's About. The document names its picture as an https URL,
-      // which the page doesn't read, so the page keeps 6529.io's picture and
-      // the card is the identity's own.
-      const head = html.slice(
-        html.indexOf("<head"),
-        html.indexOf("</head>") + "</head>".length
+      // document's About; the site adds its domain after it. The document
+      // names its picture as an https URL, which the page doesn't read, so
+      // the page keeps 6529.io's picture and the card is the identity's own.
+      const shownDescription = `${IDENTITY_PAGE_DOCUMENT.about} | ${new URL(baseURL ?? "http://localhost").hostname}`;
+      const identityCard = new RegExp(
+        `/api/og-metadata/profiles/${north.handle}$`
       );
       fs.writeFileSync(
         path.join(RENDER_DIR, "server-document-1440-head.html"),
-        head
+        headOf(html)
       );
       for (const tag of [
         'meta[name="description"]',
         'meta[property="og:description"]',
         'meta[name="twitter:description"]',
       ]) {
-        // The site adds its domain after the page's own description.
         await expect(page.locator(tag)).toHaveAttribute(
           "content",
-          `${IDENTITY_PAGE_DOCUMENT.about} | ${new URL(baseURL ?? "http://localhost").hostname}`
+          shownDescription
         );
       }
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
         "content",
-        new RegExp(`/api/og-metadata/profiles/${north.handle}$`)
+        identityCard
       );
-      expect(head).not.toContain(SITE_VALUES.about);
+      // On a cold read a browser gets the tags after </head>, streamed once
+      // they are ready, so its whole first HTML is checked. The tags must be
+      // in it, so the check below never passes with nothing to check.
+      const markup = html.replaceAll(/<script[\s\S]*?<\/script>/g, "");
+      expect(markup).toContain('property="og:description"');
+      expect(markup).not.toContain(SITE_VALUES.about);
+
+      // A link-preview bot gets the tags inside <head>: Next holds the
+      // response for the bots in htmlLimitedBots until they are ready.
+      const bot = await page.request.get(`/${north.handle}`, {
+        headers: { "user-agent": PREVIEW_BOT_USER_AGENT },
+        timeout: 240_000,
+      });
+      expect(bot.ok()).toBe(true);
+      const botHead = headOf(await bot.text());
+      fs.writeFileSync(
+        path.join(RENDER_DIR, "server-document-1440-bot-head.html"),
+        botHead
+      );
+      expect(metaContent(botHead, "name", "description")).toBe(
+        shownDescription
+      );
+      expect(metaContent(botHead, "property", "og:description")).toBe(
+        shownDescription
+      );
+      expect(metaContent(botHead, "name", "twitter:description")).toBe(
+        shownDescription
+      );
+      expect(metaContent(botHead, "property", "og:image")).toMatch(
+        identityCard
+      );
+      expect(metaContent(botHead, "name", "twitter:image")).toMatch(
+        identityCard
+      );
+      expect(metaContent(botHead, "name", "twitter:card")).toBe(
+        "summary_large_image"
+      );
+      expect(botHead).not.toContain(SITE_VALUES.about);
       await page.screenshot({
         path: path.join(RENDER_DIR, "server-document-1440-first.png"),
         animations: "disabled",
       });
       writeIndex(
-        `server-document-1440-first.png server-document-1440-first.html server-document-1440-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the identity's card as og:image, as the page keeps 6529.io's picture | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+        `server-document-1440-first.png server-document-1440-first.html server-document-1440-head.html server-document-1440-bot-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the identity's card as og:image, as the page keeps 6529.io's picture | a link-preview bot (${PREVIEW_BOT_USER_AGENT}) gets the tags inside <head> | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
       );
     } finally {
       await close();
