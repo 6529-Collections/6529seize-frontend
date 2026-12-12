@@ -87,7 +87,7 @@ const INVISIBLE =
  * than 6529.io shows.
  */
 const HIDDEN =
-  /(?![\u200d\ufe0e\ufe0f])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+  /(?!\u200d|\ufe0e|\ufe0f)[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
 /**
  * Bidirectional controls (marks, embeddings, overrides, isolates): a new
  * name with any is refused, since it can make the name read differently
