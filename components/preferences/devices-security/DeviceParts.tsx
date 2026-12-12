@@ -23,6 +23,13 @@ import {
   type SecurityDevice,
 } from "./classifyDevices";
 
+/**
+ * For a button whose label is a sentence ("Turn on signed posts and
+ * encrypted DMs"): it wraps inside a narrow card instead of widening it.
+ */
+export const WRAPPING_BUTTON =
+  "tw-max-w-full !tw-whitespace-normal tw-text-center";
+
 const PLATFORM_ICONS = {
   web: GlobeAltIcon,
   desktop: ComputerDesktopIcon,
@@ -68,7 +75,11 @@ export function PermissionChips({
   readonly locale: SupportedLocale;
   readonly device: SecurityDevice;
 }) {
-  const posts = isOn(device.signedPosts);
+  // This browser's card also counts signed posts it holds through another
+  // device's grant (see SecurityDevice.sharedSignedPosts).
+  const posts =
+    isOn(device.signedPosts) ||
+    isOn(device.sharedSignedPosts?.permission ?? null);
   const dms = isOn(device.encryptedDms);
   return (
     <span className="tw-flex tw-flex-wrap tw-gap-1.5">

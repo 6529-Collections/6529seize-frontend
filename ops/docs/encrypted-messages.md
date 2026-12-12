@@ -628,13 +628,21 @@ time your device sees someone. Compare safety codes and check the wallets in
 Preferences → **Devices & security** (`/preferences?tab=security`; the old
 `/messages/encrypted/devices` and `?tab=devices` links lead there) lists every
 device of your profile once, whether it can sign posts, read encrypted DMs or
-both. The encrypted inbox header's **Devices & security** button opens it, and
-opening the tab starts encrypted messages in that browser so backup can show.
+both. The encrypted inbox header's **Devices & security** button (**Security**
+on phones) opens it, and opening the tab starts encrypted messages in that
+browser so backup can show.
 
 - **This device** is pinned first, with its permissions as chips (a missing one
   shows dashed, for example **Encrypted DMs off**, next to a **Turn on…**
-  button), **Active now**, the date it expires and its wallet. **Rename**
-  changes its name on the server for all your devices.
+  button), **Active now**, the date it expires and its wallet. When Signed
+  Posts was set up separately from encrypted DMs in this browser, the card
+  still shows both, and revoking this browser ends both (it needs encrypted
+  messages running here). If this browser signs posts with a permission that
+  belongs to another encrypted-DM device of yours, the card shows Signed posts
+  on, but revoking this browser leaves them on and says which device to
+  revoke to end them, since that revoke also ends that device's encrypted
+  DMs. **Rename** changes its name on the server for all
+  your devices.
 - **Other devices** lists the rest, each with its permissions, when it was set
   up, when it was last active and when it expires, where its signing
   permission was authorized (**Authorized from**, for example 6529.io), and
@@ -706,7 +714,9 @@ A device set up for both Encrypted DMs and Signed Posts has one alert, which
 can appear in either Encrypted DMs or Waves. Choose **This was me** once to
 clear it across your devices as they refresh, or **Revoke access** if you
 do not recognize it. Your own device changes are not repeated in each chat's
-timeline.
+timeline. On **Devices & security** the alert
+also shows at the top of the tab, and the same device is marked **New** in
+the list until it's answered.
 
 ## Encrypted backup
 
@@ -718,9 +728,10 @@ available**, and the tab shows an
 amber dot while backup is off. With backup off the card explains the risk and
 the three steps, with **Set up backup**. Until encrypted messages run in this
 browser it says why instead: loading, open in another tab (**Use here**),
-couldn't start (**Try again**), unsupported browser, or **Turn on encrypted
-DMs** first. Backup keeps an encrypted copy of your message history so you can
-restore it on a new device.
+couldn't start (**Try again**), unsupported browser, or that encrypted DMs need
+turning on first (with the one **Turn on** button on the **This device** card).
+Backup keeps an encrypted copy of your message history so you can restore it on
+a new device.
 
 - **Set up backup** guides you through four steps:
   1. **Back up your encrypted messages** says why and what the code does.
