@@ -4,6 +4,7 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { WAVE_CREATE_IN_DESKTOP } from "@/lib/chain-waves/waveCreateWriters";
+import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { getCreateNewWaveBody } from "@/helpers/waves/create-wave.helpers";
 import { getCreateWaveDisplayMetadataRequests } from "@/helpers/waves/wave-metadata.helpers";
@@ -359,20 +360,49 @@ export function useCreateWaveSubmission({
       finishSubmitting();
       return;
     }
-    if (result.kind === "pending") {
-      setToast({ type: "warning", message: result.message });
-      finishSubmitting();
-      return;
-    }
-    const destination = getWaveRoute({
-      waveId: result.waveId,
-      isDirectMessage: false,
-      isApp,
-    });
-    const open = () => {
+    const openWave = (waveId: string) => () => {
+      const destination = getWaveRoute({
+        waveId,
+        isDirectMessage: false,
+        isApp,
+      });
       if (isApp) router.replace(destination);
       else router.push(destination);
     };
+    if (result.kind === "pending") {
+      const txId = result.txId;
+      if (txId && isTransactionsPageOn()) {
+        // Its transaction's page reads the chain, in any browser.
+        setToast({
+          type: "warning",
+          message: result.message,
+          autoClose: false,
+          action: {
+            label: t(locale, "chainIdentity.waves.create.seeIt"),
+            onClick: () => router.push(`/transactions/${txId}`),
+          },
+        });
+      } else {
+        setToast({ type: "warning", message: result.message });
+      }
+      finishSubmitting();
+      return;
+    }
+    if (result.kind === "lastMade") {
+      // Good news, not a failure: the form stays for another wave.
+      setToast({
+        type: "success",
+        message: result.message,
+        autoClose: false,
+        action: {
+          label: t(locale, "chainIdentity.waves.create.open"),
+          onClick: openWave(result.waveId),
+        },
+      });
+      finishSubmitting();
+      return;
+    }
+    const open = openWave(result.waveId);
     void waitAndInvalidateDrops();
     onWaveCreated();
     onSuccess?.();

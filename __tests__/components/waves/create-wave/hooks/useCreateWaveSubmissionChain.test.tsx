@@ -15,8 +15,13 @@ const mockRouter = { push: jest.fn(), replace: jest.fn() };
 const mockConfirmSubwaveAccess = jest.fn(async () => true);
 let mockOnChain = true;
 let mockInDesktop = false;
+let mockTransactionsPage = true;
 
 jest.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+jest.mock("@/lib/identity-page/switches", () => ({
+  ...jest.requireActual("@/lib/identity-page/switches"),
+  isTransactionsPageOn: () => mockTransactionsPage,
+}));
 jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
   default: () => ({ isApp: false }),
@@ -125,6 +130,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockOnChain = true;
   mockInDesktop = false;
+  mockTransactionsPage = true;
 });
 
 describe("Create Wave once new waves are made on the 6529 Network", () => {
@@ -254,11 +260,84 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  it("links a pending wave to its transaction's page, and leaves the form open", async () => {
+    const tx = `0x${"c3".repeat(32)}`;
+    mockCreate.mockResolvedValue({
+      kind: "pending",
+      message:
+        "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again.",
+      txId: tx,
+    });
+    const { result } = render({ leaves: true });
+    await act(() => result.current.onComplete());
+
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onLeave).not.toHaveBeenCalled();
+    const toast = setToast.mock.calls.at(-1)?.[0];
+    expect(toast).toMatchObject({
+      type: "warning",
+      message:
+        "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again.",
+      autoClose: false,
+      action: { label: "See it" },
+    });
+    act(() => toast.action.onClick());
+    expect(mockRouter.push).toHaveBeenCalledWith(`/transactions/${tx}`);
+  });
+
+  it("offers no link where the build has no Transactions page", async () => {
+    mockTransactionsPage = false;
+    mockCreate.mockResolvedValue({
+      kind: "pending",
+      message:
+        "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again.",
+      txId: `0x${"c3".repeat(32)}`,
+    });
+    const { result } = render();
+    await act(() => result.current.onComplete());
+    expect(setToast).toHaveBeenCalledWith({
+      type: "warning",
+      message:
+        "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again.",
+    });
+  });
+
+  it("says the last wave is made as good news, with Open it, and keeps the form for another", async () => {
+    mockCreate.mockResolvedValue({
+      kind: "lastMade",
+      waveId: WAVE,
+      message:
+        "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another.",
+    });
+    const { result } = render({ leaves: true });
+    await act(() => result.current.onComplete());
+
+    const toast = setToast.mock.calls.at(-1)?.[0];
+    expect(toast).toMatchObject({
+      type: "success",
+      message:
+        "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another.",
+      action: { label: "Open it" },
+    });
+    expect(toast.title).toBeUndefined();
+    expect(JSON.stringify(setToast.mock.calls)).not.toContain(
+      "Couldn't create this wave."
+    );
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(result.current.submitting).toBe(false);
+    act(() => toast.action.onClick());
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      getWaveRoute({ waveId: WAVE, isDirectMessage: false, isApp: false })
+    );
+  });
+
   it("keeps the draft and warns when the wave was sent but no block holds it yet", async () => {
     mockCreate.mockResolvedValue({
       kind: "pending",
       message:
         "Your new wave was sent to the 6529 Network but isn't in a block yet.",
+      txId: null,
     });
     const { result } = render();
     await act(() => result.current.onComplete());

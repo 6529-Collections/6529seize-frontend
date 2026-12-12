@@ -26,6 +26,8 @@ import {
 import {
   createChainWave,
   forgetPendingWaves,
+  LastWaveMadeError,
+  WavePendingError,
   type ChainWaveCreateInput,
   type NewWaveContent,
 } from "@/lib/chain-waves/waveCreateWriters";
@@ -786,16 +788,22 @@ describe("createChainWave", () => {
 
   it("reads a wave signed that no block held in time as pending, and refuses another while it waits", async () => {
     const failure = await sendPending();
-    expect(failure).toBeInstanceOf(ChainOperationError);
-    expect(failure).toMatchObject({ reason: "timeout" });
+    expect(failure).toBeInstanceOf(WavePendingError);
+    // Its transaction, so the page can link to it.
+    expect(failure).toMatchObject({ reason: "timeout", txId: TX });
     expect((failure as Error).message).toBe(
-      "Your new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page in a few minutes before you try again."
+      "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again."
     );
 
     identityByWallet.mockClear();
     txRead.mockResolvedValue({ status: "pending" });
-    await expect(createChainWave(config, WALLET, input())).rejects.toThrow(
-      "Your last new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page before you make another."
+    const again = await createChainWave(config, WALLET, input()).catch(
+      (error: unknown) => error
+    );
+    expect(again).toBeInstanceOf(WavePendingError);
+    expect(again).toMatchObject({ reason: "timeout", txId: TX });
+    expect((again as Error).message).toBe(
+      "Your last new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you make another."
     );
     expect(txRead).toHaveBeenCalledWith(TX, undefined);
     expect(identityByWallet).not.toHaveBeenCalled();
@@ -808,8 +816,14 @@ describe("createChainWave", () => {
     // 30 seconds later a block holds it.
     clock.mockReturnValue(NOW + 30_000);
     txRead.mockResolvedValue({ status: "in_block", height: 75_401 });
-    await expect(createChainWave(config, WALLET, input())).rejects.toThrow(
-      "Your last new wave is made, so nothing was signed. Find it on the Transactions page, or press Create again to make another."
+    const landed = await createChainWave(config, WALLET, input()).catch(
+      (error: unknown) => error
+    );
+    // The wave it made, so the page can open it.
+    expect(landed).toBeInstanceOf(LastWaveMadeError);
+    expect(landed).toMatchObject({ waveId: createdWaveId(TX) });
+    expect((landed as Error).message).toBe(
+      "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another."
     );
     expect(uploads).not.toHaveBeenCalled();
 

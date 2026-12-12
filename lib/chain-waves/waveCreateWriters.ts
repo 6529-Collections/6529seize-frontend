@@ -47,11 +47,36 @@ const NOT_PARENT_MANAGER =
 const RIGHTS_UNKNOWN =
   "The 6529 Network couldn't confirm that you manage this wave. Try again in a minute.";
 const WAVE_PENDING =
-  "Your new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page in a few minutes before you try again.";
+  "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again.";
 const LAST_WAVE_PENDING =
-  "Your last new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page before you make another.";
+  "Your last new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you make another.";
 const LAST_WAVE_MADE =
-  "Your last new wave is made, so nothing was signed. Find it on the Transactions page, or press Create again to make another.";
+  "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another.";
+
+/**
+ * A new wave sent to the 6529 Network that no block holds yet, with its
+ * transaction, so the page can link to it. It stays a
+ * ChainEntryPendingError, the "timeout" every caller already reads.
+ */
+export class WavePendingError extends ChainEntryPendingError {
+  constructor(
+    message: string,
+    readonly txId: Hex
+  ) {
+    super(message, null);
+  }
+}
+
+/**
+ * Said at Create when this wallet's last new wave has since landed:
+ * nothing was signed this time, and the page offers to open that wave.
+ */
+export class LastWaveMadeError extends ChainOperationError {
+  constructor(readonly waveId: Hex) {
+    super("rejected", LAST_WAVE_MADE);
+    this.name = "LastWaveMadeError";
+  }
+}
 
 /** Which of the wave's groups, as its sentences name it. */
 type WaveGroupRole = "read" | "post" | "admin";
@@ -140,9 +165,9 @@ async function assertNoWavePending(
   }
   if (tx?.status === "in_block" || tx?.status === "final") {
     pendingWaves.delete(walletId);
-    refuse(LAST_WAVE_MADE);
+    throw new LastWaveMadeError(createdWaveId(last.txId));
   }
-  refuse(LAST_WAVE_PENDING);
+  throw new WavePendingError(LAST_WAVE_PENDING, last.txId);
 }
 
 /**
@@ -366,7 +391,7 @@ async function createChainWaveOnce(
           txId,
           until: expiresAt ?? Date.now() + DRAFT_VALID_MS,
         });
-        return new ChainEntryPendingError(WAVE_PENDING, null);
+        return new WavePendingError(WAVE_PENDING, txId);
       },
       onStage: input.onStage,
       signal,

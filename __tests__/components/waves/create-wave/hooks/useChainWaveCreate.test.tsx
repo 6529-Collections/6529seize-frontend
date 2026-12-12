@@ -12,6 +12,8 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { assertGatewayReady } from "@/lib/chain-waves/signing";
 import {
   createChainWave,
+  LastWaveMadeError,
+  WavePendingError,
   type ChainWaveCreateInput,
   type NewWaveContent,
 } from "@/lib/chain-waves/waveCreateWriters";
@@ -26,7 +28,8 @@ const OPEN_WAIT = 300_000;
 const WAVE = `0x${"5e".repeat(32)}`;
 const PARENT = "6f1d2b1e-6a0c-4f43-9e47-0d3f0b4c2a11";
 const PENDING =
-  "Your new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page in a few minutes before you try again.";
+  "Your new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you try again.";
+const TX = `0x${"c3".repeat(32)}` as const;
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -42,9 +45,9 @@ jest.mock("@/lib/chain-waves/signing", () => ({
   assertGatewayReady: jest.fn(),
 }));
 jest.mock("@/lib/chain-waves/waveCreateWriters", () => ({
-  // The real Desktop check: the hook asks it before anything else.
-  assertNotInDesktop: jest.requireActual("@/lib/chain-waves/waveCreateWriters")
-    .assertNotInDesktop,
+  // The real Desktop check, which the hook asks before anything else, and
+  // the real errors it reads.
+  ...jest.requireActual("@/lib/chain-waves/waveCreateWriters"),
   createChainWave: jest.fn(),
 }));
 jest.mock("@/services/api/common-api", () => ({
@@ -350,7 +353,7 @@ describe("useChainWaveCreate", () => {
     expect(made).toEqual({
       kind: "failed",
       message:
-        "Only chat waves can be made on the 6529 Network yet. Choose Chat as the wave's type.",
+        "This draft is for a type of wave the 6529 Network can't make yet. Start a new wave instead.",
     });
     expect(hold).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
@@ -478,9 +481,26 @@ describe("useChainWaveCreate", () => {
     expect(result.current.stage).toBeNull();
   });
 
-  it("reads a wave sent with no block yet as pending", async () => {
+  it("reads a wave sent with no block yet as pending, with its transaction", async () => {
+    write.mockRejectedValue(new WavePendingError(PENDING, TX));
+    const made = await createWith();
+    expect(made).toEqual({ kind: "pending", message: PENDING, txId: TX });
+  });
+
+  it("reads any other wait as pending with no transaction to link", async () => {
     write.mockRejectedValue(new ChainEntryPendingError(PENDING, null));
     const made = await createWith();
-    expect(made).toEqual({ kind: "pending", message: PENDING });
+    expect(made).toEqual({ kind: "pending", message: PENDING, txId: null });
+  });
+
+  it("reads the last wave landing as made, with that wave to open, not as a failure", async () => {
+    write.mockRejectedValue(new LastWaveMadeError(WAVE as never));
+    const made = await createWith();
+    expect(made).toEqual({
+      kind: "lastMade",
+      waveId: WAVE,
+      message:
+        "Your last new wave is made, so nothing was signed. Open it, or press Create again to make another.",
+    });
   });
 });

@@ -24,6 +24,8 @@ import {
 import {
   assertNotInDesktop,
   createChainWave,
+  LastWaveMadeError,
+  WavePendingError,
 } from "@/lib/chain-waves/waveCreateWriters";
 import { commonApiFetch } from "@/services/api/common-api";
 import { getUploadFailureMessage } from "@/services/uploads/MediaUploadRefusedError";
@@ -77,6 +79,14 @@ type ChainWaveCreateResult =
       /** Sent, and may still land: no second one. */
       readonly kind: "pending";
       readonly message: string;
+      /** The wave's transaction, when the page has it. */
+      readonly txId: string | null;
+    }
+  | {
+      /** This wallet's last new wave has landed; nothing was signed now. */
+      readonly kind: "lastMade";
+      readonly waveId: string;
+      readonly message: string;
     }
   | {
       readonly kind: "failed";
@@ -89,6 +99,27 @@ const wait = (ms: number): Promise<void> =>
 
 const rejected = (message: string): ChainOperationError =>
   new ChainOperationError("rejected", message);
+
+/** What the form hears when no wave was made this time, and why. */
+function unmadeResult(
+  locale: SupportedLocale,
+  caught: unknown
+): ChainWaveCreateResult {
+  if (caught instanceof LastWaveMadeError) {
+    return { kind: "lastMade", waveId: caught.waveId, message: caught.message };
+  }
+  if (caught instanceof ChainOperationError && caught.reason === "timeout") {
+    return {
+      kind: "pending",
+      message: caught.message,
+      txId: caught instanceof WavePendingError ? caught.txId : null,
+    };
+  }
+  return {
+    kind: "failed",
+    message: chainWavesErrorMessage(locale, caught, "waveCreate"),
+  };
+}
 
 /**
  * The Create Wave form's path once new waves are made on the 6529 Network.
@@ -240,16 +271,7 @@ export function useChainWaveCreate() {
       const opened = await waitForWave(receipt.waveId);
       return { kind: "made", waveId: receipt.waveId, opened };
     } catch (caught) {
-      if (
-        caught instanceof ChainOperationError &&
-        caught.reason === "timeout"
-      ) {
-        return { kind: "pending", message: caught.message };
-      }
-      return {
-        kind: "failed",
-        message: chainWavesErrorMessage(locale, caught, "waveCreate"),
-      };
+      return unmadeResult(locale, caught);
     } finally {
       setStage(null);
     }

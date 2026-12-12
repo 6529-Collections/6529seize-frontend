@@ -331,10 +331,10 @@ browser key), from Create Wave and from New subwave:
 
 - The form is the one 6529.io had, for chat waves. Its name, picture, first
   post (the wave's description), chat on or off, `Admins can delete posts`
-  and custom rules go into a wave document. Links in chat are on. The page stores the document in the
-  6529 Network's document store, then sends `WAVE_CREATE` with its CID. The
-  document is canonical JSON with only the keys the form set, never null,
-  as 6529.io's mirror reads it.
+  and custom rules go into a wave document. Links in chat are on. The page
+  stores the document in the 6529 Network's document store, then sends
+  `WAVE_CREATE` with its CID. The document is canonical JSON with only the
+  keys the form set, never null, as 6529.io's mirror reads it.
 - The wave uses groups already on the 6529 Network, each at its current
   version, or none. Who can see this wave is its read group; who can post
   is its chat group while chat is on, and its admin group while chat is off;
@@ -351,9 +351,9 @@ browser key), from Create Wave and from New subwave:
   uploaded.
 - A subwave's parent must be on the 6529 Network, open, and managed there by
   the connected wallet's identity. A subwave can't have subwaves. Otherwise
-  a line says so, and nothing is uploaded or signed. `New subwave` shows for a parent
-  with no admin group of its own on 6529.io, since the network checks who
-  manages it.
+  a line says so, and nothing is uploaded or signed. `New subwave` shows
+  for a parent with no admin group of its own on 6529.io, since the network
+  checks who manages it.
 - First the page checks that the 6529 Network connection is ready, then
   everything above. Only then does it upload the picture and media to
   6529.io's storage, as before, store the document, and ask the wallet to
@@ -369,12 +369,15 @@ browser key), from Create Wave and from New subwave:
   doesn't show it yet. Open it again in a few minutes. Its `Open it` opens
   the wave.
 - A wave no block took in time keeps the form open with: Your new wave was
-  sent to the 6529 Network but isn't in a block yet. Check the Transactions
-  page in a few minutes before you try again. Until it lands or can no
-  longer land, the page refuses another new wave from that wallet. Once a
-  block holds it, the next Create says it is made and points to the
-  Transactions page, and the one after that goes ahead. A reload forgets
-  this.
+  sent to the 6529 Network but isn't in a block yet. Wait a few minutes
+  before you try again. Where the build has the Transactions page, its
+  `See it` opens the transaction's own page, which reads the network. Until
+  the wave lands or can no longer land, the page refuses another new wave
+  from that wallet the same way. Once a block holds it, the next Create
+  says, as good news: Your last new wave is made, so nothing was signed.
+  Open it, or press Create again to make another. Its `Open it` opens the
+  wave, the form stays, and the Create after that goes ahead. A reload
+  forgets this.
 - A refusal in a block after the form closed shows as
   `Your new wave: Failed`, naming a group the network doesn't have, an
   admin group that lets everyone in, or an identity that isn't active.
@@ -386,14 +389,15 @@ browser key), from Create Wave and from New subwave:
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
-settings, admin post deletion and new waves go there from this site. Other wave settings can't be changed
-here yet. Chat keeps working. Waves and decisions made outside 6529.io show
-here once their documents reach the 6529 Network.
+settings, admin post deletion and new waves go there from this site. Other
+wave settings can't be changed here yet. Chat keeps working. Waves and
+decisions made outside 6529.io show here once their documents reach the
+6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
 and archive, new decisions, profile curation waves and new polls stay
-paused until their own changes reach this site. So does deleting someone else's entry: a wave
-manager or moderator disqualifies it instead.
+paused until their own changes reach this site. So does deleting someone
+else's entry: a wave manager or moderator disqualifies it instead.
 
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:

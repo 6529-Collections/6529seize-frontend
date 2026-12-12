@@ -250,9 +250,10 @@ describe("making a wave on the 6529 Network refuses before any upload", () => {
     jest.clearAllMocks();
     txRead.mockResolvedValue({ status: "pending" });
     await expect(create()).resolves.toEqual({
-      kind: "failed",
+      kind: "pending",
       message:
-        "Your last new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page before you make another.",
+        "Your last new wave was sent to the 6529 Network but isn't in a block yet. Wait a few minutes before you make another.",
+      txId: TX,
     });
     nothingUploaded();
   });
