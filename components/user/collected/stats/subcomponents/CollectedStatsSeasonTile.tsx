@@ -145,7 +145,7 @@ export function CollectedStatsSeasonTile({
       onFocus={onPreview}
       onClick={onSelect}
       className={[
-        "tw-flex tw-w-[70px] tw-flex-none tw-cursor-pointer tw-flex-col tw-items-center tw-rounded-xl tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-center tw-transition-all tw-duration-300 md:tw-w-[88px] md:tw-py-2",
+        "tw-flex tw-w-[70px] tw-flex-none tw-cursor-pointer tw-flex-col tw-items-center tw-rounded-xl tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-center tw-transition tw-duration-300 md:tw-w-[88px] md:tw-py-2",
         getButtonClassName(isSelected),
         "desktop-hover:hover:tw-scale-105",
         "focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500",
