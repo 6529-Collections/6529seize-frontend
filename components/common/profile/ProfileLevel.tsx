@@ -31,6 +31,18 @@ const WIDE_LEVEL_SIZE_CLASSES: Record<ProfileLevelSize, string> = {
   [ProfileLevelSize.XLARGE]: "tw-h-8 tw-min-w-8 tw-px-1.5 tw-text-[1rem]",
 };
 
+/**
+ * Height, width and font of a level badge: a circle below level 100, a pill
+ * of the same height and font from 100 up. For badges drawn like this one
+ * outside ProfileLevel, such as the wave small leaderboard's.
+ */
+export function getLevelBadgeSizeClasses(
+  level: number,
+  size: ProfileLevelSize
+): string {
+  return (level >= 100 ? WIDE_LEVEL_SIZE_CLASSES : LEVEL_SIZE_CLASSES)[size];
+}
+
 const CIC_SIZE_CLASSES: Record<ProfileLevelSize, string> = {
   [ProfileLevelSize.SMALL]: "-tw-top-[0.1875rem] tw-h-2 tw-w-2",
   [ProfileLevelSize.MEDIUM]: "-tw-top-1 tw-h-2 tw-w-2",
@@ -61,9 +73,7 @@ export default function ProfileLevel({
 }: ProfileLevelProps) {
   const mainColorClass =
     TEXT_COLOR_CLASSES[color ?? "iron-300"] ?? TEXT_COLOR_CLASSES["iron-300"];
-  const sizeClasses = (
-    level >= 100 ? WIDE_LEVEL_SIZE_CLASSES : LEVEL_SIZE_CLASSES
-  )[size];
+  const sizeClasses = getLevelBadgeSizeClasses(level, size);
 
   return (
     <div className="tw-relative">

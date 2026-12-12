@@ -48,6 +48,27 @@ describe("ProgressChart", () => {
     ).toBe("Level 2: 50 TDH + Rep");
   });
 
+  it("labels the x-axis every 25 levels, including 100 and 200", () => {
+    render(<ProgressChart />);
+
+    const ticks = lineMock.mock.calls[0]?.[0].options.scales.x.ticks;
+    expect(ticks.autoSkip).toBe(false);
+    const shown = Array.from({ length: 201 }, (_, index) =>
+      ticks.callback(index)
+    ).filter((label: string | null) => label !== null);
+    expect(shown).toEqual([
+      "0",
+      "25",
+      "50",
+      "75",
+      "100",
+      "125",
+      "150",
+      "175",
+      "200",
+    ]);
+  });
+
   it("disables animation when prefers reduced motion", async () => {
     (window as any).matchMedia = jest.fn().mockReturnValue({ matches: true });
     render(<ProgressChart />);

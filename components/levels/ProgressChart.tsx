@@ -32,6 +32,8 @@ ChartJS.register(
   LogarithmicScale
 );
 
+const X_TICK_STEP = 25;
+
 export default function ProgressChart() {
   const locale = useBrowserLocale();
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -66,7 +68,21 @@ export default function ProgressChart() {
     scales: {
       x: {
         grid: { color: "rgba(255,255,255,0.1)" },
-        ticks: { color: "#E5E5E5" },
+        ticks: {
+          color: "#E5E5E5",
+          // Label every 25th level (0, 25, ... 100, ... 200) at every width,
+          // so levels 100 and 200 are always on the axis. The category
+          // axis passes each point's index; Chart.js hides a tick and its
+          // grid line when the callback returns null.
+          autoSkip: false,
+          maxRotation: 0,
+          callback: (value: string | number) => {
+            const level = LISTED_LEVEL_THRESHOLDS[Number(value)]?.level;
+            return level !== undefined && level % X_TICK_STEP === 0
+              ? String(level)
+              : null;
+          },
+        },
       },
       y: {
         type: "logarithmic" as const,

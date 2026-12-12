@@ -5,8 +5,10 @@ import {
   LISTED_LEVEL_THRESHOLDS,
 } from "@/components/levels/levelThresholds";
 
-// Golden cases shared with the API: every border to level 300 and one score
-// below each, plus large scores. Scores are decimal strings.
+// Golden cases copied from the API's src/profiles/profile-level-golden.json
+// (6529seize-backend, commit e37eec958b), reshaped and without its negative
+// scores and scores past 2^53: every border to level 300 and one score below
+// each, plus large scores. Scores are decimal strings.
 const cases = golden.cases.map(
   ([score, level]) => [String(score), Number(level)] as const
 );

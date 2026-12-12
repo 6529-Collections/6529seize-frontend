@@ -73,7 +73,7 @@ describe("LevelsPage (App Router)", () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText("The table below lists levels 0 to 200.")
+      screen.getByText("The table below lists Levels 0 to 200.")
     ).toBeInTheDocument();
     expect(screen.queryByText(/capped at 100/i)).not.toBeInTheDocument();
     expect(
