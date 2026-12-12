@@ -35,8 +35,8 @@ import {
   SECONDARY_BUTTON_CLASS,
   WalletGate,
 } from "./BrowserWalletGate";
+import { ALERT_BOX_CLASS } from "./BrowserWalletNetworkNotices";
 import BrowserWalletNetworkView, {
-  ALERT_BOX_CLASS,
   networkTitle,
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
