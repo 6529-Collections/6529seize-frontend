@@ -11,7 +11,10 @@ export const CHAIN_HINT_CLASS = "tw-mb-0 tw-mt-1.5 tw-text-xs tw-text-iron-400";
 export const shortHex = (value: string): string =>
   value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value;
 
-/** One titled part of the identity page. */
+/**
+ * One titled part of the identity page. A link to it lands with room
+ * above for the site's top bar.
+ */
 export function ChainSection({
   id,
   heading,
@@ -27,7 +30,7 @@ export function ChainSection({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-iron-950/60 tw-p-4 sm:tw-p-5"
+      className="tw-scroll-mt-24 tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-iron-950/60 tw-p-4 sm:tw-p-5"
     >
       <h2
         id={`${id}-heading`}
