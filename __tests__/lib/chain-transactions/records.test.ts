@@ -81,6 +81,8 @@ const CHAIN_RESULTS = new Set([
   "GRANT_LIMIT",
   "GRANT_NOT_LIVE",
   "SKIP_RANGE",
+  "DECISION_NOT_OPEN",
+  "RESULT_NOT_DUE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
@@ -266,6 +268,25 @@ describe("the words of every transaction's record", () => {
       refusalKey("RATING_SET", { code: "0x0109", name: "FIELD_BOUND" })
     ).toBeNull();
     expect(refusalKey(null, null)).toBeNull();
+  });
+
+  it("says why a count of a result was refused in its own words", () => {
+    expect(
+      refusalKey("SETTLEMENT_REQUEST", {
+        code: "0x261b",
+        name: "RESULT_NOT_DUE",
+      })
+    ).toBe("transactions.records.SETTLEMENT_REQUEST.refused.RESULT_NOT_DUE");
+    expect(
+      refusalKey("SETTLEMENT_REQUEST", {
+        code: "0x2606",
+        name: "DECISION_NOT_OPEN",
+      })
+    ).toBe("transactions.records.SETTLEMENT_REQUEST.refused.DECISION_NOT_OPEN");
+    // Another type's refusal by the same name has no words of its own.
+    expect(
+      refusalKey("VOTE_SET", { code: "0x2606", name: "DECISION_NOT_OPEN" })
+    ).toBeNull();
   });
 
   it("uses no spec terms or xTDH in any record's words", () => {

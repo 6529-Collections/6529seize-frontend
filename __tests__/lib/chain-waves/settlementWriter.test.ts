@@ -1,0 +1,306 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  ChainOperationError,
+  runOperation,
+} from "@/lib/chain-identity/operation";
+import { walletSigner } from "@/lib/chain-identity/signers";
+import { readWalletBalance } from "@/lib/chain-identity/state";
+import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
+import {
+  readSettlement,
+  type ChainSettlement,
+} from "@/lib/chain-waves/settlement";
+import {
+  countChainResult,
+  SETTLE_WINDOW_MS,
+} from "@/lib/chain-waves/settlementWriter";
+
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: { getOps: jest.fn(), readTx: jest.fn() },
+}));
+jest.mock("@/lib/chain-identity/state", () => ({
+  ...jest.requireActual("@/lib/chain-identity/state"),
+  readWalletBalance: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/settlement", () => ({
+  ...jest.requireActual("@/lib/chain-waves/settlement"),
+  readSettlement: jest.fn(),
+}));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  ...jest.requireActual("@/lib/chain-identity/operation"),
+  runOperation: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followInBlock: jest.fn(),
+}));
+jest.mock("@/lib/chain-identity/signers", () => ({
+  walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
+  sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
+}));
+
+const config = {} as Config;
+const NOW = 1_800_000_000_000;
+const WALLET: Hex = "0x1111111111111111111111111111111111111111";
+const DECISION: Hex = `0x${"db".repeat(32)}`;
+const CURRENCY: Hex = `0x${"cc".repeat(32)}`;
+const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
+const TX: Hex = `0x${"c3".repeat(32)}`;
+const SCOPE = "7d0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+const FEE = 2_250_000_000_000_000n;
+const EXPIRES = NOW + SETTLE_WINDOW_MS;
+
+const read = readSettlement as jest.Mock;
+const run = runOperation as jest.Mock;
+const balance = readWalletBalance as jest.Mock;
+const getOps = chainGateway.getOps as jest.Mock;
+
+const settlement = (
+  overrides: Partial<ChainSettlement> = {}
+): ChainSettlement => ({
+  decisionId: DECISION,
+  counted: true,
+  due: true,
+  occurrence: 2,
+  resultTime: NOW - 60_000,
+  activeEntries: 40,
+  scored: 12,
+  perRequest: 20,
+  ...overrides,
+});
+
+const draft = (expiresAt: number = EXPIRES, worst: bigint = FEE) => ({
+  txId: TX,
+  typedData: {
+    primaryType: "SettlementRequest",
+    message: { header: { expiresAt: String(expiresAt) } },
+  },
+  fee: {
+    maxWork: "4200000",
+    worst: worst.toString(),
+    maxFee: worst.toString(),
+    sizeBytes: 180,
+  },
+});
+
+/** The wallet's own signer, as walletSigning built it for this write. */
+const walletSign = (): jest.Mock =>
+  (walletSigner as jest.Mock).mock.results[0]?.value.sign as jest.Mock;
+
+/** The gateway drafts `drafted`; the signer runs; a block holds it. */
+const signsAndLands = (drafted = draft()) =>
+  run.mockImplementationOnce(
+    async (
+      _request: unknown,
+      _type: unknown,
+      signer: { sign: (value: unknown) => Promise<unknown> }
+    ) => {
+      await signer.sign(drafted);
+      return { draft: drafted, status: { status: "in_block", height: 75_100 } };
+    }
+  );
+
+const input = (overrides: Record<string, unknown> = {}) => ({
+  decisionId: DECISION,
+  scope: SCOPE,
+  ...overrides,
+});
+
+let clock: jest.SpyInstance<number, []>;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  run.mockReset();
+  read.mockReset();
+  clock = jest.spyOn(Date, "now").mockReturnValue(NOW);
+  read.mockResolvedValue(settlement());
+  getOps.mockResolvedValue({ currencyAsset: CURRENCY });
+  balance.mockResolvedValue(10n * FEE);
+});
+
+afterEach(() => {
+  clock.mockRestore();
+});
+
+describe("countChainResult", () => {
+  it("signs SETTLEMENT_REQUEST with the wallet for itself, in the settle series, for the entries left", async () => {
+    signsAndLands();
+    const onStage = jest.fn();
+    const onSigned = jest.fn();
+
+    await expect(
+      countChainResult(config, WALLET, input({ onStage, onSigned }))
+    ).resolves.toEqual({
+      decisionId: DECISION,
+      txId: TX,
+      occurrence: 2,
+      maxEntries: 20,
+    });
+
+    const [request, primaryType] = run.mock.calls[0] ?? [];
+    expect(primaryType).toBe("SettlementRequest");
+    expect(request).toEqual({
+      opType: "SETTLEMENT_REQUEST",
+      principal: ZERO_WORD,
+      keyType: 1,
+      signer: WALLET.toLowerCase(),
+      nonceLane: 4,
+      expiresAt: EXPIRES,
+      body: { decisionId: DECISION, occurrence: 2, maxEntries: 20 },
+    });
+    expect(walletSign()).toHaveBeenCalledTimes(1);
+    expect(balance).toHaveBeenCalledWith(WALLET, CURRENCY, undefined);
+    expect(onStage.mock.calls.map(([stage]) => stage)).toEqual([
+      "preparing",
+      "wallet",
+      "sending",
+    ]);
+    expect(onSigned).toHaveBeenCalledWith(TX, EXPIRES);
+    expect(followInBlock).toHaveBeenCalledWith(
+      TX,
+      "SettlementRequest",
+      EXPIRES,
+      { status: "in_block", height: 75_100 },
+      { scope: SCOPE, wallet: WALLET }
+    );
+  });
+
+  it("asks for no more entries than are left", async () => {
+    read.mockResolvedValue(settlement({ scored: 35 }));
+    signsAndLands();
+    await expect(
+      countChainResult(config, WALLET, input())
+    ).resolves.toMatchObject({ maxEntries: 5 });
+  });
+
+  it("names the decision by its chain id when the page has its 6529.io id", async () => {
+    signsAndLands();
+    await countChainResult(config, WALLET, input({ decisionId: SCOPE }));
+    const [asked] = read.mock.calls[0] ?? [];
+    expect(asked).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(asked).not.toBe(DECISION);
+  });
+
+  it.each([
+    [
+      "a decision that isn't on the 6529 Network",
+      null,
+      "This decision isn't on the 6529 Network.",
+    ],
+    [
+      "a decision with no result times",
+      settlement({ counted: false, due: false }),
+      "This decision has no result times, so it has no result to count.",
+    ],
+    [
+      "a result that isn't waiting",
+      settlement({ due: false }),
+      "This decision has no result waiting to be counted. It may have just been counted. Nothing was signed.",
+    ],
+  ])("refuses %s before any draft", async (_name, head, sentence) => {
+    read.mockResolvedValue(head);
+    await expect(countChainResult(config, WALLET, input())).rejects.toEqual(
+      new ChainOperationError("rejected", sentence)
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses an id that names nothing, before any read", async () => {
+    await expect(
+      countChainResult(config, WALLET, input({ decisionId: "not-an-id" }))
+    ).rejects.toThrow("This decision isn't on the 6529 Network.");
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the result moved on since the dialog opened", async () => {
+    await expect(
+      countChainResult(config, WALLET, input({ shown: { occurrence: 1 } }))
+    ).rejects.toThrow(
+      "Someone counted this result since you opened it. Nothing was signed."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("reads again just before the wallet, and asks it nothing once someone else counted", async () => {
+    read
+      .mockResolvedValueOnce(settlement())
+      .mockResolvedValueOnce(settlement({ due: false, occurrence: 3 }));
+    signsAndLands();
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "Someone counted this result since you opened it. Nothing was signed."
+    );
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("goes on when someone else's request scored more of the same result meanwhile", async () => {
+    read
+      .mockResolvedValueOnce(settlement())
+      .mockResolvedValueOnce(settlement({ scored: 32 }));
+    signsAndLands();
+    await expect(
+      countChainResult(config, WALLET, input())
+    ).resolves.toBeDefined();
+    expect(walletSign()).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses when the wallet holds less than the fee, before the wallet is asked", async () => {
+    balance.mockResolvedValue(FEE - 1n);
+    signsAndLands();
+    await expect(countChainResult(config, WALLET, input())).rejects.toEqual(
+      new ChainOperationError(
+        "rejected",
+        "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed."
+      )
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("leaves the fee to the chain when the balance can't be read", async () => {
+    balance.mockRejectedValue(
+      new ChainGatewayError(
+        0,
+        "network",
+        "The 6529 Network gateway did not answer."
+      )
+    );
+    signsAndLands();
+    await expect(
+      countChainResult(config, WALLET, input())
+    ).resolves.toBeDefined();
+    expect(walletSign()).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a draft that stays open past its window, before the wallet is asked", async () => {
+    signsAndLands(draft(EXPIRES + 1));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("says a signed count no block held yet is on its way", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(draft());
+        throw new ChainOperationError("timeout", "not yet");
+      }
+    );
+    const onSigned = jest.fn();
+    await expect(
+      countChainResult(config, WALLET, input({ onSigned }))
+    ).rejects.toEqual(
+      new ChainOperationError(
+        "timeout",
+        "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again."
+      )
+    );
+    expect(onSigned).toHaveBeenCalledWith(TX, EXPIRES);
+  });
+});

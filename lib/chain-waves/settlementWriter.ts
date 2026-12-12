@@ -1,0 +1,231 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
+import {
+  ChainGatewayError,
+  chainGateway,
+  type ChainDraft,
+} from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { readWalletBalance } from "@/lib/chain-identity/state";
+import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
+import { chainIdOf, LegacyObjectKind } from "./ids";
+import {
+  entriesToCount,
+  readSettlement,
+  type ChainSettlement,
+} from "./settlement";
+import { settlementRequest } from "./settlementOps";
+import { walletSigning, type ChainSigning } from "./signing";
+
+/**
+ * Counting a decision's due result on the 6529 Network: SETTLEMENT_REQUEST,
+ * signed by the connected wallet for itself (settlementOps.ts). Any wallet
+ * can send it; it names no identity, and its own $fake6529 pays the fee.
+ * It reads where the result stands at the head and refuses what the chain
+ * would refuse before anything is signed, since a refusal in a block still
+ * takes its fee. It reads again before the wallet is asked: a count
+ * someone else closed meanwhile would be refused in a block. It returns
+ * once a block holds it; its block is then followed until final
+ * (inBlockWatch.ts). 6529 Desktop's wallet takes a forwarded one (its
+ * table lists SettlementRequest), so it runs there too.
+ */
+
+/**
+ * How long a count's draft stays open. A count that lands after someone
+ * else closed the result is refused with its fee taken, so the window is
+ * short: 10 minutes, as 6529 Desktop's settle vectors sign.
+ */
+export const SETTLE_WINDOW_MS = 600_000;
+
+const NOT_ON_CHAIN = "This decision isn't on the 6529 Network.";
+const NOT_COUNTED =
+  "This decision has no result times, so it has no result to count.";
+const NOT_DUE =
+  "This decision has no result waiting to be counted. It may have just been counted. Nothing was signed.";
+const COUNTED_MEANWHILE =
+  "Someone counted this result since you opened it. Nothing was signed.";
+const FEE_SHORT =
+  "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed.";
+const LATE_DRAFT =
+  "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again.";
+const COUNT_PENDING =
+  "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again.";
+
+const refuse = (sentence: string): never => {
+  throw new ChainOperationError("rejected", sentence);
+};
+
+interface ChainCountInput {
+  /** The decision's chain id, or its 6529.io id when it was imported. */
+  readonly decisionId: string;
+  /** 6529.io's id for the wave, which the pages hold the write under. */
+  readonly scope: string;
+  readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+  /** Once the wallet has signed: the write's id and its expiry (ms). */
+  readonly onSigned?:
+    | ((txId: Hex, expiresAt: number | null) => void)
+    | undefined;
+  /** The result the dialog showed, from 0. */
+  readonly shown?: { readonly occurrence: number } | undefined;
+}
+
+/** A count a block holds: the result it counted and the entries it asked for. */
+interface ChainCountReceipt {
+  readonly decisionId: Hex;
+  readonly txId: Hex;
+  readonly occurrence: number;
+  readonly maxEntries: number;
+}
+
+/**
+ * The result, unless it can't be counted now: the decision is on the 6529
+ * Network, counts results, and has one waiting (the chain's checks 1 to
+ * 4), and it is still the result the dialog showed.
+ */
+function countable(
+  settlement: ChainSettlement | null,
+  shown: ChainCountInput["shown"]
+): ChainSettlement {
+  if (settlement === null) {
+    return refuse(NOT_ON_CHAIN);
+  }
+  if (!settlement.counted) {
+    refuse(NOT_COUNTED);
+  }
+  if (!settlement.due) {
+    refuse(NOT_DUE);
+  }
+  if (shown !== undefined && shown.occurrence !== settlement.occurrence) {
+    refuse(COUNTED_MEANWHILE);
+  }
+  return settlement;
+}
+
+/**
+ * The wallet's own $fake6529, or null when the gateway can't answer: then
+ * the chain decides, and it refuses an uncovered fee before any block, so
+ * no fee is taken.
+ */
+async function walletBalanceOrNull(
+  wallet: Hex,
+  signal: AbortSignal | undefined
+): Promise<bigint | null> {
+  try {
+    const { currencyAsset } = await chainGateway.getOps(signal);
+    return await readWalletBalance(wallet, currencyAsset, signal);
+  } catch (error) {
+    if (signal?.aborted !== true && error instanceof ChainGatewayError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** The draft's fee at today's prices, or null when it gives none. */
+const worstFee = (draft: ChainDraft): bigint | null =>
+  /^\d+$/.test(draft.fee.worst) ? BigInt(draft.fee.worst) : null;
+
+/**
+ * The wallet's signing, checking the draft before the wallet is asked: it
+ * expires by `latestMs`, the result is still the one counted and still
+ * waiting, and the wallet holds the fee at today's prices (the draft's
+ * `worst`; a block's base fee can raise it, which the chain then refuses
+ * before any block, with no fee taken).
+ */
+function checkedSigning(
+  signing: ChainSigning,
+  {
+    wallet,
+    settlement,
+    latestMs,
+    signal,
+  }: {
+    readonly wallet: Hex;
+    readonly settlement: ChainSettlement;
+    readonly latestMs: number;
+    readonly signal: AbortSignal | undefined;
+  }
+): ChainSigning {
+  return {
+    actor: signing.actor,
+    signer: {
+      keyType: signing.signer.keyType,
+      sign: async (draft) => {
+        const expiresAt = draftExpiresAt(draft);
+        if (expiresAt === null || expiresAt > latestMs) {
+          refuse(LATE_DRAFT);
+        }
+        const [now, balance] = await Promise.all([
+          readSettlement(settlement.decisionId, signal),
+          walletBalanceOrNull(wallet, signal),
+        ]);
+        if (
+          now === null ||
+          !now.due ||
+          now.occurrence !== settlement.occurrence
+        ) {
+          refuse(COUNTED_MEANWHILE);
+        }
+        const fee = worstFee(draft);
+        if (balance !== null && fee !== null && balance < fee) {
+          refuse(FEE_SHORT);
+        }
+        return signing.signer.sign(draft);
+      },
+    },
+  };
+}
+
+/**
+ * Asks the 6529 Network to count the decision's due result, signed by the
+ * connected wallet: up to as many entries as are left, and as one request
+ * can score. A large result can take more than one; each counts on from
+ * where the last stopped.
+ */
+export async function countChainResult(
+  config: Config,
+  wallet: Hex,
+  input: ChainCountInput,
+  signal?: AbortSignal
+): Promise<ChainCountReceipt> {
+  input.onStage?.("preparing");
+  const decisionId = chainIdOf(input.decisionId, LegacyObjectKind.DECISION);
+  if (decisionId === null) {
+    return refuse(NOT_ON_CHAIN);
+  }
+  const settlement = countable(
+    await readSettlement(decisionId, signal),
+    input.shown
+  );
+  const maxEntries = entriesToCount(settlement);
+  const latestMs = Date.now() + SETTLE_WINDOW_MS;
+  const sent = await sendWalletWrite(
+    (actor) =>
+      settlementRequest(actor, {
+        decisionId: settlement.decisionId,
+        occurrence: settlement.occurrence,
+        maxEntries,
+        expiresAt: latestMs,
+      }),
+    checkedSigning(walletSigning(config, wallet), {
+      wallet,
+      settlement,
+      latestMs,
+      signal,
+    }),
+    {
+      pending: () => new ChainOperationError("timeout", COUNT_PENDING),
+      onStage: input.onStage,
+      onSigned: input.onSigned,
+      signal,
+      about: { scope: input.scope },
+    }
+  );
+  return {
+    decisionId: settlement.decisionId,
+    txId: sent.txId,
+    occurrence: settlement.occurrence,
+    maxEntries,
+  };
+}

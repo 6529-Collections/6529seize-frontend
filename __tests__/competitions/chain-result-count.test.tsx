@@ -1,0 +1,207 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import type { Hex } from "viem";
+import ChainResultCount from "@/components/competitions/ChainResultCount";
+import { formatDate } from "@/i18n/format";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  readSettlement,
+  type ChainSettlement,
+} from "@/lib/chain-waves/settlement";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
+
+const DECISION: Hex = `0x${"db".repeat(32)}`;
+const MOCK_WALLET = "0x1111111111111111111111111111111111111111";
+const NOW = Date.now();
+const TX: Hex = `0x${"c3".repeat(32)}`;
+
+const mockCompetition = {
+  id: "competition",
+  wave_id: "wave",
+  title: "Pick of the week",
+};
+
+jest.mock("@/contexts/CompetitionContext", () => ({
+  useCompetition: () => ({ competition: mockCompetition }),
+}));
+jest.mock("@/components/chain-identity/useChainSigner", () => ({
+  useChainSigner: () => () => MOCK_WALLET,
+}));
+jest.mock("@/lib/chain-waves/settlement", () => ({
+  ...jest.requireActual("@/lib/chain-waves/settlement"),
+  readSettlement: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/settlementWriter", () => ({
+  countChainResult: jest.fn(),
+}));
+jest.mock(
+  "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
+  () =>
+    (props: {
+      children: ReactNode;
+      title: string;
+      message: string;
+      isConfirming: boolean;
+      onConfirm: () => void;
+      onClose: () => void;
+    }) => (
+      <div role="dialog" aria-label={props.title}>
+        <p>{props.message}</p>
+        {props.children}
+        <button disabled={props.isConfirming} onClick={props.onConfirm}>
+          Confirm
+        </button>
+        <button onClick={props.onClose}>Go back</button>
+      </div>
+    )
+);
+
+const read = readSettlement as jest.Mock;
+const count = countChainResult as jest.Mock;
+
+const settlement = (
+  overrides: Partial<ChainSettlement> = {}
+): ChainSettlement => ({
+  decisionId: DECISION,
+  counted: true,
+  due: true,
+  occurrence: 2,
+  resultTime: NOW - 60_000,
+  activeEntries: 40,
+  scored: 0,
+  perRequest: 50,
+  ...overrides,
+});
+
+const WAITING =
+  "This decision's next result is waiting to be counted. Pausing and resuming come back once it's counted.";
+const DIALOG =
+  "The 6529 Network counts a result only when someone asks. It counts the votes it already holds, so nobody picks a score or a winner. Your wallet signs it and pays the fee from its own $fake6529. If someone else counts it first, the network refuses yours and still charges the fee.";
+
+const onCounted = jest.fn();
+
+const show = () =>
+  render(<ChainResultCount decisionId={DECISION} onCounted={onCounted} />);
+
+const openDialog = async () => {
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Count the result" })
+  );
+  return screen.getByRole("dialog", {
+    name: "Count the result: Pick of the week",
+  });
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  read.mockResolvedValue(settlement());
+  onCounted.mockResolvedValue(undefined);
+});
+
+it("offers to count a result that is waiting, beside the reason pausing waits", async () => {
+  show();
+  expect(screen.getByText(WAITING)).toBeInTheDocument();
+  expect(
+    await screen.findByRole("button", { name: "Count the result" })
+  ).toBeEnabled();
+  expect(read).toHaveBeenCalledWith(DECISION, expect.anything());
+});
+
+it("offers nothing once the result is counted", async () => {
+  read.mockResolvedValue(settlement({ due: false, occurrence: 3 }));
+  show();
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  expect(screen.getByText(WAITING)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
+});
+
+it("says how far a count under way has got", async () => {
+  read.mockResolvedValue(settlement({ scored: 12 }));
+  show();
+  expect(
+    await screen.findByText("12 of 40 entries counted so far.", {
+      exact: false,
+    })
+  ).toBeInTheDocument();
+});
+
+it("says in its dialog who counts, what it counts from and who pays", async () => {
+  show();
+  const dialog = await openDialog();
+  expect(dialog).toHaveTextContent(DIALOG);
+  expect(dialog).not.toHaveTextContent("more than one");
+});
+
+it("says when the result needs more than one count", async () => {
+  read.mockResolvedValue(settlement({ activeEntries: 1_200, perRequest: 29 }));
+  show();
+  const dialog = await openDialog();
+  expect(dialog).toHaveTextContent(
+    "This result has 1,200 entries left to count. One count takes up to 29 of them, so it needs more than one."
+  );
+});
+
+it("counts the result the dialog showed, then reads the decision again", async () => {
+  count.mockResolvedValue({
+    decisionId: DECISION,
+    txId: TX,
+    occurrence: 2,
+    maxEntries: 40,
+  });
+  show();
+  const dialog = await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(count).toHaveBeenCalledWith(
+    expect.anything(),
+    MOCK_WALLET,
+    expect.objectContaining({
+      decisionId: DECISION,
+      scope: "wave",
+      shown: { occurrence: 2 },
+    })
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Done. It's in a block and becomes final in a few minutes."
+  );
+  expect(onCounted).toHaveBeenCalledTimes(1);
+  expect(read.mock.calls.length).toBeGreaterThan(1);
+});
+
+it("says someone else counted it first when the network refused a late count", async () => {
+  count.mockRejectedValue(
+    new ChainOperationError(
+      "failed",
+      "The 6529 Network refused this change (RESULT_NOT_DUE).",
+      "RESULT_NOT_DUE"
+    )
+  );
+  show();
+  const dialog = await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The change didn't go through, and its fee was still charged. Someone else counted this result first."
+  );
+  expect(dialog).toBeInTheDocument();
+});
+
+it("holds the action while a sent count waits for a block", async () => {
+  const until = NOW + 600_000;
+  count.mockImplementation(async (_config, _wallet, input) => {
+    input.onSigned?.(TX, until);
+    throw new ChainOperationError(
+      "timeout",
+      "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again."
+    );
+  });
+  show();
+  await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(
+    await screen.findByText(
+      `Your count is waiting for a block. If no block takes it by ${formatDate("en-US", until, { timeStyle: "short" })}, it doesn't happen.`
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
+});

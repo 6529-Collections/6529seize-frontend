@@ -47,6 +47,8 @@
   "transactions.records.SETTLEMENT_REQUEST.label": "Result",
   "transactions.records.SETTLEMENT_REQUEST.did": "asked for a decision's result",
   "transactions.records.SETTLEMENT_REQUEST.ask": "ask for a decision's result",
+  "transactions.records.SETTLEMENT_REQUEST.refused.RESULT_NOT_DUE": "The result had already been counted, or wasn't due yet, when this ran.",
+  "transactions.records.SETTLEMENT_REQUEST.refused.DECISION_NOT_OPEN": "The decision wasn't open, so it had no result to count.",
   "transactions.records.GROUP_CREATE.label": "Group",
   "transactions.records.GROUP_CREATE.did": "created a group",
   "transactions.records.GROUP_CREATE.ask": "create a group",
