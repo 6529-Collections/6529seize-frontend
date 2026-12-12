@@ -5,6 +5,7 @@ import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-walle
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
 import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
+import { CHAIN_SIGN_CHECK_MESSAGES } from "@/i18n/namespaces/chain-sign-check";
 import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
@@ -57,6 +58,7 @@ export const EN_US_MESSAGES = {
   ...BOT_GRANT_MESSAGES,
   ...BROWSER_WALLET_NETWORK_MESSAGES,
   ...CHAIN_IDENTITY_MESSAGES,
+  ...CHAIN_SIGN_CHECK_MESSAGES,
   ...DESKTOP_COPY_LINK_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,

@@ -1,0 +1,13 @@
+{
+  "chainSignCheck.head": "Before you sign",
+  "chainSignCheck.wallet.head": "Your wallet will ask you to sign a message. Under “body” it shows:",
+  "chainSignCheck.wallet.value": "{field}: {raw}",
+  "chainSignCheck.wallet.listOne": "{field}: a list of 1 item",
+  "chainSignCheck.wallet.listMany": "{field}: a list of {count} items",
+  "chainSignCheck.wallet.listNone": "{field}: an empty list",
+  "chainSignCheck.wallet.maxFee": "Under “header”, maxFee reads {raw}: the fee limit, in the smallest units of $fake6529.",
+  "chainSignCheck.wallet.none": "Your wallet will ask you to sign a message for this change.",
+  "chainSignCheck.session.head": "No wallet prompt",
+  "chainSignCheck.session.body": "This browser's key signs this for you, so your wallet won't ask. The key signs a change only when its fee limit is at most {cap} $fake6529.",
+  "chainSignCheck.feeSource": "The 6529 Network gives the fee limit for this change. You agree to it when you sign."
+}
