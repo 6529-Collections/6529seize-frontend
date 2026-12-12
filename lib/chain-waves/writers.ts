@@ -234,7 +234,9 @@ function assertVoteTakeable(
     refuse("This decision isn't open.");
   }
   if (decision.due) {
-    refuse("This decision is counting its result. Try again in a few minutes.");
+    refuse(
+      "This decision's result hasn't been counted yet, so this can't change until it is."
+    );
   }
   const start = asNumber(decision.config["votingStart"]) ?? 0;
   const end = asNumber(decision.config["votingEnd"]) ?? 0;
