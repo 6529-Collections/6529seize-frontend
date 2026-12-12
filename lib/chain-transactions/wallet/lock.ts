@@ -6,14 +6,8 @@ import { LOCK_ACTION } from "@/lib/chain/codec/walletOps";
 import { msText } from "@/lib/chain-transactions/records/format";
 import type { Say } from "@/lib/chain-transactions/send";
 
-import {
-  MEMBER_KIND,
-  meetsMinimal,
-  memberOf,
-  membersIn,
-  RULE_CLASS,
-  signerSet,
-} from "./policyRules";
+import { signerName } from "./members";
+import { meetsMinimal, membersIn, RULE_CLASS, signerSet } from "./policyRules";
 import type { RuleMember } from "./policyRules";
 import type {
   WalletCooldown,
@@ -145,28 +139,6 @@ export function walletLockProblem(input: {
   return null;
 }
 
-/** An address shortened as 6529.io's chain pages show one. */
-const short = (address: string): string =>
-  `${address.slice(0, 8)}…${address.slice(-6)}`;
-
-/** A member in a sentence's first words: its kind and short address. */
-function memberText(
-  locale: SupportedLocale,
-  members: readonly RuleMember[],
-  address: string
-): string {
-  const kind = memberOf(members, address)?.kind;
-  const helper =
-    kind === MEMBER_KIND.HELPER || kind === MEMBER_KIND.HELPER_ACCOUNT;
-  return t(
-    locale,
-    helper
-      ? "transactions.do.lock.member.helper"
-      : "transactions.do.lock.member.wallet",
-    { wallet: short(address) }
-  );
-}
-
 const timeText = (locale: SupportedLocale, ms: number): string =>
   msText(locale, BigInt(ms));
 
@@ -195,7 +167,7 @@ export function lockFacts(
       values: { since: timeText(locale, lock.sinceMs) },
     });
   } else {
-    const member = memberText(locale, members, lock.locker);
+    const member = signerName(locale, members, lock.locker);
     const since = timeText(locale, lock.sinceMs);
     lines.push(
       recoveryWaits || lock.lapseAtMs === null
@@ -218,13 +190,29 @@ export function lockFacts(
       tone: "dim",
       key: "transactions.do.lock.waits",
       values: {
-        member: memberText(locale, members, entry.member),
+        member: signerName(locale, members, entry.member),
         time: timeText(locale, entry.untilMs),
       },
     });
   }
   return lines;
 }
+
+/**
+ * A note for the member picker: when a member that must wait can lock the
+ * wallet alone again; null for one that needn't wait.
+ */
+export const lockWaitNote =
+  (locale: SupportedLocale, state: LockState) =>
+  (member: RuleMember): string | null => {
+    const until =
+      member.address === null ? null : lockWaitUntil(state, member.address);
+    return until === null
+      ? null
+      : t(locale, "transactions.do.lock.waits.short", {
+          time: timeText(locale, until),
+        });
+  };
 
 /**
  * WALLET_LOCK's refusals in its record's words. A member signing twice is
