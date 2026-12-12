@@ -61,6 +61,40 @@ describe("useDropEnqueue", () => {
     expect(props.markChatSubmitted).not.toHaveBeenCalled();
   });
 
+  it("keeps the reply target and the draft until the poll is made", async () => {
+    let finish: (made: boolean) => void = () => undefined;
+    mockPollSend = jest.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        })
+    );
+    const { props, hook } = render();
+
+    const sent = hook.result.current.enqueueDrop(
+      body(ApiDropType.Chat, withPoll)
+    );
+    // The wallet prompt is still open.
+    expect(props.onDropAddedToQueue).not.toHaveBeenCalled();
+    expect(props.markChatSubmitted).not.toHaveBeenCalled();
+
+    finish(true);
+    await expect(sent).resolves.toBe(true);
+    expect(props.onDropAddedToQueue).toHaveBeenCalledTimes(1);
+    expect(props.markChatSubmitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the reply target and the draft when the poll isn't made", async () => {
+    mockPollSend = jest.fn(async () => false);
+    const { props, hook } = render();
+
+    await expect(
+      hook.result.current.enqueueDrop(body(ApiDropType.Chat, withPoll))
+    ).resolves.toBe(false);
+    expect(props.onDropAddedToQueue).not.toHaveBeenCalled();
+    expect(props.markChatSubmitted).not.toHaveBeenCalled();
+  });
+
   it("queues a poll on 6529.io when new polls don't go to the 6529 Network", () => {
     const { props, hook } = render();
     const poll = body(ApiDropType.Chat, withPoll);

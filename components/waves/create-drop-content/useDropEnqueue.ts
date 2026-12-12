@@ -10,8 +10,10 @@ import { isChatPollDrop, useChainPollSender } from "./useChainPollSender";
  * entries do, a chat message's new poll once new polls do (its message
  * follows through the queue, useChainPollSender), and anything else joins
  * 6529.io's send queue. Once it is accepted the composer clears the unread
- * divider, marks a chat post sent and closes the keyboard after a drop.
- * Returns the sender and where a poll on its way stands.
+ * divider and the reply target, marks a chat post sent and closes the
+ * keyboard after a drop; for a poll, once the poll is made, so a declined
+ * wallet prompt or a refusal leaves the draft as it was. Returns the
+ * sender and where a poll on its way stands.
  */
 export function useDropEnqueue({
   refusePausedDrop,
@@ -50,17 +52,25 @@ export function useDropEnqueue({
   const enqueueDrop = useCallback(
     (dropRequest: DropMutationBody): boolean | Promise<boolean> => {
       if (refusePausedDrop(dropRequest)) return false;
-      const isEntry = dropRequest.drop.drop_type !== ApiDropType.Chat;
-      // The answer says when an entry went out to the 6529 Network, or a
-      // poll's message was queued once the poll was made there.
-      let accepted: boolean | Promise<boolean>;
-      if (sendChainEntry && isEntry) {
-        accepted = sendChainEntry(dropRequest);
-      } else if (sendChainPoll && isChatPollDrop(dropRequest.drop)) {
-        accepted = sendChainPoll(dropRequest);
-      } else {
-        accepted = queueDrop(dropRequest);
+      if (sendChainPoll && isChatPollDrop(dropRequest.drop)) {
+        // The answer says when the poll's message was queued, once the
+        // poll was made there; the composer moves on only then.
+        const made = sendChainPoll(dropRequest);
+        return made === false
+          ? false
+          : made.then((ok) => {
+              if (ok) {
+                onDropEnqueued(dropRequest);
+              }
+              return ok;
+            });
       }
+      const isEntry = dropRequest.drop.drop_type !== ApiDropType.Chat;
+      // The answer says when an entry went out to the 6529 Network.
+      const accepted =
+        sendChainEntry && isEntry
+          ? sendChainEntry(dropRequest)
+          : queueDrop(dropRequest);
       if (accepted === false) {
         return false;
       }
