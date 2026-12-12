@@ -113,12 +113,12 @@ const publicRegistryClient: RegistryClientFactory = (options) =>
   createServerPublicClient(options);
 
 /**
- * Picks the reader for one load. viem's fallback asks the first endpoint again
- * on every request, so an RPC that hangs would cost a timeout per request, and
- * a load makes too many requests to finish within `REFRESH_TIMEOUT_MS`. 6529's
- * RPC must give its finalized block within five seconds, or the load reads
- * through the public endpoint alone. Every answer gets the same checks of
- * chain, code, interfaces and owner, whichever endpoint gave it.
+ * Picks the reader for one load. 6529's RPC must give its finalized block
+ * within five seconds, or the load reads through the public endpoint alone.
+ * An RPC that hangs then costs the load five seconds, where its first read
+ * would wait 15 seconds before the switch moved the rest of the load to the
+ * public endpoint. Every answer gets the same checks of chain, code,
+ * interfaces and owner, whichever endpoint gave it.
  */
 async function registryClientForLoad(): Promise<RegistryClientFactory> {
   let timer: NodeJS.Timeout | undefined;
