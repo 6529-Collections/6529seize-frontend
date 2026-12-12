@@ -97,12 +97,16 @@ async function firstChangeOf(current: Uint8Array) {
 }
 
 describe("a new wave's first settings change on the browser wallet page", () => {
+  const realFetch = globalThis.fetch;
   beforeEach(() => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example",
     });
   });
-  afterAll(() => setTestPublicEnv({}));
+  afterAll(() => {
+    setTestPublicEnv({});
+    globalThis.fetch = realFetch;
+  });
 
   it("lists the change to a document the Create Wave form wrote", async () => {
     await expect(firstChangeOf(created.bytes)).resolves.toEqual({

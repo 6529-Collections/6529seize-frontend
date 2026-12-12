@@ -329,9 +329,9 @@ key), from the drop menu and the mobile menu:
 Making a wave or a subwave, signed by the connected wallet (never by the
 browser key), from Create Wave and from New subwave:
 
-- The form is the one 6529.io had. Its name, picture, first post (the wave's
-  description), chat on or off, links in chat, `Admins can delete posts` and
-  custom rules go into a wave document. The page stores the document in the
+- The form is the one 6529.io had, for chat waves. Its name, picture, first
+  post (the wave's description), chat on or off, `Admins can delete posts`
+  and custom rules go into a wave document. Links in chat are on. The page stores the document in the
   6529 Network's document store, then sends `WAVE_CREATE` with its CID. The
   document is canonical JSON with only the keys the form set, never null,
   as 6529.io's mirror reads it.
@@ -339,38 +339,48 @@ browser key), from Create Wave and from New subwave:
   version, or none. Who can see this wave is its read group; who can post
   is its chat group while chat is on, and its admin group while chat is off;
   who manages it is its admin group. With no admin group, `Only me`, the
-  identity that made the wave manages it alone. The form makes no group: a
-  new group in the form says to make the wave first, then set its groups in
-  the wave's settings. A group the network doesn't have yet, or an admin
-  group that lets everyone in, gets a line saying so, and nothing is signed.
+  identity that made the wave manages it alone. The form makes no group:
+  the groups step, and a group's create button, say: New groups can't be
+  made here for a wave on the 6529 Network yet. Pick an existing group, or
+  leave it empty. A group the network doesn't have yet, or an admin group
+  that lets everyone in, gets a line saying so, and nothing is uploaded or
+  signed. In a subwave, an empty admin group takes the parent's, so there
+  the line says to choose another group.
 - The description holds text and media only. A title, mentions, NFT links,
   quoted posts or attachments get a line saying so before anything is
   uploaded.
 - A subwave's parent must be on the 6529 Network, open, and managed there by
   the connected wallet's identity. A subwave can't have subwaves. Otherwise
-  a line says so, and nothing is signed. `New subwave` shows for a parent
+  a line says so, and nothing is uploaded or signed. `New subwave` shows for a parent
   with no admin group of its own on 6529.io, since the network checks who
   manages it.
-- Before anything is uploaded or signed, the page checks that the 6529
-  Network connection is ready. It uploads the picture and media to 6529.io's
-  storage, as before, stores the document, then asks the wallet to sign.
-  The review step's footer says: This wave is made on the 6529 Network.
-  Your wallet signs it, and it has a fee. While it works, the footer shows
-  each stage: `Preparing…`, `Confirm in your wallet`, `Sending…`,
+- First the page checks that the 6529 Network connection is ready, then
+  everything above. Only then does it upload the picture and media to
+  6529.io's storage, as before, store the document, and ask the wallet to
+  sign. An upload 6529.io refuses shows its own reason, and nothing is
+  signed. The review step's footer says: This wave is made on the 6529
+  Network. Your wallet signs it, and it has a fee. While it works, the
+  footer shows each stage: `Preparing…`, `Uploading…` when there is a
+  picture or media, `Confirm in your wallet`, `Sending…`,
   `Done. Final in a few minutes.` and `Opening your wave…`. The last one
   shows while it asks 6529.io for the wave every 5 seconds, for up to 5
   minutes. The wave opens once 6529.io lists it. If it doesn't in that
-  time, a toast says: Your wave is on the 6529 Network. It shows here once
-  6529.io has copied it, usually within a few minutes. Its `Open it` opens
+  time, the form closes and a toast says: Your wave is made. 6529.io
+  doesn't show it yet. Open it again in a few minutes. Its `Open it` opens
   the wave.
 - A wave no block took in time keeps the form open with: Your new wave was
-  sent to the 6529 Network but isn't in a block yet. Check your waves in a
-  few minutes before you try again. The page refuses another new wave until
-  the first one can no longer land; a reload forgets this.
+  sent to the 6529 Network but isn't in a block yet. Check the Transactions
+  page in a few minutes before you try again. Until it lands or can no
+  longer land, the page refuses another new wave from that wallet. Once a
+  block holds it, the next Create says it is made and points to the
+  Transactions page, and the one after that goes ahead. A reload forgets
+  this.
 - A refusal in a block after the form closed shows as
   `Your new wave: Failed`, naming a group the network doesn't have, an
   admin group that lets everyone in, or an identity that isn't active.
-- In 6529 Desktop, making a wave says it doesn't work there yet.
+- In 6529 Desktop, the form's footer says from the first step: Making a
+  wave doesn't work in 6529 Desktop yet. Open 6529.io in your web browser to
+  make it. Create says the same before the sign-in or any read.
 - A profile curation wave stays closed: New waves aren't open yet while
   waves move to the 6529 Network.
 

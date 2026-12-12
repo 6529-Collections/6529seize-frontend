@@ -140,10 +140,12 @@ const BY_WRITE: Readonly<
   // for an admin group that lets everyone in, and 0x100F for an identity
   // that isn't active.
   waveCreate: {
-    GROUP_NOT_FOUND: "A group this wave uses isn't on the 6529 Network.",
+    GROUP_NOT_FOUND:
+      "A group this wave uses isn't on the 6529 Network. Make the wave again with another group, or none.",
     NOT_AUTHORIZED_FOR_OBJECT:
-      "That admin group lets everyone in, so it can't manage a wave.",
-    TARGET_INACTIVE: "Your identity isn't active on the 6529 Network.",
+      "The wave's admin group lets everyone in, so it can't manage a wave. Make the wave again with another admin group, or none.",
+    TARGET_INACTIVE:
+      "Your identity isn't active on the 6529 Network, so it can't make a wave. Connect a wallet of an active identity to make one.",
   },
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",

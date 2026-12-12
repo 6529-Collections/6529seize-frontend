@@ -39,12 +39,18 @@ describe("a new wave a block took", () => {
   });
 
   it.each([
-    ["GROUP_NOT_FOUND", "A group this wave uses isn't on the 6529 Network."],
+    [
+      "GROUP_NOT_FOUND",
+      "A group this wave uses isn't on the 6529 Network. Make the wave again with another group, or none.",
+    ],
     [
       "NOT_AUTHORIZED_FOR_OBJECT",
-      "That admin group lets everyone in, so it can't manage a wave.",
+      "The wave's admin group lets everyone in, so it can't manage a wave. Make the wave again with another admin group, or none.",
     ],
-    ["TARGET_INACTIVE", "Your identity isn't active on the 6529 Network."],
+    [
+      "TARGET_INACTIVE",
+      "Your identity isn't active on the 6529 Network, so it can't make a wave. Connect a wallet of an active identity to make one.",
+    ],
   ])("gives the refusal %s in a new wave's own words", (resultName, words) => {
     const notice = inBlockNotice(
       "en-US",
