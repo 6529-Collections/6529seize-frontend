@@ -29,8 +29,8 @@ jest.mock("next/navigation", () => ({ redirect: jest.fn() }));
 
 // The tab's log builds its query from these params with the client's cache.
 const mockHistory: {
-  params?: ActivityLogParams;
-  client?: QueryClient;
+  params?: ActivityLogParams | undefined;
+  client?: QueryClient | undefined;
 } = {};
 jest.mock("@/components/user/identity-page/UserPageHistory", () => ({
   __esModule: true,

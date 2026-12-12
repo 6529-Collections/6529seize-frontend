@@ -73,7 +73,8 @@ jest.mock("@/hooks/useIsTouchDevice", () => ({
 }));
 
 const profile = { id: "id-northlight", handle: "northlight" } as ApiIdentity;
-const loading = () => document.querySelector("[data-lazy-body-loading]");
+const loading = () =>
+  document.querySelector<HTMLElement>("[data-lazy-body-loading]");
 
 describe("the Grant dialog's form", () => {
   it("holds the body's place with a spinner on the first open, and shows the form at once after", async () => {
