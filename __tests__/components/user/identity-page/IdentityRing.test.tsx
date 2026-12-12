@@ -63,7 +63,9 @@ function captionOf(validators: number, roomForValidators = true) {
   const caption = {
     shown: shown.map((child) => child.textContent),
     shownClass: shown[0]?.getAttribute("class") ?? "",
-    room: room?.textContent,
+    text: figcaption?.textContent,
+    room: room?.getAttribute("data-ring-caption-room"),
+    roomNodes: room?.childNodes.length,
     roomClass: room?.getAttribute("class") ?? "",
     roomHidden: room?.getAttribute("aria-hidden"),
   };
@@ -247,6 +249,14 @@ describe("IdentityRing", () => {
     expect(after.room).toBe(before.room);
     expect(before.roomHidden).toBe("true");
     expect(before.roomClass).toContain("tw-invisible");
+    // Its words are drawn from the attribute, not held as text: the page's
+    // text is the shown caption alone.
+    expect(before.roomClass).toContain(
+      "before:tw-content-[attr(data-ring-caption-room)]"
+    );
+    expect(before.roomNodes).toBe(0);
+    expect(before.text).toBe(ringCaption("en-US", 134, 3, 0));
+    expect(after.text).toBe(ringCaption("en-US", 134, 3, 2));
     for (const cell of ["tw-col-start-1", "tw-row-start-1"]) {
       expect(before.roomClass).toContain(cell);
       expect(before.shownClass).toContain(cell);

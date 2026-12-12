@@ -536,13 +536,13 @@ export default function IdentityRing(props: IdentityRingProps) {
           {caption}
         </span>
         {room ? (
+          // Drawn from its data attribute, so the room's count isn't the
+          // page's text: nothing that reads the page as text sees it.
           <span
             aria-hidden="true"
-            className="tw-invisible tw-col-start-1 tw-row-start-1 tw-min-w-0"
-            data-ring-caption-room=""
-          >
-            {room}
-          </span>
+            className="tw-invisible tw-col-start-1 tw-row-start-1 tw-min-w-0 before:tw-content-[attr(data-ring-caption-room)]"
+            data-ring-caption-room={room}
+          />
         ) : null}
       </figcaption>
     </figure>

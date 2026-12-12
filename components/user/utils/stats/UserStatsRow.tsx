@@ -50,14 +50,36 @@ interface UserStatsRowProps {
   readonly tdhDayNames?: WeekdayDateNames | undefined;
 }
 
+/**
+ * Words drawn from a data attribute: they take their room on screen but
+ * are not the page's text, so nothing that reads the page as text sees
+ * them.
+ */
+function RoomWord({
+  word,
+  className = "",
+}: {
+  readonly word: string;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <span
+      className={`before:tw-content-[attr(data-word)] ${className}`}
+      data-word={word}
+    />
+  );
+}
+
 /** One cell, as wide as the widest of the words stacked in it. */
 function Widest({ words }: { readonly words: readonly string[] }) {
   return (
     <span className="tw-inline-grid">
       {words.map((word) => (
-        <span key={word} className="tw-col-start-1 tw-row-start-1">
-          {word}
-        </span>
+        <RoomWord
+          key={word}
+          word={word}
+          className="tw-col-start-1 tw-row-start-1"
+        />
       ))}
     </span>
   );
@@ -77,15 +99,19 @@ function TdhDayRoom({
   readonly names: WeekdayDateNames;
   readonly locale: SupportedLocale;
 }) {
-  return tRich(locale, "user.statsRow.rateOnDay", {
+  const parts = tRich(locale, "user.statsRow.rateOnDay", {
     rate,
     day: (
       <span key="day">
-        <Widest words={names.weekdays} /> {names.day}{" "}
+        <Widest words={names.weekdays} />
+        <RoomWord word={` ${names.day} `} />
         <Widest words={names.months} />
       </span>
     ),
   });
+  return parts.map((part, i) =>
+    typeof part === "string" ? <RoomWord key={i} word={part} /> : part
+  );
 }
 
 export interface StatRaters {
@@ -220,8 +246,9 @@ export default function UserStatsRow({
                 {link}
                 {tdhDayNames ? (
                   // The change and the day's room in one cell, the room
-                  // unseen; tabular digits make any two-digit day as wide
-                  // as the room's.
+                  // unseen and drawn from data attributes, so it isn't
+                  // the page's text; tabular digits make any two-digit day
+                  // as wide as the room's.
                   <span className="tw-grid">
                     <span
                       className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}

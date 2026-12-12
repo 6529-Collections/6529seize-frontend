@@ -48,6 +48,14 @@ describe("UserStatsRow", () => {
     expect(screen.queryByText("+61,420")).not.toBeInTheDocument();
   });
 
+  /** How many text nodes an element holds, at any depth. */
+  const textNodesIn = (element: Element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let count = 0;
+    while (walker.nextNode()) count += 1;
+    return count;
+  };
+
   // Where the chain may name the day: the change sits under the figure
   // from the start, beside an unseen copy that holds the widest day's room.
   const tdhItem = (tdhDay: string | null) => {
@@ -73,11 +81,20 @@ describe("UserStatsRow", () => {
       link: item?.firstElementChild?.textContent,
       shown: shown?.textContent,
       shownClass: shown?.getAttribute("class") ?? "",
-      room: room?.textContent,
+      text: item?.textContent,
+      // The room's words in order, as its data attributes give them.
+      room: [...(room?.querySelectorAll("[data-word]") ?? [])]
+        .map((word) => word.getAttribute("data-word"))
+        .join(""),
+      roomTextNodes: room ? textNodesIn(room) : -1,
+      wordClasses: [...(room?.querySelectorAll("[data-word]") ?? [])].map(
+        (word) => word.getAttribute("class") ?? ""
+      ),
       roomClass: room?.getAttribute("class") ?? "",
       roomHidden: room?.getAttribute("aria-hidden"),
       roomCells: [...(room?.querySelectorAll(".tw-inline-grid") ?? [])].map(
-        (cell) => [...cell.children].map((word) => word.textContent)
+        (cell) =>
+          [...cell.children].map((word) => word.getAttribute("data-word"))
       ),
     };
     unmount();
@@ -121,6 +138,14 @@ describe("UserStatsRow", () => {
     expect(before.room).toBe(
       "+61,420 on SunMonTueWedThuFriSat 28 JanFebMarAprMayJunJulAugSepOctNovDec"
     );
+    // The room's words are drawn from their attributes, not held as text:
+    // the item's text is the figure and the change alone.
+    expect(before.roomTextNodes).toBe(0);
+    expect(before.wordClasses.length).toBeGreaterThan(0);
+    for (const wordClass of before.wordClasses) {
+      expect(wordClass).toContain("before:tw-content-[attr(data-word)]");
+    }
+    expect(before.text).toBe("91,204,330 TDH+61,420");
   });
 
   it("keeps the day's room the same once the day comes", () => {
@@ -130,6 +155,8 @@ describe("UserStatsRow", () => {
     expect(after.link).toBe(before.link);
     expect(after.room).toBe(before.room);
     expect(after.roomCells).toEqual(before.roomCells);
+    expect(after.roomTextNodes).toBe(0);
+    expect(after.text).toBe("91,204,330 TDH+61,420 on Thu 10 Dec");
   });
 
   it("keeps TDH's change beside the figure where no day can come", () => {
