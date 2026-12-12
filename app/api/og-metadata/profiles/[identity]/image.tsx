@@ -108,7 +108,7 @@ export const cardProfileOf = (
   profile: ApiOgMetadataProfile | undefined,
   read: ServerIdentityContent | null
 ): ApiOgMetadataProfile | undefined => {
-  if (profile === undefined || read === null || read.content === null) {
+  if (profile === undefined || !read?.content) {
     return profile;
   }
   const drawn = drawnContentOf(
