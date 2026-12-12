@@ -81,6 +81,9 @@ export function useIdentityValidators(
       "validators",
       identity?.principalId ?? null,
       identity?.wallets.join(",") ?? "",
+      // The wallet that stands for it: a new one is a new read.
+      identity?.validatorSeat?.account ?? null,
+      identity?.seatDefault?.account ?? null,
     ],
     queryFn: ({ signal }) => readIdentityValidators(identity!, signal),
     enabled: readsChain() && !!identity,
