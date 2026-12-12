@@ -408,7 +408,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
     const state = document.querySelector('[data-own-tools-state="error"]');
     expect(state).toHaveTextContent(
-      "Couldn't read your identity on the 6529 chain, so its changes aren't shown."
+      "Couldn't reach the 6529 chain, so you can't change your identity here right now."
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refresh).toHaveBeenCalled();
@@ -582,7 +582,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(
       document.querySelector('[data-own-tools-state="error"]')
     ).toHaveTextContent(
-      "Couldn't read your identity on the 6529 chain, so its changes aren't shown."
+      "Couldn't reach the 6529 chain, so you can't change your identity here right now."
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refresh).toHaveBeenCalled();

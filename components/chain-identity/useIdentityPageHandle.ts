@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Hex } from "viem";
 import { useAccount } from "wagmi";
@@ -11,7 +11,10 @@ import {
   walletsOf,
 } from "@/components/user/identity-page/useIdentityChain";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
-import { chainIdentityByWalletQuery } from "./useChainIdentityData";
+import {
+  chainIdentityByWalletQuery,
+  readChainIdentityAgain,
+} from "./useChainIdentityData";
 
 /** What the page decided for one connected wallet. */
 interface Decision {
@@ -48,9 +51,27 @@ interface Decision {
  * read that then works decides again, so the move notice and the Wallets
  * tab don't link to /network/identity only for it to send you back.
  */
-export function useIdentityPageDecision({
+export function useIdentityPageDecision(
+  options: { readonly holdFailure?: boolean } = {}
+): string | null | undefined {
+  return useIdentityPageDecisionState(options).decision;
+}
+
+/** The decision, and how its reads are going while it is made. */
+export interface IdentityPageDecisionState {
+  /** The handle to open, null where /network/identity stays, or undefined. */
+  readonly decision: string | null | undefined;
+  /** Still deciding, and a try of its reads failed: the next is coming. */
+  readonly slow: boolean;
+  /** Reads the chain again now. */
+  readonly retry: () => void;
+}
+
+/** {@link useIdentityPageDecision}, with how its reads are going. */
+export function useIdentityPageDecisionState({
   holdFailure = false,
-}: { readonly holdFailure?: boolean } = {}): string | null | undefined {
+}: { readonly holdFailure?: boolean } = {}): IdentityPageDecisionState {
+  const queryClient = useQueryClient();
   const active = useChainIdentityActive();
   const account = useAccount();
   const { address: signedIn } = useSeizeConnectContext();
@@ -102,8 +123,19 @@ export function useIdentityPageDecision({
         identity.data?.principalId.toLowerCase();
     setDecided({ wallet, handle: same ? handle : null, failed: !answered });
   }
-  if (wallet !== null && decided?.wallet === wallet) {
-    return decided.handle;
-  }
-  return active && (!known || wallet !== null) ? undefined : null;
+  const decision =
+    wallet !== null && decided?.wallet === wallet
+      ? decided.handle
+      : active && (!known || wallet !== null)
+        ? undefined
+        : null;
+  const retrying = (read: {
+    readonly isFetching: boolean;
+    readonly failureCount: number;
+  }) => read.isFetching && read.failureCount > 0;
+  return {
+    decision,
+    slow: decision === undefined && (retrying(identity) || retrying(page)),
+    retry: () => void readChainIdentityAgain(queryClient),
+  };
 }

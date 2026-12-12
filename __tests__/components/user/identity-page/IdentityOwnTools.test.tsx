@@ -286,10 +286,28 @@ describe("IdentityOwnTools on the Identity tab", () => {
       );
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn't read your identity on the 6529 chain, so its changes aren't shown."
+      "Couldn't reach the 6529 chain, so you can't change your identity here right now."
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("says the chain is slow to answer once a try failed, with Try again at once", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(chainIdentity("northlight"), { refresh }),
+      identity: { ...waiting(), failureCount: 1 },
+    } as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "The 6529 chain is slow to answer. Still trying…"
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit your details" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refresh).toHaveBeenCalled();
   });
 

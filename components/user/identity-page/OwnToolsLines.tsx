@@ -8,19 +8,69 @@ import { shortWallet } from "@/lib/chain-identity/signers";
 import { ChainReadState } from "./identityPageUi";
 
 /**
+ * How the chain's reads for your identity's changes stand while the
+ * changes don't show: still coming ("reading"), failed once and tried
+ * again ("slow"), failed after the last try ("error"); null once they show
+ * or where they don't apply.
+ */
+export type OwnToolsState = "reading" | "slow" | "error" | null;
+
+/**
+ * Whether a read stands in the way of the changes: its first try is still
+ * out ("reading"), a try failed and the next is coming ("slow"), or the
+ * last failed ("error").
+ */
+export function ownReadState(read: {
+  readonly isError: boolean;
+  readonly isLoading: boolean;
+  readonly failureCount: number;
+}): OwnToolsState {
+  if (read.isError) {
+    return "error";
+  }
+  if (read.isLoading) {
+    return read.failureCount > 0 ? "slow" : "reading";
+  }
+  return null;
+}
+
+/**
  * Where your identity's changes sit on a tab, while they don't show yet:
- * "Reading the 6529 chain…", or that the read failed, with Try again.
+ * "Reading the 6529 chain…"; once a try has failed, that the chain is slow
+ * to answer, with Try again at once; after the last try, that it couldn't
+ * be reached, with Try again.
  */
 export function OwnToolsReadState({
   state,
   onRetry,
 }: {
-  readonly state: "reading" | "error" | null;
+  readonly state: OwnToolsState;
   readonly onRetry: () => void;
 }) {
   const locale = useBrowserLocale();
   if (state === null) {
     return null;
+  }
+  if (state === "slow") {
+    return (
+      <div className="tw-mb-4" data-own-tools-state={state}>
+        <div
+          role="status"
+          className="tw-flex tw-flex-wrap tw-items-center tw-gap-3"
+        >
+          <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+            {t(locale, "identityPage.own.slow")}
+          </p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="tw-min-h-9 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 desktop-hover:hover:tw-bg-iron-800"
+          >
+            {t(locale, "identityPage.common.retry")}
+          </button>
+        </div>
+      </div>
+    );
   }
   return (
     <div className="tw-mb-4" data-own-tools-state={state}>

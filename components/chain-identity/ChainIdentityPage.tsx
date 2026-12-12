@@ -136,9 +136,14 @@ export default function ChainIdentityPage() {
       <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
         <p role="alert" className="tw-text-sm tw-text-iron-300">
-          {t(locale, "chainIdentity.readError")}
+          {t(locale, "chainIdentity.page.readError")}
         </p>
-        <Button variant="secondary" size="md" onClick={() => void refresh()}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="tw-mt-3"
+          onClick={() => void refresh()}
+        >
           {t(locale, "chainIdentity.retry")}
         </Button>
       </main>
@@ -146,12 +151,30 @@ export default function ChainIdentityPage() {
   }
 
   if (identity.isPending || ops.isPending) {
+    // Once a try has failed, the next is coming: say so, with Try again.
+    const slow = identity.failureCount > 0 || ops.failureCount > 0;
     return (
       <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
-        <p role="status" className="tw-text-sm tw-text-iron-400">
-          {t(locale, "chainIdentity.loading")}
+        <p
+          role="status"
+          className={`tw-text-sm ${slow ? "tw-text-iron-300" : "tw-text-iron-400"}`}
+        >
+          {t(
+            locale,
+            slow ? "chainIdentity.page.slow" : "chainIdentity.page.loading"
+          )}
         </p>
+        {slow ? (
+          <Button
+            variant="secondary"
+            size="md"
+            className="tw-mt-3"
+            onClick={() => void refresh()}
+          >
+            {t(locale, "chainIdentity.retry")}
+          </Button>
+        ) : null}
       </main>
     );
   }

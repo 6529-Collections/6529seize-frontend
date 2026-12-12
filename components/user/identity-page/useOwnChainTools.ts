@@ -11,6 +11,7 @@ import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
+import { ownReadState, type OwnToolsState } from "./OwnToolsLines";
 import { readsChain } from "./useIdentityChain";
 
 /**
@@ -48,7 +49,8 @@ export function useManagedWallet(
  * signed in on your own page when the chain has it in no identity: the
  * requests to join one wait for it. `readState` says why the changes
  * don't show yet on your own page: the chain's reads for them are still
- * coming ("reading") or failed ("error", and `retry` reads again).
+ * coming ("reading"), a try failed and the next is coming ("slow"), or the
+ * last try failed ("error"); `retry` reads again.
  * `chainOn`: your own page, with the chain's changes switched on.
  */
 export function useOwnChainTools(profile: ApiIdentity) {
@@ -86,17 +88,14 @@ export function useOwnChainTools(profile: ApiIdentity) {
       ? read
       : null;
   const applies = signedIn !== null && readsChain();
-  const failed = applies && (summary.identity.isError || data.identity.isError);
-  const reading =
-    applies &&
-    !failed &&
-    // A read that isn't made (no wallets to read by) isn't "reading".
-    (summary.identity.isLoading || data.identity.isLoading);
-  const readState: "reading" | "error" | null = failed
-    ? "error"
-    : reading
-      ? "reading"
-      : null;
+  // A read that isn't made (no wallets to read by) isn't "reading".
+  const states = applies
+    ? [ownReadState(summary.identity), ownReadState(data.identity)]
+    : [];
+  const readState: OwnToolsState =
+    (["error", "slow", "reading"] as const).find((state) =>
+      states.includes(state)
+    ) ?? null;
   const refetchSummary = summary.identity.refetch;
   const refresh = data.refresh;
   const retry = () => {

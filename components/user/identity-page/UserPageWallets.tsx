@@ -53,7 +53,11 @@ import {
   useWalletRules,
 } from "./useIdentityChain";
 import OwnChainScope from "./OwnChainScope";
-import { OwnToolsReadState } from "./OwnToolsLines";
+import {
+  OwnToolsReadState,
+  ownReadState,
+  type OwnToolsState,
+} from "./OwnToolsLines";
 import { useBringIntoView } from "./ownSections";
 import { useOwnChainTools } from "./useOwnChainTools";
 import WalletShortcuts from "./WalletShortcuts";
@@ -272,7 +276,7 @@ function ManageWallets({
   readonly joiner: Hex | null;
   /** The chain's identity for the wallet signed in, once read. */
   readonly signedInIdentity: { readonly principalId: Hex } | null;
-  readonly readState: "reading" | "error" | null;
+  readonly readState: OwnToolsState;
   readonly onRetry: () => void;
   /** A join handed off from this tab can still go in. */
   readonly held: boolean;
@@ -528,13 +532,9 @@ export default function UserPageWallets({
   const balances = own.data.balances.data;
   // The balances and fees wait for the fee rules' read (ops) too; the
   // identity's own reads say where they stand under "Add or remove wallets".
-  const fundsState: "reading" | "error" | null =
+  const fundsState: OwnToolsState =
     managed !== null && own.identity !== null
-      ? own.data.ops.isError
-        ? "error"
-        : own.data.ops.isLoading
-          ? "reading"
-          : null
+      ? ownReadState(own.data.ops)
       : null;
   useBringIntoView(fundsShown, [
     "chain-identity-summary",

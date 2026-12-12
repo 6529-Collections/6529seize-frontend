@@ -5,10 +5,18 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { useQuery } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { Hex } from "viem";
 import NetworkIdentityRoute from "@/components/chain-identity/NetworkIdentityRoute";
-import { chainIdentityByWalletQuery } from "@/components/chain-identity/useChainIdentityData";
+import {
+  chainIdentityByWalletQuery,
+  readChainIdentityAgain,
+} from "@/components/chain-identity/useChainIdentityData";
 import { useIdentityPageDecision } from "@/components/chain-identity/useIdentityPageHandle";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
@@ -74,11 +82,15 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
   chainGateway: { getIdentityByWallet: jest.fn() },
 }));
 // The page that stays has its own tests. Here it stands in with one change
-// that puts the wallet's identity on the chain, as a create or a join does.
+// that puts the wallet's identity on the chain, as a create or a join does,
+// and its Try again.
 jest.mock("@/components/chain-identity/ChainIdentityPage", () => {
   const { useQueryClient } = jest.requireActual("@tanstack/react-query");
   const { QueryKey } = jest.requireActual(
     "@/components/react-query-wrapper/query-keys"
+  );
+  const { readChainIdentityAgain } = jest.requireActual(
+    "@/components/chain-identity/useChainIdentityData"
   );
   return {
     __esModule: true,
@@ -95,6 +107,12 @@ jest.mock("@/components/chain-identity/ChainIdentityPage", () => {
             }
           >
             Change made
+          </button>
+          <button
+            type="button"
+            onClick={() => void readChainIdentityAgain(queryClient)}
+          >
+            Try again
           </button>
         </main>
       );
@@ -220,7 +238,7 @@ describe("/network/identity", () => {
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Reading the 6529 Network"
+      "Reading the 6529 chain…"
     );
   });
 
@@ -255,7 +273,7 @@ describe("/network/identity", () => {
     await settle();
     expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Reading the 6529 Network"
+      "Reading the 6529 chain…"
     );
   });
 
@@ -329,6 +347,72 @@ describe("/network/identity", () => {
     expect(screen.getByTestId("create-page")).toBeInTheDocument();
     expect(mockReplace).not.toHaveBeenCalled();
   });
+
+  it("stays when the page's Try again then reads the identity: it reads in place", async () => {
+    byWallet.mockRejectedValue(new Error("gateway down"));
+    render(<NetworkIdentityRoute />);
+    expect(await screen.findByTestId("create-page")).toBeInTheDocument();
+    byWallet.mockResolvedValue(ON_CHAIN as never);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    // The wallet's read, then the identity page's own read.
+    await waitFor(() =>
+      expect(byWallet.mock.calls.length).toBeGreaterThanOrEqual(3)
+    );
+    await settle();
+    await settle();
+    expect(screen.getByTestId("create-page")).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  describe("with the browser's tries", () => {
+    let client: QueryClient;
+    beforeEach(() => {
+      client = new QueryClient({
+        defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
+      });
+    });
+    afterEach(() => client.clear());
+
+    it("says the 6529 chain is slow to answer once a try failed, and Try again reads again at once", async () => {
+      byWallet
+        .mockRejectedValueOnce(new Error("gateway down"))
+        // The next try doesn't answer: Try again doesn't wait for it.
+        .mockReturnValueOnce(new Promise(() => undefined) as never);
+      render(
+        <QueryClientProvider client={client}>
+          <NetworkIdentityRoute />
+        </QueryClientProvider>
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "The 6529 chain is slow to answer. Still trying…"
+        )
+      );
+      expect(byWallet).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith("/tester_one")
+      );
+    });
+
+    it("reads first, before any try failed", async () => {
+      byWallet.mockReturnValue(new Promise(() => undefined) as never);
+      render(
+        <QueryClientProvider client={client}>
+          <NetworkIdentityRoute />
+        </QueryClientProvider>
+      );
+      await waitFor(() => expect(byWallet).toHaveBeenCalled());
+      await settle();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Reading the 6529 chain…"
+      );
+      expect(
+        screen.queryByRole("button", { name: "Try again" })
+      ).not.toBeInTheDocument();
+    });
+  });
 });
 
 describe("useIdentityPageDecision", () => {
@@ -384,10 +468,9 @@ describe("useIdentityPageDecision", () => {
     await waitFor(() => expect(decision()).toHaveTextContent("null"));
   });
 
-  it("still decides the page stays when the chain can't be read and the page's own read starts again", async () => {
+  it("leaves a read that failed for the page that stays: it opens on the failure, not on a new round of tries", async () => {
     byWallet.mockRejectedValue(new Error("gateway down"));
-    // The page that stays reads the same answer when it opens: with no
-    // answer kept, its read starts again.
+    // The page that stays reads the same answer when it opens.
     function PageRead() {
       useQuery(
         chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex)
@@ -404,8 +487,34 @@ describe("useIdentityPageDecision", () => {
     }
     const { rerender } = render(<DecisionAndPage page={false} />);
     await waitFor(() => expect(decision()).toHaveTextContent("null"));
-    byWallet.mockReturnValue(new Promise(() => undefined) as never);
     rerender(<DecisionAndPage page />);
+    await settle();
+    expect(byWallet).toHaveBeenCalledTimes(1);
+    expect(decision()).toHaveTextContent("null");
+  });
+
+  it("still decides the page stays while a read that failed is read again", async () => {
+    byWallet.mockRejectedValue(new Error("gateway down"));
+    function ReadAgain() {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => void readChainIdentityAgain(queryClient)}
+        >
+          Read again
+        </button>
+      );
+    }
+    render(
+      <>
+        <Decision />
+        <ReadAgain />
+      </>
+    );
+    await waitFor(() => expect(decision()).toHaveTextContent("null"));
+    byWallet.mockReturnValue(new Promise(() => undefined) as never);
+    fireEvent.click(screen.getByRole("button", { name: "Read again" }));
     await settle();
     expect(byWallet).toHaveBeenCalledTimes(2);
     expect(decision()).toHaveTextContent("null");

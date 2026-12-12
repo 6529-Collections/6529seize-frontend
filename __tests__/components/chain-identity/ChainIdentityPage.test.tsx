@@ -1,4 +1,8 @@
-import { focusManager } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  focusManager,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -160,6 +164,48 @@ it("says changes open at the switch-on, and reads nothing, before it", () => {
   ).toBeInTheDocument();
   expect(gateway["getIdentityByWallet"]).not.toHaveBeenCalled();
   expect(gateway["getOps"]).not.toHaveBeenCalled();
+});
+
+describe("while the 6529 chain doesn't answer", () => {
+  it("says it couldn't reach the chain once the last try failed, and Try again reads again", async () => {
+    gateway["getIdentityByWallet"]!
+      .mockRejectedValueOnce(new Error("gateway down"))
+      .mockResolvedValue(null);
+    render(<ChainIdentityPage />);
+    expect(
+      await screen.findByText(
+        "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Create your identity" })
+    ).toBeInTheDocument();
+  });
+
+  it("says the chain is slow to answer once a try failed, and Try again reads again at once", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
+    });
+    gateway["getIdentityByWallet"]!
+      .mockRejectedValueOnce(new Error("gateway down"))
+      // The next try doesn't answer: Try again doesn't wait for it.
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockResolvedValue(null);
+    render(
+      <QueryClientProvider client={client}>
+        <ChainIdentityPage />
+      </QueryClientProvider>
+    );
+    expect(
+      await screen.findByText("The 6529 chain is slow to answer. Still trying…")
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Create your identity" })
+    ).toBeInTheDocument();
+    client.clear();
+  });
 });
 
 it("asks for a wallet first", () => {
