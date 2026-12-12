@@ -87,6 +87,17 @@ describe("edit labels and signing guidance", () => {
     expect(note?.review).toContain("costs no gas");
     expect(JSON.stringify(note)).not.toMatch(/Submit a Meme Card|terms/);
   });
+
+  it("names the fee of an edit on the 6529 Network, and the consent message without an entry ID", () => {
+    const note = getSubmissionFormCopy({ ...base, onNetwork: true }).editCopy
+      ?.signingNote;
+    expect(note?.review).toContain("pays its fee in $fake6529");
+    expect(note?.review).toContain("ENTRY_CREATE");
+    expect(note?.review).not.toContain("this entry's ID");
+    expect(note?.wallets).toBe(
+      getSubmissionFormCopy(base).editCopy?.signingNote.wallets
+    );
+  });
 });
 
 describe("edit outcome", () => {

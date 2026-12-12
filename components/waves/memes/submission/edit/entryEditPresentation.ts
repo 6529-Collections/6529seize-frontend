@@ -80,6 +80,7 @@ export function getSubmissionFormCopy({
   succeeded,
   isCheckingEdit,
   closed = false,
+  onNetwork = false,
 }: {
   readonly locale: SupportedLocale;
   readonly isEdit: boolean;
@@ -89,6 +90,11 @@ export function getSubmissionFormCopy({
   readonly isCheckingEdit: boolean;
   /** The edit can no longer be saved. */
   readonly closed?: boolean | undefined;
+  /**
+   * The edit goes to the 6529 Network: the wallet signs SUBMISSION_EDIT and
+   * pays its fee, after the wave's ENTRY_CREATE consent when it asks for one.
+   */
+  readonly onNetwork?: boolean | undefined;
 }): {
   readonly title: string;
   readonly submitLabel: string;
@@ -153,7 +159,12 @@ export function getSubmissionFormCopy({
       },
       uploadsInProgress: t(locale, "memes.entryEdit.uploadsInProgress"),
       signingNote: {
-        review: t(locale, "memes.entryEdit.signing.review"),
+        review: t(
+          locale,
+          onNetwork
+            ? "memes.entryEdit.signing.reviewNetwork"
+            : "memes.entryEdit.signing.review"
+        ),
         wallets: t(locale, "memes.entryEdit.signing.wallets"),
         mismatch: t(locale, "memes.entryEdit.signing.mismatch"),
       },
