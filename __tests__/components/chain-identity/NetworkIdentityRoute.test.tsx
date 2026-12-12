@@ -5,7 +5,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useQuery } from "@tanstack/react-query";
+import type { Hex } from "viem";
 import NetworkIdentityRoute from "@/components/chain-identity/NetworkIdentityRoute";
+import { chainIdentityByWalletQuery } from "@/components/chain-identity/useChainIdentityData";
 import { useIdentityPageDecision } from "@/components/chain-identity/useIdentityPageHandle";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
@@ -379,6 +382,33 @@ describe("useIdentityPageDecision", () => {
     arrange();
     render(<Decision />);
     await waitFor(() => expect(decision()).toHaveTextContent("null"));
+  });
+
+  it("still decides the page stays when the chain can't be read and the page's own read starts again", async () => {
+    byWallet.mockRejectedValue(new Error("gateway down"));
+    // The page that stays reads the same answer when it opens: with no
+    // answer kept, its read starts again.
+    function PageRead() {
+      useQuery(
+        chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex)
+      );
+      return null;
+    }
+    function DecisionAndPage({ page }: { readonly page: boolean }) {
+      return (
+        <>
+          <Decision />
+          {page ? <PageRead /> : null}
+        </>
+      );
+    }
+    const { rerender } = render(<DecisionAndPage page={false} />);
+    await waitFor(() => expect(decision()).toHaveTextContent("null"));
+    byWallet.mockReturnValue(new Promise(() => undefined) as never);
+    rerender(<DecisionAndPage page />);
+    await settle();
+    expect(byWallet).toHaveBeenCalledTimes(2);
+    expect(decision()).toHaveTextContent("null");
   });
 
   it("decides the page stays for a wallet in another identity than the one 6529.io groups it under", async () => {

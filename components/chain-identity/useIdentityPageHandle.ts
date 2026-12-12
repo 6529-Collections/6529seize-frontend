@@ -70,11 +70,15 @@ export function useIdentityPageDecision(): string | null | undefined {
     enabled: candidate && fetchingProfile !== true,
   });
   const [decided, setDecided] = useState<Decision | null>(null);
+  // A read that failed leaves the page where it is, as no identity does,
+  // and that holds: the page's own read of the same answer starts again
+  // when it opens, and that must not take the page away while it reads.
   const settled =
     wallet !== null &&
-    identity.isSuccess &&
-    fetchingProfile !== true &&
-    (!candidate || page.isSuccess || page.isError);
+    (identity.isError ||
+      (identity.isSuccess &&
+        fetchingProfile !== true &&
+        (!candidate || page.isSuccess || page.isError)));
   if (settled && decided?.wallet !== wallet) {
     const same =
       candidate &&
@@ -87,7 +91,5 @@ export function useIdentityPageDecision(): string | null | undefined {
   if (wallet !== null && decided?.wallet === wallet) {
     return decided.handle;
   }
-  // A read that failed leaves the page where it is, as no identity does.
-  const reading = wallet !== null && !identity.isError;
-  return active && (!known || reading) ? undefined : null;
+  return active && (!known || wallet !== null) ? undefined : null;
 }
