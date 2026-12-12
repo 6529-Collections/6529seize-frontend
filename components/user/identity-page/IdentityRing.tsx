@@ -537,10 +537,12 @@ export default function IdentityRing(props: IdentityRingProps) {
         </span>
         {room ? (
           // Drawn from its data attribute, so the room's count isn't the
-          // page's text: nothing that reads the page as text sees it.
+          // page's text: nothing that reads the page as text sees it. The
+          // site's global styles place every ::before absolutely; this one
+          // stays in the line, so its words take their room.
           <span
             aria-hidden="true"
-            className="tw-invisible tw-col-start-1 tw-row-start-1 tw-min-w-0 before:tw-content-[attr(data-ring-caption-room)]"
+            className="tw-invisible tw-col-start-1 tw-row-start-1 tw-min-w-0 [&::before]:tw-static [&::before]:[content:attr(data-ring-caption-room)]"
             data-ring-caption-room={room}
           />
         ) : null}

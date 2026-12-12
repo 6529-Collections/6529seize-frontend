@@ -250,10 +250,14 @@ describe("IdentityRing", () => {
     expect(before.roomHidden).toBe("true");
     expect(before.roomClass).toContain("tw-invisible");
     // Its words are drawn from the attribute, not held as text: the page's
-    // text is the shown caption alone.
+    // text is the shown caption alone. They are drawn in the line, not
+    // placed absolutely as the site's styles place every ::before, so they
+    // take their room.
     expect(before.roomClass).toContain(
-      "before:tw-content-[attr(data-ring-caption-room)]"
+      "[&::before]:[content:attr(data-ring-caption-room)]"
     );
+    expect(before.roomClass).toContain("[&::before]:tw-static");
+    expect(before.roomClass).not.toContain("tw-content-");
     expect(before.roomNodes).toBe(0);
     expect(before.text).toBe(ringCaption("en-US", 134, 3, 0));
     expect(after.text).toBe(ringCaption("en-US", 134, 3, 2));

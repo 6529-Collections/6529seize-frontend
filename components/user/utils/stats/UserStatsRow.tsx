@@ -53,7 +53,8 @@ interface UserStatsRowProps {
 /**
  * Words drawn from a data attribute: they take their room on screen but
  * are not the page's text, so nothing that reads the page as text sees
- * them.
+ * them. The site's global styles place every ::before absolutely; this one
+ * stays in the line, so its words take their room.
  */
 function RoomWord({
   word,
@@ -64,7 +65,7 @@ function RoomWord({
 }) {
   return (
     <span
-      className={`before:tw-content-[attr(data-word)] ${className}`}
+      className={`[&::before]:tw-static [&::before]:[content:attr(data-word)] ${className}`}
       data-word={word}
     />
   );

@@ -142,8 +142,12 @@ describe("UserStatsRow", () => {
     // the item's text is the figure and the change alone.
     expect(before.roomTextNodes).toBe(0);
     expect(before.wordClasses.length).toBeGreaterThan(0);
+    // Each word is drawn in the line, not placed absolutely as the site's
+    // styles place every ::before, so it takes its room.
     for (const wordClass of before.wordClasses) {
-      expect(wordClass).toContain("before:tw-content-[attr(data-word)]");
+      expect(wordClass).toContain("[&::before]:[content:attr(data-word)]");
+      expect(wordClass).toContain("[&::before]:tw-static");
+      expect(wordClass).not.toContain("tw-content-");
     }
     expect(before.text).toBe("91,204,330 TDH+61,420");
   });
