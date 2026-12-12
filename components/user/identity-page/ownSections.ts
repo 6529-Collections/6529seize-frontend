@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /** The handle section: "Change your handle" in the header opens it. */
 export const HANDLE_SECTION = "chain-identity-handle";
@@ -65,12 +65,66 @@ export function useOwnSections(): ReadonlySet<string> {
   );
 }
 
+/** How long a section brought into view is kept there while the page settles. */
+export const KEEP_IN_VIEW_MS = 3000;
+/** What the person does that ends keeping it there: they move the page. */
+const PERSON_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+/**
+ * Scrolls `element` to the top of the window, below the room its
+ * scroll-margin keeps, and keeps it there for a moment: parts above it
+ * that finish reading later change their height, and Next.js's own scroll
+ * after a navigation runs a frame later. It stops once the person moves
+ * the page, and returns what stops it sooner.
+ */
+function keepInView(element: HTMLElement): () => void {
+  const scroll = () => element.scrollIntoView({ block: "start" });
+  scroll();
+  let frame: number | undefined = globalThis.requestAnimationFrame(() => {
+    frame = undefined;
+    scroll();
+  });
+  const observer =
+    typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(() => {
+          if (frame === undefined) {
+            frame = globalThis.requestAnimationFrame(() => {
+              frame = undefined;
+              scroll();
+            });
+          }
+        });
+  observer?.observe(globalThis.document.body);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    observer?.disconnect();
+    if (frame !== undefined) {
+      globalThis.cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+    if (timer !== undefined) {
+      globalThis.clearTimeout(timer);
+      timer = undefined;
+    }
+    for (const type of PERSON_MOVES) {
+      globalThis.removeEventListener(type, stop);
+    }
+  };
+  timer = globalThis.setTimeout(stop, KEEP_IN_VIEW_MS);
+  for (const type of PERSON_MOVES) {
+    globalThis.addEventListener(type, stop, { passive: true });
+  }
+  return stop;
+}
+
 /**
  * Brings a section of this tab into view once it is on the page, when a
  * link names it: by its #fragment (from another tab, or from
  * /network/identity), or through `openOwnSection` (the header's links).
  * The tab's sections show after the chain's reads; `ready` says they are
- * drawn. Each request is brought into view once.
+ * drawn. Each request is brought into view once, and kept there while the
+ * page settles.
  */
 export function useBringIntoView(
   ready: boolean,
@@ -82,6 +136,8 @@ export function useBringIntoView(
     () => null
   );
   const key = sections.join(" ");
+  const stopKeeping = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopKeeping.current?.(), []);
   useEffect(() => {
     const id = globalThis.location.hash.slice(1);
     if (id !== "" && key.split(" ").includes(id)) {
@@ -96,7 +152,8 @@ export function useBringIntoView(
     if (!element) {
       return;
     }
-    element.scrollIntoView({ block: "start" });
+    stopKeeping.current?.();
+    stopKeeping.current = keepInView(element);
     update({ ...state, scrollTo: null });
   }, [ready, requested, key]);
 }
