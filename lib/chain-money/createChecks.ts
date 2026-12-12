@@ -1,5 +1,7 @@
 import type { Hex } from "viem";
 
+import { checksumOk } from "@/lib/chain-transactions/send";
+
 import {
   ESCROW_CONTROLLER,
   ESCROW_PAYOUTS_MAX,
@@ -16,8 +18,10 @@ import { NOT_SPONSORED } from "./sponsorGuards";
  * The checks a new escrow and a new fee sponsorship must pass before the
  * chain takes them (their step 6: chain-tx `escrow.rs` check_create and
  * `sponsor.rs` check_set, release 0.31.12), in the same field order, so
- * the first problem a form shows is the one the chain would name. The
- * draft the gateway checks before signing runs the same rules again.
+ * the first problem a form shows is the one the chain would name. These
+ * are the only checks of these rules before signing: the gateway's draft
+ * runs step 6 for handle claims and new identities only. A mixed-case
+ * address must have its checksum right, as Send's does.
  */
 
 const DAY_MS = 86_400_000;
@@ -26,7 +30,8 @@ const DAY_MS = 86_400_000;
  * The rule set's bounds these checks use. GET /v1/ops doesn't serve them;
  * these are the values rule version 11 put in force and rule version 16
  * keeps (chain-tx `rules.rs` SUPPLY_CAP, `escrow.rs` ENTRY, `sponsor.rs`
- * entry), and the draft check catches any later change.
+ * entry). Nothing here catches a later rule version that changes one: the
+ * chain would refuse the transaction when it runs.
  */
 interface MoneyBounds {
   /** The most any one amount may be: the supply cap, 21 billion. */
@@ -107,15 +112,19 @@ type EscrowCreateProblem =
   | "TARGET_RANGE"
   | "INITIAL_OVER_TARGET"
   | "CONTROLLER_MISSING"
+  | "CONTROLLER_CHECKSUM"
   | "DECISION_MISSING"
   | "DEADLINE_PAST"
   | "DEADLINE_TOO_FAR"
   | "DEADLINE_BEFORE_SETTLING"
+  | "REFUND_TO_SHAPE"
+  | "REFUND_TO_CHECKSUM"
   | "REFUND_TO_SIGNER"
   | "NO_PAYOUTS"
   | "TOO_MANY_PAYOUTS"
   | "PAYOUT_ZERO"
   | "PAYEE_MISSING"
+  | "PAYEE_CHECKSUM"
   | "PAYEE_TWICE"
   | "PLACE_RANGE"
   | "PLACE_TWICE"
@@ -128,8 +137,6 @@ interface EscrowCheck {
 }
 
 interface CreateContext {
-  /** The currency in force, from GET /v1/ops. */
-  readonly currency: Hex;
   /** The wallet that signs and funds it. */
   readonly signer: Hex;
   /** When the transaction may first run: the draft's start, in ms. */
@@ -143,41 +150,47 @@ const problem = (p: EscrowCreateProblem, item = 0): EscrowCheck => ({
 });
 
 /**
- * What tells a payout apart from the others: a held payment's payee, a
- * prize's place. Null when that field is out of range.
+ * A payout's key, what tells it apart from the others (a held payment's
+ * payee, a prize's place), or what is wrong with that field.
  */
-function payoutKey(
-  kind: EscrowInput["kind"],
-  payout: EscrowInput["payouts"][number]
-): string | null {
-  if (kind === "held") {
-    const key = lower((payout as HeldEscrowInput["payouts"][number]).payee);
-    return ADDRESS.test(key) && key !== ZERO_ADDRESS ? key : null;
+type PayoutKey =
+  | { readonly key: string }
+  | { readonly problem: EscrowCreateProblem };
+
+function payeeKey(payee: Hex): PayoutKey {
+  const key = lower(payee);
+  if (!ADDRESS.test(key) || key === ZERO_ADDRESS) {
+    return { problem: "PAYEE_MISSING" };
   }
-  const { rank } = payout as PrizeEscrowInput["payouts"][number];
-  return Number.isInteger(rank) && rank >= 1 && rank <= ESCROW_PAYOUTS_MAX
-    ? String(rank)
-    : null;
+  return checksumOk(payee) ? { key } : { problem: "PAYEE_CHECKSUM" };
+}
+
+const placeKey = (rank: number): PayoutKey =>
+  Number.isInteger(rank) && rank >= 1 && rank <= ESCROW_PAYOUTS_MAX
+    ? { key: String(rank) }
+    : { problem: "PLACE_RANGE" };
+
+interface PayoutItem {
+  readonly amount: bigint;
+  readonly keyed: PayoutKey;
 }
 
 /** What one payout can't be, given the keys of those before it in `seen`. */
 function itemProblem(
-  kind: EscrowInput["kind"],
-  payout: EscrowInput["payouts"][number],
+  item: PayoutItem,
+  twice: EscrowCreateProblem,
   seen: Set<string>
 ): EscrowCreateProblem | null {
-  const held = kind === "held";
-  if (payout.amount < 1n) {
+  if (item.amount < 1n) {
     return "PAYOUT_ZERO";
   }
-  const key = payoutKey(kind, payout);
-  if (key === null) {
-    return held ? "PAYEE_MISSING" : "PLACE_RANGE";
+  if ("problem" in item.keyed) {
+    return item.keyed.problem;
   }
-  if (seen.has(key)) {
-    return held ? "PAYEE_TWICE" : "PLACE_TWICE";
+  if (seen.has(item.keyed.key)) {
+    return twice;
   }
-  seen.add(key);
+  seen.add(item.keyed.key);
   return null;
 }
 
@@ -188,9 +201,20 @@ function payoutProblem(input: EscrowInput): EscrowCheck | null {
   if (input.payouts.length > ESCROW_PAYOUTS_MAX) {
     return problem("TOO_MANY_PAYOUTS");
   }
+  const items: readonly PayoutItem[] =
+    input.kind === "held"
+      ? input.payouts.map((p) => ({
+          amount: p.amount,
+          keyed: payeeKey(p.payee),
+        }))
+      : input.payouts.map((p) => ({
+          amount: p.amount,
+          keyed: placeKey(p.rank),
+        }));
+  const twice = input.kind === "held" ? "PAYEE_TWICE" : "PLACE_TWICE";
   const seen = new Set<string>();
-  for (const [i, payout] of input.payouts.entries()) {
-    const found = itemProblem(input.kind, payout, seen);
+  for (const [i, item] of items.entries()) {
+    const found = itemProblem(item, twice, seen);
     if (found !== null) {
       return problem(found, i + 1);
     }
@@ -202,12 +226,17 @@ function payoutProblem(input: EscrowInput): EscrowCheck | null {
 /** A held payment's controller, or a prize's decision and result time. */
 function payerProblem(input: EscrowInput): EscrowCreateProblem | null {
   if (input.kind === "held") {
-    const account = lower(input.controller.account);
+    const { kind, account } = input.controller;
     const ok =
-      input.controller.kind === "wallet"
-        ? ADDRESS.test(account) && account !== ZERO_ADDRESS
-        : WORD.test(account) && account !== ZERO_WORD;
-    return ok ? null : "CONTROLLER_MISSING";
+      kind === "wallet"
+        ? ADDRESS.test(lower(account)) && lower(account) !== ZERO_ADDRESS
+        : WORD.test(lower(account)) && lower(account) !== ZERO_WORD;
+    if (!ok) {
+      return "CONTROLLER_MISSING";
+    }
+    return kind === "identity" || checksumOk(account)
+      ? null
+      : "CONTROLLER_CHECKSUM";
   }
   const decision = lower(input.decisionId);
   const ok =
@@ -256,14 +285,27 @@ export function escrowCreateProblem(
     return problem("INITIAL_OVER_TARGET");
   }
   const first =
-    payerProblem(input) ?? deadlineProblem(input, ctx.notBefore, bounds);
-  if (first !== null) {
-    return problem(first);
+    payerProblem(input) ??
+    deadlineProblem(input, ctx.notBefore, bounds) ??
+    refundProblem(input.refundTo, ctx.signer);
+  return first === null ? payoutProblem(input) : problem(first);
+}
+
+/** Where the money goes back to: an address, and not the signer's own. */
+function refundProblem(
+  refundTo: Hex | null,
+  signer: Hex
+): EscrowCreateProblem | null {
+  if (refundTo === null) {
+    return null;
   }
-  if (input.refundTo !== null && lower(input.refundTo) === lower(ctx.signer)) {
-    return problem("REFUND_TO_SIGNER");
+  if (!ADDRESS.test(lower(refundTo))) {
+    return "REFUND_TO_SHAPE";
   }
-  return payoutProblem(input);
+  if (!checksumOk(refundTo)) {
+    return "REFUND_TO_CHECKSUM";
+  }
+  return lower(refundTo) === lower(signer) ? "REFUND_TO_SIGNER" : null;
 }
 
 /**

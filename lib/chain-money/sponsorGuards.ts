@@ -4,6 +4,7 @@ import { sortSetEntries } from "@/lib/chain/codec/ce";
 import { u16 } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { OpSchema } from "@/lib/chain-transactions/opSchema";
+import { checksumOk } from "@/lib/chain-transactions/send";
 
 import { fits, type Funds } from "./funds";
 import { MEMBER, MEMBER_KIND, type FeeSponsorSetBody } from "./ops";
@@ -133,7 +134,8 @@ const WORD = /^0x[0-9a-f]{64}$/;
 /**
  * The body's beneficiaries in the chain's set order (kind, then value),
  * each once; a wallet as its address word. Null when one isn't an id or
- * an address.
+ * an address, or is a mixed-case address with its checksum wrong (as
+ * Send checks one).
  */
 export function beneficiariesOf(
   list: readonly BeneficiaryInput[]
@@ -141,7 +143,7 @@ export function beneficiariesOf(
   const members: { kind: number; value: Hex }[] = [];
   for (const b of list) {
     const value = b.value.toLowerCase();
-    if (b.kind === "wallet" && ADDRESS.test(value)) {
+    if (b.kind === "wallet" && ADDRESS.test(value) && checksumOk(b.value)) {
       members.push({
         kind: MEMBER_KIND.ADDRESS,
         value: `0x${"0".repeat(24)}${value.slice(2)}`,

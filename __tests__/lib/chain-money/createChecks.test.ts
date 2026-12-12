@@ -22,8 +22,9 @@ import {
 /**
  * A new escrow's and a new sponsorship's checks against the 6529
  * validator's step 6 (chain-tx `escrow.rs` check_create, `sponsor.rs`
- * check_set, release 0.31.12): each rule, the first that fails named, and
- * the bodies written in the chain's order.
+ * check_set, release 0.31.12): each rule and its bounds, the first that
+ * fails named, the bodies written in the chain's order, and a mixed-case
+ * address checked as Send checks one.
  */
 
 const DAY = 86_400_000;
@@ -35,7 +36,16 @@ const A = "0x1111111111111111111111111111111111111111" as Hex;
 const B = "0x2222222222222222222222222222222222222222" as Hex;
 const IDENTITY = `0x${"1d".repeat(32)}` as Hex;
 const DECISION = `0x${"d1".repeat(32)}` as Hex;
-const ctx = { currency: CURRENCY, signer: SIGNER, notBefore: NOW };
+/** An address written with its EIP-55 checksum, and with one letter off. */
+const CHECKSUMMED = "0x52908400098527886E0F7030069857D2E4169EE7" as Hex;
+const MISTYPED = "0x52908400098527886E0F7030069857D2E4169Ee7" as Hex;
+const ctx = { signer: SIGNER, notBefore: NOW };
+/** `n` payees, each paid 1, the first wallets after zero. */
+const payees = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    payee: `0x${(i + 1).toString(16).padStart(40, "0")}` as Hex,
+    amount: 1n,
+  }));
 
 const held = (over: Partial<HeldEscrowInput> = {}): HeldEscrowInput => ({
   kind: "held",
@@ -105,6 +115,12 @@ describe("a new escrow", () => {
       0,
     ],
     [
+      "a wallet controller with its checksum wrong",
+      held({ controller: { kind: "wallet", account: MISTYPED } }),
+      "CONTROLLER_CHECKSUM",
+      0,
+    ],
+    [
       "a prize without its decision",
       prize({ decisionId: `0x${"0".repeat(64)}` }),
       "DECISION_MISSING",
@@ -130,12 +146,58 @@ describe("a new escrow", () => {
       0,
     ],
     [
+      "a prize's deadline before its result",
+      prize({ resultTime: NOW + 20 * DAY, deadline: NOW + 17 * DAY }),
+      "DEADLINE_BEFORE_SETTLING",
+      0,
+    ],
+    [
+      "money back to something not an address",
+      held({ refundTo: IDENTITY }),
+      "REFUND_TO_SHAPE",
+      0,
+    ],
+    [
+      "money back to an address with its checksum wrong",
+      held({ refundTo: MISTYPED }),
+      "REFUND_TO_CHECKSUM",
+      0,
+    ],
+    [
       "money back to the signer",
-      held({ refundTo: SIGNER.toUpperCase() as Hex }),
+      held({ refundTo: `0x${SIGNER.slice(2).toUpperCase()}` as Hex }),
       "REFUND_TO_SIGNER",
       0,
     ],
     ["no payouts", held({ payouts: [] }), "NO_PAYOUTS", 0],
+    [
+      "17 payouts",
+      held({ target: 17n, initialAmount: 0n, payouts: payees(17) }),
+      "TOO_MANY_PAYOUTS",
+      0,
+    ],
+    [
+      "a payout to no one",
+      held({
+        payouts: [
+          { payee: B, amount: 2n * UNIT },
+          { payee: `0x${"0".repeat(40)}`, amount: UNIT },
+        ],
+      }),
+      "PAYEE_MISSING",
+      2,
+    ],
+    [
+      "a payee with its checksum wrong",
+      held({
+        payouts: [
+          { payee: B, amount: 2n * UNIT },
+          { payee: MISTYPED, amount: UNIT },
+        ],
+      }),
+      "PAYEE_CHECKSUM",
+      2,
+    ],
     [
       "a payout of nothing",
       held({
@@ -183,6 +245,46 @@ describe("a new escrow", () => {
     ],
   ])("refuses %s", (_, input, want, item) => {
     expect(escrowCreateProblem(input, ctx)).toEqual({ problem: want, item });
+  });
+
+  it("allows 16 payouts, 16 places, and checksummed or one-case addresses", () => {
+    expect(
+      escrowCreateProblem(
+        held({ target: 16n, initialAmount: 0n, payouts: payees(16) }),
+        ctx
+      )
+    ).toBeNull();
+    expect(
+      escrowCreateProblem(
+        prize({
+          target: 16n,
+          payouts: Array.from({ length: 16 }, (_, i) => ({
+            rank: i + 1,
+            amount: 1n,
+          })),
+        }),
+        ctx
+      )
+    ).toBeNull();
+    for (const address of [
+      CHECKSUMMED,
+      CHECKSUMMED.toLowerCase() as Hex,
+      `0x${CHECKSUMMED.slice(2).toUpperCase()}` as Hex,
+    ]) {
+      expect(
+        escrowCreateProblem(
+          held({
+            controller: { kind: "wallet", account: address },
+            refundTo: address,
+            payouts: [
+              { payee: B, amount: 2n * UNIT },
+              { payee: address, amount: UNIT },
+            ],
+          }),
+          ctx
+        )
+      ).toBeNull();
+    }
   });
 
   it("allows a deadline exactly 350 days on, and a prize's exactly 7 days after its result", () => {
@@ -278,8 +380,32 @@ describe("a new sponsorship", () => {
     expect(() => encodeCe(FEE_SPONSOR_SET_BODY, body())).not.toThrow();
   });
 
+  /** `n` identities, in the chain's set order. */
+  const identities = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      kind: 1,
+      value: `0x${(i + 1).toString(16).padStart(64, "0")}` as Hex,
+    }));
+  /** `n` operation codes from 0x0601, ascending. */
+  const codes = (n: number) => Array.from({ length: n }, (_, i) => 0x0601 + i);
+
+  it("allows 8 to pay for and 32 kinds of transaction", () => {
+    expect(
+      sponsorSetProblem(
+        body({ beneficiaries: identities(8), ops: codes(32) }),
+        { ...sctx, running: new Set(codes(32)) }
+      )
+    ).toBeNull();
+  });
+
   it.each<[string, Partial<FeeSponsorSetBody>, string]>([
     ["no one to pay for", { beneficiaries: [] }, "NO_BENEFICIARIES"],
+    [
+      "9 to pay for",
+      { beneficiaries: identities(9) },
+      "TOO_MANY_BENEFICIARIES",
+    ],
+    ["33 kinds of transaction", { ops: codes(33) }, "TOO_MANY_OPS"],
     [
       "a zero wallet",
       { beneficiaries: [{ kind: 2, value: `0x${"0".repeat(64)}` }] },
@@ -310,9 +436,19 @@ describe("a new sponsorship", () => {
     ],
     ["nothing set aside", { totalCap: 0n }, "TOTAL_RANGE"],
     [
+      "more set aside than the supply",
+      { totalCap: MONEY_BOUNDS.maxAmount + 1n },
+      "TOTAL_RANGE",
+    ],
+    [
       "a day's cap over the supply",
       { perBeneficiaryDayCap: MONEY_BOUNDS.maxAmount + 1n },
       "DAY_RANGE",
+    ],
+    [
+      "a day's failure cap over the supply",
+      { flags: 1, perBeneficiaryDayFailCap: MONEY_BOUNDS.maxAmount + 1n },
+      "DAY_FAIL_RANGE",
     ],
     ["failures without a cap", { flags: 1 }, "FAILURES_NEED_CAP"],
     [

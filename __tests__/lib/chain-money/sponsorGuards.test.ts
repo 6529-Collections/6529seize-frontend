@@ -172,4 +172,22 @@ describe("setting a sponsorship", () => {
     expect(beneficiariesOf([{ kind: "wallet", value: IDENTITY }])).toBeNull();
     expect(beneficiariesOf([{ kind: "identity", value: WALLET }])).toBeNull();
   });
+
+  it("takes a mixed-case wallet only with its checksum right, as Send does", () => {
+    const checksummed = "0x52908400098527886E0F7030069857D2E4169EE7" as Hex;
+    expect(beneficiariesOf([{ kind: "wallet", value: checksummed }])).toEqual([
+      {
+        kind: 2,
+        value: `0x${"00".repeat(12)}${checksummed.slice(2).toLowerCase()}`,
+      },
+    ]);
+    expect(
+      beneficiariesOf([
+        {
+          kind: "wallet",
+          value: "0x52908400098527886E0F7030069857D2E4169Ee7" as Hex,
+        },
+      ])
+    ).toBeNull();
+  });
 });
