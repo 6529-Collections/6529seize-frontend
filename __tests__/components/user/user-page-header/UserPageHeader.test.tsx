@@ -56,6 +56,14 @@ jest.mock(
       <div data-testid="name">{titleAccessory}</div>
     )
 );
+// The handle links have their own tests; here they mark where they sit.
+jest.mock(
+  "@/components/user/identity-page/IdentityHandleLinksLazy",
+  () =>
+    ({ profile }: { readonly profile: { readonly handle: string } }) => (
+      <div data-testid="handle-links" data-handle={profile.handle} />
+    )
+);
 jest.mock(
   "@/components/user/user-page-header/stats/UserPageHeaderStats",
   () => () => <div data-testid="stats" />
@@ -646,6 +654,31 @@ describe("UserPageHeader", () => {
       within(dialog).getByRole("button", { name: "Block profile" })
     );
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
+  });
+
+  it("puts the handle links right under the name", () => {
+    render(
+      <AuthContext.Provider value={ownProfileAuth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+        />
+      </AuthContext.Provider>
+    );
+    const names = screen.getAllByTestId("name");
+    const links = screen.getAllByTestId("handle-links");
+    expect(links).toHaveLength(names.length);
+    names.forEach((name, index) => {
+      expect(name.nextElementSibling).toBe(links[index]);
+      expect(links[index]).toHaveAttribute("data-handle", "bob");
+    });
   });
 
   it("does not render follow or DM actions on your own profile", () => {
