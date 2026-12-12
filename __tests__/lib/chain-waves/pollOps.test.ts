@@ -157,6 +157,20 @@ describe("the poll document", () => {
     expect(made.cid).toBe(docCid(made.bytes));
   });
 
+  it("commits to the nonce the document keeps, whatever the word's low half", () => {
+    const made = pollDocument({
+      nonceWord: `0x${"5a".repeat(16)}${"ff".repeat(16)}`,
+      waveId: `0x${"A1".repeat(32)}` as Hex,
+      author: `0x${"AA".repeat(32)}` as Hex,
+      question: "Which one?",
+      options: ["Red", "Blue", "Green"],
+      multichoice: false,
+      anonymous: true,
+      createdAt: 1_764_000_000_000,
+    });
+    expect(made).toEqual(document());
+  });
+
   it("matches the bytes, CID and commitment 6529.io's mirror computes for the same poll", () => {
     // Computed apart from this code: canonical JSON and a newline, sha2-256
     // for the CID, keccak256 over the OffchainDoc tag, uint256 class 11,

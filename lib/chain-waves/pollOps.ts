@@ -118,10 +118,11 @@ export function pollDocument(input: {
   readonly cid: Hex;
   readonly optionsHash: Hex;
 } {
+  const nonce = lower(input.nonceWord.slice(0, 34));
   const bytes = docBytes({
     v: 1,
     kind: "poll",
-    nonce: lower(input.nonceWord.slice(0, 34)),
+    nonce,
     wave: lower(input.waveId),
     author: lower(input.author),
     question: input.question,
@@ -133,6 +134,12 @@ export function pollDocument(input: {
   return {
     bytes,
     cid: docCid(bytes),
-    optionsHash: docCommitment(DocClass.POLL, input.nonceWord, bytes),
+    // The word 6529.io's mirror rebuilds from the nonce the document
+    // keeps, whatever the low half of the word given.
+    optionsHash: docCommitment(
+      DocClass.POLL,
+      `${nonce}${"00".repeat(16)}`,
+      bytes
+    ),
   };
 }
