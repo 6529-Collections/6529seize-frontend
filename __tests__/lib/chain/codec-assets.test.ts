@@ -11,7 +11,7 @@ import {
   ORDER_CANCEL_BODY,
   ORDER_FILL_BODY,
   type AssetOpName,
-} from "@/lib/chain/codec/assetOps";
+} from "@/lib/chain/codec/families/assets";
 import { decodeCe, encodeCe, hexBytes, toHex } from "@/lib/chain/codec/ce";
 import { encodeType, typeHash } from "@/lib/chain/codec/eip712";
 import { ChainCodecError, ChainResultCode } from "@/lib/chain/codec/errors";

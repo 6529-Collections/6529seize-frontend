@@ -2,7 +2,7 @@ import type {
   ClassAddBody,
   CollectionCreateBody,
   CreatorAcceptBody,
-} from "@/lib/chain/codec/assetOps";
+} from "@/lib/chain/codec/families/assets";
 import type { ChainResultCodeName } from "@/lib/chain/codec/errors";
 import { TRANSFER_PARAMS } from "@/lib/chain/codec/transferRules";
 

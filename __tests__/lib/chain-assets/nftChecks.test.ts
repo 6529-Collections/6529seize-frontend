@@ -9,7 +9,7 @@ import {
   type ClassAddBody,
   type CollectionCreateBody,
   type CreatorAcceptBody,
-} from "@/lib/chain/codec/assetOps";
+} from "@/lib/chain/codec/families/assets";
 import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
 import { ChainResultCode, resultDetail } from "@/lib/chain/codec/errors";
 import {

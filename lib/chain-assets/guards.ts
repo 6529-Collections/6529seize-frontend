@@ -2,7 +2,7 @@ import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { Say } from "@/lib/chain-transactions/send";
 import { TRANSFER_PARAMS } from "@/lib/chain/codec/transferRules";
-import { ASSET_SYMBOL_MAX } from "@/lib/chain/codec/assetOps";
+import { ASSET_SYMBOL_MAX } from "@/lib/chain/codec/families/assets";
 
 import { controls, SUPPLY_MODE, TOKEN_KIND, type TokenFacts } from "./reads";
 import {
