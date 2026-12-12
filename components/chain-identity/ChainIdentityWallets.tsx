@@ -50,7 +50,7 @@ import {
   addWalletHint,
   bodyKeyOf,
   bothReads,
-  confirmWhileRead,
+  confirmWhileAllowed,
   CONTROL_STATUS,
   controlReadState,
   joinBlockedText,
@@ -248,27 +248,32 @@ export default function ChainIdentityWallets({
     (policyJoin === "none" || policyJoin === "alone");
   // Under a policy, only where this wallet's signature alone does.
   const canLeave = mayLeave && LEAVE_OFFERED.has(policyLeave);
+  // A confirm stands only while the reads it rests on are in and still
+  // allow it.
+  const joinAllowed = addReads === "in" && canJoin;
+  const leaveAllowed = leaveReads === "in" && canLeave;
 
-  // A confirm open when a read it rests on goes out again or fails is
-  // withdrawn: no fee or Sign shows from a read that may be out of date.
+  // A confirm open when a read it rests on goes out again, fails, or no
+  // longer allows it is withdrawn: no fee or Sign shows for an action the
+  // reads don't allow.
   const cancelJoin = join.cancel;
   const joinConfirming = join.state.kind === "confirm";
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change, react-you-might-not-need-an-effect/no-derived-state -- A read that fails after the confirm opened arrives from the query, with no user event; the confirm is withdrawn when it does.
-    if (addReads !== "in" && joinConfirming) cancelJoin();
-  }, [addReads, joinConfirming, cancelJoin]);
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change, react-you-might-not-need-an-effect/no-derived-state -- A read that changes after the confirm opened arrives from the query or the page, with no user event; the confirm is withdrawn when it does.
+    if (!joinAllowed && joinConfirming) cancelJoin();
+  }, [joinAllowed, joinConfirming, cancelJoin]);
   const cancelLeave = leave.cancel;
   const leaveConfirming = leave.state.kind === "confirm";
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-derived-state -- A read that fails after the confirm opened arrives from the query, with no user event; the confirm is withdrawn when it does.
-    if (leaveReads !== "in" && leaveConfirming) cancelLeave();
-  }, [leaveReads, leaveConfirming, cancelLeave]);
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-derived-state -- A read that changes after the confirm opened arrives from the query or the page, with no user event; the confirm is withdrawn when it does.
+    if (!leaveAllowed && leaveConfirming) cancelLeave();
+  }, [leaveAllowed, leaveConfirming, cancelLeave]);
 
-  const joinShown = confirmWhileRead(
+  const joinShown = confirmWhileAllowed(
     join.state.kind === "held" && waiting === undefined
       ? { kind: "idle" }
       : join.state,
-    addReads
+    joinAllowed
   );
   // With nothing of its own to show, Add a wallet shows no heading either:
   // no started join, no join under way, and the leave line says it waits.
@@ -404,14 +409,14 @@ export default function ChainIdentityWallets({
         </p>
       )}
       <ChainActionStatus
-        state={confirmWhileRead(
+        state={confirmWhileAllowed(
           shownBeforeHandOff(leave.state, leaveHandedOff),
-          leaveReads
+          leaveAllowed
         )}
         note={leaveText}
         onConfirm={() => {
-          // Nothing is signed from a read that went out under the confirm.
-          if (leaveReads === "in") void leave.confirm();
+          // Nothing is signed once the reads no longer allow it.
+          if (leaveAllowed) void leave.confirm();
         }}
         onCancel={leave.cancel}
       />
@@ -525,8 +530,8 @@ export default function ChainIdentityWallets({
                 })
           }
           onConfirm={() => {
-            // Nothing is signed from a read that went out under the confirm.
-            if (addReads === "in") void join.confirm();
+            // Nothing is signed once the reads no longer allow it.
+            if (joinAllowed) void join.confirm();
           }}
           onCancel={join.cancel}
         />

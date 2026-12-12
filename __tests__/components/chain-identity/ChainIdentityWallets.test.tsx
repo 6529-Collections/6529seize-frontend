@@ -85,10 +85,13 @@ jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => false,
 }));
 // Each frame a status block paints: its state, and whether the section then
-// says a read failed. A test can also press its confirm in such a frame,
-// before the section's effects run.
-const mockStatusFrames: { kind: string; unread: boolean }[] = [];
+// says a read failed, or that the signing rules need other approvals. A test
+// can also press its confirm in such a frame, before the section's effects
+// run.
+const mockStatusFrames: { kind: string; unread: boolean; refused: boolean }[] =
+  [];
 let mockPressInUnreadFrame = false;
+let mockPressInRefusedFrame = false;
 jest.mock("@/components/chain-identity/ChainActionStatus", () => {
   const react = jest.requireActual("react");
   const actual = jest.requireActual(
@@ -99,12 +102,16 @@ jest.mock("@/components/chain-identity/ChainActionStatus", () => {
     readonly onConfirm: () => void;
   }) {
     react.useLayoutEffect(() => {
-      const unread =
-        globalThis.document.body.textContent?.includes(
-          "couldn't read who approves"
-        ) ?? false;
-      mockStatusFrames.push({ kind: props.state.kind, unread });
-      if (mockPressInUnreadFrame && unread) props.onConfirm();
+      const text = globalThis.document.body.textContent ?? "";
+      const unread = text.includes("couldn't read who approves");
+      const refused = text.includes("This page can't collect those approvals");
+      mockStatusFrames.push({ kind: props.state.kind, unread, refused });
+      if (
+        (mockPressInUnreadFrame && unread) ||
+        (mockPressInRefusedFrame && refused)
+      ) {
+        props.onConfirm();
+      }
     });
     return react.createElement(actual.default, props);
   }
@@ -136,6 +143,26 @@ const identity = (wallets: string[]): ChainIdentity =>
     profile: null,
   }) as unknown as ChainIdentity;
 
+/** The section for this wallet, as a page renders it. */
+function walletsSection(
+  wallets: string[],
+  rejoinWaitMs: number | null = DAY,
+  compact?: { heading: string; listedElsewhere: string[] },
+  policyRead?: PolicyGate
+) {
+  return (
+    <ChainIdentityWallets
+      wallet={IDENTITY_WALLET}
+      config={{} as Config}
+      identity={identity(wallets)}
+      rejoinWaitMs={rejoinWaitMs}
+      onChanged={jest.fn()}
+      {...(compact ? { compact } : {})}
+      {...(policyRead === undefined ? {} : { policyRead })}
+    />
+  );
+}
+
 function renderWallets(
   wallets: string[],
   rejoinWaitMs: number | null = DAY,
@@ -146,18 +173,9 @@ function renderWallets(
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return render(
-    <ChainIdentityWallets
-      wallet={IDENTITY_WALLET}
-      config={{} as Config}
-      identity={identity(wallets)}
-      rejoinWaitMs={rejoinWaitMs}
-      onChanged={jest.fn()}
-      {...(compact ? { compact } : {})}
-      {...(policyRead === undefined ? {} : { policyRead })}
-    />,
-    { wrapper: Wrapper }
-  );
+  return render(walletsSection(wallets, rejoinWaitMs, compact, policyRead), {
+    wrapper: Wrapper,
+  });
 }
 
 /** The section's lines while a read it needs is still out, or failed. */
@@ -231,6 +249,7 @@ beforeEach(() => {
   localStorage.clear();
   mockStatusFrames.length = 0;
   mockPressInUnreadFrame = false;
+  mockPressInRefusedFrame = false;
   mockStartedRows.length = 0;
   // Signed in to 6529.io as the identity with this wallet, the account on it.
   mockAuth = signedInAs(SIGNED_IN);
@@ -1245,6 +1264,105 @@ describe("under the identity control rule", () => {
       ).not.toBeInTheDocument();
     }
   );
+
+  /**
+   * Gives the open section a new policy read, pressing its confirm in the
+   * first frame that says the rules need other approvals, and returns the
+   * frames painted since.
+   */
+  async function refuseUnderConfirm(
+    view: ReturnType<typeof renderWallets>,
+    wallets: string[],
+    policyRead: PolicyGate
+  ) {
+    const from = mockStatusFrames.length;
+    mockPressInRefusedFrame = true;
+    try {
+      view.rerender(walletsSection(wallets, DAY, undefined, policyRead));
+      // Lets a press that went through reach the signer.
+      await act(async () => {});
+    } finally {
+      mockPressInRefusedFrame = false;
+    }
+    return mockStatusFrames.slice(from);
+  }
+
+  /** In no frame that says the rules need others is the confirm open. */
+  function expectNoRefusedConfirm(
+    frames: { kind: string; refused: boolean }[]
+  ) {
+    expect(frames.some((frame) => frame.refused)).toBe(true);
+    expect(
+      frames.filter((frame) => frame.refused && frame.kind === "confirm")
+    ).toEqual([]);
+  }
+
+  it("withdraws an open Leave confirm, its fee and Sign, when a new policy read needs other wallets to approve", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ decides: false, policyInForce: true })
+    );
+    const wallets = [IDENTITY_WALLET, OTHER_WALLET];
+    const alone = readPolicy([IDENTITY_WALLET]);
+    const view = renderWallets(wallets, DAY, undefined, undefined, alone);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Leave this identity" })
+    );
+    expect(await screen.findByText(/^Fee:/)).toBeInTheDocument();
+    // A 2 of 3 rule: this wallet's signature alone no longer does.
+    const frames = await refuseUnderConfirm(
+      view,
+      wallets,
+      readPolicy([], [IDENTITY_WALLET, OTHER_WALLET, THIRD_WALLET])
+    );
+    expect(screen.getByText(LEAVE_NEEDS_RULES)).toBeInTheDocument();
+    expectNoRefusedConfirm(frames);
+    expect(screen.queryByText(/^Fee:/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+    expect(mockSign).not.toHaveBeenCalled();
+    // Withdrawn, not only hidden: once the rules allow it again, leaving
+    // starts over.
+    view.rerender(walletsSection(wallets, DAY, undefined, alone));
+    expect(
+      await screen.findByRole("button", { name: "Leave this identity" })
+    ).toBeEnabled();
+    expect(screen.queryByText(/^Fee:/)).not.toBeInTheDocument();
+  });
+
+  it("withdraws an open Add confirm, its fee and Sign, when a new policy read needs other wallets to approve", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ decides: false, policyInForce: true })
+    );
+    gateway["draft"]!.mockResolvedValue(joinDraft());
+    (draftOperation as jest.Mock).mockImplementation(
+      jest.requireActual("@/lib/chain-identity/operation").draftOperation
+    );
+    const wallets = [IDENTITY_WALLET, OTHER_WALLET];
+    const alone = readPolicy([IDENTITY_WALLET]);
+    const view = renderWallets(wallets, DAY, undefined, undefined, alone);
+    await typeFreeWallet();
+    fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
+    expect(await screen.findByText(/^Fee:/)).toBeInTheDocument();
+    // Another wallet approves alone now; this one needs others.
+    const frames = await refuseUnderConfirm(
+      view,
+      wallets,
+      readPolicy([OTHER_WALLET])
+    );
+    expect(screen.getByText(NEEDS_RULES)).toBeInTheDocument();
+    expectNoRefusedConfirm(frames);
+    expect(screen.queryByText(/^Fee:/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+    expect(mockSign).not.toHaveBeenCalled();
+    view.rerender(walletsSection(wallets, DAY, undefined, alone));
+    expect(
+      await screen.findByRole("button", { name: "Add wallet" })
+    ).toBeEnabled();
+    expect(screen.queryByText(/^Fee:/)).not.toBeInTheDocument();
+  });
 
   it("shows no Leave while the policy is read", async () => {
     gateway["getIdentityControl"]!.mockResolvedValue(

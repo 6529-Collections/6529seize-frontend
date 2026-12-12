@@ -192,14 +192,15 @@ export function policyReadState(policy: PolicyGate | undefined): ReadState {
 }
 
 /**
- * A confirm shows its fee and Sign only while the reads it rests on are in.
- * The withdraw effects reset the action too, but only after a paint.
+ * A confirm shows its fee and Sign only while the reads it rests on are in
+ * and still allow it. The withdraw effects reset the action too, but only
+ * after a paint.
  */
-export function confirmWhileRead(
+export function confirmWhileAllowed(
   state: ChainActionState,
-  reads: ReadState
+  allowed: boolean
 ): ChainActionState {
-  return state.kind === "confirm" && reads !== "in" ? { kind: "idle" } : state;
+  return state.kind === "confirm" && !allowed ? { kind: "idle" } : state;
 }
 
 /** A started join's row, from where the control read stands. */
