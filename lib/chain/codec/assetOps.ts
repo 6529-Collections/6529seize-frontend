@@ -1,7 +1,9 @@
 /**
- * Tokens, 6529 NFTs and their market: the bodies of the fourteen
- * operations the chain added for them, at opVersion 1. Field order, CE
- * types and list maxima are copied from the validator's schema registry,
+ * Tokens, 6529 NFTs and their market: the bodies of thirteen of the
+ * operations the chain added for them, at opVersion 1. WORK_CREATE, with
+ * its powers, shares and rights, goes with the content screens' operations.
+ * Field order, CE types and list maxima are copied from the validator's
+ * schema registry,
  * chain-tx `schema.rs` (rule version 12's created assets and NFT basics,
  * rule version 14's market), and its constants in `asset_ops.rs`,
  * `nft_ops.rs` and `market_ops.rs`.
@@ -37,7 +39,6 @@ export const AssetOpType = {
   ASSET_MINT: 0x1402,
   ASSET_BURN: 0x1403,
   COLLECTION_CREATE: 0x1405,
-  WORK_CREATE: 0x1407,
   NFT_MINT: 0x1408,
   NFT_TRANSFER: 0x1409,
   NFT_BURN: 0x140a,
@@ -56,9 +57,6 @@ export const ASSET_SYMBOL_MAX = 11;
 
 /** The CE maxima of the NFT bodies' lists (`nft_ops.rs`). */
 export const NFT_LIST_MAX = {
-  CREATORS: 64,
-  POWERS: 32,
-  SHARES: 32,
   BANS: 32,
   MINTS: 16,
 } as const;
@@ -76,31 +74,6 @@ export const MARKET_MAX = {
 } as const;
 
 // ------------------------------------------------------ the shared structs
-
-/** A power a work lists: the power, who holds it and the rule among creators. */
-export const POWER_TERM = struct("PowerTerm", [
-  ["power", u8],
-  ["holder", u8],
-  ["rule", u8],
-]);
-
-/** One share of a split, in basis points. */
-export const SHARE = struct("Share", [
-  ["recipientKind", u8],
-  ["recipient", bytes32],
-  ["bps", u16],
-]);
-
-/** A work's rights statement. */
-export const RIGHTS = struct("Rights", [
-  ["basis", u8],
-  ["licensor", bytes32],
-  ["fromMs", u64],
-  ["toMs", u64],
-  ["instrument", bytes32],
-  ["grants", u32],
-  ["widenMask", u16],
-]);
 
 /** A class's resale terms. */
 export const RESALE_TERMS = struct("ResaleTerms", [
@@ -166,27 +139,6 @@ export const COLLECTION_CREATE_BODY = struct("CollectionCreateBody", [
   ["delayDays", u8],
   ["bans", set(u8, NFT_LIST_MAX.BANS)],
   ["metadataCid", cidBytes],
-]);
-
-/** 0x1407: a work, proposed as a draft its creators accept. */
-export const WORK_CREATE_BODY = struct("WorkCreateBody", [
-  ["collectionId", bytes32],
-  ["hasController", u8],
-  ["creators", list(bytes32, NFT_LIST_MAX.CREATORS)],
-  ["contentRoot", bytes32],
-  ["manifestHash", bytes32],
-  ["contentCid", cidBytes],
-  ["storageGrade", u8],
-  ["mutability", u8],
-  ["conservationTier", u8],
-  ["floor", u16],
-  ["rights", RIGHTS],
-  ["powers", set(POWER_TERM, NFT_LIST_MAX.POWERS)],
-  ["delayDays", u8],
-  ["primarySplit", list(SHARE, NFT_LIST_MAX.SHARES)],
-  ["resaleSplit", list(SHARE, NFT_LIST_MAX.SHARES)],
-  ["noExport", u8],
-  ["reEditionOf", bytes32],
 ]);
 
 /** 0x1408: units of a class, minted to those the entries name. */
@@ -294,7 +246,6 @@ export type AssetCreateBody = ValueOf<typeof ASSET_CREATE_BODY>;
 export type AssetMintBody = ValueOf<typeof ASSET_MINT_BODY>;
 export type AssetBurnBody = ValueOf<typeof ASSET_BURN_BODY>;
 export type CollectionCreateBody = ValueOf<typeof COLLECTION_CREATE_BODY>;
-export type WorkCreateBody = ValueOf<typeof WORK_CREATE_BODY>;
 export type NftMintBody = ValueOf<typeof NFT_MINT_BODY>;
 export type NftTransferBody = ValueOf<typeof NFT_TRANSFER_BODY>;
 export type NftBurnBody = ValueOf<typeof NFT_BURN_BODY>;
@@ -350,11 +301,6 @@ export const COLLECTION_CREATE = assetOperation(
   "CollectionCreate",
   COLLECTION_CREATE_BODY
 );
-export const WORK_CREATE = assetOperation(
-  "WORK_CREATE",
-  "WorkCreate",
-  WORK_CREATE_BODY
-);
 export const NFT_MINT = assetOperation("NFT_MINT", "NftMint", NFT_MINT_BODY);
 export const NFT_TRANSFER = assetOperation(
   "NFT_TRANSFER",
@@ -393,13 +339,12 @@ export const RECEIPT_ACCEPT = assetOperation(
   RECEIPT_ACCEPT_BODY
 );
 
-/** The fourteen, in code order. */
+/** The thirteen, in code order. */
 export const ASSET_OPERATIONS = [
   ASSET_CREATE,
   ASSET_MINT,
   ASSET_BURN,
   COLLECTION_CREATE,
-  WORK_CREATE,
   NFT_MINT,
   NFT_TRANSFER,
   NFT_BURN,

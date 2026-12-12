@@ -10,7 +10,6 @@ import {
   NFT_MINT_BODY,
   ORDER_CANCEL_BODY,
   ORDER_FILL_BODY,
-  WORK_CREATE_BODY,
   type AssetOpName,
 } from "@/lib/chain/codec/assetOps";
 import { decodeCe, encodeCe, hexBytes, toHex } from "@/lib/chain/codec/ce";
@@ -53,14 +52,13 @@ function refusalOf(run: () => unknown): number | null {
 const hexOf = (n: number): `0x${string}` =>
   `0x${n.toString(16).padStart(64, "0")}`;
 
-describe("the fourteen operations' codes and types", () => {
-  it("are the fourteen the vectors give, once each, in code order", () => {
+describe("the thirteen operations' codes and types", () => {
+  it("are the thirteen the vectors give, once each, in code order", () => {
     expect(ASSET_OPERATIONS.map((op) => op.name)).toEqual([
       "ASSET_CREATE",
       "ASSET_MINT",
       "ASSET_BURN",
       "COLLECTION_CREATE",
-      "WORK_CREATE",
       "NFT_MINT",
       "NFT_TRANSFER",
       "NFT_BURN",
@@ -115,7 +113,7 @@ describe("the fourteen operations' codes and types", () => {
   );
 });
 
-describe("the fourteen bodies' CE bytes", () => {
+describe("the thirteen bodies' CE bytes", () => {
   it.each(NAMES)("%s encodes the vector's body to its bytes", (name) => {
     const vector = ASSET_VECTORS[name];
     expect(toHex(encodeCe(opOf(name).body, vector.body as never))).toBe(
@@ -163,20 +161,6 @@ describe("the CE maxima, as the validator's schema gives them", () => {
     expect(write([...Array(32).keys()])).toBeNull();
     expect(write([...Array(33).keys()])).toBe(FIELD_BOUND);
     expect(write([9, 2])).toBe(UNSORTED_SET);
-  });
-
-  it("takes 64 creators and 32 shares a split, and no more", () => {
-    const work = ASSET_VECTORS.WORK_CREATE.body;
-    const share = work.primarySplit[0];
-    const creators = (count: number) => [...Array(count).keys()].map(hexOf);
-    const write = (fields: Readonly<Record<string, unknown>>) =>
-      refusalOf(() =>
-        encodeCe(WORK_CREATE_BODY, { ...work, ...fields } as never)
-      );
-    expect(write({ creators: creators(64) })).toBeNull();
-    expect(write({ creators: creators(65) })).toBe(FIELD_BOUND);
-    expect(write({ resaleSplit: Array(32).fill(share) })).toBeNull();
-    expect(write({ resaleSplit: Array(33).fill(share) })).toBe(FIELD_BOUND);
   });
 
   it("takes 16 mint entries and no more", () => {

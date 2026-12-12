@@ -1,8 +1,9 @@
 import type { Hex } from "viem";
 
 /**
- * Type and body vectors of the token, 6529 NFT and market operations,
- * copied from the 6529 validator's reference vectors
+ * Type and body vectors of the token, 6529 NFT and market operations
+ * (WORK_CREATE's go with the content screens' operations), copied from
+ * the 6529 validator's reference vectors
  * (`crates/chain-tx/vectors/spec`) at commit 0d5bd14f:
  *
  * - `vectors-assets.json` (sha256
@@ -96,50 +97,6 @@ export const ASSET_VECTORS = {
     },
     bytes:
       "0x030700000002020900000024015512200707070707070707070707070707070707070707070707070707070707070707",
-  },
-  WORK_CREATE: {
-    opType: 0x1407,
-    primaryType: "WorkCreate",
-    bodyType:
-      "WorkCreateBody(bytes32 collectionId,uint8 hasController,bytes32[] creators,bytes32 contentRoot,bytes32 manifestHash,bytes contentCid,uint8 storageGrade,uint8 mutability,uint8 conservationTier,uint16 floor,Rights rights,PowerTerm[] powers,uint8 delayDays,Share[] primarySplit,Share[] resaleSplit,uint8 noExport,bytes32 reEditionOf)PowerTerm(uint8 power,uint8 holder,uint8 rule)Rights(uint8 basis,bytes32 licensor,uint64 fromMs,uint64 toMs,bytes32 instrument,uint32 grants,uint16 widenMask)Share(uint8 recipientKind,bytes32 recipient,uint16 bps)",
-    bodyTypeHash:
-      "0x994e09478a297ef8dbf04eeb2c06c5125964e3c7a1d8481b4f9d547332ab47b9",
-    body: {
-      collectionId: ZERO,
-      hasController: 0,
-      creators: [word("51")],
-      contentRoot: word("6c"),
-      manifestHash: word("6d"),
-      contentCid: NFT_CID,
-      storageGrade: 1,
-      mutability: 1,
-      conservationTier: 3,
-      floor: 0,
-      rights: {
-        basis: 1,
-        licensor: ZERO,
-        fromMs: 0n,
-        toMs: 0n,
-        instrument: ZERO,
-        grants: 0,
-        widenMask: 0,
-      },
-      powers: [
-        { power: 1, holder: 1, rule: 1 },
-        { power: 2, holder: 1, rule: 1 },
-      ],
-      delayDays: 7,
-      primarySplit: [
-        { recipientKind: 2, recipient: addressWord("a1"), bps: 10_000 },
-      ],
-      resaleSplit: [
-        { recipientKind: 2, recipient: addressWord("a1"), bps: 10_000 },
-      ],
-      noExport: 0,
-      reEditionOf: ZERO,
-    },
-    bytes:
-      "0x0000000000000000000000000000000000000000000000000000000000000000000000000151515151515151515151515151515151515151515151515151515151515151516c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d00000024015512200707070707070707070707070707070707070707070707070707070707070707010103000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002010101020101070000000102000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a127100000000102000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a12710000000000000000000000000000000000000000000000000000000000000000000",
   },
   NFT_MINT: {
     opType: 0x1408,
