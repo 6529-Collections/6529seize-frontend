@@ -1211,6 +1211,12 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       expect(
         await screen.findByText(/Checking that this change is still waiting/)
       ).toBeInTheDocument();
+      // The fee token is confirmed: only the change's read holds Sign back.
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Checking which token the 6529 Network charges/)
+        ).not.toBeInTheDocument()
+      );
       expect(
         screen.getByRole("button", { name: "Sign in wallet" })
       ).toBeDisabled();
