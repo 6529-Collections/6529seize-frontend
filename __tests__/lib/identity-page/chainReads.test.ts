@@ -7,10 +7,10 @@ import {
   readIdentityValidators,
   readMade,
   readWaitingApprovals,
-  readWalletHoldings,
-  unitsToDecimal,
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
+import { unitsToDecimal } from "@/lib/identity-page/chainValues";
+import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { gatewayAnswer } from "../../../tests/support/identityPageGateway";
 import { validatorAuthKey } from "@/lib/identity-page/validatorKeys";
 import fixture from "../../../tests/support/identityPageFixture.json";
@@ -311,6 +311,7 @@ describe("the identity page's chain reads", () => {
       ],
       pieces: 8,
       works: 2,
+      partial: false,
       waiting: "0",
     });
     const validatorWallet = await readWalletHoldings(
@@ -318,6 +319,191 @@ describe("the identity page's chain reads", () => {
     );
     expect(validatorWallet.balance).toBe("3200");
     expect(validatorWallet.waiting).toBe("25");
+  });
+
+  describe("a wallet's holdings past one page", () => {
+    /** A made-up holding row: one work, `quantity` pieces of it. */
+    const row = (work: number, quantity = "1") => ({
+      workId: `0x${work.toString(16).padStart(64, "0")}`,
+      quantity,
+    });
+    /** The gateway's page while it reads on: `more` with a new `next`. */
+    const page = (holdings: unknown[], next: string) => ({
+      holdings,
+      more: true,
+      next,
+    });
+    /**
+     * Answers the holdings read with `pages`, keyed by the `after` asked: a
+     * page, an error to throw, or null for a page that answers nothing. A
+     * page not listed is not found, as the gateway answers it: null where
+     * the read takes a 404 as null, else the refusal.
+     */
+    function holdingsPages(
+      pages: Record<
+        string,
+        { holdings: unknown[]; more: boolean; next: unknown } | Error | null
+      >
+    ) {
+      get.mockImplementation(async (path: string, options) => {
+        if (path.startsWith("/v1/holdings/by-wallet/")) {
+          const after = (options?.query as { after?: string } | undefined)
+            ?.after;
+          const answer = pages[after ?? ""];
+          if (answer instanceof Error) {
+            throw answer;
+          }
+          if (answer === undefined) {
+            if (options?.nullOn404 === true) {
+              return null as never;
+            }
+            throw Object.assign(
+              new Error("The gateway refused the request (404)."),
+              { status: 404 }
+            );
+          }
+          return answer as never;
+        }
+        return (gatewayAnswer(path) ?? null) as never;
+      });
+    }
+    const holdingsCalls = () =>
+      get.mock.calls
+        .filter(([path]) => path.startsWith("/v1/holdings/by-wallet/"))
+        .map(([, options]) => options);
+    const holdingsAfters = () =>
+      holdingsCalls().map((options) => options?.query);
+    beforeEach(() => {
+      get.mockClear();
+    });
+
+    it("follows each page's next and counts every row", async () => {
+      // 1,000 works with one piece each, then one more piece of the first
+      // work and one of a new work on the second page.
+      const first = Array.from({ length: 1000 }, (_, i) => row(i + 1));
+      holdingsPages({
+        "": { holdings: first, more: true, next: "page-2" },
+        "page-2": {
+          holdings: [row(1, "2"), row(1001)],
+          more: false,
+          next: null,
+        },
+      });
+
+      const read = await readWalletHoldings(north.primary as `0x${string}`);
+
+      expect(read.pieces).toBe(1003);
+      expect(read.works).toBe(1001);
+      expect(read.partial).toBe(false);
+      expect(holdingsAfters()).toEqual([
+        { at: "head", limit: 1000, after: undefined },
+        { at: "head", limit: 1000, after: "page-2" },
+      ]);
+      // Only the first page may be missing.
+      expect(holdingsCalls().map((options) => options?.nullOn404)).toEqual([
+        true,
+        false,
+      ]);
+    });
+
+    it("reads on past pages with no rows that still say there are more", async () => {
+      // The gateway ends a page after 10,000 records read, so a page can
+      // hold none of this wallet's rows.
+      holdingsPages({
+        "": page([], "page-2"),
+        "page-2": page([], "page-3"),
+        "page-3": { holdings: [row(7, "3")], more: false, next: null },
+      });
+
+      const read = await readWalletHoldings(north.primary as `0x${string}`);
+
+      expect(read).toMatchObject({ pieces: 3, works: 1, partial: false });
+      expect(holdingsAfters()).toHaveLength(3);
+    });
+
+    it("counts nothing, in full, for a wallet whose first page isn't found", async () => {
+      holdingsPages({});
+
+      const read = await readWalletHoldings(north.primary as `0x${string}`);
+
+      expect(read).toMatchObject({ pieces: 0, works: 0, partial: false });
+      expect(holdingsAfters()).toHaveLength(1);
+    });
+
+    it.each([
+      ["isn't found", undefined, "The gateway refused the request (404)."],
+      [
+        "fails",
+        new Error("The 6529 Network gateway did not answer."),
+        "The 6529 Network gateway did not answer.",
+      ],
+      [
+        "answers nothing",
+        null,
+        "The 6529 Network gave no answer for a later page of this wallet's NFTs.",
+      ],
+    ])(
+      "fails rather than count part of the rows when a later page %s",
+      async (_, second, error) => {
+        holdingsPages({
+          "": page([row(1)], "page-2"),
+          ...(second === undefined ? {} : { "page-2": second }),
+        });
+
+        await expect(
+          readWalletHoldings(north.primary as `0x${string}`)
+        ).rejects.toThrow(error);
+      }
+    );
+
+    it.each([
+      ["gives no next page", null],
+      ["gives the same next page again", "page-2"],
+    ])(
+      "fails rather than count part of the rows when it %s",
+      async (_, next) => {
+        holdingsPages({
+          "": { holdings: [row(1)], more: true, next: "page-2" },
+          "page-2": { holdings: [row(2)], more: true, next },
+        });
+
+        await expect(
+          readWalletHoldings(north.primary as `0x${string}`)
+        ).rejects.toThrow(
+          "The 6529 Network said this wallet holds more NFTs but gave no next page."
+        );
+      }
+    );
+
+    /** 25 pages that each say there are more, with `rows` rows each. */
+    const endlessPages = (rows: number) =>
+      Object.fromEntries(
+        Array.from({ length: 25 }, (_, i) => [
+          i === 0 ? "" : String(i),
+          page(
+            Array.from({ length: rows }, () => row(i + 1)),
+            String(i + 1)
+          ),
+        ])
+      );
+
+    it("stops at 20 pages and gives the rows read, marked partial", async () => {
+      holdingsPages(endlessPages(1));
+
+      const read = await readWalletHoldings(north.primary as `0x${string}`);
+
+      expect(read).toMatchObject({ pieces: 20, works: 20, partial: true });
+      expect(holdingsAfters()).toHaveLength(20);
+    });
+
+    it("marks the count partial at the cap though the pages read held no rows", async () => {
+      holdingsPages(endlessPages(0));
+
+      const read = await readWalletHoldings(north.primary as `0x${string}`);
+
+      expect(read).toMatchObject({ pieces: 0, works: 0, partial: true });
+      expect(holdingsAfters()).toHaveLength(20);
+    });
   });
 
   it("reads a shared wallet's open payment waiting for approval", async () => {

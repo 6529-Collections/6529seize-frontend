@@ -32,9 +32,10 @@ describe('UserCICTypeIconTooltipRate', () => {
     sub_classification: null,
   } as any;
 
-  it('renders cic rate inside wrapper', () => {
+  it('renders cic rate inside wrapper', async () => {
     render(<UserCICTypeIconTooltipRate profile={profile} />);
     expect(screen.getByTestId('wrapper')).toBeInTheDocument();
-    expect(screen.getByTestId('rate')).toBeInTheDocument();
+    // The rate form loads in its own chunk, so it comes a moment later.
+    expect(await screen.findByTestId('rate')).toBeInTheDocument();
   });
 });

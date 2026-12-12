@@ -13,10 +13,10 @@ import {
   readIdentityValidators,
   readMade,
   readWaitingApprovals,
-  readWalletHoldings,
   readWalletRules,
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
+import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
 
 const STALE_MS = 60_000;
 const KEY = [QueryKey.CHAIN_IDENTITY, "identity-page"] as const;
