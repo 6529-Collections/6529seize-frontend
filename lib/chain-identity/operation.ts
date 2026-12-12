@@ -9,14 +9,6 @@ import {
   type ChainTxStatus,
   type ChainTypedData,
 } from "./gateway";
-import {
-  forgetSent,
-  keepSentFrom,
-  rememberSent,
-  sentIn,
-  takenAfter,
-} from "./nonceRecord";
-import { inNonceTurn } from "./nonceTurn";
 import { pinnedTypes, type PinnedTypes } from "./typedDataTypes";
 
 /**
@@ -295,12 +287,6 @@ const askedNonce = new WeakMap<ChainDraft, ChainDraftRequest>();
 /** When each draft was asked for, before its nonce was chosen. */
 const draftedAt = new WeakMap<ChainDraft, number>();
 
-/**
- * How long after the gateway took a write a read can still miss it: the
- * read can reach a backend the write hasn't reached yet.
- */
-const SEEN_WITHIN_MS = 5_000;
-
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
@@ -314,95 +300,11 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     );
   });
 
-/** Where the gateway has a sent transaction. */
-type Whereabouts = "block" | "held" | "gone";
-
 /**
- * Whether a block holds the transaction (with any result), the pool holds
- * it, or the gateway knows it nowhere. A 404 is read once more before it
- * counts, since the next read can reach another backend. A read that fails
- * says nothing, so the transaction counts as held.
+ * This browser's nonces as a write needs them (nonceWrites.ts), loaded with
+ * the first write so the pages that only read don't carry them.
  */
-async function whereabouts(
-  txId: Hex,
-  signal?: AbortSignal,
-  reads = 2
-): Promise<Whereabouts> {
-  try {
-    for (let read = 0; read < reads; read += 1) {
-      const status = await chainGateway.getTx(txId, signal);
-      if (status !== null) {
-        return status.status === "pending" ? "held" : "block";
-      }
-    }
-    return "gone";
-  } catch {
-    return "held";
-  }
-}
-
-/**
- * `whereabouts` for a write this browser sent. When the gateway took it
- * less than 5 s ago and the reads find it nowhere, it waits until those 5 s
- * are over and reads once more. That read decides.
- */
-async function sentWhereabouts(
-  sent: { readonly txId: Hex; readonly sentAt: number | null },
-  signal?: AbortSignal
-): Promise<Whereabouts> {
-  const where = await whereabouts(sent.txId, signal);
-  const wait =
-    sent.sentAt === null ? 0 : sent.sentAt + SEEN_WITHIN_MS - Date.now();
-  if (where !== "gone" || wait <= 0) {
-    return where;
-  }
-  await sleep(wait, signal);
-  return whereabouts(sent.txId, signal, 1);
-}
-
-/**
- * The nonce to ask for in the request's namespace, from what this browser
- * sent there (nonceRecord.ts), or null to let the gateway pick.
- * - The newest sent transaction is read first. Once a block holds it, the
- *   draft takes the nonce after it, and the older ones are dropped.
- * - While it is held, the older ones are read in turn, down to one a block
- *   holds. The lowest nonce the gateway knows nowhere is a gap the later
- *   ones wait behind: the draft takes that nonce and fills it.
- * - With no gap, the draft takes the nonce after the highest.
- * - When the gateway knows none of them, the record is dropped and the
- *   gateway picks.
- * A write the gateway took less than 5 s ago is read once more when those
- * 5 s are over before it counts as gone (`sentWhereabouts`).
- */
-async function nextNonce(
-  request: ChainDraftRequest,
-  signal?: AbortSignal
-): Promise<bigint | null> {
-  const sent = sentIn(request);
-  const highest = sent[0];
-  if (highest === undefined) {
-    return null;
-  }
-  let gap: bigint | null = null;
-  let known = false;
-  for (const entry of sent) {
-    const where = await sentWhereabouts(entry, signal);
-    if (where === "gone") {
-      gap = entry.nonce;
-      continue;
-    }
-    known = true;
-    if (where === "block") {
-      keepSentFrom(request, entry.nonce);
-      break;
-    }
-  }
-  if (!known) {
-    forgetSent(request);
-    return null;
-  }
-  return gap ?? highest.nonce + 1n;
-}
+const nonceWrites = () => import("./nonceWrites");
 
 /** Drafts a request, as the gateway's /v1/draft does. */
 export type ChainDrafter = (
@@ -412,8 +314,8 @@ export type ChainDrafter = (
 
 /**
  * Drafts `request` with `drafter`, asking for the nonce `nextNonce` gives
- * unless the request names one. Returns the draft and the request it was
- * drafted for.
+ * (nonceWrites.ts) unless the request names one. Returns the draft and the
+ * request it was drafted for.
  */
 export async function draftAskingNonce(
   request: ChainDraftRequest,
@@ -421,8 +323,11 @@ export async function draftAskingNonce(
   signal?: AbortSignal
 ): Promise<{ readonly draft: ChainDraft; readonly asked: ChainDraftRequest }> {
   const startedAt = Date.now();
-  const nonce =
-    request.nonce === undefined ? await nextNonce(request, signal) : null;
+  let nonce: bigint | null = null;
+  if (request.nonce === undefined) {
+    const { nextNonce } = await nonceWrites();
+    nonce = await nextNonce(request, sleep, signal);
+  }
   const asked =
     nonce === null ? request : { ...request, nonce: nonce.toString() };
   const draft = await drafter(asked, signal);
@@ -451,7 +356,8 @@ export function keepDraftFacts(original: ChainDraft, copy: ChainDraft): void {
 /**
  * Drafts and checks an operation, ready for its signatures. While a write
  * this browser sent in the same namespace may still be waiting, the draft
- * takes the nonce after it, or the one it left open (`nextNonce`).
+ * takes the nonce after it, or the one it left open (`nextNonce` in
+ * nonceWrites.ts).
  */
 export async function draftOperation(
   request: ChainDraftRequest,
@@ -596,6 +502,7 @@ export async function submitSigned(
   signatures: readonly ChainSignatureEntry[],
   signal?: AbortSignal
 ): Promise<void> {
+  const { keepSentFrom, rememberSent, takenAfter } = await nonceWrites();
   const since = draftedAt.get(draft);
   if (since !== undefined && takenAfter(draft, since)) {
     throw new ChainNonceGoneError(draft);
@@ -685,6 +592,19 @@ async function withDraft<T>(
     }
     throw error;
   }
+}
+
+/**
+ * Runs `write` in its turn with this browser's other writes in the request's
+ * nonce namespace (`inNonceTurn` in nonceTurn.ts, loaded with the first
+ * write). `write` calls `endTurn` once its submit has answered.
+ */
+export async function inNonceTurn<T>(
+  request: ChainDraftRequest,
+  write: (endTurn: () => void) => Promise<T>
+): Promise<T> {
+  const turns = await nonceWrites();
+  return turns.inNonceTurn(request, write);
 }
 
 /**

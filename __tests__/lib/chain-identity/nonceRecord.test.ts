@@ -291,6 +291,32 @@ describe("the nonce a draft asks for", () => {
     expect(askedNonces()).toEqual([undefined, "8", "9"]);
   });
 
+  it("stops when the page stops the draft during those 5 s", async () => {
+    const wallet = walletOf("n");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    txs("pending", null);
+    jest.setSystemTime(NOW + 1_000);
+    const stop = new AbortController();
+    const { request, primaryType } = byWallet(wallet);
+    const stopped = draftOperation(request, primaryType, stop.signal).catch(
+      (error: unknown) => error
+    );
+    // The reads find B nowhere, and the draft waits until 5 s after B.
+    await jest.advanceTimersByTimeAsync(1_000);
+    stop.abort();
+    await jest.advanceTimersByTimeAsync(5_000);
+    const error = await stopped;
+    expect(error).toBeInstanceOf(ChainOperationError);
+    expect(error).toMatchObject({
+      reason: "timeout",
+      message: "Stopped waiting.",
+    });
+    expect(askedNonces()).toEqual([undefined, "8"]);
+  });
+
   it("reads a 404 once more before it counts the write as lost", async () => {
     const wallet = walletOf("5");
     gatewayAt(7n);

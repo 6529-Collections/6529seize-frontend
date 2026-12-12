@@ -14,10 +14,10 @@ import {
   type ChainActor,
   type RatingMatter,
 } from "./identityOps";
-import { inNonceTurn } from "./nonceTurn";
 import {
   ChainOperationError,
   draftOperation,
+  inNonceTurn,
   submitAndAwait,
   withNonceRedraft,
   type ChainSigner,

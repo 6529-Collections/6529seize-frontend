@@ -15,7 +15,7 @@ import type { ChainDraft, ChainDraftRequest } from "./gateway";
  *
  * The list, not only the last nonce: a write that left the pool without a
  * block leaves a gap that the later ones wait behind, and the next draft
- * fills it (`nextNonce` in operation.ts).
+ * fills it (`nextNonce` in nonceWrites.ts).
  *
  * The chain keeps a shared account's namespace as (account, 0,
  * nonceLane), whoever signs. These records are kept by the signing key, so
