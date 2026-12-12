@@ -8,9 +8,9 @@
 // its time limit counts as failed, and nothing it answers later is served. So does a load that did
 // not verify a part of its media the last snapshot verified (the file index, or a manifest at the
 // same path), for up to an hour of counted refusal time, in which each quiet gap between refusals
-// counts ten minutes at most; past that hour the load is served. Each failed load, and each load
-// served past that hour, is logged once. Each test loads the loader afresh, since it keeps its
-// cache in module state.
+// counts ten minutes at most; past that hour the load is served. Each failed load, each load
+// served past that hour, and each load whose probe of 6529's RPC failed is logged once. Each test
+// loads the loader afresh, since it keeps its cache in module state.
 import { zeroAddress, type Address } from "viem";
 import type {
   OnchainFileIndexState,
@@ -219,18 +219,27 @@ describe("getOnchainMuseum", () => {
     onFetchRequest: jest.fn(),
   };
 
+  /** The probe's client: 6529's RPC alone, five seconds, no retries. */
+  const probeOptions = {
+    chain: expect.objectContaining({ id: ONCHAIN_MUSEUM_NETWORK.chain.id }),
+    rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+    timeoutMs: 5_000,
+    retryCount: 0,
+  };
+
   it("reads the registry through 6529's RPC first and the browser's endpoint when it fails", async () => {
     const { getOnchainMuseum, read, build, createClient } = await freshLoader();
     read.mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
     build.mockResolvedValue(snapshotOf(false));
     await getOnchainMuseum();
-    // The probe: 6529's RPC alone, five seconds, no retries. The loader runs
-    // in its own module registry, so its chain object is a copy: match its ID.
-    expect(createClient).toHaveBeenNthCalledWith(1, {
-      chain: expect.objectContaining({ id: ONCHAIN_MUSEUM_NETWORK.chain.id }),
-      rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
-      timeoutMs: 5_000,
-    });
+    // The probe: 6529's RPC alone, five seconds, no retries, for the
+    // finalized block. The loader runs in its own module registry, so its
+    // chain object is a copy: match its ID.
+    expect(createClient).toHaveBeenNthCalledWith(1, probeOptions);
+    const probe = createClient.mock.results[0]?.value as ReturnType<
+      typeof answeringProbe
+    >;
+    expect(probe.getBlock).toHaveBeenCalledWith({ blockTag: "finalized" });
     const factory = read.mock.calls[0]?.[0];
     if (typeof factory !== "function") throw new Error("factory_not_passed");
     factory(clientOptions);
@@ -244,16 +253,16 @@ describe("getOnchainMuseum", () => {
 
   it("reads the whole load through the public endpoint when 6529's RPC does not give its finalized block", async () => {
     const { getOnchainMuseum, read, build, createClient } = await freshLoader();
-    createClient.mockReturnValueOnce({
-      getBlock: jest
-        .fn()
-        .mockRejectedValue(
-          new Error(`timeout ${ONCHAIN_MUSEUM_NETWORK.serverRpcUrl}`)
-        ),
-    } as never);
+    const getBlock = jest
+      .fn()
+      .mockRejectedValue(
+        new Error(`timeout ${ONCHAIN_MUSEUM_NETWORK.serverRpcUrl}`)
+      );
+    createClient.mockReturnValueOnce({ getBlock } as never);
     read.mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
     build.mockResolvedValue(snapshotOf(false));
     await getOnchainMuseum();
+    expect(getBlock).toHaveBeenCalledWith({ blockTag: "finalized" });
     const factory = read.mock.calls[0]?.[0];
     if (typeof factory !== "function") throw new Error("factory_not_passed");
     factory(clientOptions);
@@ -263,6 +272,57 @@ describe("getOnchainMuseum", () => {
     expect(errors).toHaveBeenCalledWith(
       "[museum] 6529 RPC did not give its finalized block; reading through the public endpoint"
     );
+  });
+
+  it("stops waiting for 6529's RPC after five seconds, though its answer has begun", async () => {
+    const { getOnchainMuseum, read, build, createClient } = await freshLoader();
+    useFakeTimers();
+    // The headers came and the body never does, so viem's own timeout has
+    // stopped running: only the probe's timer ends the wait.
+    createClient.mockReturnValueOnce({
+      getBlock: jest.fn().mockReturnValue(new Promise(() => undefined)),
+    } as never);
+    const fresh = snapshotOf(false);
+    read.mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
+    build.mockResolvedValue(fresh);
+    const load = getOnchainMuseum();
+    await advance(4_999);
+    expect(read).not.toHaveBeenCalled();
+    await advance(1);
+    await advance(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(await load).toEqual({ status: "ready", snapshot: fresh });
+    const factory = read.mock.calls[0]?.[0];
+    if (typeof factory !== "function") throw new Error("factory_not_passed");
+    factory(clientOptions);
+    expect(createClient).toHaveBeenLastCalledWith(clientOptions);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
+  it("probes once per load and reads both reads through the reader it picked", async () => {
+    const { getOnchainMuseum, RegistryTrustError, read, build, createClient } =
+      await freshLoader();
+    createClient.mockReturnValueOnce({
+      getBlock: jest.fn().mockRejectedValue(new Error("timeout")),
+    } as never);
+    const fresh = snapshotOf(false);
+    read
+      .mockRejectedValueOnce(new RegistryTrustError("code"))
+      .mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
+    build.mockResolvedValue(fresh);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: fresh,
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(createClient).toHaveBeenCalledTimes(1);
+    expect(createClient).toHaveBeenCalledWith(probeOptions);
+    const factory = read.mock.calls[0]?.[0];
+    expect(read.mock.calls[1]?.[0]).toBe(factory);
+    if (typeof factory !== "function") throw new Error("factory_not_passed");
+    factory(clientOptions);
+    expect(createClient).toHaveBeenLastCalledWith(clientOptions);
+    expect(errors).toHaveBeenCalledTimes(1);
   });
 
   it("reads once more after one pin failure and serves what the second read finds", async () => {
