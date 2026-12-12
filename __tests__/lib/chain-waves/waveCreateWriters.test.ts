@@ -372,7 +372,10 @@ describe("the new wave's document", () => {
 
   it.each([
     ["a title", { title: "Hello", parts: [{ content: "Hi" }] }],
-    ["a mention", { mentioned_users: [{}], parts: [{ content: "@[punk]" }] }],
+    [
+      "a mention",
+      { mentioned_users: [{}], parts: [{ content: "@[someone]" }] },
+    ],
     ["a wave mention", { mentioned_waves: [{}], parts: [{ content: "Hi" }] }],
     ["an NFT link", { referenced_nfts: [{}], parts: [{ content: "Hi" }] }],
     ["drop metadata", { metadata: [{}], parts: [{ content: "Hi" }] }],
@@ -624,7 +627,7 @@ describe("createChainWave", () => {
       "a mention",
       input({
         description: {
-          parts: [{ content: "Hi @[punk6529]", media: [] }],
+          parts: [{ content: "Hi @[someone]", media: [] }],
           mentioned_users: [{ mentioned_profile_id: "p" }],
         },
       }),

@@ -15,7 +15,7 @@ import type { ChainGroupRef } from "./settingsOps";
 
 /** The `kind` of a wave's ObjectId: WAVE_CREATE's operation type. */
 const WAVE_KIND = 0x0501;
-/** `waveType` 1, CHAT: the only type the chain takes (D143). */
+/** `waveType` 1, CHAT: the only type the chain takes. */
 const WAVE_TYPE_CHAT = 1;
 
 const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
