@@ -342,27 +342,39 @@ only once 6529.io's API takes messages naming such polls (its
   store. It holds the question, the choices, the author's identity, one or
   many answers, and hidden or shown. The page then sends `POLL_CREATE` with
   a commitment to that document, the number of choices, the most a ballot
-  can pick, the closing time, a least TDH of 1 and the TDH day in force.
+  can pick, the closing time, a minimum TDH of 1 and the TDH day in force.
   The composer reads `Getting your poll
   ready.`, `Waiting for your wallet.`, then `Sending to the 6529 Network.`
-- Before the wallet prompt, the page reads the wave, the wallet's rights,
-  the wave's open polls and the TDH day. A closed wave, a wallet that
-  doesn't manage the wave, a wave with 16 open polls, or choices or a
-  closing time outside the network's bounds get a line saying so, and
-  nothing is signed. The draft expires within the hour, or at the closing
-  time when that is sooner, so the network's rule that a poll closes at or
-  after its draft's expiry always holds. In 6529 Desktop it says it doesn't
-  work there yet.
+- Before the message's media is uploaded, the page refuses a poll sent
+  from 6529 Desktop, and choices or a closing time outside the network's
+  bounds, with a line saying so. In 6529 Desktop the poll button says it
+  doesn't work there yet. While the page is still checking whether the wave
+  moved, or couldn't check, a poll is refused as every other change is.
+- Before the wallet prompt, the page reads the wave, with its count of open
+  polls, the wallet's rights and the TDH day in force. A closed wave, a
+  wallet that doesn't manage the wave, a wave with 16 open polls, or a
+  document over 256 KiB gets a line saying so, and nothing is signed. So
+  does a poll sent from 5 minutes before the next TDH day can begin until
+  it does: a block that runs the poll under the next day refuses it and
+  keeps its fee. The draft expires within the hour, or at the closing time
+  when that is sooner, so the network's rule that a poll closes at or after
+  its draft's expiry always holds.
 - Once a block holds the poll, the message posts through 6529.io's send
   queue without the poll, with two metadata rows naming it: `chain_poll`
   (the poll's id) and `chain_poll_document` (the document's CID). 6529.io
   shows the poll on the message once its block is final and the document's
   author wrote the message. No live update says so: a toast says it shows
   on the message the next time the wave loads, and the wave's Polls tab
-  loads it again once the block is final. A poll sent
-  that no block holds in time still posts its message. The poll shows on it
-  if a block takes it later. A message the queue refuses keeps the draft,
-  and its next send posts the same poll's message, not a second poll.
+  loads again a little after the block is final, and once more 150
+  seconds later. The message shows no poll until then. The composer keeps
+  the draft and its reply until the poll is made. A poll sent that no
+  block holds in time still posts its message. The poll shows on it if a
+  block takes it later.
+- A poll is never made twice for one message. A message the queue refuses
+  at once keeps the draft, and its next send posts the same poll's message.
+  A message 6529.io refuses later shows a toast whose Post again button
+  posts the same message again, with no new poll and no new fee. A refusal
+  in a block says its fee was charged, not that nothing was sent.
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
