@@ -10,8 +10,13 @@ import {
 } from "@/lib/chain-waves/entryWriters";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { assertGatewayReady } from "@/lib/chain-waves/signing";
-import { createChainWave } from "@/lib/chain-waves/waveCreateWriters";
+import {
+  createChainWave,
+  type ChainWaveCreateInput,
+  type NewWaveContent,
+} from "@/lib/chain-waves/waveCreateWriters";
 import { commonApiFetch } from "@/services/api/common-api";
+import { MediaUploadRefusedError } from "@/services/uploads/MediaUploadRefusedError";
 import type { CreateWaveConfig } from "@/types/waves.types";
 
 const WALLET = "0x1111111111111111111111111111111111111111";
@@ -20,6 +25,8 @@ const OPEN_POLL = 5_000;
 const OPEN_WAIT = 300_000;
 const WAVE = `0x${"5e".repeat(32)}`;
 const PARENT = "6f1d2b1e-6a0c-4f43-9e47-0d3f0b4c2a11";
+const PENDING =
+  "Your new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page in a few minutes before you try again.";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -41,6 +48,7 @@ jest.mock("@/lib/chain-waves/waveCreateWriters", () => ({
   createChainWave: jest.fn(),
 }));
 jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
   commonApiFetch: jest.fn(),
 }));
 jest.mock(
@@ -67,6 +75,19 @@ const drop = {
   metadata: [],
   signature: null,
 } as never;
+const uploaded = {
+  title: null,
+  parts: [
+    {
+      content: "A place to talk about the cards",
+      media: [{ url: "https://cdn.example/a.png", mime_type: "image/png" }],
+    },
+  ],
+  referenced_nfts: [],
+  mentioned_users: [],
+  metadata: [],
+  signature: null,
+};
 const image = new File(["x"], "card-talk.png", { type: "image/png" });
 const config = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -84,31 +105,55 @@ const config = (overrides: Record<string, unknown> = {}) =>
     display: { customRules: "Be kind" },
     ...overrides,
   }) as unknown as CreateWaveConfig;
+const withImage = () =>
+  config({ overview: { name: "Card talk", type: "CHAT", image } });
 
 const wagmiConfig = {} as never;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <WagmiContext.Provider value={wagmiConfig}>{children}</WagmiContext.Provider>
 );
 
+/** What the writer got back from the hook's uploads, when it asked. */
+let contentGiven: NewWaveContent | null = null;
+/** The writer: it asks for the uploads once its checks pass, as the real one. */
+const writerUploads = async (
+  _config: unknown,
+  _wallet: unknown,
+  input: ChainWaveCreateInput
+) => {
+  contentGiven = await input.content();
+  return { waveId: WAVE, txId: WAVE, metadataCid: WAVE };
+};
+
+const createWith = async (
+  given: Partial<{
+    config: CreateWaveConfig;
+    drop: never;
+    parentWaveId: string | null;
+  }> = {}
+) => {
+  const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
+  let made: unknown;
+  await act(async () => {
+    made = await result.current.create({
+      config: config(),
+      drop,
+      parentWaveId: null,
+      ...given,
+    });
+  });
+  return made;
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
+  contentGiven = null;
   mockInDesktop.mockReturnValue(false);
   hold.mockResolvedValue(undefined);
-  describeDrop.mockResolvedValue({
-    title: null,
-    parts: [
-      {
-        content: "A place to talk about the cards",
-        media: [{ url: "https://cdn.example/a.png", mime_type: "image/png" }],
-      },
-    ],
-    referenced_nfts: [],
-    mentioned_users: [],
-    metadata: [],
-    signature: null,
-  });
+  describeDrop.mockResolvedValue(uploaded);
   upload.mockResolvedValue({ url: "https://cdn.example/card-talk.png" });
-  write.mockResolvedValue({ waveId: WAVE, txId: WAVE, metadataCid: WAVE });
+  write.mockImplementation(writerUploads);
+  apiGet.mockResolvedValue({ id: WAVE });
 });
 
 afterEach(() => {
@@ -116,34 +161,29 @@ afterEach(() => {
 });
 
 describe("useChainWaveCreate", () => {
-  it("holds for the gateway before any upload, then writes what the form set", async () => {
-    apiGet.mockResolvedValue({ id: WAVE });
-    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
-
-    let made: unknown;
-    await act(async () => {
-      made = await result.current.create({
-        config: config({
-          overview: { name: "Card talk", type: "CHAT", image },
-        }),
-        drop,
-        parentWaveId: null,
-      });
-    });
+  it("holds for the gateway, then writes what the form set, uploading only when the writer asks", async () => {
+    const made = await createWith({ config: withImage() });
 
     expect(made).toEqual({ kind: "made", waveId: WAVE, opened: true });
     expect(hold.mock.invocationCallOrder[0]).toBeLessThan(
+      write.mock.invocationCallOrder[0] ?? 0
+    );
+    // The uploads run inside the writer's call, after its checks.
+    expect(write.mock.invocationCallOrder[0]).toBeLessThan(
       describeDrop.mock.invocationCallOrder[0] ?? 0
     );
-    expect(hold.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(write.mock.invocationCallOrder[0]).toBeLessThan(
       upload.mock.invocationCallOrder[0] ?? 0
     );
+    expect(contentGiven).toEqual({
+      picture: "https://cdn.example/card-talk.png",
+      description: uploaded,
+    });
     expect(write).toHaveBeenCalledWith(
       wagmiConfig,
       WALLET,
       expect.objectContaining({
         name: "Card talk",
-        picture: "https://cdn.example/card-talk.png",
         chatEnabled: true,
         linksDisabled: false,
         adminDropDeletionEnabled: true,
@@ -157,6 +197,98 @@ describe("useChainWaveCreate", () => {
     expect(apiGet).toHaveBeenCalledWith({ endpoint: `waves/${WAVE}` });
   });
 
+  it("uploads nothing when the writer refuses before asking for the uploads", async () => {
+    write.mockRejectedValue(
+      new ChainOperationError(
+        "rejected",
+        "The group for who can see this wave isn't on the 6529 Network yet, so a new wave can't use it. Choose another group or leave it empty."
+      )
+    );
+    const made = await createWith({ config: withImage() });
+    expect(made).toEqual({
+      kind: "failed",
+      message:
+        "The group for who can see this wave isn't on the 6529 Network yet, so a new wave can't use it. Choose another group or leave it empty.",
+    });
+    expect(describeDrop).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("shows Uploading… only while there is a picture or media to upload", async () => {
+    const stages: (string | null)[] = [];
+    const render = () =>
+      renderHook(
+        () => {
+          const created = useChainWaveCreate();
+          stages.push(created.stage);
+          return created;
+        },
+        { wrapper }
+      );
+    let hook = render();
+    await act(async () => {
+      await hook.result.current.create({
+        config: withImage(),
+        drop,
+        parentWaveId: null,
+      });
+    });
+    expect(stages).toContain("uploading");
+
+    stages.length = 0;
+    hook = render();
+    await act(async () => {
+      await hook.result.current.create({
+        config: config(),
+        drop,
+        parentWaveId: null,
+      });
+    });
+    expect(stages).not.toContain("uploading");
+  });
+
+  it("says an upload 6529.io refused in its own words", async () => {
+    upload.mockRejectedValue(
+      new MediaUploadRefusedError(
+        "You've reached your upload limit for now. Try again later."
+      )
+    );
+    const made = await createWith({ config: withImage() });
+    expect(made).toEqual({
+      kind: "failed",
+      message: "You've reached your upload limit for now. Try again later.",
+    });
+  });
+
+  it("doesn't blame the 6529 Network for 6529.io's own upload failure", async () => {
+    upload.mockRejectedValue(
+      Object.assign(new Error("Internal Server Error"), { status: 500 })
+    );
+    const made = (await createWith({ config: withImage() })) as {
+      readonly message: string;
+    };
+    expect(made).toEqual({
+      kind: "failed",
+      message: "Error uploading file. Please try again.",
+    });
+    expect(made.message).not.toContain("6529 Network");
+  });
+
+  it("says 6529.io couldn't load the parent, before anything is uploaded", async () => {
+    apiGet.mockRejectedValue("Wave not found");
+    const made = await createWith({
+      config: withImage(),
+      parentWaveId: PARENT,
+    });
+    expect(made).toEqual({
+      kind: "failed",
+      message: "6529.io couldn't load this wave. Try again in a minute.",
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(describeDrop).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
   it("uploads nothing while the gateway catches up", async () => {
     hold.mockRejectedValue(
       new ChainOperationError(
@@ -164,15 +296,7 @@ describe("useChainWaveCreate", () => {
         "The 6529 Network connection is catching up. Nothing was signed."
       )
     );
-    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
-    let made: unknown;
-    await act(async () => {
-      made = await result.current.create({
-        config: config(),
-        drop,
-        parentWaveId: null,
-      });
-    });
+    const made = await createWith();
     // The page's own sentence for a gateway that is catching up.
     expect(made).toEqual({
       kind: "failed",
@@ -186,16 +310,9 @@ describe("useChainWaveCreate", () => {
 
   it("says in 6529 Desktop that it doesn't work there, before anything is read or uploaded", async () => {
     mockInDesktop.mockReturnValue(true);
-    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
-    let made: unknown;
-    await act(async () => {
-      made = await result.current.create({
-        config: config({
-          overview: { name: "Card talk", type: "CHAT", image },
-        }),
-        drop,
-        parentWaveId: PARENT,
-      });
+    const made = await createWith({
+      config: withImage(),
+      parentWaveId: PARENT,
     });
     expect(made).toEqual({
       kind: "failed",
@@ -210,14 +327,8 @@ describe("useChainWaveCreate", () => {
   });
 
   it("refuses a description with a mention before anything is uploaded", async () => {
-    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
-    let made: unknown;
-    await act(async () => {
-      made = await result.current.create({
-        config: config(),
-        drop: { ...(drop as object), mentioned_users: [{}] } as never,
-        parentWaveId: null,
-      });
+    const made = await createWith({
+      drop: { ...(drop as object), mentioned_users: [{}] } as never,
     });
     expect(made).toMatchObject({
       kind: "failed",
@@ -229,20 +340,27 @@ describe("useChainWaveCreate", () => {
     expect(describeDrop).not.toHaveBeenCalled();
   });
 
+  it("refuses a type other than chat, as a restored older draft can carry, before anything is read", async () => {
+    const made = await createWith({
+      config: config({ overview: { name: "Card talk", type: "RANK", image } }),
+    });
+    expect(made).toEqual({
+      kind: "failed",
+      message:
+        "Only chat waves can be made on the 6529 Network yet. Choose Chat as the wave's type.",
+    });
+    expect(hold).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
   it("tells the writer when 6529.io lists the parent with a parent of its own", async () => {
     apiGet.mockImplementation(async ({ endpoint }: { endpoint: string }) =>
       endpoint === `waves/${PARENT}`
         ? { id: PARENT, parent_wave: { id: "grandparent" } }
         : { id: WAVE }
     );
-    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
-    await act(async () => {
-      await result.current.create({
-        config: config(),
-        drop,
-        parentWaveId: PARENT,
-      });
-    });
+    await createWith({ parentWaveId: PARENT });
     expect(write).toHaveBeenCalledWith(
       wagmiConfig,
       WALLET,
@@ -281,6 +399,32 @@ describe("useChainWaveCreate", () => {
     // Once at once, then every 5 seconds until 5 minutes have passed.
     expect(apiGet).toHaveBeenCalledTimes(OPEN_WAIT / OPEN_POLL + 1);
     expect(stages).toContain("opening");
+  });
+
+  it("stops asking 6529.io for the wave once the form is gone", async () => {
+    jest.useFakeTimers();
+    apiGet.mockRejectedValue(new Error("Wave not found"));
+    const { result, unmount } = renderHook(() => useChainWaveCreate(), {
+      wrapper,
+    });
+    act(() => {
+      void result.current.create({
+        config: config(),
+        drop,
+        parentWaveId: null,
+      });
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(OPEN_POLL);
+    });
+    const asked = apiGet.mock.calls.length;
+    expect(asked).toBeGreaterThan(0);
+    unmount();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(OPEN_POLL * 4);
+    });
+    // At most the one ask the timer already held.
+    expect(apiGet.mock.calls.length).toBeLessThanOrEqual(asked + 1);
   });
 
   it("passes on the stages the writer reports", async () => {
@@ -332,25 +476,8 @@ describe("useChainWaveCreate", () => {
   });
 
   it("reads a wave sent with no block yet as pending", async () => {
-    write.mockRejectedValue(
-      new ChainEntryPendingError(
-        "Your new wave was sent to the 6529 Network but isn't in a block yet. Check your waves in a few minutes before you try again.",
-        null
-      )
-    );
-    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
-    let made: unknown;
-    await act(async () => {
-      made = await result.current.create({
-        config: config(),
-        drop,
-        parentWaveId: null,
-      });
-    });
-    expect(made).toEqual({
-      kind: "pending",
-      message:
-        "Your new wave was sent to the 6529 Network but isn't in a block yet. Check your waves in a few minutes before you try again.",
-    });
+    write.mockRejectedValue(new ChainEntryPendingError(PENDING, null));
+    const made = await createWith();
+    expect(made).toEqual({ kind: "pending", message: PENDING });
   });
 });

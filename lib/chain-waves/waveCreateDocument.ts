@@ -17,7 +17,7 @@ const MAX_WAVE_DOCUMENT_BYTES = 1_048_576;
 
 const WAVE_NAME_WORDS = "A wave's name has 1 to 250 characters.";
 const DESCRIPTION_PLAIN_WORDS =
-  "A new wave's description can hold text and media only. Remove mentions, quoted posts, NFT links and attachments, then try again.";
+  "A new wave's description can hold text and media only. Remove the title, mentions, quoted posts, NFT links and attachments, then try again.";
 const TOO_LARGE =
   "This description is too long for the 6529 Network. Shorten it and try again.";
 

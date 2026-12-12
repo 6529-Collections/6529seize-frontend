@@ -209,8 +209,10 @@ describe("each waves writer while the gateway catches up", () => {
       () =>
         createChainWave(config, WALLET, {
           name: "Card talk",
-          picture: null,
-          description: { parts: [{ content: "Hello", media: [] }] },
+          content: async () => ({
+            picture: null,
+            description: { parts: [{ content: "Hello", media: [] }] },
+          }),
           chatEnabled: true,
           linksDisabled: false,
           adminDropDeletionEnabled: false,

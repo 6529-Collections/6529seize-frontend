@@ -1,6 +1,6 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
-import { chainGatewayGet } from "@/lib/chain-identity/gateway";
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
   withNonceRedraft,
@@ -27,17 +27,17 @@ import { createdWaveId, NO_GROUP, waveCreate } from "./waveCreateOps";
 /**
  * Making a wave or a subwave on the 6529 Network: WAVE_CREATE, signed by
  * the connected wallet, whose identity becomes the wave's controller. It
- * checks what the chain would refuse before anything is signed, since a
- * refusal in a block still takes its fee. It keeps the wave's document in
- * the gateway's document store before the wallet signs, and returns once
- * a block holds the write; its block is then followed until final
- * (inBlockWatch.ts). 6529.io shows the wave once its mirror has copied it.
+ * checks what the chain would refuse before anything is uploaded or
+ * signed, since a refusal in a block still takes its fee. Only then does it
+ * upload the picture and media, and keep the wave's document in the
+ * gateway's document store before the wallet signs. It returns once a block
+ * holds the write; its block is then followed until final (inBlockWatch.ts).
+ * 6529.io shows the wave once its mirror has copied it.
  */
 
-const IN_DESKTOP =
+/** Said when a wave would be made in 6529 Desktop, before anything else. */
+export const WAVE_CREATE_IN_DESKTOP =
   "Making a wave doesn't work in 6529 Desktop yet. Nothing was signed. Open 6529.io in your web browser to make it.";
-const ADMIN_EVERYONE =
-  "That admin group lets everyone in, so it can't manage a wave. Choose another group, or leave it empty so only you manage the wave.";
 const PARENT_NOT_ON_CHAIN =
   "This wave isn't on the 6529 Network, so a subwave can't be made in it here.";
 const PARENT_CLOSED = "This wave is closed, so it can't get a new subwave.";
@@ -46,12 +46,12 @@ const NOT_PARENT_MANAGER =
   "Only this wave's managers on the 6529 Network can add a subwave to it.";
 const RIGHTS_UNKNOWN =
   "The 6529 Network couldn't confirm that you manage this wave. Try again in a minute.";
-const OTHER_OBJECT =
-  "The 6529 Network gateway answered for a different object. Nothing was signed.";
 const WAVE_PENDING =
-  "Your new wave was sent to the 6529 Network but isn't in a block yet. Check your waves in a few minutes before you try again.";
+  "Your new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page in a few minutes before you try again.";
 const LAST_WAVE_PENDING =
-  "Your last new wave was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you make another.";
+  "Your last new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page before you make another.";
+const LAST_WAVE_MADE =
+  "Your last new wave is made, so nothing was signed. Find it on the Transactions page, or press Create again to make another.";
 
 /** Which of the wave's groups, as its sentences name it. */
 type WaveGroupRole = "read" | "post" | "admin";
@@ -62,8 +62,24 @@ const ROLE_WORDS: Readonly<Record<WaveGroupRole, string>> = {
   admin: "who manages this wave",
 };
 
-const groupMissing = (role: WaveGroupRole): string =>
-  `The group for ${ROLE_WORDS[role]} isn't on the 6529 Network yet, so a new wave can't use it. Choose another group or leave it empty.`;
+/**
+ * What to do about a group the wave can't use. A subwave's empty admin
+ * group falls back to its parent's, so there it can't be left empty.
+ */
+const nextStep = (role: WaveGroupRole, subwave: boolean): string => {
+  if (role !== "admin") {
+    return "Choose another group or leave it empty.";
+  }
+  return subwave
+    ? "Choose another group."
+    : "Choose another group, or leave it empty so only you manage the wave.";
+};
+
+const groupMissing = (role: WaveGroupRole, subwave: boolean): string =>
+  `The group for ${ROLE_WORDS[role]} isn't on the 6529 Network yet, so a new wave can't use it. ${nextStep(role, subwave)}`;
+
+const adminEveryone = (subwave: boolean): string =>
+  `The wave's admin group lets everyone in, so it can't manage a wave. ${nextStep("admin", subwave)}`;
 
 /** How long the gateway drafts a write to live when it isn't told. */
 const DRAFT_VALID_MS = 3_600_000;
@@ -75,24 +91,58 @@ const refuse = (sentence: string): never => {
 };
 
 /**
- * Until when each wallet's last new wave, sent without a block holding it
- * yet, can still land: a second Create before then could make two waves.
+ * Each wallet's last new wave, sent without a block holding it yet, and
+ * until when it can still land: a second Create before it lands or can't
+ * could make two waves. Kept per tab.
  */
-const pendingUntil = new Map<string, number>();
+const pendingWaves = new Map<
+  string,
+  { readonly txId: Hex; readonly until: number }
+>();
 
 /**
  * Refuses in 6529 Desktop, whose wallet forwarding doesn't list
- * WAVE_CREATE yet: before anything is read, uploaded or signed.
+ * WAVE_CREATE yet, before anything is uploaded or signed.
  */
 export function assertNotInDesktop(inDesktop: boolean | undefined): void {
   if (inDesktop === true) {
-    refuse(IN_DESKTOP);
+    refuse(WAVE_CREATE_IN_DESKTOP);
   }
 }
 
 /** For tests: forgets every wave still waiting for a block. */
 export function forgetPendingWaves(): void {
-  pendingUntil.clear();
+  pendingWaves.clear();
+}
+
+/**
+ * Refuses while this wallet's last new wave may still land. The chain's
+ * read of it decides. Still waiting, or unknown to the node: refused. In a
+ * block: said once and forgotten, so a second wave is a choice. Refused,
+ * or past the time it could land: forgotten.
+ */
+async function assertNoWavePending(
+  walletId: string,
+  signal?: AbortSignal
+): Promise<void> {
+  const last = pendingWaves.get(walletId);
+  if (last === undefined) {
+    return;
+  }
+  if (last.until <= Date.now()) {
+    pendingWaves.delete(walletId);
+    return;
+  }
+  const tx = await chainGateway.getTx(last.txId, signal);
+  if (tx?.status === "failed") {
+    pendingWaves.delete(walletId);
+    return;
+  }
+  if (tx?.status === "in_block" || tx?.status === "final") {
+    pendingWaves.delete(walletId);
+    refuse(LAST_WAVE_MADE);
+  }
+  refuse(LAST_WAVE_PENDING);
 }
 
 /**
@@ -106,8 +156,8 @@ export interface NewWaveGroups {
   readonly admin: string | null;
 }
 
-export interface ChainWaveCreateInput {
-  readonly name: string;
+/** The picture and description once their files are uploaded. */
+export interface NewWaveContent {
   /** The uploaded picture's URL, or null. */
   readonly picture: string | null;
   /** The description, its media uploaded: text and media only. */
@@ -127,6 +177,16 @@ export interface ChainWaveCreateInput {
     readonly mentioned_waves?: readonly unknown[] | undefined;
     readonly metadata?: readonly unknown[] | undefined;
   };
+}
+
+export interface ChainWaveCreateInput {
+  readonly name: string;
+  /**
+   * Uploads the picture and the description's media. Called once, after
+   * every check, so nothing is uploaded for a wave that would be refused;
+   * a redraft after a nonce clash reuses the first upload.
+   */
+  readonly content: () => Promise<NewWaveContent>;
   readonly chatEnabled: boolean;
   readonly linksDisabled: boolean;
   readonly adminDropDeletionEnabled: boolean;
@@ -163,6 +223,7 @@ interface ChainWaveCreateReceipt {
 async function chainGroupFor(
   role: WaveGroupRole,
   groupId: string | null,
+  subwave: boolean,
   signal?: AbortSignal
 ): Promise<ChainGroupRef> {
   if (groupId === null) {
@@ -181,10 +242,14 @@ async function chainGroupFor(
     nullOn404: true,
   });
   if (group === null) {
-    return refuse(groupMissing(role));
+    return refuse(groupMissing(role, subwave));
   }
   if (lower(group.groupId ?? "") !== chainId) {
-    throw new ChainOperationError("draft_mismatch", OTHER_OBJECT);
+    // The page shows its own sentence for this reason.
+    throw new ChainOperationError(
+      "draft_mismatch",
+      "The 6529 Network answered for another group."
+    );
   }
   if (
     role === "admin" &&
@@ -192,7 +257,7 @@ async function chainGroupFor(
     Array.isArray(group.definition.clauses) &&
     group.definition.clauses.length === 0
   ) {
-    refuse(ADMIN_EVERYONE);
+    refuse(adminEveryone(subwave));
   }
   return { groupId: chainId, version: 0 };
 }
@@ -232,7 +297,7 @@ async function checkParent(
 }
 
 const descriptionParts = (
-  description: ChainWaveCreateInput["description"]
+  description: NewWaveContent["description"]
 ): WaveDocumentPart[] =>
   description.parts.map((part) => ({
     content: part.content ?? null,
@@ -249,24 +314,21 @@ async function createChainWaveOnce(
   input.onStage?.("preparing");
   assertNotInDesktop(input.inDesktop);
   const walletId = lower(wallet);
-  const waitingUntil = pendingUntil.get(walletId);
-  if (waitingUntil !== undefined && waitingUntil > Date.now()) {
-    refuse(LAST_WAVE_PENDING);
-  }
   checkedWaveName(input.name);
-  assertPlainDescription(input.description);
-  if (input.parentWaveId !== null && input.parentIsSubwave === true) {
+  const subwave = input.parentWaveId !== null;
+  if (subwave && input.parentIsSubwave === true) {
     refuse(PARENT_IS_SUBWAVE);
   }
-  // Before any read, and before the document is stored.
+  // Before any read or upload, and before the document is stored.
   await assertGatewayReady(signal, { signed: again });
+  await assertNoWavePending(walletId, signal);
   const creator = await identityOfWallet(wallet, signal);
   const [readGroup, chatGroup, adminGroup] = await Promise.all([
-    chainGroupFor("read", input.groups.read, signal),
+    chainGroupFor("read", input.groups.read, subwave, signal),
     input.chatEnabled
-      ? chainGroupFor("post", input.groups.post, signal)
+      ? chainGroupFor("post", input.groups.post, subwave, signal)
       : Promise.resolve(null),
-    chainGroupFor("admin", input.groups.admin, signal),
+    chainGroupFor("admin", input.groups.admin, subwave, signal),
   ]);
   // With chat off the wave's post group is its admin group, as the import
   // gave the waves it brought in; turning chat on later opens it to them.
@@ -274,10 +336,13 @@ async function createChainWaveOnce(
   if (input.parentWaveId !== null) {
     await checkParent(input.parentWaveId, creator.principalId, signal);
   }
+  // Every check has passed: only now are the picture and media uploaded.
+  const content = await input.content();
+  assertPlainDescription(content.description);
   const document = newWaveDocument({
     name: input.name,
-    picture: input.picture,
-    description: descriptionParts(input.description),
+    picture: content.picture,
+    description: descriptionParts(content.description),
     chatEnabled: input.chatEnabled,
     linksDisabled: input.linksDisabled,
     adminDropDeletionEnabled: input.adminDropDeletionEnabled,
@@ -296,8 +361,11 @@ async function createChainWaveOnce(
       }),
     walletSigning(config, wallet),
     {
-      pending: (_txId, expiresAt) => {
-        pendingUntil.set(walletId, expiresAt ?? Date.now() + DRAFT_VALID_MS);
+      pending: (txId, expiresAt) => {
+        pendingWaves.set(walletId, {
+          txId,
+          until: expiresAt ?? Date.now() + DRAFT_VALID_MS,
+        });
         return new ChainEntryPendingError(WAVE_PENDING, null);
       },
       onStage: input.onStage,
@@ -306,7 +374,7 @@ async function createChainWaveOnce(
       about: { scope: input.parentWaveId },
     }
   );
-  pendingUntil.delete(walletId);
+  pendingWaves.delete(walletId);
   return {
     waveId: createdWaveId(sent.txId),
     txId: sent.txId,
@@ -314,15 +382,24 @@ async function createChainWaveOnce(
   };
 }
 
+/** `make`, run at most once: later calls get the first call's promise. */
+function once<T>(make: () => Promise<T>): () => Promise<T> {
+  let made: Promise<T> | null = null;
+  return () => {
+    made ??= make();
+    return made;
+  };
+}
+
 /**
  * Makes a chat wave, or a subwave of `parentWaveId`, as the connected
- * wallet's identity. Before the wallet prompt it refuses what WAVE_CREATE
- * would: a group the chain doesn't hold, an admin group that lets everyone
- * in, and for a subwave a parent that isn't on the 6529 Network, is
- * closed, is itself a subwave, or that the identity doesn't manage. In 6529
- * Desktop, whose wallet forwarding doesn't list the operation, it stops
- * before anything is read or signed. While this wallet's last new wave is
- * sent with no block holding it, it refuses another.
+ * wallet's identity. Before any upload and the wallet prompt it refuses
+ * what WAVE_CREATE would: a group the chain doesn't hold, an admin group
+ * that lets everyone in, and for a subwave a parent that isn't on the 6529
+ * Network, is closed, is itself a subwave, or that the identity doesn't
+ * manage. In 6529 Desktop, whose wallet forwarding doesn't list the
+ * operation, it stops before anything is read or uploaded. While this
+ * wallet's last new wave may still land, it refuses another.
  */
 export function createChainWave(
   config: Config,
@@ -330,7 +407,8 @@ export function createChainWave(
   input: ChainWaveCreateInput,
   signal?: AbortSignal
 ): Promise<ChainWaveCreateReceipt> {
+  const content = once(input.content);
   return withNonceRedraft((again) =>
-    createChainWaveOnce(again, config, wallet, input, signal)
+    createChainWaveOnce(again, config, wallet, { ...input, content }, signal)
   );
 }

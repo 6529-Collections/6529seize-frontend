@@ -8,6 +8,7 @@ import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesError
 import type { CreateDropConfig } from "@/entities/IDrop";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getCreateWaveDisplayMetadataRequests } from "@/helpers/waves/wave-metadata.helpers";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -25,6 +26,7 @@ import {
   createChainWave,
 } from "@/lib/chain-waves/waveCreateWriters";
 import { commonApiFetch } from "@/services/api/common-api";
+import { getUploadFailureMessage } from "@/services/uploads/MediaUploadRefusedError";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { getCreateWaveDropRequest } from "../services/createWaveDropRequest";
 import { multiPartUpload } from "../services/multiPartUpload";
@@ -32,6 +34,7 @@ import { multiPartUpload } from "../services/multiPartUpload";
 /** Where a new wave on the 6529 Network stands while the form waits. */
 type ChainWaveCreateStage =
   | "preparing"
+  | "uploading"
   | "wallet"
   | "sending"
   | "in_block"
@@ -43,6 +46,7 @@ const OPEN_WAIT_MS = 300_000;
 
 const STAGE_KEY = {
   preparing: "chainIdentity.waves.create.stage.preparing",
+  uploading: "chainIdentity.waves.create.stage.uploading",
   wallet: "chainIdentity.waves.create.stage.wallet",
   sending: "chainIdentity.waves.create.stage.sending",
   in_block: "chainIdentity.waves.create.stage.inBlock",
@@ -83,20 +87,24 @@ type ChainWaveCreateResult =
 const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+const rejected = (message: string): ChainOperationError =>
+  new ChainOperationError("rejected", message);
+
 /**
  * The Create Wave form's path once new waves are made on the 6529 Network.
- * It holds while the gateway catches up, before any upload; checks the
- * name and description; uploads the picture and media; and signs
- * WAVE_CREATE with the connected wallet. Once a block holds it, it asks
- * 6529.io for the wave every 5 seconds for up to 5 minutes, until 6529.io
- * has copied it.
+ * It checks the type, name and description, holds while the gateway
+ * catches up, and reads the parent of a subwave. The writer then checks
+ * what the chain would refuse, and only then are the picture and media
+ * uploaded and WAVE_CREATE signed with the connected wallet. Once a block
+ * holds it, it asks 6529.io for the wave every 5 seconds for up to 5
+ * minutes, until 6529.io has copied it.
  */
 export function useChainWaveCreate() {
   const locale = useBrowserLocale();
   const wagmiConfig = useContext(WagmiContext);
   const signer = useChainSigner();
   const inDesktop = useIsDesktopBrowserWallet();
-  const [stage, setStage] = useState<ChainWaveCreateStage | null>(null);
+  const [stage, setFormStage] = useState<ChainWaveCreateStage | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -104,6 +112,11 @@ export function useChainWaveCreate() {
       mounted.current = false;
     };
   }, []);
+  const setStage = (next: ChainWaveCreateStage | null): void => {
+    if (mounted.current) {
+      setFormStage(next);
+    }
+  };
 
   /** Asks 6529.io for the wave until it lists it, or the wait ends. */
   const waitForWave = async (waveId: string): Promise<boolean> => {
@@ -146,25 +159,59 @@ export function useChainWaveCreate() {
       // Before the gateway check and the uploads: Desktop can't sign it.
       assertNotInDesktop(inDesktop);
       const wallet = signer(wagmiConfig);
+      // A restored older draft can carry another type.
+      if (config.overview.type !== ApiWaveType.Chat) {
+        throw rejected(t(locale, "chainIdentity.waves.create.chatOnly"));
+      }
       checkedWaveName(config.overview.name);
       assertPlainDescription(drop);
-      // Before the uploads, so nothing is uploaded while the gateway
-      // catches up; the writer holds again before its own reads.
+      // The writer holds again before its own reads.
       await assertGatewayReady();
       const parent =
         parentWaveId === null
           ? null
           : await commonApiFetch<ApiWave>({
               endpoint: `waves/${encodeURIComponent(parentWaveId)}`,
+            }).catch(() => {
+              throw rejected(
+                t(locale, "chainIdentity.waves.create.parentUnreadable")
+              );
             });
-      // The wave's opening drop is chat; only decision entries keep originals.
-      const description = await getCreateWaveDropRequest(
-        drop,
-        ApiMediaUploadPurpose.Chat
-      );
-      const picture = config.overview.image
-        ? await multiPartUpload({ file: config.overview.image, path: "wave" })
-        : null;
+      const hasFiles =
+        Boolean(config.overview.image) ||
+        drop.parts.some((part) => part.media.length > 0);
+      // Called by the writer once every check has passed, and only once.
+      const content = async () => {
+        if (hasFiles) {
+          setStage("uploading");
+        }
+        try {
+          // The wave's opening drop is chat; only decision entries keep
+          // originals.
+          const description = await getCreateWaveDropRequest(
+            drop,
+            ApiMediaUploadPurpose.Chat
+          );
+          const picture = config.overview.image
+            ? await multiPartUpload({
+                file: config.overview.image,
+                path: "wave",
+              })
+            : null;
+          return { picture: picture?.url ?? null, description };
+        } catch (error) {
+          // 6529.io's own upload failures, in its own words, never as a
+          // 6529 Network problem.
+          throw rejected(
+            getUploadFailureMessage(
+              error,
+              t(locale, "drop.upload.uploadFailed")
+            )
+          );
+        } finally {
+          setStage("preparing");
+        }
+      };
       const metadata = Object.fromEntries(
         getCreateWaveDisplayMetadataRequests({
           display: config.display,
@@ -174,8 +221,7 @@ export function useChainWaveCreate() {
       );
       const receipt = await createChainWave(wagmiConfig, wallet, {
         name: config.overview.name,
-        picture: picture?.url ?? null,
-        description,
+        content,
         chatEnabled: config.chat.enabled,
         linksDisabled: false,
         adminDropDeletionEnabled: config.drops.adminCanDeleteDrops,
@@ -205,9 +251,7 @@ export function useChainWaveCreate() {
         message: chainWavesErrorMessage(locale, caught, "waveCreate"),
       };
     } finally {
-      if (mounted.current) {
-        setStage(null);
-      }
+      setStage(null);
     }
   };
 

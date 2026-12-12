@@ -4,6 +4,7 @@ import { objectId } from "@/lib/chain/codec/ids";
 import { WAVE_CREATE } from "@/lib/chain/codec/ops";
 import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
+  ChainNonceGoneError,
   ChainOperationError,
   runOperation,
   verifyDraft,
@@ -12,6 +13,7 @@ import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { docCid } from "@/lib/chain-waves/docs";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
+import { legacyObjectId, LegacyObjectKind } from "@/lib/chain-waves/ids";
 import {
   assertPlainDescription,
   newWaveDocument,
@@ -25,6 +27,7 @@ import {
   createChainWave,
   forgetPendingWaves,
   type ChainWaveCreateInput,
+  type NewWaveContent,
 } from "@/lib/chain-waves/waveCreateWriters";
 import { draftOf, VOTER, WALLET } from "./wavesDraftFixture";
 
@@ -35,6 +38,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     readTx: jest.fn(),
+    getTx: jest.fn(),
     uploadDoc: jest.fn(),
     getState: jest.fn(),
   },
@@ -92,6 +96,7 @@ const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
 const uploadDoc = chainGateway.uploadDoc as jest.Mock;
 const groupRead = chainGatewayGet as jest.Mock;
 const run = runOperation as jest.Mock;
+const txRead = chainGateway.getTx as jest.Mock;
 const actor = { kind: "wallet", address: WALLET } as const;
 
 const inBlock = {
@@ -142,14 +147,25 @@ const parentWave = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   }) as never;
 
-const input = (
-  overrides: Partial<ChainWaveCreateInput> = {}
-): ChainWaveCreateInput => ({
-  name: "Card talk",
+const PLAIN: NewWaveContent = {
   picture: null,
   description: {
     parts: [{ content: "A place to talk about the cards", media: [] }],
   },
+};
+
+/** The form's uploads: called only once every check has passed. */
+let uploads: jest.Mock<Promise<NewWaveContent>, []>;
+const uploading = (content: NewWaveContent) => {
+  uploads = jest.fn(async () => content);
+  return uploads;
+};
+
+const input = (
+  overrides: Partial<ChainWaveCreateInput> = {}
+): ChainWaveCreateInput => ({
+  name: "Card talk",
+  content: uploading(PLAIN),
   chatEnabled: true,
   linksDisabled: false,
   adminDropDeletionEnabled: false,
@@ -409,12 +425,16 @@ describe("the new wave's document", () => {
 });
 
 describe("createChainWave", () => {
-  it("stores the document, then signs WAVE_CREATE with the wallet, with no groups", async () => {
+  it("uploads, stores the document, then signs WAVE_CREATE with the wallet, with no groups", async () => {
     run.mockResolvedValueOnce(inBlock);
     const onStage = jest.fn();
 
     const receipt = await createChainWave(config, WALLET, input({ onStage }));
 
+    expect(uploads).toHaveBeenCalledTimes(1);
+    expect(uploads.mock.invocationCallOrder[0]).toBeLessThan(
+      uploadDoc.mock.invocationCallOrder[0] ?? 0
+    );
     expect(stored()).toBe(SITE_WAVE_DOC_PLAIN);
     const cid = docCid(uploadDoc.mock.calls[0]?.[0] as Uint8Array);
     const [request, primaryType] = run.mock.calls[0] ?? [];
@@ -445,7 +465,7 @@ describe("createChainWave", () => {
     expect(onStage).toHaveBeenCalledWith("preparing");
   });
 
-  it("uses groups already on the 6529 Network, each at its current version", async () => {
+  it("uses groups already on the 6529 Network, each at its current version, read before anything is uploaded", async () => {
     run.mockResolvedValueOnce(inBlock);
     await createChainWave(
       config,
@@ -453,6 +473,9 @@ describe("createChainWave", () => {
       input({
         groups: { read: VIEW_GROUP, post: CHAT_GROUP, admin: ADMIN_GROUP },
       })
+    );
+    expect(groupRead.mock.invocationCallOrder.at(-1)).toBeLessThan(
+      uploads.mock.invocationCallOrder[0] ?? 0
     );
     expect(run.mock.calls[0]?.[0]).toMatchObject({
       body: {
@@ -493,6 +516,38 @@ describe("createChainWave", () => {
       undefined
     );
     expect(JSON.parse(stored())).toMatchObject({ parent_wave: PARENT_CHAIN });
+    expect(gateway.getWaveRights.mock.invocationCallOrder[0]).toBeLessThan(
+      uploads.mock.invocationCallOrder[0] ?? 0
+    );
+  });
+
+  it("checks a moved parent under its derived chain id, and names it by its 6529.io id", async () => {
+    const derived = legacyObjectId(PARENT_UUID, LegacyObjectKind.WAVE);
+    gateway.getWave.mockImplementation(async (id: Hex) =>
+      id === derived
+        ? parentWave({ waveId: derived, legacyId: PARENT_UUID })
+        : null
+    );
+    gateway.getWaveRights.mockResolvedValue({
+      waveId: derived,
+      principalId: VOTER,
+      active: true,
+      waveOpen: true,
+      isManager: true,
+    });
+    run.mockResolvedValueOnce(inBlock);
+    await createChainWave(
+      config,
+      WALLET,
+      input({ parentWaveId: PARENT_UUID, parentIsSubwave: false })
+    );
+    expect(gateway.getWave).toHaveBeenCalledWith(derived, undefined);
+    expect(gateway.getWaveRights).toHaveBeenCalledWith(
+      derived,
+      VOTER,
+      undefined
+    );
+    expect(JSON.parse(stored())).toMatchObject({ parent_wave: PARENT_UUID });
   });
 
   it.each([
@@ -515,7 +570,7 @@ describe("createChainWave", () => {
       "who manages this wave",
     ],
   ])(
-    "refuses a group for %s that isn't on the 6529 Network, before anything is stored or signed",
+    "refuses a group for %s that isn't on the 6529 Network, before anything is uploaded, stored or signed",
     async (_role, groups, missing, words) => {
       groupsAre([missing]);
       await expect(
@@ -523,12 +578,13 @@ describe("createChainWave", () => {
       ).rejects.toThrow(
         `The group for ${words} isn't on the 6529 Network yet, so a new wave can't use it.`
       );
+      expect(uploads).not.toHaveBeenCalled();
       expect(uploadDoc).not.toHaveBeenCalled();
       expect(run).not.toHaveBeenCalled();
     }
   );
 
-  it("refuses an admin group that lets everyone in, before anything is stored or signed", async () => {
+  it("refuses an admin group that lets everyone in, before anything is uploaded, stored or signed", async () => {
     groupsAre([], [ADMIN_GROUP]);
     await expect(
       createChainWave(
@@ -537,10 +593,28 @@ describe("createChainWave", () => {
         input({ groups: { read: null, post: null, admin: ADMIN_GROUP } })
       )
     ).rejects.toThrow(
-      "That admin group lets everyone in, so it can't manage a wave."
+      "The wave's admin group lets everyone in, so it can't manage a wave. Choose another group, or leave it empty so only you manage the wave."
     );
+    expect(uploads).not.toHaveBeenCalled();
     expect(uploadDoc).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("asks for another admin group in a subwave, where an empty one takes the parent's", async () => {
+    groupsAre([ADMIN_GROUP]);
+    const failure: unknown = await createChainWave(
+      config,
+      WALLET,
+      input({
+        parentWaveId: PARENT_CHAIN,
+        parentIsSubwave: false,
+        groups: { read: null, post: null, admin: ADMIN_GROUP },
+      })
+    ).catch((error: unknown) => error);
+    expect((failure as Error).message).toBe(
+      "The group for who manages this wave isn't on the 6529 Network yet, so a new wave can't use it. Choose another group."
+    );
+    expect(uploads).not.toHaveBeenCalled();
   });
 
   it("takes a group of everyone to see or post", async () => {
@@ -595,7 +669,7 @@ describe("createChainWave", () => {
       "The 6529 Network couldn't confirm that you manage this wave.",
     ],
   ])(
-    "refuses a subwave of a wave that %s, before anything is stored or signed",
+    "refuses a subwave of a wave that %s, before anything is uploaded, stored or signed",
     async (_name, arrange, message) => {
       arrange();
       await expect(
@@ -605,6 +679,7 @@ describe("createChainWave", () => {
           input({ parentWaveId: PARENT_CHAIN, parentIsSubwave: false })
         )
       ).rejects.toThrow(message);
+      expect(uploads).not.toHaveBeenCalled();
       expect(uploadDoc).not.toHaveBeenCalled();
       expect(run).not.toHaveBeenCalled();
     }
@@ -619,52 +694,81 @@ describe("createChainWave", () => {
       )
     ).rejects.toThrow("A subwave can't have subwaves of its own.");
     expect(identityByWallet).not.toHaveBeenCalled();
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses an empty name before anything is read or uploaded", async () => {
+    await expect(
+      createChainWave(config, WALLET, input({ name: " " }))
+    ).rejects.toThrow("A wave's name has 1 to 250 characters.");
+    expect(identityByWallet).not.toHaveBeenCalled();
+    expect(uploads).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   });
 
   it.each([
     [
+      "a title",
+      {
+        title: "Welcome",
+        parts: [{ content: "Hi", media: [] }],
+      },
+    ],
+    [
       "a mention",
-      input({
-        description: {
-          parts: [{ content: "Hi @[someone]", media: [] }],
-          mentioned_users: [{ mentioned_profile_id: "p" }],
-        },
-      }),
-      "A new wave's description can hold text and media only.",
+      {
+        parts: [{ content: "Hi @[someone]", media: [] }],
+        mentioned_users: [{ mentioned_profile_id: "p" }],
+      },
     ],
     [
       "a quoted post",
-      input({
-        description: {
-          parts: [{ content: "Hi", quoted_drop: { drop_id: "d" }, media: [] }],
-        },
-      }),
-      "A new wave's description can hold text and media only.",
+      {
+        parts: [{ content: "Hi", quoted_drop: { drop_id: "d" }, media: [] }],
+      },
     ],
-    [
-      "an empty name",
-      input({ name: " " }),
-      "A wave's name has 1 to 250 characters.",
-    ],
-  ])("refuses %s before anything is read", async (_name, given, message) => {
-    await expect(createChainWave(config, WALLET, given)).rejects.toThrow(
-      message
-    );
-    expect(identityByWallet).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
-  });
+  ])(
+    "stores and signs nothing for a description with %s, which the form refuses before uploading",
+    async (_name, description) => {
+      const failure: unknown = await createChainWave(
+        config,
+        WALLET,
+        input({
+          content: uploading({ picture: null, description }),
+        })
+      ).catch((error: unknown) => error);
+      expect((failure as Error).message).toBe(
+        "A new wave's description can hold text and media only. Remove the title, mentions, quoted posts, NFT links and attachments, then try again."
+      );
+      expect(uploadDoc).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
 
-  it("refuses in 6529 Desktop before anything is read or signed", async () => {
+  it("refuses in 6529 Desktop before anything is read, uploaded or signed", async () => {
     await expect(
       createChainWave(config, WALLET, input({ inDesktop: true }))
     ).rejects.toThrow("Making a wave doesn't work in 6529 Desktop yet.");
     expect(identityByWallet).not.toHaveBeenCalled();
+    expect(uploads).not.toHaveBeenCalled();
     expect(uploadDoc).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("reads a wave signed that no block held in time as pending, and refuses another until it can't land", async () => {
+  it("uploads once when a nonce clash makes it draft again", async () => {
+    run
+      .mockRejectedValueOnce(new ChainNonceGoneError(inBlock.draft as never))
+      .mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(uploads).toHaveBeenCalledTimes(1);
+  });
+
+  /** A first wave the wallet signed that no block held in time. */
+  const sendPending = async () => {
     run.mockImplementationOnce(
       async (
         _request: unknown,
@@ -675,28 +779,67 @@ describe("createChainWave", () => {
         throw new ChainOperationError("timeout", "Stopped waiting.");
       }
     );
-    const failure: unknown = await createChainWave(
-      config,
-      WALLET,
-      input()
-    ).catch((error: unknown) => error);
+    return createChainWave(config, WALLET, input()).catch(
+      (error: unknown) => error
+    );
+  };
+
+  it("reads a wave signed that no block held in time as pending, and refuses another while it waits", async () => {
+    const failure = await sendPending();
     expect(failure).toBeInstanceOf(ChainOperationError);
     expect(failure).toMatchObject({ reason: "timeout" });
     expect((failure as Error).message).toBe(
-      "Your new wave was sent to the 6529 Network but isn't in a block yet. Check your waves in a few minutes before you try again."
+      "Your new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page in a few minutes before you try again."
     );
 
     identityByWallet.mockClear();
+    txRead.mockResolvedValue({ status: "pending" });
     await expect(createChainWave(config, WALLET, input())).rejects.toThrow(
-      "Your last new wave was sent to the 6529 Network but isn't in a block yet."
+      "Your last new wave was sent to the 6529 Network but isn't in a block yet. Check the Transactions page before you make another."
     );
+    expect(txRead).toHaveBeenCalledWith(TX, undefined);
     expect(identityByWallet).not.toHaveBeenCalled();
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 
-    // Once its draft has expired it can't land, so another may go.
+  it("says once that the last wave landed, then lets the next one go, without waiting out the hour", async () => {
+    await sendPending();
+    // 30 seconds later a block holds it.
+    clock.mockReturnValue(NOW + 30_000);
+    txRead.mockResolvedValue({ status: "in_block", height: 75_401 });
+    await expect(createChainWave(config, WALLET, input())).rejects.toThrow(
+      "Your last new wave is made, so nothing was signed. Find it on the Transactions page, or press Create again to make another."
+    );
+    expect(uploads).not.toHaveBeenCalled();
+
+    txRead.mockClear();
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(txRead).not.toHaveBeenCalled();
+  });
+
+  it("forgets a last wave the chain refused", async () => {
+    await sendPending();
+    txRead.mockResolvedValue({
+      status: "failed",
+      result: { code: 9220, name: "GROUP_NOT_FOUND", detail: 0 },
+    });
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+  });
+
+  it("forgets a last wave past the time it could land, without asking", async () => {
+    await sendPending();
     clock.mockReturnValue(NOW + 600_001);
     run.mockResolvedValueOnce(inBlock);
     await expect(
       createChainWave(config, WALLET, input())
     ).resolves.toMatchObject({ txId: TX });
+    expect(txRead).not.toHaveBeenCalled();
   });
 });
