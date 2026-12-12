@@ -148,14 +148,11 @@ function failedNotice(
     record.resultName
   );
   const reasons = write === null ? "vote" : REASONS_OF[write];
+  const ownWords =
+    write === "settings" ? settingsRefusalWords(locale) : undefined;
   const reason = identity
     ? chainFailureText(locale, refusal)
-    : chainWavesErrorMessage(
-        locale,
-        refusal,
-        reasons,
-        write === "settings" ? settingsRefusalWords(locale) : undefined
-      );
+    : chainWavesErrorMessage(locale, refusal, reasons, ownWords);
   return {
     type: "error",
     title,
