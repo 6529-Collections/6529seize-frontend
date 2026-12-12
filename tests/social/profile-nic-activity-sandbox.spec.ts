@@ -219,6 +219,10 @@ async function openProfileInApp(page: Page, tab: ActivityTab) {
 }
 
 test.describe("Profile NIC activity @local-only", () => {
+  // The first test opens the identity and then its History tab on a fresh
+  // dev server; compile both routes before it starts, outside its budget.
+  test.use({ devRoutes: ["/playwright", "/playwright/history"] });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
