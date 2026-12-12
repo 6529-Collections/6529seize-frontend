@@ -1131,12 +1131,17 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
   describe("a decision's pause, resume or archive", () => {
     const DECISION = `0x${"da".repeat(32)}`;
     const PRINCIPAL = `0x${"11".repeat(32)}`;
-    const OK = { kind: "ok", status: "published", pause: null } as const;
+    const OK_PAUSE = { kind: "ok", action: "pause" } as const;
+    const OK_ARCHIVE = {
+      kind: "ok",
+      action: "archive",
+      status: "published",
+    } as const;
 
     it("shows a pause with its start, checks it against the decision, then signs it", async () => {
       const read = jest
         .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
-        .mockResolvedValue(OK);
+        .mockResolvedValue(OK_PAUSE);
       render(
         <BrowserWalletRequestPanel hash={await fragmentFor("wave-pause-set")} />
       );
@@ -1177,8 +1182,9 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
         .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
         .mockResolvedValue({
           kind: "ok",
-          status: "published",
-          pause: { start: NETWORK_VECTOR_NOW + 600_000, started: false },
+          action: "resume",
+          start: NETWORK_VECTOR_NOW + 600_000,
+          started: false,
         });
       render(
         <BrowserWalletRequestPanel
@@ -1258,6 +1264,64 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       ).not.toBeInTheDocument();
     });
 
+    it.each([
+      [
+        "by its title on 6529.io",
+        true,
+        "Decision “Spring Open” in the wave “Main Stage”",
+      ],
+      [
+        "by its 6529 Network number without one",
+        false,
+        "6529 Network decision #1,077 in the wave “Main Stage”",
+      ],
+    ])("names the decision %s", async (_case, titled, line) => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue(OK_ARCHIVE);
+      const UUID = "1671d298-91fa-4b9f-9600-900dfbb057cf";
+      const answers: Record<string, unknown> = {
+        [`/v1/decisions/${DECISION}`]: {
+          data: { waveId: `0x${"05".repeat(32)}`, number: 1077 },
+        },
+        [`/v1/waves/0x${"05".repeat(32)}`]: { data: { legacyId: UUID } },
+        [`/api/waves/${UUID}`]: { name: "Main Stage" },
+        "/v1/ops": FEE_TOKEN_ANSWER,
+        "/browser-connector/signer": { signer: shell.address },
+      };
+      if (titled) {
+        // Free text from the decision's creator, with a hidden override.
+        answers[`/api/v3/waves/${UUID}/competitions/${DECISION}`] = {
+          wave_id: UUID,
+          chain_id: DECISION,
+          title: "Spring‮ Open",
+        };
+      }
+      globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), "http://localhost").pathname;
+        const key = Object.keys(answers).find((k) => path === k);
+        return {
+          ok: key !== undefined,
+          json: async () => (key === undefined ? {} : answers[key]),
+        };
+      }) as unknown as typeof fetch;
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("decision-archive")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          (_, node) => node?.tagName === "LI" && node.textContent === line
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "From 6529 Network data: this decision is published."
+        )
+      ).toBeInTheDocument();
+    });
+
     it("keeps Sign off while it checks, and checks again after a failure", async () => {
       let finish: (
         value: decisionAdminChecks.DecisionAdminCheck
@@ -1269,7 +1333,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
             finish = resolve;
           })
         )
-        .mockResolvedValueOnce(OK);
+        .mockResolvedValueOnce(OK_ARCHIVE);
       render(
         <BrowserWalletRequestPanel
           hash={await fragmentFor("decision-archive")}

@@ -24,22 +24,22 @@ const ARCHIVE_KEYS = {
 /** What the page read for a change it offers to sign. */
 function okLine(
   locale: Locale,
-  action: "pause" | "resume" | "archive",
   check: Extract<DecisionAdminCheck, { kind: "ok" }>
 ): string {
-  if (action === "resume" && check.pause !== null) {
-    return t(
-      locale,
-      check.pause.started
-        ? "browserConnector.network.decision.okResumeRunning"
-        : "browserConnector.network.decision.okResumeFuture",
-      { date: formatDate(locale, check.pause.start, DATE_TIME) }
-    );
+  switch (check.action) {
+    case "pause":
+      return t(locale, "browserConnector.network.decision.okPause");
+    case "resume":
+      return t(
+        locale,
+        check.started
+          ? "browserConnector.network.decision.okResumeRunning"
+          : "browserConnector.network.decision.okResumeFuture",
+        { date: formatDate(locale, check.start, DATE_TIME) }
+      );
+    case "archive":
+      return t(locale, ARCHIVE_KEYS[check.status]);
   }
-  if (action === "archive" && check.status !== "archived") {
-    return t(locale, ARCHIVE_KEYS[check.status]);
-  }
-  return t(locale, "browserConnector.network.decision.okPause");
 }
 
 /**
@@ -77,7 +77,7 @@ export default function BrowserWalletDecisionAdmin({
   if (check.kind === "ok") {
     return (
       <p className="tw-m-0 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm tw-text-iron-100">
-        {okLine(locale, action, check)}
+        {okLine(locale, check)}
       </p>
     );
   }

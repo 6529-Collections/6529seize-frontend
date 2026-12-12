@@ -5,19 +5,26 @@ import {
   MAX_LIVE_PAUSES,
   PAUSE_LEAD_MS,
   pauseBlocked,
+  pauseToResume,
   pauseWaitsFor,
+  RESUME_MIN_WINDOW_MS,
   resumeExpiresAt,
+  resumeWaitsFor,
 } from "@/lib/chain-waves/decisionPauses";
 import { RESULT_MARGIN_MS } from "@/lib/chain-waves/entryEdit";
 import type { ChainDecision, ChainPause } from "@/lib/chain-waves/gateway";
 import type { NetworkDecisionAdmin } from "@/lib/desktop/wallet-network/checkValues";
+import { MAX_START_AHEAD_MS } from "@/lib/desktop/wallet-network/check";
 import {
   DECISION_MAX_LIVE_PAUSES,
+  DECISION_PAUSE_LEAD_MS,
   DECISION_RESULT_MARGIN_MS,
+  DECISION_RESUME_MIN_WINDOW_MS,
   decisionOf,
   isCounted,
   pauseBlockedAt,
   pausesOf,
+  pauseToResumeAt,
   readDecisionAdminCheck,
 } from "@/lib/desktop/wallet-network/decisionAdmin";
 
@@ -156,8 +163,7 @@ describe("a decision's pause, resume or archive on the browser wallet page", () 
     gateway({ pauses: [chainPause({ end: NOW - 1_000 })] });
     await expect(check(pauseAdmin())).resolves.toEqual({
       kind: "ok",
-      status: "published",
-      pause: null,
+      action: "pause",
     });
     // Everything at the head; the signer's rights in the decision's wave.
     expect(fetched).toEqual(
@@ -230,8 +236,9 @@ describe("a decision's pause, resume or archive on the browser wallet page", () 
     gateway({ pauses: [chainPause()] });
     await expect(check(resumeAdmin())).resolves.toEqual({
       kind: "ok",
-      status: "published",
-      pause: { start: NOW - 60_000, started: true },
+      action: "resume",
+      start: NOW - 60_000,
+      started: true,
     });
   });
 
@@ -239,9 +246,70 @@ describe("a decision's pause, resume or archive on the browser wallet page", () 
     gateway({ pauses: [chainPause({ start: NOW + 600_000 })] });
     await expect(check(resumeAdmin())).resolves.toEqual({
       kind: "ok",
-      status: "published",
-      pause: { start: NOW + 600_000, started: false },
+      action: "resume",
+      start: NOW + 600_000,
+      started: false,
     });
+  });
+
+  it("resumes only the pause the decision page's Resume removes now", async () => {
+    // Pause 2 holds results; pause 3 is planned.
+    gateway({
+      pauses: [chainPause(), chainPause({ pauseId: 3, start: NOW + 600_000 })],
+    });
+    await expect(check(resumeAdmin(3))).resolves.toEqual({
+      kind: "changed",
+      resultAt: null,
+    });
+    await expect(check(resumeAdmin(2))).resolves.toMatchObject({
+      kind: "ok",
+      start: NOW - 60_000,
+    });
+    // Both hold results: the page removes the later to start.
+    gateway({
+      pauses: [
+        chainPause({ start: NOW - 120_000 }),
+        chainPause({ pauseId: 3, start: NOW - 60_000 }),
+      ],
+    });
+    await expect(check(resumeAdmin(2))).resolves.toEqual({
+      kind: "changed",
+      resultAt: null,
+    });
+    await expect(check(resumeAdmin(3))).resolves.toMatchObject({
+      kind: "ok",
+      start: NOW - 60_000,
+    });
+    // Both planned: the page removes the next to start.
+    gateway({
+      pauses: [
+        chainPause({ start: NOW + 600_000 }),
+        chainPause({ pauseId: 3, start: NOW + 300_000 }),
+      ],
+    });
+    await expect(check(resumeAdmin(2))).resolves.toMatchObject({
+      kind: "changed",
+    });
+    await expect(check(resumeAdmin(3))).resolves.toMatchObject({
+      kind: "ok",
+      started: false,
+    });
+  });
+
+  it("refuses a pause that starts later than the website starts one, allowing for clock skew", async () => {
+    gateway();
+    const latest = NOW + DECISION_PAUSE_LEAD_MS + Number(MAX_START_AHEAD_MS);
+    await expect(
+      check(pauseAdmin({ start: BigInt(latest) }), latest)
+    ).resolves.toMatchObject({ kind: "ok" });
+    await expect(
+      check(pauseAdmin({ start: BigInt(latest + 1) }), latest + 1)
+    ).resolves.toEqual({ kind: "startLate", resultAt: null });
+    // Even for a decision that couldn't be paused anyway.
+    gateway({ decision: chainDecision({ status: "draft" }) });
+    await expect(
+      check(pauseAdmin({ start: BigInt(latest + 1) }), latest + 1)
+    ).resolves.toMatchObject({ kind: "startLate" });
   });
 
   it.each([
@@ -285,16 +353,35 @@ describe("a decision's pause, resume or archive on the browser wallet page", () 
     });
     await expect(check(resumeAdmin(), latest + 1)).resolves.toMatchObject({
       kind: "ok",
-      status: "ended",
+      action: "resume",
     });
+  });
+
+  it("refuses a resume with less than a minute left before it must expire, and names the result time", async () => {
+    const soon =
+      NOW + DECISION_RESULT_MARGIN_MS + DECISION_RESUME_MIN_WINDOW_MS - 1;
+    gateway({
+      pauses: [chainPause()],
+      decision: chainDecision({ nextResultTime: soon }),
+    });
+    await expect(
+      check(resumeAdmin(), soon - DECISION_RESULT_MARGIN_MS)
+    ).resolves.toEqual({ kind: "resumeSoon", resultAt: soon });
+    gateway({
+      pauses: [chainPause()],
+      decision: chainDecision({ nextResultTime: soon + 1 }),
+    });
+    await expect(
+      check(resumeAdmin(), soon + 1 - DECISION_RESULT_MARGIN_MS)
+    ).resolves.toMatchObject({ kind: "ok" });
   });
 
   it("offers a manager the archive of a draft, and only the controller a published one", async () => {
     gateway({ decision: chainDecision({ status: "draft" }) });
     await expect(check(archiveAdmin())).resolves.toEqual({
       kind: "ok",
+      action: "archive",
       status: "draft",
-      pause: null,
     });
     gateway();
     await expect(check(archiveAdmin())).resolves.toEqual({
@@ -369,11 +456,14 @@ describe("the page's decision rules match the decision page's", () => {
     { nextResultTime: NOW + PAUSE_LEAD_MS + RESULT_MARGIN_MS - 1 },
     { nextResultTime: NOW + PAUSE_LEAD_MS + RESULT_MARGIN_MS },
     { nextResultTime: NOW + 120_000 },
+    { nextResultTime: NOW + 120_000 - 1 },
   ];
 
   it("uses the same margin and pause count", () => {
     expect(DECISION_RESULT_MARGIN_MS).toBe(RESULT_MARGIN_MS);
     expect(DECISION_MAX_LIVE_PAUSES).toBe(MAX_LIVE_PAUSES);
+    expect(DECISION_PAUSE_LEAD_MS).toBe(PAUSE_LEAD_MS);
+    expect(DECISION_RESUME_MIN_WINDOW_MS).toBe(RESUME_MIN_WINDOW_MS);
   });
 
   it.each(decisions.map((over) => [JSON.stringify(over), over] as const))(
@@ -405,7 +495,10 @@ describe("the page's decision rules match the decision page's", () => {
     async (_name, over) => {
       gateway({ pauses: [chainPause()], decision: chainDecision(over) });
       const drafted = resumeExpiresAt(asChain(over), NOW);
-      if (drafted === null) return;
+      // The decision page drafts no resume while it waits.
+      if (drafted === null || resumeWaitsFor(asChain(over), NOW) !== null) {
+        return;
+      }
       await expect(check(resumeAdmin(), drafted)).resolves.toMatchObject({
         kind: "ok",
       });
@@ -414,6 +507,51 @@ describe("the page's decision rules match the decision page's", () => {
       });
     }
   );
+
+  it.each(decisions.map((over) => [JSON.stringify(over), over] as const))(
+    "refuses a resume for %s exactly when the decision page waits",
+    async (_name, over) => {
+      gateway({ pauses: [chainPause()], decision: chainDecision(over) });
+      // The gateway's own hour when the decision page gives no expiry.
+      const drafted = resumeExpiresAt(asChain(over), NOW) ?? NOW + 3_600_000;
+      const waits = resumeWaitsFor(asChain(over), NOW);
+      await expect(check(resumeAdmin(), drafted)).resolves.toEqual(
+        waits === null
+          ? expect.objectContaining({ kind: "ok" })
+          : { kind: "resumeSoon", resultAt: waits }
+      );
+    }
+  );
+
+  it("picks the pause to resume as the decision page does", () => {
+    const sets: ChainPause[][] = [
+      [],
+      [chainPause()],
+      [chainPause({ end: NOW })],
+      [chainPause({ status: "removed" })],
+      [chainPause({ start: NOW })],
+      [chainPause(), chainPause({ pauseId: 3, start: NOW + 600_000 })],
+      [
+        chainPause({ start: NOW - 120_000 }),
+        chainPause({ pauseId: 3, start: NOW - 60_000 }),
+      ],
+      [
+        chainPause({ start: NOW + 600_000 }),
+        chainPause({ pauseId: 3, start: NOW + 300_000 }),
+      ],
+      [
+        chainPause({ start: NOW - 120_000, end: NOW + 60_000 }),
+        chainPause({ pauseId: 3, start: NOW - 60_000, end: NOW }),
+      ],
+    ];
+    for (const pauses of sets) {
+      const page = pausesOf({ pauses });
+      if (page === null) throw new Error("not read");
+      expect(pauseToResumeAt(page, NOW)?.pauseId ?? null).toBe(
+        pauseToResume(pauses, NOW)?.pauseId ?? null
+      );
+    }
+  });
 
   it("blocks a pause for the same pause sets", () => {
     const sets: ChainPause[][] = [

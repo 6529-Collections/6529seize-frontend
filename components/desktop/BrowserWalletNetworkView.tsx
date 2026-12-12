@@ -14,6 +14,7 @@ import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import type { DecisionAdminCheck } from "@/lib/desktop/wallet-network/decisionAdmin";
 import type {
+  NetworkDecisionName,
   NetworkWaitingChange,
   WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
@@ -248,13 +249,44 @@ export const networkTitle = (
   );
 
 /** A name from 6529 Network data, isolated from the text around it. */
-const nameNode = (name: string) => <bdi key="name">{name}</bdi>;
+const nameNode = (name: string, key = "name") => <bdi key={key}>{name}</bdi>;
+
+/**
+ * The decision a signature names, with its wave: by its title on 6529.io,
+ * else by its 6529 Network number, so two decisions of one wave read apart.
+ */
+function decisionLine(
+  locale: Locale,
+  decision: NetworkDecisionName
+): ReactNode {
+  const number =
+    decision.number === null
+      ? null
+      : formatDecimalString(locale, decision.number);
+  if (decision.wave === null) {
+    return number === null
+      ? null
+      : t(locale, "browserConnector.network.names.decisionNumber", { number });
+  }
+  const name = nameNode(decision.wave);
+  if (decision.title !== null) {
+    return tRich(locale, "browserConnector.network.names.decisionTitled", {
+      title: nameNode(decision.title, "title"),
+      name,
+    });
+  }
+  return number === null
+    ? tRich(locale, "browserConnector.network.names.decision", { name })
+    : tRich(locale, "browserConnector.network.names.decisionNumbered", {
+        number,
+        name,
+      });
+}
 
 type NameKey =
   | "browserConnector.network.names.identity"
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
-  | "browserConnector.network.names.decision"
   | "browserConnector.network.names.recipient"
   | "browserConnector.network.names.settingsWave";
 
@@ -291,7 +323,9 @@ function nameLines(
             }),
     });
   }
-  add("browserConnector.network.names.decision", names.decisionWave);
+  const decision =
+    names.decision === null ? null : decisionLine(locale, names.decision);
+  if (decision !== null) lines.push({ key: "decision", node: decision });
   add("browserConnector.network.names.recipient", names.recipient);
   add("browserConnector.network.names.settingsWave", names.wave);
   if (change !== null) {

@@ -2580,6 +2580,18 @@
       }
     },
     {
+      "name": "wave-pause-set-pause-id",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x1111111111111111111111111111111111111111111111111111111111111111\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"0\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000220000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"124200\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada\",\"expectedConfigVersion\":\"4\",\"pauseId\":\"1\",\"expectedPauseVersion\":\"0\",\"start\":\"1800000220000\",\"end\":\"0\",\"reason\":\"6\"}},\"primaryType\":\"WavePauseSet\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"WavePauseSet\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"WavePauseSetBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"WavePauseSetBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"expectedConfigVersion\",\"type\":\"uint32\"},{\"name\":\"pauseId\",\"type\":\"uint32\"},{\"name\":\"expectedPauseVersion\",\"type\":\"uint32\"},{\"name\":\"start\",\"type\":\"uint64\"},{\"name\":\"end\",\"type\":\"uint64\"},{\"name\":\"reason\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
       "name": "wave-pause-set-pause-version",
       "method": "eth_signTypedData_v4",
       "params": [

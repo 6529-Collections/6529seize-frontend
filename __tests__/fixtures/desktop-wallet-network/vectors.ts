@@ -1415,6 +1415,8 @@ function pauseRefusals(): NetworkVector[] {
       pauseId: "1",
       expectedPauseVersion: "1",
     }),
+    // Each of the two on its own.
+    refusedBody("wave-pause-set-pause-id", { pauseId: "1" }),
     refusedBody("wave-pause-set-pause-version", { expectedPauseVersion: "1" }),
     refusedBody("wave-pause-set-with-end", {
       end: String(PAUSE_START + 3_600_000),

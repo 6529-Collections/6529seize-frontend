@@ -92,7 +92,7 @@ const HEADER_FIELDS = [
 const SELF_PAID_FEE_MODES = new Set([0n, 3n]);
 const WALLET_KEY_TYPE = 1n;
 /** How far ahead of the page's clock a header may start (clock skew). */
-const MAX_START_AHEAD_MS = 10n * 60_000n;
+export const MAX_START_AHEAD_MS = 10n * 60_000n;
 
 /**
  * The operations signed with principal zero: creating an identity, a

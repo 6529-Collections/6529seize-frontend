@@ -5,22 +5,16 @@
  * signer's rights in the wave and the decision's pauses at the head of the
  * public 6529 Network gateway. A change a block refuses still takes its
  * fee, so the page offers to sign only when none of these would refuse it.
- * Plain fetches, so the page's checks load no chain client code; the rules
+ * It also refuses a pause that starts much later than the website starts
+ * one. Plain fetches, so the page's checks load no chain client code; the rules
  * on pauses and result times are those of `decisionPauses.ts` and
  * `entryEdit.ts`, written here again (tests compare them).
  */
 
 import type { Hex } from "viem";
-import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { MAX_START_AHEAD_MS } from "./check";
 import type { NetworkDecisionAdmin } from "./checkValues";
-import { getJson } from "./names";
-
-type Json = Readonly<Record<string, unknown>>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const ID = /^0x[0-9a-f]{64}$/;
+import { gatewayData, ID, isRecord, type Json } from "./gatewayJson";
 
 /**
  * How long before a published decision's next result time a pause must
@@ -30,6 +24,12 @@ export const DECISION_RESULT_MARGIN_MS = 60_000;
 
 /** The most pauses not ended the website counts on (`MAX_LIVE_PAUSES`). */
 export const DECISION_MAX_LIVE_PAUSES = 16;
+
+/** How long after it is prepared a pause the website adds starts (`PAUSE_LEAD_MS`). */
+export const DECISION_PAUSE_LEAD_MS = 120_000;
+
+/** The least time the website gives a resume before it expires (`RESUME_MIN_WINDOW_MS`). */
+export const DECISION_RESUME_MIN_WINDOW_MS = 60_000;
 
 export type DecisionStatus = "draft" | "published" | "ended" | "archived";
 
@@ -72,25 +72,32 @@ export type DecisionAdminRefusal =
   | "counting"
   | "paused"
   | "pauseLimit"
+  | "startLate"
   | "resultSoon"
   | "notPaused"
   | "late"
+  | "resumeSoon"
   | "changed";
 
 /**
- * The page's answer: "ok" with what it shows (the decision's status, and
- * for a resume the pause it removes: its start, and whether it had started
- * when the page checked); a refusal, with the result time a pause or resume
- * would meet; "unavailable" when the reads failed.
+ * The page's answer: "ok" with what it shows for the change (for a resume
+ * the pause it removes: its start, and whether it had started when the
+ * page checked; for an archive the decision's status); a refusal, with the
+ * result time a pause or resume would meet; "unavailable" when the reads
+ * failed.
  */
 export type DecisionAdminCheck =
+  | { readonly kind: "ok"; readonly action: "pause" }
   | {
       readonly kind: "ok";
-      readonly status: DecisionStatus;
-      readonly pause: {
-        readonly start: number;
-        readonly started: boolean;
-      } | null;
+      readonly action: "resume";
+      readonly start: number;
+      readonly started: boolean;
+    }
+  | {
+      readonly kind: "ok";
+      readonly action: "archive";
+      readonly status: Exclude<DecisionStatus, "archived">;
     }
   | { readonly kind: DecisionAdminRefusal; readonly resultAt: number | null }
   | { readonly kind: "unavailable" };
@@ -205,14 +212,21 @@ export function pauseBlockedAt(
   return live.length >= DECISION_MAX_LIVE_PAUSES ? "pauseLimit" : null;
 }
 
-/** The record's `data`, at the head, from a gateway path. */
-async function headData(
-  base: string,
-  path: string,
-  signal: AbortSignal
-): Promise<Json | null> {
-  const body = await getJson(`${base}/v1/${path}?at=head`, signal);
-  return body !== null && isRecord(body["data"]) ? body["data"] : null;
+/**
+ * The pause the decision page's Resume removes at `nowMs`
+ * (`pauseToResume`): the one holding results then (the latest to start,
+ * when several do), else the next to start; null when every pause has
+ * ended.
+ */
+export function pauseToResumeAt(
+  pauses: readonly DecisionAdminPause[],
+  nowMs: number
+): DecisionAdminPause | null {
+  const live = pauses.filter((pause) => notEnded(pause, nowMs));
+  const holding = live
+    .filter((pause) => pause.start <= nowMs)
+    .sort((a, b) => b.start - a.start);
+  return holding[0] ?? [...live].sort((a, b) => a.start - b.start)[0] ?? null;
 }
 
 interface DecisionAdminState {
@@ -229,25 +243,21 @@ async function readState(
   principal: Hex,
   signal: AbortSignal
 ): Promise<DecisionAdminState | null> {
-  const base = getChainGatewayUrl();
   const id = admin.decisionId.toLowerCase();
-  if (base === null || !ID.test(id) || !ID.test(principal.toLowerCase())) {
-    return null;
-  }
+  if (!ID.test(id) || !ID.test(principal.toLowerCase())) return null;
   const [decisionData, pausesData] = await Promise.all([
-    headData(base, `decisions/${id}`, signal),
+    gatewayData(`decisions/${id}`, signal),
     admin.action === "archive"
       ? Promise.resolve(null)
-      : headData(base, `decisions/${id}/pauses`, signal),
+      : gatewayData(`decisions/${id}/pauses`, signal),
   ]);
   const decision = decisionData === null ? null : decisionOf(decisionData);
   if (decision === null) return null;
   const pauses = pausesData === null ? null : pausesOf(pausesData);
   if (admin.action !== "archive" && pauses === null) return null;
   const [wave, rights] = await Promise.all([
-    headData(base, `waves/${decision.waveId}`, signal),
-    headData(
-      base,
+    gatewayData(`waves/${decision.waveId}`, signal),
+    gatewayData(
       `waves/${decision.waveId}/rights/${principal.toLowerCase()}`,
       signal
     ),
@@ -263,12 +273,23 @@ const refusal = (
   resultAt: number | null = null
 ): DecisionAdminCheck => ({ kind, resultAt });
 
-/** A pause: published and counted, not counting, not paused, before its result. */
+/**
+ * A pause: starting about when the website starts one, published and
+ * counted, not counting, not paused, before its result.
+ */
 function checkPause(
   admin: Extract<NetworkDecisionAdmin, { action: "pause" }>,
   { decision, pauses }: DecisionAdminState,
   nowMs: number
 ): DecisionAdminCheck {
+  // The website starts a pause PAUSE_LEAD_MS after it prepares it; this
+  // allows the page's clock to be behind by as much as a header's start.
+  if (
+    admin.start >
+    BigInt(nowMs + DECISION_PAUSE_LEAD_MS) + MAX_START_AHEAD_MS
+  ) {
+    return refusal("startLate");
+  }
   if (decision.status !== "published" || !isCounted(decision)) {
     return refusal("notPausable");
   }
@@ -287,14 +308,16 @@ function checkPause(
   ) {
     return refusal("resultSoon", resultAt);
   }
-  return { kind: "ok", status: decision.status, pause: null };
+  return { kind: "ok", action: "pause" };
 }
 
 /**
- * A resume: not counting; the pause it names active, not ended and at the
- * version signed; and, for a published decision, valid no later than the
- * margin before its next result time (`resumeExpiresAt`), when the 6529
- * Network refuses a removal until that result is counted.
+ * A resume: not counting; the pause it names not ended, the one the
+ * decision page's Resume removes now (`pauseToResume`) and at the version
+ * signed; and, for a published decision, valid no later than the margin
+ * before its next result time (`resumeExpiresAt`), when the 6529 Network
+ * refuses a removal until that result is counted, with at least
+ * `DECISION_RESUME_MIN_WINDOW_MS` left before then (`resumeWaitsFor`).
  */
 function checkResume(
   admin: Extract<NetworkDecisionAdmin, { action: "resume" }>,
@@ -303,22 +326,31 @@ function checkResume(
   nowMs: number
 ): DecisionAdminCheck {
   if (decision.due) return refusal("counting");
-  const pause = (pauses ?? []).find((item) => item.pauseId === admin.pauseId);
+  const live = pauses ?? [];
+  const pause = live.find((item) => item.pauseId === admin.pauseId);
   if (pause === undefined || !notEnded(pause, nowMs)) {
     return refusal("notPaused");
   }
-  if (pause.version !== admin.pauseVersion) return refusal("changed");
-  const resultAt = scheduledResultAt(decision);
+  // The decision page refuses a resume of any other pause as changed.
   if (
-    resultAt !== null &&
-    expiresAtMs > BigInt(resultAt - DECISION_RESULT_MARGIN_MS)
+    pauseToResumeAt(live, nowMs)?.pauseId !== admin.pauseId ||
+    pause.version !== admin.pauseVersion
   ) {
-    return refusal("late", resultAt);
+    return refusal("changed");
+  }
+  const resultAt = scheduledResultAt(decision);
+  if (resultAt !== null) {
+    const latest = resultAt - DECISION_RESULT_MARGIN_MS;
+    if (expiresAtMs > BigInt(latest)) return refusal("late", resultAt);
+    if (latest - nowMs < DECISION_RESUME_MIN_WINDOW_MS) {
+      return refusal("resumeSoon", resultAt);
+    }
   }
   return {
     kind: "ok",
-    status: decision.status,
-    pause: { start: pause.start, started: pause.start <= nowMs },
+    action: "resume",
+    start: pause.start,
+    started: pause.start <= nowMs,
   };
 }
 
@@ -340,7 +372,7 @@ function checkArchive(
     return refusal("notController");
   }
   if (decision.designation !== 0) return refusal("designated");
-  return { kind: "ok", status: decision.status, pause: null };
+  return { kind: "ok", action: "archive", status: decision.status };
 }
 
 /**
