@@ -153,6 +153,50 @@ describe("createServerPublicClient", () => {
       }
     });
 
+    it("skips that URL once a request to it stalls after its headers", async () => {
+      const asked: string[] = [];
+      // Headers arrive, and the body never does: viem's own timeout has ended.
+      const fetch = rpcFetch(
+        asked,
+        async () =>
+          new Response(new ReadableStream({ start: () => undefined }), {
+            headers: { "content-type": "application/json" },
+          })
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient({
+            ...options(state),
+            timeoutMs: 50,
+          }).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(state.failed).toBe(true);
+        expect(asked).toEqual([FIRST, SECOND]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("keeps asking that URL while it answers", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, async () =>
+        jsonResponse({ jsonrpc: "2.0", id: 1, result: "0xaa36a7" })
+      );
+      try {
+        const state = { failed: false };
+        const client = createServerPublicClient(options(state));
+        await expect(client.getChainId()).resolves.toBe(sepolia.id);
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(state.failed).toBe(false);
+        expect(asked).toEqual([FIRST, FIRST]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
     it("keeps asking that URL after a revert, which is an answer", async () => {
       const asked: string[] = [];
       const fetch = rpcFetch(asked, async () =>
