@@ -1,6 +1,6 @@
 // Made-up identities, wallets, handles and figures: test data only.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import type { Hex } from "viem";
 
 import TxRecordScreen from "@/components/transactions/TxRecordScreen";
@@ -269,6 +269,106 @@ describe("a record from the chain alone", () => {
         "What it was signed with shows in the browser that signed it."
       )
     ).not.toBeInTheDocument();
+  });
+
+  it("reads again while a busy node gives the row without what was signed", async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      const row = (op: Record<string, unknown> | null) =>
+        chainRead("final", 0x0103, {
+          row: {
+            name: "HANDLE_CLAIM",
+            opVersion: op === null ? null : 1,
+            op,
+            signer: { keyType: null, address: op === null ? null : WALLET },
+            principal: ALICE,
+          },
+        });
+      readTx
+        .mockResolvedValueOnce(row(null))
+        .mockResolvedValue(
+          row({ handle: "brightmoss2", expectedCurrent: "brightmoss" })
+        );
+      renderRecord();
+
+      await screen.findByText("It's final.");
+      expect(readTx).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByText("Its details are on their way from the network.")
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/browser/)).not.toBeInTheDocument();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+      await screen.findByText("Handle before");
+      expect(readTx).toHaveBeenCalledTimes(2);
+      expect(sentence()?.textContent).toBe(
+        "@brightmoss changed its handle from @brightmoss to @brightmoss2."
+      );
+      // With the body in hand, a final transaction is read no more.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(readTx).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("says the details didn't arrive after a few reads, and reads again on Try again", async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      const bare = chainRead("final", 0x0103, {
+        row: {
+          name: "HANDLE_CLAIM",
+          opVersion: null,
+          op: null,
+          signer: { keyType: null, address: null },
+          principal: ALICE,
+        },
+      });
+      readTx.mockResolvedValue(bare);
+      renderRecord();
+
+      await screen.findByText("It's final.");
+      for (let i = 0; i < 8; i += 1) {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(5_000);
+        });
+      }
+      // Six reads in all, then it stops and says so.
+      expect(readTx).toHaveBeenCalledTimes(6);
+      expect(
+        await screen.findByText(
+          "Its details didn't arrive from the network. Try again in a moment."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/browser/)).not.toBeInTheDocument();
+      expect(sentence()?.textContent).toBe("@brightmoss claimed a handle.");
+
+      readTx.mockResolvedValue(
+        chainRead("final", 0x0103, {
+          row: {
+            name: "HANDLE_CLAIM",
+            opVersion: 1,
+            op: { handle: "brightmoss2", expectedCurrent: "brightmoss" },
+            signer: { keyType: 1, address: WALLET },
+            principal: ALICE,
+          },
+        })
+      );
+      await act(async () => {
+        screen.getByRole("button", { name: "Try again" }).click();
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      await screen.findByText("Handle before");
+      expect(readTx).toHaveBeenCalledTimes(7);
+      expect(
+        screen.queryByRole("button", { name: "Try again" })
+      ).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("says a record only validators send is sent by validators", async () => {

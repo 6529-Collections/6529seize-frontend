@@ -10,6 +10,7 @@ import {
   mergeSources,
   readSource,
   recordModel,
+  rowLacksBody,
   type RecordModel,
   type RecordSource,
 } from "@/lib/chain-transactions/recordModel";
@@ -615,6 +616,15 @@ describe("where a record's values come from", () => {
       principal: ALICE,
       variantCase: null,
     });
+  });
+
+  it("knows a row given without what was signed", () => {
+    expect(
+      rowLacksBody({ status: "final", row: { name: "X", op: null } })
+    ).toBe(true);
+    expect(rowLacksBody({ status: "final", row: { op: {} } })).toBe(false);
+    expect(rowLacksBody({ status: "final" })).toBe(false);
+    expect(rowLacksBody({ status: "final", row: null })).toBe(false);
   });
 
   it("reads the type as a number or a 0x string, from the read or its row", () => {

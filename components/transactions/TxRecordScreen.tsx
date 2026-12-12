@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
 
@@ -18,6 +18,7 @@ import type { Say } from "@/lib/chain-transactions/send";
 import type { OpRecord } from "@/lib/chain-transactions/opRecords";
 import {
   mergeSources,
+  rowLacksBody,
   readSource,
   recordModel,
   type RecordModel,
@@ -34,12 +35,14 @@ import {
   type TxState,
 } from "@/lib/chain-transactions/status";
 
-import { RecordDetails, RecordSentence } from "./TxRecordWhat";
+import { type BodyLate, RecordDetails, RecordSentence } from "./TxRecordWhat";
 import { SayLine, TX_CARD, TX_MONO, TxFact, TxFrame, TxStatus } from "./txUi";
 import { useOpRecords } from "./useOpRecords";
 import { txKey, useTxBase, useTxRecords } from "./useTxBase";
 
 const POLL_MS = 5_000;
+/** Reads of a settled transaction while the node's row lacks its body. */
+const BODY_READS = 6;
 
 const codeOf = (code: number | string): string =>
   typeof code === "number" ? `0x${code.toString(16).padStart(4, "0")}` : code;
@@ -469,6 +472,22 @@ function resultOf(
   return { ...own, words: rowResult?.words };
 }
 
+/**
+ * Whether what was signed is late: the node gave the row without it, and
+ * nothing this browser kept fills it in. Read again a few times, then say
+ * it didn't arrive.
+ */
+function bodyLate(
+  read: ChainTxRead | undefined,
+  source: RecordSource | null,
+  reads: number
+): BodyLate {
+  if (!rowLacksBody(read?.tx ?? null) || (source?.body ?? null) !== null) {
+    return null;
+  }
+  return reads < BODY_READS ? "reading" : "missing";
+}
+
 /** What this browser kept of a transaction it signed on another screen. */
 const keptSource = (r: OpRecord): RecordSource => ({
   op: r.op,
@@ -507,16 +526,22 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
       ? undefined
       : (record ?? opRecord);
 
+  const client = useQueryClient();
   const read = useQuery({
     queryKey: txKey("tx", id),
     queryFn: ({ signal }) => chainGateway.readTx(id as Hex, signal),
     enabled: open && kept !== undefined && kept?.replaced !== true,
-    refetchInterval: (query) =>
-      kept !== undefined && settledView(viewOf(kept, query.state.data, now))
-        ? false
-        : POLL_MS,
+    refetchInterval: (query) => {
+      const settled =
+        kept !== undefined && settledView(viewOf(kept, query.state.data, now));
+      const rereading =
+        rowLacksBody(query.state.data?.tx ?? null) &&
+        query.state.dataUpdateCount < BODY_READS;
+      return settled && !rereading ? false : POLL_MS;
+    },
   });
   const view = kept === undefined ? null : viewOf(kept, read.data, now);
+  const reads = client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0;
   const facts = chainTxFacts(read.data);
   const source = mergeSources(
     readSource(read.data?.tx ?? null),
@@ -590,6 +615,8 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
           source={source}
           feeMost={opRecord === null ? null : BigInt(opRecord.feeMost)}
           open={open}
+          late={bodyLate(read.data, source, reads)}
+          onRetry={() => void read.refetch()}
         />
       </div>
     );
