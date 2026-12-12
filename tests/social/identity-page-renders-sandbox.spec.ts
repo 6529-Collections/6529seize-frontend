@@ -32,6 +32,9 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
  * Each tab is checked for console errors, horizontal overflow, requests to
  * hosts other than this machine, and text under 12 px, and saved as a
  * full-page and a first-screen picture. 6529.io has one (dark) theme.
+ * At each width, northlight's TDH item and ring caption are measured with
+ * the chain's identity read held and then answered. Apart from those,
+ * northlight's ring with eight wallets at 320.
  */
 
 useLocalSandboxMutationGuard(
@@ -333,6 +336,61 @@ async function settle(page: Page) {
     .catch(() => {});
 }
 
+/**
+ * Holds the chain's identity read (by wallet) until released. Registered
+ * after the gateway's route, so it runs first and then hands each held
+ * request on to it.
+ */
+async function holdIdentityRead(page: Page) {
+  let markArrived: () => void = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    markArrived = resolve;
+  });
+  let release: () => void = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `${fixture.gateway}/v1/identities/by-wallet/**`,
+    async (route) => {
+      if (route.request().method() !== "OPTIONS") {
+        markArrived();
+        await released;
+      }
+      await route.fallback().catch(() => {});
+    }
+  );
+  return { arrived, release };
+}
+
+/**
+ * The TDH stats item's and the ring caption's boxes in page px, to a tenth,
+ * and how far the page runs past the window's right edge.
+ */
+async function roomBoxes(page: Page) {
+  return page.evaluate(() => {
+    const boxOf = (selector: string) => {
+      const element = document.querySelector(`main ${selector}`);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const tenth = (n: number) => Math.round(n * 10) / 10;
+      return {
+        x: tenth(rect.x + window.scrollX),
+        y: tenth(rect.y + window.scrollY),
+        w: tenth(rect.width),
+        h: tenth(rect.height),
+      };
+    };
+    return {
+      tdh: boxOf("[data-tdh-day]"),
+      caption: boxOf("[data-identity-header-ring] figcaption"),
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+}
+
 function writeIndex(line: string) {
   fs.mkdirSync(RENDER_DIR, { recursive: true });
   fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
@@ -618,5 +676,323 @@ for (const width of WIDTHS) {
           .toEqual([]);
       });
     }
+
+    test("northlight-own: the TDH item and the ring's caption keep their boxes when the chain answers", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(10 * 60_000);
+      const pageErrors: string[] = [];
+      page.on("pageerror", (error) => {
+        pageErrors.push(error.message.slice(0, 500));
+      });
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+          await route.fallback();
+          return;
+        }
+        await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      await routeIdentityPageGateway(page, [], "fixture");
+      const hold = await holdIdentityRead(page);
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+
+      await page.goto(`/${north.handle}`, { timeout: 240_000 });
+      await page.waitForLoadState("load");
+      // The page has hydrated and asked the chain: the read is out.
+      await hold.arrived;
+
+      const caption = page
+        .getByRole("main")
+        .locator("[data-identity-header-ring] figcaption");
+      const shownCaption = page
+        .getByRole("main")
+        .locator(
+          "[data-identity-header-ring] figcaption > span:not([data-ring-caption-room])"
+        );
+      const tdhItem = page.getByRole("main").locator("[data-tdh-day]");
+      const tdhChange = page
+        .getByRole("main")
+        .locator("[data-tdh-day] [data-tdh-day-change]");
+      // Held: no validator count and no TDH day yet, with their rooms.
+      await expect(shownCaption).toHaveCount(1);
+      await expect(shownCaption).not.toHaveText(/validator/);
+      await expect(tdhChange).toHaveText(/^\+[\d,]+$/);
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-identity-header-ring] [data-ring-caption-room]")
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("main").locator("[data-tdh-day] [data-tdh-day-room]")
+      ).toHaveCount(1);
+      // The rooms stay out of the accessibility tree: the caption's room
+      // has a validator count and the TDH item's room has weekday names.
+      // The template's text matches the caption's one text node exactly,
+      // no-break spaces read as spaces, so a room's words in that node
+      // fail it. The snapshot's text also shows no validator words
+      // anywhere in the caption, and no weekday in the TDH item.
+      await expect(caption).toMatchAriaSnapshot(`
+        - text: "Level 134 · 3 wallets"
+      `);
+      const captionTree = await caption.ariaSnapshot();
+      const tdhTree = await tdhItem.ariaSnapshot();
+      expect(captionTree).not.toMatch(/validator/);
+      expect(tdhTree).toMatch(/collected TDH/);
+      expect(tdhTree).not.toMatch(/\b(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)/);
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const held = await roomBoxes(page);
+
+      hold.release();
+      await expect(shownCaption).toHaveText(/\s2\s+validators$/, {
+        timeout: 30_000,
+      });
+      await expect(tdhChange).toHaveText(/ on /, { timeout: 30_000 });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const answered = await roomBoxes(page);
+      writeIndex(
+        [
+          `# northlight-own rooms at ${width.name}`,
+          `held ${JSON.stringify(held)}`,
+          `answered ${JSON.stringify(answered)}`,
+          `caption tree ${JSON.stringify(captionTree)}`,
+          `TDH tree ${JSON.stringify(tdhTree)}`,
+        ].join(" | ")
+      );
+
+      expect(held.tdh).not.toBeNull();
+      expect(held.caption).not.toBeNull();
+      expect.soft(answered.tdh, "the TDH item keeps its box").toEqual(held.tdh);
+      expect
+        .soft(answered.caption, "the ring's caption keeps its box")
+        .toEqual(held.caption);
+      // The page can measure narrower than its window (-30 px at 1440),
+      // never wider.
+      expect.soft(held.overflow, "no overflow, held").toBeLessThanOrEqual(0);
+      expect
+        .soft(answered.overflow, "no overflow, answered")
+        .toBeLessThanOrEqual(0);
+      expect(pageErrors).toEqual([]);
+    });
   });
 }
+
+test.describe("at 320", () => {
+  test.use({
+    viewport: { width: 320, height: 720 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  });
+
+  /**
+   * Opens northlight's page signed out, with the gateway in `state` and
+   * `wallets` beads in the ring's row, and gives the ring's figure, the
+   * boxes of its figure, row and caption, and the row's drawn size.
+   */
+  async function openRing(
+    page: Page,
+    context: BrowserContext,
+    baseURL: string | undefined,
+    state: GatewayState,
+    wallets: number
+  ) {
+    await page.route("**/*", async (route) => {
+      if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+        await route.fallback();
+        return;
+      }
+      await route.abort("blockedbyclient");
+    });
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, [], state);
+    await hideNextDevOverlay(context);
+    await seedSignedOut(context);
+
+    await page.goto(`/${north.handle}`, { timeout: 240_000 });
+    await settle(page);
+    const figure = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
+    const row = page
+      .getByRole("main")
+      .locator('[data-identity-header-ring] [data-identity-ring="row"]');
+    await expect(
+      page
+        .getByRole("main")
+        .locator(
+          '[data-identity-header-ring] [data-identity-ring="row"] g[data-wallet]'
+        )
+    ).toHaveCount(wallets);
+    const [figureBox, rowBox, captionBox, viewBox] = await Promise.all([
+      figure.boundingBox(),
+      row.boundingBox(),
+      page
+        .getByRole("main")
+        .locator("[data-identity-header-ring] figcaption")
+        .boundingBox(),
+      row.getAttribute("viewBox"),
+    ]);
+    if (!figureBox || !rowBox || !captionBox || !viewBox) {
+      throw new Error("Missing the ring's figure, row or caption");
+    }
+    const [, , drawnWidth, drawnHeight] = viewBox.split(" ").map(Number);
+    return {
+      figure,
+      figureBox,
+      rowBox,
+      captionBox,
+      drawnWidth: drawnWidth!,
+      drawnHeight: drawnHeight!,
+    };
+  }
+
+  test("eight wallets: the ring's row shrinks to fit and its caption goes under it", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const { figure, figureBox, rowBox, captionBox, drawnWidth, drawnHeight } =
+      await openRing(page, context, baseURL, "eight-wallets", 8);
+    // The row is drawn wider than the figure, so it shrinks to the figure's
+    // width and keeps its shape.
+    expect(drawnWidth).toBeGreaterThan(figureBox.width);
+    expect(rowBox.x).toBeGreaterThanOrEqual(figureBox.x - 0.5);
+    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(
+      figureBox.x + figureBox.width + 0.5
+    );
+    expect(rowBox.height / rowBox.width).toBeCloseTo(
+      drawnHeight / drawnWidth,
+      2
+    );
+    // The caption takes the next line, as wide as the figure.
+    expect(captionBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+    expect(Math.abs(captionBox.width - figureBox.width)).toBeLessThanOrEqual(
+      0.5
+    );
+    await expectNoHorizontalOverflow(page);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-eight-wallets-320.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-eight-wallets-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at y ${captionBox.y - figureBox.y}`
+    );
+  });
+
+  test("one wallet: the caption sits beside the ring's row", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const { figure, figureBox, rowBox, captionBox, drawnWidth } =
+      await openRing(page, context, baseURL, "one-wallet", 1);
+    // The row has its room, so it keeps its drawn width.
+    expect(Math.abs(rowBox.width - drawnWidth)).toBeLessThanOrEqual(0.5);
+    // The caption starts right of the row, on its line, inside the figure.
+    expect(captionBox.x).toBeGreaterThanOrEqual(rowBox.x + rowBox.width);
+    expect(captionBox.y).toBeLessThan(rowBox.y + rowBox.height);
+    expect(captionBox.y + captionBox.height).toBeGreaterThan(rowBox.y);
+    expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(
+      figureBox.x + figureBox.width + 0.5
+    );
+    await expectNoHorizontalOverflow(page);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-one-wallet-320.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-one-wallet-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at x ${captionBox.x - figureBox.x}, ${captionBox.width} wide`
+    );
+  });
+});
+
+// A desktop browser 320 px wide, as the read-only deep-link checks run it:
+// the site's side rail stays, so the header is narrower than the screen.
+// There, beside a row of three wallets, the caption once had 39 px and its
+// "4 validators" ran 26 px past the page.
+test.describe("at 320 beside the side rail", () => {
+  test.use({
+    viewport: { width: 320, height: 844 },
+    deviceScaleFactor: 1,
+  });
+
+  test("three wallets, the chain answering: the caption's words stay in the page", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    await page.route("**/*", async (route) => {
+      if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+        await route.fallback();
+        return;
+      }
+      await route.abort("blockedbyclient");
+    });
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, []);
+    await hideNextDevOverlay(context);
+    await seedSignedOut(context);
+
+    await page.goto(`/${north.handle}`, { timeout: 240_000 });
+    await settle(page);
+    const figure = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
+    const caption = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] figcaption");
+    // The chain has answered: the validator count, the TDH day and the
+    // "On the chain since" line are in the header.
+    await expect(caption).toContainText("validator");
+    await expect(
+      page.getByRole("main").locator("[data-chain-since]")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").locator("[data-tdh-day]")
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .locator('[data-identity-header-ring] [data-identity-ring="row"]')
+    ).toBeVisible();
+
+    await expectNoHorizontalOverflow(page);
+    const layout = await caption.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const figureBox = node.parentElement!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node.firstElementChild!);
+      const lineRights = [...range.getClientRects()].map((rect) => rect.right);
+      return {
+        captionRight: box.right,
+        captionWidth: box.width,
+        figureRight: figureBox.right,
+        figureWidth: figureBox.width,
+        textRight: Math.max(...lineRights),
+        lines: new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top))
+        ).size,
+      };
+    });
+    // Every line of the caption stays in its box, and the box in the figure.
+    expect(layout.textRight).toBeLessThanOrEqual(layout.captionRight + 0.5);
+    expect(layout.captionRight).toBeLessThanOrEqual(layout.figureRight + 0.5);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-three-wallets-320-rail.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
+    );
+  });
+});

@@ -12,7 +12,10 @@ const made = (n: number) =>
 const FIVE = [...WALLETS, ...made(2)];
 const SEVEN = [...WALLETS, ...made(4)];
 
-/** The wide ring's size and where its hub sits, for one identity's ring. */
+/**
+ * The wide ring's size, where its hub sits and where each bead's address
+ * and tag sit, for one identity's ring.
+ */
 function wideRing(
   wallets: readonly string[],
   standsFor: string | null,
@@ -37,6 +40,14 @@ function wideRing(
     height: svg?.getAttribute("height"),
     viewBox: svg?.getAttribute("viewBox"),
     hub: [hub?.getAttribute("cx"), hub?.getAttribute("cy")],
+    labels: [...(svg?.querySelectorAll("g[data-wallet]") ?? [])].map((bead) => [
+      bead.getAttribute("data-wallet"),
+      ...[...bead.querySelectorAll("text")].map((text) => [
+        text.getAttribute("x"),
+        text.getAttribute("y"),
+        text.getAttribute("text-anchor"),
+      ]),
+    ]),
   };
   unmount();
   return ring;
@@ -115,6 +126,16 @@ describe("IdentityRing", () => {
     expect(container.querySelector("figcaption")).toHaveTextContent(
       "Level 134 · 3 wallets · 2 validators"
     );
+    // jsdom draws nothing, so the caption's two guards are checked by
+    // class: it is never narrower than its longest piece that can't break,
+    // and a word breaks before it leaves the caption. A 320 px desktop
+    // browser once left the caption 39 px and "4 validators" ran 26 px
+    // past the page.
+    expect(container.querySelector("figcaption")).toHaveClass(
+      "tw-min-w-min",
+      "tw-break-words"
+    );
+    expect(container.querySelector("figcaption")).not.toHaveClass("tw-min-w-0");
     expect(container.textContent).not.toMatch(/profile/i);
   });
 
@@ -228,10 +249,11 @@ describe("IdentityRing", () => {
     ["five wallets", FIVE, FIVE[3]!],
     ["seven wallets, without words by the beads", SEVEN, SEVEN[4]!],
   ])(
-    "keeps the wide ring's size and hub whether the validator read has answered or not: %s",
+    "keeps the wide ring's size, hub and labels whether the validator read has answered or not: %s",
     (_, wallets, standsFor) => {
       const before = wideRing(wallets, null, 0);
       expect(Number(before.width)).toBeGreaterThanOrEqual(440);
+      expect(before.labels).toHaveLength(wallets.length);
       for (const validators of [1, 2, 99]) {
         expect(wideRing(wallets, standsFor, validators)).toEqual(before);
       }

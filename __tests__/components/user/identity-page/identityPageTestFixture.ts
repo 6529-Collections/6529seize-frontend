@@ -2,9 +2,9 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type {
   ChainIdentityRead,
   IdentityControlRead,
-  WalletHoldings,
   readIdentityValidators,
 } from "@/lib/identity-page/chainReads";
+import type { WalletHoldings } from "@/lib/identity-page/walletHoldings";
 import fixture from "../../../../tests/support/identityPageFixture.json";
 
 /** Made-up identities for the identity page's tests; they belong to no one. */
@@ -84,6 +84,7 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
     assets: [{ symbol: "GOLD", amount: "120" }],
     pieces: 8,
     works: 2,
+    partial: false,
     waiting: "0",
   },
   {
@@ -92,6 +93,7 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
     assets: [],
     pieces: 0,
     works: 0,
+    partial: false,
     waiting: "25",
   },
   {
@@ -100,6 +102,7 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
     assets: [],
     pieces: 0,
     works: 0,
+    partial: false,
     waiting: "0",
   },
 ];

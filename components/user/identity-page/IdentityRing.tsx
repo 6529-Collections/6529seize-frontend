@@ -86,7 +86,7 @@ function centredSide(a: number, n: number): number {
   return Math.sign(Math.sin(a));
 }
 
-/** How much further out a runner's labels sit, clear of its dots. */
+/** How much further out a bead's labels sit, clear of its dots' room. */
 const RUNNER_PAD = 10;
 
 /**
@@ -125,9 +125,8 @@ function ringLabel(
 
 /**
  * Where a bead's address and its tag go: over a bead above the hub (the
- * tag over the address), under one below it, otherwise beside it. A
- * wallet that runs validators has dots around its bead, so its labels sit
- * `pad` further out.
+ * tag over the address), under one below it, otherwise beside it. A bead
+ * with room for validator dots around it has its labels `pad` further out.
  */
 function beadLabel(x: number, y: number, a: number, n: number, pad: number) {
   const side = centredSide(a, n);
@@ -295,12 +294,14 @@ function IdentityRingFigure({
         const d = Math.hypot(dx, dy) || 1;
         const isPrimary = same(wallet, primary);
         const runs = runsOf(wallet);
+        // The labels sit where the room was measured, so they stay put when
+        // the dots come.
         const { anchor, lx, ly, tagY } = beadLabel(
           x,
           y,
           a,
           n,
-          runs ? RUNNER_PAD : 0
+          dotRoom(wallet) ? RUNNER_PAD : 0
         );
         const tag = isPrimary && tags ? primaryWord : null;
         // The wallet that runs the validators: one dot per validator
@@ -423,7 +424,7 @@ function IdentityRingRow({
       height={H}
       role="img"
       aria-label={ringLabel(locale, name, caption, standsFor, validators)}
-      className={`tw-block tw-flex-none ${className}`}
+      className={`tw-block tw-h-auto tw-max-w-full ${className}`}
       data-identity-ring="row"
     >
       {shown.length ? (
@@ -520,18 +521,29 @@ export default function IdentityRing(props: IdentityRingProps) {
         Math.max(props.validators, ROOM_FOR_VALIDATORS)
       )
     : null;
+  // On a phone the caption sits beside the row of beads while it keeps at
+  // least 7rem there; a longer row takes the line, shrinking to fit it, and
+  // the caption goes under it. The caption's room doesn't change that.
+  // The header can be much narrower than the screen, beside the site's side
+  // rail. min-w-min keeps the caption at least as wide as its longest piece
+  // that can't break, such as "4 validators", so where that wouldn't fit
+  // beside the row, the caption goes under it. While that floor holds,
+  // break-words never acts: the caption's box is never narrower than a
+  // word. A figure narrower than the floor would leave the caption sticking
+  // out of it; no width today comes near. overflow-wrap: anywhere isn't
+  // used, because it would lower the floor to one letter.
   return (
     <figure
-      className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-gap-3 lg:tw-block"
+      className="tw-m-0 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-3 lg:tw-block"
       data-identity-ring-figure=""
     >
       <div className="tw-hidden lg:tw-block">
         <IdentityRingFigure {...props} />
       </div>
-      <div className="lg:tw-hidden">
+      <div className="tw-min-w-0 tw-max-w-full lg:tw-hidden">
         <IdentityRingRow {...props} />
       </div>
-      <figcaption className="tw-grid tw-min-w-0 tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
+      <figcaption className="tw-grid tw-min-w-min tw-grow tw-basis-28 tw-break-words tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
         <span className="tw-col-start-1 tw-row-start-1 tw-min-w-0">
           {caption}
         </span>
