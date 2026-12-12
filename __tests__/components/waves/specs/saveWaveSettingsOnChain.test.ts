@@ -104,6 +104,23 @@ describe("what a moved wave's settings save says when it is refused", () => {
     );
   });
 
+  it("says a save held while the connection catches up wasn't signed", async () => {
+    const toast = await toastOf(
+      new ChainOperationError(
+        "not_ready",
+        "The 6529 Network connection is catching up, so nothing was signed.",
+        null,
+        {}
+      )
+    );
+    expect(toast).toMatchObject({
+      type: "error",
+      title: FAILED,
+      description:
+        "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.",
+    });
+  });
+
   it("says the save failed for an error from neither", async () => {
     const toast = await toastOf(new Error("Request failed with status 500"));
     expect(toast).toMatchObject({ title: FAILED, description: FAILED });

@@ -108,7 +108,7 @@ export function assertDecisionOpen(decision: ChainDecision): void {
   if (decision.due) {
     throw new ChainOperationError(
       "rejected",
-      "This decision is counting its result. Try again in a few minutes."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
   }
 }
