@@ -194,9 +194,12 @@ once 6529.io's index lists them:
   it wouldn't take is refused there with a plain line; nothing is signed.
 - From rule version 17, the author edits an active entry in its first 15
   minutes with `SUBMISSION_EDIT`: `Edit` on the entry's own page opens its
-  form. The page reads the entry and its decision on the chain before any
-  prompt. An entry brought over from 6529.io, one no longer in the running,
-  or one past its 15 minutes gets a line saying so, and nothing is signed.
+  form. The page offers `Edit` only on the author's own entry made on the
+  6529 Network, while it is in the running and inside its 15 minutes. An
+  entry brought over from 6529.io never shows it. Before any wallet prompt,
+  saving reads the entry and its decision on the chain again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
   The new version takes the entry's place, keeps its first submission time
   and starts with no votes; its voters get those votes back the next time
   they vote in that decision.

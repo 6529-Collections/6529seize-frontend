@@ -1363,18 +1363,19 @@ describe("MemesArtSubmissionContainer", () => {
       );
     });
 
-    it("says an edit on the 6529 Network pays its fee, in the note and the vote reset dialog", async () => {
+    it("says an edit on the 6529 Network costs a fee, in the note and the vote reset dialog", async () => {
       mockFetchDropCompetitionContext.mockResolvedValue(context(2));
       const submitArtwork = setupEdit({}, true);
-      const review = additionalInfoProps.editCopy.signingNote.review;
-      expect(review).toContain("pays its fee in $fake6529");
-      expect(review).not.toContain("this entry's ID");
+      const note = additionalInfoProps.editCopy.signingNote;
+      expect(note.notice).toBe("Wallet signature · Fee in $fake6529");
+      expect(note.review).toContain("the edit costs a fee in $fake6529");
+      expect(note.review).not.toContain("this entry's ID");
       await act(async () => {
         await additionalInfoProps.onSubmit();
       });
       expect(
         await screen.findByText(
-          "Next, your wallet asks you to sign. Signing the edit pays its fee in $fake6529."
+          "Next, your wallet asks you to sign. The edit costs a fee in $fake6529."
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(/costs no gas/)).not.toBeInTheDocument();
@@ -1384,9 +1385,11 @@ describe("MemesArtSubmissionContainer", () => {
     it("keeps the no-gas lines for an edit 6529.io saves", async () => {
       mockFetchDropCompetitionContext.mockResolvedValue(context(2));
       setupEdit();
-      expect(additionalInfoProps.editCopy.signingNote.review).toContain(
-        "costs no gas"
-      );
+      const note = additionalInfoProps.editCopy.signingNote;
+      expect(note.review).toContain("this entry's ID");
+      expect(note.review).toContain("costs no gas");
+      expect(note.review).not.toContain("$fake6529");
+      expect(note.notice).toBeUndefined();
       await act(async () => {
         await additionalInfoProps.onSubmit();
       });

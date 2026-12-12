@@ -116,25 +116,27 @@ reached), select the header restriction control to see the reason, then use
 
 ## Edit a Submission in Its First 15 Minutes
 
-Editing is on only in a wave that moved to the 6529 Network, from its rule
-version 17. In a wave on 6529.io, The Memes Main Stage included, editing is
-off for now: to change a submission, resubmit it.
+Editing is on only in a wave that moved to the 6529 Network, once the
+network takes edits. In a wave on 6529.io, The Memes Main Stage included,
+editing is off for now: to change a submission, resubmit it.
 
 ### In a Wave That Moved to the 6529 Network
 
 - For 15 minutes after the first submission, the artist's own entry page
   says, for example, `Edit your entry? 12 minutes left. Editing resets every
   vote on it, and the voters get their votes back.`, with `Edit`.
-- The 15 minutes are the 6529 Network's: block time from the entry's first
+- The 6529 Network counts the 15 minutes, from the entry's first
   submission. Several edits all count from that start.
-- Before any wallet prompt, the page reads the entry and its decision on the
-  6529 Network. An entry brought over from 6529.io, one no longer in the
-  running, or one past its 15 minutes gets a line saying so, and nothing is
-  signed.
+- The page offers `Edit` only on the artist's own entry made on the 6529
+  Network, while it is in the running and inside its 15 minutes. An entry
+  brought over from 6529.io never shows it. Before any wallet prompt, saving
+  reads the entry and its decision on the 6529 Network again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
 - Saving takes one or two wallet prompts. If the decision asks new
   submissions for a signature, the wallet first signs the 6529 message that
   `What to expect` describes, which moves no funds and costs no gas. Then the
-  wallet signs the edit itself and pays its fee in $fake6529.
+  wallet signs the edit itself, which costs a fee in $fake6529.
 - The new version takes the entry's place and keeps its first submission
   time. Every vote on it is reset, and each voter can use those votes again.
   The entry's page then shows `Edited`, and tells a voter whose votes the
@@ -150,7 +152,8 @@ off for now: to change a submission, resubmit it.
   open, it returns to `Agreement` with your changes kept, and you accept the
   new terms to continue.
 - Change what you need and select `Save Changes`. Your wallet signs every
-  edit.
+  edit. For an edit on the 6529 Network, the line above the button says
+  `Wallet signature · Fee in $fake6529`.
 - The button says what is happening: `Checking…`, `Sign in Wallet…`,
   `Saving…`, then `Saved`. If you decline the signature, the form
   says `Signature declined. Nothing was saved.`; if your wallet can't sign,

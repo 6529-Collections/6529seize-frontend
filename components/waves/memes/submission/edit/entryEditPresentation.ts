@@ -91,8 +91,9 @@ export function getSubmissionFormCopy({
   /** The edit can no longer be saved. */
   readonly closed?: boolean | undefined;
   /**
-   * The edit goes to the 6529 Network: the wallet signs SUBMISSION_EDIT and
-   * pays its fee, after the wave's ENTRY_CREATE consent when it asks for one.
+   * The edit goes to the 6529 Network: the wallet signs SUBMISSION_EDIT,
+   * which costs a fee, after the wave's ENTRY_CREATE consent when it asks
+   * for one.
    */
   readonly onNetwork?: boolean | undefined;
 }): {
@@ -159,6 +160,11 @@ export function getSubmissionFormCopy({
       },
       uploadsInProgress: t(locale, "memes.entryEdit.uploadsInProgress"),
       signingNote: {
+        // An edit on the 6529 Network costs a fee: its first line says so,
+        // in place of the submission's "No gas fee".
+        notice: onNetwork
+          ? t(locale, "memes.entryEdit.signing.noticeNetwork")
+          : undefined,
         review: t(
           locale,
           onNetwork
