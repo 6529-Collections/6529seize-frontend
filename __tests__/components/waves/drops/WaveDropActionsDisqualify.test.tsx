@@ -1,0 +1,284 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
+import { invalidateChainEntryQueries } from "@/components/chain-waves/useChainEntryWriters";
+import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
+import WaveDropActionsDisqualify from "@/components/waves/drops/WaveDropActionsDisqualify";
+import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
+import { ApiDropType } from "@/generated/models/ApiDropType";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+
+const MOCK_WALLET = "0x1111111111111111111111111111111111111111";
+const mockSetToast = jest.fn();
+let mockActive = true;
+let mockModerator = true;
+let mockProxy: object | null = null;
+
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({
+    connectedProfile: { id: "moderator-id", handle: "moderator" },
+    isAuthenticated: true,
+    isDirectProfileSession: true,
+    fetchingProfile: false,
+    activeProfileProxy: mockProxy,
+    setToast: mockSetToast,
+  }),
+}));
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => mockActive,
+}));
+jest.mock("@/components/chain-waves/useChainModerator", () => ({
+  useChainModerator: () => mockModerator,
+}));
+jest.mock("@/components/chain-identity/useChainSigner", () => ({
+  useChainSigner: () => () => MOCK_WALLET,
+}));
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => false,
+}));
+jest.mock("@/lib/chain-waves/moderationWriters", () => ({
+  MAX_REASON_LENGTH: 500,
+  disqualifyChainEntry: jest.fn(),
+}));
+jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
+  invalidateChainEntryQueries: jest.fn(),
+}));
+jest.mock(
+  "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
+  () =>
+    (props: {
+      children: ReactNode;
+      title: string;
+      message: string;
+      confirmText: string;
+      confirmDisabled: boolean;
+      isConfirming: boolean;
+      onConfirm: () => void;
+      onClose: () => void;
+    }) => (
+      <div role="dialog" aria-label={props.title}>
+        <p>{props.message}</p>
+        {props.children}
+        <button
+          disabled={props.confirmDisabled || props.isConfirming}
+          onClick={props.onConfirm}
+        >
+          {props.confirmText}
+        </button>
+        <button onClick={props.onClose}>Go back</button>
+      </div>
+    )
+);
+
+const entry = (overrides: Record<string, unknown> = {}) =>
+  ({
+    id: "8f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    drop_type: ApiDropType.Participatory,
+    author: { id: "author-id", handle: "artist", is_anonymous: false },
+    wave: { id: "wave-1" },
+    ...overrides,
+  }) as never;
+
+describe("Disqualify in a drop's menu", () => {
+  beforeEach(() => {
+    mockActive = true;
+    mockModerator = true;
+    mockProxy = null;
+  });
+
+  it("is offered to a moderator on someone else's entry in a wave on the 6529 Network", () => {
+    const onSelect = jest.fn();
+    render(<WaveDropActionsDisqualify drop={entry()} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, Record<string, unknown>, () => void]>([
+    [
+      "before the wave's writes go to the 6529 Network",
+      {},
+      () => {
+        mockActive = false;
+      },
+    ],
+    [
+      "to a viewer who doesn't moderate the wave",
+      {},
+      () => {
+        mockModerator = false;
+      },
+    ],
+    [
+      "while acting as a proxy",
+      {},
+      () => {
+        mockProxy = { id: "proxy" };
+      },
+    ],
+    [
+      "on the viewer's own entry",
+      {
+        author: {
+          id: "moderator-id",
+          handle: "moderator",
+          is_anonymous: false,
+        },
+      },
+      () => undefined,
+    ],
+    ["on a winner", { drop_type: ApiDropType.Winner }, () => undefined],
+    [
+      "on a chat drop that isn't an entry",
+      { drop_type: ApiDropType.Chat },
+      () => undefined,
+    ],
+    [
+      "on an entry the page knows is out of the running",
+      {
+        competition_context: {
+          data: {
+            entry: {
+              drop_id: "8f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+              status: ApiCompetitionEntryStatus.Withdrawn,
+            },
+          },
+        },
+      },
+      () => undefined,
+    ],
+  ])("is not offered %s", (_name, overrides, arrange) => {
+    arrange();
+    render(
+      <WaveDropActionsDisqualify drop={entry(overrides)} onSelect={jest.fn()} />
+    );
+    expect(
+      screen.queryByRole("button", { name: "Disqualify" })
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(["checking", "unavailable"] as const)(
+    "is not offered while the page's check of the wave is %s",
+    (writeCheck) => {
+      render(
+        <WavesMoveScope wave={undefined} waveId={null} writeCheck={writeCheck}>
+          <WaveDropActionsDisqualify drop={entry()} onSelect={jest.fn()} />
+        </WavesMoveScope>
+      );
+      expect(
+        screen.queryByRole("button", { name: "Disqualify" })
+      ).not.toBeInTheDocument();
+    }
+  );
+});
+
+describe("the disqualify confirmation", () => {
+  const invalidateDrops = jest.fn();
+  const onClose = jest.fn();
+  const drop = { id: "drop-1", wave: { id: "wave-1" } };
+  const renderDialog = () =>
+    render(
+      <ReactQueryWrapperContext.Provider value={{ invalidateDrops } as never}>
+        <ChainEntryDisqualifyDialog drop={drop} onClose={onClose} />
+      </ReactQueryWrapperContext.Provider>
+    );
+  const typeReason = (value: string) =>
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason" }), {
+      target: { value },
+    });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(invalidateChainEntryQueries).mockResolvedValue(undefined);
+  });
+
+  it("says what a disqualification does and waits for a reason", () => {
+    renderDialog();
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "The entry leaves the decision for good and can't win."
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Up to 500 characters."
+    );
+    expect(screen.getByRole("textbox", { name: "Reason" })).toHaveAttribute(
+      "maxLength",
+      "500"
+    );
+    const confirm = screen.getByRole("button", { name: "Disqualify" });
+    expect(confirm).toBeDisabled();
+    typeReason("   ");
+    expect(confirm).toBeDisabled();
+    typeReason("Not the artist's own work.");
+    expect(confirm).toBeEnabled();
+  });
+
+  it("sends the reason with one wallet signature, then closes with a toast", async () => {
+    jest.mocked(disqualifyChainEntry).mockResolvedValue({
+      entryId: `0x${"e4".repeat(32)}`,
+      txId: `0x${"c3".repeat(32)}`,
+      reasonCid: `0x01551220${"ab".repeat(32)}`,
+    });
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(disqualifyChainEntry).toHaveBeenCalledWith(
+      expect.anything(),
+      MOCK_WALLET,
+      expect.objectContaining({
+        dropId: "drop-1",
+        reason: "Not the artist's own work.",
+        inDesktop: false,
+      })
+    );
+    expect(mockSetToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Entry disqualified.",
+        type: "warning",
+      })
+    );
+    expect(invalidateDrops).toHaveBeenCalled();
+    expect(invalidateChainEntryQueries).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave-1"
+    );
+  });
+
+  it("keeps the dialog open with the reason when the write is refused", async () => {
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValue(
+        new ChainOperationError(
+          "rejected",
+          "This entry is no longer in the running, so it can't be disqualified."
+        )
+      );
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This entry is no longer in the running, so it can't be disqualified."
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockSetToast).not.toHaveBeenCalled();
+  });
+
+  it("closes and says so when the write was sent but no block held it in time", async () => {
+    const pending =
+      "The disqualification was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValue(new ChainOperationError("timeout", pending));
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockSetToast).toHaveBeenCalledWith({
+      message: pending,
+      type: "warning",
+    });
+  });
+});
