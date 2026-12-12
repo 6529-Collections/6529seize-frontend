@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 
 import type { RecordPart, RecordSay } from "./types";
 

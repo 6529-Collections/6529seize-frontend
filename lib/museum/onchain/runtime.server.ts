@@ -1,5 +1,8 @@
 import "server-only";
-import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
+import {
+  createServerPublicClient,
+  type FirstRpcUrlState,
+} from "@/lib/ethereum/serverPublicClient";
 import { cache } from "react";
 import { publicEnv } from "@/config/env";
 import { getMuseumOnchainFixtureRoot } from "@/config/museumPublicationEnv.server";
@@ -87,27 +90,35 @@ let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 const SERVER_RPC_PROBE_TIMEOUT_MS = 5_000;
 
 /**
- * The server's registry reader while 6529's RPC answers: that RPC first, and
- * the public endpoint the browser reads when a request to it fails.
+ * The server's registry reader for one load while 6529's RPC answers: that RPC
+ * first, and the public endpoint the browser reads when a request to it fails.
+ * Once a request to 6529's RPC fails or times out, the rest of the load, the
+ * second read after a trust error included, reads through the public endpoint
+ * alone, so an RPC that hangs during a load costs one timeout, not one on every
+ * request. The next load asks 6529's RPC again.
  */
-const serverRegistryClient: RegistryClientFactory = (options) =>
-  createServerPublicClient({
-    ...options,
-    rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
-    fallbackRpcUrls: [options.rpcUrl],
-  });
+function serverRegistryClientForLoad(): RegistryClientFactory {
+  const serverRpc: FirstRpcUrlState = { failed: false };
+  return (options) =>
+    createServerPublicClient({
+      ...options,
+      rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+      fallbackRpcUrls: [options.rpcUrl],
+      firstRpcUrlState: serverRpc,
+    });
+}
 
 /** The public endpoint alone, for a load that 6529's RPC did not answer. */
 const publicRegistryClient: RegistryClientFactory = (options) =>
   createServerPublicClient(options);
 
 /**
- * Picks the reader for one load. viem's fallback asks the first endpoint again
- * on every request, so an RPC that hangs would cost a timeout per request, and
- * a load makes too many requests to finish within `REFRESH_TIMEOUT_MS`. 6529's
- * RPC must give its finalized block within five seconds, or the load reads
- * through the public endpoint alone. Every answer gets the same checks of
- * chain, code, interfaces and owner, whichever endpoint gave it.
+ * Picks the reader for one load. 6529's RPC must give its finalized block
+ * within five seconds, or the load reads through the public endpoint alone.
+ * An RPC that hangs then costs the load five seconds, where its first read
+ * would wait 15 seconds before the switch moved the rest of the load to the
+ * public endpoint. Every answer gets the same checks of chain, code,
+ * interfaces and owner, whichever endpoint gave it.
  */
 async function registryClientForLoad(): Promise<RegistryClientFactory> {
   let timer: NodeJS.Timeout | undefined;
@@ -129,7 +140,7 @@ async function registryClientForLoad(): Promise<RegistryClientFactory> {
       }).getBlock({ blockTag: "finalized" }),
       limit,
     ]);
-    return serverRegistryClient;
+    return serverRegistryClientForLoad();
   } catch {
     // Logged without the error, whose message can carry the RPC URL.
     console.error(

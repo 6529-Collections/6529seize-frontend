@@ -70,9 +70,9 @@ describe("releaseRecord", () => {
     expect(record.chainId).toBe(11155111);
     expect(record.registry).toBe(INPUT.registry);
     expect(record.contract).toEqual({
-      release: "v1.0.0-beta.3",
+      release: "v1.0.0",
       repository: "6529-Collections/6529-provenance",
-      tagCommit: "943a3e7bc147556fdbb7798870a70083d8d857b6",
+      tagCommit: "9874d94d23e221c0d42baa84f4059ee43f90a1fc",
       runtimeCodeHash:
         "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958",
       runtimeBytes: 23573,
