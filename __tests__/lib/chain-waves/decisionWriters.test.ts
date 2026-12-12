@@ -8,6 +8,7 @@ import { derivedId } from "@/lib/chain/codec/ids";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
+  isRefusedNotFinal,
   runOperation,
 } from "@/lib/chain-identity/operation";
 import { createdDecisionId } from "@/lib/chain-waves/decisionOps";
@@ -19,6 +20,11 @@ import {
 } from "@/lib/chain-waves/decisionWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { VOTER, WALLET } from "./wavesDraftFixture";
+import { echoDraft } from "../chain-identity/echoDraftFixture";
+import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
+import type { ChainDraftRequest } from "@/lib/chain-identity/gateway";
+import { walletSigner } from "@/lib/chain-identity/signers";
+import { sentStepOneOf } from "@/lib/chain-waves/decisionNote";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
@@ -27,6 +33,9 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getIdentity: jest.fn(),
     uploadDoc: jest.fn(),
     readTx: jest.fn(),
+    draft: jest.fn(),
+    submit: jest.fn(),
+    getTx: jest.fn(),
   },
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
@@ -377,6 +386,65 @@ describe("writeChainDecision", () => {
     expect(await failure).toMatchObject({ message: "The send failed." });
     expect(sent).toHaveBeenCalledTimes(1);
     expect(onSigned).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends step 1 when another device took the nonce asked for: one signature, the reason, and no step 1 to follow", async () => {
+    // The real write path, after a write this browser sent is still held.
+    const operation = jest.requireActual<
+      typeof import("@/lib/chain-identity/operation")
+    >("@/lib/chain-identity/operation");
+    run.mockReset();
+    run.mockImplementation(operation.runOperation);
+    const keyId = `0x${"00".repeat(12)}${WALLET.slice(2)}`;
+    localStorage.setItem(
+      "6529.chainIdentity.sentNonces.v1",
+      JSON.stringify({
+        [`${VOTER.toLowerCase()}:${keyId.toLowerCase()}:0`]: [
+          {
+            nonce: "41",
+            txId: `0x${"0e".repeat(32)}`,
+            expiresAt: Date.now() + 600_000,
+          },
+        ],
+      })
+    );
+    (chainGateway.getTx as jest.Mock).mockResolvedValue({ status: "pending" });
+    (chainGateway.draft as jest.Mock).mockImplementation(
+      async (request: ChainDraftRequest) =>
+        echoDraft(request, "DecisionCreate", 41n, {
+          expiresAt: Date.now() + 3_600_000,
+        })
+    );
+    (chainGateway.submit as jest.Mock).mockRejectedValue(
+      new ChainGatewayError(422, "inadmissible", "0x0301 NONCE, detail 41")
+    );
+    const sign = jest.fn(async () => `0x${"12".repeat(65)}`);
+    (walletSigner as jest.Mock).mockReturnValueOnce({ keyType: 1, sign });
+    // As the page does: the signature writes a note, and a note already
+    // there means another tab sent step 1.
+    let noted = false;
+    const failure: unknown = await writeChainDecision(config, WALLET, {
+      waveId: WAVE,
+      scope: WAVE_UUID,
+      draft: draft(),
+      onSigned: () => {
+        noted = true;
+      },
+      mayStillSend: () => !noted,
+    }).catch((error: unknown) => error);
+
+    expect((chainGateway.draft as jest.Mock).mock.calls[0][0]).toMatchObject({
+      nonce: "42",
+    });
+    expect(sign).toHaveBeenCalledTimes(1);
+    expect(chainGateway.draft).toHaveBeenCalledTimes(1);
+    expect(chainWavesErrorMessage("en-US", failure, "decision")).toBe(
+      "Another change from this wallet went first. Try again."
+    );
+    // The page drops the note it made at the signature.
+    expect(sentStepOneOf(failure)).toBeNull();
+    expect(isRefusedNotFinal(failure)).toBe(false);
+    localStorage.clear();
   });
 
   it("keeps a 500 before any signature a plain failure", async () => {

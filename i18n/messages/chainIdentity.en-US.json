@@ -302,6 +302,7 @@
   "chainIdentity.error.NONCE_WINDOW": "Too many changes from this wallet are waiting to go through. Wait a minute, then try again.",
   "chainIdentity.error.NOT_YET_VALID": "The change isn't valid yet. Try again in a minute.",
   "chainIdentity.error.NOT_DELEGATOR": "Only the wallet or identity that holds this delegation can revoke it. An identity can also revoke its wallets' own delegations.",
+  "chainIdentity.error.NOT_IN_BLOCK": "The change was sent but isn't in a block yet. Check again in a few minutes.",
   "chainIdentity.error.NOT_IN_IDENTITY": "That wallet isn't in your identity.",
   "chainIdentity.error.NOT_SENIOR": "The wallet that signed is too new to start or cancel a change. Use one of the identity's long-standing wallets.",
   "chainIdentity.error.NOT_SIGNED_IN": "Sign in to 6529.io, then try again.",

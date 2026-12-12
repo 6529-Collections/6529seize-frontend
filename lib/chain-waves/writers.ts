@@ -7,7 +7,10 @@ import {
   OP_VOTE_SET,
   type ChainActor,
 } from "@/lib/chain-identity/identityOps";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  withNonceRedraft,
+} from "@/lib/chain-identity/operation";
 import type { InBlockAbout } from "./inBlock";
 import {
   wavesGateway,
@@ -268,7 +271,7 @@ function assertVoteTakeable(
  * vote sent. Resolves "sent" once a block holds it, or "unchanged" when
  * `amount` already is the vote.
  */
-export async function writeChainVote(
+async function writeChainVoteOnce(
   config: Config,
   wallet: Hex,
   input: {
@@ -474,7 +477,7 @@ function assertBallotTakeable(
  * option numbers, from 1). The ballot belongs to the TDH cluster; the last
  * one set stands.
  */
-export async function writeChainPollBallot(
+async function writeChainPollBallotOnce(
   config: Config,
   wallet: Hex,
   input: {
@@ -530,7 +533,7 @@ export async function writeChainPollBallot(
 }
 
 /** Sets the identity's wave REP for a wave and category to `value`. */
-export async function writeChainWaveRating(
+async function writeChainWaveRatingOnce(
   config: Config,
   wallet: Hex,
   input: {
@@ -575,4 +578,32 @@ export async function writeChainWaveRating(
     signal,
     input.onWalletFee
   );
+}
+
+/*
+ * Each writer reads what it changes (the vote, the ballot or the rating it
+ * replaces) before it signs. When the chain refuses the nonce this browser
+ * asked for because another device or tab went first, the whole write runs
+ * once more: it reads again, then drafts and signs.
+ */
+
+/** `writeChainVoteOnce`, run once more after a nonce another write took. */
+export function writeChainVote(
+  ...args: Parameters<typeof writeChainVoteOnce>
+): Promise<ChainVoteResult> {
+  return withNonceRedraft(() => writeChainVoteOnce(...args));
+}
+
+/** `writeChainPollBallotOnce`, run again after a nonce another write took. */
+export function writeChainPollBallot(
+  ...args: Parameters<typeof writeChainPollBallotOnce>
+): Promise<void> {
+  return withNonceRedraft(() => writeChainPollBallotOnce(...args));
+}
+
+/** `writeChainWaveRatingOnce`, run again after a nonce another write took. */
+export function writeChainWaveRating(
+  ...args: Parameters<typeof writeChainWaveRatingOnce>
+): Promise<void> {
+  return withNonceRedraft(() => writeChainWaveRatingOnce(...args));
 }

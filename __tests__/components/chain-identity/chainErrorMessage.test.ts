@@ -280,6 +280,11 @@ describe("errors that aren't the 6529 Network's", () => {
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
       "The change was sent but isn't final yet. Check again in a few minutes."
     );
+    // A write that waits only for a block says so, not "final".
+    const notInBlock = new ChainOperationError("timeout", "x", "NOT_IN_BLOCK");
+    expect(chainFailureText(L, notInBlock)).toBe(
+      "The change was sent but isn't in a block yet. Check again in a few minutes."
+    );
   });
 
   it("says the fee when it is above what this browser's key signs on its own", () => {

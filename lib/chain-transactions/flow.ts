@@ -6,6 +6,11 @@ import {
   type ChainDraft,
   type ChainDraftRequest,
 } from "@/lib/chain-identity/gateway";
+import {
+  draftAskingNonce,
+  keepDraftFacts,
+  submitSigned,
+} from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 
 import {
@@ -115,20 +120,37 @@ export async function quote(
   return { ...fee, cover: null };
 }
 
-/** Drafts `ask` again at Sign and checks it whole. */
+/**
+ * Drafts `ask` again at Sign and checks it whole. Unless the ask keeps a
+ * nonce, the draft asks for the one after this browser's last write from the
+ * wallet, as the site's other writes do (`draftAskingNonce`).
+ */
 export async function draftChecked(
   ask: DraftAsk,
   ctx: DraftCheckContext,
   signal?: AbortSignal,
   draft: Drafter = chainGateway.draft
 ): Promise<CheckedDraft> {
-  return checkedDraft(await draft(draftRequest(ask), signal), ask, ctx);
+  const { draft: made, asked } = await draftAskingNonce(
+    draftRequest(ask),
+    draft,
+    signal
+  );
+  const checked = checkedDraft(
+    made,
+    asked.nonce === undefined ? ask : { ...ask, nonce: asked.nonce },
+    ctx
+  );
+  // The wallet signs the checked copy, and the submit checks its nonce.
+  keepDraftFacts(made, checked.draft);
+  return checked;
 }
 
 /**
  * The wallet signs the page's checked copy and the gateway gets it. The
  * record is kept before the submit so a page closed while it sends still
- * finds the transaction.
+ * finds the transaction. Its nonce is kept for the next write from the
+ * wallet (`submitSigned`).
  */
 export async function signAndSubmit(
   config: Config,
@@ -139,10 +161,6 @@ export async function signAndSubmit(
 ): Promise<Hex> {
   const sig = await walletSigner(config, wallet).sign(checked.draft);
   beforeSubmit(checked);
-  await chainGateway.submit(
-    checked.draft.unsigned,
-    [{ role: 0, keyType: 1, sig }],
-    signal
-  );
+  await submitSigned(checked.draft, [{ role: 0, keyType: 1, sig }], signal);
   return checked.txId;
 }
