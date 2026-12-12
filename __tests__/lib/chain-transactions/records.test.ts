@@ -81,6 +81,9 @@ const CHAIN_RESULTS = new Set([
   "GRANT_LIMIT",
   "GRANT_NOT_LIVE",
   "SKIP_RANGE",
+  "ASSET_KIND",
+  "SUPPLY_CAP",
+  "TEST_ASSET",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

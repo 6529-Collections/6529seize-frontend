@@ -11,13 +11,28 @@ import type { OpWords } from "./types";
 export const ASSETS_RECORDS: Readonly<Record<string, OpWords>> = {
   ASSET_CREATE: {
     group: "assets",
+    refused: ["INSUFFICIENT_BALANCE"],
     fields: {
       cap: { show: "units" },
       initialSupply: { show: "units" },
     },
   },
-  ASSET_MINT: { group: "assets", fields: { amount: { show: "units" } } },
-  ASSET_BURN: { group: "assets", fields: { amount: { show: "units" } } },
+  ASSET_MINT: {
+    group: "assets",
+    refused: [
+      "NOT_FOUND",
+      "ASSET_KIND",
+      "TEST_ASSET",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "SUPPLY_CAP",
+    ],
+    fields: { amount: { show: "units" } },
+  },
+  ASSET_BURN: {
+    group: "assets",
+    refused: ["NOT_FOUND", "ASSET_KIND", "INSUFFICIENT_BALANCE"],
+    fields: { amount: { show: "units" } },
+  },
   COLLECTION_CREATE: { group: "assets" },
   WORK_CREATE: { group: "assets" },
   NFT_MINT: { group: "assets" },
