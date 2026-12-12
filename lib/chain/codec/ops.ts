@@ -527,6 +527,13 @@ export interface OperationSchema<B extends StructType = StructType> {
   /** EIP-712 primary type, `<Name>(TxHeader header,<Name>Body body)`. */
   readonly primaryType: string;
   readonly body: B;
+  /**
+   * A variant body's case (SERVING_GRANT's, chain-tx envelope.rs): the
+   * bytes carry it as a uint16 between the opVersion and the body, which is
+   * the case's own struct under the case's own primary type. Absent for an
+   * operation with one body.
+   */
+  readonly variantCase?: number;
 }
 
 const ALL_OP_TYPES = { ...OpType, ...LaterOpType };
@@ -543,16 +550,25 @@ function operation<const B extends StructType>(
  * An operation a family file declares (./families), with the code and
  * version the chain's schema registry gives it (version 1 unless given),
  * so a family adds its operations in its own file and leaves the tables
- * here as they are. The version is written into the transaction's bytes.
+ * here as they are. The version is written into the transaction's bytes,
+ * and so is `variantCase`, given for one case of a variant body.
  */
 export function familyOperation<const B extends StructType>(
   name: string,
   opType: number,
   primaryType: string,
   body: B,
-  opVersion = 1
+  opVersion = 1,
+  variantCase?: number
 ): OperationSchema<B> {
-  return { opType, opVersion, name, primaryType, body };
+  return {
+    opType,
+    opVersion,
+    name,
+    primaryType,
+    body,
+    ...(variantCase === undefined ? {} : { variantCase }),
+  };
 }
 
 export const IDENTITY_CREATE = operation(

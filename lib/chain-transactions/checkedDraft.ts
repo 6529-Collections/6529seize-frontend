@@ -57,6 +57,10 @@ const FEE_ROOM = 4n;
 
 /** What the page asks the node to draft. */
 export interface DraftAsk {
+  /**
+   * The operation, by its name in signedOps.ts: a variant body's form by
+   * its own (SERVING_GRANT_OWN), which is drafted under the operation's.
+   */
   readonly opType: SignedOpName;
   /** Its version: the one its codec writes (signedOps.ts), or it is refused. */
   readonly opVersion: number;
@@ -109,6 +113,13 @@ export const MORE_SIGNERS_PROBLEM =
 /** The refusal of an ask at another version than the page's codec writes. */
 export const OTHER_VERSION_PROBLEM =
   "this page doesn't sign that version of this change";
+
+/**
+ * The refusal of an ask for a form a variant body's action picks
+ * (signedOps.ts `pair`) whose body carries another action.
+ */
+export const OTHER_ACTION_PROBLEM =
+  "it carries another kind of change than this form signs";
 
 /** Whether `ask` names any key but the signer's own. */
 const moreSigners = (ask: DraftAsk): boolean =>
@@ -669,23 +680,54 @@ function bodyProblems(
 }
 
 /**
+ * The key GET /v1/ops gives the form of a variant body `op` is (opSchema.ts
+ * `OpCase`): its case, or its action's "opType/opVersion"; null for an
+ * operation with one body.
+ */
+function caseKeyOf(op: (typeof SIGNED_OPS)[SignedOpName]): string | null {
+  if (op.codec.variantCase !== undefined) {
+    return String(op.codec.variantCase);
+  }
+  return op.pair === undefined ? null : `${op.pair[0]}/${op.pair[1]}`;
+}
+
+/**
  * The operation as the chain lists it (GET /v1/ops): at the version asked,
  * by the same primary type, with the body this site pins field by field.
+ * For a form of a variant body, the chain must list that form among the
+ * operation's cases; an operation with one body must be listed with one.
  */
 function listingProblems(
   ask: DraftAsk,
   types: PinnedTypes,
   ctx: DraftCheckContext
 ): string[] {
-  const { codec } = SIGNED_OPS[ask.opType];
+  const op = SIGNED_OPS[ask.opType];
+  const { codec } = op;
   const listed = schemaFor(ctx.schemas, codec.opType, ask.opVersion);
   if (listed?.opVersion !== ask.opVersion) {
     return ["the chain doesn't take this kind of change"];
   }
-  return listed.primaryType === codec.primaryType &&
-    sameFields(listed.body, types[`${codec.primaryType}Body`] ?? [])
+  const key = caseKeyOf(op);
+  const form =
+    key === null
+      ? { primaryType: listed.primaryType, body: listed.body }
+      : listed.cases.find((c) => c.key === key);
+  return form !== undefined &&
+    form.primaryType === codec.primaryType &&
+    sameFields(form.body, types[`${codec.primaryType}Body`] ?? [])
     ? []
     : ["it isn't written the way the chain writes this change"];
+}
+
+/** Whether `ask`'s body carries the action its form signs, where one does. */
+function sameAction(ask: DraftAsk): boolean {
+  const { pair } = SIGNED_OPS[ask.opType];
+  return (
+    pair === undefined ||
+    (whole(ask.body["opType"]) === BigInt(pair[0]) &&
+      whole(ask.body["opVersion"]) === BigInt(pair[1]))
+  );
 }
 
 /** Every problem with `draft` as the change `ask`; empty when it is that change. */
@@ -703,6 +745,9 @@ export function draftProblems(
   const { codec } = SIGNED_OPS[ask.opType];
   if (ask.opVersion !== codec.opVersion) {
     return [OTHER_VERSION_PROBLEM];
+  }
+  if (!sameAction(ask)) {
+    return [OTHER_ACTION_PROBLEM];
   }
   const primary = codec.primaryType;
   const types = pinnedTypes(primary);

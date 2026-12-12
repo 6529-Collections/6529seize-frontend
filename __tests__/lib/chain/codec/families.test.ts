@@ -16,8 +16,10 @@ import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 
 import {
   EXAMPLE_BATCH,
+  EXAMPLE_CHOICE_ONE,
   EXAMPLE_FAMILY,
   EXAMPLE_PAYMENT,
+  EXAMPLE_PROPOSE_PAYMENT,
   withExampleFamily,
 } from "./fixtures/exampleFamily";
 
@@ -25,9 +27,10 @@ import {
  * The family files (lib/chain/codec/families): each group of the
  * Transactions page adds the operations it signs in its own file. No two
  * files add the same operation or nested struct, none takes one the page
- * already signs, an operation is named as its key and keeps the code the
- * chain's code list gives its name, and what a file adds reaches
- * SIGNED_OPS and the pinned types.
+ * already signs, an operation is named as its key (a variant body's form
+ * by its operation's name and "_") and keeps the code the chain's code
+ * list gives its name, no two entries are the same form, and what a file
+ * adds reaches SIGNED_OPS and the pinned types.
  */
 
 const CODES: Readonly<Record<string, number>> = { ...OpType, ...LaterOpType };
@@ -40,6 +43,7 @@ function familyProblems(
   const problems: string[] = [];
   const opFile = new Map<string, string>();
   const nestedFile = new Map<string, string>();
+  const formOf = new Map<string, string>();
   for (const [file, family] of Object.entries(families)) {
     for (const [name, op] of Object.entries(family.ops)) {
       const other = opFile.get(name);
@@ -47,20 +51,32 @@ function familyProblems(
         problems.push(`${name}: in ${other} and ${file}`);
       }
       opFile.set(name, file);
-      if (op.codec.name !== name) {
-        problems.push(`${name}: its codec is named ${op.codec.name}`);
+      // A form of a variant body is keyed by its operation's name and "_".
+      const { codec } = op;
+      const isForm = codec.variantCase !== undefined || op.pair !== undefined;
+      if (isForm ? !name.startsWith(`${codec.name}_`) : codec.name !== name) {
+        problems.push(`${name}: its codec is named ${codec.name}`);
       }
-      if (signed[name]?.codec !== op.codec) {
+      if (codec.variantCase !== undefined && op.pair !== undefined) {
+        problems.push(`${name}: both a case and an action`);
+      }
+      const form = `${codec.opType}/${codec.opVersion}/${codec.variantCase ?? ""}/${op.pair?.join("/") ?? ""}`;
+      const same = formOf.get(form);
+      if (same !== undefined && same !== name) {
+        problems.push(`${name}: the same form as ${same}`);
+      }
+      formOf.set(form, name);
+      if (signed[name]?.codec !== codec) {
         problems.push(`${name}: SIGNED_OPS has another entry for it`);
       }
-      const listed = CODES[name];
-      if (listed !== undefined && listed !== op.codec.opType) {
+      const listed = CODES[codec.name];
+      if (listed !== undefined && listed !== codec.opType) {
         problems.push(
-          `${name}: code ${hex(op.codec.opType)}, the list has ${hex(listed)}`
+          `${name}: code ${hex(codec.opType)}, the list has ${hex(listed)}`
         );
       }
       for (const [otherName, code] of Object.entries(CODES)) {
-        if (code === op.codec.opType && otherName !== name) {
+        if (code === codec.opType && otherName !== codec.name) {
           problems.push(`${name}: code ${hex(code)} is ${otherName}'s`);
         }
       }
@@ -92,6 +108,19 @@ describe("the family files", () => {
     const misnamed = op("EXAMPLE_OTHER", 0x09fc);
     const recoded = op("NONCE_SKIP", 0x0299);
     const taken = op("EXAMPLE_TAKEN", 0x0130);
+    const choice = (variantCase: number, primary: string) =>
+      familyOperation(
+        "EXAMPLE_CHOICE",
+        0x09fa,
+        primary,
+        struct(`${primary}Body`, []),
+        1,
+        variantCase
+      );
+    const one = choice(1, "ExampleChoiceOne");
+    const oneAgain = choice(1, "ExampleChoiceAgain");
+    const three = choice(3, "ExampleChoiceThree");
+    const four = choice(4, "ExampleChoiceFour");
     const entry = (codec: OperationSchema) => ({ codec, pinned: [] });
     const families: Readonly<Record<string, OpFamily>> = {
       money: {
@@ -110,6 +139,14 @@ describe("the family files", () => {
         },
         nested: { ExampleStruct: [] },
       },
+      ai: {
+        ops: {
+          EXAMPLE_CHOICE_ONE: entry(one),
+          EXAMPLE_CHOICE_AGAIN: entry(oneAgain),
+          OTHER_CHOICE: entry(three),
+          EXAMPLE_CHOICE_BOTH: { ...entry(four), pair: [0x09fe, 1] },
+        },
+      },
     };
     const signed = {
       EXAMPLE_TWICE: { codec: twice },
@@ -117,14 +154,22 @@ describe("the family files", () => {
       NONCE_SKIP: { codec: recoded },
       EXAMPLE_TAKEN: { codec: taken },
       HANDLE_RELEASE: { codec: HANDLE_RELEASE },
+      EXAMPLE_CHOICE_ONE: { codec: one },
+      EXAMPLE_CHOICE_AGAIN: { codec: oneAgain },
+      OTHER_CHOICE: { codec: three },
+      EXAMPLE_CHOICE_BOTH: { codec: four },
     };
     expect(familyProblems(families, signed)).toEqual([
       "HANDLE_RELEASE: SIGNED_OPS has another entry for it",
       "EXAMPLE_MISNAMED: its codec is named EXAMPLE_OTHER",
       "EXAMPLE_TWICE: in money and wallet",
       "NONCE_SKIP: code 0x0299, the list has 0x0201",
+      "EXAMPLE_TAKEN: the same form as HANDLE_RELEASE",
       "EXAMPLE_TAKEN: code 0x0130 is HANDLE_RELEASE's",
       "ExampleStruct: nested in money and wallet",
+      "EXAMPLE_CHOICE_AGAIN: the same form as EXAMPLE_CHOICE_ONE",
+      "OTHER_CHOICE: its codec is named EXAMPLE_CHOICE",
+      "EXAMPLE_CHOICE_BOTH: both a case and an action",
     ]);
   });
 
@@ -173,6 +218,35 @@ describe("the family files", () => {
         TxHeader: pinnedTypes("BalanceTransfer")?.["TxHeader"],
         ExampleBatchBody: members(EXAMPLE_FAMILY.ops.EXAMPLE_BATCH.pinned),
         ExampleLeg: members(EXAMPLE_FAMILY.nested.ExampleLeg),
+        ExamplePayee: members(EXAMPLE_FAMILY.nested.ExamplePayee),
+      });
+    });
+  });
+
+  it("add a variant body form by form, each with its case or its action", () => {
+    withExampleFamily(({ SIGNED_OPS: signed, pinnedTypes: pins }) => {
+      expect(signed["EXAMPLE_CHOICE_ONE"]?.codec).toBe(EXAMPLE_CHOICE_ONE);
+      expect(signed["EXAMPLE_CHOICE_TWO"]?.codec.variantCase).toBe(2);
+      expect(signed["EXAMPLE_PROPOSE_PAYMENT"]).toEqual({
+        codec: EXAMPLE_PROPOSE_PAYMENT,
+        lanes: [0, 1, 4, 5, 6, 7],
+        optional: [],
+        pair: [0x09fe, 1],
+      });
+      expect(pins("ExampleChoiceTwo")).toMatchObject({
+        ExampleChoiceTwoBody: [{ name: "amount", type: "uint64" }],
+      });
+      // The action is nested as its own operation pins its body.
+      expect(pins("ExamplePropose2Payment")).toEqual({
+        ExamplePropose2Payment: [
+          { name: "header", type: "TxHeader" },
+          { name: "body", type: "ExamplePropose2PaymentBody" },
+        ],
+        TxHeader: pinnedTypes("BalanceTransfer")?.["TxHeader"],
+        ExamplePropose2PaymentBody: members(
+          EXAMPLE_FAMILY.ops.EXAMPLE_PROPOSE_PAYMENT.pinned
+        ),
+        ExamplePaymentBody: members(EXAMPLE_FAMILY.ops.EXAMPLE_PAYMENT.pinned),
         ExamplePayee: members(EXAMPLE_FAMILY.nested.ExamplePayee),
       });
     });

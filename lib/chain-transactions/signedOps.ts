@@ -32,11 +32,14 @@ import type { FamilyOp } from "@/lib/chain/codec/families/types";
  * An operation the Transactions page signs: its encoding, which also names
  * its code, version and EIP-712 primary type; the nonce lanes it may wait
  * in; and the body fields a page may leave out, which are sent as zero.
+ * A form of a variant body that the action it carries picks also names
+ * that action's opType and opVersion (families/types.ts `FamilyOp.pair`).
  */
 interface SignedOp {
   readonly codec: OperationSchema;
   readonly lanes: readonly number[];
   readonly optional: readonly string[];
+  readonly pair?: readonly [opType: number, opVersion: number];
 }
 
 /** The lanes every other change waits in: 0, 1 and 4 to 7, never 2 or 3. */
@@ -55,7 +58,10 @@ const fromFamilies = <const T extends Readonly<Record<string, FamilyOp>>>(
   Object.fromEntries(
     Object.entries(ops).map(([name, op]) => [
       name,
-      signed(op.codec, op.lanes, op.optional),
+      {
+        ...signed(op.codec, op.lanes, op.optional),
+        ...(op.pair === undefined ? {} : { pair: op.pair }),
+      },
     ])
   ) as { readonly [K in keyof T]: SignedOp };
 

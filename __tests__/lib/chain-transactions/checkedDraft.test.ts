@@ -17,6 +17,7 @@ import {
   txHeader,
   txIdOf,
 } from "@/lib/chain/codec/envelope";
+import { familyOperation } from "@/lib/chain/codec/ops";
 import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
 import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
@@ -35,6 +36,7 @@ import {
   type DraftAsk,
   type DraftCheckContext,
   MORE_SIGNERS_PROBLEM,
+  OTHER_ACTION_PROBLEM,
   OTHER_VERSION_PROBLEM,
 } from "@/lib/chain-transactions/checkedDraft";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
@@ -48,7 +50,7 @@ import {
   quote,
   signAndSubmit,
 } from "@/lib/chain-transactions/flow";
-import { CHAIN_OPS } from "@/tests/support/chainOps";
+import { CHAIN_OPS, type ChainOpCase } from "@/tests/support/chainOps";
 import {
   MERGE_VECTORS,
   NONCE_SKIP_E6,
@@ -57,7 +59,10 @@ import {
 import { FAMILY_FIXTURES } from "./fixtures/families";
 import {
   EXAMPLE_BATCH_ROW,
+  EXAMPLE_CHOICE_ROW,
+  EXAMPLE_PROPOSE_ROW,
   withExampleFamily,
+  type WithExample,
 } from "../chain/codec/fixtures/exampleFamily";
 import { fundIdentity } from "@/lib/chain-identity/identityOps";
 import {
@@ -210,6 +215,17 @@ function codecValue(type: CeType, value: unknown): unknown {
 /** An operation as SIGNED_OPS holds it. */
 type Signed = (typeof SIGNED_OPS)[SignedOpName];
 
+/**
+ * The key GET /v1/ops gives the form of a variant body `op` is: its case,
+ * or its action's "opType/opVersion"; null for an operation with one body.
+ */
+function formKey(op: Signed): string | null {
+  if (op.codec.variantCase !== undefined) {
+    return String(op.codec.variantCase);
+  }
+  return op.pair === undefined ? null : `${op.pair[0]}/${op.pair[1]}`;
+}
+
 /** The body as the node writes it: each left-out optional field as its zero. */
 function nodeBody(
   ask: DraftAsk,
@@ -302,7 +318,7 @@ function nodeDraft(
   return {
     txId: txIdOf(tx),
     opType: codec.opType,
-    opName: ask.opType,
+    opName: codec.name,
     opVersion: codec.opVersion,
     typedData,
     unsigned: toHex(encodeUnsignedTx(tx)),
@@ -901,6 +917,274 @@ describe("the version of a change", () => {
   });
 });
 
+describe("a variant body's form", () => {
+  type Row = (typeof CHAIN_OPS)[number];
+  const rows: readonly Row[] = [
+    ...CHAIN_OPS.filter((op) => op.listed),
+    EXAMPLE_CHOICE_ROW,
+    EXAMPLE_PROPOSE_ROW,
+  ];
+  const PAYEE: Hex = `0x${"3c".repeat(32)}`;
+  const choiceAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
+    opType: "EXAMPLE_CHOICE_TWO" as SignedOpName,
+    opVersion: 1,
+    principal: null,
+    keyType: 1,
+    signer: SIGNER,
+    nonceLane: 0,
+    body: { amount: "7000000000000" },
+    ...over,
+  });
+  const proposeAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
+    opType: "EXAMPLE_PROPOSE_PAYMENT" as SignedOpName,
+    opVersion: 2,
+    principal: null,
+    keyType: 1,
+    signer: SIGNER,
+    nonceLane: 0,
+    body: {
+      opType: 0x09fe,
+      opVersion: 1,
+      action: { amount: "5", to: { id: PAYEE } },
+    },
+    ...over,
+  });
+  /** The made-up family's draft check, with the node's draft of `asked`. */
+  const withForm = <T>(
+    asked: DraftAsk,
+    run: (
+      problems: (ask: DraftAsk, listing?: readonly unknown[]) => string[],
+      signed: Signed,
+      draft: ChainDraft,
+      loaded: WithExample
+    ) => T,
+    types?: (pinned: PinnedTypes | null) => PinnedTypes
+  ): T =>
+    withExampleFamily((loaded) => {
+      const signed = loaded.SIGNED_OPS[asked.opType] as Signed;
+      const pinned = loaded.pinnedTypes(signed.codec.primaryType);
+      const draft = nodeDraft(asked, {
+        signed,
+        types: types === undefined ? pinned : types(pinned),
+      });
+      return run(
+        (ask, listing = rows) =>
+          loaded.draftProblems(draft, ask, {
+            ...ctx,
+            schemas: opSchemasOf(listing),
+          }),
+        signed,
+        draft,
+        loaded
+      );
+    });
+  /** The rows with `name`'s row changed, or left out where `change` gives null. */
+  const rowsWith = (
+    name: string,
+    change: (row: Row) => Row | null
+  ): readonly unknown[] =>
+    rows.flatMap((row) => {
+      const changed = row.name === name ? change(row) : row;
+      return changed === null ? [] : [changed];
+    });
+  /** The draft requests the page sends the node for a fee quote of `asked`. */
+  const requested = async (asked: DraftAsk): Promise<ChainDraftRequest[]> => {
+    const out: ChainDraftRequest[] = [];
+    await withForm(asked, (_problems, _signed, draft, loaded) =>
+      loaded.quote(
+        () => asked,
+        null,
+        undefined,
+        async (request) => {
+          out.push(request);
+          return draft;
+        }
+      )
+    );
+    return out;
+  };
+
+  describe("by its case, as SERVING_GRANT's", () => {
+    it("passes the whole check", () => {
+      withForm(choiceAsk(), (problems) => {
+        expect(problems(choiceAsk())).toEqual([]);
+      });
+    });
+
+    it("writes its case after its version, before the case's own body", () => {
+      withForm(choiceAsk(), (_problems, signed, draft) => {
+        const ask = choiceAsk();
+        const { codec } = signed;
+        const tx = codecTx(
+          ask,
+          nodeHeader(ask),
+          nodeBody(ask, signed),
+          NETWORK,
+          codec
+        );
+        const cased = encodeUnsignedTx(tx);
+        const bare = encodeUnsignedTx({
+          ...tx,
+          op: familyOperation(
+            codec.name,
+            codec.opType,
+            codec.primaryType,
+            codec.body,
+            codec.opVersion
+          ),
+        });
+        const body = encodeCe(codec.body, tx.body as never);
+        const head = bare.slice(0, bare.length - body.length);
+        expect(toHex(cased)).toBe(draft.unsigned);
+        expect([...head.slice(-4)]).toEqual([0x09, 0xfa, 0x00, 0x01]);
+        expect([...cased]).toEqual([...head, 0x00, 0x02, ...body]);
+      });
+    });
+
+    it("is drafted by its operation's name, with its case", async () => {
+      const asked = await requested(choiceAsk());
+      expect(asked).toEqual([
+        expect.objectContaining({
+          opType: "EXAMPLE_CHOICE",
+          opVersion: 1,
+          variantCase: 2,
+        }),
+      ]);
+    });
+
+    it.each([
+      [
+        "under another primary type",
+        (c: ChainOpCase): ChainOpCase | null => ({
+          ...c,
+          primaryType: "ExampleChoiceOther",
+        }),
+      ],
+      [
+        "with another field type",
+        (c: ChainOpCase): ChainOpCase | null => ({
+          ...c,
+          body: [{ name: "amount", type: "uint128" }],
+        }),
+      ],
+      ["not at all", (_c: ChainOpCase): ChainOpCase | null => null],
+    ] as const)(
+      "is refused where the chain lists that case %s",
+      (_name, change) => {
+        const listing = rowsWith("EXAMPLE_CHOICE", (row) => ({
+          ...row,
+          variant: {
+            caseType: "uint16",
+            cases: (row.variant?.cases ?? []).flatMap((c) => {
+              const changed =
+                "variantCase" in c && c.variantCase === 2 ? change(c) : c;
+              return changed === null ? [] : [changed];
+            }),
+          },
+        }));
+        withForm(choiceAsk(), (problems) => {
+          expect(problems(choiceAsk(), listing)).toContain(
+            "it isn't written the way the chain writes this change"
+          );
+        });
+      }
+    );
+
+    it("is refused where the chain lists the operation with one body", () => {
+      const listing = rowsWith("EXAMPLE_CHOICE", (row) => ({
+        ...row,
+        primaryType: "ExampleChoiceTwo",
+        body: [{ name: "amount", type: "uint64" }],
+        variant: null,
+      }));
+      withForm(choiceAsk(), (problems) => {
+        expect(problems(choiceAsk(), listing)).toContain(
+          "it isn't written the way the chain writes this change"
+        );
+      });
+    });
+
+    it("is refused when the node drafts its other case", () => {
+      const one = choiceAsk({
+        opType: "EXAMPLE_CHOICE_ONE" as SignedOpName,
+        body: { to: { id: PAYEE } },
+      });
+      withForm(one, (problems) => {
+        expect(problems(choiceAsk())).toContain(
+          "it isn't written the way the chain writes this change"
+        );
+      });
+    });
+  });
+
+  describe("by the action it carries, as PROPOSAL_CREATE 2's", () => {
+    it("passes the whole check", () => {
+      withForm(proposeAsk(), (problems) => {
+        expect(problems(proposeAsk())).toEqual([]);
+      });
+    });
+
+    it.each([
+      ["another operation", 0x09fb, 1],
+      ["another version of it", 0x09fe, 2],
+    ] as const)(
+      "is refused when its body carries %s",
+      (_name, opType, opVersion) => {
+        const ask = proposeAsk({
+          body: { ...proposeAsk().body, opType, opVersion },
+        });
+        withForm(ask, (problems) => {
+          expect(problems(ask)).toEqual([OTHER_ACTION_PROBLEM]);
+        });
+      }
+    );
+
+    it("is refused where the chain lists another action only", () => {
+      const listing = rowsWith("EXAMPLE_PROPOSE", (row) => ({
+        ...row,
+        variant: {
+          caseType: "pair",
+          cases: (row.variant?.cases ?? []).map((c) => ({
+            ...c,
+            opType: 0x09fb,
+          })),
+        },
+      }));
+      withForm(proposeAsk(), (problems) => {
+        expect(problems(proposeAsk(), listing)).toContain(
+          "it isn't written the way the chain writes this change"
+        );
+      });
+    });
+
+    it("is refused when the node's types give its action other fields", () => {
+      withForm(
+        proposeAsk(),
+        (problems) => {
+          expect(problems(proposeAsk())).toContain(
+            "it isn't written the way the chain writes this change"
+          );
+        },
+        (pinned) => ({
+          ...pinned,
+          ExamplePaymentBody: [
+            { name: "amount", type: "uint128" },
+            { name: "to", type: "ExamplePayee" },
+          ],
+        })
+      );
+    });
+
+    it("is drafted by its operation's name, with no case", async () => {
+      const asked = await requested(proposeAsk());
+      expect(asked).toEqual([
+        expect.objectContaining({ opType: "EXAMPLE_PROPOSE", opVersion: 2 }),
+      ]);
+      expect(asked[0]).not.toHaveProperty("variantCase");
+    });
+  });
+});
+
 // ------------------------------------------- every operation the page signs
 
 /** A codec type as EIP-712 names it. */
@@ -950,7 +1234,11 @@ describe("every operation the page signs", () => {
   ][];
 
   it.each(ops)("%s: pins the body its codec writes", (name, op) => {
-    expect(op.codec.name).toBe(name);
+    // A variant body's form is keyed by its operation's name and "_".
+    const named = formKey(op) === null ? op.codec.name : `${op.codec.name}_`;
+    expect(formKey(op) === null ? name : name.slice(0, named.length)).toBe(
+      named
+    );
     expect(pinnedBody(name)).toEqual(
       op.codec.body.fields.map(([field, type]) => ({
         name: field,
@@ -980,9 +1268,13 @@ describe("every operation the page signs", () => {
         r.opType === op.codec.opType &&
         r.opVersion === op.codec.opVersion
     );
-    expect(row?.name).toBe(name);
-    expect(row?.primaryType).toBe(op.codec.primaryType);
-    expect(row?.body).toEqual(pinnedBody(name));
+    expect(row?.name).toBe(op.codec.name);
+    const [listed] = opSchemasOf(row === undefined ? [] : [row]);
+    const key = formKey(op);
+    const form =
+      key === null ? listed : listed?.cases.find((c) => c.key === key);
+    expect(form?.primaryType).toBe(op.codec.primaryType);
+    expect(form?.body).toEqual(pinnedBody(name));
   });
 
   it.each(Object.entries({ ...FAMILY_FIXTURES.vectors, ...OP_TYPE_VECTORS }))(

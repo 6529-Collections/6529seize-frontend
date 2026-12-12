@@ -12,7 +12,7 @@ import type { OpFamily } from "./types";
  *
  * POLICY_SET 2, RECOVERY_START 2 and PROPOSAL_EXECUTE 3 are added at their
  * versions. PROPOSAL_CREATE 2 and PROPOSAL_APPROVE 3, whose primary type
- * the action in their body picks, can't be added here until the draft
- * check takes variant bodies (types.ts `FamilyOp`).
+ * the action in their body picks, are added one form per action, each
+ * with its `pair` (types.ts `FamilyOp`).
  */
 export const WALLET_FAMILY = { ops: {} } as const satisfies OpFamily;

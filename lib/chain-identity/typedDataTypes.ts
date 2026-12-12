@@ -418,6 +418,22 @@ const baseOf = (type: string): string => type.replace(/(\[\d*\])+$/, "");
 const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;
 
 /**
+ * A nested struct's pinned fields: those in NESTED, or else, for
+ * `<Op>Body`, operation `<Op>`'s own body, which a proposal carries as its
+ * action (PROPOSAL_CREATE 2's `action`, chain-tx proposal_actions.rs).
+ */
+function nestedFields(name: string): readonly Field[] | undefined {
+  if (ATOMIC.test(name)) {
+    return undefined;
+  }
+  if (Object.hasOwn(NESTED, name)) {
+    return NESTED[name];
+  }
+  const op = name.endsWith("Body") ? name.slice(0, -"Body".length) : "";
+  return Object.hasOwn(BODIES, op) ? BODIES[op] : undefined;
+}
+
+/**
  * The pinned types for `primaryType`, or null for one this site doesn't
  * sign: its header and body, and every nested struct the body uses,
  * however deep.
@@ -439,12 +455,7 @@ export function pinnedTypes(primaryType: string): PinnedTypes | null {
   };
   const pending = body.map(([, type]) => baseOf(type));
   for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
-    const nested =
-      Object.hasOwn(NESTED, name) &&
-      !Object.hasOwn(types, name) &&
-      !ATOMIC.test(name)
-        ? NESTED[name]
-        : undefined;
+    const nested = Object.hasOwn(types, name) ? undefined : nestedFields(name);
     if (nested !== undefined) {
       types[name] = members(nested);
       pending.push(...nested.map(([, type]) => baseOf(type)));

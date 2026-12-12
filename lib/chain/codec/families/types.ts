@@ -9,10 +9,14 @@ export type PinnedField = readonly [name: string, type: string];
  * node's draft against it (lib/chain-transactions/checkedDraft.ts).
  *
  * An operation at any version (POLICY_SET 2, say: `familyOperation`'s
- * last argument), its structs nested as deep as its body has them. For
- * now, one primary type per operation: a variant body, whose primary type
- * its case or its action picks (SERVING_GRANT's, PROPOSAL_CREATE 2's and
- * PROPOSAL_APPROVE 3's), can't be added until the draft check takes them.
+ * `opVersion`), its structs nested as deep as its body has them.
+ *
+ * A variant body has a primary type for each of its forms, which its case
+ * or the action it carries picks. Each form is an entry of its own, keyed
+ * by the operation's name, "_" and the form's (SERVING_GRANT_OWN,
+ * PROPOSAL_CREATE_TRANSFER), its codec named as the operation:
+ * - a case (SERVING_GRANT's) with `familyOperation`'s `variantCase`;
+ * - an action (PROPOSAL_CREATE 2's, PROPOSAL_APPROVE 3's) with `pair`.
  *
  * A family file imports only from ../ops, ../schema and ./types.
  * signedOps.ts and typedDataTypes.ts import the families, so an import of
@@ -20,8 +24,17 @@ export type PinnedField = readonly [name: string, type: string];
  * when it loads.
  */
 export interface FamilyOp {
-  /** Its encoding: `familyOperation(name, code, primaryType, body, opVersion)`. */
+  /**
+   * Its encoding: `familyOperation(name, code, primaryType, body,
+   * opVersion, variantCase)`.
+   */
   readonly codec: OperationSchema;
+  /**
+   * For a form the action in its body picks: that action's opType and
+   * opVersion, which the body's own `opType` and `opVersion` fields must
+   * hold. The draft check refuses an ask for any other action.
+   */
+  readonly pair?: readonly [opType: number, opVersion: number];
   /**
    * The nonce lanes it may wait in, as the 6529 validator app gives them
    * (wallet-api.js LANES and lanesOf); the everyday lanes when left out.

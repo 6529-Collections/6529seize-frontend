@@ -9,7 +9,8 @@ import type { OpFamily } from "./types";
  * asks, lanes and the validator's vectors go in
  * __tests__/lib/chain-transactions/fixtures/families/ai.ts.
  *
- * No variant body, for now (types.ts `FamilyOp`): SERVING_GRANT's two
- * cases can't be added here until the draft check takes them.
+ * SERVING_GRANT's two cases are added as two entries, SERVING_GRANT_POST
+ * and SERVING_GRANT_OWN, each with its `variantCase` (types.ts
+ * `FamilyOp`).
  */
 export const AI_FAMILY = { ops: {} } as const satisfies OpFamily;

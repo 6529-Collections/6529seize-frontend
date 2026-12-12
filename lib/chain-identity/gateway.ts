@@ -128,6 +128,8 @@ export interface ChainDraft {
 
 export interface ChainDraftRequest {
   readonly opType: string;
+  /** A variant body's case (SERVING_GRANT's); the node takes 1 when absent. */
+  readonly variantCase?: number;
   readonly principal?: Hex | null;
   /** keyType 1: the signing wallet. */
   readonly signer?: Hex;

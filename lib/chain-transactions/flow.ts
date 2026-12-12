@@ -21,6 +21,7 @@ import {
 } from "./checkedDraft";
 import { assertChecked } from "./checkedRegistry";
 import type { Cover } from "./reads";
+import { SIGNED_OPS } from "./signedOps";
 
 /**
  * The path a transfer or a claim takes, as the 6529 validator app's takes
@@ -64,15 +65,24 @@ function sponsorPays(draft: ChainDraft, cover: Cover): boolean {
   );
 }
 
+/** The case of a variant body `ask`'s form is, for its draft request. */
+const variantOf = (ask: DraftAsk): { readonly variantCase?: number } => {
+  const { variantCase } = SIGNED_OPS[ask.opType].codec;
+  return variantCase === undefined ? {} : { variantCase };
+};
+
 /**
- * The draft request for `ask`. Entry 0's member key and the request's own
+ * The draft request for `ask`, named as the chain names its operation: a
+ * form of a variant body by the operation's name, with its case where the
+ * form is one (signedOps.ts). Entry 0's member key and the request's own
  * lists of signers go as the ask gives them: a list left out is left out,
  * since the node lists the signers itself where the chain lets it.
  */
 const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
   ({
-    opType: ask.opType,
+    opType: SIGNED_OPS[ask.opType].codec.name,
     opVersion: ask.opVersion,
+    ...variantOf(ask),
     principal: ask.principal,
     keyType: 1,
     signer: ask.signer,
