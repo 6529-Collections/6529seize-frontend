@@ -3,9 +3,70 @@ import IdentityRing, {
   shortWallet,
 } from "@/components/user/identity-page/IdentityRing";
 import { ringCaption } from "@/components/user/identity-page/ringCaption";
-import { north } from "./identityPageTestFixture";
+import { north, quiet } from "./identityPageTestFixture";
 
 const WALLETS = [north.primary, north.validatorWallet, north.madeWallet];
+/** Made-up wallets for rings with more beads. */
+const made = (n: number) =>
+  Array.from({ length: n }, (_, i) => `0x${String(i + 1).repeat(40)}`);
+const FIVE = [...WALLETS, ...made(2)];
+const SEVEN = [...WALLETS, ...made(4)];
+
+/** The wide ring's size and where its hub sits, for one identity's ring. */
+function wideRing(
+  wallets: readonly string[],
+  standsFor: string | null,
+  validators: number
+) {
+  const { container, unmount } = render(
+    <IdentityRing
+      name="northlight"
+      level={134}
+      wallets={wallets}
+      primary={wallets[0] ?? null}
+      standsFor={standsFor}
+      validators={validators}
+    />
+  );
+  const svg = container.querySelector('[data-identity-ring="wide"]');
+  const hub = svg?.querySelector(':scope > circle[r="50"]');
+  const ring = {
+    width: svg?.getAttribute("width"),
+    height: svg?.getAttribute("height"),
+    viewBox: svg?.getAttribute("viewBox"),
+    hub: [hub?.getAttribute("cx"), hub?.getAttribute("cy")],
+  };
+  unmount();
+  return ring;
+}
+
+/** The caption's shown words and its unseen room. */
+function captionOf(validators: number) {
+  const { container, unmount } = render(
+    <IdentityRing
+      name="northlight"
+      level={134}
+      wallets={WALLETS}
+      primary={north.primary}
+      standsFor={validators > 0 ? north.validatorWallet : null}
+      validators={validators}
+    />
+  );
+  const figcaption = container.querySelector("figcaption");
+  const room = figcaption?.querySelector("[data-ring-caption-room]") ?? null;
+  const shown = [...(figcaption?.children ?? [])].filter(
+    (child) => child !== room
+  );
+  const caption = {
+    shown: shown.map((child) => child.textContent),
+    shownClass: shown[0]?.getAttribute("class") ?? "",
+    room: room?.textContent,
+    roomClass: room?.getAttribute("class") ?? "",
+    roomHidden: room?.getAttribute("aria-hidden"),
+  };
+  unmount();
+  return caption;
+}
 
 describe("IdentityRing", () => {
   it("captions the level, wallets and validators in plain words", () => {
@@ -111,5 +172,50 @@ describe("IdentityRing", () => {
       Number(runs?.getAttribute("x")) + 7 * (runs?.textContent ?? "").length;
     expect(end).toBeLessThanOrEqual(width);
     expect(width).toBeGreaterThanOrEqual(440);
+  });
+
+  // Before the chain's validator read answers, the ring has no count and
+  // no wallet that runs them.
+  it.each([
+    [
+      "three wallets, one beside the hub running them",
+      WALLETS,
+      north.validatorWallet,
+    ],
+    [
+      "three wallets, the one over the hub running them",
+      WALLETS,
+      north.primary,
+    ],
+    ["two wallets", quiet.wallets, quiet.wallets[0]!],
+    ["one wallet", [north.primary], north.primary],
+    ["five wallets", FIVE, FIVE[3]!],
+    ["seven wallets, without words by the beads", SEVEN, SEVEN[4]!],
+  ])(
+    "keeps the wide ring's size and hub whether the validator read has answered or not: %s",
+    (_, wallets, standsFor) => {
+      const before = wideRing(wallets, null, 0);
+      expect(Number(before.width)).toBeGreaterThanOrEqual(440);
+      for (const validators of [1, 2, 99]) {
+        expect(wideRing(wallets, standsFor, validators)).toEqual(before);
+      }
+    }
+  );
+
+  it("holds the caption's room for the validator count's words, before and after the count comes", () => {
+    const before = captionOf(0);
+    const after = captionOf(2);
+    expect(before.shown).toEqual([ringCaption("en-US", 134, 3, 0)]);
+    expect(after.shown).toEqual([ringCaption("en-US", 134, 3, 2)]);
+    // The room is the same words either way, unseen and skipped by screen
+    // readers, in the shown caption's cell.
+    expect(before.room).toBe(ringCaption("en-US", 134, 3, 99));
+    expect(after.room).toBe(before.room);
+    expect(before.roomHidden).toBe("true");
+    expect(before.roomClass).toContain("tw-invisible");
+    for (const cell of ["tw-col-start-1", "tw-row-start-1"]) {
+      expect(before.roomClass).toContain(cell);
+      expect(before.shownClass).toContain(cell);
+    }
   });
 });

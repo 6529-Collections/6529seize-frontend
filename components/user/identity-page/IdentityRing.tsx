@@ -82,6 +82,12 @@ function centredSide(a: number, n: number): number {
 const RUNNER_PAD = 10;
 
 /**
+ * The validator count whose words the ring and its caption set room for:
+ * two digits, so their size holds for any count up to 99.
+ */
+const ROOM_FOR_VALIDATORS = 99;
+
+/**
  * Where a bead's address and its tags go: over a bead above the hub (the
  * tags over the address), under one below it, otherwise beside it. A
  * wallet that runs validators has a bigger bead and dots, so its labels
@@ -149,23 +155,20 @@ function fitAcross(
   return { cx: (width - (right - left)) / 2 - left, width };
 }
 
-/** Room over or under the ring for a centred bead's labels. */
+/**
+ * Room over or under the ring for a centred bead's labels, as if its wallet
+ * ran validators: its labels further out, clear of the dots.
+ */
 function centredRoom(
   side: number,
   wallets: readonly string[],
   angles: readonly number[],
-  tagLines: (wallet: string) => number,
-  runs: (wallet: string) => boolean
+  tagLines: (wallet: string) => number
 ): number {
   const n = wallets.length;
   const rooms = wallets
     .filter((_, i) => centredSide(angles[i] ?? 0, n) === side)
-    .map(
-      (wallet) =>
-        46 +
-        (runs(wallet) ? RUNNER_PAD : 0) +
-        16 * Math.max(0, tagLines(wallet) - 1)
-    );
+    .map((wallet) => 46 + RUNNER_PAD + 16 * Math.max(0, tagLines(wallet) - 1));
   return Math.max(24, ...rooms);
 }
 
@@ -188,12 +191,17 @@ function IdentityRingFigure({
   const angles = wallets.map((_, i) => beadAngle(i, n));
   const tags = n <= 6;
   const runsOf = (wallet: string) => validators > 0 && same(wallet, standsFor);
-  const tagLines = (wallet: string) =>
-    tags ? Number(same(wallet, primary)) + Number(runsOf(wallet)) : 0;
+  // Which wallet runs validators, and how many, comes from a chain read
+  // that answers after the page is drawn. Every bead is laid out as if its
+  // wallet ran them: room for the dots, its labels further out and a line
+  // for the validator words. The ring keeps its size and place when the
+  // read answers, and the dots and words fill that room.
+  const roomTagLines = (wallet: string) =>
+    tags ? Number(same(wallet, primary)) + 1 : 0;
   // A bead straight above or below the hub carries its labels over or
   // under it: room for them there, otherwise room for validator dots.
-  const top = centredRoom(-1, wallets, angles, tagLines, runsOf);
-  const bottom = centredRoom(1, wallets, angles, tagLines, runsOf);
+  const top = centredRoom(-1, wallets, angles, roomTagLines);
+  const bottom = centredRoom(1, wallets, angles, roomTagLines);
   const cy = n === 1 ? R + 8 : ry + top;
   const H = n === 1 ? 2 * R + 16 : cy + ry + bottom;
   const caption = ringCaption(locale, level, n, validators);
@@ -205,23 +213,24 @@ function IdentityRingFigure({
       : "identityPage.wallets.runs.other",
     { count: formatInteger(locale, validators) }
   );
-  const labelsOf = (wallet: string) => [
+  const roomWords = t(locale, "identityPage.wallets.runs.other", {
+    count: formatInteger(locale, Math.max(validators, ROOM_FOR_VALIDATORS)),
+  });
+  const roomLabelsOf = (wallet: string) => [
     shortWallet(wallet),
     ...(tags && same(wallet, primary) ? [primaryWord] : []),
-    ...(tags && runsOf(wallet) ? [runsWords] : []),
+    ...(tags ? [roomWords] : []),
   ];
-  // Measured from the hub: the ring, each bead with its dots, and each
-  // bead's labels, so a long label beside the ring is never cut.
+  // Measured from the hub: the ring, each bead with room for its dots, and
+  // each bead's labels, so a long label beside the ring is never cut.
   const spans = [
     [-rx - 2, rx + 2] as const,
     ...wallets.flatMap((wallet, i) => {
       const a = angles[i] ?? 0;
       const ox = rx * Math.cos(a);
-      const runs = runsOf(wallet);
-      const reach = runs ? 24 : 9;
-      const { anchor, lx } = beadLabel(ox, 0, a, n, runs ? RUNNER_PAD : 0);
-      const width = Math.max(...labelsOf(wallet).map(labelWidth));
-      return [[ox - reach, ox + reach] as const, labelSpan(lx, anchor, width)];
+      const { anchor, lx } = beadLabel(ox, 0, a, n, RUNNER_PAD);
+      const width = Math.max(...roomLabelsOf(wallet).map(labelWidth));
+      return [[ox - 24, ox + 24] as const, labelSpan(lx, anchor, width)];
     }),
   ];
   const { cx, width: wide } = fitAcross(spans, W);
@@ -481,6 +490,15 @@ export default function IdentityRing(props: IdentityRingProps) {
     props.wallets.length,
     props.validators
   );
+  // The caption with the validator count's words, unseen in the same cell,
+  // holds the caption's room: its width and lines stay the same when the
+  // count comes, so the column and the rows under it keep their place.
+  const room = ringCaption(
+    locale,
+    props.level,
+    props.wallets.length,
+    Math.max(props.validators, ROOM_FOR_VALIDATORS)
+  );
   return (
     <figure
       className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-gap-3 lg:tw-block"
@@ -492,8 +510,17 @@ export default function IdentityRing(props: IdentityRingProps) {
       <div className="lg:tw-hidden">
         <IdentityRingRow {...props} />
       </div>
-      <figcaption className="tw-min-w-0 tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
-        {caption}
+      <figcaption className="tw-grid tw-min-w-0 tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
+        <span className="tw-col-start-1 tw-row-start-1 tw-min-w-0">
+          {caption}
+        </span>
+        <span
+          aria-hidden="true"
+          className="tw-invisible tw-col-start-1 tw-row-start-1 tw-min-w-0"
+          data-ring-caption-room=""
+        >
+          {room}
+        </span>
       </figcaption>
     </figure>
   );
