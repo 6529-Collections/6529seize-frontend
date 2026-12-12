@@ -21,6 +21,10 @@ export class ApiE2eePqEnrolmentRequest {
     */
     'device_keys': Array<string>;
     'wallet_signature': string;
+    /**
+    * Active backup generation used to derive the root. Checked under the profile lock for new enrolments. Outside the signed v3 record.
+    */
+    'expected_backup_id'?: string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -42,6 +46,12 @@ export class ApiE2eePqEnrolmentRequest {
         {
             "name": "wallet_signature",
             "baseName": "wallet_signature",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "expected_backup_id",
+            "baseName": "expected_backup_id",
             "type": "string",
             "format": ""
         }    ];

@@ -612,7 +612,9 @@ export class E2eeBackupManager {
    * The secret of a recovery code that opens the active backup
    * (recovery-secret.ts `openRecoverySecret`). The caller wipes it.
    */
-  unlockRecoverySecret(codeInput: string): Promise<Uint8Array> {
+  unlockRecoverySecret(
+    codeInput: string
+  ): ReturnType<typeof openRecoverySecret> {
     return this.serial(() =>
       openRecoverySecret({
         codeInput,
@@ -656,6 +658,15 @@ export class E2eeBackupManager {
           active.backup_id,
           chunkKey
         );
+        // A long download may overlap replacement or deletion. Never import
+        // that generation or resume writing to it once the swap is visible.
+        const { backup: current } = await this.deps.api.getStatus();
+        if (this.deviceKey() !== deviceKey) {
+          throw new BackupError("E2EE_BACKUP_NOT_READY");
+        }
+        if (!current?.active || current.backup_id !== active.backup_id) {
+          throw new BackupError("E2EE_BACKUP_REPLACED");
+        }
         const history = mergeSegments(segments);
         const result = await this.deps.engine.importBackupHistory(history);
         // Already in the backup: only later changes need uploading.
@@ -693,6 +704,7 @@ export class E2eeBackupManager {
         this.schedule(this.deps.debounceMs ?? DEFAULT_DEBOUNCE_MS);
         return result;
       } finally {
+        secret.fill(0);
         this.update({ busy: false });
       }
     });

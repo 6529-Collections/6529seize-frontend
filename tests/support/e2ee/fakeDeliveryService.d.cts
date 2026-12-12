@@ -37,6 +37,7 @@ export interface FakeDeliveryService {
     }
   ): Promise<FakeResponse>;
   state: {
+    pqActiveBackups: Map<string, string>;
     notifyLog: {
       group: string;
       sender_profile_id: string;

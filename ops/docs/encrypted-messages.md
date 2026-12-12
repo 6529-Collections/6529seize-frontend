@@ -824,17 +824,18 @@ restore it on a new device.
   fresh full copy and removes the overlapping pieces; a restore attempted in
   between also stops without importing anything.
 - **Replace recovery code** shows a new code and uploads a fresh copy of
-  your history from this browser. Your old code stops working once the new
-  backup finishes uploading, and messages that are in the backup but not on
-  this browser aren't in the new one. When you revoke a device after the
+  your history from this browser. Once the upload finishes, the old code
+  can't open that new backup. Keep the code you used to turn on post-quantum
+  protection. That code can still approve devices. Messages missing from
+  this browser stay out of the new backup. When you revoke a device after the
   backup was set up, the section shows **Replace your recovery code**: if that
   device ever restored the backup, it may still hold its key. One device is
   named; several (for example after a clean-up) are counted in one warning,
   with one **Replace recovery code** action.
 - **Turn off backup…** is in the section's **More backup options** menu.
-  After confirmation it deletes the encrypted backup from 6529. Your recovery
-  code stops working; messages on your devices stay, but can't be restored if
-  this browser clears its data later.
+  After confirmation it deletes the encrypted backup from 6529. Messages stay
+  on your devices, but you can't restore them if this browser clears its data.
+  Turning off backup leaves post-quantum device approval and its code in place.
 - Attachments themselves are not copied into the backup. A restored
   attachment downloads only after this device has been added back to the
   chat, and only while the encrypted file is still stored (one year).

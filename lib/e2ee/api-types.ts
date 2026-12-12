@@ -364,6 +364,8 @@ export interface ApiE2eePqEnrolmentFields {
 
 /** POST /e2ee/pq/enrolments. */
 export interface ApiE2eePqEnrolmentRequest {
+  /** When supplied, create only against this active backup generation. */
+  expected_backup_id?: string;
   enrolment: ApiE2eePqEnrolmentFields;
   /** The confirmed device set behind `device_set` (1 to 10 keys). */
   device_keys: string[];

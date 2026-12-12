@@ -566,6 +566,10 @@ export interface E2eeEngine {
    */
   enrolPq(input: {
     recoverySecret: Uint8Array;
+    /** First enrolment only, against the backup that the code opened. */
+    expectedBackupId?: string;
+    /** The server returned exactly the enrolment this device signed. */
+    onStored?: (id: string) => void;
     keepDeviceKeys: string[];
     /** Active list shown at confirmation, including unchecked devices. */
     confirmedDeviceKeys?: string[];

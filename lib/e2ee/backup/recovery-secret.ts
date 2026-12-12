@@ -16,7 +16,7 @@ export async function openRecoverySecret(input: {
   readonly codeInput: string;
   readonly profileId: string;
   readonly loadState: () => Promise<ApiE2eeBackup | null>;
-}): Promise<Uint8Array> {
+}): Promise<{ secret: Uint8Array; backupId: string }> {
   const secret = await parseRecoveryCode(input.codeInput);
   if (!secret) {
     throw new BackupError("E2EE_BACKUP_CODE_FORMAT");
@@ -33,7 +33,7 @@ export async function openRecoverySecret(input: {
       profileId: input.profileId,
     });
     backupKey.fill(0);
-    return secret;
+    return { secret, backupId: active.backup_id };
   } catch (error) {
     secret.fill(0);
     throw error;

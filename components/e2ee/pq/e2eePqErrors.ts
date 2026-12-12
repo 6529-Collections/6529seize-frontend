@@ -51,6 +51,13 @@ export function getPqEnrolError(error: unknown): {
   readonly step: PqEnrolErrorStep;
 } {
   const code = getE2eeErrorCode(error);
+  const apiError = asE2eeApiError(error);
+  if (
+    apiError?.code === "E2EE_PQ_CONFLICT" &&
+    apiError.reason === "backup_changed"
+  ) {
+    return { key: "e2ee.pq.error.backupChanged", step: "code" };
+  }
   if (code === "E2EE_INVALID_INPUT") {
     const field = error instanceof Error ? error.message : "";
     if (field === "recoverySecret") {

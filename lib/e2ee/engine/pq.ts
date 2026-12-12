@@ -359,6 +359,8 @@ export async function enrolPq(
   ctx: EngineContext,
   input: {
     readonly recoverySecret: Uint8Array;
+    readonly expectedBackupId?: string | undefined;
+    readonly onStored?: ((id: string) => void) | undefined;
     readonly keepDeviceKeys: readonly string[];
     readonly confirmedDeviceKeys?: readonly string[] | undefined;
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
@@ -379,6 +381,16 @@ export async function enrolPq(
   await hooks.refreshMe();
   requirePq(ctx);
   const device = requireDevice(ctx);
+  // The dialog only creates a first enrolment. Never offer a wallet reset
+  // when another device has already established this profile's root.
+  if (
+    input.expectedBackupId !== undefined &&
+    (ctx.pq.server?.enrolmentId ||
+      device.trust?.pqPins?.[ctx.profileId] ||
+      device.trust?.pqSeen?.[ctx.profileId])
+  ) {
+    throw new E2eeError("E2EE_PQ_ALREADY_ENROLLED");
+  }
   // Contract v1.6: the enrolment is signed by this device's own wallet, the
   // one its grant carries (contacts who saw this device pinned it; others
   // may not have, and accept the key by hand). Another wallet of the profile
@@ -423,6 +435,9 @@ export async function enrolPq(
     let enrolment: ApiE2eePqEnrolment;
     try {
       enrolment = await ctx.api.createPqEnrolment({
+        ...(input.expectedBackupId === undefined
+          ? {}
+          : { expected_backup_id: input.expectedBackupId }),
         enrolment: fields,
         device_keys: deviceKeys,
         wallet_signature: walletSignature,
@@ -444,6 +459,7 @@ export async function enrolPq(
     };
     ctx.pq.invalidate(ctx.profileId);
     id = lower(enrolment.id);
+    input.onStored?.(id);
     // This device's own grant first: it binds the control key (v1.2).
     ({ refused } = await resumeReauthorization(ctx, {
       background: false,
@@ -461,6 +477,17 @@ export async function enrolPq(
   // 10.4).
   let revoked = 0;
   for (const target of revoke) {
+    // Re-authorization can stop early if a concurrent request changes the
+    // record. A skipped grant must never authorize removing another device.
+    const own = await ctx.pq.evaluate(ctx.profileId, 0);
+    if (
+      !pqAvailable(ctx) ||
+      own.enrolment?.id !== id ||
+      !approvedNow(verdictOf(ctx, own, deviceKey)) ||
+      signerRole(ctx, own) !== "bound"
+    ) {
+      throw new E2eeError("E2EE_PQ_CANNOT_APPROVE");
+    }
     await hooks.revokeDevice(target);
     revoked += 1;
   }
@@ -704,10 +731,17 @@ function computePqState(ctx: EngineContext): E2eePqState {
   if (server === null || server === undefined) {
     return UNAVAILABLE_STATE;
   }
-  const own = ctx.pq.snapshot(ctx.profileId);
+  // Keep the last known enrolment visible while awaiting a fresh record,
+  // but never offer approval controls from a stale or invalidated result.
+  const cached = ctx.pq.snapshot(ctx.profileId);
+  const own = ctx.pq.isFresh(ctx.profileId) ? cached : null;
   const deviceKey = ctx.device?.deviceKey ?? null;
-  const enrolment = own?.enrolment ?? null;
-  const enrolmentId = enrolment ? lower(enrolment.id) : server.enrolmentId;
+  const enrolment = cached?.enrolment ?? null;
+  const enrolmentId = enrolment
+    ? lower(enrolment.id)
+    : (server.enrolmentId ??
+      ctx.device?.trust?.pqPins?.[ctx.profileId]?.enrolmentId ??
+      null);
   const verdict =
     own !== null && deviceKey !== null ? verdictOf(ctx, own, deviceKey) : null;
   const pinned = own !== null && verdict?.kind === "pinned";

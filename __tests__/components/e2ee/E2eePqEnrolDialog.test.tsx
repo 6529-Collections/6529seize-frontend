@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { E2eePqEnrolDialog } from "@/components/e2ee/pq/E2eePqEnrolDialog";
 import type { E2eeBackupManager, E2eeBackupSnapshot } from "@/lib/e2ee/backup";
+import { E2eeApiError } from "@/lib/e2ee/api-errors";
 import { BackupError } from "@/lib/e2ee/backup/errors";
 import { E2eeError } from "@/lib/e2ee/engine/errors";
 import type { E2eePqEnrolResult, E2eePqProgress } from "@/lib/e2ee/types";
@@ -47,6 +48,7 @@ const OLD_KEY = `0x${"33".repeat(32)}`;
 const EXPIRED_KEY = `0x${"44".repeat(32)}`;
 const FAR = Date.UTC(2099, 0, 1);
 const THIS_WALLET = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
+const BACKUP_ID = "0x00000000000000000000000000000001";
 const ENROLMENT_ID = `0x${"e".repeat(64)}`;
 
 const result = (
@@ -69,7 +71,10 @@ function backupManager(phase: E2eeBackupSnapshot["phase"]) {
   const manager = {
     getSnapshot: () => snapshot,
     subscribe: () => () => undefined,
-    unlockRecoverySecret: jest.fn(async () => secret),
+    unlockRecoverySecret: jest.fn(async () => ({
+      secret,
+      backupId: BACKUP_ID,
+    })),
     prepareBackup: jest.fn(async () => prepared),
   };
   return {
@@ -189,6 +194,7 @@ describe("E2eePqEnrolDialog", () => {
     expect(engine.enrolPq).toHaveBeenCalledWith(
       expect.objectContaining({
         keepDeviceKeys: [THIS_KEY, PHONE_KEY],
+        expectedBackupId: BACKUP_ID,
         confirmedDeviceKeys: [THIS_KEY, PHONE_KEY, OLD_KEY],
       })
     );
@@ -321,10 +327,15 @@ describe("E2eePqEnrolDialog", () => {
   it("says when 6529.io refused this device's own approval", async () => {
     const { manager } = backupManager("on");
     const engine = engineWithDevices();
-    (engine.enrolPq as jest.Mock).mockImplementationOnce(async () => {
-      engine.update({ pq: pqState({ enrolled: true }) });
-      throw new E2eeError("E2EE_PQ_SELF_REFUSED", "suites");
-    });
+    (engine.enrolPq as jest.Mock).mockImplementationOnce(
+      async ({ onStored }) => {
+        onStored(ENROLMENT_ID);
+        engine.update({
+          pq: pqState({ enrolled: true, enrolmentId: ENROLMENT_ID }),
+        });
+        throw new E2eeError("E2EE_PQ_SELF_REFUSED", "suites");
+      }
+    );
     renderDialog(engine, manager);
     await reachDevices();
     fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
@@ -465,13 +476,62 @@ describe("E2eePqEnrolDialog", () => {
     ).toBeVisible();
   });
 
-  it("says when protection turned on but a later step failed", async () => {
+  it("returns to the code and wipes the old secret when a backup changes during signing", async () => {
+    const { manager, secret } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockRejectedValueOnce(
+      new E2eeApiError({
+        status: 409,
+        code: "E2EE_PQ_CONFLICT",
+        reason: "backup_changed",
+        message: "stale",
+      })
+    );
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "Your encrypted backup changed. Enter the current recovery code."
+      )
+    ).toBeVisible();
+    expect(screen.getByLabelText("Recovery code")).toHaveValue("");
+    expect(secret).toEqual(new Uint8Array(32));
+    expect(engine.enrolPq).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not claim another device's first enrolment after an ambiguous failure", async () => {
     const { manager } = backupManager("on");
     const engine = engineWithDevices();
     (engine.enrolPq as jest.Mock).mockImplementationOnce(async () => {
-      engine.update({ pq: pqState({ enrolled: true }) });
+      engine.update({
+        pq: pqState({ enrolled: true, enrolmentId: ENROLMENT_ID }),
+      });
       throw new Error("network");
     });
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByRole("heading", { name: "Confirm your devices" })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Post-quantum protection is on" })
+    ).toBeNull();
+  });
+
+  it("says when protection turned on but a later step failed", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockImplementationOnce(
+      async ({ onStored }) => {
+        onStored(ENROLMENT_ID);
+        engine.update({
+          pq: pqState({ enrolled: true, enrolmentId: ENROLMENT_ID }),
+        });
+        throw new Error("network");
+      }
+    );
     renderDialog(engine, manager);
     await reachDevices();
     fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
@@ -496,7 +556,7 @@ describe("E2eePqEnrolDialog", () => {
       await screen.findByRole("button", { name: "Backup created" })
     );
     expect(manager.prepareBackup).toHaveBeenCalledTimes(1);
-    expect(manager.unlockRecoverySecret).not.toHaveBeenCalled();
+    expect(manager.unlockRecoverySecret).toHaveBeenCalledWith(prepared.code);
     await screen.findByRole("heading", { name: "Confirm your devices" });
     fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
     await screen.findByRole("heading", {

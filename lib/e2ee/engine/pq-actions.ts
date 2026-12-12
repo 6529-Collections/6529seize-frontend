@@ -39,6 +39,8 @@ export class PqActions {
 
   async enrol(input: {
     readonly recoverySecret: Uint8Array;
+    readonly expectedBackupId?: string | undefined;
+    readonly onStored?: ((id: string) => void) | undefined;
     readonly keepDeviceKeys: readonly string[];
     readonly confirmedDeviceKeys?: readonly string[] | undefined;
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;

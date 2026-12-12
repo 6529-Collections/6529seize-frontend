@@ -323,6 +323,44 @@ describe("E2EE encrypted history backup", () => {
     expect(server.generations("alice")).toHaveLength(1);
   });
 
+  it("imports nothing if the active backup disappears during restore", async () => {
+    const world = await createWorld();
+    const server = createFakeBackupServer(world.clock.now);
+    const alice = await addUser(world, "alice");
+    const original = managerFor(world, server, alice.primary);
+    await original.start();
+    const prepared = await original.prepareBackup();
+    await original.confirmBackup(prepared);
+    const fresh = await addDevice(world, alice);
+    const api = server.clientFor("alice");
+    const read = api.listChunks;
+    api.listChunks = async (...args) => {
+      const page = await read(...args);
+      if (page.next_after_seq === null) {
+        await api.deleteAll();
+      }
+      return page;
+    };
+    const state = createMemoryBackupStateStore();
+    const restoring = new E2eeBackupManager({
+      profileId: "alice",
+      engine: fresh.engine,
+      api,
+      state,
+      now: world.clock.now,
+      scheduler: idleScheduler,
+    });
+    await restoring.start();
+    const imported = jest.spyOn(fresh.engine, "importBackupHistory");
+    await expect(errorCode(restoring.restore(prepared.code))).resolves.toBe(
+      "E2EE_BACKUP_REPLACED"
+    );
+    expect(imported).not.toHaveBeenCalled();
+    expect(await state.get("alice")).toBeNull();
+    restoring.dispose();
+    original.dispose();
+  });
+
   it("unlocks the recovery secret of the active backup without restoring (D258(b))", async () => {
     const world = await createWorld();
     const server = createFakeBackupServer(world.clock.now);
@@ -342,7 +380,10 @@ describe("E2EE encrypted history backup", () => {
 
     await expect(
       backup.unlockRecoverySecret(prepared.code.toLowerCase())
-    ).resolves.toEqual(prepared.secret);
+    ).resolves.toEqual({
+      secret: prepared.secret,
+      backupId: server.generations("alice")[0]!.backup_id,
+    });
     const wrong = await generateRecoveryCode();
     await expect(
       errorCode(backup.unlockRecoverySecret(wrong.code))

@@ -158,6 +158,8 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.error.walletFailed":
     "Your wallet couldn’t sign. Nothing changed. Check your wallet and try again.",
   "e2ee.pq.error.devicesChanged": "Your devices changed. Check the list again.",
+  "e2ee.pq.error.backupChanged":
+    "Your encrypted backup changed. Enter the current recovery code.",
   "e2ee.pq.error.alreadyOn":
     "Post-quantum protection is already on for your profile.",
   "e2ee.pq.error.notReady":

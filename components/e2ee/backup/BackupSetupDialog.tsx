@@ -453,9 +453,8 @@ export function BackupSetupDialog({
   readonly onRestore?: (() => void) | undefined;
   readonly onTurnOn?: (() => void) | undefined;
   /**
-   * Hands the flow back once the new backup exists (its upload finished, or
-   * a queued run carries it on) instead of showing the done step: turning
-   * on post-quantum protection continues with the prepared code's secret.
+   * Continue to device approval only once this backup is active. A queued
+   * upload keeps the existing progress and retry controls until it finishes.
    */
   readonly onConfirmed?: (() => void) | undefined;
   /** Fixed groups to check, for tests; random otherwise. */
@@ -492,7 +491,7 @@ export function BackupSetupDialog({
       // Done only once the new backup is active and fully uploaded, not
       // while a queued run still has to finish it.
       const uploaded = await manager.confirmBackup(prepared);
-      if (onConfirmed) {
+      if (uploaded && onConfirmed) {
         onConfirmed();
         return;
       }
@@ -654,7 +653,7 @@ export function BackupSetupDialog({
             ? nextStep()
             : undefined,
         pending,
-        onClose,
+        onClose: shownUpload === "done" ? (onConfirmed ?? onClose) : onClose,
         onRetry: () => void retry(),
       }),
   };

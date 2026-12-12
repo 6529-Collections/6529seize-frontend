@@ -70,7 +70,11 @@ function fakeManager() {
 
 function renderDialog(
   manager = fakeManager(),
-  { replacing = false, onClose = jest.fn() } = {}
+  {
+    replacing = false,
+    onClose = jest.fn(),
+    onConfirmed = undefined as (() => void) | undefined,
+  } = {}
 ) {
   render(
     <BackupSetupDialog
@@ -78,6 +82,7 @@ function renderDialog(
       prepared={{ code: CODE, secret: new Uint8Array(32) }}
       replacing={replacing}
       onClose={onClose}
+      onConfirmed={onConfirmed}
       checkGroups={[3, 10]}
     />
   );
@@ -425,6 +430,21 @@ describe("BackupSetupDialog", () => {
     fireEvent.click(button(confirmName));
   }
 
+  it("holds the wallet step until the queued generation is active", async () => {
+    const manager = fakeManager();
+    const onConfirmed = jest.fn();
+    queueRepair(manager);
+    renderDialog(manager, { onConfirmed });
+    await toCheckStep();
+    await confirmCheckedCode("Turn on backup");
+    await waitFor(() => expect(manager.confirmBackup).toHaveBeenCalledTimes(1));
+    expect(onConfirmed).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    act(() => manager.set({ uploading: false, lastBackupAt: Date.now() }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    expect(onConfirmed).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps uploading after Turn on backup until a queued repair run finishes", async () => {
     const manager = fakeManager();
     queueRepair(manager);
@@ -478,6 +498,7 @@ describe("BackupSetupDialog", () => {
     const why = screen.getByRole("dialog", {
       name: "Replace your recovery code",
     });
+    expect(why).toHaveTextContent("It can still approve devices.");
     expect(why).toHaveTextContent(
       "Messages that are in your backup but not on this browser won’t be in the new backup."
     );

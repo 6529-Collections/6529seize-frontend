@@ -13021,9 +13021,15 @@ paths:
         10 active devices of the caller hashing to device_set, one of which
         announced the approval key whose hash is control_key_hash. New
         enrolments require an active encrypted backup (400
-        E2EE_BAD_PQ_ENROLMENT, reason backup_required). An exact retry returns
-        the stored enrolment. A second enrolment for an enrolled profile is 409
-        E2EE_PQ_CONFLICT (enrolled) unless E2EE_PQ_WALLET_RESET is on; then it
+        E2EE_BAD_PQ_ENROLMENT, reason backup_required). If expected_backup_id
+        is supplied, a missing or changed active generation instead returns 409
+        E2EE_PQ_CONFLICT (backup_changed). An exact retry returns the current
+        enrolment even if the backup has since changed. A superseded retry
+        returns 409 E2EE_PQ_CONFLICT (enrolled). Supplying expected_backup_id
+        makes this request create-only. A different enrolment then returns
+        409 E2EE_PQ_CONFLICT (enrolled) even when resets are enabled.
+        Otherwise a second enrolment returns 409 E2EE_PQ_CONFLICT (enrolled)
+        unless E2EE_PQ_WALLET_RESET is on; then it
         is a reset, refused (409 reset_blocked) while a device approved under
         the current enrolment was seen in the last 7 days, or a device that was
         approved when revoked was revoked in the last 7 days. Requires a
@@ -13081,7 +13087,9 @@ paths:
         that binds it (control_key_unbound). The suites must equal the device's
         registered suites when posted. An already expired new grant is refused
         too. Idempotent on the grant id: a stored grant posted again is
-        returned, expired or not. At most 16 grants per device key, whoever
+        returned, expired or not, under the current enrolment. A grant under a
+        superseded enrolment returns 400 E2EE_BAD_PQ_GRANT (enrolment).
+        At most 16 grants per device key, whoever
         signs them (too_many_device_grants), and 448 per enrolment
         (too_many_grants), with 64 more for grants signed by the root key.
         Requires a profile; proxies are rejected; 404 E2EE_DISABLED while the
@@ -14195,7 +14203,8 @@ paths:
       summary: Make a backup generation the active one
       description: >-
         Activates the generation and deletes every other generation of the
-        profile (with its chunks). Idempotent for an active generation.
+        profile (with its chunks). Retrying an already active generation
+        leaves any pending rotation and its chunks intact.
       operationId: e2eeActivateBackup
       security:
         - bearerAuth: []
@@ -42568,6 +42577,12 @@ components:
             type: string
         wallet_signature:
           type: string
+        expected_backup_id:
+          type: string
+          pattern: "^0x[0-9a-f]{32}$"
+          description: >-
+            Active backup generation used to derive the root. Checked under the
+            profile lock for new enrolments. Outside the signed v3 record.
     ApiE2eePqGrant:
       type: object
       required:

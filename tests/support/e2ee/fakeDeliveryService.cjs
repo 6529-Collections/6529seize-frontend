@@ -485,6 +485,8 @@ function createFakeDeliveryService(options = {}) {
     strictClaimFields: options.strictClaimFields === true,
     /** profileId -> current enrolment record. */
     pqEnrolments: new Map(),
+    /** Active backup ids supplied by backup-aware integration tests. */
+    pqActiveBackups: new Map(),
     /** profileId -> superseded enrolments, oldest first. */
     pqPrevious: new Map(),
     /** enrolment id -> its grants, seq ascending (all valid). */
@@ -1071,6 +1073,19 @@ function createFakeDeliveryService(options = {}) {
     if (existing) {
       return existing;
     }
+    if (
+      s.pqPrevious.get(profileId)?.some((entry) => entry.id === enrolmentId)
+    ) {
+      pqConflict("enrolled");
+    }
+    if (body.expected_backup_id !== undefined) {
+      if (s.pqEnrolments.has(profileId)) {
+        pqConflict("enrolled");
+      }
+      if (body.expected_backup_id !== s.pqActiveBackups.get(profileId)) {
+        pqConflict("backup_changed");
+      }
+    }
     if (s.pqNonces.has(fields.nonce)) {
       badEnrolment("nonce_reused");
     }
@@ -1253,6 +1268,9 @@ function createFakeDeliveryService(options = {}) {
     for (const grants of s.pqGrants.values()) {
       const stored = grants.find((item) => item.id === grantId);
       if (stored) {
+        if (grant.enrolment !== s.pqEnrolments.get(profileId)?.id) {
+          invalidGrant("enrolment");
+        }
         return stored;
       }
     }

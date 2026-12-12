@@ -91,8 +91,10 @@ const NO_OUTCOME: Outcome = {
 };
 
 /** Overwrites and forgets the held recovery secret. */
-function wipeSecret(holder: { current: Uint8Array | null }): void {
-  holder.current?.fill(0);
+type UnlockedBackup = { secret: Uint8Array; backupId: string };
+
+function wipeSecret(holder: { current: UnlockedBackup | null }): void {
+  holder.current?.secret.fill(0);
   holder.current = null;
 }
 
@@ -278,7 +280,8 @@ export function E2eePqEnrolDialog({
     walletToConnect ??
     devices.find((device) => device.isThisDevice)?.wallet ??
     null;
-  const secretRef = useRef<Uint8Array | null>(null);
+  const secretRef = useRef<UnlockedBackup | null>(null);
+  const closed = useRef(false);
   const [step, setStep] = useState<Step>("why");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -294,7 +297,9 @@ export function E2eePqEnrolDialog({
   useEffect(() => {
     const holder = secretRef;
     const flow = flowRef;
+    closed.current = false;
     return () => {
+      closed.current = true;
       wipeSecret(holder);
       flow.current?.abort();
     };
@@ -336,6 +341,8 @@ export function E2eePqEnrolDialog({
     if (step === "sign") {
       return;
     }
+    closed.current = true;
+    prepared?.secret.fill(0);
     wipeSecret(secretRef);
     onClose();
   };
@@ -360,17 +367,20 @@ export function E2eePqEnrolDialog({
     }
   };
 
-  const unlock = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!manager || busy) {
+  const unlock = async (recoveryCode: string) => {
+    if (!manager || busy || closed.current) {
       return;
     }
     setBusy(true);
     setErrorKey(null);
     try {
-      const secret = await manager.unlockRecoverySecret(code);
+      const unlocked = await manager.unlockRecoverySecret(recoveryCode);
+      if (closed.current) {
+        unlocked.secret.fill(0);
+        return;
+      }
       wipeSecret(secretRef);
-      secretRef.current = secret;
+      secretRef.current = unlocked;
       setCode("");
       setStep("devices");
     } catch (error) {
@@ -380,15 +390,21 @@ export function E2eePqEnrolDialog({
     }
   };
 
-  // The new backup exists: its code's secret turns on protection.
+  // Reopen the active envelope even after setup. A different device can
+  // replace the backup between creation, confirmation and wallet signing.
   const takePrepared = () => {
-    if (!prepared) {
+    if (!prepared || closed.current) {
       return;
     }
-    wipeSecret(secretRef);
-    secretRef.current = prepared.secret;
+    prepared.secret.fill(0);
     setPrepared(null);
-    setStep("devices");
+    setStep("code");
+    void unlock(prepared.code);
+  };
+
+  const submitCode = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void unlock(code);
   };
 
   /** Gives up on the wallet: a late signature is discarded by the engine. */
@@ -415,10 +431,15 @@ export function E2eePqEnrolDialog({
     setProgress(null);
     setStep("sign");
     // The engine gets its own copy: closing the dialog wipes this one.
-    const recoverySecret = new Uint8Array(secret);
+    const recoverySecret = new Uint8Array(secret.secret);
+    let storedId: string | null = null;
     try {
       const result = await engine.enrolPq({
         recoverySecret,
+        expectedBackupId: secret.backupId,
+        onStored: (id) => {
+          storedId = id;
+        },
         keepDeviceKeys: [...kept],
         confirmedDeviceKeys: devices
           .filter((device) => device.revokedAt === null)
@@ -448,16 +469,21 @@ export function E2eePqEnrolDialog({
       }
       const errorCode = getE2eeErrorCode(error);
       const failure = getPqEnrolError(error);
+      // An enrolment from a racing device is never our partial success.
       const enrolledHere =
-        failure.key !== "e2ee.pq.error.alreadyOn" &&
-        errorCode !== "E2EE_PQ_BAD_RESPONSE" &&
-        engine.getPqState().enrolled;
+        storedId !== null && engine.getPqState().enrolmentId === storedId;
       if (enrolledHere) {
         wipeSecret(secretRef);
         const selfRefused = errorCode === "E2EE_PQ_SELF_REFUSED";
         setOutcome({ ...NO_OUTCOME, partial: !selfRefused, selfRefused });
         setStep("done");
       } else {
+        if (
+          failure.step === "code" ||
+          errorCode === "E2EE_PQ_ALREADY_ENROLLED"
+        ) {
+          wipeSecret(secretRef);
+        }
         setErrorKey(failure.key);
         setStep(failure.step);
       }
@@ -531,7 +557,7 @@ export function E2eePqEnrolDialog({
       body: (
         <form
           id={formId}
-          onSubmit={(event) => void unlock(event)}
+          onSubmit={submitCode}
           className="tw-flex tw-flex-col tw-gap-3"
         >
           <p className={TEXT_CLASS}>{t(locale, "e2ee.pq.enrol.code.body")}</p>
