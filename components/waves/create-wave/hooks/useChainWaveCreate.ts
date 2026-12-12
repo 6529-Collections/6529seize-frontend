@@ -20,7 +20,10 @@ import {
   assertPlainDescription,
   checkedWaveName,
 } from "@/lib/chain-waves/waveCreateDocument";
-import { createChainWave } from "@/lib/chain-waves/waveCreateWriters";
+import {
+  assertNotInDesktop,
+  createChainWave,
+} from "@/lib/chain-waves/waveCreateWriters";
 import { commonApiFetch } from "@/services/api/common-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { getCreateWaveDropRequest } from "../services/createWaveDropRequest";
@@ -140,6 +143,8 @@ export function useChainWaveCreate() {
           t(locale, "chainIdentity.waves.create.noWallet")
         );
       }
+      // Before the gateway check and the uploads: Desktop can't sign it.
+      assertNotInDesktop(inDesktop);
       const wallet = signer(wagmiConfig);
       checkedWaveName(config.overview.name);
       assertPlainDescription(drop);

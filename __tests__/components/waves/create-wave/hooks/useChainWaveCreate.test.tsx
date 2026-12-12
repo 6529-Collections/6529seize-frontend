@@ -24,8 +24,9 @@ const PARENT = "6f1d2b1e-6a0c-4f43-9e47-0d3f0b4c2a11";
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
+const mockInDesktop = jest.fn(() => false);
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
-  useIsDesktopBrowserWallet: () => false,
+  useIsDesktopBrowserWallet: () => mockInDesktop(),
 }));
 jest.mock("@/components/chain-identity/useChainSigner", () => ({
   useChainSigner: () => () => "0x1111111111111111111111111111111111111111",
@@ -88,6 +89,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInDesktop.mockReturnValue(false);
   hold.mockResolvedValue(undefined);
   describeDrop.mockResolvedValue({
     title: null,
@@ -174,6 +176,31 @@ describe("useChainWaveCreate", () => {
       message:
         "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.",
     });
+    expect(describeDrop).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("says in 6529 Desktop that it doesn't work there, before anything is read or uploaded", async () => {
+    mockInDesktop.mockReturnValue(true);
+    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
+    let made: unknown;
+    await act(async () => {
+      made = await result.current.create({
+        config: config({
+          overview: { name: "Card talk", type: "CHAT", image },
+        }),
+        drop,
+        parentWaveId: PARENT,
+      });
+    });
+    expect(made).toEqual({
+      kind: "failed",
+      message:
+        "Making a wave doesn't work in 6529 Desktop yet. Nothing was signed. Open 6529.io in your web browser to make it.",
+    });
+    expect(hold).not.toHaveBeenCalled();
+    expect(apiGet).not.toHaveBeenCalled();
     expect(describeDrop).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();

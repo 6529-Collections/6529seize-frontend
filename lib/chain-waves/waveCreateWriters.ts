@@ -80,6 +80,16 @@ const refuse = (sentence: string): never => {
  */
 const pendingUntil = new Map<string, number>();
 
+/**
+ * Refuses in 6529 Desktop, whose wallet forwarding doesn't list
+ * WAVE_CREATE yet: before anything is read, uploaded or signed.
+ */
+export function assertNotInDesktop(inDesktop: boolean | undefined): void {
+  if (inDesktop === true) {
+    refuse(IN_DESKTOP);
+  }
+}
+
 /** For tests: forgets every wave still waiting for a block. */
 export function forgetPendingWaves(): void {
   pendingUntil.clear();
@@ -237,9 +247,7 @@ async function createChainWaveOnce(
   signal?: AbortSignal
 ): Promise<ChainWaveCreateReceipt> {
   input.onStage?.("preparing");
-  if (input.inDesktop === true) {
-    refuse(IN_DESKTOP);
-  }
+  assertNotInDesktop(input.inDesktop);
   const walletId = lower(wallet);
   const waitingUntil = pendingUntil.get(walletId);
   if (waitingUntil !== undefined && waitingUntil > Date.now()) {
