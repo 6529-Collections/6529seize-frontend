@@ -9,6 +9,7 @@ import {
   useChainPollSender,
 } from "@/components/waves/create-drop-content/useChainPollSender";
 import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
+import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
@@ -165,7 +166,7 @@ describe("useChainPollSender", () => {
       queueDrop.mock.invocationCallOrder[0] ?? 0
     );
     expect(queueDrop).toHaveBeenCalledTimes(1);
-    expect(queueDrop.mock.calls[0]?.[0]).toEqual({
+    expect(queueDrop.mock.calls[0]?.[0]).toMatchObject({
       ...bodyOf(),
       drop: messageNamingPoll(drop(), receipt),
     });
@@ -318,6 +319,86 @@ describe("useChainPollSender", () => {
     expect(queueDrop.mock.calls[1]?.[0]).toMatchObject({
       drop: messageNamingPoll(drop(), receipt),
     });
+  });
+
+  it("offers to post the same message again, with no new poll, when 6529.io refuses it after queuing it", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const callerOnError = jest.fn((_error: unknown) => false);
+    const { queueDrop, hook } = render();
+    await act(async () => {
+      await hook.result.current.send?.({
+        ...bodyOf(),
+        dropId: "temp-1",
+        onError: callerOnError,
+      });
+    });
+    const queued = queueDrop.mock.calls[0]?.[0] as DropMutationBody;
+    mockSetToast.mockClear();
+
+    // The composer has cleared; then 6529.io refuses the message.
+    const refusal = new Error("Request failed with status 500");
+    let handled: boolean | void = true;
+    act(() => {
+      handled = queued.onError?.(refusal);
+    });
+
+    // The composer's own failure handling still runs.
+    expect(callerOnError).toHaveBeenCalledWith(refusal);
+    expect(handled).toBe(false);
+    const offer = mockSetToast.mock.calls[0]?.[0] as AppToastInput;
+    expect(offer).toMatchObject({
+      type: "warning",
+      title: "Your poll's message wasn't posted.",
+      description:
+        "The poll is on the 6529 Network. Post its message again and the same poll goes with it, with no new fee.",
+      autoClose: false,
+    });
+    expect(offer.action?.label).toBe("Post again");
+
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    const again = queueDrop.mock.calls[1]?.[0] as DropMutationBody;
+    expect(again.drop).toEqual(messageNamingPoll(drop(), receipt));
+    expect(again.drop.client_drop_id).toBe(drop().client_drop_id);
+    expect(again.dropId).toBeNull();
+
+    // Once only.
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends the same poll with its draft after 6529.io refused the message", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    act(() => {
+      (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+        new Error("Request failed with status 500")
+      );
+    });
+    const offer = mockSetToast.mock.calls.at(-1)?.[0] as AppToastInput;
+
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+
+    // The toast's action then posts nothing more.
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(queueDrop).toHaveBeenCalledTimes(2);
   });
 
   it("makes a new poll for a changed draft", async () => {

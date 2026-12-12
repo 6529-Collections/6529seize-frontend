@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useRef, useState } from "react";
+import { toast } from "react-toastify";
 import { WagmiContext } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useChainSigner } from "@/components/chain-identity/useChainSigner";
@@ -40,7 +41,7 @@ const POLL_FAILED = "Couldn't make this poll on the 6529 Network.";
 const POLL_STILL_HERE = "Your poll is still here.";
 const POLL_KEPT = `Nothing was sent. ${POLL_STILL_HERE}`;
 /** A refusal that already says nothing went out (pollWriters.ts). */
-const SAYS_NOTHING_WENT = /Nothing was (?:signed|sent)./;
+const SAYS_NOTHING_WENT = /Nothing was (?:signed|sent)\./;
 const POLL_IN_FLIGHT =
   "Your last poll is still on its way. Wait for it before you send another.";
 const POLL_DONE_NOTE =
@@ -49,6 +50,10 @@ const POLL_PENDING =
   "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is posted. The poll shows on it if a block takes it in the next few minutes.";
 const MESSAGE_NOT_POSTED =
   "Your poll is on the 6529 Network, but its message wasn't posted. Send it again without changing it or leaving this page, and the same poll goes with it.";
+const MESSAGE_REFUSED_TITLE = "Your poll's message wasn't posted.";
+const MESSAGE_REFUSED =
+  "The poll is on the 6529 Network. Post its message again and the same poll goes with it, with no new fee.";
+const POST_AGAIN = "Post again";
 
 const POINTER_KEYS: ReadonlySet<string> = new Set([
   CHAIN_POLL_METADATA_KEY,
@@ -109,6 +114,80 @@ const pollKeyOf = (drop: ApiCreateDropRequest): string =>
     drop.poll?.only_droppers_can_respond === true,
     drop.poll?.closing_time ?? null,
   ]);
+
+/** A poll made whose message isn't posted yet. */
+interface MadePoll {
+  /** Its draft (pollKeyOf), for the draft's next send. */
+  readonly key: string;
+  readonly receipt: ChainPollReceipt;
+}
+
+interface PollMessageQueue {
+  readonly queueDrop: (body: DropMutationBody) => boolean;
+  readonly setToast: (input: AppToastInput) => void;
+  /** The poll made whose message isn't posted, for its draft's next send. */
+  readonly madeRef: { current: MadePoll | null };
+}
+
+/**
+ * Queues the chat message naming a poll made on the 6529 Network. 6529.io
+ * can still refuse the message after the queue takes it, once the composer
+ * has cleared: the poll is then made and paid for, so it is kept for its
+ * draft's next send, and a toast offers to post the same message again
+ * (offerPostAgain). The caller's own failure handling runs as before.
+ */
+function queuePollMessage(
+  queue: PollMessageQueue,
+  body: DropMutationBody,
+  made: MadePoll,
+  attempt = 0
+): boolean {
+  return queue.queueDrop({
+    ...body,
+    drop: messageNamingPoll(body.drop, made.receipt),
+    onError: (error) => {
+      offerPostAgain(queue, body, made, attempt);
+      return body.onError?.(error);
+    },
+  });
+}
+
+/**
+ * The toast for a poll's message 6529.io refused: its action queues the
+ * same message (same pointer rows, same client_drop_id) with no new poll,
+ * once, unless the draft has posted it since.
+ */
+function offerPostAgain(
+  queue: PollMessageQueue,
+  body: DropMutationBody,
+  made: MadePoll,
+  attempt: number
+): void {
+  const toastId = `chain-poll-message-${made.receipt.pollId.toLowerCase()}-${attempt}`;
+  queue.madeRef.current = made;
+  queue.setToast({
+    type: "warning",
+    title: MESSAGE_REFUSED_TITLE,
+    description: MESSAGE_REFUSED,
+    action: {
+      label: POST_AGAIN,
+      onClick: () => {
+        toast.dismiss(toastId);
+        if (queue.madeRef.current !== made) {
+          return;
+        }
+        queue.madeRef.current = null;
+        // Its first copy on the page was removed when it was refused.
+        const again = { ...body, dropId: null };
+        if (!queuePollMessage(queue, again, made, attempt + 1)) {
+          offerPostAgain(queue, again, made, attempt + 1);
+        }
+      },
+    },
+    autoClose: false,
+    toastId,
+  });
+}
 
 /**
  * The toast for a poll the 6529 Network didn't make, or null when the
@@ -174,10 +253,7 @@ export function useChainPollSender({
   const queryClient = useQueryClient();
   const inFlightRef = useRef(false);
   // A poll made whose message wasn't posted, for the next send of its draft.
-  const madeRef = useRef<{
-    readonly key: string;
-    readonly receipt: ChainPollReceipt;
-  } | null>(null);
+  const madeRef = useRef<MadePoll | null>(null);
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
 
   const run = useCallback(
@@ -227,13 +303,15 @@ export function useChainPollSender({
         receipt = error.receipt;
         inBlock = false;
       }
-      const queued = queueDrop({
-        ...body,
-        drop: messageNamingPoll(body.drop, receipt),
-      });
+      const madePoll: MadePoll = made ?? { key, receipt };
+      const queued = queuePollMessage(
+        { queueDrop, setToast, madeRef },
+        body,
+        madePoll
+      );
       if (!queued) {
         // The draft stays, and its next send posts this poll's message.
-        madeRef.current = { key, receipt };
+        madeRef.current = madePoll;
         setToast({ message: MESSAGE_NOT_POSTED, type: "warning" });
         return false;
       }
