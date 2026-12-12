@@ -333,7 +333,7 @@ describe("writeChainEntry", () => {
         competitionId: COMPETITION_UUID,
         consent: async () => null,
       })
-    ).rejects.toThrow("counting its result");
+    ).rejects.toThrow("hasn't been counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -709,7 +709,7 @@ describe("writeChainWithdrawal", () => {
     gateway.getDecision.mockResolvedValueOnce(decision({ due: true }));
     await expect(
       writeChainWithdrawal(config, WALLET, { dropId: DROP_UUID })
-    ).rejects.toThrow("counting its result");
+    ).rejects.toThrow("hasn't been counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 });
