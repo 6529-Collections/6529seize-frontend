@@ -295,6 +295,18 @@ describe("errors that aren't the 6529 Network's", () => {
       "Nothing changed. The fee, at most 0.412501 $fake6529, is more than this browser's key signs on its own. Sign this change with your wallet."
     );
   });
+
+  it("asks for a reload when part of the page's code didn't load", () => {
+    const notLoaded = Object.assign(new Error("Loading chunk 812 failed."), {
+      name: "ChunkLoadError",
+    });
+    expect(chainErrorMessage(L, notLoaded)).toBe(
+      "Part of this page didn't load. Reload the page and try again."
+    );
+    expect(chainRatingFailureText(L, notLoaded)).toBe(
+      "Nothing changed. Part of this page didn't load. Reload the page and try again."
+    );
+  });
 });
 
 it("tells a profile page's rater, before any prompt, that the identity can't pay", () => {
