@@ -1,7 +1,7 @@
 import "@/i18n/namespaces/transactions";
 
 import { amountText, figureText } from "./format";
-import type { FieldSpec, OpWords, RecordSay } from "./types";
+import type { BodyReader, FieldSpec, OpWords, RecordSay } from "./types";
 
 /**
  * Money, wallet safety and shared wallets: transfers and claims, signing
@@ -23,6 +23,50 @@ const FEE_OR_NONE: FieldSpec = {
       ? { words: "transactions.records.words.none" }
       : null,
 };
+
+/** PROPOSAL_APPROVE's acts (opVersion 3), by number. */
+const APPROVAL_ACTS = new Map<bigint, string>([
+  [1n, "approve"],
+  [2n, "withdraw"],
+  [3n, "cancel"],
+]);
+
+/** The proposals a member answers, by the opType of the action each carries. */
+const PROPOSAL_KINDS = new Map<bigint, string>([
+  [0x0901n, "payment"], // BALANCE_TRANSFER
+  [0x0105n, "rules"], // POLICY_SET
+  [0x0106n, "recovery"], // RECOVERY_START
+  [0x010bn, "cancel"], // POLICY_CANCEL
+]);
+
+const APPROVAL_VARIANTS = ["approve", "withdraw", "cancel"].flatMap((act) => [
+  act,
+  ...[...PROPOSAL_KINDS.values()].map((kind) => `${act}.${kind}`),
+]);
+
+/**
+ * PROPOSAL_APPROVE: what the member did, and to which kind of proposal.
+ * opVersion 1 only approves; opVersion 3 names its act and carries the
+ * proposal's action. An act the page doesn't know has the plain sentence.
+ */
+function approvalSays(body: BodyReader): RecordSay | null {
+  const act = body.int("act");
+  if (act === null) {
+    return Array.isArray(body.raw("approvals"))
+      ? { variant: "approve", values: {} }
+      : null;
+  }
+  const did = APPROVAL_ACTS.get(act);
+  if (did === undefined) {
+    return null;
+  }
+  const opType = body.int("opType");
+  const kind = opType === null ? undefined : PROPOSAL_KINDS.get(opType);
+  return {
+    variant: kind === undefined ? did : `${did}.${kind}`,
+    values: {},
+  };
+}
 
 export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   BALANCE_TRANSFER: {
@@ -114,6 +158,8 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   PROPOSAL_CREATE: { group: "money" },
   PROPOSAL_APPROVE: {
     group: "money",
+    variants: APPROVAL_VARIANTS,
+    says: approvalSays,
     fields: {
       // opVersion 3, a member's own answer: 1 approve, 2 take its approval
       // back, 3 cancel (its creator, on a change of rules no one else

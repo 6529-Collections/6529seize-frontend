@@ -69,7 +69,7 @@ const source = (
 const model = (
   src: RecordSource,
   state: string | null = "final",
-  result: { code?: unknown; name?: unknown } | null = null
+  result: { code?: unknown; name?: unknown; words?: unknown } | null = null
 ): RecordModel =>
   recordModel({
     source: src,
@@ -753,6 +753,70 @@ describe("the values of other groups' records", () => {
     );
     expect(details(key)).toEqual({ "Cancelled for": "A key, 0x5e5e5e…5e5e5e" });
     expect(JSON.stringify(key.details)).not.toContain('"account"');
+  });
+});
+
+describe("a shared wallet member's answer to a proposal", () => {
+  const PROPOSAL: Hex = `0x${"9a".repeat(32)}`;
+  const answer = (act: number, opType: number) => ({
+    proposalId: PROPOSAL,
+    account: ALICE,
+    opType,
+    opVersion: 1,
+    action: {},
+    expiresAt: "1798761600000",
+    act,
+  });
+  const KINDS: ReadonlyArray<readonly [number, string]> = [
+    [0x0901, "a proposed payment"],
+    [0x0105, "proposed new signing rules"],
+    [0x0106, "a proposed recovery"],
+    [0x010b, "a proposal to cancel a waiting change or proposal"],
+  ];
+  const ACTS: ReadonlyArray<readonly [number, string]> = [
+    [1, "approved "],
+    [2, "took back its approval of "],
+    [3, "cancelled "],
+  ];
+  const CASES = ACTS.flatMap(([act, did]) =>
+    KINDS.map(([opType, what]) => [act, opType, `${did}${what}`] as const)
+  );
+
+  it.each(CASES)("act %i on opType %i: %s", (act, opType, expected) => {
+    expect(sentence("PROPOSAL_APPROVE", answer(act, opType))).toBe(expected);
+  });
+
+  it("says a proposed payment was approved only where one was", () => {
+    const approvedPayment = CASES.filter(([, , said]) =>
+      said.includes("approved a proposed payment")
+    );
+    expect(approvedPayment).toEqual([
+      [1, 0x0901, "approved a proposed payment"],
+    ]);
+  });
+
+  it("says what the member did to a proposal of a kind it doesn't know", () => {
+    expect(sentence("PROPOSAL_APPROVE", answer(1, 0x0701))).toBe(
+      "approved a proposal"
+    );
+    expect(sentence("PROPOSAL_APPROVE", answer(2, 0x0701))).toBe(
+      "took back its approval of a proposal"
+    );
+    expect(sentence("PROPOSAL_APPROVE", answer(3, 0x0701))).toBe(
+      "cancelled a proposal"
+    );
+  });
+
+  it("keeps an approval of the first version plain, and an unknown act neutral", () => {
+    expect(
+      sentence("PROPOSAL_APPROVE", { proposalId: PROPOSAL, approvals: [] })
+    ).toBe("approved a proposal");
+    expect(sentence("PROPOSAL_APPROVE", answer(4, 0x0901))).toBe(
+      "answered a proposal"
+    );
+    expect(said(model(source("PROPOSAL_APPROVE", null)))).toBe(
+      "answered a proposal"
+    );
   });
 });
 
