@@ -7,6 +7,7 @@
   "waves.chainSettings.accessNotYet": "This wave's groups and chat status can't be changed on 6529.io yet.",
   "waves.chainSettings.unsupported": "This setting can't be changed on 6529.io yet for a wave on the 6529 Network.",
   "waves.chainSettings.pending": "Your change was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you change it again.",
+  "waves.chainSettings.groupPending": "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.",
   "waves.chainSettings.refusal.closed": "This wave is closed.",
   "waves.chainSettings.refusal.unconfirmed": "The 6529 Network couldn't confirm that you can change this wave's settings. Try again in a minute.",
   "waves.chainSettings.refusal.notManager": "This site lets this wave's controller and the members of its admin group on the 6529 Network change its settings.",

@@ -12,7 +12,11 @@ import {
   freshDocNonce,
   storeDoc,
 } from "./docs";
-import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
+import {
+  ChainEntryPendingError,
+  sendWalletWrite,
+  type ChainEntryStage,
+} from "./entryWriters";
 import { wavesGateway } from "./gateway";
 import { groupDefinitionOf, repRaterOf } from "./groupDefinition";
 import { chainGroupIdOf } from "./groupIds";
@@ -51,7 +55,7 @@ const NOT_CONTROLLER =
 const STORED_LIST =
   "This group lists more people than the 6529 Network holds in one change, so it can't be changed here yet.";
 const GROUP_PENDING =
-  "Your group was sent but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.";
+  "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.";
 
 /** The longest group name 6529.io takes. */
 const MAX_NAME_LENGTH = 100;
@@ -196,7 +200,7 @@ export async function writeChainGroupCreate(
     (actor) => groupCreate(author.principalId, actor, definition),
     walletSigning(config, wallet),
     {
-      pending: () => new ChainOperationError("timeout", GROUP_PENDING),
+      pending: () => new ChainEntryPendingError(GROUP_PENDING, null),
       onStage: input.onStage,
       signal,
       about: { scope: null, write: "group" },
@@ -264,7 +268,7 @@ export async function writeChainGroupReplace(
       }),
     walletSigning(config, wallet),
     {
-      pending: () => new ChainOperationError("timeout", GROUP_PENDING),
+      pending: () => new ChainEntryPendingError(GROUP_PENDING, null),
       onStage: input.onStage,
       signal,
       about: { scope: input.groupId, write: "group" },

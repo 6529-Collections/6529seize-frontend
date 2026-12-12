@@ -78,6 +78,8 @@ interface WaveChainSettings {
    * who may change its admin group. False while it is read.
    */
   readonly controller: boolean;
+  /** The connected wallet the writes sign with, or null for none. */
+  readonly signer: string | null;
   /** Saves document fields on the 6529 Network with the connected wallet. */
   readonly save: (edit: WaveDocumentEdit) => Promise<ChainWaveSettingsReceipt>;
   /**
@@ -289,6 +291,7 @@ export function useWaveChainSettings(
     canSign: manager === "yes",
     manager,
     controller: enabled && data?.controller === true,
+    signer: viewer,
     save,
     saveGroup,
     createGroup,

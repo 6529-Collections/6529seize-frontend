@@ -44,7 +44,8 @@ async function siteRefusalWords(
  * it went. True once a block holds it (or it changed nothing, or it is out
  * but not in a block yet); false when it wasn't sent, so the editor stays
  * open. A declined wallet prompt says nothing. `write` picks the chain's
- * refusal sentences: a group's own write, or the wave's settings.
+ * refusal sentences and the pending one: a group's own write, or the
+ * wave's settings.
  */
 export async function runChainSettingsWrite(
   run: () => Promise<{ readonly changed: boolean }>,
@@ -53,6 +54,7 @@ export async function runChainSettingsWrite(
     locale,
     write = "settings",
     quiet = false,
+    onPending,
   }: {
     readonly setToast: (toast: AppToastInput) => void;
     readonly locale: SupportedLocale;
@@ -63,6 +65,11 @@ export async function runChainSettingsWrite(
      * Failures are still said.
      */
     readonly quiet?: boolean;
+    /**
+     * Hears that the write was sent but no block held it yet, so a step
+     * that would follow it doesn't run, and nothing asks for it again.
+     */
+    readonly onPending?: (() => void) | undefined;
   }
 ): Promise<boolean> {
   try {
@@ -91,8 +98,14 @@ export async function runChainSettingsWrite(
     if (error instanceof Error && error.name === "ChainEntryPendingError") {
       setToast({
         type: "info",
-        message: t(locale, "waves.chainSettings.pending"),
+        message: t(
+          locale,
+          write === "group"
+            ? "waves.chainSettings.groupPending"
+            : "waves.chainSettings.pending"
+        ),
       });
+      onPending?.();
       return true;
     }
     const { chainWriteDetails, chainWriteFailure } =

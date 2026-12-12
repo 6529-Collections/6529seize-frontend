@@ -77,6 +77,27 @@ describe("a quiet step", () => {
       expect.objectContaining({ type: "error", title: FAILED })
     );
   });
+
+  it("says a group that isn't in a block yet is on its way, and tells the caller", async () => {
+    const setToast = jest.fn();
+    const onPending = jest.fn();
+    const pending = new Error("not in a block yet");
+    pending.name = "ChainEntryPendingError";
+    const sent = await runChainSettingsWrite(() => Promise.reject(pending), {
+      setToast,
+      locale: "en-US",
+      write: "group",
+      quiet: true,
+      onPending,
+    });
+    expect(sent).toBe(true);
+    expect(onPending).toHaveBeenCalledTimes(1);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "info",
+      message:
+        "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.",
+    });
+  });
 });
 
 describe("what a moved wave's settings save says when it is refused", () => {

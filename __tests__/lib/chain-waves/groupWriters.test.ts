@@ -8,7 +8,10 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { findChainIdentity } from "@/lib/chain-identity/ratings";
 import { objectId, ObjectKind, repCategoryId } from "@/lib/chain/codec/ids";
 import { storeDoc } from "@/lib/chain-waves/docs";
-import { sendWalletWrite } from "@/lib/chain-waves/entryWriters";
+import {
+  ChainEntryPendingError,
+  sendWalletWrite,
+} from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
 import {
@@ -259,6 +262,57 @@ describe("writeChainGroupReplace", () => {
       "This group changed on the 6529 Network just now. Reload the page and try again."
     );
     expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it("refuses a group the 6529 Network doesn't have before anything is stored", async () => {
+    jest.mocked(wavesGateway.getGroupRecord).mockResolvedValue(null);
+    await expect(refusalOf(replace())).resolves.toBe(
+      "This group isn't on the 6529 Network."
+    );
+    expect(storeDoc).not.toHaveBeenCalled();
+    expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, { payload: ApiCreateGroup; inDesktop?: boolean }]>([
+    ["in 6529 Desktop", { payload: payload(), inDesktop: true }],
+    ["without a name", { payload: payload({}, { name: "  " }) }],
+  ])("refuses a change %s before anything is read", async (_name, input) => {
+    await refusalOf(
+      writeChainGroupReplace(config, WALLET, {
+        ...input,
+        groupId: GROUP_6529IO,
+      })
+    );
+    expect(chainGateway.getIdentityByWallet).not.toHaveBeenCalled();
+    expect(resolveGroup).not.toHaveBeenCalled();
+    expect(wavesGateway.getGroupRecord).not.toHaveBeenCalled();
+    expect(storeDoc).not.toHaveBeenCalled();
+    expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+});
+
+describe("a group write that no block holds yet", () => {
+  it.each([
+    [
+      "a new group",
+      () => writeChainGroupCreate(config, WALLET, { payload: payload() }),
+    ],
+    [
+      "a change in place",
+      () =>
+        writeChainGroupReplace(config, WALLET, {
+          payload: payload(),
+          groupId: GROUP_6529IO,
+        }),
+    ],
+  ])("says %s is on its way, not that it failed", async (_name, write) => {
+    await write();
+    const { pending } = jest.mocked(sendWalletWrite).mock.calls[0]![2];
+    const error = pending(TX, null);
+    expect(error).toBeInstanceOf(ChainEntryPendingError);
+    expect(error.message).toBe(
+      "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows."
+    );
   });
 });
 

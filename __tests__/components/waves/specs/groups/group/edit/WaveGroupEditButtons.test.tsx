@@ -1,5 +1,11 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import WaveGroupEditButtons from "@/components/waves/specs/groups/group/edit/WaveGroupEditButtons";
 import { WaveGroupType } from "@/components/waves/specs/groups/group/WaveGroup.types";
@@ -881,6 +887,79 @@ describe("WaveGroupEditButtons", () => {
 
       await waitFor(() => expect(auth.setToast).toHaveBeenCalled());
       expect(mockChain.saveGroup).not.toHaveBeenCalled();
+    });
+
+    it("says a new group that isn't in a block yet is on its way, closes, and sets nothing", async () => {
+      const pending = new Error(
+        "Your group was sent to the 6529 Network but isn't in a block yet."
+      );
+      pending.name = "ChainEntryPendingError";
+      mockChain.createGroup.mockRejectedValue(pending);
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() =>
+        expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument()
+      );
+      expect(auth.setToast).toHaveBeenCalledTimes(1);
+      expect(auth.setToast).toHaveBeenCalledWith({
+        type: "info",
+        message:
+          "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.",
+      });
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+      expect(onWaveCreated).not.toHaveBeenCalled();
+    });
+
+    it("sets the group it already made when setting it failed, without making another", async () => {
+      const declined = new Error("User rejected the request.");
+      declined.name = "UserRejectedRequestError";
+      mockChain.saveGroup.mockRejectedValueOnce(declined);
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(1));
+      // The declined prompt says nothing, and the editor stays open.
+      expect(screen.getByTestId("inline-panel")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(2));
+      expect(mockChain.createGroup).toHaveBeenCalledTimes(1);
+      expect(mockChain.saveGroup).toHaveBeenLastCalledWith(
+        ["post"],
+        CHAIN_GROUP
+      );
+      await waitFor(() => expect(onWaveCreated).toHaveBeenCalled());
+    });
+
+    it("makes the group again once the editor was closed", async () => {
+      const declined = new Error("User rejected the request.");
+      declined.name = "UserRejectedRequestError";
+      mockChain.saveGroup.mockRejectedValueOnce(declined);
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(1));
+
+      act(() => {
+        mockInlinePanelProps.onClose();
+      });
+      await waitFor(() =>
+        expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument()
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(2));
+      expect(mockChain.createGroup).toHaveBeenCalledTimes(2);
     });
   });
 });

@@ -102,6 +102,14 @@ export default function WaveGroupEditButtons({
   const chain = useWaveChainSettings(wave);
   const [chainMutating, setChainMutating] = useState(false);
   const mutating = siteMutating || chainMutating;
+  // A group the 6529 Network made from this editor, kept until the wave
+  // uses it. If setting it fails or is declined, saving the same form with
+  // the same wallet sets this group again: a second GROUP_CREATE would cost
+  // another fee and leave another group for good.
+  const chainMadeRef = useRef<{
+    readonly key: string;
+    readonly group: ApiGroupDetails;
+  } | null>(null);
 
   const changeOnChain = useCallback(
     async (group: ApiGroupDetails | null): Promise<boolean> => {
@@ -124,6 +132,7 @@ export default function WaveGroupEditButtons({
           { setToast, locale }
         );
         if (sent) {
+          chainMadeRef.current = null;
           onWaveCreated();
           closePanel();
         }
@@ -137,26 +146,51 @@ export default function WaveGroupEditButtons({
 
   const createOnChain = useCallback(
     async (payload: ApiCreateGroup): Promise<ApiGroupDetails | null> => {
+      const key = JSON.stringify([
+        chain.signer?.toLowerCase() ?? null,
+        { ...payload, name: payload.name.trim() },
+      ]);
+      const kept = chainMadeRef.current;
+      if (kept?.key === key) {
+        return kept.group;
+      }
+      chainMadeRef.current = null;
       let created: ApiGroupDetails | null = null;
+      const outcome: { pending: boolean } = { pending: false };
       setChainMutating(true);
       try {
         await runChainSettingsWrite(
           async () => {
-            created = chainGroupDetails(
+            const group = chainGroupDetails(
               await chain.createGroup(payload),
               payload
             );
+            chainMadeRef.current = { key, group };
+            created = group;
             return { changed: true };
           },
           // The wave's change follows and says how both went.
-          { setToast, locale, write: "group", quiet: true }
+          {
+            setToast,
+            locale,
+            write: "group",
+            quiet: true,
+            onPending: () => {
+              outcome.pending = true;
+            },
+          }
         );
       } finally {
         setChainMutating(false);
       }
+      // Sent but not in a block yet: the wave can't use the group until it
+      // is, and the form must not send it again. The editor closes.
+      if (outcome.pending) {
+        closePanel();
+      }
       return created;
     },
-    [chain, locale, setToast]
+    [chain, closePanel, locale, setToast]
   );
 
   // A group its maker changes in place keeps its id, so every wave that
@@ -265,6 +299,7 @@ export default function WaveGroupEditButtons({
 
   const handleChangeGroupClose = useCallback(() => {
     skipNextGroupChangeAuthRef.current = false;
+    chainMadeRef.current = null;
     closePanel();
   }, [closePanel]);
 
