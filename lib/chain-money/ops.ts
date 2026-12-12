@@ -125,9 +125,16 @@ const ESCROW_CANCEL_BODY = struct("EscrowCancelBody", [["escrowId", bytes32]]);
 const HELD_BODY_MAX = 65_536;
 
 /**
- * 0x0142: `action` 1 holds a payment, which the body carries; 2 cancels
- * one hold by its holdId, or every hold with zero.
+ * PAYMENT_HOLD's `action` (chain-tx `holds.rs` HOLD and CANCEL). HOLD
+ * carries the delayed operation's type, version and body with a zero
+ * holdId; CANCEL a zero type and version, no body, and the holdId.
  */
+export const HOLD_ACTION = { HOLD: 1, CANCEL: 2 } as const;
+
+/** A CANCEL's holdId that cancels every hold the wallet has. */
+export const ALL_HOLDS = `0x${"00".repeat(32)}` as const;
+
+/** 0x0142, the body HOLD_ACTION describes. */
 const PAYMENT_HOLD_BODY = struct("PaymentHoldBody", [
   ["action", u8],
   ["opType", u16],
@@ -139,12 +146,19 @@ const PAYMENT_HOLD_BODY = struct("PaymentHoldBody", [
 // ---------------------------------------------------------------- awards
 
 /**
- * 0x0904: `mode` 1 pays an account's awards out at each settle, 2 keeps
- * them for it to claim.
+ * AWARD_DELIVERY_SET's `mode` (chain-tx `ops.rs` MODE_AUTO and
+ * MODE_CLAIM): AUTO pays an account's awards out at each settle, CLAIM
+ * keeps them for it to claim. Any other value is refused.
  */
+export const AWARD_MODE = { AUTO: 1, CLAIM: 2 } as const;
+
+/** An AWARD_CLAIM `amount` that claims all that is claimable. */
+export const CLAIM_ALL = 0n;
+
+/** 0x0904. */
 const AWARD_DELIVERY_SET_BODY = struct("AwardDeliverySetBody", [["mode", u8]]);
 
-/** 0x0905: `amount` 0 claims all that is claimable. */
+/** 0x0905, up to `maxCredits` credits, which the rules cap too. */
 const AWARD_CLAIM_BODY = struct("AwardClaimBody", [
   ["amount", u128],
   ["maxCredits", u16],
