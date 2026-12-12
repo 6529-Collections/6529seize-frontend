@@ -142,6 +142,7 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
           {openable && edition.data ? (
             <OpenEdition
               detail={edition.data}
+              token={token}
               tokenId={tokenId}
               firstStartTx={oneOfOne.data.firstStartTx}
               curated={curated}

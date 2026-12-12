@@ -141,7 +141,7 @@ export async function readWorkPageFacts(args: {
   const [collection, files, started] = await Promise.all([
     client.readContract({ address: args.token, abi: streamAbi, functionName: "collectionOf", args: [BigInt(work.collectionId)] }),
     Promise.all(facts.media.map((file) => readFile(file.fileId, file.role).catch(() => unreadFile(file.fileId, file.role)))),
-    args.firstStartTx ? readStartItem(args.firstStartTx, args.curated).catch(unlessHistory(null)) : Promise.resolve(null),
+    args.firstStartTx ? readStartItem(args.firstStartTx, args.curated, { token: args.token, tokenId: args.tokenId }).catch(unlessHistory(null)) : Promise.resolve(null),
   ]);
   const contract = (name: string, address: Address, reads: string, path: string): FactSource => ({
     kind: "contract",

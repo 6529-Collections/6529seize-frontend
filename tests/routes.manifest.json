@@ -2115,6 +2115,10 @@
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
     },
+    "/stream/developers/tools/waiting/[itemHash]": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
     "/stream/developers/tools/work/[token]/[tokenId]": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."

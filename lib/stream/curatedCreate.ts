@@ -86,6 +86,8 @@ export interface CuratedWorkContext {
   /** Signatures kept after a failed send, so "Continue" does not ask the wallet again. */
   heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PartyAcceptance; readonly signature: Hex };
   heldMove?: { readonly move: MoveToStream; readonly signature: Hex };
+  /** The 30-day start signed for "let anyone start the sale", kept so "Continue" does not ask again. */
+  heldShelf?: { readonly move: MoveToStream; readonly signature: Hex };
 }
 
 /** Signatures expire an hour after the chain's latest block. */
@@ -94,7 +96,7 @@ const SIGNATURE_LIFETIME_S = 3_600;
 const MOVE_NONCE_BATCH = 32n;
 const MAX_MOVE_NONCE = 1_024n;
 
-function gate(): Address {
+export function gate(): Address {
   const address = getStreamInstance().addresses.openGate;
   if (!address) throw new CreateRunError("gateClosed", "this instance has no open gate");
   return address;
@@ -418,6 +420,11 @@ export async function ensurePrepared(context: CuratedWorkContext, account: Addre
   return prepareCuratedItem(context);
 }
 
+/** Whether a package root is registered and approved; throws if it was revoked. */
+export async function packageApproved(packageRoot: Hex): Promise<boolean> {
+  return requireApproved(await packageStatus(packageRoot));
+}
+
 async function packageStatus(packageRoot: Hex): Promise<number> {
   const [status] = await getStreamClient().readContract({
     address: getStreamInstance().addresses.packageRegistry,
@@ -432,39 +439,6 @@ function requireApproved(status: number): boolean {
   if (status === PACKAGE_STATUS.APPROVED) return true;
   if (status !== PACKAGE_STATUS.NONE) throw new CreateRunError("packageRevoked", "this package was revoked");
   return false;
-}
-
-/** Registers the one-item package with the gate's attestation. Anyone may have done it first. */
-export async function registerCuratedPackage(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
-  const { packageRoot } = await ensurePrepared(context, io.account);
-  if (requireApproved(await packageStatus(packageRoot))) return false;
-  const [evidenceHash, attestation] = await getStreamClient().readContract({
-    address: gate(),
-    abi: openGateAbi,
-    functionName: "attestationOf",
-    args: [packageRoot],
-  });
-  try {
-    await io.send(
-      streamTx({
-        address: getStreamInstance().addresses.packageRegistry,
-        abi: packageRegistryAbi,
-        functionName: "registerPackage",
-        args: [packageRoot, evidenceHash, attestation],
-      })
-    );
-  } catch (error) {
-    // Someone registered the same root in between: done, if it is approved.
-    if (isContractRevert(error, "PackageExists") && requireApproved(await packageStatus(packageRoot))) return false;
-    throw error;
-  }
-  return true;
-}
-
-/** The artist accepts the package: one signature, then the transaction. */
-export async function acceptCuratedPackage(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
-  const { packageRoot } = await ensurePrepared(context, io.account);
-  return acceptPackageRoot(context, packageRoot, io);
 }
 
 /** Where a kept acceptance lives: a run's context, or a collaborator's acceptance state. */
@@ -506,7 +480,7 @@ export async function acceptPackageRoot(holder: AcceptanceHolder, packageRoot: H
 }
 
 /** The acceptance kept from an earlier try while it is still usable, else a new signature. */
-async function acceptanceSignature(holder: AcceptanceHolder, io: SigningIo, packageRoot: Hex) {
+export async function acceptanceSignature(holder: AcceptanceHolder, io: SigningIo, packageRoot: Hex) {
   const held = holder.heldAcceptance;
   if (
     held?.packageRoot === packageRoot &&
@@ -537,8 +511,12 @@ async function acceptanceSignature(holder: AcceptanceHolder, io: SigningIo, pack
   return { acceptance, signature };
 }
 
-/** The artist's first unused move nonce, read 32 at a time. */
-export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
+/**
+ * The artist's first unused move nonce, read 32 at a time. `reserved` holds
+ * nonces of moves signed in this run and not sent yet (a package of several
+ * works signs one move per work before any is used).
+ */
+export async function nextMoveNonce(artistId: bigint, reserved: ReadonlySet<bigint> = new Set()): Promise<bigint> {
   const client = getStreamClient();
   const registry = getStreamInstance().addresses.packageRegistry;
   for (let start = 0n; start < MAX_MOVE_NONCE; start += MOVE_NONCE_BATCH) {
@@ -548,8 +526,8 @@ export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
         client.readContract({ address: registry, abi: packageRegistryAbi, functionName: "isMoveNonceUsed", args: [artistId, nonce] })
       )
     );
-    const free = used.indexOf(false);
-    if (free !== -1) return nonces[free]!;
+    const free = nonces.find((nonce, index) => !used[index] && !reserved.has(nonce));
+    if (free !== undefined) return free;
   }
   throw new CreateRunError("noNonce", "no unused move nonce");
 }
@@ -578,7 +556,7 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
   }
   const instance = getStreamInstance();
   const artistId = await ensureArtistId(context);
-  const { move, signature } = await moveSignature(context, io, artistId, packageRoot, itemHash);
+  const { move, signature } = await moveSignature(context, io, { artistId, packageRoot, itemHash });
   context.heldMove = { move, signature };
   const request = encodeStreamMint({
     packageRoot,
@@ -611,7 +589,13 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
  * The move signature kept from an earlier try, while it is for this item, its
  * nonce is still unused and its deadline still usable; else a new signature.
  */
-async function moveSignature(context: CuratedWorkContext, io: SigningIo, artistId: bigint, packageRoot: Hex, itemHash: Hex) {
+export async function moveSignature(
+  context: CuratedWorkContext,
+  io: SigningIo,
+  work: { readonly artistId: bigint; readonly packageRoot: Hex; readonly itemHash: Hex },
+  reserved: ReadonlySet<bigint> = new Set()
+) {
+  const { artistId, packageRoot, itemHash } = work;
   const client = getStreamClient();
   const registry = getStreamInstance().addresses.packageRegistry;
   const held = context.heldMove;
@@ -622,7 +606,7 @@ async function moveSignature(context: CuratedWorkContext, io: SigningIo, artistI
     ]);
     if (!nonceUsed && usable) return held;
   }
-  const nonce = await nextMoveNonce(artistId);
+  const nonce = await nextMoveNonce(artistId, reserved);
   const move: MoveToStream = { packageRoot, itemHash, nonce, deadline: await chainDeadline(SIGNATURE_LIFETIME_S) };
   const typedData = moveToStreamTypedData(streamSigningDomains().packageRegistry, move);
   const expected = await client.readContract({

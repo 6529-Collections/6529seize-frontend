@@ -47,6 +47,8 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   InvalidSignature: "streamSepolia.tx.error.signature",
   SignatureExpired: "streamSepolia.tx.error.signature",
   notSent: "streamSepolia.tx.error.notSent",
+  replaced: "streamSepolia.tx.error.replaced",
+  outcomeUnknown: "streamSepolia.tx.error.outcomeUnknown",
   insufficientFunds: "streamSepolia.tx.error.insufficientFunds",
   gateClosed: "streamSepolia.tx.error.gateClosed",
   AccessManagedUnauthorized: "streamSepolia.tx.error.gateClosed",
@@ -113,6 +115,9 @@ export function TxStatus({
       break;
     case "slow":
       text = t(locale, "streamSepolia.tx.slow");
+      break;
+    case "underpriced":
+      text = t(locale, "streamSepolia.tx.underpriced");
       break;
     case "done":
       text = doneText ?? t(locale, "streamSepolia.tx.done");

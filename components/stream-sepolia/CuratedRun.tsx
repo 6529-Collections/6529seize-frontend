@@ -10,27 +10,19 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import type { StoredFile } from "@/lib/stream/content";
-import { storeFile, type WorkExtras } from "@/lib/stream/create";
+import type { WorkExtras } from "@/lib/stream/create";
 import { collaboratorsOf, parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
-import {
-  acceptCuratedPackage,
-  completeCuratedRecord,
-  curatedPreflight,
-  ensureCollection,
-  openCuratedEdition,
-  registerCuratedPackage,
-  startCuratedSale,
-  type CuratedWorkContext,
-} from "@/lib/stream/curatedCreate";
-import { publishPackageFile, waitForCollaborators } from "@/lib/stream/curatedPackage";
-import { shelveCuratedStart } from "@/lib/stream/curatedShelf";
+import { curatedPrompts, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
+import { curatedPreflight, ensureCollection, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
+import { packageFileOf, waitForCollaborators } from "@/lib/stream/curatedPackage";
+import { SHELF_FILE_GAS, shelveCuratedStart, storeShelvedArt } from "@/lib/stream/curatedShelf";
 import { getStreamInstance } from "@/lib/stream/instances";
 
 import { CuratedPackageRun } from "./CuratedPackageRun";
-import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
+import { FilesFailed, RunHeader, usePromptCount, useStoredFiles } from "./createShared";
 import { errorNameOf } from "./sendStreamTx";
-import { StepRunner, type Step, type StepIo } from "./StepRunner";
+import { StepRunner, type Step } from "./StepRunner";
 import { KNOWN_ERRORS } from "./TxStatus";
 import { StreamLoading } from "./StreamLoading";
 import { useEditionCloseOffset } from "./useStreamData";
@@ -163,40 +155,21 @@ function CuratedSteps({
   }));
   const withCollaborators = (run.collaborators ?? []).length > 0;
   const [shelved, setShelved] = useState(false);
-  const chunks = files.media.chunks.length;
   const needsCollection = sharedCollectionId === null;
-  const steps: Step<CuratedWorkContext>[] = [
-    {
-      id: "media",
-      label: t(locale, "streamSepolia.create.step.media"),
-      help: t(locale, "streamSepolia.create.step.mediaHelp", { count: chunks + 1 }),
-      run: async (ctx, io) => {
-        // Checked again when the run starts: the gate may have closed since the review screen opened.
-        await curatedPreflight({
-          media: ctx.media,
-          record: ctx.record,
-          editionCap: ctx.editionCap,
-          extras: ctx.extras,
-          collaborators: ctx.collaborators,
-          account: io.account,
-        });
-        const { fileId, sent } = await storeFile(ctx.media, io);
-        ctx.primaryFileId = fileId;
-        return sent;
-      },
-    },
-    {
-      id: "record",
-      label: t(locale, "streamSepolia.create.step.record"),
-      help: t(locale, "streamSepolia.create.step.recordHelp"),
-      run: async (ctx, io) => {
-        const { fileId, sent } = await storeFile(ctx.record, io);
-        ctx.recordFileId = fileId;
-        return sent;
-      },
-    },
-    ...extraFileSteps<CuratedWorkContext>(files.extras, locale),
-  ];
+  // The package file a collaborator's page reads; it needs the collection, so not before that exists.
+  const sharedFiles = async (account: Address) => (withCollaborators && run.collectionId !== null ? [await packageFileOf(run, account)] : []);
+  const prompts = usePromptCount(
+    [files.media.sha256, files.record.sha256, run.editionCap, withCollaborators, draft.shelve, viewer.toLowerCase()],
+    async () =>
+      curatedPrompts([run], viewer, {
+        shelve: draft.shelve,
+        waitsForCollaborators: withCollaborators,
+        extraFiles: await sharedFiles(viewer),
+        reserveGas: SHELF_FILE_GAS,
+      })
+  );
+  if (!prompts.ready) return <StreamLoading />;
+  const steps: Step<CuratedWorkContext>[] = [];
   // Only the first work on an instance creates the shared test collection.
   if (needsCollection) {
     steps.push({
@@ -206,77 +179,84 @@ function CuratedSteps({
       run: (ctx, io) => ensureCollection(ctx, io),
     });
   }
-  steps.push(
-    {
-      id: "package",
-      label: t(locale, "streamSepolia.create.step.package"),
-      help: t(locale, "streamSepolia.create.step.packageHelp"),
-      run: (ctx, io) => registerCuratedPackage(ctx, io),
-    },
-    ...(withCollaborators
-      ? [
-          {
-            id: "packageFile",
-            label: t(locale, "streamSepolia.create.step.packageFile"),
-            help: t(locale, "streamSepolia.create.step.packageFileHelp"),
-            run: (ctx: CuratedWorkContext, io: StepIo) => publishPackageFile(ctx, io),
-          },
-        ]
-      : []),
-    {
-      id: "accept",
-      label: t(locale, "streamSepolia.create.step.accept"),
-      help: t(locale, "streamSepolia.create.step.acceptHelp"),
-      run: (ctx, io) => acceptCuratedPackage(ctx, io),
-    },
-    ...(withCollaborators
-      ? [
-          {
-            id: "waitParties",
-            label: t(locale, "streamSepolia.create.step.waitParties"),
-            help: t(locale, "streamSepolia.create.step.waitPartiesHelp"),
-            run: (ctx: CuratedWorkContext, io: StepIo) => waitForCollaborators(ctx, io),
-          },
-        ]
-      : []),
-    {
-      id: "start",
-      label: t(locale, "streamSepolia.create.step.curatedStart"),
-      help: t(locale, "streamSepolia.create.step.curatedStartHelp"),
-      run: (ctx, io) => startCuratedSale(ctx, io),
-    }
-  );
+  // Art too large to ride with the last transaction goes first, in transactions of its own.
+  const artTransactions = prompts.count?.artTransactions ?? 1;
+  if (artTransactions > 0) {
+    steps.push({
+      id: "art",
+      label: t(locale, "streamSepolia.create.step.media"),
+      help: prompts.count ? t(locale, "streamSepolia.create.step.artHelp", { count: artTransactions }) : undefined,
+      run: async (ctx, io) => {
+        if (withCollaborators) return storeCuratedArt([ctx], io, { start: false, extraFiles: await sharedFiles(io.account) });
+        return draft.shelve ? storeShelvedArt(ctx, io) : storeCuratedArt([ctx], io, { start: true });
+      },
+    });
+  }
+  if (withCollaborators) {
+    steps.push(
+      {
+        id: "share",
+        label: t(locale, "streamSepolia.create.step.packageFile"),
+        help: t(locale, "streamSepolia.create.step.shareHelp"),
+        run: async (ctx, io) => sendCurated([ctx], io, { start: false, extraFiles: await sharedFiles(io.account) }),
+      },
+      {
+        id: "waitParties",
+        label: t(locale, "streamSepolia.create.step.waitParties"),
+        help: t(locale, "streamSepolia.create.step.waitPartiesHelp"),
+        run: (ctx, io) => waitForCollaborators(ctx, io),
+      }
+    );
+  }
   if (draft.shelve) {
     // The artist signs the start now; anyone puts the work on sale later from the home page.
-    steps.pop();
     steps.push({
       id: "shelve",
       label: t(locale, "streamSepolia.create.step.shelve"),
       help: t(locale, "streamSepolia.create.step.shelveHelp"),
       run: (ctx, io) => shelveCuratedStart(ctx, io),
     });
-  } else if (draft.editions) {
+  } else if (withCollaborators) {
     steps.push({
-      id: "edition",
-      label: t(locale, "streamSepolia.create.step.edition"),
-      help: closeOffset
-        ? t(locale, "streamSepolia.create.step.editionHelpTimed", { offset: closeOffset })
-        : t(locale, "streamSepolia.create.step.editionHelp"),
-      run: (ctx, io) => openCuratedEdition(ctx, io),
+      id: "start",
+      label: t(locale, "streamSepolia.create.step.curatedStart"),
+      help: t(locale, "streamSepolia.create.step.curatedStartHelp"),
+      run: (ctx, io) => sendCurated([ctx], io, { start: true }),
     });
+  } else {
+    steps.push(
+      {
+        id: "sign",
+        label: t(locale, "streamSepolia.create.step.sign"),
+        help: t(locale, "streamSepolia.create.step.signHelp"),
+        run: (ctx, io) => signCurated([ctx], io, { start: true }),
+      },
+      {
+        id: "sale",
+        label: t(locale, "streamSepolia.create.step.sale"),
+        help: draft.editions && closeOffset
+          ? t(locale, "streamSepolia.create.step.saleHelpEdition", { offset: closeOffset })
+          : t(locale, "streamSepolia.create.step.saleHelp"),
+        run: (ctx, io) => sendCurated([ctx], io, { start: true }),
+      }
+    );
   }
-  if (!draft.shelve) {
-    steps.push({
-      id: "facts",
-      label: t(locale, "streamSepolia.create.step.facts"),
-      help: t(locale, "streamSepolia.create.step.curatedFactsHelp"),
-      run: (ctx, io) => completeCuratedRecord(ctx, io),
-    });
-  }
-  // The steps: files (chunks and registrations), collection, package, acceptance (a signature, then a send),
-  // start (a signature, then a send), edition sale, record.
-  const confirmations =
-    chunks + 3 + extraConfirmations(files.extras) + (withCollaborators ? 2 : 0) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
+  // Checked again when the run starts: the gate may have closed since the review screen opened.
+  const first = steps[0]!;
+  steps[0] = {
+    ...first,
+    run: async (ctx, io) => {
+      await curatedPreflight({
+        media: ctx.media,
+        record: ctx.record,
+        editionCap: ctx.editionCap,
+        extras: ctx.extras,
+        collaborators: ctx.collaborators,
+        account: io.account,
+      });
+      return first.run(ctx, io);
+    },
+  };
   if (shelved) {
     return (
       <p role="status" className="tw-m-0 tw-text-sm tw-font-semibold tw-text-emerald-400">
@@ -286,13 +266,7 @@ function CuratedSteps({
   }
   return (
     <>
-      <RunHeader
-        files={files}
-        curated
-        newCollection={needsCollection}
-        editions={draft.editions}
-        confirmations={confirmations}
-      />
+      <RunHeader files={files} curated newCollection={needsCollection} editions={draft.editions} prompts={prompts.count} />
       <StepRunner
         steps={steps}
         context={run}
