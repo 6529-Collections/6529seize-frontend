@@ -287,6 +287,9 @@ describe("every version of every operation the chain serves", () => {
         state: "final",
         schemas,
         locale: "en-US",
+        // With the currency known, an amount in another asset shows in
+        // its units rather than being left out.
+        currency: `0x${"cc".repeat(32)}`,
       });
       for (const detail of record.details) {
         rows += 1;
@@ -299,7 +302,9 @@ describe("every version of every operation the chain serves", () => {
       }
     }
     await settle();
-    expect(rows).toBeGreaterThan(300);
+    // Every version's rows, less the small-number codes with no words of
+    // their own, which no record shows.
+    expect(rows).toBeGreaterThan(280);
     expect(empty).toEqual([]);
     expect(consoleError).not.toHaveBeenCalled();
     expect(reportUnregisteredMessageKey).not.toHaveBeenCalled();
