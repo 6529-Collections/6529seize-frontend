@@ -23,6 +23,16 @@ jest.mock("@/services/api/wave-hub-api", () => ({
 }));
 jest.mock("@tanstack/react-query");
 
+// Outside a wave that moved to the 6529 Network: 6529.io's own rename.
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => ({
+    onChain: false,
+    canSign: false,
+    manager: "none",
+    save: jest.fn(),
+  }),
+}));
+
 const mutateAsync = jest.fn();
 (useMutation as jest.Mock).mockImplementation((opts) => ({
   mutateAsync: async (body: any) => {

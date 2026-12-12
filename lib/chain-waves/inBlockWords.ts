@@ -12,7 +12,8 @@ export type InBlockWrite =
   | "edit"
   | "decision"
   | "pause"
-  | "decisionChange";
+  | "decisionChange"
+  | "settings";
 
 const WRITE_KEY = {
   vote: "chainIdentity.waves.inBlock.write.vote",
@@ -24,6 +25,7 @@ const WRITE_KEY = {
   decision: "chainIdentity.waves.inBlock.write.decision",
   pause: "chainIdentity.waves.inBlock.write.pause",
   decisionChange: "chainIdentity.waves.inBlock.write.decisionChange",
+  settings: "chainIdentity.waves.inBlock.write.settings",
 } as const;
 
 /**

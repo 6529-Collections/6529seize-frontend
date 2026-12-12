@@ -200,7 +200,7 @@ describe("WavesMoveNotice with the chain flows on", () => {
     jest.useFakeTimers({ now: WAVES_SWITCH_ON_MS + HOUR });
     render(<WavesMoveNotice />);
     expect(screen.getByTestId("waves-move-notice")).toHaveTextContent(
-      "Votes, entries and wave settings moved to the 6529 Network on Thursday 26 November. Your votes, poll ballots, wave REP and entries go there from this site. Wave settings can't be changed here yet. Chat keeps working."
+      "Votes, entries and wave settings moved to the 6529 Network on Thursday 26 November. Your votes, poll ballots, wave REP, entries, wave names, chat settings and admin post deletion go there from this site. Other wave settings can't be changed here yet. Chat keeps working."
     );
   });
 });
