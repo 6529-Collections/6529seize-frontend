@@ -289,6 +289,18 @@ describe("the words of every transaction's record", () => {
     ).toBeNull();
   });
 
+  it("words a count of a result as its screens do", () => {
+    expect(messages["transactions.records.SETTLEMENT_REQUEST.label"]).toBe(
+      "Result count"
+    );
+    expect(messages["transactions.records.SETTLEMENT_REQUEST.did"]).toBe(
+      "counted a decision's result"
+    );
+    expect(messages["transactions.records.SETTLEMENT_REQUEST.ask"]).toBe(
+      "count a decision's result"
+    );
+  });
+
   it("uses no spec terms or xTDH in any record's words", () => {
     const record = Object.entries(messages).filter(
       ([key]) =>

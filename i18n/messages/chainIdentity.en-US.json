@@ -416,7 +416,7 @@
   "chainIdentity.waves.inBlock.write.decisionChange": "Your decision change",
   "chainIdentity.waves.inBlock.write.settings": "Your settings change",
   "chainIdentity.waves.inBlock.write.disqualify": "Your disqualification",
-  "chainIdentity.waves.inBlock.write.settle": "Your count",
+  "chainIdentity.waves.inBlock.write.settle": "Your result count",
   "chainIdentity.waves.inBlock.write.change": "Your change",
   "chainIdentity.waves.inBlock.resubmit.inBlockHeading": "Done. Final in a few minutes.",
   "chainIdentity.waves.inBlock.resubmit.inBlockText": "Your original stays until the new version is final. You can withdraw it here then.",
@@ -479,7 +479,7 @@
   "chainIdentity.waves.settle.readFailed": "Where this decision's result stands couldn't be read from the 6529 Network, so it can't be counted from here yet. Try again.",
   "chainIdentity.waves.settle.waitSent": "Your count is waiting for a block. If no block takes it by {time}, it doesn't happen.",
   "chainIdentity.waves.settle.refused.NOT_FOUND": "This decision isn't on the 6529 Network.",
-  "chainIdentity.waves.settle.refused.DECISION_NOT_OPEN": "This decision isn't open, so it has no result to count.",
+  "chainIdentity.waves.settle.refused.DECISION_NOT_OPEN": "This decision has no result waiting any more. It was counted or closed before your count arrived.",
   "chainIdentity.waves.settle.refused.RESULT_NOT_DUE": "Someone else counted this result first.",
   "chainIdentity.waves.catchingUp.label": "6529 Network connection",
   "chainIdentity.waves.catchingUp.notice": "The 6529 Network connection is catching up. Votes, entries and other wave changes can't be sent until it has caught up. Chat works as usual."
