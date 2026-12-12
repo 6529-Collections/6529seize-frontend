@@ -152,6 +152,8 @@ export interface ChainOpRead {
   readonly result: { readonly code: string; readonly name: string };
   readonly feePaid: string;
   readonly row: Readonly<Record<string, unknown>> | null;
+  /** Whether its block is final; by default, once it is out of in_block. */
+  readonly final?: boolean;
 }
 
 /** The read of an op the chain holds, with the node's row of it. */
@@ -170,10 +172,13 @@ export function chainOpRead(input: {
     readonly words: string;
   };
   readonly feePaid: string;
+  readonly final?: boolean;
 }): ChainOpRead {
   const { refused } = input;
   const height = 1204;
+  const final = input.final ?? input.status !== "in_block";
   return {
+    final,
     status: input.status,
     opType: input.opType,
     result: refused ?? { code: "0x0000", name: "OK" },
@@ -215,7 +220,7 @@ export function chainOpRead(input: {
         time: String(Date.UTC(2026, 11, 12, 9, 41)),
         position: 1,
         of: 3,
-        final: input.status !== "in_block",
+        final,
         safe: true,
       },
       via: [],
@@ -886,13 +891,14 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       // side, the finalized one.
       const op = state.ops.get(tx[1] as string);
       if (op !== undefined) {
-        const height = op.status === "in_block" ? FINALIZED : 1204;
+        const final = op.final ?? op.status !== "in_block";
+        const height = final ? 1204 : FINALIZED;
         return answer(
           route,
           {
             txId: tx[1],
             status: op.status,
-            final: op.status !== "in_block",
+            final,
             height: 1204,
             block: `0x${(1204).toString(16).padStart(64, "b")}`,
             position: 1,

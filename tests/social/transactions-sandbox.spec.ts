@@ -1123,6 +1123,7 @@ for (const width of WIDTHS) {
           opType: 0x0103,
           op: { handle: "harborlight", expectedCurrent: "northlight" },
           status: "failed",
+          final: false,
           refused: {
             code: "0x1101",
             name: "STALE_REFERENCE",
@@ -1137,6 +1138,10 @@ for (const width of WIDTHS) {
       await expect(
         main.getByText("The identity's handle changed before this claim ran.")
       ).toBeVisible();
+      // Its block isn't final yet, so the page says when it will be.
+      await expect(
+        main.getByText("That becomes final in about 10 minutes.")
+      ).toBeVisible();
       await expect(
         main.getByText("A value the transaction expected had changed.")
       ).toHaveCount(0);
@@ -1145,10 +1150,12 @@ for (const width of WIDTHS) {
         page,
         width.name,
         "record-refused",
-        "A handle change the chain refused in its block: what it tried, and why in plain words."
+        "A handle change the chain refused in a block not yet final: what it tried, why in plain words, and when it becomes final."
       );
 
-      // A validators' transaction: no one signs it on a screen.
+      // An Ethereum proof: validators' software usually sends one, but any
+      // wallet may, and the record names the one that did.
+      const prover = QUIETHARBOR.wallets[0] as Hex;
       const proof = id("7e");
       setup.state.ops.set(
         proof,
@@ -1167,7 +1174,7 @@ for (const width of WIDTHS) {
             line: 0,
             last: 1,
           },
-          signer: null,
+          signer: prover,
           principal: null,
           status: "final",
           feePaid: "0",
@@ -1175,15 +1182,131 @@ for (const width of WIDTHS) {
       );
       await open(proof, "done");
       await expect(sentence).toHaveText(
-        "A validator proved a piece of Ethereum data."
+        `${prover.slice(0, 8)}…${prover.slice(-6)} proved a piece of Ethereum data.`
       );
-      await expect(main.getByText("Sent by validators").first()).toBeVisible();
+      await expect(
+        main.getByText("Usually sent by validators' software")
+      ).toBeVisible();
+      await expect(main.getByText(/Only validators/)).toHaveCount(0);
+      await expect(main.getByText(/A validator /)).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "record-validators",
-        "A transaction only validators send: who sent it, and that no one signs it on a screen."
+        "An Ethereum proof, which validators' software usually sends: the wallet that sent it, and no fee."
+      );
+
+      // An escrow in the currency: its amounts in $fake6529, under labels
+      // of its own.
+      const escrow = id("71");
+      setup.state.ops.set(
+        escrow,
+        chainOpRead({
+          ...signed,
+          txId: escrow,
+          name: "ESCROW_CREATE",
+          opType: 0x0b01,
+          op: {
+            template: 1,
+            assetId: id("c6"),
+            target: "12500000000000000000",
+            initialAmount: "2000000000000000000",
+            controllerKind: 1,
+            controller: QUIETHARBOR.principalId,
+            decisionId: id("00"),
+            resultTime: "0",
+            deadline: String(Date.UTC(2027, 0, 15)),
+            refundTo: me,
+            payouts: [],
+          },
+          status: "final",
+        })
+      );
+      await open(escrow, "done");
+      await expect(sentence).toHaveText("@northlight set up an escrow.");
+      await expect(what.getByText("Target amount")).toBeVisible();
+      await expect(what.getByText("12.50 $fake6529")).toBeVisible();
+      await expect(what.getByText("Rated")).toHaveCount(0);
+      await expect(what.getByText("Kind of escrow")).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-escrow",
+        "An escrow in $fake6529, final: its target and starting amounts, who runs it, and its deadline."
+      );
+
+      // An order priced in a token: its prices in that token's units.
+      const token = id("e7");
+      const order = id("72");
+      setup.state.ops.set(
+        order,
+        chainOpRead({
+          ...signed,
+          txId: order,
+          name: "ORDER_CREATE",
+          opType: 0x140c,
+          op: {
+            side: 1,
+            workId: id("4a"),
+            classIndex: 0,
+            serial: "3",
+            quantity: "1",
+            unitPrice: "40",
+            endUnitPrice: "40",
+            payAsset: token,
+            startMs: "0",
+            expiresMs: String(Date.UTC(2027, 0, 1)),
+            taker: id("00"),
+            makerFee: { recipient: id("00"), bps: 0 },
+            bind: id("00"),
+            minKeep: "0",
+          },
+          status: "final",
+        })
+      );
+      await open(order, "done");
+      await expect(what.getByText("40 units").first()).toBeVisible();
+      await expect(what.getByText(/\$fake6529/)).toHaveCount(0);
+      await expect(what.getByText("Side")).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-order",
+        "An order priced in a token, final: its prices in that token's units, the token by its ID, and no bare codes."
+      );
+
+      // A token's transfer: said plainly, with the token and its units.
+      const tokenTransfer = id("73");
+      setup.state.ops.set(
+        tokenTransfer,
+        chainOpRead({
+          ...signed,
+          txId: tokenTransfer,
+          name: "BALANCE_TRANSFER",
+          opType: 0x0901,
+          op: {
+            assetId: token,
+            amount: "1250",
+            recipientKind: 2,
+            recipient: `0x${"00".repeat(12)}${(QUIETHARBOR.wallets[0] as string).slice(2)}`,
+            memo: id("00"),
+          },
+          status: "final",
+        })
+      );
+      await open(tokenTransfer, "done");
+      await expect(sentence).toHaveText("@northlight made a transfer.");
+      await expect(what.getByText("1,250 units")).toBeVisible();
+      await expect(main.getByText(/\$fake6529 to/)).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-transfer-token",
+        "A transfer of a token, final: said plainly, never as $fake6529, with the token and its units."
       );
 
       // Signed in this browser, not yet in a block: what it asks.
@@ -1210,46 +1333,61 @@ for (const width of WIDTHS) {
           from: me,
           principal: NORTHLIGHT.principalId,
           body: {
-            granteeKind: 2,
-            grantee: QUIETHARBOR.principalId,
-            granteeKeyType: 0,
+            granteeKind: 1,
+            grantee: id("5e"),
+            granteeKeyType: 2,
             granteePublicKey: "0x",
-            ops: [0x0701],
+            ops: [0x0102, 0x0701],
             flags: 0,
             scopes: [],
-            budgets: [],
+            budgets: [
+              {
+                kind: 4,
+                assetId: id("c6"),
+                limit: "500000000000000000",
+              },
+            ],
             notBefore: "0",
-            expiresAt: "0",
-            acceptMode: 2,
+            expiresAt: String(Date.UTC(2027, 0, 1)),
+            acceptMode: 1,
           },
           feeMost: "2250000000000000",
         }
       );
       await open(asked, "asked");
-      await expect(sentence).toHaveText(
-        "@northlight asked to let @quietharbor sign one kind of transaction for it, with no end date."
-      );
-      await expect(what.getByText("Rating")).toBeVisible();
+      const askedWords =
+        "let an app or device sign 2 kinds of transaction for it, until Jan 1, 2027, 12:00 AM UTC";
+      await expect(sentence).toHaveText(`@northlight asked to ${askedWords}.`);
+      await expect(what.getByText("Identity details and Rating")).toBeVisible();
+      await expect(
+        what.getByText("Up to 0.50 $fake6529 in fees")
+      ).toBeVisible();
+      await expect(
+        what.getByText("This browser kept what it was signed with.")
+      ).toBeVisible();
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "record-asked",
-        "A permission signed in this browser, waiting for a block: what it asks, and the fee at most."
+        "A permission for an app's key, signed in this browser and waiting for a block: what it asks, its spending limit and end, and the fee at most."
       );
 
-      // The Transactions page lists it under Recent by its kind.
+      // The Transactions page lists it under Recent: who asked to do what,
+      // inside the line's one link.
       await page.goto("/transactions", { timeout: 240_000 });
-      await expect(main.locator('[aria-labelledby="tx-recent"]')).toContainText(
-        "Permission: let @quietharbor sign one kind of transaction for it",
+      const recent = main.locator('[aria-labelledby="tx-recent"]');
+      await expect(recent).toContainText(
+        `Permission: @northlight asked to ${askedWords}.`,
         { timeout: UI_TIMEOUT }
       );
+      await expect(recent.locator("a a")).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "page-recent",
-        "The Transactions page with a permission signed here under Recent: its kind and what it asks."
+        "The Transactions page with a permission signed here under Recent: who asked to do what, as one link."
       );
 
       // A node that gives no row: the chain's part and the kind alone.
@@ -1263,17 +1401,14 @@ for (const width of WIDTHS) {
       });
       await open(bare, "done");
       await expect(sentence).toHaveText("Someone added a wallet.");
-      await expect(
-        main.getByText(
-          "What it was signed with shows in the browser that signed it."
-        )
-      ).toBeVisible();
+      await expect(main.getByText(/browser/)).toHaveCount(0);
+      await expect(what).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "record-kind-only",
-        "A transaction read from a node that doesn't give what was signed: its kind, the chain's part, and where the rest shows."
+        "A transaction read from a node that doesn't give what was signed: its kind and the chain's part, with no word of a browser."
       );
     });
   });

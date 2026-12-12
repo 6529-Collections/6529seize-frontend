@@ -4,8 +4,8 @@ import type { OpWords } from "./types";
 
 /**
  * Validators and 6529 AI: an identity's validator seat, awards, the model
- * list, AI providers and their serving keys, and the two Ethereum records
- * only validators send. Words in
+ * list, AI providers and their serving keys, the two Ethereum records
+ * validators' software usually sends, and the network's own messages. Words in
  * i18n/messages/transactions.records.validators.en-US.json.
  */
 export const VALIDATORS_RECORDS: Readonly<Record<string, OpWords>> = {
@@ -17,14 +17,15 @@ export const VALIDATORS_RECORDS: Readonly<Record<string, OpWords>> = {
   PROVIDER_REGISTER: { group: "validators" },
   PROVIDER_UPDATE: { group: "validators" },
   SERVING_GRANT: { group: "validators" },
+  // Any wallet may send these two; validators' software usually does.
   EXTERNAL_CHECKPOINT_SUBMIT: {
     group: "validators",
-    byValidators: true,
+    usuallyValidators: true,
     fields: { via: { show: "hidden" }, anchor: { show: "hidden" } },
   },
   EXTERNAL_INPUT_SUBMIT: {
     group: "validators",
-    byValidators: true,
+    usuallyValidators: true,
     fields: {
       number: { show: "hidden" },
       account: { show: "hidden" },

@@ -81,6 +81,8 @@ export interface RecordModel {
   readonly refusalText: string | null;
   /** Sent only by validators or the network. */
   readonly byValidators: boolean;
+  /** Usually sent by validators' software; any wallet may send it. */
+  readonly usuallyValidators: boolean;
 }
 
 const UNKNOWN = "transactions.records.unknown";
@@ -96,6 +98,7 @@ function detailsOf(input: {
   readonly reader: BodyReader;
   readonly locale: SupportedLocale;
   readonly schemas: readonly OpSchema[];
+  readonly currency: Hex | null;
 }): RecordDetail[] {
   const { body, reader } = input;
   const own = wordsFor(input.op)?.fields;
@@ -107,7 +110,14 @@ function detailsOf(input: {
       spec.when?.(reader) !== false &&
       Object.hasOwn(body, field.name);
     const value = shown
-      ? detailValue(spec, body[field.name], input.locale, input.schemas)
+      ? detailValue({
+          spec,
+          value: body[field.name],
+          locale: input.locale,
+          schemas: input.schemas,
+          body: reader,
+          currency: input.currency,
+        })
       : null;
     if (value !== null) {
       out.push({ name: field.name, label: fieldLabel(field, spec), value });
@@ -139,8 +149,11 @@ export function recordModel(input: {
   } | null;
   readonly schemas: readonly OpSchema[];
   readonly locale: SupportedLocale;
+  /** The network's currency asset (GET /v1/ops); null where not read. */
+  readonly currency?: Hex | null;
 }): RecordModel {
   const { source, schemas, locale } = input;
+  const currency = input.currency?.toLowerCase() as Hex | undefined;
   const op =
     source.op ??
     (source.opType === null ? null : opNameOf(source.opType, schemas));
@@ -173,11 +186,15 @@ export function recordModel(input: {
       refusal,
       refusalText,
       byValidators: false,
+      usuallyValidators: false,
     };
   }
 
   const said =
-    body === null ? null : (opWords.says?.(reader, { locale }) ?? null);
+    body === null
+      ? null
+      : (opWords.says?.(reader, { locale, currency: currency ?? null }) ??
+        null);
   const schema = schemaFor(schemas, op, source.opVersion);
   const fields =
     schema === null || body === null
@@ -195,10 +212,19 @@ export function recordModel(input: {
     details:
       body === null
         ? []
-        : detailsOf({ op, fields, body, reader, locale, schemas }),
+        : detailsOf({
+            op,
+            fields,
+            body,
+            reader,
+            locale,
+            schemas,
+            currency: currency ?? null,
+          }),
     refusal,
     refusalText,
     byValidators: opWords.byValidators === true,
+    usuallyValidators: opWords.usuallyValidators === true,
   };
 }
 

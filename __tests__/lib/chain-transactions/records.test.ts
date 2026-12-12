@@ -125,13 +125,65 @@ describe("the words of every transaction's record", () => {
       for (const body of bodiesOf(op.name)) {
         for (const field of body) {
           const spec = fieldSpec(field, own);
-          if (spec.show !== "hidden" && !has(fieldLabel(field, spec))) {
+          // A field shows through its show, or through words of its own.
+          const shown = spec.show !== "hidden" || spec.format !== undefined;
+          if (shown && !has(fieldLabel(field, spec))) {
             missing.add(`${op.name}.${field.name}`);
           }
         }
       }
     }
     expect([...missing]).toEqual([]);
+  });
+
+  it("shows no small whole number as a bare figure unless it is a count", () => {
+    const COUNTS = new Set([
+      "decimals",
+      "maxChoices",
+      "optionCount",
+      "maxEntries",
+      "maxCredits",
+      "delayDays",
+      "classCount",
+    ]);
+    const bare = new Set<string>();
+    for (const op of CHAIN_OPS) {
+      const own = wordsFor(op.name)?.fields;
+      for (const body of bodiesOf(op.name)) {
+        for (const field of body) {
+          const spec = fieldSpec(field, own);
+          if (
+            /^uint(8|16)$/.test(field.type) &&
+            (spec.show === "number" || spec.show === "enum") &&
+            spec.words === undefined &&
+            spec.format === undefined &&
+            !COUNTS.has(field.name)
+          ) {
+            bare.add(`${op.name}.${field.name}`);
+          }
+        }
+      }
+    }
+    expect([...bare]).toEqual([]);
+  });
+
+  it("says $fake6529 for an amount only where its type or its asset says so", () => {
+    const assumed = new Set<string>();
+    for (const op of CHAIN_OPS) {
+      const own = wordsFor(op.name)?.fields;
+      for (const body of bodiesOf(op.name)) {
+        for (const field of body) {
+          if (
+            field.type === "uint128" &&
+            fieldSpec(field, own).show === "amount" &&
+            own?.[field.name] === undefined
+          ) {
+            assumed.add(`${op.name}.${field.name}`);
+          }
+        }
+      }
+    }
+    expect([...assumed]).toEqual([]);
   });
 
   it("gives each enum value it names words", () => {
@@ -165,9 +217,15 @@ describe("the words of every transaction's record", () => {
       .filter(([, w]) => w.byValidators === true)
       .map(([op]) => op)
       .sort();
+    // Any wallet may send the two Ethereum records; validators' software
+    // usually does.
+    expect(
+      Object.entries(RECORD_WORDS)
+        .filter(([, w]) => w.usuallyValidators === true)
+        .map(([op]) => op)
+        .sort()
+    ).toEqual(["EXTERNAL_CHECKPOINT_SUBMIT", "EXTERNAL_INPUT_SUBMIT"]);
     expect(by).toEqual([
-      "EXTERNAL_CHECKPOINT_SUBMIT",
-      "EXTERNAL_INPUT_SUBMIT",
       "MISBEHAVIOR_SUBMIT",
       "PROTOCOL_UPGRADE_CANCEL",
       "PROTOCOL_UPGRADE_SCHEDULE",
@@ -175,6 +233,23 @@ describe("the words of every transaction's record", () => {
       "VALIDATOR_ENROLL",
       "VALIDATOR_EXIT",
     ]);
+  });
+
+  it("claims no fee in a refusal's words", () => {
+    // A held identity or a locked wallet is refused before any block, so
+    // no fee is paid; the state line says the fee where one was.
+    for (const name of ["IDENTITY_HELD", "WALLET_LOCKED"]) {
+      expect(messages[`transactions.records.refused.${name}`]).not.toMatch(
+        /fee/i
+      );
+    }
+    const paid = Object.entries(messages).filter(
+      ([key, words]) =>
+        key.startsWith("transactions.records.") &&
+        key.includes(".refused.") &&
+        /fee (was|is) paid/i.test(words)
+    );
+    expect(paid).toEqual([]);
   });
 
   it("finds a refusal's words by its name, or by its code where the read gives no name", () => {
