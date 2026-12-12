@@ -1,0 +1,71 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "faa7b339964c1f732befb73b8ca64d877eea6a13",
+  "coverage": [
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "gated-still", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-gated-still-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "gated-still", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-gated-still-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "gated-still", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-gated-still-phone.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "poster-warning", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-poster-warning-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "poster-warning", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-poster-warning-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "poster-warning", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-poster-warning-phone.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "playing", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-playing-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "playing", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-playing-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "playing", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-playing-phone.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "stopped", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-stopped-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "stopped", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-stopped-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "stopped", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-stopped-phone.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "reduced-motion", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-reduced-motion-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "reduced-motion", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-reduced-motion-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "reduced-motion", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-reduced-motion-phone.png" },
+    { "route": "/museum/network/works/6529NM-W-0060", "state": "live-how-to", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/squiggle-fixture-live-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0060", "state": "live-how-to", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/squiggle-fixture-live-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0060", "state": "live-how-to", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/squiggle-fixture-live-phone.png" }
+  ],
+  "dimensions": {
+    "J01": {
+      "score": 8.0,
+      "evidence": ["evidence/maxpain-fixture-poster-warning-desktop-media.png", "evidence/maxpain-fixture-playing-desktop-media.png", "evidence/maxpain-fixture-playing-phone-media.png", "evidence/maxpain-fixture-stopped-phone-media.png", "evidence/maxpain-fixture-reduced-motion-desktop-media.png", "evidence/maxpain-gated-still-desktop-media.png", "evidence/squiggle-fixture-live-desktop-media.png", "evidence/notes-fixture.txt", "evidence/notes-gated.txt"],
+      "findings": ["C-001", "C-002"],
+      "note": "In the fixture states the task works at all three widths. The still comes first with its frame label, the record's warning sits beside Play, the GIF loads only after Play, the stage is 448 px (358 px on the phone), Stop returns to the still, reduced motion offers no Play, and the Squiggle's how-to line sits under the live controls. Deductions: the page gives two different size limits (C-001), and the gated state drops Play without saying why (C-002). Also observed: at 1440x1000 the label, warning and Play are all below the first screen (placement belongs to the visual lens), and no evidence shows the media.6529.io GIF's SHA-256 matching the retained GIF."
+    },
+    "J14": {
+      "score": 8.5,
+      "evidence": ["evidence/contact-sheet-desktop.png", "evidence/contact-sheet-tablet.png", "evidence/contact-sheet-phone.png", "evidence/maxpain-fixture-playing-desktop.png", "evidence/maxpain-fixture-poster-warning-desktop.png", "evidence/squiggle-fixture-live-desktop.png"],
+      "findings": ["C-001"],
+      "note": "The frame label, the warning (word for word from the record) and the Squiggle how-to line (matching the record and the extended entry) read as museum captions. Credibility drops because the player caption (448 px) contradicts the entry's own Flashing paragraph and display authority (512 px) (C-001). Not scored: the light grey stage around the 448 px playing work is left to the visual lens, and the unchanged Squiggle entry says the still comes first while the page leads with the live work."
+    }
+  },
+  "checks": { "M1": "pass", "M2": "fail", "M3": "pass", "M4": "pass" },
+  "findings": [
+    {
+      "id": "C-001", "targets": ["M2", "J01", "J14"], "severity": "P1", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · poster-warning, playing, stopped · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/maxpain-fixture-playing-desktop.png",
+      "observation": "While the animation plays, the caption under the stage reads \"The animation, shown no larger than 448 pixels on each side\". On the same page, the About the work 'Flashing' paragraph says the animation \"plays only on request, after a warning, at no more than 512 CSS pixels\" and \"Shown larger, it exceeds the WCAG general-flash threshold\". The Record section links display authority 6529NM.2026.004.DISPLAY-01, whose published Size cap rule still gives 512. The poster-warning and stopped pages carry the same 512 paragraph next to a player capped at 448.",
+      "consequence": "A visitor deciding whether a flashing work is safe to play gets two different limits from the Museum on one page. The entry also implies that everything up to 512 px is within the threshold, which the flash review that set 448 px found untrue at 200 percent zoom. The publication's text disagrees with its own player on a safety fact.",
+      "change": "Put the confirmed limit into the record text in the same registry release that sets max_css_width_px 448 (release 9). The entry's Flashing paragraph should read \"...after a warning, at no more than 448 CSS pixels, and never when the visitor's system requests reduced motion...\", and the display authority's Size cap rule and flash summary should give 448 px, based on the independent flash review. Keep the player at 448 px; do not change it to match the old text.",
+      "acceptance_check": "Capture poster-warning, playing and stopped at 1440x1000, 820x1000 and 390x844 using release 9 data. Every size limit on the page (the player caption and About the work) says 448 CSS pixels, '512' no longer appears in the entry text, and the linked display authority also says 448.",
+      "admission": "baseline", "reopen_reason": null
+    },
+    {
+      "id": "C-002", "targets": ["J01"], "severity": "P2", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · gated-still · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/maxpain-gated-still-desktop-media.png",
+      "observation": "With today's registry, the still is labelled \"Still from the animation, frame 1 of 8\" and the page shows no warning and no Play (notes-gated.txt: no Play offered). The tombstone reads \"Animated GIF ... eight frames looping without end\" and About the work says the animation \"plays only on request, after a warning\". Nothing on the page says the animation is not offered yet. This state looks exactly like the reduced-motion state.",
+      "consequence": "The page tells the visitor the work is an animation that plays on request, then gives no way to play it. The visitor cannot tell whether the page is broken, the Museum is holding the work back, or their device is blocking it.",
+      "change": "When the record's size limit is not confirmed, add one line under the still's label from a Museum message key, for example \"The animation is not offered on this page yet.\" Keep Play and the warning hidden. Optionally, give the reduced-motion state its own line with the reason, for example \"The animation is not offered while your device asks for reduced motion.\"",
+      "acceptance_check": "In the gated-still state at all three viewports, a line directly under \"Still from the animation, frame 1 of 8\" says the animation is not offered on this page yet, and no Play control or GIF request appears. The poster-warning, playing and stopped captures are otherwise unchanged.",
+      "admission": "baseline", "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "The still comes first, square and uncropped, with \"Still from the animation, frame 1 of 8\" directly under it in every state that shows the still",
+    "The record's warning, word for word with \"Flashing imagery.\" in bold, sits before and beside the \"Play flashing animation\" control, not in a dialog",
+    "No autoplay: no GIF request before Play and one after, at every width",
+    "The playing work takes the still's place, so the still appears once per page; it is capped at 448 CSS px (358 px on the phone), with a caption naming the limit and no Full screen while it plays",
+    "\"Stop the animation\" returns to the still and puts keyboard focus back on Play",
+    "Reduced motion shows the still only, with no Play and no warning",
+    "The tombstone and credit line, which match the display record: XCOPY, MAX PAIN #4188/7394, 2022; Purchase organized by Shelby, with funds raised from members of the 6529 Network, 2026",
+    "The Squiggle how-to line directly under the live work's Full screen and Generator page controls, consistent with the display record and the extended entry; the live frame and the still both kept at 3:2"
+  ]
+}

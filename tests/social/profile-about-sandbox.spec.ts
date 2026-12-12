@@ -226,7 +226,7 @@ async function openOwnProfile(page: Page, expectOwnerAction = true) {
     timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   });
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible();
   if (expectOwnerAction) {
     await expect(
@@ -485,11 +485,26 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         name: "Post actions",
         exact: true,
       });
-      await activate(trigger);
       const actions = page.getByRole(mobile ? "dialog" : "menu", {
         name: "Post actions",
         exact: true,
       });
+      const openOriginal = actions.getByRole(mobile ? "button" : "menuitem", {
+        name: "Open original Wave",
+        exact: true,
+      });
+      // masonic sets pointer-events: none on the grid just after each scroll,
+      // so a tap right after scrolling a card into view can miss. Retry it.
+      await expect(async () => {
+        // A desktop click toggles the menu, so only click when it is closed.
+        const open = mobile
+          ? await openOriginal.isVisible()
+          : (await trigger.getAttribute("aria-expanded")) === "true";
+        if (!open) await activate(trigger);
+        await expect(openOriginal).toBeVisible({
+          timeout: mobile ? 1_000 : 3_000,
+        });
+      }).toPass({ timeout: 10_000 });
       const expected = [
         "Open original Wave",
         ...(author ? ["Edit post"] : []),
@@ -1078,7 +1093,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           .getByRole("heading", { name: title, exact: true })
           .locator("span");
         const sections = page.getByRole("navigation", {
-          name: "Profile sections",
+          name: "Identity sections",
         });
         const ownerControls = owner ? [manage, add, stats] : [];
         for (const width of widths) {
@@ -1581,7 +1596,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(guidance).toHaveCount(0);
     await page.reload();
     await expect(
-      page.getByRole("navigation", { name: "Profile sections" })
+      page.getByRole("navigation", { name: "Identity sections" })
     ).toBeVisible();
     await expect(guidance).toHaveCount(0);
   });
@@ -1747,7 +1762,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
       name: "Edit profile",
       exact: true,
     });
-    const tabs = page.getByRole("navigation", { name: "Profile sections" });
+    const tabs = page.getByRole("navigation", { name: "Identity sections" });
     for (const load of ["direct", "reload"]) {
       if (load === "reload") {
         await finishHostedWalletInitialization(page, () => page.reload());
@@ -2642,7 +2657,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         );
       }
       await expect(
-        page.getByRole("navigation", { name: "Profile sections" })
+        page.getByRole("navigation", { name: "Identity sections" })
       ).toBeVisible();
       if (viewer === "visitor") {
         await expect(
@@ -2895,7 +2910,7 @@ async function installCollectedTransferWallet(page: Page) {
 async function openOwnCollected(page: Page) {
   await openOwnProfile(page);
   await page
-    .getByRole("navigation", { name: "Profile sections" })
+    .getByRole("navigation", { name: "Identity sections" })
     .getByRole("link", { name: "Collected", exact: true })
     .click();
   await expect(

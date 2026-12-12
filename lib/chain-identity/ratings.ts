@@ -1,23 +1,14 @@
 import type { Hex } from "viem";
-import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
-import { identityHoldsMoney } from "./feePayer";
-import { chainGateway, type ChainDraft, type ChainIdentity } from "./gateway";
-import {
-  RATING_MATTER,
-  ratingSet,
-  type ChainActor,
-  type RatingMatter,
-} from "./identityOps";
-import {
-  ChainOperationError,
-  draftOperation,
-  submitAndAwait,
-} from "./operation";
-import { usableSessionKey } from "./session";
-import { withinSessionFeeCap } from "./sessionFeeCap";
-import { readIdentityBalance, readRaterSpent, readRating } from "./state";
-import { sessionSigner, walletSigner } from "./signers";
+import { chainGateway, type ChainIdentity } from "./gateway";
+import { RATING_MATTER, type RatingMatter } from "./identityOps";
+import { ChainOperationError } from "./operation";
+import { readRaterSpent, readRating } from "./state";
+
+/**
+ * What the rating pages read of REP and NIC on the 6529 Network. The
+ * writer (ratingWriter.ts) loads with the first rating.
+ */
 
 /** A 6529.io profile as the chain finds it: by handle, else by its wallets. */
 export interface ChainRatingTarget {
@@ -37,7 +28,7 @@ const abs = (value: bigint): bigint => (value < 0n ? -value : value);
  * long as it also holds one of the profile's wallets (a handle 6529.io shows
  * may have moved to someone else since), else the identity of its wallets.
  */
-async function findChainIdentity(
+export async function findChainIdentity(
   target: ChainRatingTarget,
   signal?: AbortSignal
 ): Promise<ChainIdentity | null> {
@@ -90,7 +81,8 @@ interface ChainRatingAllowance {
 const decimal = (value: string | undefined): bigint | null =>
   value !== undefined && /^\d+$/.test(value) ? BigInt(value) : null;
 
-const notRated = (message: string, resultName: string) =>
+/** A rating refused before anything is signed. */
+export const notRated = (message: string, resultName: string) =>
   new ChainOperationError("rejected", message, resultName);
 
 /**
@@ -161,109 +153,4 @@ export function withinAllowance(
   }
   const after = allowance.spent - abs(allowance.current) + abs(value);
   return after <= allowance.cap || after <= allowance.spent;
-}
-
-/**
- * Refuses a rating before any wallet prompt when nothing can pay its fee.
- * While identities hold money, the identity pays: its balance must cover
- * the most the fee can be. After that, the draft names the payer (what is
- * left on the identity, else the signing wallet); a draft that names none
- * says no balance can pay. While the rule version is unknown the chain
- * decides.
- */
-async function checkRatingPayer(
-  rater: Hex,
-  draft: ChainDraft,
-  ruleVersion: number | null,
-  signal?: AbortSignal
-): Promise<void> {
-  const holdsMoney = identityHoldsMoney(ruleVersion);
-  if (holdsMoney === false && draft.feePayer === null) {
-    throw notRated("Not enough $fake6529 to pay the fee.", "FEE_UNCOVERED");
-  }
-  if (holdsMoney !== true) {
-    return;
-  }
-  const { currencyAsset } = await chainGateway.getOps(signal);
-  const balance = await readIdentityBalance(rater, currencyAsset, signal);
-  if (balance < BigInt(draft.fee.maxFee)) {
-    throw notRated(
-      "Your identity doesn't have enough $fake6529 for this rating's fee.",
-      "IDENTITY_FEE_SHORT"
-    );
-  }
-}
-
-/**
- * Sets the connected wallet's identity's REP or NIC rating of `target` to
- * `value`. This browser's session key signs when it has one for the
- * identity and the fee is within its cap; otherwise the wallet signs, and
- * above the cap `onWalletFee` hears the fee first, so the page can say it.
- * Refuses before anything is signed when the rating is the rater's own or
- * goes past its TDH.
- */
-export async function writeChainRating(
-  config: Config,
-  raterWallet: Hex,
-  input: {
-    readonly matter: RatingMatter;
-    readonly target: ChainRatingTarget;
-    readonly category: string | null;
-    readonly value: bigint;
-    /** Called with the fee before the wallet signs in place of the key. */
-    readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
-    /** The chain's rule version, or null when it couldn't be read. */
-    readonly ruleVersion: number | null;
-  },
-  signal?: AbortSignal
-): Promise<void> {
-  const allowance = await readRatingAllowance(raterWallet, input, signal);
-  if (allowance.rater.toLowerCase() === allowance.target.toLowerCase()) {
-    throw notRated("You can't rate your own identity.", "SELF_RATING");
-  }
-  if (!withinAllowance(allowance, input.value)) {
-    throw notRated(
-      `That is more ${input.matter} than your TDH lets you give.`,
-      "OVER_RATING_BUDGET"
-    );
-  }
-  const draftFor = (actor: ChainActor) => {
-    const operation = ratingSet(allowance.rater, actor, {
-      matter: input.matter,
-      target: allowance.target,
-      category: input.category,
-      value: input.value,
-      priorVersion: allowance.version,
-    });
-    return draftOperation(operation.request, operation.primaryType, signal);
-  };
-  const key = await usableSessionKey(allowance.rater);
-  const keyDraft =
-    key === null
-      ? null
-      : await draftFor({
-          kind: "session",
-          keyId: key.keyId,
-          grantId: key.grantId,
-        });
-  // Above the key's cap the wallet signs a draft of its own.
-  const aboveCap = keyDraft !== null && !withinSessionFeeCap(keyDraft);
-  const draft =
-    keyDraft !== null && !aboveCap
-      ? keyDraft
-      : await draftFor({ kind: "wallet", address: raterWallet });
-  const signer =
-    key !== null && !aboveCap
-      ? sessionSigner(key)
-      : walletSigner(config, raterWallet);
-  await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
-  if (aboveCap) {
-    input.onWalletFee?.(BigInt(draft.fee.maxFee));
-  }
-  const sig = await signer.sign(draft);
-  await submitAndAwait(
-    draft,
-    [{ role: 0, keyType: signer.keyType, sig }],
-    signal
-  );
 }

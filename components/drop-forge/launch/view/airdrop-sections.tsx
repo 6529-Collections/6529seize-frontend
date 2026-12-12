@@ -1,6 +1,11 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   DropForgeInlineStatus,
+  getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
 import type { ComponentProps } from "react";
@@ -347,6 +352,7 @@ export function DropForgeResearchAirdropSection({
   researchAirdropCount,
   runResearchAirdropWrite,
   researchAction,
+  automationLaunch,
   mintingClaimActionPending,
   onMintingClaimActionToggle,
 }: Readonly<{
@@ -359,35 +365,46 @@ export function DropForgeResearchAirdropSection({
   researchAirdropCount: number;
   runResearchAirdropWrite: (mintingClaimAction: string | null) => void;
   researchAction?: ApiMintingClaimAction | null;
+  automationLaunch?: Parameters<typeof getLaunchResearchStatus>[0];
   mintingClaimActionPending: string | null;
   onMintingClaimActionToggle: (
     action: string,
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   const isCompleted = researchAction?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || mintingClaimActionPending !== null;
   const researchActionName = researchAction?.action ?? null;
-  const researchButtonCountSuffix =
+  const researchButtonLabel =
     researchAirdropCount > 0
-      ? ` x${researchAirdropCount.toLocaleString()}`
-      : "";
+      ? t(locale, "dropForge.research.airdropCount", {
+          count: formatInteger(locale, researchAirdropCount),
+        })
+      : t(locale, "dropForge.research.airdrop");
 
   return (
     <div className="tw-space-y-5 tw-pt-4">
       <DropForgeSectionTitleWithToggle
-        title="Research Airdrop"
+        title={t(locale, "dropForge.research.heading")}
+        status={
+          <DropForgeInlineStatus
+            status={getLaunchResearchStatus(automationLaunch)}
+          />
+        }
         action={researchAction}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel="Research airdrop completed"
+        toggleAriaLabel={t(locale, "dropForge.research.completed")}
         onActionToggle={onMintingClaimActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
-        <DropForgeFieldBox label="Total Minted">
-          {totalMinted.toLocaleString()}
+        <DropForgeFieldBox label={t(locale, "dropForge.research.totalMinted")}>
+          {formatInteger(locale, totalMinted)}
         </DropForgeFieldBox>
-        <DropForgeFieldBox label="Target Edition Size">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.research.targetEditionSize")}
+        >
           <input
             type="number"
             inputMode="numeric"
@@ -413,8 +430,8 @@ export function DropForgeResearchAirdropSection({
             className={BTN_SUBSCRIPTIONS_AIRDROP}
           >
             {claimWritePending
-              ? "Processing..."
-              : `Airdrop to Research${researchButtonCountSuffix}`}
+              ? t(locale, "dropForge.research.processing")
+              : researchButtonLabel}
           </button>
         </div>
       </div>

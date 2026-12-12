@@ -1,5 +1,7 @@
 import type { Hex } from "viem";
+import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import type { ChainTxRead, ChainTxStatus } from "@/lib/chain-identity/gateway";
+import type { InBlockWrite } from "./inBlockWords";
 import { walletKey } from "./heldWrites";
 
 export { isRefusedInBlock, walletKey } from "./heldWrites";
@@ -45,6 +47,19 @@ export interface InBlockRecord {
   /** A vote's amount, to show it until 6529.io's list has it. */
   readonly amount: number | null;
   /**
+   * A vote's entry version, lowercase: an edit replaces the entry's
+   * version while the drop keeps the first version's id, so a vote held
+   * on the one replaced isn't the latest version's. Absent on a record
+   * kept before this was.
+   */
+  readonly entry?: string;
+  /**
+   * How a notice names the write when its type alone doesn't say: null
+   * for "Your change" (an identity change, or a REP or NIC rating, which
+   * shares its type with wave REP). Absent: named by its type.
+   */
+  readonly write?: InBlockWrite | null;
+  /**
    * The wallet that signed it, lowercase: its identity's pages hold and
    * show it, and no other identity's. Null when unknown (a record kept
    * before this was), which no page counts as its viewer's.
@@ -84,11 +99,6 @@ export const IN_BLOCK_PHASES: readonly InBlockPhase[] = [
 export const isSettledPhase = (phase: InBlockPhase): boolean =>
   phase === "final" || phase === "failed" || phase === "lapsed";
 
-/** In a final block, by its status or the node's `final` beside it. */
-const isFinalStatus = (status: ChainTxStatus): boolean =>
-  status.status === "final" ||
-  (status.status === "in_block" && status.final === true);
-
 const heightOf = (status: ChainTxStatus): number | null =>
   typeof status.height === "number" && Number.isSafeInteger(status.height)
     ? status.height
@@ -102,8 +112,12 @@ const isRefusedNotFinal = (status: ChainTxStatus): boolean =>
 export interface InBlockAbout {
   readonly scope?: string | null | undefined;
   readonly amount?: number | null | undefined;
+  /** A vote's entry version. */
+  readonly entry?: string | undefined;
   /** The wallet that signed it (the session key's wallet for a key). */
   readonly wallet?: string | null | undefined;
+  /** How a notice names it, when its type alone doesn't say. */
+  readonly write?: InBlockWrite | null | undefined;
 }
 
 /** The write a record follows: its id, typed-data type and expiry (ms). */
@@ -148,6 +162,10 @@ export function inBlockRecordOf(
         ? about.amount
         : null,
     wallet: walletKey(about.wallet),
+    ...(typeof about.entry === "string"
+      ? { entry: about.entry.toLowerCase() }
+      : {}),
+    ...(about.write === undefined ? {} : { write: about.write }),
     seenAt: nowMs,
     misses: 0,
     lapses: 0,

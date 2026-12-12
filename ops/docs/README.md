@@ -50,6 +50,8 @@ March 19, 2026.
 - Open NextGen collection, token, mint, and admin routes:
   [NextGen](nextgen/README.md)
 - Download datasets and exports: [Open Data](open-data/README.md)
+- Read a provenance registry, or deploy one for a museum, a collection or an
+  artist catalogue: [6529 Provenance](provenance/README.md)
 - Check app shell navigation and mobile handoff:
   [Navigation](navigation/README.md)
 - Use direct utility routes under `/tools/*`, including the secondary `/tools`
@@ -99,7 +101,9 @@ March 19, 2026.
 - [EMMA](emma/README.md): `/emma`, `/emma/plans`, `/emma/plans/{planId}`
 - [Open Data](open-data/README.md): `/open-data`, `/open-data/6529bot`,
   `/open-data/meme-subscriptions`, `/open-data/network-metrics`,
-  `/open-data/rememes`, `/open-data/royalties`, `/open-data/team`
+  `/open-data/rememes`, `/open-data/royalties`, `/open-data/team`, and the
+  xTDH grants file links `/open-data/xtdh-grants.csv` and
+  `/open-data/xtdh-grants/{day}.csv`
 - [Network Museum](museum/README.md): `/museum/network` and
   `/museum/network/{param*}`
 - [Education](education/README.md): `/education`, its Tweetstorms and Podcasts
@@ -134,8 +138,9 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/meme-lab`, `/meme-lab/collection/{collection}`, `/meme-lab/{id}`,
   `/meme-lab/{id}/distribution`, `/rememes`, `/rememes/add`,
   `/rememes/{contract}/{id}`, `/meme-calendar`
-- 6529 Stream rebuild notice: `/stream`. Former `/reviews/6529-stream`
-  links redirect there.
+- 6529 Stream on Sepolia: `/stream`, `/stream/works`, `/stream/editions`,
+  `/stream/about`, `/stream/developers`. Former `/reviews/6529-stream` links
+  redirect to `/stream`.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
@@ -147,7 +152,8 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/notifications`, `/preferences`, `/content-preferences`,
   `/content-moderation`, `/nft-activity`
 - Network:
-  `/network`, `/network/activity`, `/network/definitions`,
+  `/network`, `/network/activity`, `/network/approvals`,
+  `/network/definitions`,
   `/network/health`, `/network/health/network-tdh`, `/network/levels`,
   `/network/nerd/{param*}`, `/network/tdh`,
   `/network/tdh/historic-boosts`, `/network/xtdh`, `/xtdh`
@@ -166,7 +172,8 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/open-data`,
   `/open-data/6529bot`, `/open-data/meme-subscriptions`,
   `/open-data/network-metrics`, `/open-data/rememes`,
-  `/open-data/royalties`, `/open-data/team`
+  `/open-data/royalties`, `/open-data/team`,
+  `/open-data/xtdh-grants.csv`, `/open-data/xtdh-grants/{day}.csv`
 - Shared app-shell behavior:
   [Navigation](navigation/README.md) and [Shared](shared/README.md),
   including `/open-mobile` and `/about/6529-apps`

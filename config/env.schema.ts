@@ -116,6 +116,12 @@ export const publicEnvSchema = z.object({
     .union([z.enum(["true", "false"]), z.boolean()])
     .transform((value) => value === "true" || value === true)
     .optional(),
+  // 6529 Stream's pages, API routes and Collections entry, and Sepolia in the
+  // wallet stack for them. On in staging and production (production-build-artifact.yml).
+  STREAM_ENABLED: z
+    .union([z.enum(["true", "false"]), z.boolean()])
+    .transform((value) => value === "true" || value === true)
+    .optional(),
   STANDALONE_MAIN_SITE_BASE: z
     .string()
     .url("STANDALONE_MAIN_SITE_BASE must be a valid URL")
@@ -145,6 +151,14 @@ export const publicEnvSchema = z.object({
   // the 6529 Network, through this site (lib/chain-identity). On only when
   // exactly "true" and NEXT_PUBLIC_CHAIN_GATEWAY_URL is set.
   NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: z.string().optional(),
+  // The 6529.io Transactions page. On only when exactly "true": the
+  // identity page's Wallets tab then offers Send, Claim and "Ask for
+  // $fake6529" as shortcuts into it. Off, those shortcuts don't render.
+  NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: z.string().optional(),
+  // Draws the identity page without xTDH (its header figure and tab), as
+  // the page will be once xTDH is retired. On only when exactly "true";
+  // set by the identity page's render fixtures, unset in every build.
+  NEXT_PUBLIC_IDENTITY_PAGE_HIDE_XTDH: z.string().optional(),
   // The public chain gateway's base URL (drafts, submits, reads, the
   // profile document store and the drip).
   // The 6529 Network's NETWORK_ID (the EIP-712 domain salt). When set, a

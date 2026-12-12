@@ -54,4 +54,39 @@ describe("museumSitemapEntries", () => {
     expect(urls).not.toContain("https://6529.io/elsewhere");
     expect(entries[0]).toMatchObject({ priority: 0.75 });
   });
+
+  it("adds the Chromie Squiggle exhibition's rooms and token pages", () => {
+    const empty = {
+      works: [],
+      artists: [],
+      acquisitions: [],
+      decisions: [],
+      policies: [],
+      essays: [],
+      aboutTexts: [],
+    };
+    const urls = museumSitemapEntries("https://6529.io", {
+      ...empty,
+      series: [
+        {
+          href: `${M}/series/chromie-squiggle`,
+          slug: "chromie-squiggle",
+        } as never,
+      ],
+    }).map((entry) => entry.url);
+    expect(urls).toHaveLength(7 + 1 + 9 + 10_000);
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        "https://6529.io/museum/network/series/chromie-squiggle/squiggles",
+        "https://6529.io/museum/network/series/chromie-squiggle/acquisition",
+        "https://6529.io/museum/network/series/chromie-squiggle/squiggles/0",
+        "https://6529.io/museum/network/series/chromie-squiggle/squiggles/9999",
+      ])
+    );
+    const century = museumSitemapEntries("https://6529.io", {
+      ...empty,
+      series: [{ href: `${M}/series/century`, slug: "century" } as never],
+    });
+    expect(century).toHaveLength(7 + 1);
+  });
 });

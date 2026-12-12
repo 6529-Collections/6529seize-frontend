@@ -1,3 +1,4 @@
+import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
 import Download from "@/components/download/Download";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
@@ -127,6 +128,8 @@ export function MemesDropDetailsSection({
             </div>
           </div>
         ) : null}
+
+        <ChainEntryEditSlot drop={drop} />
 
         <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row">
           {wave && (

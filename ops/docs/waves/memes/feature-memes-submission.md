@@ -116,6 +116,8 @@ reached), select the header restriction control to see the reason, then use
 
 ## Edit a Submission in Its First 15 Minutes
 
+Editing is off on 6529.io for now; to change a submission, resubmit it.
+
 - For 15 minutes after you submit, your own Main Stage submission shows `Edit`
   with the time left, for example `12 minutes left`. The grid card shows a
   compact `Edit · 12 min left`; the list card, its touch menu, and the
@@ -160,6 +162,11 @@ reached), select the header restriction control to see the reason, then use
   cast, so their voting power is free again and they can vote on the edited
   version. The dialog also says your wallet asks you to sign next, at no gas
   cost. `Keep Editing` returns to the form without saving.
+- Each voter whose vote an edit resets gets a notification (and push, if
+  their vote notifications are on): the submission was edited by its author,
+  their vote was reset, and the voting credits were returned to them. It
+  links to the edited submission so they can vote again. You get no notice
+  for your own vote.
 - An edit also clears the submission's reactions, curations and bookmarks, and
   removes other people's subscriptions to it. You are subscribed to your own
   submission again, even if you had unsubscribed. Mentions and collaborator

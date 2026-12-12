@@ -57,14 +57,10 @@ jest.mock("@tanstack/react-query");
 const useQueryMock = useQuery as jest.Mock;
 
 describe("UserPageIdentityStatements", () => {
-  it("places addresses before the statement heading and statement groups", () => {
+  it("leaves the wallets to the Wallets tab and puts the heading before the statement groups", () => {
     render(<UserPageIdentityStatements profile={profile} />);
-    const addresses = screen.getByTestId("consolidated");
+    expect(screen.queryByTestId("consolidated")).not.toBeInTheDocument();
     const header = screen.getByTestId("header");
-    expect(
-      addresses.compareDocumentPosition(header) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
     expect(
       header.compareDocumentPosition(screen.getByTestId("social")) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -80,7 +76,9 @@ describe("UserPageIdentityStatements", () => {
     );
     const action = screen.getByRole("button", { name: "Add statement" });
     expect(screen.getByTestId("header")).toContainElement(action);
-    expect(screen.getByTestId("consolidated")).not.toContainElement(action);
+    expect(
+      screen.getAllByRole("button", { name: "Add statement" })
+    ).toHaveLength(1);
   });
 
   it("hydrates the server loading snapshot even if another section already populated the cache", async () => {

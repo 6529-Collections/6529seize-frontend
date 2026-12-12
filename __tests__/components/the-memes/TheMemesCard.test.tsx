@@ -76,6 +76,7 @@ const nft: ApiMemesExtendedData = {
   mint_date: new Date("2024-01-02T00:00:00.000Z"),
   mint_price: 0.06529,
   supply: 1000,
+  edition_size_floor: 1000,
   name: "Test Meme",
   collection: "The Memes",
   token_type: ApiMemesExtendedDataTokenTypeEnum.Erc1155,
@@ -88,9 +89,9 @@ const nft: ApiMemesExtendedData = {
   scaled: "https://example.com/scaled.jpg",
   image: "https://example.com/image.jpg",
   animation: "",
-  metadata: {
+  metadata: JSON.stringify({
     image: "https://example.com/image.jpg",
-  },
+  }),
   market_cap: 10,
   floor_price: 0.5,
   floor_price_from: null,
@@ -124,7 +125,6 @@ const nft: ApiMemesExtendedData = {
   percent_unique_not_burnt: 0.5,
   percent_unique_not_burnt_rank: 1,
   compressed_animation: null,
-  has_distribution: true,
   season: 1,
   meme: 1,
   meme_name: "Test Meme",

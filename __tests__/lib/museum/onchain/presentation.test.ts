@@ -55,6 +55,8 @@ function image(key: string, sha256: string): OnchainWorkImage {
     displayStatus: "approved_by_reviewed_display_authority",
     manifestPath:
       "records/programs/6529NM-AP-01/public/presentation-manifest.json",
+    animation: null,
+    liveViewInstructions: null,
   };
 }
 

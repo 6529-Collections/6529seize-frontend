@@ -4,14 +4,19 @@
  * Source: `design/phase1-operation-schemas.md` (P40, a proposal, updated
  * 2026-10-30): §3.2 operation codes, §5.1 shared structs, §6.1
  * IDENTITY_CREATE, §6.6 CAPABILITY_GRANT, §7.5 WAVE_CREATE, §8.4
- * SUBMISSION_CREATE, §8.6 VOTE_SET, §8.7 COMPETITION_CREATE, §9.1
- * RATING_SET. Field order, CE types and limits are copied from the design
- * and its generator `design/evidence/operation-vectors.py`.
+ * SUBMISSION_CREATE, §8.6 VOTE_SET, §8.7 DECISION_CREATE (as P61 1.16 has it),
+ * §9.1 RATING_SET. Field order, CE types and limits are copied from the
+ * design and its generator `design/evidence/operation-vectors.py`.
  *
  * Every body is versioned: opVersion 1 uses `<Name>` / `<Name>Body`, and a
  * layout change is a new opVersion with a renamed type (P40 §3.7 rules 1-2).
  * The other 24 envelope operations of P40 §3.2 are named in `OpType` but
  * have no schema here yet.
+ *
+ * PTDH_GRANT and PTDH_REVOKE (P65, proxy TDH) are copied from the
+ * validator's schema registry, chain-tx `schema.rs`: field order, CE types
+ * and list maxima. So are BALANCE_TRANSFER and PENDING_CLAIM (P61 1.10),
+ * which the Transactions page's Send and Claim sign.
  */
 import type { StructType, ValueOf } from "./schema";
 import {
@@ -57,10 +62,18 @@ export const OpType = {
   SUBMISSION_CREATE: 0x0604,
   SUBMISSION_WITHDRAW: 0x0605,
   VOTE_SET: 0x0606,
-  COMPETITION_CREATE: 0x0610,
-  COMPETITION_ARCHIVE: 0x0611,
+  /** P61 "Submission edits", rule version 17: an entry's author edits it. */
+  SUBMISSION_EDIT: 0x060c,
+  DECISION_CREATE: 0x0610,
+  DECISION_ARCHIVE: 0x0611,
   RATING_SET: 0x0701,
+  /** P65 "Proxy TDH", rule version 10: an identity grants proxy TDH. */
+  PTDH_GRANT: 0x0801,
+  /** P65 "Proxy TDH": the grantor or a holder ends grants. */
+  PTDH_REVOKE: 0x0802,
   BALANCE_TRANSFER: 0x0901,
+  /** P61 1.10: an address claims the transfers held for it. */
+  PENDING_CLAIM: 0x0903,
   FEE_SPONSOR_SET: 0x0a01,
   FEE_SPONSOR_REVOKE: 0x0a02,
   VALIDATOR_ENROLL: 0x0c01,
@@ -94,7 +107,12 @@ export const BUDGET_LIMIT = struct("BudgetLimit", [
   ["limit", u128],
 ]);
 
-export const COMPETITION_CONFIG = struct("CompetitionConfig", [
+/**
+ * P61 1.16 (rule version 7): P40 §8.7's 21 fields, two renamed (firstResult,
+ * winnersPerResult), and four more: ballots, threshold, holdMs, maxWinners.
+ * No rule version accepted DECISION_CREATE before, so they join opVersion 1.
+ */
+export const DECISION_CONFIG = struct("DecisionConfig", [
   ["kind", u8],
   ["creditSource", u8],
   ["creditParam", bytes32],
@@ -108,14 +126,18 @@ export const COMPETITION_CONFIG = struct("CompetitionConfig", [
   ["participationEnd", u64],
   ["votingStart", u64],
   ["votingEnd", u64],
-  ["firstDecision", u64],
+  ["firstResult", u64],
   ["gaps", list(u64, 16)],
   ["rolling", bool],
   ["scheduleEnd", u64],
   ["timeLock", u64],
-  ["winnersPerDecision", u8],
+  ["winnersPerResult", u8],
   ["maxEntriesPerAuthor", u8],
   ["outcomeTemplateHash", bytes32],
+  ["ballots", u8],
+  ["threshold", i64],
+  ["holdMs", u64],
+  ["maxWinners", u32],
 ]);
 
 // ------------------------------------------------------------- the bodies
@@ -160,6 +182,17 @@ export const SUBMISSION_CREATE_BODY = struct("SubmissionCreateBody", [
   ["contentCid", cidBytes],
 ]);
 
+/**
+ * P61 "Submission edits: rule version 17", opVersion 1: fields 1 and 2 are
+ * SUBMISSION_WITHDRAW's, 3 and 4 SUBMISSION_CREATE's.
+ */
+export const SUBMISSION_EDIT_BODY = struct("SubmissionEditBody", [
+  ["entryId", bytes32],
+  ["expectedVersion", u32],
+  ["manifestHash", bytes32],
+  ["contentCid", cidBytes],
+]);
+
 /** P40 §8.6, opVersion 1. */
 export const VOTE_SET_BODY = struct("VoteSetBody", [
   ["competitionId", bytes32],
@@ -170,14 +203,14 @@ export const VOTE_SET_BODY = struct("VoteSetBody", [
   ["budgetScope", u8],
 ]);
 
-/** P40 §8.7, opVersion 1. */
-export const COMPETITION_CREATE_BODY = struct("CompetitionCreateBody", [
+/** P40 §8.7 with P61 1.16's DecisionConfig, opVersion 1. */
+export const DECISION_CREATE_BODY = struct("DecisionCreateBody", [
   ["waveId", bytes32],
   ["expectedVersion", u32],
   ["submitGroup", GROUP_REF],
   ["voteGroup", GROUP_REF],
   ["metadataCid", cidBytes],
-  ["competition", COMPETITION_CONFIG],
+  ["decision", DECISION_CONFIG],
 ]);
 
 /** P40 §9.1, opVersion 1. */
@@ -191,17 +224,108 @@ export const RATING_SET_BODY = struct("RatingSetBody", [
   ["priorVersion", u64],
 ]);
 
+// ------------------------------------------------------- P65 proxy TDH
+
+/**
+ * The CE maxima of proxy TDH's lists (chain-tx `ptdh_ops.rs`): each scope
+ * list holds at most maxScopeItems' highest value, the grantees and amounts
+ * maxGranteesPerTx's, the grant ids maxRevokesPerTx's. The rule set's own
+ * limits, which step 6 checks, are `PTDH_PARAMS` in `rules.ts`.
+ */
+export const PTDH_LIST_MAX = {
+  SCOPE_LIST: 8,
+  GRANTEES: 128,
+  REVOKES: 16,
+} as const;
+
+/** GrantScope.flags. UNLIMITED stands alone; bits 5 to 7 are reserved. */
+export const GRANT_SCOPE_FLAG = {
+  UNLIMITED: 1,
+  NIC: 1 << 1,
+  REP: 1 << 2,
+  DECISIONS: 1 << 3,
+  WAVE_REP: 1 << 4,
+} as const;
+
+/** PtdhGrantee.kind: an identity, or a wallet as its address word. */
+export const PTDH_GRANTEE_KIND = { IDENTITY: 1, WALLET: 2 } as const;
+
+/**
+ * What a grant covers (P65 section 2). Each list is a CE `list`, not a
+ * `set`: step 6, not the decoder, refuses an item out of order.
+ */
+export const GRANT_SCOPE = struct("GrantScope", [
+  ["flags", u8],
+  ["categories", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+  ["repWaves", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+  ["waves", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+  ["decisions", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+]);
+
+export const PTDH_GRANTEE = struct("PtdhGrantee", [
+  ["kind", u8],
+  ["id", bytes32],
+]);
+
+/**
+ * P65 section 10, opVersion 1: one grant per grantee, each of the one
+ * shared amount or of its own.
+ */
+export const PTDH_GRANT_BODY = struct("PtdhGrantBody", [
+  ["scope", GRANT_SCOPE],
+  ["endDay", u32],
+  ["grantees", list(PTDH_GRANTEE, PTDH_LIST_MAX.GRANTEES)],
+  ["amounts", list(u64, PTDH_LIST_MAX.GRANTEES)],
+]);
+
+/** P65 section 10, opVersion 1. */
+export const PTDH_REVOKE_BODY = struct("PtdhRevokeBody", [
+  ["grantIds", list(bytes32, PTDH_LIST_MAX.REVOKES)],
+]);
+
+// ------------------------------------------------------ P61 1.10 money
+
+/** BalanceTransfer.recipientKind: an identity, or an address word. */
+export const RECIPIENT_KIND = { PRINCIPAL: 1, ADDRESS: 2 } as const;
+
+/** The most transfers one PENDING_CLAIM takes: its set's CE maximum. */
+export const PENDING_CLAIM_MAX = 16;
+
+/** P61 1.10, opVersion 1: chain-tx `schema.rs` 0x0901. */
+export const BALANCE_TRANSFER_BODY = struct("BalanceTransferBody", [
+  ["assetId", bytes32],
+  ["amount", u128],
+  ["recipientKind", u8],
+  ["recipient", bytes32],
+  ["memo", optional(bytes32)],
+]);
+
+/**
+ * P61 1.10, opVersion 1: chain-tx `schema.rs` 0x0903. A CE `set`, so the
+ * ids are ascending and none repeats.
+ */
+export const PENDING_CLAIM_BODY = struct("PendingClaimBody", [
+  ["pendingIds", set(bytes32, PENDING_CLAIM_MAX)],
+]);
+
 export type GroupRef = ValueOf<typeof GROUP_REF>;
 export type Scope = ValueOf<typeof SCOPE>;
 export type BudgetLimit = ValueOf<typeof BUDGET_LIMIT>;
-export type CompetitionConfig = ValueOf<typeof COMPETITION_CONFIG>;
+export type DecisionConfig = ValueOf<typeof DECISION_CONFIG>;
 export type IdentityCreateBody = ValueOf<typeof IDENTITY_CREATE_BODY>;
 export type CapabilityGrantBody = ValueOf<typeof CAPABILITY_GRANT_BODY>;
 export type WaveCreateBody = ValueOf<typeof WAVE_CREATE_BODY>;
 export type SubmissionCreateBody = ValueOf<typeof SUBMISSION_CREATE_BODY>;
+export type SubmissionEditBody = ValueOf<typeof SUBMISSION_EDIT_BODY>;
 export type VoteSetBody = ValueOf<typeof VOTE_SET_BODY>;
-export type CompetitionCreateBody = ValueOf<typeof COMPETITION_CREATE_BODY>;
+export type DecisionCreateBody = ValueOf<typeof DECISION_CREATE_BODY>;
 export type RatingSetBody = ValueOf<typeof RATING_SET_BODY>;
+export type GrantScope = ValueOf<typeof GRANT_SCOPE>;
+export type PtdhGrantee = ValueOf<typeof PTDH_GRANTEE>;
+export type PtdhGrantBody = ValueOf<typeof PTDH_GRANT_BODY>;
+export type PtdhRevokeBody = ValueOf<typeof PTDH_REVOKE_BODY>;
+export type BalanceTransferBody = ValueOf<typeof BALANCE_TRANSFER_BODY>;
+export type PendingClaimBody = ValueOf<typeof PENDING_CLAIM_BODY>;
 
 /** One envelope operation at one opVersion. */
 export interface OperationSchema<B extends StructType = StructType> {
@@ -233,13 +357,34 @@ export const SUBMISSION_CREATE = operation(
   "SubmissionCreate",
   SUBMISSION_CREATE_BODY
 );
+export const SUBMISSION_EDIT = operation(
+  "SUBMISSION_EDIT",
+  "SubmissionEdit",
+  SUBMISSION_EDIT_BODY
+);
 export const VOTE_SET = operation("VOTE_SET", "VoteSet", VOTE_SET_BODY);
-export const COMPETITION_CREATE = operation(
-  "COMPETITION_CREATE",
-  "CompetitionCreate",
-  COMPETITION_CREATE_BODY
+export const DECISION_CREATE = operation(
+  "DECISION_CREATE",
+  "DecisionCreate",
+  DECISION_CREATE_BODY
 );
 export const RATING_SET = operation("RATING_SET", "RatingSet", RATING_SET_BODY);
+export const PTDH_GRANT = operation("PTDH_GRANT", "PtdhGrant", PTDH_GRANT_BODY);
+export const PTDH_REVOKE = operation(
+  "PTDH_REVOKE",
+  "PtdhRevoke",
+  PTDH_REVOKE_BODY
+);
+export const BALANCE_TRANSFER = operation(
+  "BALANCE_TRANSFER",
+  "BalanceTransfer",
+  BALANCE_TRANSFER_BODY
+);
+export const PENDING_CLAIM = operation(
+  "PENDING_CLAIM",
+  "PendingClaim",
+  PENDING_CLAIM_BODY
+);
 
 /** The operations this client can encode and decode, by (opType, opVersion). */
 export const OPERATIONS: readonly OperationSchema[] = [
@@ -247,9 +392,14 @@ export const OPERATIONS: readonly OperationSchema[] = [
   CAPABILITY_GRANT,
   WAVE_CREATE,
   SUBMISSION_CREATE,
+  SUBMISSION_EDIT,
   VOTE_SET,
-  COMPETITION_CREATE,
+  DECISION_CREATE,
   RATING_SET,
+  PTDH_GRANT,
+  PTDH_REVOKE,
+  BALANCE_TRANSFER,
+  PENDING_CLAIM,
 ];
 
 export function findOperation(opType: number, opVersion: number): OperationSchema | null {

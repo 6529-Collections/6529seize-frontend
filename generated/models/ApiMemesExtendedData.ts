@@ -21,6 +21,9 @@ export class ApiMemesExtendedData {
     * Total Meme Cards collection size.
     */
     'collection_size': number;
+    /**
+    * Every copy of the card, including the burnt ones.
+    */
     'edition_size': number;
     /**
     * Positive rank for TDH-recorded cards, or -1 when unranked.
@@ -63,11 +66,17 @@ export class ApiMemesExtendedData {
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'edition_size_cleaned_rank': number;
+    /**
+    * The number of wallets that hold the card, burn addresses included.
+    */
     'hodlers': number;
     /**
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'hodlers_rank': number;
+    /**
+    * `hodlers` divided by `edition_size`, from 0 to 1.
+    */
     'percent_unique': number;
     /**
     * Positive rank for TDH-recorded cards, or -1 when unranked.
@@ -78,6 +87,9 @@ export class ApiMemesExtendedData {
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'percent_unique_cleaned_rank': number;
+    /**
+    * Copies sent to a burn address.
+    */
     'burnt': number;
     'edition_size_not_burnt': number;
     /**
@@ -89,6 +101,9 @@ export class ApiMemesExtendedData {
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'percent_unique_not_burnt_rank': number;
+    /**
+    * The season the card belongs to.
+    */
     'season': number;
     'meme': number;
     'meme_name': string;
@@ -104,6 +119,10 @@ export class ApiMemesExtendedData {
     'contract': string;
     'mint_price': number;
     'supply': number;
+    /**
+    * The smallest edition size that TDH calculations use for this card: they take the larger of `supply` and this value. For The Memes it is the Manifold claim\'s maximum edition size, capped at 310, read for the latest card and for cards minted in the last 30 days; other cards keep their stored value, which starts as the supply. For other collections it equals `supply`.
+    */
+    'edition_size_floor': number;
     'name': string;
     'collection': string;
     'token_type': ApiMemesExtendedDataTokenTypeEnum;
@@ -114,11 +133,20 @@ export class ApiMemesExtendedData {
     'thumbnail': string;
     'image': string | null;
     'animation': string | null;
-    'metadata': any;
+    /**
+    * The token metadata as JSON text.
+    */
+    'metadata': string;
     'tdh': number;
     'tdh__raw': number;
     'tdh_rank': number;
+    /**
+    * `floor_price` times `supply`, in ETH.
+    */
     'market_cap': number;
+    /**
+    * The lowest listing price, in ETH, or 0 without a listing.
+    */
     'floor_price': number;
     'floor_price_from': string | null;
     'scaled': string;
@@ -127,12 +155,14 @@ export class ApiMemesExtendedData {
     'total_volume_last_24_hours': number;
     'total_volume_last_7_days': number;
     'total_volume_last_1_month': number;
+    /**
+    * The ETH value of all the token\'s recorded transactions.
+    */
     'total_volume': number;
     'created_at': Date;
     'mint_date': Date | null;
     'boosted_tdh': number;
     'artist_seize_handle': string | null;
-    'has_distribution': boolean;
     'highest_offer': number;
     'highest_offer_from': string | null;
 
@@ -340,6 +370,12 @@ export class ApiMemesExtendedData {
             "format": "int64"
         },
         {
+            "name": "edition_size_floor",
+            "baseName": "edition_size_floor",
+            "type": "number",
+            "format": "int64"
+        },
+        {
             "name": "name",
             "baseName": "name",
             "type": "string",
@@ -402,7 +438,7 @@ export class ApiMemesExtendedData {
         {
             "name": "metadata",
             "baseName": "metadata",
-            "type": "any",
+            "type": "string",
             "format": ""
         },
         {
@@ -505,12 +541,6 @@ export class ApiMemesExtendedData {
             "name": "artist_seize_handle",
             "baseName": "artist_seize_handle",
             "type": "string",
-            "format": ""
-        },
-        {
-            "name": "has_distribution",
-            "baseName": "has_distribution",
-            "type": "boolean",
             "format": ""
         },
         {

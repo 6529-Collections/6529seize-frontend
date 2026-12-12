@@ -1,4 +1,4 @@
-# Launch Claims List and Detail
+# Launch claims list and detail
 
 ## Overview
 
@@ -32,7 +32,7 @@ The launch surface combines:
 - Select a launch claim row to open `/drop-forge/launch/{id}`.
 - Follow the craft-to-launch prompt from a published craft claim.
 
-## User Journey
+## Launch a claim
 
 1. Open `/drop-forge/launch`.
 2. The queue loads claim cards in pages of five.
@@ -57,11 +57,16 @@ The launch surface combines:
      While automation is armed or running, the pill shows Phase 0 setup
      progress or, once setup is complete, the mint opening time until mint
      opens. Paused and blocked launches show their current status, and pending
-     manual work takes priority. Expand the panel for the next scheduled
-     action, blockers, automatic execution controls, or to record the hash
-     of an already-sent manual transaction. If an airdrop needs review because
-     its category is ambiguous, record the same hash with the correct airdrop
-     category.
+     manual work takes priority. The header shows a retry time while a future
+     retry is scheduled. Expand the panel to see blockers, automation
+     controls, and phase statuses.
+
+     Phase 0 setup starts collapsed and shows how many steps are complete.
+     Expand any phase to see its checklist and transaction links.
+
+     To record a manual transaction you already sent, enter its hash in the
+     panel. If the panel asks you to review the airdrop category, enter the
+     same hash with the correct category.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -83,18 +88,23 @@ The launch surface combines:
 For claims with a saved automation plan, each manual phase transaction shows
 its own status and transaction link. For claims that use the manual flow
 without a saved plan, follow progress in the transaction dialog.
-`Submitted` means the wallet returned a hash. `Mined · confirming` means the
-transaction is on-chain and Drop Forge is verifying it. The row switches to
-`Initialized on-chain`, `Phase update verified`, or `Completed manually` once
-the result is verified. For a revert or verification mismatch, the affected
-row shows the problem and its transaction link.
+`Submitted` means the wallet returned a hash. Once Ethereum includes the
+transaction, the row shows its confirmation count, for example
+`On-chain · 8 of 12 confirmations`. `On-chain · verifying` appears when the
+count is unavailable or the final checks are running. The row switches to
+`Initialized on-chain`, `Phase update verified`, or `Completed manually`
+when the result is verified. The row also shows the transaction link and any
+verification error. A verified manual Research airdrop shows
+`Waiting for finalized supply` until Drop Forge can verify the indexed
+total at or after the receipt block. Pausing automation leaves this
+verification active.
 
 The manual phase controls sit below the automation panel and remain available to
 authorized operators when automation is blocked, subject to the existing
 transaction safety checks. In the panel, `Retry now` requests another attempt at
 the blocked group after the wallet issue is corrected and while the execution
-window permits. `Pause automatic execution` pauses future automated work.
-`Resume automatic execution` lets the schedule continue.
+window permits. `Pause automation` pauses future automated work.
+`Resume automation` lets the schedule continue.
 
 ## Reports to the Drop Forge Ops wave
 
@@ -263,9 +273,11 @@ plan; Launch exposes progress and transaction recovery controls.
   configured `MEMES_DEPLOYER` payment receiver, and metadata-only updates preserve
   the claim's current receiver. `Pay Artist` sends ETH directly from the signing
   wallet's own balance, in addition to gas; it does not withdraw mint revenue.
-  Its payment address input shows the address that will be paid in full,
-  checksummed. In a pasted `name - 0x...` value, an ENS name is resolved again
-  and the pasted address is ignored; any other label leaves no address.
+  The Payment Address field shows a direct wallet address in full and with
+  its checksum. When you enter an ENS name, the verified wallet appears under
+  **Resolves to**. If you paste `name - 0x...`, Drop Forge looks up the ENS
+  name and uses only the result of that lookup. A label that does not resolve
+  leaves the recipient empty.
 - Launch uses the craft claim as its content source; unpublished craft metadata
   blocks launch initialization.
 - Tracked completion toggles are launch workflow metadata; they do not

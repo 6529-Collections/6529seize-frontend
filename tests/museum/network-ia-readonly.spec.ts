@@ -67,6 +67,33 @@ const INDEX_ITEM_PREFIX: Partial<Record<MuseumNavigationLabel, string>> = {
   Essays: "/museum/network/essays/",
 };
 
+/**
+ * XCOPY's MAX PAIN #4188/7394: the still of a flashing GIF. Until a registry
+ * release records the animation's flash review, the page has no Play; once
+ * it does, Play must follow the work's display rules.
+ */
+const FLASHING_WORK = {
+  path: "/museum/network/works/6529NM-W-0036",
+  gifCid: "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF",
+  label: "Still from the animation, frame 1 of 8",
+  /** The label while it plays, with the size limit the record sets. */
+  playingLabel:
+    /^The animation, shown no larger than (\d+) pixels on each side$/u,
+  /** The display record's outer limit; a larger size needs a new flash review. */
+  reviewedCeilingPx: 512,
+} as const;
+
+/** Every request the page makes for the animated file, by its content ID. */
+function gifRequests(page: Page): string[] {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(FLASHING_WORK.gifCid)) {
+      requests.push(request.url());
+    }
+  });
+  return requests;
+}
+
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
@@ -335,13 +362,17 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       page.getByText("In the Collection", { exact: true }).first()
     ).toBeVisible();
     const links = await museumLinksOnPage(page);
-    for (const href of [
-      work.artistPath,
-      work.seriesPath,
-      work.acquisitionPath,
-    ]) {
+    for (const href of [work.artistPath, work.seriesPath]) {
       expect(links, `The work page must link ${href}`).toContain(href);
     }
+    // The acquisition's address follows its title, which a records release
+    // may change, so the page need only link one acquisition.
+    expect(
+      links.some((href) =>
+        /^\/museum\/network\/acquisitions\/[^/#?]+$/u.test(href)
+      ),
+      "The work page must link its acquisition"
+    ).toBe(true);
     expect(
       links.some((href) => href.startsWith("/museum/network/decisions/")),
       "The work page must link the decision that brought it"
@@ -434,6 +465,165 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     );
   });
 
+  test("moves the home page's tour station by station without moving the page", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    const tour = page.getByRole("region", {
+      name: "The museum of the network",
+      exact: true,
+    });
+    const chooser = tour.getByRole("group", {
+      name: "Choose a way in",
+      exact: true,
+    });
+    const headline = tour.getByRole("heading", { level: 2 });
+    const below = page.getByRole("heading", {
+      level: 2,
+      name: "Artists",
+      exact: true,
+    });
+    await tour.scrollIntoViewIfNeeded();
+    await expect(headline).toHaveText("The museum of the network");
+    await expect(
+      chooser.getByRole("button", { name: "Surprise me", exact: true })
+    ).toBeVisible();
+    // Under automation the tour does not play by itself, even in view.
+    await page.waitForTimeout(6_000);
+    await expect(headline).toHaveText("The museum of the network");
+    const pageTop = (locator: typeof tour) =>
+      locator.evaluate(
+        (element) => element.getBoundingClientRect().top + window.scrollY
+      );
+    const height = (locator: typeof tour) =>
+      locator.evaluate((element) => element.getBoundingClientRect().height);
+    const next = tour.getByRole("button", {
+      name: "Next station",
+      exact: true,
+    });
+    // On wide screens the tour keeps one height, so nothing below it moves;
+    // on phones it follows its content, and Previous and Next, beside the
+    // counter, stay where the visitor's thumb is.
+    const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+    const before = {
+      tour: await height(tour),
+      below: await pageTop(below),
+      next: await pageTop(next),
+    };
+    const seen: string[] = [];
+    for (let station = 1; station <= 7; station += 1) {
+      await next.click();
+      await expect(
+        tour.getByText(`Station ${station} of 7`, { exact: true })
+      ).toBeVisible();
+      seen.push((await headline.textContent()) ?? "");
+      if (wide) {
+        expect(await height(tour)).toBe(before.tour);
+        expect(await pageTop(below)).toBe(before.below);
+      } else if (station < 7) {
+        expect(await pageTop(next)).toBe(before.next);
+      }
+    }
+    expect(seen[0]).toBe("This work lives on Ethereum as a token.");
+    // The work is drawn at random; a Meme Card purchase names the card.
+    expect(seen[1]).toMatch(/^The network chose (it|its Meme Card)\.$/u);
+    expect(seen[6]).toBe(
+      "Every museum in history has had an owner. This one has a network."
+    );
+    // The arrow keys move it too, from any of its controls. On the last
+    // station Next becomes "Start again", so the key goes to Previous.
+    await tour
+      .getByRole("button", { name: "Previous station", exact: true })
+      .press("ArrowLeft");
+    await expect(
+      tour.getByText("Station 6 of 7", { exact: true })
+    ).toBeVisible();
+    await tour
+      .getByRole("button", { name: "Switch off 6529.io", exact: true })
+      .click();
+    await expect(
+      tour.getByText(
+        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+  });
+
+  test("shows a flashing animation's still first and fetches the GIF only on Play", async ({
+    page,
+  }) => {
+    const requests = gifRequests(page);
+    await openMuseumAcceptanceRoute(page, FLASHING_WORK.path);
+    await expect(
+      page.getByText(FLASHING_WORK.label, { exact: true })
+    ).toBeVisible();
+    const fullScreen = page.getByRole("button", {
+      name: "Full screen",
+      exact: true,
+    });
+    await expect(fullScreen).toBeVisible({ timeout: 60_000 });
+    expect(requests, "Nothing may load the GIF before Play").toEqual([]);
+
+    const play = page.getByRole("button", {
+      name: "Play flashing animation",
+      exact: true,
+    });
+    if ((await play.count()) === 0) {
+      // The record still holds the animation back: the still alone.
+      await expect(page.getByText(/^Flashing imagery\./u)).toHaveCount(0);
+      return;
+    }
+    // The warning is on the page, beside Play, and describes it before use.
+    await expect(play).toHaveAccessibleDescription(/^Flashing imagery\./u);
+    await play.click();
+    const stage = page.getByRole("main").locator("[data-animation-stage]");
+    await expect(stage).toBeVisible({ timeout: 90_000 });
+    // The limit shown is the record's; the frame holds to it.
+    const playingLabel = page.getByText(FLASHING_WORK.playingLabel);
+    await expect(playingLabel).toBeVisible();
+    const limit = Number(
+      FLASHING_WORK.playingLabel.exec(
+        (await playingLabel.textContent()) ?? ""
+      )?.[1]
+    );
+    expect(limit).toBeGreaterThan(0);
+    expect(limit).toBeLessThanOrEqual(FLASHING_WORK.reviewedCeilingPx);
+    const box = await stage.boundingBox();
+    expect(box?.width ?? Infinity).toBeLessThanOrEqual(limit);
+    expect(box?.height ?? Infinity).toBeLessThanOrEqual(limit);
+    await expect(fullScreen).toHaveCount(0);
+    expect(requests.length).toBeGreaterThan(0);
+    for (const url of requests) {
+      expect(new URL(url).pathname).toContain(`/ipfs/${FLASHING_WORK.gifCid}`);
+    }
+    await page
+      .getByRole("button", { name: "Stop the animation", exact: true })
+      .click();
+    await expect(stage).toHaveCount(0);
+    await expect(fullScreen).toBeVisible();
+    await expect(play).toBeFocused();
+  });
+
+  test("offers only the still of a flashing animation under reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const requests = gifRequests(page);
+    await openMuseumAcceptanceRoute(page, FLASHING_WORK.path);
+    await expect(
+      page.getByText(FLASHING_WORK.label, { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Full screen", exact: true })
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.getByRole("button", { name: "Play flashing animation" })
+    ).toHaveCount(0);
+    await expect(page.getByText(/^Flashing imagery\./u)).toHaveCount(0);
+    expect(requests).toEqual([]);
+  });
+
   test("opens a work from its card's image", async ({ page }) => {
     const work = MUSEUM_SUBJECTS.molnar;
     await openMuseumAcceptanceRoute(page, work.seriesPath);
@@ -463,13 +653,18 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         { timeout: 60_000 }
       )
       .toBe(true);
-    await image.scrollIntoViewIfNeeded();
+    // Bounded, so an image gone by now fails here, not at the test timeout.
+    await image.scrollIntoViewIfNeeded({ timeout: 10_000 });
     const box = await image.boundingBox();
     if (box === null) throw new Error("The card's image must be on screen");
     // A click on the image itself, where a visitor clicks, not on the caption.
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    // The click starts a navigation, so it has the time every navigation in
+    // this spec has, not expect's five seconds: the gate serves from a dev
+    // server, where the work page can take longer than that to arrive.
     await expect(page).toHaveURL(
-      new RegExp(`${escapeRegExp(work.path)}$`, "u")
+      new RegExp(`${escapeRegExp(work.path)}$`, "u"),
+      { timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS }
     );
   });
 

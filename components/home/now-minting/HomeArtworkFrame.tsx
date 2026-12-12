@@ -8,17 +8,20 @@ export default function HomeArtworkFrame({
   reserveMobileHeight = false,
   fitImageToDetails = false,
   reserveImageFrame = false,
+  keepMobileImageFrame = false,
 }: {
   readonly children: ReactNode;
   readonly reserveMobileHeight?: boolean;
   readonly fitImageToDetails?: boolean;
   readonly reserveImageFrame?: boolean;
+  readonly keepMobileImageFrame?: boolean;
 }) {
   return (
     <div
       className={clsx(
         "tw-relative tw-w-full",
         fitImageToDetails && artworkStyles["homeImageFrame"],
+        keepMobileImageFrame && artworkStyles["homeReservedMobileImageFrame"],
         reserveMobileHeight &&
           "tw-h-[clamp(360px,65vw,640px)] lg:tw-h-full lg:tw-min-h-[640px]"
       )}

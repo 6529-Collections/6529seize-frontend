@@ -1,7 +1,14 @@
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
-export type GifPreviewLoadingLayout = "inline" | "artwork";
+export type GifPreviewLoadingLayout = "inline" | "artwork" | "frame";
+
+const loadingLayout: Record<GifPreviewLoadingLayout, string> = {
+  inline: "tw-left-0 tw-top-0 tw-h-full tw-max-h-64 tw-w-64 tw-max-w-full",
+  artwork:
+    "tw-inset-0 tw-flex tw-items-center tw-justify-center tw-rounded-xl tw-bg-iron-800/40",
+  frame: "tw-inset-0",
+};
 
 export function GifPreviewLoadingIndicator({
   layout = "inline",
@@ -12,11 +19,7 @@ export function GifPreviewLoadingIndicator({
   return (
     <output
       aria-label={t(DEFAULT_LOCALE, "drop.media.loading")}
-      className={`tw-pointer-events-none tw-absolute tw-z-10 ${
-        isArtwork
-          ? "tw-inset-0 tw-flex tw-items-center tw-justify-center tw-rounded-xl tw-bg-iron-800/40"
-          : "tw-left-0 tw-top-0 tw-h-full tw-max-h-64 tw-w-64 tw-max-w-full"
-      }`}
+      className={`tw-pointer-events-none tw-absolute tw-z-10 ${loadingLayout[layout]}`}
     >
       <span className="tw-sr-only">
         {t(DEFAULT_LOCALE, "drop.media.loading")}

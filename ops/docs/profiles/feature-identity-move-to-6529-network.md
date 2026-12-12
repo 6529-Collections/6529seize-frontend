@@ -2,7 +2,7 @@
 
 ## Overview
 
-Profiles, handles, ratings, consolidations and delegations move from 6529.io's
+Identities, handles, ratings, consolidations and delegations move from 6529.io's
 database to the 6529 Network. 6529.io stops taking changes at the freeze, and
 the 6529 Network takes them at the switch-on. From then on you change them on
 the 6529 Network, through this site.
@@ -23,8 +23,8 @@ The switch-on is the freeze plus 24 hours, unless the build setting
 
 | When | What it says |
 | --- | --- |
-| Before the freeze | Profiles, handles, ratings, consolidations and delegations move to the 6529 Network. From [the freeze's day and time] UTC you can't change them for about [the hours to the switch-on] hours. From [the switch-on's weekday] you change them on the 6529 Network, through this site. |
-| From the freeze to the switch-on | Profiles, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until [the switch-on's day and time] UTC. From then you change them on the 6529 Network, through this site. |
+| Before the freeze | Identities, handles, ratings, consolidations and delegations move to the 6529 Network. From [the freeze's day and time] UTC you can't change them for about [the hours to the switch-on] hours. From [the switch-on's weekday] you change them on the 6529 Network, through this site. |
+| From the freeze to the switch-on | Identities, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until [the switch-on's day and time] UTC. From then you change them on the 6529 Network, through this site. |
 | After the switch-on | They are on the 6529 Network. Change yours there, through this site. A link goes to your identity on the 6529 Network (`/network/identity`). Without the 6529 Network flows on (they need `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set to `true` and a valid `NEXT_PUBLIC_CHAIN_GATEWAY_URL`), it says instead that they moved on the switch-on day and you can't change them on this site yet. |
 
 Bracketed words stand for what the notice fills in from the build settings,

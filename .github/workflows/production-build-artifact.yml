@@ -102,6 +102,18 @@ env:
   # (owner decision, 2026-11-27, after a clean 24 h flag-off soak). Turn it off
   # by removing this line and redeploying; don't revert the code.
   NEXT_PUBLIC_E2EE_READ_SYNC: "true"
+  # The Transactions page at /transactions, with Send, Claim and Ask, and the
+  # Wallets tab's shortcuts into it: on in production (owner decision,
+  # 2026-12-12). Turn it off by removing this line and redeploying.
+  NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true"
+  # 6529 Stream at /stream, on Sepolia: its pages, read APIs and RPC relay, the
+  # Collections entry, and Sepolia in the wallet chain list (owner decision,
+  # 2026-12-06). Sepolia reads use the public gateways while STREAM_RPC_URL is
+  # unset. Turn it off by removing this line and redeploying; restore the
+  # placeholder help record for /stream in ops/help/help-index.json, run
+  # help-index:sync, and update the stream.collection check in
+  # __tests__/scripts/sync-help-index.test.ts too.
+  STREAM_ENABLED: "true"
   NEXTGEN_CHAIN_ID: "1"
   MOBILE_APP_SCHEME: "mobile6529"
   CORE_SCHEME: "core6529"
@@ -256,6 +268,13 @@ jobs:
 
       - name: Lint package.json versions
         run: ./bin/6529 run lint:package-json
+
+      - name: Bundle the API docs for /tools/api
+        env:
+          SFW_BIN: ${{ steps.socket-firewall.outputs.firewall-path-binary }}
+        # Builds standalone/api-docs and copies it into public/tools/api, which
+        # the app build serves (config/apiDocs.ts).
+        run: ./bin/6529 run api-docs:bundle
 
       - name: Build exact production bytes
         env:

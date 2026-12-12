@@ -10,5 +10,7 @@ export default async function FollowersPage({
   if (!user) {
     notFound();
   }
-  redirect(`/${user}`);
+  // The segment arrives decoded, so "%2Fexample.com" is "/example.com".
+  // Unencoded, it would make "//example.com", another site.
+  redirect(`/${encodeURIComponent(user)}`);
 }

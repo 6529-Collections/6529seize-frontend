@@ -4,13 +4,12 @@ import {
   chainGateway,
   type ChainDraft,
   type ChainIdentity,
-  type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
 import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import {
   ChainOperationError,
-  isRefusedNotFinal,
   draftOperation,
+  inNonceTurn,
   runOperation,
   submitAndAwait,
   type ChainSigner,
@@ -22,6 +21,7 @@ import {
 } from "@/lib/chain-identity/session";
 import { withinSessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
+import { followRefusedNotFinal, followWrite } from "./followWrite";
 import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 
@@ -87,55 +87,6 @@ export async function sessionOrWalletSigning(
   return walletSigning(config, wallet);
 }
 
-/** The draft's expiresAt (ms), or null when its header gives none. */
-function expiresAtOf(draft: ChainDraft): number | null {
-  const header = draft.typedData.message["header"];
-  const value =
-    typeof header === "object" && header !== null
-      ? (header as Readonly<Record<string, unknown>>)["expiresAt"]
-      : undefined;
-  const ms =
-    typeof value === "string" || typeof value === "number"
-      ? Number(value)
-      : Number.NaN;
-  return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
-}
-
-/**
- * Follows a write a block took until its block is final; resolves once
- * its record is stored. The follower loads with the first such write, so
- * a page's first load doesn't carry it. Following is best effort: the
- * write is in, so nothing here fails it.
- */
-async function followed(
-  draft: ChainDraft,
-  status: ChainTxStatus,
-  about: InBlockAbout = {}
-): Promise<ChainDraft> {
-  try {
-    const expiresAt = expiresAtOf(draft);
-    if (expiresAt !== null) {
-      const { followInBlock } = await import("./inBlockWatch");
-      followInBlock(
-        draft.txId,
-        draft.typedData.primaryType,
-        expiresAt,
-        status,
-        about
-      );
-    }
-  } catch (error) {
-    // An unreadable draft or status, a follower that didn't load, or
-    // storage that throws: not followed.
-    console.warn(
-      `A write a block holds isn't followed until final (${String(
-        (draft as ChainDraft | undefined)?.txId
-      )}): ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-  return draft;
-}
-
 /** The wallet a write is signed for: its own, or the session key's wallet. */
 function walletOf(signing: ChainSigning): Hex | null {
   if (signing.actor.kind === "wallet") {
@@ -174,14 +125,7 @@ export async function runChainWrite(
       about: signed,
     });
   } catch (error) {
-    if (
-      isRefusedNotFinal(error) &&
-      error instanceof ChainOperationError &&
-      error.context.draft !== undefined &&
-      error.context.status !== undefined
-    ) {
-      await followed(error.context.draft, error.context.status, signed);
-    }
+    await followRefusedNotFinal(error, signed);
     throw error;
   }
 }
@@ -209,23 +153,32 @@ async function runChainWriteOnce(
       signal,
       until
     );
-    return followed(draft, status, about);
+    return followWrite(draft, status, about);
   }
   const operation = build(signing.actor);
-  const keyDraft = await draftOperation(
-    operation.request,
-    operation.primaryType,
-    signal
-  );
-  if (withinSessionFeeCap(keyDraft)) {
+  // In turn with the key's other writes, from the draft to the submit's
+  // answer (nonceTurn.ts).
+  const sent = await inNonceTurn(operation.request, async (endTurn) => {
+    const keyDraft = await draftOperation(
+      operation.request,
+      operation.primaryType,
+      signal
+    );
+    if (!withinSessionFeeCap(keyDraft)) {
+      return null;
+    }
     const sig = await signing.signer.sign(keyDraft);
     const status = await submitAndAwait(
       keyDraft,
       [{ role: 0, keyType: signing.signer.keyType, sig }],
       signal,
-      until
+      until,
+      endTurn
     );
-    return followed(keyDraft, status, about);
+    return { keyDraft, status };
+  });
+  if (sent !== null) {
+    return followWrite(sent.keyDraft, sent.status, about);
   }
   const saysFee: ChainSigner = {
     keyType: wallet.signer.keyType,

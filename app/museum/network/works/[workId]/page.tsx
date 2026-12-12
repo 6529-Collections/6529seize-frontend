@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
+import { AnimatedArtwork } from "@/components/museum/catalogue/AnimatedArtwork";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
@@ -50,11 +51,13 @@ import {
 } from "../_components/CatalogueTextBody";
 import {
   CatalogueUnavailable,
+  projectFacts,
   RecordBlock,
   Section,
   type Fact,
 } from "../_components/WorkParts";
 import {
+  acquisitionStoryLink,
   artistRecordFor,
   editionText,
   largestImageUrl,
@@ -308,7 +311,12 @@ function Tombstone({
   );
 }
 
-function linkFacts(work: CatalogueWork): Fact[] {
+/**
+ * The pages the work links: its artists, series, acquisition and decision.
+ * The acquisition comes with the link to its story (`story`) when its page
+ * tells how the works came.
+ */
+function linkFacts(work: CatalogueWork, story: CatalogueLink | null): Fact[] {
   const links = (items: readonly CatalogueLink[]) => (
     <span className="tw-flex tw-flex-col tw-gap-1">
       {items.map((item) => (
@@ -337,7 +345,12 @@ function linkFacts(work: CatalogueWork): Fact[] {
   if (work.acquisition !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.work.links.acquisition"),
-      value: <PageLink link={work.acquisition} />,
+      value:
+        story === null ? (
+          <PageLink link={work.acquisition} />
+        ) : (
+          links([work.acquisition, story])
+        ),
     });
   }
   if (work.decision !== null) {
@@ -425,6 +438,7 @@ function recordFacts(work: CatalogueWork): Fact[] {
   const rights = rightsFact(work);
   if (rights !== null) facts.push(rights);
   if (work.token !== null) facts.push(tokenFact(work.token));
+  facts.push(...projectFacts(work.platformProject));
   // A video or HTML work plays without the check a still image gets.
   const media = mediaCheckText(work);
   if (media !== null) {
@@ -493,7 +507,9 @@ function StillBelow({
 /**
  * The work itself, first on its page: a video or HTML work played from its
  * source; a generative work running live, its still (when recorded) below it;
- * otherwise the verified still. Full screen sits under the left edge of each.
+ * the still of a flashing animation, which plays only on request under its
+ * record's rules; otherwise the verified still. Full screen sits under the
+ * left edge of each.
  */
 function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   const caption = workCaptionText(work);
@@ -533,6 +549,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
           caption={caption}
           kind={generator ? "generator" : "html"}
           aspectRatio={work.image?.aspectRatio ?? null}
+          instructions={work.liveInstructions}
         />
         {generator ? <StillBelow work={work} caption={caption} /> : null}
       </>
@@ -540,10 +557,26 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   }
   const liveView = safeHttpsUrl(work.liveView);
   const liveFrame = liveFrameUrl(liveView);
+  // A work that runs live keeps its live view first and its still below,
+  // as every live work does; the animated still is for works without one.
+  if (work.animation && work.image !== null && liveFrame === null) {
+    return (
+      <AnimatedArtwork
+        image={work.image}
+        caption={caption}
+        copyright={work.copyright}
+        animation={work.animation}
+      />
+    );
+  }
   if (liveFrame !== null) {
     return (
       <>
-        <LiveWork src={liveFrame} caption={caption} />
+        <LiveWork
+          src={liveFrame}
+          caption={caption}
+          instructions={work.liveInstructions}
+        />
         <StillBelow work={work} caption={caption} />
       </>
     );
@@ -603,7 +636,8 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
             ...work.decision,
             label: decisionLinkName(catalogue.decisions, work.decision),
           },
-        }
+        },
+    acquisitionStoryLink(catalogue.acquisitions, work)
   );
 
   return (

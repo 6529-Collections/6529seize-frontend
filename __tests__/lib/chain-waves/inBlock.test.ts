@@ -211,6 +211,20 @@ describe("a waves write after a block took it", () => {
     ).toMatchObject({ scope: "drop-1", amount: 25 });
   });
 
+  it("keeps a vote's entry version lowercase, and none when the page names none", () => {
+    const follow = (about: { readonly entry?: string }) =>
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "in_block", height: 100 },
+        NOW,
+        { scope: "drop-1", amount: 25, ...about }
+      );
+    expect(follow({ entry: `0x${"E7".repeat(32)}` })?.entry).toBe(
+      `0x${"e7".repeat(32)}`
+    );
+    expect(follow({})).not.toHaveProperty("entry");
+  });
+
   it("follows a refusal on while the node says its block isn't final", () => {
     const refused = {
       height: 101,

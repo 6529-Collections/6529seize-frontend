@@ -48,13 +48,50 @@ export function heldEntryIn(
   waveId: string | null | undefined,
   viewer: string | null | undefined
 ): InBlockRecord | null {
+  return newestHeldIn(records, "SubmissionCreate", waveId, viewer);
+}
+
+/**
+ * The viewer's new decision in wave `waveId` (6529.io's id) a block took
+ * and whose block isn't final yet, the newest when there are more; null
+ * with none. While there is one, the page offers to open it, not to make
+ * a second one.
+ */
+export function heldDecisionIn(
+  records: readonly InBlockRecord[],
+  waveId: string | null | undefined,
+  viewer: string | null | undefined
+): InBlockRecord | null {
+  return newestHeldIn(records, "DecisionCreate", waveId, viewer);
+}
+
+/**
+ * The viewer's newest step 2 (DECISION_OPEN) in `waveId` that a block
+ * holds and whose block isn't final yet; null with none. While there is
+ * one, the page follows it as step 2 and offers nothing that would open or
+ * make a decision again.
+ */
+export function heldDecisionOpenIn(
+  records: readonly InBlockRecord[],
+  waveId: string | null | undefined,
+  viewer: string | null | undefined
+): InBlockRecord | null {
+  return newestHeldIn(records, "DecisionOpen", waveId, viewer);
+}
+
+function newestHeldIn(
+  records: readonly InBlockRecord[],
+  primaryType: string,
+  waveId: string | null | undefined,
+  viewer: string | null | undefined
+): InBlockRecord | null {
   if (!waveId) {
     return null;
   }
   let newest: InBlockRecord | null = null;
   for (const record of records) {
     if (
-      record.primaryType === "SubmissionCreate" &&
+      record.primaryType === primaryType &&
       record.scope === waveId &&
       isWaiting(record) &&
       isViewers(record.wallet, viewer) &&

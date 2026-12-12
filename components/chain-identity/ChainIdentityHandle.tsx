@@ -8,7 +8,7 @@ import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate, formatDecimalString } from "@/i18n/format";
+import { formatDecimalString, formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -35,11 +35,6 @@ const STATUS_COPY: Record<string, MessageKey> = {
   invalid: "chainIdentity.handle.invalid",
 };
 
-const DATE_TIME: Intl.DateTimeFormatOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
-};
-
 interface HandleAnswer {
   readonly handle: string;
   readonly available: boolean;
@@ -62,7 +57,7 @@ function claimBlockedCopy(
 ): string | null {
   if (claim?.reason === "wait" && claim.nextClaimAt !== null) {
     return t(locale, "chainIdentity.handle.wait", {
-      date: formatDate(locale, claim.nextClaimAt, DATE_TIME),
+      date: formatUtcDateTime(locale, claim.nextClaimAt),
     });
   }
   if (claim?.reason === "tdh") {
@@ -135,10 +130,13 @@ export default function ChainIdentityHandle({
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
   useDebounce(() => setDebounced(input), 400, [input]);
-  const action = useChainAction(() => {
-    setInput("");
-    onChanged();
-  });
+  const action = useChainAction(
+    () => {
+      setInput("");
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   const handle = normalizeHandle(debounced);
   const availability = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "handle", handle, principalId],

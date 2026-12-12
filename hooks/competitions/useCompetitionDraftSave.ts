@@ -75,6 +75,8 @@ interface CompetitionDraftSaveOptions {
   readonly restored: CompetitionEditorDraft | null;
   readonly initialFingerprint: string;
   readonly canSave: boolean;
+  /** Published another way: nothing is left to save or to warn about. */
+  readonly finished?: boolean;
   readonly requestAuth: () => Promise<{ success: boolean }>;
 }
 
@@ -116,6 +118,7 @@ export function useCompetitionDraftSave({
   restored,
   initialFingerprint,
   canSave,
+  finished = false,
   requestAuth,
 }: CompetitionDraftSaveOptions) {
   const client = useQueryClient();
@@ -260,7 +263,9 @@ export function useCompetitionDraftSave({
     save,
   });
 
-  useUnsavedCompetitionWarning(!localSaved && fingerprint !== savedFingerprint);
+  useUnsavedCompetitionWarning(
+    !finished && !localSaved && fingerprint !== savedFingerprint
+  );
 
   const clear = () => backup.clear(server.current);
   return {

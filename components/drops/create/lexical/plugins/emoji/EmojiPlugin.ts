@@ -187,6 +187,33 @@ const restoreCursor = (cursorNode: TextNode | null) => {
   $setSelection(newSelection);
 };
 
+// Elements whose text keeps a code as typed: a code block, and a link,
+// whose markdown writes only its text, so an emoji in it would be lost.
+// Matched by node type, so this module loads without the code and link
+// packages.
+const KEEPS_CODES_AS_TYPED = new Set(["code", "link", "autolink"]);
+
+/**
+ * Whether a code in this text stays as typed rather than becoming an
+ * emoji: in inline code, a code block or a link's text. The editor shows
+ * it as written, and its markdown keeps it.
+ */
+const $keepsCodesAsTyped = (node: TextNode): boolean => {
+  if (node.hasFormat("code")) {
+    return true;
+  }
+  for (
+    let parent = node.getParent();
+    parent !== null;
+    parent = parent.getParent()
+  ) {
+    if (KEEPS_CODES_AS_TYPED.has(parent.getType())) {
+      return true;
+    }
+  }
+  return false;
+};
+
 function transformEmojiTextToNode(
   editor: LexicalEditor,
   isEmojiIdValid: (emojiId: string) => boolean
@@ -196,7 +223,7 @@ function transformEmojiTextToNode(
 
     for (const node of $getRoot().getAllTextNodes()) {
       const textContent = node.getTextContent();
-      if (!EMOJI_TEST_REGEX.test(textContent)) {
+      if (!EMOJI_TEST_REGEX.test(textContent) || $keepsCodesAsTyped(node)) {
         continue;
       }
 

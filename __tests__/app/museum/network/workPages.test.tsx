@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type {
   Catalogue,
+  CatalogueAcquisition,
   CatalogueArtist,
   CatalogueSeries,
   CatalogueWork,
   RecordProof,
 } from "@/lib/museum/catalogue/types";
+import { maxPainCatalogueAnimation } from "@/__tests__/fixtures/museum-animation/maxPain";
+import { SQUIGGLE_HOW_TO } from "@/__tests__/fixtures/museum-live-view";
 
 jest.mock("next/server", () => ({
   connection: jest.fn(async () => undefined),
@@ -175,6 +178,17 @@ const molnar = {
   liveView: "https://generator.artblocks.io/1/0xa7d8/210",
   copyright: null,
   rights: null,
+  platformProject: {
+    platform: "Art Blocks",
+    contract: "eip155:1:0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    address: "0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    chainId: 1,
+    contractName: "Sothebys Gen Art",
+    projectId: 0,
+    category: "Engine",
+    ab500: false,
+    heritageSeries: null,
+  },
 } as unknown as CatalogueWork;
 
 /** Release 3's shape: the token's source is its generator page, played as HTML. */
@@ -227,6 +241,41 @@ const pinataBook = {
     src: "https://theendings.mypinata.cloud/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi/index.html",
     mediaType: "text/html",
   },
+} as unknown as CatalogueWork;
+
+/** XCOPY's MAX PAIN: the still of a flashing animation, before and after its flash review. */
+const maxPain = {
+  ...keyWork,
+  id: "6529NM-W-0036",
+  href: "/museum/network/works/6529NM-W-0036",
+  title: "MAX PAIN #4188/7394",
+  status: "coming",
+  image: stillImage,
+  playable: null,
+  animation: maxPainCatalogueAnimation("provisional_pending_flash_review"),
+} as unknown as CatalogueWork;
+const maxPainConfirmed = {
+  ...maxPain,
+  id: "6529NM-W-9036",
+  href: "/museum/network/works/6529NM-W-9036",
+  animation: maxPainCatalogueAnimation("confirmed_by_flash_review"),
+} as unknown as CatalogueWork;
+/** A live work whose still is also an animation's first frame. */
+const liveAndAnimated = {
+  ...maxPainConfirmed,
+  id: "6529NM-W-9037",
+  href: "/museum/network/works/6529NM-W-9037",
+  liveView: "https://generator.artblocks.io/1/0xa7d8/100000037",
+} as unknown as CatalogueWork;
+
+/** A live generator whose manifest says how to use it, with its still. */
+const squiggle = {
+  ...century31,
+  id: "6529NM-W-0060",
+  href: "/museum/network/works/6529NM-W-0060",
+  title: "Chromie Squiggle #6529",
+  image: stillImage,
+  liveInstructions: SQUIGGLE_HOW_TO,
 } as unknown as CatalogueWork;
 
 /** An In Copyright gift whose rights record names the holder in its terms. */
@@ -314,8 +363,41 @@ const century = {
     proof: proof("6"),
   },
   works: [century31],
+  platformProject: {
+    platform: "Art Blocks",
+    contract: "eip155:1:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+    address: "0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+    chainId: 1,
+    contractName: "Art Blocks",
+    projectId: 100,
+    category: "Curated",
+    ab500: true,
+    heritageSeries: "Curated Series 3",
+  },
   proof: proof("5"),
 } as unknown as CatalogueSeries;
+
+/** The acquisition of CENTURY #31, whose records keep its story. */
+const gift = {
+  ...giftLink,
+  title: giftLink.label,
+  stories: [
+    {
+      title: "A made-up story",
+      markdown: "# A made-up story\n\nThe works came as a gift.",
+      kind: null,
+      published: null,
+      proof: proof("s"),
+    },
+  ],
+} as unknown as CatalogueAcquisition;
+
+/** Keys and Gates keeps no story. */
+const keys = {
+  ...keyWork.acquisition,
+  title: "Keys and Gates",
+  stories: [],
+} as unknown as CatalogueAcquisition;
 
 const catalogue = {
   source: {
@@ -334,9 +416,17 @@ const catalogue = {
   works: allWorks,
   artists: [reas],
   series: [century],
+  acquisitions: [gift, keys],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
-    [...allWorks, bourdin].find((item) => item.id === id) ?? null,
+    [
+      ...allWorks,
+      bourdin,
+      maxPain,
+      maxPainConfirmed,
+      liveAndAnimated,
+      squiggle,
+    ].find((item) => item.id === id) ?? null,
   standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
@@ -372,6 +462,91 @@ describe("Work page", () => {
     expect(html).toContain('href="/museum/network/collection"');
     expect(html).toContain("Condition review, 2 August 2026");
     expect(html).toContain('"@type":"VisualArtwork"');
+  });
+
+  it("links the story of how the work came, beside its acquisition", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    const acquisition = html.indexOf(
+      'href="/museum/network/acquisitions/the-system-in-seven-states"'
+    );
+    const story = html.indexOf(
+      'href="/museum/network/acquisitions/the-system-in-seven-states#how-it-came"'
+    );
+    expect(acquisition).toBeGreaterThan(-1);
+    expect(story).toBeGreaterThan(acquisition);
+    expect(html).toMatch(/#how-it-came"[^>]*>How it came to the Museum<\/a>/u);
+    // The story's own title is not shown on the work page.
+    expect(html).not.toContain("A made-up story");
+    // An acquisition that keeps no story gets no such link.
+    const keysHtml = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0008" }),
+      })
+    );
+    expect(keysHtml).toContain(
+      'href="/museum/network/acquisitions/keys-and-gates"'
+    );
+    expect(keysHtml).not.toContain("#how-it-came");
+    expect(keysHtml).not.toContain("How it came to the Museum");
+  });
+
+  it("labels a flashing animation's still and offers Play only once its size limit is confirmed", async () => {
+    const held = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0036" }),
+      })
+    );
+    expect(held).toContain("Still from the animation, frame 1 of 8");
+    expect(held).not.toContain("Play flashing animation");
+    expect(held).not.toContain("Flashing imagery");
+    const confirmed = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9036" }),
+      })
+    );
+    expect(confirmed).toContain("Still from the animation, frame 1 of 8");
+    expect(confirmed).toContain("Play flashing animation");
+    expect(confirmed).toContain("Flashing imagery.");
+    // No element in the markup loads the animated file before Play.
+    expect(confirmed).not.toContain(
+      "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF"
+    );
+  });
+
+  it("keeps a live work's live view first when its still is also an animation's frame", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9037" }),
+      })
+    );
+    expect(html).toContain("<iframe");
+    expect(html).toContain("Still from the generator");
+    expect(html).not.toContain("Play flashing animation");
+  });
+
+  it("tells the visitor how to use a live work when its record says, between the work and its still", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0060" }),
+      })
+    );
+    const frame = html.indexOf("<iframe");
+    const line = html.indexOf(SQUIGGLE_HOW_TO);
+    const still = html.indexOf("Still from the generator");
+    expect(frame).toBeGreaterThan(-1);
+    expect(line).toBeGreaterThan(frame);
+    expect(still).toBeGreaterThan(line);
+    // A live work whose record gives no line has none.
+    const plain = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(/<iframe[^>]*>/u.exec(plain)?.[0]).not.toContain("aria-describedby");
   });
 
   it("leaves out what the records do not give", async () => {
@@ -456,6 +631,45 @@ describe("Work page", () => {
     // A copyright line alone still gives a Rights row.
     expect(html).toContain(">Rights<");
     expect(html).toContain("© Example Artist 2025");
+  });
+
+  it("gives the work's platform project in the Record, after the token", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0029" }),
+      })
+    );
+    expect(html).toContain(">Project</dt>");
+    expect(html).toContain(
+      // On screen a short contract name, each detail and the mark stay whole,
+      // through no-break spaces.
+      "Art Blocks project 0 on the contract “Sothebys\u00a0Gen\u00a0Art” ("
+    );
+    // The address is short on screen, in full on hover and for screen readers.
+    expect(html).toContain(
+      '<span aria-hidden="true" title="0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d">0xe034…aa5d</span>'
+    );
+    expect(html).toMatch(
+      /<span class="tw-sr-only"> (?:<!-- -->)?0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d<\/span>\) ·\u00a0Engine/u
+    );
+    expect(html).not.toMatch(/Art[ \u00a0]Blocks[ \u00a0]500/u);
+    expect(html).not.toContain("etherscan.io/address");
+    expect(html.indexOf(">Token</dt>")).toBeLessThan(
+      html.indexOf(">Project</dt>")
+    );
+    expect(html.indexOf(">Project</dt>")).toBeGreaterThan(
+      html.indexOf(">Record</h2>")
+    );
+  });
+
+  it("gives no project row when the record names no project", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(html).not.toContain(">Project</dt>");
+    expect(html).not.toContain("Art Blocks project");
   });
 
   it("runs a generator first and shows its still below, labelled", async () => {
@@ -612,6 +826,43 @@ describe("Collection and Series pages", () => {
       html.indexOf("About the series")
     );
     expect(html).toContain('href="#essay-method"');
+  });
+
+  it("gives the series' platform project under its artists", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
+    );
+    expect(html).toContain(
+      "Art Blocks project 100 on the contract “Art\u00a0Blocks” ("
+    );
+    expect(html).toContain(
+      'title="0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270">0xa7d8…d270</span>'
+    );
+    expect(html).toMatch(
+      /0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270<\/span>\) ·\u00a0Curated\u00a0Series\u00a03 ·\u00a0Art\u00a0Blocks\u00a0500/u
+    );
+    const line = html.indexOf("Art Blocks project 100");
+    expect(line).toBeGreaterThan(html.indexOf(">Casey Reas</a>"));
+    expect(line).toBeLessThan(html.indexOf("</header>"));
+    expect(line).toBeLessThan(html.indexOf(">Works</h2>"));
+    // The series page has no Project row in its Record.
+    expect(html).not.toContain(">Project</dt>");
+  });
+
+  it("shows no project line for a series whose record names none", async () => {
+    jest.mocked(getCatalogue).mockResolvedValue({
+      status: "ready",
+      catalogue: {
+        ...catalogue,
+        seriesBySlug: (slug: string) =>
+          slug === "century" ? { ...century, platformProject: null } : null,
+      } as unknown as Catalogue,
+    });
+    const html = renderToStaticMarkup(
+      await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
+    );
+    expect(html).toContain(">CENTURY</h1>");
+    expect(html).not.toContain("Art Blocks project");
   });
 
   it("starts a card's generator only in the browser, once the card is in view", async () => {

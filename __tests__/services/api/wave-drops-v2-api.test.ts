@@ -1,3 +1,4 @@
+import { fetchWaveReactionBatch } from "@/services/api/wave-drop-batch-retry";
 import { fetchDropReplyWindowV2 } from "@/services/api/drop-reply-window-api";
 import { fetchGlobalDropsSearchV2 } from "@/services/api/global-drops-search-api";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
@@ -9,6 +10,7 @@ import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { ApiSubmissionDropStatus } from "@/generated/models/ApiSubmissionDropStatus";
 import type { ApiWaveMin } from "@/generated/models/ApiWaveMin";
+import { publishProfileBlockChange } from "@/services/content-moderation/profile-block-changes";
 import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
 import {
   fetchBoostedDropsV2,
@@ -27,6 +29,9 @@ import {
 } from "@/services/api/wave-drops-v2-api";
 
 jest.mock("@/services/api/common-api", () => ({
+  getStructuredApiErrorStatus: jest.requireActual<
+    typeof import("@/services/api/common-api")
+  >("@/services/api/common-api").getStructuredApiErrorStatus,
   commonApiFetch: jest.fn(),
   commonApiFetchWithRetry: jest.fn(),
   commonApiPost: jest.fn(),
@@ -128,6 +133,7 @@ describe("fetchDropReactionDetailsV2", () => {
 
 const identity = {
   id: "author-id",
+  chain_id: null,
   handle: "author",
   primary_address: "0xauthor",
   pfp: "author.png",
@@ -163,6 +169,7 @@ const wave = {
 
 const createDrop = (partsCount: number) => ({
   id: "drop-1",
+  chain_id: null,
   serial_no: 1,
   created_at: 1000,
   updated_at: null,
@@ -259,6 +266,35 @@ const expectNoListEnrichmentCalls = () => {
 };
 
 describe("fetchWaveDropsFeedV2", () => {
+  it("refetches a Wave page that returns from before a profile block change", async () => {
+    commonApiFetchMock.mockReset();
+    const source = createDrop(1);
+    commonApiFetchMock
+      .mockImplementationOnce(() => {
+        publishProfileBlockChange();
+        return Promise.resolve({
+          wave,
+          drops: [{ ...source, content: "Pre-block data" }],
+        });
+      })
+      .mockResolvedValueOnce({
+        wave,
+        drops: [{ ...source, content: "Current data" }],
+      });
+
+    const result = await fetchWaveDropsFeedV2({
+      waveId: wave.id,
+      limit: 30,
+      serialNoLimit: source.serial_no,
+      searchStrategy: ApiDropSearchStrategy.Both,
+    });
+
+    const firstRequest = commonApiFetchMock.mock.calls[0]?.[0];
+    expect(commonApiFetchMock).toHaveBeenCalledTimes(2);
+    expect(commonApiFetchMock).toHaveBeenLastCalledWith(firstRequest);
+    expect(result.drops[0]?.parts[0]?.content).toBe("Current data");
+  });
+
   it("preserves known entry references and treats malformed references as unknown", async () => {
     const entry = { competition_id: "competition-1", entry_id: "entry-1" };
     const drop = createDrop(1);
@@ -485,6 +521,61 @@ describe("fetchWaveDropsFeedV2", () => {
     expect(result.drops[0]?.poll).toEqual(poll);
   });
 
+  it("carries chain ids onto hydrated drops and their reply targets", async () => {
+    const chainId = `0x${"a".repeat(64)}`;
+    const parentChainId = `0x${"b".repeat(64)}`;
+    commonApiFetchMock.mockResolvedValueOnce({
+      wave,
+      drops: [
+        {
+          ...createDrop(1),
+          chain_id: chainId,
+          reply_to_drop: {
+            id: "parent-1",
+            chain_id: parentChainId,
+            serial_no: 42,
+            content: "parent text",
+            author: { handle: "parent-author" },
+          },
+        },
+      ],
+    });
+
+    const result = await fetchWaveDropsFeedV2({
+      waveId: "wave-1",
+      limit: 20,
+    });
+
+    expect(result.drops[0]?.chain_id).toBe(chainId);
+    expect(result.drops[0]?.reply_to?.drop?.chain_id).toBe(parentChainId);
+  });
+
+  it("gives drops from a server without chain ids a null chain id", async () => {
+    const { chain_id: _omitted, ...dropWithoutChainId } = createDrop(1);
+    commonApiFetchMock.mockResolvedValueOnce({
+      wave,
+      drops: [
+        {
+          ...dropWithoutChainId,
+          reply_to_drop: {
+            id: "parent-1",
+            serial_no: 42,
+            content: "parent text",
+            author: { handle: "parent-author" },
+          },
+        },
+      ],
+    });
+
+    const result = await fetchWaveDropsFeedV2({
+      waveId: "wave-1",
+      limit: 20,
+    });
+
+    expect(result.drops[0]?.chain_id).toBeNull();
+    expect(result.drops[0]?.reply_to?.drop?.chain_id).toBeNull();
+  });
+
   it("preserves a reply author without a profile picture", async () => {
     commonApiFetchMock.mockResolvedValueOnce({
       wave,
@@ -638,6 +729,23 @@ describe("fetchWaveDropsFeedV2", () => {
       voters_count_available: false,
       rating: 10,
     });
+  });
+
+  it("carries a leaderboard drop's chain id, and null when it is missing", () => {
+    const chainId = `0x${"c".repeat(64)}`;
+    const { chain_id: _omitted, ...dropWithoutChainId } = createDrop(1);
+
+    const withChainId = mapLeaderboardDropV2({
+      drop: { ...createDrop(1), chain_id: chainId } as unknown as ApiDropV2,
+      wave: waveMin,
+    });
+    const withoutChainId = mapLeaderboardDropV2({
+      drop: dropWithoutChainId as unknown as ApiDropV2,
+      wave: waveMin,
+    });
+
+    expect(withChainId.chain_id).toBe(chainId);
+    expect(withoutChainId.chain_id).toBeNull();
   });
 
   it("keeps a leaderboard drop's real part count while loading only its first part", () => {
@@ -1240,7 +1348,7 @@ describe("drop poll helpers", () => {
 
 describe("fetchDropsV2ByIds", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    commonApiFetchMock.mockReset();
   });
 
   it("fetches multiple drops through the v2 drops ids filter", async () => {
@@ -1273,6 +1381,38 @@ describe("fetchDropsV2ByIds", () => {
         name: "Wave 1",
       })
     );
+  });
+
+  it("retries a transient batch failure once with the same cancellation signal", async () => {
+    const { signal } = new AbortController();
+    const drop = createDrop(1);
+    commonApiFetchMock
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Unavailable"), { status: 503 })
+      )
+      .mockResolvedValueOnce({ data: [{ ...drop, wave }] });
+
+    const result = await fetchWaveReactionBatch([drop.id], signal);
+
+    expect(commonApiFetchMock).toHaveBeenCalledTimes(2);
+    expect(commonApiFetchMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ signal, errorMode: "structured" })
+    );
+    expect(result[0]?.reactions).toEqual([]);
+  });
+
+  it("does not retry a cancelled batch", async () => {
+    const controller = new AbortController();
+    const error = Object.assign(new Error("Unavailable"), { status: 503 });
+    commonApiFetchMock.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.reject(error);
+    });
+
+    await expect(
+      fetchWaveReactionBatch(["drop-1"], controller.signal)
+    ).rejects.toBe(error);
+    expect(commonApiFetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps ids-filter hydration lean by default", async () => {

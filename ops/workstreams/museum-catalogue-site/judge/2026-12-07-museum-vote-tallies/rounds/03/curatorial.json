@@ -1,0 +1,301 @@
+{
+ "rubric_version": "fe-polish-judge/2.0",
+ "candidate": "39bbb3892e2884569b5ccc4b8bcd5ee59b4e8023",
+ "lens": "curatorial",
+ "round": 3,
+ "render_note": "Captured on staging production build 461e542ea2 (automated-checks.json version_check matches), which carries the candidate. Since round 02 the decision-page code changed only in VoteSection.tsx and one message: the counted column is 8.5rem wide from sm up with the cast line held on one line, and on a decided vote where any row has a cast line a sentence after the time-lock note says what that line is. Registry data outside the section also moved: the 1052714 decision record is now Version 4 of 4, Release 14 (round 02: Version 3 of 3, Release 10), and the footer reads as of block 12,296,445 (round 02: 12,291,173). Every figure in the section is unchanged from round 02.",
+ "out_of_scope_note": "Outside the pinned section and not filed: (1) The Keys and Gates Works gallery on 943899 still shows dark tiles after the first rows at all three widths, as in rounds 00 to 02; the captures cannot show whether this is lazy loading in a full-page capture. (2) The round 02 contradiction on 1052714 is gone: the header now reads 'The 6529 Network is voting on the proposal.' with an OPEN badge, which agrees with the section. The decision text above the section says the 6529 API was read on 7 December 2026, while the section dates its reading 6 December 2026; both give twenty voters and 2,807,782 TDH, so the two dates do not conflict in substance, and each comes from its own record.",
+ "coverage": [
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1336667-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1336667-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1336667-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-943899-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-943899-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-943899-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1052714-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1052714-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1052714-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1052437-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1052437-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-1052437-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-943899-expanded-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-943899-expanded-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-03/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+  }
+ ],
+ "dimensions": {
+  "J01": {
+   "score": 8.5,
+   "evidence": [
+    "evidence/round-03/decisions-1336667-default-1440x1000-en-US.png",
+    "evidence/round-03/decisions-943899-expanded-1440x1000-en-US.png",
+    "evidence/round-03/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png",
+    "evidence/round-03/automated-checks.json"
+   ],
+   "findings": [
+    "C-003",
+    "C-004",
+    "C-005"
+   ],
+   "note": "On all five pages the facts line gives the close date and the TDH each way, and the weight-ordered table gives each voter's direction, counted TDH and last vote time. New this round: the four decided pages say what the 'cast N' line under a counted figure is, so a reader can tell the weight that counted from the vote the voter last set (for example a row on 943899 counted 0, cast 5). Remaining gap unchanged: the Main Stage and open-call pages do not say how their vote produced the outcome (C-005, P3)."
+  },
+  "J14": {
+   "score": 8.5,
+   "evidence": [
+    "evidence/round-03/decisions-1052437-default-1440x1000-en-US.png",
+    "evidence/round-03/decisions-1336667-default-1440x1000-en-US.png",
+    "evidence/round-03/decisions-943899-expanded-1440x1000-en-US.png",
+    "evidence/round-03/contact-sheet-1440x1000.png"
+   ],
+   "findings": [
+    "C-001",
+    "C-004",
+    "C-005"
+   ],
+   "note": "Each page reads as a dated, checkable record: every total equals a sum of its rows, every gap to the Wave's own total is measured and explained, and withdrawn, zero-weight, time-lock and cast-line effects are stated beside the figures. The section sits in the same place on every route, and the contact sheets show the same pacing as round 02. Not yet 9: two of five pages state no decision rule (C-005)."
+  }
+ },
+ "checks": {
+  "M1": "pass",
+  "M2": "pass",
+  "M3": "pass",
+  "M4": "pass"
+ },
+ "check_notes": {
+  "M1": "The section adds no imagery and covers no work; MAX PAIN #4188/7394 and Dichotomy. render whole, with captions, above it at every width.",
+  "M2": "Recomputed from the round 03 rows: 1052437, 23 For rows 89,341,833, less 144,997 Against = net 89,196,836, 3,546,361 above the Wave's 85,650,475; 1336667, 25 rows 97,358,432, 15 above 97,358,417; 943899, all 133 rows (expanded) 132,542,995, 43 above 132,542,952, both lists largest first; 6529nm-ap-01-out-008, 59 counted rows 9,845,249 plus 10 withdrawn at 0; 1052714, For 11,837,051 less Against 9,029,269 = the stated 2,807,782. Voter counts (24, 25, 132, 59, 20) and the proposed and decided dates bracket every last-vote time. Cast-line counts match automated-checks.json (5, 5, 4 and 32 on decided pages, 0 on the open vote).",
+  "M3": "Decided pages show a Decided date, 'TDH counted' and the cast note; the open vote (1052714) shows no Decided date, a 'TDH' column, no cast note, and the 6 December 2026 reading date. Its page header now reads 'The 6529 Network is voting on the proposal.' with an OPEN badge, so page status and section agree.",
+  "M4": "The section shows no images, so it repeats none; outside the section the contact sheets match round 02."
+ },
+ "findings": [
+  {
+   "id": "C-001",
+   "targets": [
+    "J14",
+    "M2",
+    "M3"
+   ],
+   "severity": "P1",
+   "status": "resolved",
+   "where": "/museum/network/decisions/1052437 · default · 1440x1000 · en-US",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png",
+   "observation": "The section shows For 89,341,833 TDH and Against 144,997 TDH, then says 'the votes in the table add up to 89,196,836 TDH'. The For rows add to 89,341,833 and all rows to 89,486,830; 89,196,836 is For minus Against, which the page never says. The reader cannot reconcile the three figures, and the stated gap to the Wave's 85,650,475 is measured from a number that appears nowhere else.",
+   "consequence": "The one sentence that tells a visitor how far the Museum's reading differs from the Wave contradicts the table beside it; a record-keeping page that fails its own arithmetic loses credibility.",
+   "change": "State the figure the table does sum to (For rows 89,341,833; or For minus Against, labelled as net) and measure the gap from that figure; apply the same rule on every page with an Against vote (1052714 shows For and Against with no comparison line).",
+   "acceptance_check": "On every route, the number in the reconciliation sentence equals a sum a reader can make from the visible rows, with For/Against/net named.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "1052437 now reads 'Net of the listed votes 89,196,836 TDH' against 'The Wave's own total 85,650,475 TDH', difference 3,546,361, after a stated rule 'for it, less the TDH against it'. 89,341,833 - 144,997 = 89,196,836, so the figure is labelled and reconciles with the For and Against facts. 1336667 shows net 97,358,432 vs 97,358,417, difference 15.",
+   "round_02_check": "Holds on build 4e886d31f5. Every page's figures equal a sum of its visible rows: 1052437 For rows 89,341,833, less 144,997 Against = net 89,196,836, minus the Wave's 85,650,475 = 3,546,361; 1336667 the 25 rows sum to 97,358,432, 15 above the Wave's 97,358,417; 943899 all 133 rows (expanded) sum to 132,542,995, 43 above 132,542,952; 6529nm-ap-01-out-008 the 59 counted rows sum to 9,845,249, with ten withdrawn at 0; 1052714 For 11,837,051 less Against 9,029,269 = the stated 2,807,782. Evidence: evidence/round-02/decisions-1052437-default-1440x1000-en-US.png, evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png, evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+   "round_03_check": "Holds on build 461e542ea2. Recomputed from the round 03 rows with the same results: 1052437 net 89,196,836 vs 85,650,475, difference 3,546,361; 1336667 97,358,432 vs 97,358,417, difference 15; 943899 133 rows 132,542,995 vs 132,542,952, difference 43; 6529nm-ap-01-out-008 59 counted rows 9,845,249; 1052714 2,807,782. The 'Net of the listed votes / The Wave's own total / Difference' line reads the same at 1440, 820 and 390. Evidence: evidence/round-03/decisions-1052437-default-1440x1000-en-US.png, evidence/round-03/decisions-943899-expanded-1440x1000-en-US.png, evidence/round-03/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+  },
+  {
+   "id": "C-003",
+   "targets": [
+    "M3",
+    "J01"
+   ],
+   "severity": "P2",
+   "status": "resolved",
+   "where": "/museum/network/decisions/1052714 · default · 1440x1000 · en-US",
+   "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png",
+   "observation": "The section shows For 11,837,051 and Against 9,029,269 and the note that the Wave had not decided on 6 December 2026, while the header says the Network voted and did not adopt the proposal, with a 'Not adopted' badge. Nothing in the section says what makes a vote adopted or why a For lead is not adopted.",
+   "consequence": "A visitor reading the numbers sees For ahead and a status that says the opposite, with no rule to explain it; undecided and rejected read as the same thing.",
+   "change": "Add one sentence to the undecided state naming what the record shows: no Wave decision was recorded, so the Museum treats the proposal as not adopted (and the rule if there is one). Align the header wording with it.",
+   "acceptance_check": "The undecided section states the decision rule or the absence of a recorded decision in one sentence that explains 'Not adopted' next to a For lead.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "1052714 now states the adoption rule (69,000,000 held for twenty-four hours) and 'the proposal stood at 2,807,782 TDH' (11,837,051 - 9,029,269), which explains a For lead that is not adopted. Evidence: evidence/round-01/decisions-1052714-default-1440x1000-en-US.png",
+   "round_02_check": "Holds. 1052714 states the rule (69,000,000 net held for twenty-four hours), that voting was open when the votes were read on 6 December 2026, and where the proposal stood (2,807,782 TDH), at all three widths. Evidence: evidence/round-02/decisions-1052714-default-1440x1000-en-US.png, evidence/round-02/decisions-1052714-default-390x844-en-US.png",
+   "round_03_check": "Holds, and the header now agrees with it. The section states the rule, the 6 December 2026 reading and the 2,807,782 TDH standing at 1440, 820 and 390, and the page header now reads 'The 6529 Network is voting on the proposal.' with an OPEN badge instead of 'Not adopted'. Evidence: evidence/round-03/decisions-1052714-default-1440x1000-en-US.png, evidence/round-03/decisions-1052714-default-390x844-en-US.png"
+  },
+  {
+   "id": "C-004",
+   "targets": [
+    "J14",
+    "M2"
+   ],
+   "severity": "P3",
+   "status": "resolved",
+   "where": "/museum/network/decisions/6529nm-ap-01-out-008 · expanded · 390x844 · en-US",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+   "observation": "Ten withdrawn votes appear as 'Withdrawn, 0' with a 'Last vote' date that is the withdrawal date, and the section never says so; 'Voters 59' sits above a table of 69 rows. The note about 0 TDH votes mentions the count but not withdrawals.",
+   "consequence": "A visitor can misread the dated rows as late votes and cannot see why 59 differs from 69.",
+   "change": "Add to the note: 'Ten voters withdrew their votes; their rows show the date of withdrawal.' Make the count sentence name the rows excluded.",
+   "acceptance_check": "The note names withdrawn votes, their number and what the date means.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "6529nm-ap-01-out-008 now says ten voters withdrew, rows show 0 TDH and the time each was set back to 0, and the Wave leaves them out of its voter count (59). Evidence: evidence/round-01/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png",
+   "round_02_check": "Holds. The note names ten withdrawn votes, what their date means and why the Wave counts 59; the expanded table ends with exactly ten 'Withdrawn, 0' rows, and 59 + 10 = 69, at 1440 and 390. Evidence: evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png, evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+   "round_03_check": "Holds. The withdrawal note is unchanged at every width; the expanded table holds 25 + 34 counted rows and ends with exactly ten 'Withdrawn, 0' rows, the latest dated 8 July 2026, before the last twenty-four hours of a vote decided 9 July. Evidence: evidence/round-03/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png, evidence/round-03/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+  },
+  {
+   "id": "C-005",
+   "targets": [
+    "J14",
+    "J01"
+   ],
+   "severity": "P3",
+   "status": "open",
+   "where": "/museum/network/decisions/943899 and /museum/network/decisions/6529nm-ap-01-out-008 · default · all widths · en-US",
+   "evidence": "evidence/round-03/decisions-943899-default-1440x1000-en-US.png",
+   "observation": "The three approval-Wave pages say how the Wave turns votes into an outcome (69,000,000 TDH net, held for twenty-four hours). The Main Stage page (Keys and Gates, 'Adopted', For 132,542,995 TDH) and the open-call selection page (Dichotomy., For 9,845,249 TDH) carry no such sentence, so the section shows the totals but not why they produced the outcome. Dichotomy's place 8 appears only in 'The decision' text above.",
+   "consequence": "A visitor comparing pages finds a rule on three and none on two, and cannot tell from the section what made the Main Stage vote succeed or what the selection vote ranked.",
+   "change": "Only if the registry record carries it: one sentence, for a Wave with no TDH threshold, naming how that Wave decides, for example the place the work reached among the open call's entries. Otherwise leave the section as it is.",
+   "acceptance_check": "On 943899 and 6529nm-ap-01-out-008 the section states, in one sentence drawn from the record, how that Wave reached its outcome, or the record is confirmed to hold no such rule.",
+   "admission": "late_p3",
+   "reopen_reason": null,
+   "round_03_check": "Not met. On 943899 and 6529nm-ap-01-out-008 the section still goes from the facts straight to the time-lock and cast note, with no sentence on how the Wave reached its outcome, at 1440, 820 and 390; the evidence does not show whether the record holds such a rule. Optional polish; it does not block. Evidence: evidence/round-03/decisions-943899-default-1440x1000-en-US.png, evidence/round-03/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+  }
+ ],
+ "preserve": [
+  "The table's column set (voter, vote, TDH counted, TDH cast if different, last vote in UTC) with right-aligned numerals and hairline rows",
+  "The facts list: proposed, decided, voters, For, Against, with TDH named",
+  "The line stating when the Museum read voter names and, on the undecided page, when it read the votes",
+  "The explanation of the time lock beside the figures that depend on it",
+  "Largest-first ordering and the 'Show N more votes' disclosure, keyboard-operable and free of overflow at 390px",
+  "Withdrawn and zero-weight votes kept visible rather than hidden",
+  "Placement after Voting and before standards and Record, leaving the rest of each page unchanged",
+  "The adoption rule sentence and the 'Net of the listed votes / Wave's own total / Difference' line",
+  "The withdrawal note beside the voters count",
+  "Voter names on one line in the votes table, with no empty columns, at every width (repair batch 2)",
+  "The sentence saying what a 'cast' line is, shown only on decided votes where a row has one and absent on the open vote (repair batch 3)",
+  "Each cast line on one line under its counted figure at every width (repair batch 3)"
+ ]
+}

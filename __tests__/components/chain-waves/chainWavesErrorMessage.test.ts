@@ -3,6 +3,7 @@ import {
   chainWriteDetails,
   chainWriteFailure,
 } from "@/components/chain-waves/chainWavesErrorMessage";
+import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 
 const CHARGED = "The change didn't go through, and its fee was still charged.";
@@ -32,6 +33,32 @@ describe("chainWavesErrorMessage", () => {
       expect(chainWavesErrorMessage("en-US", refused(name))).toBe(
         `${CHARGED} ${sentence}`
       );
+    }
+  );
+
+  it.each([
+    ["an edit", "edit"],
+    ["a vote", "vote"],
+    ["an entry", "entry"],
+    ["a decision", "decision"],
+  ] as const)(
+    "says the 6529 Network doesn't take %s its rules don't run, whether the node won't draft it or refuses it signed, and charged nothing",
+    (_label, write) => {
+      const notDrafted = new ChainGatewayError(
+        422,
+        "not_admitted",
+        "rule version 16 doesn't run operation 0x060c version 1"
+      );
+      const refusedSigned = new ChainGatewayError(
+        422,
+        "inadmissible",
+        "0x0106 UNKNOWN_OP, detail 0"
+      );
+      for (const refused of [notDrafted, refusedSigned]) {
+        expect(chainWavesErrorMessage("en-US", refused, write)).toBe(
+          "The 6529 Network doesn't take this change yet."
+        );
+      }
     }
   );
 
@@ -166,6 +193,43 @@ describe("chainWavesErrorMessage", () => {
     );
   });
 
+  it.each([
+    [
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "Only a wave manager can create or open a decision here.",
+    ],
+    ["NOT_FOUND", "This wave or decision isn't on the 6529 Network."],
+    ["DECISION_LIMIT", "This wave has as many decisions as it can hold."],
+    [
+      "CATEGORY_NOT_FOUND",
+      "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
+    ],
+    [
+      "TARGET_INACTIVE",
+      "The identity whose REP this decision counts isn't on the 6529 Network yet.",
+    ],
+    [
+      "GROUP_NOT_FOUND",
+      "A group this decision uses isn't on the 6529 Network yet.",
+    ],
+    [
+      "SCHEDULE_IN_PAST",
+      "This draft's first result time has passed, so it can't be opened.",
+    ],
+    [
+      "DECISION_NOT_DRAFT",
+      "This draft changed on the 6529 Network since you opened it. Reload the page.",
+    ],
+    [
+      "STALE_VERSION",
+      "This changed on the 6529 Network since you opened it. Reload the page.",
+    ],
+  ])("words %s for a decision", (name, sentence) => {
+    expect(chainWavesErrorMessage("en-US", refused(name), "decision")).toBe(
+      `${CHARGED} ${sentence}`
+    );
+  });
+
   it("keeps a vote's wording for the names entries word their own way", () => {
     expect(chainWavesErrorMessage("en-US", refused("ENTRY_NOT_ACTIVE"))).toBe(
       `${CHARGED} This entry no longer takes votes.`
@@ -200,6 +264,94 @@ describe("chainWavesErrorMessage", () => {
         Object.assign(new Error("User rejected the request."), { code: 4001 })
       )
     ).toBeNull();
+  });
+});
+
+describe("an entry edit's refusals", () => {
+  const WINDOW =
+    "The 15 minutes to edit this entry are over, so it can't be edited any more.";
+
+  it.each([
+    ["EDIT_WINDOW_CLOSED", WINDOW], // 0x261E
+    [
+      "NOT_A_PAYMENT", // 0x0432
+      "Your wallet's spending rules stopped this change. Edit the entry from a wallet of your identity that has no spending rules.",
+    ],
+    [
+      "STALE_VERSION", // 0x1001
+      "This entry changed since you opened it, most likely because another edit went in first. Reload the page to see it.",
+    ],
+    [
+      "ENTRY_NOT_ACTIVE", // 0x2609
+      "This entry is no longer in the running, so it can't be edited.",
+    ],
+    [
+      "RESULT_PENDING", // 0x2601, as for an entry
+      "This decision is counting its result. Try again in a few minutes.",
+    ],
+    [
+      "PARTICIPATION_CLOSED", // 0x2608, as for an entry
+      "This decision isn't taking entries right now, so its entries can't be edited.",
+    ],
+    [
+      "NOT_ELIGIBLE", // 0x260A, as for an entry
+      "You aren't in the group that can enter this decision, so you can't edit this entry.",
+    ],
+  ])("words %s for an edit, and that the fee was charged", (name, sentence) => {
+    expect(chainWavesErrorMessage("en-US", refused(name), "edit")).toBe(
+      `${CHARGED} ${sentence}`
+    );
+  });
+
+  it("keeps the words of an edit this page refused before signing, which say nothing was signed", () => {
+    const stale =
+      "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version.";
+    const soon =
+      "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.";
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", stale, "STALE_VERSION"),
+        "edit"
+      )
+    ).toBe(stale);
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", soon, "RESULT_PENDING"),
+        "edit"
+      )
+    ).toBe(soon);
+    // The chain's refusal in a block keeps its own words and the fee.
+    expect(
+      chainWavesErrorMessage("en-US", refused("RESULT_PENDING"), "edit")
+    ).toBe(
+      `${CHARGED} This decision is counting its result. Try again in a few minutes.`
+    );
+  });
+
+  it("says the window is over in its own words, never the general sentence", () => {
+    const general = chainWavesErrorMessage(
+      "en-US",
+      refused("EDIT_WINDOW_CLOSED"),
+      "vote"
+    );
+    expect(general ?? "").not.toContain(WINDOW);
+    // Refused before anything was sent: no fee is mentioned.
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", WINDOW, "EDIT_WINDOW_CLOSED"),
+        "edit"
+      )
+    ).toBe(WINDOW);
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new Error("refused: 0x261e EDIT_WINDOW_CLOSED, detail 0"),
+        "edit"
+      )
+    ).toBe(WINDOW);
   });
 });
 
@@ -241,4 +393,59 @@ describe("chainWriteFailure and chainWriteDetails", () => {
     );
     expect(chainWriteDetails(error)).toBeUndefined();
   });
+});
+
+describe("a decision's pause, resume or archive refusals", () => {
+  it.each([
+    [
+      "0x1002",
+      "NOT_FOUND",
+      "This decision or its pause isn't on the 6529 Network.",
+    ],
+    [
+      "0x1004",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "Only a wave manager can pause, resume or archive a decision here, and only the wave's controller can archive one that has been published.",
+    ],
+    [
+      "0x1001",
+      "STALE_VERSION",
+      "This decision changed on the 6529 Network since you opened it. Reload the page.",
+    ],
+    [
+      "0x2606",
+      "DECISION_NOT_OPEN",
+      "This decision can't take that change now. Reload the page to see where it stands.",
+    ],
+    [
+      "0x2610",
+      "PAUSE_IN_PAST",
+      "The pause's start time came before a block took it, so it didn't go in. Try again.",
+    ],
+    ["0x2611", "PAUSE_ENDED", "This pause has already ended."],
+    [
+      "0x2613",
+      "PAUSE_LIMIT",
+      "This decision has as many pauses as the 6529 Network allows.",
+    ],
+    [
+      "0x2503",
+      "DESIGNATED",
+      "This decision is the wave's designated decision, so it can't be archived.",
+    ],
+  ])(
+    "words %s %s in its own sentence, and the fee once a final block refused it",
+    (code, name, sentence) => {
+      expect(
+        chainWavesErrorMessage(
+          "en-US",
+          new Error(`refused: ${code} ${name}, detail 0`),
+          "decisionAdmin"
+        )
+      ).toBe(sentence);
+      expect(
+        chainWavesErrorMessage("en-US", refused(name), "decisionAdmin")
+      ).toBe(`${CHARGED} ${sentence}`);
+    }
+  );
 });

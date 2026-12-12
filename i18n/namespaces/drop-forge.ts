@@ -16,7 +16,6 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.actionReadinessFailed": "Readiness check failed",
   "dropForge.actionRetryWindow":
     "Retries automatically while its execution window remains open. Later groups check their own readiness.",
-  "dropForge.openingGroup": "Opening: initialization and Phase 0 airdrops",
   "dropForge.researchGroup": "Post-mint Research airdrop",
   "dropForge.metadataGroup": "Published metadata updates",
   "dropForge.phaseGroup": "Mint phase",
@@ -24,12 +23,6 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.manualHash": "Manual transaction hash",
   "dropForge.recordTransaction": "Record transaction",
   "dropForge.cancelManual": "Cancel unsubmitted manual operation",
-  "dropForge.resume": "Resume automatic execution",
-  "dropForge.pause": "Pause automatic execution",
-  "dropForge.resumeExplanation":
-    "Resume eligible automatic actions for this claim.",
-  "dropForge.pauseExplanation":
-    "Pause new automatic actions for this claim. Manual controls stay available.",
   "dropForge.supply.verified": "RPC and database mint counts agree",
   "dropForge.supply.waiting": "Waiting for verified mint accounting",
   "dropForge.supply.unknown": "Unavailable",

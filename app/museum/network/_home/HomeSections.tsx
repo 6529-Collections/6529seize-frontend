@@ -5,56 +5,35 @@ import { compareLocalized, formatInteger, formatList } from "@/i18n/format";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
-  AcquisitionPath,
   Catalogue,
-  CatalogueAcquisition,
   CatalogueArtist,
   CatalogueDecision,
-  CatalogueLink,
   CataloguePublicHolding,
   CatalogueWork,
-  Funding,
 } from "@/lib/museum/catalogue/types";
 import { HeroSlideshow } from "./HeroSlideshow";
-import { HomeMechanism, type MechanismPath } from "./HomeMechanism";
 import {
-  artistNames,
-  captionText,
   countText,
-  formatEther,
   formatRecordDate,
   heroSlide,
   INDEX_LINK,
-  LinkList,
   locale,
   NAME_LINK,
-  RecordLink,
   SECTION_HEADING,
-  SMALL_CAPS,
   TEXT_LINK,
 } from "./homeFormat";
 import {
   aggregateInstitutions,
   collectionArtists,
-  decisionsByHref,
-  groupByPath,
   homeCounts,
-  isSelectionOnly,
   latestDecisions,
-  moreWorksHref,
   orderArtists,
-  pathThumbnails,
-  votedAcquisitionCount,
-  workStage,
   type HomeCountKey,
 } from "./homeModel";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
-import { captionDate } from "@/components/museum/catalogue/captionDate";
 
 /** Names on the home page before "All artists". */
 const ARTIST_LIST_CAP = 36;
-/** Thumbnails at the end of each route. */
-const THUMBNAIL_CAP = 8;
 const DECISION_LIMIT = 5;
 
 const compare = (left: string, right: string) =>
@@ -280,294 +259,6 @@ export function HomeArtists({
         </ul>
       )}
       <MuseumsLine artists={artists} />
-    </section>
-  );
-}
-
-function DecisionFacts({ decision }: { readonly decision: CatalogueDecision }) {
-  const date = formatRecordDate(decision.date);
-  return (
-    <>
-      <Link href={decision.href} className={TEXT_LINK}>
-        {decisionName(decision)}
-      </Link>
-      <span className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-iron-400">
-        {decision.outcome === null ? null : (
-          <StatusLabel status={decision.outcome} />
-        )}
-        {date === null ? null : <span>{date}</span>}
-        {decision.voters === null ? null : (
-          <span className="tw-tabular-nums">
-            {countText(
-              decision.voters,
-              "museum.catalogue.home.votersOne",
-              "museum.catalogue.home.voters"
-            )}
-          </span>
-        )}
-      </span>
-    </>
-  );
-}
-
-function Fact({
-  label,
-  children,
-}: {
-  readonly label: MessageKey;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="tw-grid tw-grid-cols-[7.5rem_minmax(0,1fr)] tw-gap-x-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-900 tw-py-2.5">
-      <dt className={SMALL_CAPS}>{t(locale, label)}</dt>
-      <dd className="tw-m-0 tw-min-w-0 tw-text-sm tw-leading-6 tw-text-iron-200">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-/** An acquisition's funding as the home page states it. */
-interface FundingValues {
-  readonly contributors: number | null;
-  readonly raised: string | null;
-  readonly price: string | null;
-  readonly funders: readonly CatalogueLink[];
-  readonly memeCard: CatalogueLink | null;
-}
-
-function fundingValues(funding: Funding | null): FundingValues {
-  return {
-    contributors: funding?.contributors ?? null,
-    raised: formatEther(funding?.totalWei ?? null),
-    price: formatEther(funding?.priceWei ?? null),
-    funders: funding?.funders ?? [],
-    memeCard: funding?.memeCard ?? null,
-  };
-}
-
-function hasFundingFacts(values: FundingValues): boolean {
-  return (
-    values.contributors !== null ||
-    values.raised !== null ||
-    values.price !== null ||
-    values.funders.length > 0 ||
-    values.memeCard !== null
-  );
-}
-
-/** The funding facts the records state, in reading order. */
-function FundingFacts({ values }: { readonly values: FundingValues }) {
-  const { contributors, raised, price, funders, memeCard } = values;
-  return (
-    <>
-      {contributors === null ? null : (
-        <Fact label="museum.catalogue.home.fact.contributors">
-          <span className="tw-tabular-nums">
-            {formatInteger(locale, contributors)}
-          </span>
-        </Fact>
-      )}
-      {raised === null ? null : (
-        <Fact label="museum.catalogue.home.fact.raised">
-          <span className="tw-tabular-nums">{raised}</span>
-        </Fact>
-      )}
-      {price === null ? null : (
-        <Fact label="museum.catalogue.home.fact.price">
-          <span className="tw-tabular-nums">{price}</span>
-        </Fact>
-      )}
-      {funders.length === 0 ? null : (
-        <Fact label="museum.catalogue.home.fact.funders">
-          <LinkList links={funders} className={TEXT_LINK} />
-        </Fact>
-      )}
-      {memeCard === null ? null : (
-        <Fact label="museum.catalogue.home.fact.memeCard">
-          <RecordLink link={memeCard} />
-        </Fact>
-      )}
-    </>
-  );
-}
-
-/**
- * The works an acquisition brought, linked to them in the Collection, or to
- * the acquisition's page while they are not all there.
- */
-function WorksFact({
-  acquisition,
-}: {
-  readonly acquisition: CatalogueAcquisition;
-}) {
-  const workTotal = acquisition.works.length;
-  if (workTotal === 0) return null;
-  return (
-    <Fact label="museum.catalogue.home.fact.works">
-      <Link
-        href={moreWorksHref([acquisition], acquisition.works)}
-        className={`${TEXT_LINK} tw-tabular-nums`}
-      >
-        {acquisition.status === null
-          ? countText(
-              workTotal,
-              "museum.catalogue.home.worksSelectedOne",
-              "museum.catalogue.home.worksSelected"
-            )
-          : countText(
-              workTotal,
-              "museum.catalogue.home.workCountOne",
-              "museum.catalogue.home.workCount"
-            )}
-      </Link>
-    </Fact>
-  );
-}
-
-/** What the records establish about one acquisition's route. */
-function AcquisitionFacts({
-  acquisition,
-  decisions,
-}: {
-  readonly acquisition: CatalogueAcquisition;
-  readonly decisions: ReadonlyMap<string, CatalogueDecision>;
-}) {
-  const funding = fundingValues(acquisition.funding);
-  const hasFacts =
-    acquisition.works.length > 0 ||
-    acquisition.source !== null ||
-    acquisition.decisions.length > 0 ||
-    hasFundingFacts(funding);
-  return (
-    <article className="tw-min-w-0">
-      <h4 className="tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1 tw-text-lg tw-font-semibold tw-leading-snug tw-text-iron-50">
-        <Link href={acquisition.href} className={NAME_LINK}>
-          {acquisition.title}
-        </Link>
-        {acquisition.status === null ? null : (
-          <span className="tw-text-sm tw-font-normal">
-            <StatusLabel status={acquisition.status} />
-          </span>
-        )}
-      </h4>
-      {hasFacts ? (
-        <dl className="tw-m-0 tw-mt-3">
-          <WorksFact acquisition={acquisition} />
-          {acquisition.source === null ? null : (
-            <Fact label="museum.catalogue.home.fact.source">
-              <RecordLink link={acquisition.source} />
-            </Fact>
-          )}
-          {acquisition.decisions.map((link) => {
-            const decision = decisions.get(link.href);
-            return (
-              <Fact key={link.href} label="museum.catalogue.home.fact.decision">
-                {decision === undefined ? (
-                  <RecordLink link={link} />
-                ) : (
-                  <DecisionFacts decision={decision} />
-                )}
-              </Fact>
-            );
-          })}
-          <FundingFacts values={funding} />
-        </dl>
-      ) : null}
-    </article>
-  );
-}
-
-/** The mechanism's data: four routes, their works and their facts. */
-function mechanismData(catalogue: Catalogue): {
-  readonly paths: MechanismPath[];
-  readonly acquisitionFacts: Record<string, ReactNode>;
-  readonly initialPath: AcquisitionPath;
-} {
-  const decisions = decisionsByHref(catalogue.decisions);
-  const groups = groupByPath(catalogue.acquisitions);
-  const acquisitionFacts: Record<string, ReactNode> = {};
-  const paths = groups.map((group): MechanismPath => {
-    const acquisitionOf = new Map<string, string>();
-    for (const acquisition of group.acquisitions) {
-      acquisitionFacts[acquisition.slug] = (
-        <AcquisitionFacts acquisition={acquisition} decisions={decisions} />
-      );
-      for (const work of acquisition.works) {
-        if (!acquisitionOf.has(work.id)) {
-          acquisitionOf.set(work.id, acquisition.slug);
-        }
-      }
-    }
-    const { shown, more } = pathThumbnails(group.works, THUMBNAIL_CAP);
-    const anyInCollection = group.works.some(
-      (work) => workStage(work) === "collection"
-    );
-    return {
-      path: group.path,
-      acquisitionSlugs: group.acquisitions.map(
-        (acquisition) => acquisition.slug
-      ),
-      workTotal: group.works.length,
-      more,
-      moreHref: moreWorksHref(
-        group.acquisitions,
-        group.works.filter((work) => !shown.includes(work))
-      ),
-      selectionOnly: isSelectionOnly(group.acquisitions),
-      reachesCollection: group.acquisitions.length === 0 || anyInCollection,
-      votedAcquisitions: votedAcquisitionCount(group.acquisitions, decisions),
-      works: shown.flatMap((work) =>
-        work.image === null
-          ? []
-          : [
-              {
-                id: work.id,
-                href: work.href,
-                caption: captionText(work),
-                artists: artistNames(work),
-                title: work.title,
-                date: captionDate(work),
-                image: work.image,
-                acquisitionSlug: acquisitionOf.get(work.id) ?? "",
-                stage: workStage(work),
-                status: work.status,
-                selectedUnminted: work.selectedUnminted,
-              },
-            ]
-      ),
-    };
-  });
-  const initialPath =
-    groups.find((group) => group.acquisitions.length > 0)?.path ?? "gift";
-  return { paths, acquisitionFacts, initialPath };
-}
-
-export function HomePaths({ catalogue }: { readonly catalogue: Catalogue }) {
-  const { paths, acquisitionFacts, initialPath } = mechanismData(catalogue);
-  return (
-    <section aria-labelledby="museum-home-paths">
-      <SectionHeader
-        id="museum-home-paths"
-        title={t(locale, "museum.catalogue.home.pathsHeading")}
-        {...(catalogue.acquisitions.length === 0
-          ? {}
-          : {
-              index: {
-                href: museumRoutes.acquisitions,
-                label: t(locale, "museum.catalogue.home.allAcquisitions"),
-              },
-            })}
-      >
-        <p className="tw-m-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-300">
-          {t(locale, "museum.catalogue.home.pathsIntro")}
-        </p>
-      </SectionHeader>
-      <HomeMechanism
-        paths={paths}
-        acquisitionFacts={acquisitionFacts}
-        initialPath={initialPath}
-      />
     </section>
   );
 }
