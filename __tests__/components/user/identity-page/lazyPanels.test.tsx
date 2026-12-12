@@ -47,12 +47,23 @@ describe("the identity page's lazy panels", () => {
     expect(await screen.findByText("coming soon list")).toBeVisible();
   });
 
-  it("loads the NIC rate form with its props", async () => {
-    render(
+  it("holds the NIC rate form's place with a spinner, then shows it with its props, and at once after", async () => {
+    const loading = () => document.querySelector("[data-lazy-body-loading]");
+    const { unmount } = render(
       <UserPageIdentityHeaderCICRateLazy profile={profile} isTooltip={true} />
     );
+    expect(loading()).not.toBeNull();
     expect(
       await screen.findByText("rate northlight in the tooltip")
     ).toBeVisible();
+    expect(loading()).toBeNull();
+    unmount();
+
+    // Once loaded, the form shows in the same render as its open.
+    render(
+      <UserPageIdentityHeaderCICRateLazy profile={profile} isTooltip={false} />
+    );
+    expect(screen.getByText("rate northlight in the dialog")).toBeVisible();
+    expect(loading()).toBeNull();
   });
 });

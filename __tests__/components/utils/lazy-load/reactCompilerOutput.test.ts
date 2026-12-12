@@ -87,6 +87,10 @@ describe("lazy-load modules under the React Compiler", () => {
       "components/utils/lazy-load/createLazyDialog.tsx",
       ["CancelOnEscapeWhileLoading", "LoadedDialog"],
     ],
+    [
+      "components/user/identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy.tsx",
+      ["LazyBodyLoading", "LoadedCICRate"],
+    ],
   ])("renders only its own components in %s", (file, components) => {
     const types = jsxElementTypes(compileWithReactCompiler(file));
 
@@ -103,6 +107,8 @@ describe("lazy-load modules under the React Compiler", () => {
       "components/header/share/header-share/lazyHeaderQRModal.tsx",
       "LoadedHeaderQRModal",
     ],
+    ["components/user/rep/new-rep/GrantRepDialog.tsx", "UserPageRepNewRep"],
+    ["components/user/rep/RepCategoryList.tsx", "RepCategoryDetails"],
   ])("renders the loaded component by identifier in %s", (file, loaded) => {
     const types = jsxElementTypes(compileWithReactCompiler(file));
 

@@ -21,9 +21,13 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { useParams } from "next/navigation";
 import { useContext, useMemo, useState } from "react";
-import UserPageIdentityHeaderCICRate from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
+import UserPageIdentityHeaderCICRate, {
+  useCICRateFormEarlyPreload,
+} from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
-import GrantRepDialog from "./new-rep/GrantRepDialog";
+import GrantRepDialog, {
+  useGrantFormEarlyPreload,
+} from "./new-rep/GrantRepDialog";
 import type { RepDirection } from "./UserPageRep.helpers";
 import { getCanEditRep, getCanEditNic } from "./UserPageRep.helpers";
 import MobileTabCards, { type MobileTab } from "./MobileTabCards";
@@ -101,6 +105,9 @@ export default function UserPageRepMobile({
       }),
     [connectedProfile, profile, activeProfileProxy, address]
   );
+  // Whoever can grant REP or rate NIC finds the form loaded by the first open.
+  useGrantFormEarlyPreload(canEditRep);
+  useCICRateFormEarlyPreload(canEditNic);
 
   const canEditStatements =
     !activeProfileProxy &&

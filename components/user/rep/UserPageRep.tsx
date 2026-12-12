@@ -31,7 +31,9 @@ import {
 } from "react";
 import IdentityGettingStartedCard from "../identity/getting-started/IdentityGettingStartedCard";
 import UserPageIdentityHeader from "../identity/header/UserPageIdentityHeader";
-import UserPageIdentityHeaderCICRate from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
+import UserPageIdentityHeaderCICRate, {
+  useCICRateFormEarlyPreload,
+} from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
 
@@ -89,6 +91,8 @@ export default function UserPageRep({
       }),
     [connectedProfile, profile, activeProfileProxy, address]
   );
+  // Whoever can rate NIC finds the form loaded by the first open.
+  useCICRateFormEarlyPreload(canEditNic);
 
   const viewer = useProfileQueryViewer();
   const canLoadRatings =
