@@ -464,9 +464,9 @@ function membersOf(
 
 /**
  * The payments of the shared wallets `wallet` is a member of that wait
- * for your approval: the list says the payment still takes approvals,
- * and none of `yourWallets` has approved it yet. A payment whose own read
- * isn't found is left out.
+ * for your approval: the list and the payment's own read say it still
+ * takes approvals, and none of `yourWallets` has approved it yet. A
+ * payment whose own read isn't found is left out.
  */
 export async function readWaitingApprovals(
   wallet: Hex,
@@ -520,7 +520,10 @@ export async function readWaitingApprovals(
             `/v1/proposal/${lower(proposalId)}`,
             { signal, query: HEAD, nullOn404: true }
           );
-          if (proposal === null) return null;
+          // A payment that closed after the list was read is left out too.
+          if (!isRecord(proposal) || proposal["takesApprovals"] === false) {
+            return null;
+          }
           const approvedByYou = membersOf(proposal).some(
             (member) => member.approved && mine.has(member.address)
           );
@@ -529,7 +532,11 @@ export async function readWaitingApprovals(
             sharedWallet: lower(account) as Hex,
             sharedHandle: handle,
             proposalId: lower(proposalId),
-            approvedSoFar: asNumber(row.memberApprovals) ?? 0,
+            // From the same read as the approvals above.
+            approvedSoFar:
+              asNumber(proposal["memberApprovals"]) ??
+              asNumber(row.memberApprovals) ??
+              0,
             ...paymentOf(row.action),
           };
         })
@@ -574,22 +581,41 @@ function ruleOf(tree: unknown): SigningRule {
   return OTHER_RULE;
 }
 
+/** The members a plain rule's tree names, sorted: their order doesn't count. */
+function membersNamed(tree: unknown): string[] {
+  if (!isRecord(tree)) return [];
+  const nodes: unknown[] =
+    tree["op"] === "member"
+      ? [tree]
+      : Array.isArray(tree["of"])
+        ? tree["of"]
+        : [];
+  return nodes
+    .filter(isRecord)
+    .map((node) => JSON.stringify(node["member"] ?? null))
+    .sort();
+}
+
 /**
  * The identity's signing rule from its policy's rules (one per class:
- * money, policy, recovery). Money and policy must say the same.
+ * money, policy, recovery). Money and policy must say the same, of the
+ * same wallets.
  */
 function signingRuleOf(rules: unknown): SigningRule {
   if (!Array.isArray(rules)) return OTHER_RULE;
   const words = rules
     .filter(isRecord)
     .filter((rule) => rule["class"] === "money" || rule["class"] === "policy")
-    .map((rule) => ruleOf(rule["tree"]));
+    .map((rule) => ({
+      rule: ruleOf(rule["tree"]),
+      named: membersNamed(rule["tree"]),
+    }));
   const first = words[0];
   if (!first) return OTHER_RULE;
   const same = words.every(
     (word) => JSON.stringify(word) === JSON.stringify(first)
   );
-  return same ? first : OTHER_RULE;
+  return same ? first.rule : OTHER_RULE;
 }
 
 /** The identity's control, as the Control tab shows it. */

@@ -432,10 +432,28 @@ describe("the identity page's chain reads", () => {
     expect(await readNorthApprovals()).toEqual([]);
   });
 
-  it("takes how many have approved so far from the list row's memberApprovals", async () => {
-    withPayment({ row: (row) => ({ ...row, memberApprovals: 2 }) });
+  it("leaves out a payment that closed after the list was read", async () => {
+    withPayment({
+      proposal: (proposal) => ({
+        ...proposal,
+        takesApprovals: false,
+        closedWhy: "expired",
+      }),
+    });
+    expect(await readNorthApprovals()).toEqual([]);
+  });
+
+  it("takes how many have approved so far from the payment's own read, the read its approvals come from", async () => {
+    // Another member approved between the list and the payment's read.
+    withPayment({
+      proposal: (proposal) => ({ ...proposal, memberApprovals: 2 }),
+    });
     expect((await readNorthApprovals())[0]?.approvedSoFar).toBe(2);
-    withPayment({ row: (row) => ({ ...row, memberApprovals: 0 }) });
+    // A payment read without the count: the list row's.
+    withPayment({
+      row: (row) => ({ ...row, memberApprovals: 0 }),
+      proposal: ({ memberApprovals: _count, ...proposal }) => proposal,
+    });
     expect((await readNorthApprovals())[0]?.approvedSoFar).toBe(0);
   });
 
@@ -536,6 +554,56 @@ describe("the identity page's chain reads", () => {
         },
       ],
       { kind: "other" },
+    ],
+    [
+      "money and policy each one wallet, but not the same one",
+      [
+        { class: "money", tree: { op: "member", member: 0 } },
+        { class: "policy", tree: { op: "member", member: 1 } },
+      ],
+      { kind: "other" },
+    ],
+    [
+      "money and policy 2 of 3, of different wallets",
+      [
+        {
+          class: "money",
+          tree: {
+            op: "atLeast",
+            k: 2,
+            of: [0, 1, 2].map((m) => ({ op: "member", member: m })),
+          },
+        },
+        {
+          class: "policy",
+          tree: {
+            op: "atLeast",
+            k: 2,
+            of: [0, 1, 3].map((m) => ({ op: "member", member: m })),
+          },
+        },
+      ],
+      { kind: "other" },
+    ],
+    [
+      "money and policy the same wallets, named in another order",
+      [
+        {
+          class: "money",
+          tree: {
+            op: "all",
+            of: [0, 1].map((m) => ({ op: "member", member: m })),
+          },
+        },
+        {
+          class: "policy",
+          tree: {
+            op: "all",
+            of: [1, 0].map((m) => ({ op: "member", member: m })),
+          },
+        },
+      ],
+      { kind: "all", n: 2 },
     ],
     [
       "a rule with a waiting time",
