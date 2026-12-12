@@ -44,17 +44,25 @@ export function countProgress(
     : null;
 }
 
-/** That the result needs more than one count, or null when one does it. */
+/**
+ * That the result needs more than one count, and about how many, each
+ * signed and paid on its own; null when one does it, or when the gateway
+ * doesn't say how many entries one count takes.
+ */
 export function countsNeeded(
   locale: SupportedLocale,
   head: ChainSettlement | null
 ): string | null {
-  return head !== null && needsMoreThanOne(head)
-    ? t(locale, "chainIdentity.waves.settle.more", {
-        left: formatInteger(locale, entriesLeft(head)),
-        count: formatInteger(locale, entriesToCount(head)),
-      })
-    : null;
+  if (head === null || head.perRequest === null || !needsMoreThanOne(head)) {
+    return null;
+  }
+  const left = entriesLeft(head);
+  const perCount = entriesToCount(head);
+  return t(locale, "chainIdentity.waves.settle.more", {
+    left: formatInteger(locale, left),
+    count: formatInteger(locale, perCount),
+    counts: formatInteger(locale, Math.ceil(left / perCount)),
+  });
 }
 
 /** That a count sent from here waits for a block, until when. */

@@ -140,16 +140,38 @@ it("says in its dialog who counts, what it counts from and who pays", async () =
   show();
   const dialog = await openDialog();
   expect(dialog).toHaveTextContent(DIALOG);
-  expect(dialog).not.toHaveTextContent("more than one");
+  expect(dialog).not.toHaveTextContent("entries left to count");
 });
 
-it("says when the result needs more than one count", async () => {
+it("says about how many counts the result needs, each signed and paid", async () => {
   read.mockResolvedValue(settlement({ activeEntries: 1_200, perRequest: 29 }));
   show();
   const dialog = await openDialog();
+  // 1,200 / 29 = 41.4: the last count takes the 11 left over.
   expect(dialog).toHaveTextContent(
-    "This result has 1,200 entries left to count. One count takes up to 29 of them, so it needs more than one."
+    "This result has 1,200 entries left to count. One count takes up to 29 of them, so it needs about 42 counts. Each one is signed and pays its own fee."
   );
+});
+
+it("counts from where a count under way stopped", async () => {
+  read.mockResolvedValue(
+    settlement({ activeEntries: 100, scored: 40, perRequest: 30 })
+  );
+  show();
+  const dialog = await openDialog();
+  expect(dialog).toHaveTextContent(
+    "This result has 60 entries left to count. One count takes up to 30 of them, so it needs about 2 counts."
+  );
+});
+
+it("says nothing of more counts when the gateway doesn't say how many one takes", async () => {
+  read.mockResolvedValue(
+    settlement({ activeEntries: 1_200, perRequest: null })
+  );
+  show();
+  const dialog = await openDialog();
+  expect(dialog).toHaveTextContent(DIALOG);
+  expect(dialog).not.toHaveTextContent("entries left to count");
 });
 
 it("counts the result the dialog showed, then reads the decision again", async () => {
