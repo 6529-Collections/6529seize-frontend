@@ -44,7 +44,10 @@ describe("the pinned creation code", () => {
   it("names the release the snapshot pins", () => {
     expect(creation.tag).toBe(REGISTRY_RELEASE.tag);
     expect(creation.commit).toBe(REGISTRY_RELEASE.commit);
-    expect(REGISTRY_RELEASE.tag).toBe("v1.0.0-beta.3");
+    expect(REGISTRY_RELEASE.tag).toBe("v1.0.0");
+    expect(REGISTRY_RELEASE.commit).toBe(
+      "0x9874d94d23e221c0d42baa84f4059ee43f90a1fc".slice(2)
+    );
   });
 
   it("is the snapshot whose sha256 the toolkit pins", () => {

@@ -27,14 +27,15 @@ globalThis.structuredClone ??= <T,>(value: T): T =>
   deserialize(serialize(value)) as T;
 
 let connected: Address | undefined = OWNERS[0];
-// "0x6001" stands for the v1.0.0-beta.3 build the Museum registry runs; any other code is unknown.
+// "0x6001" stands for the v1.0.0 build the Museum registry runs; any other code is unknown.
 let registryCode = "0x6001";
 const walletCalls: { method: string; params?: unknown }[] = [];
 const provider = {
   request: jest.fn(
     async ({ method, params }: { method: string; params?: unknown }) => {
       walletCalls.push({ method, params });
-      if (method === "eth_chainId") return "0xaa36a7";
+      // The default pin is the Museum's registry on Ethereum mainnet.
+      if (method === "eth_chainId") return "0x1";
       if (method === "eth_signTypedData_v4") {
         const typed = JSON.parse((params as [string, string])[1]);
         const { EIP712Domain: _domain, ...types } = typed.types;
@@ -67,15 +68,16 @@ jest.mock("@/lib/provenance-core/config/builds", () => {
     buildForCodeHash: (hash: string | undefined) =>
       hash === keccak256("0x6001")
         ? actual.knownBuilds.find(
-            (b: { name: string }) => b.name === "v1.0.0-beta.3"
+            (b: { name: string }) => b.name === "v1.0.0"
           )
         : undefined,
   };
 });
 // The chain, as the test Safe and Museum registry stand: owner is the Safe, nonce 19.
 jest.mock("@/lib/provenance-governance/browserClient", () => ({
-  makeClient: () => ({
-    getChainId: async () => 11155111,
+  pinnedRpcUrl: (chainId: number) => `https://rpc.test/${chainId}`,
+  makeClient: jest.fn((chainId: number) => ({
+    getChainId: async () => chainId,
     getBlockNumber: async () => 100n,
     getCode: async () => registryCode,
     readContract: async ({ functionName }: { functionName: string }) => {
@@ -94,7 +96,7 @@ jest.mock("@/lib/provenance-governance/browserClient", () => ({
           throw new Error(functionName);
       }
     },
-  }),
+  })),
 }));
 jest.mock("@/lib/provenance-core/safeInfo", () => ({
   readSafe: async () => ({
@@ -137,6 +139,14 @@ async function buildFreeze() {
 }
 
 describe("GovernanceConsole", () => {
+  it("reads the default registry, the Museum's on Ethereum mainnet, through the package's mainnet endpoint", async () => {
+    render(<GovernanceConsole />);
+    await screen.findByText("Matches the pinned Safe");
+    expect(registryPins[0]!.chainId).toBe(1);
+    expect(makeClient).toHaveBeenCalledWith(1, "https://rpc.test/1");
+    expect(makeClient).not.toHaveBeenCalledWith(11155111, expect.anything());
+  });
+
   it("builds a freeze as its own high-impact SafeTx with its decoded call and warning", async () => {
     const { card } = await buildFreeze();
     const c = within(card);
@@ -229,7 +239,7 @@ describe("GovernanceConsole", () => {
       RequestInit,
     ];
     expect(url).toBe(
-      `https://safe-transaction-sepolia.safe.global/api/v1/safes/${SAFE}/multisig-transactions/`
+      `https://api.safe.global/tx-service/eth/api/v1/safes/${SAFE}/multisig-transactions/`
     );
     expect(JSON.parse(init.body as string)).toMatchObject({
       nonce: "19",
@@ -268,7 +278,7 @@ describe("GovernanceConsole", () => {
         g={tampered}
         index={0}
         count={1}
-        client={makeClient(11155111, "")}
+        client={makeClient(pin.chainId, "")}
       />
     );
     expect(

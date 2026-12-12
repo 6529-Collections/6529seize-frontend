@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/tokenIndex.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/tokenIndex.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -13,17 +13,17 @@
 // (profile/vectors/tokens.json).
 import type { Hex } from "viem";
 import { PROFILE_RECORD_TYPES, PROFILE_V1_3, PROFILE_VERSIONS } from "./profileVersions";
+import {
+  CAIP19_ASSET_ID,
+  ERC_TOKEN,
+  UINT256_MAX,
+  identifierTokenKey,
+  isCounterpartyRef,
+  tokenKey,
+} from "./tokenKeys";
 
-// A CAIP-19 asset ID with a token ID, and the profile's reference to a Counterparty asset: a named
-// asset, `A` and 17 to 20 digits, or a subasset, at most 250 characters after the prefix.
-const CAIP19_ASSET_ID =
-  /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}\/[-.%a-zA-Z0-9]{1,78}$/;
-const COUNTERPARTY_REF = /^counterparty:([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\.[a-zA-Z0-9_@!-]+)*$/;
-const COUNTERPARTY_REF_MAX = "counterparty:".length + 250;
-// An eip155 ERC token as any profile version may write it, and the one form the index keys it on.
-const ERC_ANY = /^eip155:([^/]*)\/(erc20|erc721|erc1155):([^/]*)\/(.*)$/;
-const ERC_TOKEN = /^eip155:[1-9][0-9]{0,31}\/erc(?:721|1155):0x[0-9a-f]{40}\/(0|[1-9][0-9]{0,77})$/;
-const UINT256_MAX = 2n ** 256n - 1n;
+export { tokenKey };
+
 const SUBJECT_ID = /^0x[0-9a-f]{64}$/;
 
 // The places each family's schema types as a URI reference (`uri_ref`), the same in V1.0 to V1.3
@@ -79,36 +79,9 @@ function valuesAt(value: unknown, path: string): unknown[] {
   return current;
 }
 
-const isCounterpartyRef = (v: unknown): v is string =>
-  typeof v === "string" && v.length <= COUNTERPARTY_REF_MAX && COUNTERPARTY_REF.test(v);
-
 /** Whether a value is a token: a CAIP-19 asset ID with a token ID, or a `counterparty:` reference. */
 export function isProfileToken(value: unknown): value is string {
   return typeof value === "string" && (CAIP19_ASSET_ID.test(value) || isCounterpartyRef(value));
-}
-
-/**
- * The one key a token takes in the token index, or undefined when the value names no token. An
- * `eip155` ERC-721 or ERC-1155 token is keyed with its address in lower case and its chain ID and
- * token ID in decimal without leading zeros, the token ID at most 2^256 - 1; one written otherwise,
- * and an ERC-20 with a token ID, names no token. A `counterparty:` reference, and a token of
- * another CAIP-19 namespace, is keyed as written.
- */
-export function tokenKey(value: unknown): string | undefined {
-  if (isCounterpartyRef(value)) return value;
-  if (typeof value !== "string" || !CAIP19_ASSET_ID.test(value)) return undefined;
-  const m = ERC_ANY.exec(value);
-  if (m === null) return value;
-  const [, chain, standard, address, token] = m as unknown as [string, string, string, string, string];
-  if (
-    standard === "erc20" ||
-    !/^[1-9][0-9]{0,31}$/.test(chain) ||
-    !/^0x[0-9a-fA-F]{40}$/.test(address) ||
-    !/^(0|[1-9][0-9]{0,77})$/.test(token) ||
-    BigInt(token) > UINT256_MAX
-  )
-    return undefined;
-  return `eip155:${chain}/${standard}:${address.toLowerCase()}/${token}`;
 }
 
 /**
@@ -135,17 +108,8 @@ export function profileTokens(payload: unknown): string[] {
   const body = payload["body"];
   if (recordType === "PRV_ENTITY" && isObject(body) && Array.isArray(body["identifiers"]))
     for (const item of body["identifiers"] as unknown[]) {
-      if (!isObject(item) || typeof item["value"] !== "string" || typeof item["scheme"] !== "string")
-        continue;
-      const scheme = item["scheme"];
-      const value =
-        scheme === "caip19"
-          ? item["value"]
-          : scheme === "counterparty"
-            ? `counterparty:${item["value"]}`
-            : undefined;
-      if (value === undefined || (scheme === "caip19" && !CAIP19_ASSET_ID.test(value))) continue;
-      const key = tokenKey(value);
+      if (!isObject(item)) continue;
+      const key = identifierTokenKey(item["scheme"], item["value"]);
       if (key !== undefined) found.add(key);
     }
   return [...found].sort(byCodeUnit);

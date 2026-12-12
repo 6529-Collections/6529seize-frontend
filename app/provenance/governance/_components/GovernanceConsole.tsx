@@ -5,7 +5,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { Address, PublicClient } from "viem";
 import type { Action } from "@/lib/provenance-core/actions";
 import { describeAction } from "@/lib/provenance-core/actions";
-import { makeClient } from "@/lib/provenance-governance/browserClient";
+import {
+  makeClient,
+  pinnedRpcUrl,
+} from "@/lib/provenance-governance/browserClient";
 import { publicRpc } from "@/lib/provenance-core/config/chains";
 import {
   registryPins,
@@ -320,7 +323,7 @@ export default function GovernanceConsole({
   const client: PublicClient = useMemo(
     () =>
       requestedRpc === null
-        ? makeClient(11155111, publicRpc[11155111])
+        ? makeClient(pin.chainId, pinnedRpcUrl(pin.chainId))
         : makeClient(pin.chainId, requestedRpc, { blockTag: "latest" }),
     [pin.chainId, requestedRpc]
   );

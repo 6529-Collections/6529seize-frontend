@@ -38,7 +38,7 @@ const ZERO: Address = "0x0000000000000000000000000000000000000000";
 const ZERO32: Hex = `0x${"0".repeat(64)}`;
 const TYPE_ID: Hex = `0x${"11".repeat(32)}`;
 const SUBJECT: Hex = `0x${"22".repeat(32)}`;
-const BETA3 = knownBuilds.find((build) => build.name === "v1.0.0-beta.3")!;
+const V1 = knownBuilds.find((build) => build.name === "v1.0.0")!;
 
 function view(overrides: Partial<RegistryView> = {}): RegistryView {
   return {
@@ -47,9 +47,9 @@ function view(overrides: Partial<RegistryView> = {}): RegistryView {
     block: { number: 12_300_000n, finalized: true },
     check: {
       hasCode: true,
-      codeHash: BETA3.runtimeCodeHash,
-      codeBytes: BETA3.runtimeCodeBytes,
-      build: BETA3,
+      codeHash: V1.runtimeCodeHash,
+      codeBytes: V1.runtimeCodeBytes,
+      build: V1,
       interfaces: [],
     },
     overview: {
@@ -160,15 +160,15 @@ describe("RegistryExplorer", () => {
     expect(replace).not.toHaveBeenCalled();
     const summarySection = screen.getByRole("region", { name: "Registry" });
     expect(
-      within(summarySection).getByText("v1.0.0-beta.3")
+      within(summarySection).getByText("v1.0.0")
     ).toBeInTheDocument();
     expect(
       within(summarySection).getByRole("link", {
-        name: "Source code of v1.0.0-beta.3",
+        name: "Source code of v1.0.0",
       })
     ).toHaveAttribute(
       "href",
-      "https://github.com/6529-Collections/6529-provenance/tree/v1.0.0-beta.3"
+      "https://github.com/6529-Collections/6529-provenance/tree/v1.0.0"
     );
     expect(screen.getByText("Catalog release 1")).toBeInTheDocument();
     expect(screen.getAllByText("PRV_ENTITY").length).toBeGreaterThan(0);

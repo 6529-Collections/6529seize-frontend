@@ -4,7 +4,7 @@
   "provenance.wizard.heading": "Deploy a registry",
   "provenance.wizard.lead": "Your wallet signs one transaction, which creates the registry. Before the page asks for that signature, it checks the network, the owner and the address, and compares the contract code with the tagged release.",
   "provenance.wizard.keys": "The page never sees a private key. Your wallet shows the transaction and signs it, and you can decline there.",
-  "provenance.wizard.status": "The contract is release {tag}, a beta that has not been audited, with no audit planned.",
+  "provenance.wizard.status": "The contract is release {tag}. It has not been audited, and no audit is planned.",
   "provenance.wizard.guideLink": "Read the deploy guide",
   "provenance.wizard.stepsLabel": "Steps",
   "provenance.wizard.step": "Step {number}",
