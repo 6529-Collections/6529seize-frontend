@@ -8,9 +8,12 @@ import { canEditWave } from "@/helpers/waves/waves.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { getWaveChatRepliesUpdate } from "@/helpers/waves/wave-chat-replies.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import type { ApiUpdateWaveHubRequest } from "@/generated/models/ApiUpdateWaveHubRequest";
 import { useCallback, useContext, useState } from "react";
+import { saveWaveSettingsOnChain } from "./saveWaveSettingsOnChain";
+import { useWaveChainSettings } from "./useWaveChainSettings";
 
 type WaveChatUpdate = ApiUpdateWaveHubChat;
 
@@ -18,11 +21,29 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
   const { connectedProfile, activeProfileProxy, requestAuth, setToast } =
     useAuth();
   const { onWaveCreated } = useContext(ReactQueryWrapperContext);
+  const locale = useBrowserLocale();
   const [mutating, setMutating] = useState(false);
-  const wavesWritesPaused = useWavesWritesPaused();
+  const { onChain, canSign, save: saveOnChain } = useWaveChainSettings(wave);
+  // In a moved wave the editors follow the 6529 Network's rule (the wave's
+  // controller or a member of its admin group), which the chain checks
+  // when it takes the change; elsewhere 6529.io's. Never while acting as a
+  // proxy: the wallet would sign for its own identity, not the proxied one.
+  const wavesWritesPaused = useWavesWritesPaused("settings");
   const canEdit =
     !wavesWritesPaused &&
-    canEditWave({ connectedProfile, activeProfileProxy, wave });
+    !activeProfileProxy &&
+    (onChain
+      ? canSign
+      : canEditWave({ connectedProfile, activeProfileProxy, wave }));
+  // Chat on or off also changes who may post (the wave's post group), which
+  // this site doesn't change on the 6529 Network yet.
+  const canEditChatStatus = canEdit && !onChain;
+
+  const updateWaveOnChain = useCallback(
+    (body: ApiUpdateWaveHubRequest) =>
+      saveWaveSettingsOnChain(body, { save: saveOnChain, setToast, locale }),
+    [locale, saveOnChain, setToast]
+  );
 
   const updateWave = useCallback(
     async (
@@ -33,6 +54,15 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
       setMutating(true);
 
       try {
+        if (onChain) {
+          if (await updateWaveOnChain(body)) {
+            onSuccess?.();
+            onWaveCreated();
+            closeEditor();
+          }
+          return;
+        }
+
         const { success } = await requestAuth();
         if (!success) {
           setToast({
@@ -58,7 +88,7 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
         setMutating(false);
       }
     },
-    [onWaveCreated, requestAuth, setToast, wave.id]
+    [onChain, onWaveCreated, requestAuth, setToast, updateWaveOnChain, wave.id]
   );
 
   const saveChatUpdate = useCallback(
@@ -116,6 +146,7 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
 
   return {
     canEdit,
+    canEditChatStatus,
     mutating,
     saveChatUpdate,
     saveAdminDropDeletion,

@@ -1,7 +1,10 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import { cancelEndsMs } from "@/lib/chain-identity/controlChanges";
 import {
+  cancelEndsInTime,
   readFeeCurrency,
   readIdentityName,
+  readWaitingChange,
   readWaveName,
 } from "@/lib/desktop/wallet-network/names";
 
@@ -63,6 +66,18 @@ describe("6529 Network names for the browser wallet page", () => {
     expect(name).toBe(`${"W".repeat(80)}…`);
   });
 
+  it("keeps the joiners and selectors emoji use, and drops other hidden characters", async () => {
+    answer({
+      [`/v1/waves/${WAVE}`]: { data: { legacyId: UUID } },
+      [`/api/waves/${UUID}`]: {
+        name: "\u202eGarden\u200b 👩\u200d🌾 ❤\ufe0f",
+      },
+    });
+    await expect(
+      readWaveName(WAVE, new AbortController().signal)
+    ).resolves.toBe("Garden 👩\u200d🌾 ❤\ufe0f");
+  });
+
   it("gives no name when a lookup fails", async () => {
     answer({});
     await expect(
@@ -87,6 +102,97 @@ describe("6529 Network names for the browser wallet page", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe("the waiting change a cancel names", () => {
+    const CHANGE = `0x${"c4".repeat(32)}` as const;
+    const JOINING = `0x${"44".repeat(20)}`;
+    // Due at 2026-12-10 13:00 UTC: it applies from 2026-12-11 00:00 UTC.
+    const DUE_MS = Date.UTC(2026, 11, 10, 13);
+    const control = (pending: unknown) => ({
+      [`/v1/identities/${ID}/control`]: { data: { pending } },
+    });
+
+    it("reads it from the identity's control read at the head", async () => {
+      const fetchMock = answer(
+        control([
+          { changeId: `0x${"c5".repeat(32)}`, kind: "remove", dueMs: 1 },
+          {
+            changeId: CHANGE.toUpperCase().replace("0X", "0x"),
+            kind: "join",
+            wallet: JOINING.toUpperCase().replace("0X", "0x"),
+            dueMs: DUE_MS,
+          },
+        ])
+      );
+      await expect(
+        readWaitingChange(ID, CHANGE, new AbortController().signal)
+      ).resolves.toEqual({
+        kind: "join",
+        wallet: JOINING,
+        appliesFromMs: Date.UTC(2026, 11, 11),
+        cancelEndsMs: Date.UTC(2026, 11, 10, 23, 59),
+      });
+      expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+        `https://gateway.example/v1/identities/${ID}/control?at=head`
+      );
+    });
+
+    it("names a first policy or an unknown kind without a wallet", async () => {
+      answer(
+        control([
+          { changeId: CHANGE, kind: "something", wallet: JOINING, dueMs: 0 },
+        ])
+      );
+      await expect(
+        readWaitingChange(ID, CHANGE, new AbortController().signal)
+      ).resolves.toEqual({
+        kind: "other",
+        wallet: null,
+        appliesFromMs: 86_400_000,
+        cancelEndsMs: 86_340_000,
+      });
+    });
+
+    it("ends a cancel where the identity page does: a minute before the change applies", async () => {
+      answer(
+        control([
+          { changeId: CHANGE, kind: "join", wallet: JOINING, dueMs: DUE_MS },
+        ])
+      );
+      const change = await readWaitingChange(
+        ID,
+        CHANGE,
+        new AbortController().signal
+      );
+      if (change === null || change === "notWaiting") throw new Error("read");
+      expect(change.cancelEndsMs).toBe(cancelEndsMs(DUE_MS));
+      const ends = BigInt(change.cancelEndsMs);
+      expect(cancelEndsInTime(change, ends - 3_600_000n)).toBe(true);
+      expect(cancelEndsInTime(change, ends)).toBe(true);
+      expect(cancelEndsInTime(change, ends + 1n)).toBe(false);
+      expect(cancelEndsInTime(change, BigInt(change.appliesFromMs))).toBe(
+        false
+      );
+      expect(cancelEndsInTime(change, null)).toBe(false);
+    });
+
+    it("says when the identity has no such change waiting", async () => {
+      answer(control([]));
+      await expect(
+        readWaitingChange(ID, CHANGE, new AbortController().signal)
+      ).resolves.toBe("notWaiting");
+    });
+
+    it("gives nothing for a malformed answer or a failed read", async () => {
+      const signal = new AbortController().signal;
+      answer(control([{ changeId: CHANGE, kind: "join", dueMs: DUE_MS }]));
+      await expect(readWaitingChange(ID, CHANGE, signal)).resolves.toBeNull();
+      answer(control([{ changeId: CHANGE, kind: "remove", dueMs: "soon" }]));
+      await expect(readWaitingChange(ID, CHANGE, signal)).resolves.toBeNull();
+      answer({});
+      await expect(readWaitingChange(ID, CHANGE, signal)).resolves.toBeNull();
+    });
   });
 
   it("has no fee token to read without a gateway", async () => {

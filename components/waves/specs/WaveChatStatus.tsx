@@ -22,7 +22,11 @@ export default function WaveChatStatus({
 }: WaveChatStatusProps) {
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
-  const { canEdit, mutating, saveChatUpdate } = useWaveSettingUpdater(wave);
+  const {
+    canEditChatStatus: canEdit,
+    mutating,
+    saveChatUpdate,
+  } = useWaveSettingUpdater(wave);
   const [confirmOff, setConfirmOff] = useState(false);
   const chatEnabled = wave.chat.enabled === true;
   const isDirectMessage = wave.chat.scope.group?.is_direct_message === true;

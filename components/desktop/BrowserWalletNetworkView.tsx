@@ -12,7 +12,20 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type {
+  NetworkWaitingChange,
+  WaveSettingChange,
+} from "@/lib/desktop/wallet-network/names";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
+import {
+  ALERT_BOX_CLASS,
+  FeeCurrencyNotice,
+  RecipientNotice,
+  RetryButton,
+  WaitingChangeNotice,
+  waitingChangeLine,
+} from "./BrowserWalletNetworkNotices";
+import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
 import {
   hasNameableIds,
   isWaveTarget,
@@ -20,6 +33,8 @@ import {
   type FeeCurrencyState,
   type NetworkNames,
   type RecipientState,
+  type WaitingChangeState,
+  type WavePolicyState,
 } from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
@@ -97,6 +112,8 @@ const AFTER_KEYS = {
   "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
   "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
+  WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
+  PolicyCancel: "browserConnector.network.after.PolicyCancel",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -117,13 +134,15 @@ const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 
 /**
  * How many name lines a signature can show: its identity, the rated
- * identity or wave, the entry, the decision and a transfer's recipient.
+ * identity or wave, the entry, the decision, a transfer's recipient and the
+ * waiting change a cancel names.
  */
 const expectedNameLines = (network: NetworkSignature): number =>
   (network.principal === null ? 0 : 1) +
   (network.recipient === null ? 0 : 1) +
-  ["target", "entry", "decision"].filter((key) => key in network.summary)
-    .length;
+  ["target", "entry", "decision", "wave", "change"].filter(
+    (key) => key in network.summary
+  ).length;
 
 /**
  * The names box's height for that many lines, so it keeps its place while
@@ -226,13 +245,15 @@ type NameKey =
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
   | "browserConnector.network.names.decision"
-  | "browserConnector.network.names.recipient";
+  | "browserConnector.network.names.recipient"
+  | "browserConnector.network.names.settingsWave";
 
 /** Names from 6529 Network data, each saying what it names. */
 function nameLines(
   locale: Locale,
   network: NetworkSignature,
-  names: NetworkNames
+  names: NetworkNames,
+  change: NetworkWaitingChange | null
 ): { readonly key: string; readonly node: ReactNode }[] {
   const lines: { readonly key: string; readonly node: ReactNode }[] = [];
   const add = (key: NameKey, name: string | null) => {
@@ -262,6 +283,10 @@ function nameLines(
   }
   add("browserConnector.network.names.decision", names.decisionWave);
   add("browserConnector.network.names.recipient", names.recipient);
+  add("browserConnector.network.names.settingsWave", names.wave);
+  if (change !== null) {
+    lines.push({ key: "change", node: waitingChangeLine(locale, change) });
+  }
   return lines;
 }
 
@@ -285,120 +310,6 @@ function settleOccurrenceNote(
     result: formatDecimalString(locale, result),
     occurrence: formatDecimalString(locale, occurrence),
   });
-}
-
-/** A red alert box: refusals, failures and a fee token that can't be used. */
-export const ALERT_BOX_CLASS =
-  "tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-red-500 tw-p-3 tw-text-sm tw-text-red-100";
-
-/**
- * What the page says about the fee token, by state ("same" says nothing). A
- * settle can't continue on the website yet (it has no settle flow), so it
- * says to start again in 6529 Desktop.
- */
-function FeeCurrencyNotice({
-  locale,
-  state,
-  onRetry,
-  settle,
-}: {
-  readonly locale: Locale;
-  readonly state: FeeCurrencyState;
-  readonly onRetry: () => void;
-  readonly settle: boolean;
-}) {
-  if (state === "checking") {
-    return (
-      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "browserConnector.network.feeCurrencyChecking")}
-      </p>
-    );
-  }
-  if (state === "same") return null;
-  return (
-    <div role="alert" className={ALERT_BOX_CLASS}>
-      <p className="tw-m-0">
-        {t(
-          locale,
-          state === "other"
-            ? "browserConnector.network.feeCurrencyOther"
-            : "browserConnector.network.feeCurrencyUnavailable"
-        )}
-      </p>
-      {settle && (
-        <p className="tw-m-0">
-          {t(
-            locale,
-            // After a failed check the alert also offers Check again.
-            state === "unavailable"
-              ? "browserConnector.network.feeCurrencySettleAgainRetry"
-              : "browserConnector.network.feeCurrencySettleAgain"
-          )}
-        </p>
-      )}
-      {state === "unavailable" && (
-        <RetryButton locale={locale} onRetry={onRetry} />
-      )}
-    </div>
-  );
-}
-
-/** "Check again", inside a red alert box. */
-function RetryButton({
-  locale,
-  onRetry,
-}: {
-  readonly locale: Locale;
-  readonly onRetry: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onRetry}
-      className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-    >
-      {t(locale, "browserConnector.network.feeCurrencyRetry")}
-    </button>
-  );
-}
-
-/**
- * What the page says while it checks that a transfer goes to the identity
- * this wallet belongs to, and when it is another identity or can't be
- * checked ("same" says nothing). Only "same" offers to sign.
- */
-function RecipientNotice({
-  locale,
-  state,
-  onRetry,
-}: {
-  readonly locale: Locale;
-  readonly state: RecipientState;
-  readonly onRetry: () => void;
-}) {
-  if (state === "checking") {
-    return (
-      <output className="tw-m-0 tw-block tw-text-sm tw-text-iron-300">
-        {t(locale, "browserConnector.network.recipientChecking")}
-      </output>
-    );
-  }
-  if (state === "same") return null;
-  return (
-    <div role="alert" className={ALERT_BOX_CLASS}>
-      <p className="tw-m-0">
-        {t(
-          locale,
-          state === "other"
-            ? "browserConnector.network.recipientOther"
-            : "browserConnector.network.recipientUnavailable"
-        )}
-      </p>
-      {state === "unavailable" && (
-        <RetryButton locale={locale} onRetry={onRetry} />
-      )}
-    </div>
-  );
 }
 
 /**
@@ -597,6 +508,10 @@ export default function BrowserWalletNetworkView({
   onRetryRecipient,
   joinConfirmed,
   onJoinConfirmedChange,
+  wavePolicy,
+  onRetryWavePolicy,
+  waitingChange,
+  onRetryWaitingChange,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -610,10 +525,22 @@ export default function BrowserWalletNetworkView({
   /** For a join: whether the user ticked that they control the wallet. */
   readonly joinConfirmed: boolean;
   readonly onJoinConfirmedChange: (confirmed: boolean) => void;
+  /** For a wave settings change: its check against the wave, and what it changes. */
+  readonly wavePolicy: {
+    readonly state: WavePolicyState;
+    readonly changes: readonly WaveSettingChange[];
+  };
+  readonly onRetryWavePolicy: () => void;
+  /** For a cancel: whether the change it names waits, and that change. */
+  readonly waitingChange: {
+    readonly state: WaitingChangeState;
+    readonly change: NetworkWaitingChange | null;
+  };
+  readonly onRetryWaitingChange: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
-  const names = nameLines(locale, network, lookup.names);
+  const names = nameLines(locale, network, lookup.names, waitingChange.change);
   const showNames = hasNameableIds(network);
   const after = afterKey(network);
   const occurrenceNote = settleOccurrenceNote(locale, network, details);
@@ -733,6 +660,19 @@ export default function BrowserWalletNetworkView({
           onRetry={onRetryRecipient}
         />
       )}
+      <BrowserWalletWavePolicy
+        locale={locale}
+        state={wavePolicy.state}
+        changes={wavePolicy.changes}
+        alertClassName={ALERT_BOX_CLASS}
+        retry={<RetryButton locale={locale} onRetry={onRetryWavePolicy} />}
+      />
+      <WaitingChangeNotice
+        locale={locale}
+        state={waitingChange.state}
+        change={waitingChange.change}
+        onRetry={onRetryWaitingChange}
+      />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}

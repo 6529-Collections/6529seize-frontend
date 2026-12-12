@@ -6,6 +6,10 @@ import WaveConfigurationSections from "@/components/waves/groups/WaveConfigurati
 import { WaveGroupType } from "@/components/waves/specs/groups/group/WaveGroup.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 
+jest.mock("@/components/waves/groups/WaveChainSettingsNote", () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock("@/components/waves/specs/WaveDisableLinks", () => ({
   __esModule: true,
   default: ({ display }: { readonly display?: string }) => (
