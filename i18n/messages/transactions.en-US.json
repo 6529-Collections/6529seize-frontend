@@ -353,6 +353,13 @@
   "transactions.send.request.checking": "Checking the request…",
   "transactions.send.request.other": "Send something else",
 
+  "transactions.do.accept.noClasses": "This draft has no classes yet. Its maker adds them before anyone accepts.",
+  "transactions.do.accept.pick.row": "{id} · creators who accepted: {accepted} of {creators}",
+  "transactions.do.accept.pick.none": "No draft is waiting for your identity to answer.",
+  "transactions.do.accept.pick.more": "Your identity is part of more works than one read shows. To answer a draft that isn't listed, paste its ID.",
+  "transactions.do.edition.pick.row": "{id} · classes so far: {classes}",
+  "transactions.do.edition.pick.none": "Your identity has no work it can add a class to.",
+  "transactions.do.edition.pick.more": "Your identity is part of more works than one read shows. To add a class to a work that isn't listed, paste its ID.",
   "transactions.do.token.cost": "Making a token costs {fee} $fake6529, beside the fee. It comes from the wallet that signs.",
   "transactions.do.token.costUnread": "The 6529 chain didn't say what making a token costs. Try again in a minute.",
   "transactions.do.token.off": "The 6529 chain doesn't make tokens yet.",

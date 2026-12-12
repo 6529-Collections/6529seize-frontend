@@ -19,7 +19,8 @@ import {
  * rules for them. Pure: the screen reads and passes what it read.
  */
 
-const refused = (op: string, name: string): Say => ({
+/** The record's own words for the chain refusing `op` with result `name`. */
+export const refused = (op: string, name: string): Say => ({
   tone: "bad",
   key: `transactions.records.${op}.refused.${name}` as MessageKey,
 });

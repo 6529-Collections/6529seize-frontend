@@ -84,6 +84,15 @@ const CHAIN_RESULTS = new Set([
   "ASSET_KIND",
   "SUPPLY_CAP",
   "TEST_ASSET",
+  "LIMIT",
+  "NO_CHANGE",
+  "COLLECTION_LOCKED",
+  "WORK_NOT_OPEN",
+  "WORK_RETIRED",
+  "POWER_NOT_HELD",
+  "COVENANT_BANNED",
+  "CLASS_RULE",
+  "DRAFT_EXPIRED",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
