@@ -1,12 +1,11 @@
 import { asE2eeApiError } from "../api-errors";
 import type { ApiE2eePqEnrolment } from "../api-types";
-import { compareAscii, digestBytes } from "../digests";
+import { digestBytes } from "../digests";
 import { loadOrCreateApprovalKey } from "../pq/approval-key";
 import type { PqKeyChange } from "../pq/key-change";
 import type { PqCallOptions } from "../pq/signer";
 import {
   announcementDigest,
-  approvalCode,
   buildEnrolmentFields,
   buildEnrolmentTypedData,
   enrolmentId as enrolmentIdOf,
@@ -17,13 +16,7 @@ import {
   ZERO32,
   type PqPublicKey,
 } from "../pq/records";
-import type {
-  E2eePqEnrolResult,
-  E2eePqKeyChange,
-  E2eePqPendingDevice,
-  E2eePqProgress,
-  E2eePqState,
-} from "../types";
+import type { E2eePqEnrolResult, E2eePqProgress } from "../types";
 import { requireDevice, requireMls, type EngineContext } from "./context";
 import {
   E2EE_SIGNATURE_REJECTED,
@@ -34,9 +27,7 @@ import { recordPqKeyChangeNotices } from "./notices";
 import {
   applyPinRules,
   approvedNow,
-  cutoffOf,
   ignorePqKeyChange,
-  isIgnoredPqKey,
   lower,
   pinEnrolment,
   pqAvailable,
@@ -55,7 +46,10 @@ import {
   suitesOf,
   withOwnSeed,
 } from "./pq-signing";
+import { pqStateOf, walletToConnect } from "./pq-snapshot";
 import type { PqEvaluation } from "./pq-state";
+
+export { pqStateOf };
 
 /**
  * Post-quantum device approval in the engine (D258(b), contract v1.1
@@ -73,7 +67,7 @@ import type { PqEvaluation } from "./pq-state";
  * - Flows: enrolment (F2), approving another device with its code (F4, and
  *   binding a key later, 11.5), approving this device with the recovery
  *   code (F5) and accepting or ignoring a new key (F6, 11.7), plus the state
- *   snapshot the UI reads.
+ *   snapshot the UI reads in pq-snapshot.ts.
  *
  * Nothing here runs on a server whose /e2ee/me has no pq fields. Seeds and
  * secrets never reach an error or a log line.
@@ -648,160 +642,4 @@ export async function finishPqSigning(ctx: EngineContext): Promise<void> {
   await resumeReauthorization(ctx, { background: false });
   await renewApprovals(ctx, false);
   setSigningWaits(ctx, false);
-}
-
-// ---------------------------------------------------------------------------
-// State snapshot
-// ---------------------------------------------------------------------------
-
-const UNAVAILABLE_STATE: E2eePqState = {
-  available: false,
-  enrolled: false,
-  enrolmentId: null,
-  cutoffAt: null,
-  checked: false,
-  thisDevice: {
-    approved: false,
-    canApprove: false,
-    approvalCode: null,
-    needsKeyBinding: false,
-    walletToConnect: null,
-  },
-  pendingOwnDevices: [],
-  unboundOwnDevices: [],
-  reauthorization: null,
-  signingWaits: false,
-  needsAccept: [],
-  ownKeyChange: null,
-};
-
-const platformOf = (platform: string): E2eePqPendingDevice["platform"] =>
-  platform === "desktop" || platform === "phone" ? platform : "web";
-
-/** Other active devices of this profile that `include` picks. */
-function ownDevicesWhere(
-  ctx: EngineContext,
-  include: (deviceKey: string) => boolean
-): E2eePqPendingDevice[] {
-  const deviceKey = ctx.device?.deviceKey;
-  return ctx.ownDevices
-    .filter(
-      (device) =>
-        device.revoked_at === null &&
-        lower(device.device_key) !== deviceKey &&
-        include(lower(device.device_key))
-    )
-    .map((device) => ({
-      deviceKey: lower(device.device_key),
-      label: device.label,
-      platform: platformOf(device.platform),
-      createdAt: device.created_at,
-    }));
-}
-
-/** This device's own wallet while another wallet is connected, else null. */
-function walletToConnect(ctx: EngineContext): string | null {
-  const own = ctx.device ? lower(ctx.device.grant.wallet) : null;
-  return own !== null && own !== lower(ctx.options.wallet) ? own : null;
-}
-
-function needsAccept(ctx: EngineContext): E2eePqKeyChange[] {
-  const out: E2eePqKeyChange[] = [];
-  for (const profileId of ctx.pq.cachedProfiles().sort(compareAscii)) {
-    const evaluation = ctx.pq.snapshot(profileId);
-    const enrolment = evaluation?.enrolment ?? null;
-    const verdict = evaluation ? verdictOf(ctx, evaluation, "") : null;
-    if (
-      verdict?.kind === "needs-accept" &&
-      enrolment !== null &&
-      (profileId === ctx.profileId || !isIgnoredPqKey(ctx, profileId))
-    ) {
-      out.push({
-        profileId,
-        reason: verdict.reason,
-        enrolmentId: lower(enrolment.id),
-      });
-    }
-  }
-  return out;
-}
-
-function computePqState(ctx: EngineContext): E2eePqState {
-  const server = ctx.pq.server;
-  if (server === null || server === undefined) {
-    return UNAVAILABLE_STATE;
-  }
-  // Keep the last known enrolment visible while awaiting a fresh record,
-  // but never offer approval controls from a stale or invalidated result.
-  const cached = ctx.pq.snapshot(ctx.profileId);
-  const own = ctx.pq.isFresh(ctx.profileId) ? cached : null;
-  const deviceKey = ctx.device?.deviceKey ?? null;
-  const enrolment = cached?.enrolment ?? null;
-  const enrolmentId = enrolment
-    ? lower(enrolment.id)
-    : (server.enrolmentId ??
-      ctx.device?.trust?.pqPins?.[ctx.profileId]?.enrolmentId ??
-      null);
-  const verdict =
-    own !== null && deviceKey !== null ? verdictOf(ctx, own, deviceKey) : null;
-  const pinned = own !== null && verdict?.kind === "pinned";
-  const ownKey = ctx.pq.ownKey;
-  const canApprove = pinned && signerRole(ctx, own) === "bound";
-  const accepts = needsAccept(ctx);
-  return {
-    available: true,
-    enrolled: enrolmentId !== null,
-    enrolmentId,
-    cutoffAt: cutoffOf(ctx, own),
-    checked: verdict !== null,
-    thisDevice: {
-      approved: approvedNow(verdict),
-      canApprove,
-      approvalCode:
-        deviceKey !== null && ownKey !== null && ctx.pq.keyState === "announced"
-          ? approvalCode(deviceKey, ownKey.keyHash)
-          : null,
-      needsKeyBinding:
-        approvedNow(verdict) &&
-        own !== null &&
-        deviceKey !== null &&
-        own.announced.has(deviceKey) &&
-        namesNoKey(own, deviceKey),
-      walletToConnect: walletToConnect(ctx),
-    },
-    pendingOwnDevices: pinned
-      ? ownDevicesWhere(ctx, (key) => !own.validity.approved.has(key))
-      : [],
-    unboundOwnDevices: canApprove
-      ? ownDevicesWhere(
-          ctx,
-          (key) =>
-            own.validity.approved.has(key) &&
-            own.announced.has(key) &&
-            namesNoKey(own, key)
-        )
-      : [],
-    reauthorization: ctx.pq.reauthorization
-      ? { ...ctx.pq.reauthorization }
-      : null,
-    signingWaits: ctx.pq.signingWaits,
-    needsAccept: accepts,
-    ownKeyChange:
-      accepts.find((item) => item.profileId === ctx.profileId) ?? null,
-  };
-}
-
-/**
- * This profile's post-quantum state. The same object is returned until
- * something in it changes (stable for useSyncExternalStore).
- */
-export function pqStateOf(ctx: EngineContext): E2eePqState {
-  const state = computePqState(ctx);
-  const signature = JSON.stringify(state);
-  const cached = ctx.pq.stateCache;
-  if (cached?.signature === signature) {
-    return cached.state;
-  }
-  ctx.pq.stateCache = { signature, state };
-  return state;
 }

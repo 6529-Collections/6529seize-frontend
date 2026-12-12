@@ -1,21 +1,9 @@
 import { asE2eeApiError } from "../api";
 import { randomHex } from "../bytes";
 import type { ApiE2eeBackup } from "./api";
-import {
-  type BackupChainState,
-  chainAt,
-  type ChainTip,
-  type LinkedChunk,
-  isChainState,
-  newChainState,
-} from "./chain";
-import {
-  appendSegment,
-  catchUp,
-  type ChainWriterIo,
-  LIST_PAGE,
-  linkListed,
-} from "./chain-writer";
+import { isChainState, newChainState } from "./chain";
+import { downloadBackupChain } from "./chain-reader";
+import { appendSegment, catchUp, type ChainWriterIo } from "./chain-writer";
 import {
   deriveChunkKey,
   MAX_SEGMENT_BYTES,
@@ -25,8 +13,6 @@ import {
 } from "./crypto";
 import { BackupError, backupErrorCode, toBackupError } from "./errors";
 import {
-  type BackupSegment,
-  decodeSegment,
   type EncodedSegment,
   fingerprint,
   mergeSegments,
@@ -116,13 +102,6 @@ const MAX_DRAIN_RUNS = 3;
  * uploaded, but history changed while it ran (so another run is needed).
  */
 type RunOutcome = "complete" | "queued" | "changed";
-
-/** A restore's chain read so far: its segments, tip and last seq. */
-interface ChainRead {
-  segments: BackupSegment[];
-  tip: ChainTip | null;
-  after: number;
-}
 
 const defaultScheduler: BackupScheduler = {
   setTimeout: (callback, ms) => globalThis.setTimeout(callback, ms),
@@ -654,7 +633,8 @@ export class E2eeBackupManager {
         });
         const chunkKey = await deriveChunkKey(backupKey, active.backup_id);
         backupKey.fill(0);
-        const { segments, chain } = await this.download(
+        const { segments, chain } = await downloadBackupChain(
+          this.deps.api,
           active.backup_id,
           chunkKey
         );
@@ -708,70 +688,6 @@ export class E2eeBackupManager {
         this.update({ busy: false });
       }
     });
-  }
-
-  /**
-   * Downloads and verifies the whole chain (chain.ts) before anything is
-   * imported; any break throws E2EE_BACKUP_CORRUPT.
-   */
-  private async download(
-    backupId: string,
-    chunkKey: CryptoKey
-  ): Promise<{ segments: BackupSegment[]; chain: BackupChainState }> {
-    const read: ChainRead = { segments: [], tip: null, after: 0 };
-    for (;;) {
-      const page = await this.deps.api.listChunks(
-        backupId,
-        read.after,
-        LIST_PAGE
-      );
-      await this.readChunks({ backupId, chunkKey }, page.items, read);
-      if (page.next_after_seq === null) {
-        break;
-      }
-      if (page.items.length === 0) {
-        throw new BackupError("E2EE_BACKUP_CORRUPT");
-      }
-    }
-    const { segments, tip, after } = read;
-    return {
-      segments,
-      chain: tip ? chainAt(tip, after) : { ...newChainState(), seq: after },
-    };
-  }
-
-  /**
-   * Reads the listed chunks in order into `read`, each linked after the one
-   * before (so one at a time). Seqs must strictly increase; then the chunk
-   * must link.
-   */
-  private async readChunks(
-    generation: { readonly backupId: string; readonly chunkKey: CryptoKey },
-    items: readonly { readonly seq: number }[],
-    read: ChainRead,
-    index = 0
-  ): Promise<void> {
-    const item = items[index];
-    if (!item) {
-      return;
-    }
-    const linked: LinkedChunk | null =
-      item.seq > read.after
-        ? await linkListed(
-            this.deps.api,
-            generation,
-            read.tip,
-            item.seq,
-            "restore"
-          )
-        : null;
-    if (!linked) {
-      throw new BackupError("E2EE_BACKUP_CORRUPT");
-    }
-    read.tip = linked.tip;
-    read.after = item.seq;
-    read.segments.push(decodeSegment(linked.json));
-    await this.readChunks(generation, items, read, index + 1);
   }
 
   // -- turn off -------------------------------------------------------------------
