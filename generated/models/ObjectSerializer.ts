@@ -548,6 +548,17 @@ export * from '../models/ApiE2eeLogItem';
 export * from '../models/ApiE2eeLogPage';
 export * from '../models/ApiE2eeMe';
 export * from '../models/ApiE2eeNotifyHint';
+export * from '../models/ApiE2eePqApprovalKeyRequest';
+export * from '../models/ApiE2eePqDeviceSummary';
+export * from '../models/ApiE2eePqEnrolment';
+export * from '../models/ApiE2eePqEnrolmentFields';
+export * from '../models/ApiE2eePqEnrolmentRequest';
+export * from '../models/ApiE2eePqGrant';
+export * from '../models/ApiE2eePqGrantFields';
+export * from '../models/ApiE2eePqGrantRequest';
+export * from '../models/ApiE2eePqPreviousEnrolment';
+export * from '../models/ApiE2eePqProfile';
+export * from '../models/ApiE2eePqProfileDevice';
 export * from '../models/ApiE2eeRegisterDeviceRequest';
 export * from '../models/ApiE2eeRegisterLoginGrantDeviceRequest';
 export * from '../models/ApiE2eeReport';
@@ -1695,7 +1706,7 @@ import { ApiE2eeCompactBackupRequest } from '../models/ApiE2eeCompactBackupReque
 import { ApiE2eeCreateBackupRequest } from '../models/ApiE2eeCreateBackupRequest';
 import { ApiE2eeCreateBlobRequest } from '../models/ApiE2eeCreateBlobRequest';
 import { ApiE2eeCreateGroupRequest } from '../models/ApiE2eeCreateGroupRequest';
-import { ApiE2eeDevice     , ApiE2eeDeviceVerifiedViaEnum           } from '../models/ApiE2eeDevice';
+import { ApiE2eeDevice     , ApiE2eeDeviceVerifiedViaEnum             } from '../models/ApiE2eeDevice';
 import { ApiE2eeDeviceGrant } from '../models/ApiE2eeDeviceGrant';
 import { ApiE2eeDeviceGroup } from '../models/ApiE2eeDeviceGroup';
 import { ApiE2eeDeviceInboxStatus } from '../models/ApiE2eeDeviceInboxStatus';
@@ -1714,6 +1725,17 @@ import { ApiE2eeLogItem , ApiE2eeLogItemTypeEnum   , ApiE2eeLogItemKindEnum     
 import { ApiE2eeLogPage } from '../models/ApiE2eeLogPage';
 import { ApiE2eeMe } from '../models/ApiE2eeMe';
 import { ApiE2eeNotifyHint , ApiE2eeNotifyHintKindEnum   } from '../models/ApiE2eeNotifyHint';
+import { ApiE2eePqApprovalKeyRequest } from '../models/ApiE2eePqApprovalKeyRequest';
+import { ApiE2eePqDeviceSummary } from '../models/ApiE2eePqDeviceSummary';
+import { ApiE2eePqEnrolment            , ApiE2eePqEnrolmentVerifiedViaEnum     } from '../models/ApiE2eePqEnrolment';
+import { ApiE2eePqEnrolmentFields } from '../models/ApiE2eePqEnrolmentFields';
+import { ApiE2eePqEnrolmentRequest } from '../models/ApiE2eePqEnrolmentRequest';
+import { ApiE2eePqGrant } from '../models/ApiE2eePqGrant';
+import { ApiE2eePqGrantFields } from '../models/ApiE2eePqGrantFields';
+import { ApiE2eePqGrantRequest } from '../models/ApiE2eePqGrantRequest';
+import { ApiE2eePqPreviousEnrolment } from '../models/ApiE2eePqPreviousEnrolment';
+import { ApiE2eePqProfile } from '../models/ApiE2eePqProfile';
+import { ApiE2eePqProfileDevice } from '../models/ApiE2eePqProfileDevice';
 import { ApiE2eeRegisterDeviceRequest     } from '../models/ApiE2eeRegisterDeviceRequest';
 import { ApiE2eeRegisterLoginGrantDeviceRequest    } from '../models/ApiE2eeRegisterLoginGrantDeviceRequest';
 import { ApiE2eeReport } from '../models/ApiE2eeReport';
@@ -2508,6 +2530,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiE2eeLogItemTypeEnum",
     "ApiE2eeLogItemKindEnum",
     "ApiE2eeNotifyHintKindEnum",
+    "ApiE2eePqEnrolmentVerifiedViaEnum",
     "ApiE2eeReportCategory",
     "ApiE2eeSubmitEntryRequestKindEnum",
     "ApiEulaVersion",
@@ -3218,6 +3241,17 @@ let typeMap: {[index: string]: any} = {
     "ApiE2eeLogPage": ApiE2eeLogPage,
     "ApiE2eeMe": ApiE2eeMe,
     "ApiE2eeNotifyHint": ApiE2eeNotifyHint,
+    "ApiE2eePqApprovalKeyRequest": ApiE2eePqApprovalKeyRequest,
+    "ApiE2eePqDeviceSummary": ApiE2eePqDeviceSummary,
+    "ApiE2eePqEnrolment": ApiE2eePqEnrolment,
+    "ApiE2eePqEnrolmentFields": ApiE2eePqEnrolmentFields,
+    "ApiE2eePqEnrolmentRequest": ApiE2eePqEnrolmentRequest,
+    "ApiE2eePqGrant": ApiE2eePqGrant,
+    "ApiE2eePqGrantFields": ApiE2eePqGrantFields,
+    "ApiE2eePqGrantRequest": ApiE2eePqGrantRequest,
+    "ApiE2eePqPreviousEnrolment": ApiE2eePqPreviousEnrolment,
+    "ApiE2eePqProfile": ApiE2eePqProfile,
+    "ApiE2eePqProfileDevice": ApiE2eePqProfileDevice,
     "ApiE2eeRegisterDeviceRequest": ApiE2eeRegisterDeviceRequest,
     "ApiE2eeRegisterLoginGrantDeviceRequest": ApiE2eeRegisterLoginGrantDeviceRequest,
     "ApiE2eeReport": ApiE2eeReport,

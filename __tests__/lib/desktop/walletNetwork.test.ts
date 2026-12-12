@@ -104,6 +104,11 @@ describe("6529 Network vectors", () => {
         expect(value.payloadHash).toBeNull();
         return;
       }
+      if (value.kind === "typedData") {
+        // The post-quantum enrolment of encrypted chats (D258(b)).
+        expect(value.schema).toBe(vector.expect.title);
+        return;
+      }
       if (value.kind !== "network") throw new Error(value.kind);
       expect(value.network.title).toBe(vector.expect.title);
     }
@@ -120,7 +125,11 @@ describe("6529 Network vectors", () => {
         return [JSON.parse(vector.params[1]).primaryType as string];
       })
     );
-    for (const operation of [...NETWORK_OPERATIONS, "ProfileDocument"]) {
+    for (const operation of [
+      ...NETWORK_OPERATIONS,
+      "ProfileDocument",
+      "PqEnrolment",
+    ]) {
       expect(accepted).toContain(operation);
     }
   });

@@ -276,6 +276,18 @@ export class EngineStore {
     return null;
   }
 
+  /** Clears the person's devices listed for `reason` (an ignored key change). */
+  dropUntrustedReason(
+    profileId: string,
+    reason: E2eeUntrustedDevice["reason"]
+  ): void {
+    const list = this.untrusted.get(profileId) ?? [];
+    this.setUntrusted(
+      profileId,
+      list.filter((item) => item.reason !== reason)
+    );
+  }
+
   /** Clears the device from every person's list, hence from every chat. */
   dropUntrusted(deviceKey: string): void {
     const key = deviceKey.toLowerCase();
