@@ -113,7 +113,7 @@ describe("a quiet step", () => {
     expect(setToast).toHaveBeenCalledWith({
       type: "info",
       message:
-        "Your new group was sent to the 6529 Network but isn't in a block yet, so this wave doesn't use it. Saving it here again makes another group and pays another fee.",
+        "Your new group was sent to the 6529 Network but isn't in a block yet, so this wave doesn't use it. Saving it here again makes another group and costs another fee.",
     });
   });
 

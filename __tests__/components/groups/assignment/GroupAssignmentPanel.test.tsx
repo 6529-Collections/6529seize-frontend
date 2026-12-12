@@ -554,6 +554,55 @@ describe("GroupAssignmentPanel changing a group in place", () => {
     expect(save).toBeEnabled();
   });
 
+  /** A hidden group from 6529.io, opened to change in place. */
+  const renderHiddenSaved = (networkGroup: boolean) => {
+    const onReplaceGroup = jest.fn().mockResolvedValue(true);
+    renderDialogPanel({
+      selectedGroup: { ...savedGroup, is_private: true } as ApiGroupFull,
+      selectedGroupIncludedWallets: [],
+      selectedGroupExcludedWallets: [],
+      startMode: "criteria",
+      networkGroup,
+      onCreateGroup: jest.fn().mockResolvedValue(createdGroup),
+      onReplaceGroup,
+    });
+    return onReplaceGroup;
+  };
+
+  it("on the 6529 Network, keeps saving off when only hiding changes", async () => {
+    const user = userEvent.setup();
+    const onReplaceGroup = renderHiddenSaved(true);
+
+    await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+    await user.click(screen.getByRole("switch", HIDE));
+
+    // A group there can't hide, and 6529.io keeps its hiding: turning it
+    // off alone would sign nothing and reopen hidden.
+    expect(screen.getByText(UNCHANGED)).toBeInTheDocument();
+    const save = screen.getByRole("button", {
+      name: "Create and use new group",
+    });
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(onReplaceGroup).not.toHaveBeenCalled();
+
+    await changeRep(user);
+    expect(save).toBeEnabled();
+  });
+
+  it("on 6529.io, saves a change that only turns hiding off", async () => {
+    const user = userEvent.setup();
+    renderHiddenSaved(false);
+
+    await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+    await user.click(screen.getByRole("switch", HIDE));
+
+    expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create and use new group" })
+    ).toBeEnabled();
+  });
+
   it("keeps the draft when the change doesn't go through", async () => {
     const user = userEvent.setup();
     const onReplaceGroup = jest.fn().mockResolvedValue(false);

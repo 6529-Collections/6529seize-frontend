@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { useNetworkGroup } from "@/components/groups/assignment/networkGroupContext";
 import { isChainGroupNamePending } from "@/lib/waves-move/chainGroupName";
 import { useMemo, useRef, useState } from "react";
 import { useClickAway } from "react-use";
@@ -72,9 +73,16 @@ type GroupInlinePanelBaseProps = {
 /** Whether saving makes a new group or changes the selected one. */
 export type GroupSaveMode = "new" | "replace";
 
-/** A draft's criteria, members and privacy: what a change in place sets. */
-const formOf = (draft: ApiCreateGroup): string =>
-  JSON.stringify([draft.group, draft.is_private]);
+/**
+ * A draft's criteria, members and privacy: what a change in place sets.
+ * On the 6529 Network a group can't hide, and the backend keeps a group's
+ * 6529.io hiding on its new versions, so there hiding alone changes
+ * nothing: it is left out.
+ */
+const formOf = (draft: ApiCreateGroup, networkGroup: boolean): string =>
+  JSON.stringify(
+    networkGroup ? [draft.group] : [draft.group, draft.is_private]
+  );
 
 export type CreateWaveGroupInlinePanelProps = GroupInlinePanelBaseProps & {
   readonly onChange: (
@@ -688,11 +696,12 @@ export function useCreateWaveGroupInlinePanel({
   // Changing the group in place to the form it opened with would store
   // and sign a change that changes nothing, and on the 6529 Network pay
   // its fee: saving stays off until something differs.
-  const [openedForm] = useState(() => formOf(builder.draft));
+  const networkGroup = useNetworkGroup();
+  const [openedForm] = useState(() => formOf(builder.draft, networkGroup));
   const replaceUnchanged =
     saveMode === "replace" &&
     onReplaceGroup !== undefined &&
-    formOf(builder.draft) === openedForm;
+    formOf(builder.draft, networkGroup) === openedForm;
   const {
     canCreateDraft,
     canReplaceCriteria,
