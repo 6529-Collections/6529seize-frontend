@@ -494,7 +494,10 @@ function settingsOf(doc: Json): WaveSettings | null {
   };
 }
 
-/** A document without the settings the website changes there. */
+/**
+ * A document without the settings the website changes there; a chat or its
+ * replies left empty compares as absent, as 6529.io reads them alike.
+ */
 function withoutSettings(doc: Json): Json {
   const {
     name: _name,
@@ -503,6 +506,7 @@ function withoutSettings(doc: Json): Json {
     ...rest
   } = doc;
   if (docChat === undefined) return rest;
+  // settingsOf refuses a chat that isn't an object first; a guard only.
   if (!isRecord(docChat)) return { ...rest, chat: docChat };
   const {
     links_disabled: _links,

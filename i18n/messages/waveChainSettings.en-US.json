@@ -1,5 +1,6 @@
 {
   "waves.chainSettings.saved": "Saved on the 6529 Network. 6529.io shows the change once it has copied it.",
+  "waves.chainSettings.unchanged": "The 6529 Network already has this setting, so there was nothing to sign.",
   "waves.chainSettings.saveFailed": "Couldn't save this setting on the 6529 Network.",
   "waves.chainSettings.notManager": "On the 6529 Network, this wave's managers can change its settings: its controller, anyone holding its admin role, and the members of its admin group unless that group admits everyone. This site opens the editors for the controller and the admin group's members.",
   "waves.chainSettings.unknown": "The 6529 Network couldn't confirm who can change this wave's settings. Try again later.",

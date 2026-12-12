@@ -65,6 +65,11 @@ export async function runChainSettingsWrite(
         type: "success",
         message: t(locale, "waves.chainSettings.saved"),
       });
+    } else {
+      setToast({
+        type: "info",
+        message: t(locale, "waves.chainSettings.unchanged"),
+      });
     }
     return true;
   } catch (error) {
