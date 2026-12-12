@@ -1,6 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import ChainDelegations from "@/components/chain-identity/ChainDelegations";
-import { MEMES_COLLECTION } from "@/components/delegation/delegation-constants";
+import {
+  ANY_COLLECTION,
+  MEMES_COLLECTION,
+} from "@/components/delegation/delegation-constants";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation } from "@/lib/chain-identity/operation";
 
@@ -105,7 +115,7 @@ it("registers a delegation for the whole identity by default, ending a year from
   fireEvent.change(screen.getByLabelText("Delegate wallet"), {
     target: { value: DELEGATE },
   });
-  expect(screen.getByLabelText("Expiry date")).toHaveValue(dateField(365));
+  expect(screen.getByLabelText("End date")).toHaveValue(dateField(365));
   fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
   await waitFor(() => expect(draftOperation).toHaveBeenCalled());
   expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
@@ -139,10 +149,10 @@ it.each([
     fireEvent.change(screen.getByLabelText("Delegate wallet"), {
       target: { value: DELEGATE },
     });
-    fireEvent.change(screen.getByLabelText("Expiry date"), {
+    fireEvent.change(screen.getByLabelText("End date"), {
       target: { value: date },
     });
-    expect(screen.getByLabelText("Expiry date")).toHaveAttribute(
+    expect(screen.getByLabelText("End date")).toHaveAttribute(
       "aria-invalid",
       "true"
     );
@@ -163,18 +173,59 @@ it.each([
 it("says the 366-day limit beside a date it takes", async () => {
   render(<ChainDelegations />);
   await screen.findByText("For your identity (every wallet in it)");
-  fireEvent.change(screen.getByLabelText("Expiry date"), {
+  fireEvent.change(screen.getByLabelText("End date"), {
     target: { value: dateField(366) },
   });
-  expect(screen.getByLabelText("Expiry date")).toHaveAttribute(
+  expect(screen.getByLabelText("End date")).toHaveAttribute(
     "aria-invalid",
     "false"
   );
   expect(
     screen.getByText(
-      /^A delegation lasts up to 366 days\. Pick an end date from .+ to .+\.$/
+      /^A delegation lasts up to 366 days\. Pick an end date from .+ to .+\. It ends at 00:00 UTC on that date\.$/
     )
   ).toBeInTheDocument();
+});
+
+it("checks the end date again when Register is clicked, by the clock then", async () => {
+  // The page's clock moves every 15 s; Register reads the clock itself.
+  const now = jest.spyOn(Date, "now");
+  try {
+    // 22:30 UTC: 00:00 tomorrow is 90 minutes away, after the draft's hour.
+    now.mockReturnValue(Date.UTC(2026, 11, 12, 22, 30));
+    render(<ChainDelegations />);
+    await screen.findByText("For your identity (every wallet in it)");
+    fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+      target: { value: DELEGATE },
+    });
+    fireEvent.change(screen.getByLabelText("End date"), {
+      target: { value: "2026-12-13" },
+    });
+    const register = screen.getByRole("button", {
+      name: "Register delegation",
+    });
+    expect(register).toBeEnabled();
+    // An hour later, before the page's clock moves on: the button is still
+    // enabled, but 00:00 is now 30 minutes away, inside the draft's hour,
+    // and the chain would refuse it.
+    now.mockReturnValue(Date.UTC(2026, 11, 12, 23, 30));
+    fireEvent.click(register);
+    await act(async () => {});
+    expect(draftOperation).not.toHaveBeenCalled();
+    // A date the chain takes then still registers.
+    fireEvent.change(screen.getByLabelText("End date"), {
+      target: { value: "2026-12-14" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Register delegation" })
+    );
+    await waitFor(() => expect(draftOperation).toHaveBeenCalledTimes(1));
+    expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+      body: { expiry: String(Date.UTC(2026, 11, 14) / 1000) },
+    });
+  } finally {
+    now.mockRestore();
+  }
 });
 
 /** The connected wallet's identity, with its two wallets. */
@@ -192,7 +243,7 @@ it("lets a primary address have no end", async () => {
     target: { value: "997" },
   });
   expect(screen.getByLabelText("Never")).toBeChecked();
-  expect(screen.queryByLabelText("Expiry date")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("End date")).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Delegate wallet"), {
     target: { value: OWN },
   });
@@ -290,6 +341,141 @@ it.each([
     expect(draftOperation).not.toHaveBeenCalled();
   }
 );
+
+it("holds a primary address to every collection and all tokens", async () => {
+  withWallets();
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  // One collection and one token first, as any other use case allows.
+  fireEvent.change(screen.getByLabelText("Collection"), {
+    target: { value: MEMES_COLLECTION.contract },
+  });
+  fireEvent.click(screen.getByLabelText("One token"));
+  fireEvent.change(screen.getByLabelText("Token ID"), {
+    target: { value: "7" },
+  });
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  // Readers skip a 997 record of one collection or one token, which the
+  // chain still charges for.
+  const collection = screen.getByLabelText("Collection");
+  expect(collection).toHaveValue(ANY_COLLECTION.contract);
+  expect(collection).toBeDisabled();
+  expect(screen.getByLabelText("All tokens")).toBeChecked();
+  expect(screen.getByLabelText("One token")).toBeDisabled();
+  expect(screen.queryByLabelText("Token ID")).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "A primary address covers every collection and all tokens."
+    )
+  ).toBeInTheDocument();
+  // Trying again changes nothing that is drafted.
+  fireEvent.change(collection, {
+    target: { value: MEMES_COLLECTION.contract },
+  });
+  fireEvent.click(screen.getByLabelText("One token"));
+  // This wallet is marked in the list.
+  expect(
+    screen.getByRole("option", { name: `${WALLET} (this wallet)` })
+  ).toHaveValue(WALLET);
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: OWN },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
+  await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+  expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+    body: {
+      collection: ANY_COLLECTION.contract,
+      delegate: OWN,
+      useCase: 997,
+      allTokens: 1,
+    },
+  });
+});
+
+it("brings back the earlier collection and token on leaving a primary address", async () => {
+  withWallets();
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Collection"), {
+    target: { value: MEMES_COLLECTION.contract },
+  });
+  fireEvent.click(screen.getByLabelText("One token"));
+  fireEvent.change(screen.getByLabelText("Token ID"), {
+    target: { value: "7" },
+  });
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  expect(screen.getByLabelText("Collection")).toHaveValue(
+    ANY_COLLECTION.contract
+  );
+  // Back to another use case: the picks made before are there again.
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "1" },
+  });
+  const collection = screen.getByLabelText("Collection");
+  expect(collection).toBeEnabled();
+  expect(collection).toHaveValue(MEMES_COLLECTION.contract);
+  expect(screen.getByLabelText("One token")).toBeChecked();
+  expect(screen.getByLabelText("Token ID")).toHaveValue("7");
+});
+
+it("takes the delegate's identity in any letter case", async () => {
+  // The same identity id, written in capitals by the read at click time.
+  gateway["getIdentityByWallet"]!.mockImplementation(
+    async (wallet: string) => ({
+      principalId:
+        wallet.toLowerCase() === WALLET ? PRINCIPAL : `0x${"0A".repeat(32)}`,
+      wallets: [WALLET, OWN],
+    })
+  );
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: OWN },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
+  await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+  expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+    principal: PRINCIPAL,
+    body: { delegate: OWN, useCase: 997 },
+  });
+});
+
+it("goes back to the first use case when the identity read is gone", async () => {
+  withWallets();
+  let client: QueryClient | null = null;
+  const Client = () => {
+    client = useQueryClient();
+    return null;
+  };
+  render(
+    <>
+      <ChainDelegations />
+      <Client />
+    </>
+  );
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  expect(screen.getByLabelText("Use case")).toHaveValue("997");
+  // The next read finds no identity for this wallet.
+  gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+  await act(async () => {
+    await client?.invalidateQueries();
+  });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Use case")).toHaveValue("1")
+  );
+  expect(screen.queryByLabelText("Never")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Delegate wallet").tagName).toBe("INPUT");
+});
 
 it("says a failed read, never 'no delegations', and offers no form until it reads", async () => {
   gateway["getDelegationsOfWallet"]!.mockRejectedValue(
