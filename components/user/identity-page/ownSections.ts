@@ -69,16 +69,29 @@ export function useOwnSections(): ReadonlySet<string> {
 export const KEEP_IN_VIEW_MS = 3000;
 /** What the person does that ends keeping it there: they move the page. */
 const PERSON_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+/**
+ * How long the page's own scrolls after a navigation can run (Next.js
+ * scrolls a frame later): a scroll then isn't taken as the person's.
+ */
+const OWN_SCROLLS_MS = 250;
 
 /**
  * Scrolls `element` to the top of the window, below the room its
  * scroll-margin keeps, and keeps it there for a moment: parts above it
  * that finish reading later change their height, and Next.js's own scroll
  * after a navigation runs a frame later. It stops once the person moves
- * the page, and returns what stops it sooner.
+ * the page: by wheel, touch, pointer or key, or by any scroll this code
+ * didn't make, such as a scrollbar drag or a screen reader moving through
+ * the page. It returns what stops it sooner.
  */
 function keepInView(element: HTMLElement): () => void {
-  const scroll = () => element.scrollIntoView({ block: "start" });
+  const startedMs = Date.now();
+  // Where this code last left the window: a scroll elsewhere isn't its own.
+  let placedY = 0;
+  const scroll = () => {
+    element.scrollIntoView({ block: "start" });
+    placedY = globalThis.scrollY;
+  };
   scroll();
   let frame: number | undefined = globalThis.requestAnimationFrame(() => {
     frame = undefined;
@@ -110,11 +123,21 @@ function keepInView(element: HTMLElement): () => void {
     for (const type of PERSON_MOVES) {
       globalThis.removeEventListener(type, stop);
     }
+    globalThis.removeEventListener("scroll", scrolled);
   };
+  function scrolled() {
+    if (
+      Date.now() - startedMs >= OWN_SCROLLS_MS &&
+      Math.abs(globalThis.scrollY - placedY) > 1
+    ) {
+      stop();
+    }
+  }
   timer = globalThis.setTimeout(stop, KEEP_IN_VIEW_MS);
   for (const type of PERSON_MOVES) {
     globalThis.addEventListener(type, stop, { passive: true });
   }
+  globalThis.addEventListener("scroll", scrolled, { passive: true });
   return stop;
 }
 
