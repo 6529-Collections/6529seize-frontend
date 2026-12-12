@@ -33,16 +33,21 @@ export function OwnToolsReadState({
   );
 }
 
-/** "Signs with 0x5eed…a1b2": the wallet the tab's changes are signed with. */
+/**
+ * "Signs with 0x5eed…a1b2": the wallet the tab's changes are signed with,
+ * in lower case as the tab's other lines show wallets, whatever case the
+ * connected wallet reports it in.
+ */
 export function SigningWallet({ wallet }: { readonly wallet: Hex }) {
   const locale = useBrowserLocale();
+  const lower = wallet.toLowerCase();
   return (
     <p
       className="tw-m-0 tw-text-[13px] tw-text-iron-400"
-      data-signing-wallet={wallet.toLowerCase()}
+      data-signing-wallet={lower}
     >
       {t(locale, "identityPage.own.signsWith", {
-        wallet: shortWallet(wallet),
+        wallet: shortWallet(lower),
       })}
     </p>
   );

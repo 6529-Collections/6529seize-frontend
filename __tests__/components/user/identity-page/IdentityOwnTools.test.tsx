@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { getAddress } from "viem";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
@@ -245,6 +246,17 @@ describe("IdentityOwnTools on the Identity tab", () => {
         `[data-signing-wallet="${north.primary.toLowerCase()}"]`
       )
     ).toHaveTextContent("Signs with 0x5eed…a1b2");
+  });
+
+  it("names the signing wallet in lower case when the wallet reports its checksum case", () => {
+    signedIn("northlight", getAddress(north.primary));
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    const line = document.querySelector("[data-signing-wallet]");
+    expect(line).toHaveAttribute(
+      "data-signing-wallet",
+      north.primary.toLowerCase()
+    );
+    expect(line).toHaveTextContent("Signs with 0x5eed…a1b2");
   });
 
   it("says the chain's reads for your changes are coming, in their place", () => {
