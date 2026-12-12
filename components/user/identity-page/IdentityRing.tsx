@@ -524,11 +524,14 @@ export default function IdentityRing(props: IdentityRingProps) {
   // On a phone the caption sits beside the row of beads while it keeps at
   // least 7rem there; a longer row takes the line, shrinking to fit it, and
   // the caption goes under it. The caption's room doesn't change that.
-  // The caption is never narrower than its longest piece that can't break,
-  // such as "4 validators": where that doesn't fit beside the row, it goes
-  // under. The header can be much narrower than the screen, beside the
-  // site's side rail. Breaking inside a word is the last guard; it doesn't
-  // lower that floor, as overflow-wrap: anywhere would.
+  // The header can be much narrower than the screen, beside the site's side
+  // rail. min-w-min keeps the caption at least as wide as its longest piece
+  // that can't break, such as "4 validators", so where that wouldn't fit
+  // beside the row, the caption goes under it. While that floor holds,
+  // break-words never acts: the caption's box is never narrower than a
+  // word. A figure narrower than the floor would leave the caption sticking
+  // out of it; no width today comes near. overflow-wrap: anywhere isn't
+  // used, because it would lower the floor to one letter.
   return (
     <figure
       className="tw-m-0 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-3 lg:tw-block"
