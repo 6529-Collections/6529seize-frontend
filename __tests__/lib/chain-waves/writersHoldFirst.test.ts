@@ -19,6 +19,7 @@ import {
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import { writeChainPollCreate } from "@/lib/chain-waves/pollWriters";
 import { writeChainWaveSettings } from "@/lib/chain-waves/waveSettings";
 import {
   writeChainPollBallot,
@@ -187,6 +188,20 @@ describe("each waves writer while the gateway catches up", () => {
         disqualifyChainEntry(config, WALLET, {
           dropId: "drop-1",
           reason: "Not the brief",
+        }),
+    ],
+    [
+      "a poll",
+      () =>
+        writeChainPollCreate(config, WALLET, {
+          waveId: WAVE_UUID,
+          scope: WAVE_UUID,
+          question: "Which one?",
+          options: ["Red", "Blue"],
+          multichoice: false,
+          anonymous: false,
+          onlyPosters: false,
+          closeTime: Date.now() + 3_600_000,
         }),
     ],
     [

@@ -1,0 +1,262 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { freshDocNonce, storeDoc } from "./docs";
+import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
+import { wavesGateway } from "./gateway";
+import { resolveWave } from "./ids";
+import {
+  createdPollId,
+  MAX_OPEN_POLLS,
+  MAX_POLL_DURATION_MS,
+  MAX_POLL_OPTION_LENGTH,
+  MAX_POLL_OPTIONS,
+  MIN_POLL_OPTIONS,
+  POLL_MIN_TDH,
+  pollCreate,
+  pollDocument,
+  pollMaxChoices,
+} from "./pollOps";
+import {
+  assertGatewayReady,
+  identityOfWallet,
+  walletSigning,
+  type ChainSigning,
+} from "./signing";
+
+/**
+ * Making a poll on the 6529 Network: POLL_CREATE, signed by the connected
+ * wallet of a wave manager. It checks what the chain would refuse before
+ * anything is signed, since a refusal in a block still takes its fee. It
+ * keeps the poll document in the gateway's document store before the
+ * wallet signs, and returns once a block holds the poll; its block is then
+ * followed until final (inBlockWatch.ts). The composer then posts the chat
+ * message naming the poll and its document (useChainPollSender).
+ */
+
+/** The earliest a poll can close, from now. */
+export const MIN_POLL_OPEN_MS = 10 * 60 * 1000;
+
+const IN_DESKTOP =
+  "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it.";
+const CHOICE_COUNT = `A poll needs ${MIN_POLL_OPTIONS} to ${MAX_POLL_OPTIONS} choices.`;
+const LONG_CHOICE = `Each choice can be at most ${MAX_POLL_OPTION_LENGTH} characters.`;
+const REPEATED_CHOICE = "Each choice must be different.";
+const CLOSES_TOO_SOON = "A poll can close at the earliest 10 minutes from now.";
+const CLOSES_TOO_LATE = "A poll can stay open for at most 30 days.";
+const WAVE_CLOSED = "This wave is closed, so it can't take new polls.";
+const NOT_MANAGER = "Only the wave's creator and admins can make polls here.";
+const TOO_MANY_OPEN = `This wave already has ${MAX_OPEN_POLLS} open polls. Wait for one to close.`;
+const NO_TDH_DAY =
+  "The 6529 Network has no TDH day yet, so it can't take polls.";
+const LATE_DRAFT =
+  "The 6529 Network gateway drafted this poll to expire later than the page asked. Nothing was signed. Try again.";
+
+/**
+ * The gateway drafts a write to expire an hour after its own time when it
+ * is given no expiresAt (chain-api `VALID_MS`).
+ */
+const DRAFT_VALID_MS = 3_600_000;
+
+const refuse = (sentence: string): never => {
+  throw new ChainOperationError("rejected", sentence);
+};
+
+/**
+ * A poll sent and signed that no block held in time. It may still land,
+ * and its id is already known, so its message can name it.
+ */
+export class ChainPollPendingError extends ChainOperationError {
+  constructor(readonly receipt: ChainPollReceipt) {
+    super(
+      "timeout",
+      "Your poll was sent to the 6529 Network but isn't in a block yet."
+    );
+    this.name = "ChainPollPendingError";
+  }
+}
+
+/** The choices as the document keeps them: trimmed, 2 to 32, different. */
+function checkedPollOptions(options: readonly string[]): string[] {
+  const trimmed = options.map((option) => option.trim());
+  if (
+    trimmed.length < MIN_POLL_OPTIONS ||
+    trimmed.length > MAX_POLL_OPTIONS ||
+    trimmed.some((option) => option === "")
+  ) {
+    refuse(CHOICE_COUNT);
+  }
+  if (trimmed.some((option) => option.length > MAX_POLL_OPTION_LENGTH)) {
+    refuse(LONG_CHOICE);
+  }
+  if (new Set(trimmed).size !== trimmed.length) {
+    refuse(REPEATED_CHOICE);
+  }
+  return trimmed;
+}
+
+/** Refuses a close time the chain wouldn't take, or that ends too soon. */
+export function checkPollCloseTime(closeTime: number, nowMs: number): void {
+  if (
+    !Number.isSafeInteger(closeTime) ||
+    closeTime < nowMs + MIN_POLL_OPEN_MS
+  ) {
+    refuse(CLOSES_TOO_SOON);
+  }
+  if (closeTime > nowMs + MAX_POLL_DURATION_MS) {
+    refuse(CLOSES_TOO_LATE);
+  }
+}
+
+/**
+ * The draft's expiresAt: the gateway's usual hour, or the close time when
+ * that comes first. The chain takes a poll only when it closes at or after
+ * its draft's expiry, and at most 30 days after it; checkPollCloseTime has
+ * kept the close time within 30 days of now, so both hold.
+ */
+export const pollExpiresAt = (closeTime: number, nowMs: number): number =>
+  Math.min(closeTime, nowMs + DRAFT_VALID_MS);
+
+/**
+ * The wallet's signing, refusing a draft that expires after `latestMs`
+ * before the wallet is asked.
+ */
+const expiringBy = (signing: ChainSigning, latestMs: number): ChainSigning => ({
+  ...signing,
+  signer: {
+    ...signing.signer,
+    sign: async (draft) => {
+      const expiresAt = draftExpiresAt(draft);
+      if (expiresAt === null || expiresAt > latestMs) {
+        refuse(LATE_DRAFT);
+      }
+      return signing.signer.sign(draft);
+    },
+  },
+});
+
+interface ChainPollCreateInput {
+  /** The wave's chain id, or its 6529.io id when it was imported. */
+  readonly waveId: string;
+  /** 6529.io's id for the wave, which the pages hold the write under. */
+  readonly scope: string;
+  /** The message's text: the poll's question. */
+  readonly question: string;
+  readonly options: readonly string[];
+  readonly multichoice: boolean;
+  /** Whether 6529.io hides who answered; the chain's ballots are public. */
+  readonly anonymous: boolean;
+  /** Only those who can post in the wave, and its managers, answer. */
+  readonly onlyPosters: boolean;
+  /** ms */
+  readonly closeTime: number;
+  /** The wallet signs through 6529 Desktop's browser forwarding. */
+  readonly inDesktop?: boolean | undefined;
+  readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+}
+
+/** A poll a block holds (or one sent that may still land). */
+export interface ChainPollReceipt {
+  readonly pollId: Hex;
+  readonly txId: Hex;
+  /** Where the gateway's document store keeps the question and choices. */
+  readonly documentCid: Hex;
+}
+
+/**
+ * Makes a poll in a wave on the 6529 Network as the connected wallet's
+ * identity. Before the wallet prompt it reads the wave, the identity's
+ * rights there, the wave's open polls and the TDH day in force, at the
+ * head, and refuses what POLL_CREATE's checks would: a wave not OPEN, a
+ * signer who doesn't manage it, 16 open polls, choices or a close time
+ * outside the chain's bounds. The draft expires within the hour, or at the
+ * close time when that is sooner (pollExpiresAt), and a later drafted
+ * expiry is refused before the wallet signs. In 6529 Desktop, whose wallet
+ * forwarding doesn't list the operation yet, it stops before anything is
+ * read or signed. Throws ChainPollPendingError for a poll signed and sent
+ * that no block held in time.
+ */
+export async function writeChainPollCreate(
+  config: Config,
+  wallet: Hex,
+  input: ChainPollCreateInput,
+  signal?: AbortSignal
+): Promise<ChainPollReceipt> {
+  input.onStage?.("preparing");
+  if (input.inDesktop === true) {
+    refuse(IN_DESKTOP);
+  }
+  const options = checkedPollOptions(input.options);
+  checkPollCloseTime(input.closeTime, Date.now());
+  // Before any read, and before the poll document is stored.
+  await assertGatewayReady(signal);
+  const author = await identityOfWallet(wallet, signal);
+  const wave = await resolveWave(input.waveId, signal);
+  if (wave.status !== "open") {
+    refuse(WAVE_CLOSED);
+  }
+  const rights = await wavesGateway.getWaveRights(
+    wave.waveId,
+    author.principalId,
+    signal
+  );
+  if (rights?.isManager !== true) {
+    refuse(NOT_MANAGER);
+  }
+  const open = await wavesGateway.countOpenWavePolls(
+    wave.waveId,
+    MAX_OPEN_POLLS,
+    signal
+  );
+  if (open >= MAX_OPEN_POLLS) {
+    refuse(TOO_MANY_OPEN);
+  }
+  const snapshotDay = await wavesGateway.getTdhDay(signal);
+  if (snapshotDay === null || snapshotDay < 1) {
+    return refuse(NO_TDH_DAY);
+  }
+  const document = pollDocument({
+    nonceWord: freshDocNonce(),
+    waveId: wave.waveId,
+    author: author.principalId,
+    question: input.question,
+    options,
+    multichoice: input.multichoice,
+    anonymous: input.anonymous,
+    createdAt: Date.now(),
+  });
+  await storeDoc(document.bytes, signal);
+  // The reads and the store take time: the close time is checked again.
+  const now = Date.now();
+  checkPollCloseTime(input.closeTime, now);
+  const expiresAt = pollExpiresAt(input.closeTime, now);
+  const receiptOf = (txId: Hex): ChainPollReceipt => ({
+    pollId: createdPollId(txId),
+    txId,
+    documentCid: document.cid,
+  });
+  const sent = await sendWalletWrite(
+    (actor) => {
+      const operation = pollCreate(author.principalId, actor, {
+        waveId: wave.waveId,
+        optionsHash: document.optionsHash,
+        optionCount: options.length,
+        maxChoices: pollMaxChoices(options.length, input.multichoice),
+        closeTime: input.closeTime,
+        minTdh: POLL_MIN_TDH,
+        onlyPosters: input.onlyPosters,
+        snapshotDay,
+      });
+      return { ...operation, request: { ...operation.request, expiresAt } };
+    },
+    expiringBy(walletSigning(config, wallet), expiresAt),
+    {
+      pending: (txId) => new ChainPollPendingError(receiptOf(txId)),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.scope },
+    }
+  );
+  return receiptOf(sent.txId);
+}
