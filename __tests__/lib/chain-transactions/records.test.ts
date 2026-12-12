@@ -81,6 +81,11 @@ const CHAIN_RESULTS = new Set([
   "GRANT_LIMIT",
   "GRANT_NOT_LIVE",
   "SKIP_RANGE",
+  // A wallet's own rules and the keys an identity gives permissions to.
+  "KEY_ALREADY_ENROLLED",
+  "KEY_NOT_BOUND",
+  "SIGNER_THRESHOLD",
+  "LOCK_REFUSED",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

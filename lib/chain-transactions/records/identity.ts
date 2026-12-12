@@ -506,6 +506,7 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
   },
   CAPABILITY_GRANT: {
     group: "identity",
+    refused: ["KEY_ALREADY_ENROLLED", "ADDRESS_BOUND", "EXPIRED_AT_EXECUTION"],
     variants: ["key", "identity"],
     says: capabilityGrantSays,
     fields: {
@@ -537,7 +538,10 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
       },
     },
   },
-  CAPABILITY_REVOKE: { group: "identity" },
+  CAPABILITY_REVOKE: {
+    group: "identity",
+    refused: ["NOT_FOUND", "NOT_AUTHORIZED_FOR_OBJECT"],
+  },
   NONCE_SKIP: {
     group: "identity",
     fields: {

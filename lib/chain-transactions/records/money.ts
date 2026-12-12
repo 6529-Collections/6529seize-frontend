@@ -153,7 +153,10 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       },
     },
   },
-  WALLET_LOCK: { group: "money" },
+  WALLET_LOCK: {
+    group: "money",
+    refused: ["LOCK_REFUSED", "SIGNER_THRESHOLD", "KEY_NOT_BOUND"],
+  },
   PROPOSAL_CREATE: { group: "money" },
   PROPOSAL_APPROVE: {
     group: "money",
