@@ -52,6 +52,14 @@
         "production": "/punk6529/collected"
       }
     },
+    "/[user]/control": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/control",
+        "production": "/punk6529/control"
+      }
+    },
     "/[user]/curations": {
       "classification": "fixture",
       "family": "profile",
@@ -74,6 +82,14 @@
       "fixture": {
         "staging": "/punk6529/groups",
         "production": "/punk6529/groups"
+      }
+    },
+    "/[user]/history": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/history",
+        "production": "/punk6529/history"
       }
     },
     "/[user]/identity": {
@@ -106,6 +122,22 @@
       "fixture": {
         "staging": "/punk6529/subscriptions",
         "production": "/punk6529/subscriptions"
+      }
+    },
+    "/[user]/validators": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/validators",
+        "production": "/punk6529/validators"
+      }
+    },
+    "/[user]/wallets": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/wallets",
+        "production": "/punk6529/wallets"
       }
     },
     "/[user]/waves": {
