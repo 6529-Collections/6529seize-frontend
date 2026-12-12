@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import NetworkIdentityPage from "@/app/network/identity/page";
+import NetworkIdentityRoute from "@/components/chain-identity/NetworkIdentityRoute";
 
 jest.mock("next/navigation", () => ({ notFound: jest.fn() }));
 
@@ -17,7 +18,7 @@ jest.mock("@/config/env", () => {
   };
 });
 
-jest.mock("@/components/chain-identity/ChainIdentityPage", () => ({
+jest.mock("@/components/chain-identity/NetworkIdentityRoute", () => ({
   __esModule: true,
   default: () => null,
 }));
@@ -43,6 +44,8 @@ it("shows the page with the flag on and a gateway", () => {
     NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
     NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test",
   });
-  NetworkIdentityPage();
+  const page = NetworkIdentityPage();
   expect(notFound).not.toHaveBeenCalled();
+  // It opens your identity page, or stays as the create page.
+  expect(page.type).toBe(NetworkIdentityRoute);
 });

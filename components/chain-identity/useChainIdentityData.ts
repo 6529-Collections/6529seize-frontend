@@ -21,6 +21,18 @@ import { useChainRuleVersionQuery } from "./chainRuleVersion";
 const PENDING_KEY_POLL_MS = 15_000;
 
 /**
+ * The wallet's identity at the head, as one read: the page and the
+ * redirect to the identity page share it.
+ */
+export const chainIdentityByWalletQuery = (wallet: Hex | undefined) => ({
+  queryKey: [QueryKey.CHAIN_IDENTITY, "by-wallet", wallet?.toLowerCase()],
+  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+    chainGateway.getIdentityByWallet(wallet as Hex, signal),
+  enabled: !!wallet,
+  staleTime: 5_000,
+});
+
+/**
  * The connected wallet's identity, balances and session key, read at the
  * head, the key waiting for its grant to be final, and the chain's rule
  * version (null while unknown).
@@ -29,13 +41,7 @@ export function useChainIdentityData(wallet: Hex | undefined) {
   const queryClient = useQueryClient();
   const walletKey = wallet?.toLowerCase();
 
-  const identity = useQuery({
-    queryKey: [QueryKey.CHAIN_IDENTITY, "by-wallet", walletKey],
-    queryFn: ({ signal }) =>
-      chainGateway.getIdentityByWallet(wallet as Hex, signal),
-    enabled: !!wallet,
-    staleTime: 5_000,
-  });
+  const identity = useQuery(chainIdentityByWalletQuery(wallet));
 
   const ops = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "ops"],

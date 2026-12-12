@@ -2,6 +2,7 @@
   "chainIdentity.metadata.title": "Your identity | 6529 Network",
   "chainIdentity.metadata.description": "Your identity on the 6529 Network: handle, details, wallets, REP and NIC, and fees.",
   "chainIdentity.title": "Your identity on the 6529 Network",
+  "chainIdentity.opening": "Opening your identity page",
   "chainIdentity.intro": "Your handle, profile, wallets, REP, NIC and delegations are on the 6529 Network. Each change is a transaction you sign, and it costs a small fee in $fake6529.",
   "chainIdentity.notOpen": "Changes on the 6529 Network open here on {date}, when identities have moved there.",
   "chainIdentity.notOpenNoDate": "Changes on the 6529 Network open here once identities have moved there.",
