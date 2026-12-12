@@ -3,6 +3,7 @@
  */
 import type { Hex } from "viem";
 
+import { formatUtcDateTime } from "@/i18n/format";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import {
   escrowPickList,
@@ -74,12 +75,53 @@ describe("the escrow picker", () => {
       "en-US"
     );
     expect(list.rows.map((r) => r.id)).toEqual([`0x${"e5".repeat(32)}`]);
+    expect(list.rows[0]?.title).toEqual({
+      key: "transactions.do.escrowFund.held",
+      values: {
+        target: "1,234",
+        date: formatUtcDateTime("en-US", NOW + DAY),
+      },
+    });
     expect(list.rows[0]?.lines).toContainEqual({
       key: "transactions.do.escrowFund.funded",
       values: { funded: "1.000000000000000001", target: "1,234" },
     });
     expect(list.notes).toEqual([]);
     expect(keysOf(list).filter((k) => !Object.hasOwn(messages, k))).toEqual([]);
+  });
+
+  it("tells two of the wallet's held payments apart by the title alone", () => {
+    const list = escrowPickList(
+      {
+        identity: null,
+        escrows: [
+          row(),
+          row({ escrowId: `0x${"02".repeat(32)}`, target: 1_235n * UNIT }),
+          row({ escrowId: `0x${"03".repeat(32)}`, deadline: NOW + 2 * DAY }),
+          row({
+            escrowId: `0x${"04".repeat(32)}`,
+            prize: true,
+            resultTime: NOW - DAY,
+            decisionId: `0x${"d1".repeat(32)}`,
+          }),
+        ],
+        skipped: 0,
+        complete: true,
+      },
+      "fund",
+      NOW,
+      CURRENCY,
+      "en-US"
+    );
+    const titles = list.rows.map((r) =>
+      Object.entries(r.title.values ?? {}).reduce(
+        (text, [name, value]) => text.replace(`{${name}}`, value),
+        messages[r.title.key] ?? ""
+      )
+    );
+    expect(titles).toHaveLength(4);
+    expect(new Set(titles).size).toBe(4);
+    expect(titles[3]).toMatch(/^Prize of 1,234 \$fake6529, deadline /);
   });
 
   it("says when none fits, some can't be shown, or the list may be partial", () => {
@@ -153,7 +195,11 @@ describe("the sponsorship picker", () => {
     expect(list.rows.map((r) => r.id)).toEqual([`0x${"a1".repeat(32)}`]);
     expect(list.rows[0]?.title).toEqual({
       key: "transactions.do.sponsorEnd.left",
-      values: { left: "4.999999999999999993", total: "5" },
+      values: {
+        left: "4.999999999999999993",
+        total: "5",
+        date: formatUtcDateTime("en-US", NOW + 30 * DAY),
+      },
     });
     expect(keysOf(list).filter((k) => !Object.hasOwn(messages, k))).toEqual([]);
   });

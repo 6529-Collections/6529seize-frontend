@@ -60,7 +60,10 @@ export function exactAmount(locale: SupportedLocale, units: bigint): string {
 const dateOf = (locale: SupportedLocale, ms: number): string =>
   formatUtcDateTime(locale, ms);
 
-/** One of the wallet's escrows, as a picker shows it. */
+/**
+ * One of the wallet's escrows, as a picker shows it. The title alone, its
+ * amount and deadline, tells it apart from the wallet's others.
+ */
 function escrowPickRow(row: EscrowRow, locale: SupportedLocale): PickRow {
   return {
     id: row.escrowId,
@@ -68,6 +71,10 @@ function escrowPickRow(row: EscrowRow, locale: SupportedLocale): PickRow {
       key: row.prize
         ? "transactions.do.escrowFund.prize"
         : "transactions.do.escrowFund.held",
+      values: {
+        target: exactAmount(locale, row.target),
+        date: dateOf(locale, row.deadline),
+      },
     },
     lines: [
       { key: `transactions.do.escrowFund.status.${row.status}` },
@@ -77,10 +84,6 @@ function escrowPickRow(row: EscrowRow, locale: SupportedLocale): PickRow {
           funded: exactAmount(locale, row.funded),
           target: exactAmount(locale, row.target),
         },
-      },
-      {
-        key: "transactions.do.escrowFund.deadline",
-        values: { date: dateOf(locale, row.deadline) },
       },
       ...row.roles.map(
         (role): Words => ({ key: `transactions.do.escrowFund.role.${role}` })
@@ -122,7 +125,10 @@ export function escrowPickList(
   return { rows, notes };
 }
 
-/** One of the wallet's sponsorships, as a picker shows it. */
+/**
+ * One of the wallet's sponsorships, as a picker shows it. The title alone,
+ * what it has left and when it ends, tells it apart from the others.
+ */
 function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
   const count = s.beneficiaries.length;
   return {
@@ -132,6 +138,7 @@ function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
       values: {
         left: exactAmount(locale, s.left),
         total: exactAmount(locale, s.totalCap),
+        date: dateOf(locale, s.expiresAt),
       },
     },
     lines: [
@@ -141,10 +148,6 @@ function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
             key: "transactions.do.sponsorEnd.forMany",
             values: { count: String(count) },
           },
-      {
-        key: "transactions.do.sponsorEnd.ends",
-        values: { date: dateOf(locale, s.expiresAt) },
-      },
     ],
   };
 }

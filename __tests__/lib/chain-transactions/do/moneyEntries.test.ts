@@ -3,6 +3,7 @@
  */
 import type { Hex } from "viem";
 
+import { formatUtcDateTime } from "@/i18n/format";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   readEscrow,
@@ -198,15 +199,25 @@ describe("the money screens", () => {
     const fund = await screen("add-to-held-payment");
     expect(escrowsRead).toHaveBeenCalledWith(WALLET, signal);
     expect(escrowRead.mock.calls).toEqual([[FUNDING, signal]]);
+    const titleValues = {
+      target: "0.00000000000000001",
+      date: formatUtcDateTime("en-US", NOW + DAY),
+    };
     expect(fund.items).toEqual([
-      { value: FUNDING, say: { words: "transactions.do.escrowFund.held" } },
+      {
+        value: FUNDING,
+        say: { words: "transactions.do.escrowFund.held", values: titleValues },
+      },
     ]);
 
     escrowRead.mockClear();
     const release = await screen("pay-out-held-payment");
     expect(escrowRead.mock.calls.map(([id]) => id)).toEqual([PRIZE]);
     expect(release.items).toEqual([
-      { value: PRIZE, say: { words: "transactions.do.escrowFund.prize" } },
+      {
+        value: PRIZE,
+        say: { words: "transactions.do.escrowFund.prize", values: titleValues },
+      },
     ]);
   });
 
@@ -291,7 +302,11 @@ describe("the money screens", () => {
         value: ALLOWANCE,
         say: {
           words: "transactions.do.sponsorEnd.left",
-          values: { left: "0.4", total: "1" },
+          values: {
+            left: "0.4",
+            total: "1",
+            date: formatUtcDateTime("en-US", NOW + 30 * DAY),
+          },
         },
       },
     ]);
