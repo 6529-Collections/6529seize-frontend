@@ -141,6 +141,16 @@ export interface ChainGroup {
   readonly version: number;
 }
 
+/** A group with what a GROUP_REPLACE checks: its controller and lists. */
+export interface ChainGroupRecord extends ChainGroup {
+  readonly controller: Hex;
+  readonly definition: {
+    /** People listed in the chain's stored list, not inline: import only. */
+    readonly storedIncludes: number;
+    readonly storedExcludes: number;
+  };
+}
+
 interface ChainPollBallot {
   readonly cid: Hex;
   readonly selection: number;
@@ -198,6 +208,13 @@ export const wavesGateway = {
 
   getGroup: (groupId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainGroup | null>(`/v1/groups/${lower(groupId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
+
+  getGroupRecord: (groupId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainGroupRecord | null>(`/v1/groups/${lower(groupId)}`, {
       signal,
       query: HEAD,
       nullOn404: true,

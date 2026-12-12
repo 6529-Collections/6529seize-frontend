@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useMemo, useRef } from "react";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
@@ -28,6 +28,13 @@ import {
   hideUnattachedClone,
 } from "./buttons/utils/waveGroupCloneRecovery";
 import SubwaveAccessWarningDialog from "@/components/waves/groups/SubwaveAccessWarningDialog";
+import { runChainSettingsWrite } from "../../../saveWaveSettingsOnChain";
+import { useWaveChainSettings } from "../../../useWaveChainSettings";
+import {
+  chainGroupDetails,
+  chainGroupRefOf,
+  chainRolesOf,
+} from "./chainWaveGroup";
 
 const GROUP_LABEL_KEYS = {
   VIEW: "waves.chatSettings.groups.view",
@@ -74,14 +81,79 @@ export default function WaveGroupEditButtons({
     onGroupCreate,
   });
 
-  const { mutating, updateWave, subwaveAccessConfirmation } =
-    useWaveGroupEditButtonsController({
-      wave,
-      type,
-      requestAuth,
-      setToast,
-      onWaveCreated,
-    });
+  const {
+    mutating: siteMutating,
+    updateWave,
+    subwaveAccessConfirmation,
+  } = useWaveGroupEditButtonsController({
+    wave,
+    type,
+    requestAuth,
+    setToast,
+    onWaveCreated,
+  });
+  // In a moved wave the change goes to the 6529 Network, signed by the
+  // connected wallet: GROUP_CREATE for a new group, then
+  // WAVE_POLICY_REPLACE to set it.
+  const chain = useWaveChainSettings(wave);
+  const [chainMutating, setChainMutating] = useState(false);
+  const mutating = siteMutating || chainMutating;
+
+  const changeOnChain = useCallback(
+    async (group: ApiGroupDetails | null): Promise<boolean> => {
+      const roles = chainRolesOf(wave, type);
+      if (roles === null) {
+        return false;
+      }
+      const groupRef = group === null ? null : chainGroupRefOf(group);
+      if (group !== null && groupRef === null) {
+        setToast({
+          type: "error",
+          message: t(locale, "waves.chainSettings.refusal.groupNotOnChain"),
+        });
+        return false;
+      }
+      setChainMutating(true);
+      try {
+        const sent = await runChainSettingsWrite(
+          () => chain.saveGroup(roles, groupRef),
+          { setToast, locale }
+        );
+        if (sent) {
+          onWaveCreated();
+          closePanel();
+        }
+        return sent;
+      } finally {
+        setChainMutating(false);
+      }
+    },
+    [chain, closePanel, locale, onWaveCreated, setToast, type, wave]
+  );
+
+  const createOnChain = useCallback(
+    async (payload: ApiCreateGroup): Promise<ApiGroupDetails | null> => {
+      let created: ApiGroupDetails | null = null;
+      setChainMutating(true);
+      try {
+        await runChainSettingsWrite(
+          async () => {
+            created = chainGroupDetails(
+              await chain.createGroup(payload),
+              payload
+            );
+            // The wave's change follows, so this one says nothing yet.
+            return { changed: false };
+          },
+          { setToast, locale, write: "group" }
+        );
+      } finally {
+        setChainMutating(false);
+      }
+      return created;
+    },
+    [chain, locale, setToast]
+  );
 
   const handleChangeGroupClose = useCallback(() => {
     skipNextGroupChangeAuthRef.current = false;
@@ -90,6 +162,9 @@ export default function WaveGroupEditButtons({
 
   const handleGroupChange = useCallback(
     async (group: ApiGroupDetails | null): Promise<boolean> => {
+      if (chain.onChain) {
+        return changeOnChain(group);
+      }
       const skipAuth = skipNextGroupChangeAuthRef.current;
       skipNextGroupChangeAuthRef.current = false;
       const groupId = group?.id ?? null;
@@ -141,11 +216,22 @@ export default function WaveGroupEditButtons({
       }
       return false;
     },
-    [closePanel, onWaveCreated, type, updateWave, wave]
+    [
+      chain.onChain,
+      changeOnChain,
+      closePanel,
+      onWaveCreated,
+      type,
+      updateWave,
+      wave,
+    ]
   );
 
   const handleInlineGroupCreate = useCallback(
     async (payload: ApiCreateGroup): Promise<ApiGroupDetails | null> => {
+      if (chain.onChain) {
+        return createOnChain(payload);
+      }
       const result = await submitInlineGroup({
         payload,
         currentHandle: connectedProfile?.handle ?? null,
@@ -168,7 +254,13 @@ export default function WaveGroupEditButtons({
 
       return result.group;
     },
-    [connectedProfile?.handle, setToast, submitInlineGroup]
+    [
+      chain.onChain,
+      connectedProfile?.handle,
+      createOnChain,
+      setToast,
+      submitInlineGroup,
+    ]
   );
 
   const editor = panel.isOpen ? (

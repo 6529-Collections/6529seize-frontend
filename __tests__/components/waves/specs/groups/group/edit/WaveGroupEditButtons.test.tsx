@@ -12,6 +12,17 @@ import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 
 const mockSubmitInlineGroup = jest.fn();
+// The 6529 Network's side of a moved wave: off unless a test turns it on.
+const mockChain = {
+  onChain: false,
+  canSign: false,
+  controller: false,
+  saveGroup: jest.fn(),
+  createGroup: jest.fn(),
+};
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => mockChain,
+}));
 const mockValidateWaveGroups = jest.fn();
 const mockHideUnattachedClone = jest.fn();
 const mockUseWaveGroupCriteria = jest.fn();
@@ -270,6 +281,7 @@ describe("WaveGroupEditButtons", () => {
     jest.clearAllMocks();
     mockInlinePanelProps = null;
     auth.requestAuth.mockResolvedValue({ success: true });
+    mockChain.onChain = false;
     mutateAsync.mockResolvedValue({});
     mockConvertWaveToUpdateWave.mockReturnValue({
       name: "Wave 1",
@@ -576,5 +588,74 @@ describe("WaveGroupEditButtons", () => {
     expect(
       screen.queryByRole("button", { name: "Make wave public" })
     ).not.toBeInTheDocument();
+  });
+
+  describe("in a wave on the 6529 Network", () => {
+    const CHAIN_GROUP = `0x${"9a".repeat(32)}`;
+
+    beforeEach(() => {
+      mockChain.onChain = true;
+      mockChain.saveGroup.mockResolvedValue({
+        changed: true,
+        txId: `0x${"77".repeat(32)}`,
+        metadataCid: null,
+      });
+      mockChain.createGroup.mockResolvedValue({
+        groupId: CHAIN_GROUP,
+        txId: `0x${"78".repeat(32)}`,
+        docCid: `0x${"01".repeat(36)}`,
+      });
+    });
+
+    it("sets a chosen group with the wallet, not 6529.io's API", async () => {
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("select existing group"));
+
+      await waitFor(() =>
+        expect(mockChain.saveGroup).toHaveBeenCalledWith(
+          ["post"],
+          "selected-group"
+        )
+      );
+      await waitFor(() => expect(onWaveCreated).toHaveBeenCalled());
+      expect(auth.requestAuth).not.toHaveBeenCalled();
+      expect(mockValidateWaveGroups).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("makes a new group on the 6529 Network, then sets it", async () => {
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() =>
+        expect(mockChain.saveGroup).toHaveBeenCalledWith(["post"], CHAIN_GROUP)
+      );
+      expect(mockChain.createGroup).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Draft Group" })
+      );
+      expect(mockChain.createGroup.mock.invocationCallOrder[0]).toBeLessThan(
+        mockChain.saveGroup.mock.invocationCallOrder[0]!
+      );
+      expect(mockSubmitInlineGroup).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("sets nothing on the wave when the new group isn't made", async () => {
+      mockChain.createGroup.mockRejectedValue(new Error("boom"));
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() => expect(auth.setToast).toHaveBeenCalled());
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+    });
   });
 });

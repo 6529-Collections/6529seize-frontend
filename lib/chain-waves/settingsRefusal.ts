@@ -17,7 +17,9 @@ export type WaveSettingsRefusalCode =
   | "slowMode"
   | "nameLength"
   | "connectWallet"
-  | "inFlight";
+  | "inFlight"
+  | "notController"
+  | "groupNotOnChain";
 
 export class WaveSettingsRefusal extends ChainOperationError {
   constructor(

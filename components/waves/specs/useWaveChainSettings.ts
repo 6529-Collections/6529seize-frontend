@@ -3,15 +3,19 @@
 import { useCallback, useContext } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
-import { WagmiContext } from "wagmi";
+import { WagmiContext, type Config } from "wagmi";
 import { useChainViewer } from "@/components/chain-waves/useChainViewer";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   useChainWavesActive,
   useWaveMovedToChain,
 } from "@/hooks/useWavesMovePhase";
+import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
+import type { ChainGroupReceipt } from "@/lib/chain-waves/groupWriters";
 import type { WaveDocumentEdit } from "@/lib/chain-waves/waveDocument";
 import type {
+  ChainWaveGroupRole,
   ChainWaveSettingsReceipt,
   WaveOn6529io,
 } from "@/lib/chain-waves/waveSettings";
@@ -62,8 +66,23 @@ interface WaveChainSettings {
    * gateway can't say, "none" outside a moved wave or with no wallet.
    */
   readonly manager: "loading" | "yes" | "no" | "unknown" | "none";
+  /**
+   * The connected wallet's identity is the wave's controller, the only one
+   * who may change its admin group. False while it is read.
+   */
+  readonly controller: boolean;
   /** Saves document fields on the 6529 Network with the connected wallet. */
   readonly save: (edit: WaveDocumentEdit) => Promise<ChainWaveSettingsReceipt>;
+  /**
+   * Sets which group the wave uses for `roles` on the 6529 Network:
+   * 6529.io's id of the group or its chain id, or null for none.
+   */
+  readonly saveGroup: (
+    roles: readonly ChainWaveGroupRole[],
+    groupId: string | null
+  ) => Promise<ChainWaveSettingsReceipt>;
+  /** Makes a group on the 6529 Network from 6529.io's group form. */
+  readonly createGroup: (payload: ApiCreateGroup) => Promise<ChainGroupReceipt>;
 }
 
 /**
@@ -112,8 +131,17 @@ export function useWaveChainSettings(
     }
   }
 
-  const save = useCallback(
-    async (edit: WaveDocumentEdit): Promise<ChainWaveSettingsReceipt> => {
+  /**
+   * Runs one settings write with the connected wallet, one per wave at a
+   * time: a second would sign against the same wave version.
+   */
+  const guarded = useCallback(
+    async (
+      write: (
+        settings: typeof import("@/lib/chain-waves/waveSettings"),
+        signing: { readonly config: Config; readonly wallet: Hex }
+      ) => Promise<ChainWaveSettingsReceipt>
+    ): Promise<ChainWaveSettingsReceipt> => {
       const { WaveSettingsRefusal } =
         await import("@/lib/chain-waves/settingsRefusal");
       if (!config || viewer === null) {
@@ -131,12 +159,9 @@ export function useWaveChainSettings(
       writesInFlight.add(wave.id);
       let pending = false;
       try {
-        const { writeChainWaveSettings } =
-          await import("@/lib/chain-waves/waveSettings");
-        return await writeChainWaveSettings(config, viewer as Hex, {
-          waveId: wave.id,
-          edit,
-          on6529io: waveOn6529io(wave),
+        return await write(await import("@/lib/chain-waves/waveSettings"), {
+          config,
+          wallet: viewer as Hex,
         });
       } catch (error) {
         pending =
@@ -153,8 +178,62 @@ export function useWaveChainSettings(
         });
       }
     },
-    [config, queryClient, viewer, wave]
+    [config, queryClient, viewer, wave.id]
   );
 
-  return { onChain, canSign: manager === "yes", manager, save };
+  const save = useCallback(
+    (edit: WaveDocumentEdit) =>
+      guarded(({ writeChainWaveSettings }, { config, wallet }) =>
+        writeChainWaveSettings(config, wallet, {
+          waveId: wave.id,
+          edit,
+          on6529io: waveOn6529io(wave),
+        })
+      ),
+    [guarded, wave]
+  );
+
+  const saveGroup = useCallback(
+    (roles: readonly ChainWaveGroupRole[], groupId: string | null) =>
+      guarded(({ writeChainWaveGroup }, { config, wallet }) =>
+        writeChainWaveGroup(config, wallet, {
+          waveId: wave.id,
+          roles,
+          groupId,
+          on6529io: waveOn6529io(wave),
+        })
+      ),
+    [guarded, wave]
+  );
+
+  const inDesktop = useIsDesktopBrowserWallet();
+  const createGroup = useCallback(
+    async (payload: ApiCreateGroup): Promise<ChainGroupReceipt> => {
+      const { WaveSettingsRefusal } =
+        await import("@/lib/chain-waves/settingsRefusal");
+      if (!config || viewer === null) {
+        throw new WaveSettingsRefusal(
+          "connectWallet",
+          "Connect your wallet to change this wave's settings on the 6529 Network."
+        );
+      }
+      const { writeChainGroupCreate } =
+        await import("@/lib/chain-waves/groupWriters");
+      return writeChainGroupCreate(config, viewer as Hex, {
+        payload,
+        inDesktop,
+      });
+    },
+    [config, inDesktop, viewer]
+  );
+
+  return {
+    onChain,
+    canSign: manager === "yes",
+    manager,
+    controller: enabled && data?.controller === true,
+    save,
+    saveGroup,
+    createGroup,
+  };
 }

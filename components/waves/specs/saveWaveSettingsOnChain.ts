@@ -40,36 +40,26 @@ async function siteRefusalWords(
 }
 
 /**
- * Sends a 6529.io settings update for a moved wave to the 6529 Network as a
- * wave-document edit, and says how it went. True once a block holds it (or
- * it changed nothing, or it is out but not in a block yet); false when it
- * wasn't sent, so the editor stays open. A declined wallet prompt says
- * nothing.
+ * Runs one settings write for a moved wave on the 6529 Network and says how
+ * it went. True once a block holds it (or it changed nothing, or it is out
+ * but not in a block yet); false when it wasn't sent, so the editor stays
+ * open. A declined wallet prompt says nothing. `write` picks the chain's
+ * refusal sentences: a group's own write, or the wave's settings.
  */
-export async function saveWaveSettingsOnChain(
-  body: ApiUpdateWaveHubRequest,
+export async function runChainSettingsWrite(
+  run: () => Promise<{ readonly changed: boolean }>,
   {
-    save,
     setToast,
     locale,
+    write = "settings",
   }: {
-    readonly save: (
-      edit: WaveDocumentEdit
-    ) => Promise<ChainWaveSettingsReceipt>;
     readonly setToast: (toast: AppToastInput) => void;
     readonly locale: SupportedLocale;
+    readonly write?: "settings" | "group";
   }
 ): Promise<boolean> {
-  const edit = waveDocumentEditOf(body);
-  if (edit === null) {
-    setToast({
-      type: "error",
-      message: t(locale, "waves.chainSettings.unsupported"),
-    });
-    return false;
-  }
   try {
-    const receipt = await save(edit);
+    const receipt = await run();
     if (receipt.changed) {
       setToast({
         type: "success",
@@ -99,8 +89,8 @@ export async function saveWaveSettingsOnChain(
         locale,
         error,
         fallback,
-        "settings",
-        settingsRefusalWords(locale)
+        write,
+        write === "settings" ? settingsRefusalWords(locale) : undefined
       );
     setToast({
       type: "error",
@@ -110,4 +100,33 @@ export async function saveWaveSettingsOnChain(
     });
     return false;
   }
+}
+
+/**
+ * Sends a 6529.io settings update for a moved wave to the 6529 Network as a
+ * wave-document edit, and says how it went (runChainSettingsWrite).
+ */
+export async function saveWaveSettingsOnChain(
+  body: ApiUpdateWaveHubRequest,
+  {
+    save,
+    setToast,
+    locale,
+  }: {
+    readonly save: (
+      edit: WaveDocumentEdit
+    ) => Promise<ChainWaveSettingsReceipt>;
+    readonly setToast: (toast: AppToastInput) => void;
+    readonly locale: SupportedLocale;
+  }
+): Promise<boolean> {
+  const edit = waveDocumentEditOf(body);
+  if (edit === null) {
+    setToast({
+      type: "error",
+      message: t(locale, "waves.chainSettings.unsupported"),
+    });
+    return false;
+  }
+  return runChainSettingsWrite(() => save(edit), { setToast, locale });
 }
