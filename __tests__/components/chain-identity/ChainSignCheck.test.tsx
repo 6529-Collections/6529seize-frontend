@@ -117,6 +117,19 @@ it("says what its record will say, and each value the wallet will show under a p
   );
 });
 
+it("wraps each line between words, so only a value too long for a line breaks", () => {
+  render(<ChainSignCheck draft={ratingDraft()} keyType={1} />);
+  const items = within(screen.getByRole("region", { name: HEAD })).getAllByRole(
+    "listitem"
+  );
+  expect(items).toHaveLength(RATING_LINES.length);
+  for (const item of items) {
+    // overflow-wrap: break-word, not word-break: break-all.
+    expect(item).toHaveClass("tw-break-words");
+    expect(item).not.toHaveClass("tw-break-all");
+  }
+});
+
 it("shows what the wallet signs whatever types the gateway sends", () => {
   // An extra field, a missing one and a new order in the gateway's types,
   // and an extra value in its body: none of them is signed.
