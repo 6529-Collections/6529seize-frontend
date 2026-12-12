@@ -1,5 +1,4 @@
 import { getAddress, type Hex } from "viem";
-import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import {
   asRecord,
   bodyOf,
@@ -13,8 +12,6 @@ import type { CatalogueSource, RecordProof } from "./types";
 /* Small readers over one verified record, shared by the catalogue builders. */
 
 export type Rec = OnchainMuseumRecord;
-
-const REGISTRY_CHAIN_ID = ONCHAIN_MUSEUM_SOURCE.chainId;
 
 export function numberOf(value: unknown): number | null {
   if (typeof value === "bigint") return Number(value);
@@ -170,7 +167,7 @@ export function sourceOf(view: OnchainMuseumView): CatalogueSource {
   const registry = snapshot.registry as unknown as Record<string, unknown>;
   return {
     source: snapshot.source,
-    chainId: REGISTRY_CHAIN_ID,
+    chainId: snapshot.registry.checks.chainId,
     registryAddress: hexOf(registry["registry"]),
     blockNumber: numberOf(registry["blockNumber"]),
     blockHash: hexOf(registry["blockHash"]),

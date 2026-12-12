@@ -20,8 +20,10 @@ reads any registry, and deploys a new one from the visitor's wallet.
 The About menu lists the section under Data & Developer Tools, `/about/6529-apps` has a card for
 it, and the Network Museum's About page and footer link to it.
 
-The contract is release `v1.0.0-beta.3`. It has not been audited, and no audit is planned. 6529's
-own registries run on the Sepolia test network.
+The contract is release `v1.0.0-beta.3`. It has not been audited, and no audit is planned. The
+Museum's registry runs on Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, deployed
+from release `v1.0.0`, which has the same code as `v1.0.0-beta.3`. 6529's test registries run on the
+Sepolia test network.
 
 ## Overview page
 
@@ -29,14 +31,17 @@ own registries run on the Sepolia test network.
 versions, releases and museum standards. It names the two parts, the contract and the
 `@6529-collections/provenance-core` toolkit, and the 6529 Network Museum as the first user, and
 gives the status. It links to the contract repository, its specification, the toolkit repository
-and the profile terms.
+and the profile terms. Its "Read the Museum's registry" links open the explorer on the Museum's
+mainnet registry.
 
 ## Registry explorer
 
 `/provenance/explore` reads a registry in the browser, through the visitor's own requests to an RPC
 endpoint. It takes a network and a registry address; the query string `?chain=&registry=&rpc=`
 fills them in, and the deploy wizard links here that way. Without a query string it reads the
-Museum's Sepolia registry, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`.
+toolkit's first pin, the Museum's Sepolia test registry,
+`0xD21b24aE64D82685B0752db11Fe6af473999A55C`. Its list of known registries starts with the Museum's
+mainnet registry.
 
 - Every read uses one block: the finalized block, or the latest one when the endpoint has no
   finalized tag, and the page says which.
