@@ -26,6 +26,7 @@ import {
 } from "./identityPageUi";
 import { identityName } from "./identityName";
 import OwnChainScope from "./OwnChainScope";
+import { OwnToolsReadState, SigningWallet } from "./OwnToolsLines";
 import { useBringIntoView } from "./ownSections";
 import { readsChain, useIdentityControl } from "./useIdentityChain";
 import { useOwnChainTools } from "./useOwnChainTools";
@@ -166,11 +167,14 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
 
 /**
  * Your own identity's changes on the Control tab, as /network/identity made
- * them: this browser's key, beside the devices, and the delegations link.
+ * them: this browser's key, beside the devices, and the delegations link,
+ * under the wallet that signs them. While the chain's reads for them come
+ * in, or after they failed, a line says so in their place.
  */
 function OwnControlChanges({ profile }: { readonly profile: ApiIdentity }) {
   const config = useConfig();
-  const { wallet, data, identity } = useOwnChainTools(profile);
+  const { wallet, data, identity, readState, retry } =
+    useOwnChainTools(profile);
   const refresh = data.refresh;
   const changed = useCallback(() => {
     void refresh();
@@ -181,10 +185,11 @@ function OwnControlChanges({ profile }: { readonly profile: ApiIdentity }) {
     "chain-identity-delegations",
   ]);
   if (!shown) {
-    return null;
+    return <OwnToolsReadState state={readState} onRetry={retry} />;
   }
   return (
     <OwnChainScope ruleVersion={data.ruleVersion}>
+      <SigningWallet wallet={wallet} />
       <ChainIdentitySession
         wallet={wallet}
         config={config}

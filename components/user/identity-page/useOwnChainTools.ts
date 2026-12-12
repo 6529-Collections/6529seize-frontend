@@ -11,6 +11,7 @@ import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
+import { readsChain } from "./useIdentityChain";
 
 /**
  * The wallet signed in, when the 6529 chain's own changes show on this
@@ -45,7 +46,10 @@ export function useManagedWallet(
  * where the changes don't show: someone else's page, signed out, before
  * the switch-on, or a wallet outside the identity. `joiner` is the wallet
  * signed in on your own page when the chain has it in no identity: the
- * requests to join one wait for it.
+ * requests to join one wait for it. `readState` says why the changes
+ * don't show yet on your own page: the chain's reads for them are still
+ * coming ("reading") or failed ("error", and `retry` reads again).
+ * `chainOn`: your own page, with the chain's changes switched on.
  */
 export function useOwnChainTools(profile: ApiIdentity) {
   const { connectedProfile } = useAuth();
@@ -59,12 +63,10 @@ export function useOwnChainTools(profile: ApiIdentity) {
     summary.wallets,
     summary.chainIdentity
   );
+  const chainOn = hydrated && isOwn && isChainIdentityEnabled() && active;
   // The wallet signed in on your own page: the chain says which identity,
   // if any, it is in.
-  const signedIn =
-    hydrated && isOwn && isChainIdentityEnabled() && active && address
-      ? (address as Hex)
-      : null;
+  const signedIn = chainOn && address ? (address as Hex) : null;
   const data = useChainIdentityData(signedIn ?? undefined);
   const read = data.identity.data ?? null;
   const joiner =
@@ -83,5 +85,33 @@ export function useOwnChainTools(profile: ApiIdentity) {
       summary.chainIdentity.principalId.toLowerCase()
       ? read
       : null;
-  return { isOwn, summary, wallet, joiner, data, identity } as const;
+  const applies = signedIn !== null && readsChain();
+  const failed = applies && (summary.identity.isError || data.identity.isError);
+  const reading =
+    applies &&
+    !failed &&
+    // A read that isn't made (no wallets to read by) isn't "reading".
+    (summary.identity.isLoading || data.identity.isLoading);
+  const readState: "reading" | "error" | null = failed
+    ? "error"
+    : reading
+      ? "reading"
+      : null;
+  const refetchSummary = summary.identity.refetch;
+  const refresh = data.refresh;
+  const retry = () => {
+    void refetchSummary();
+    void refresh();
+  };
+  return {
+    isOwn,
+    chainOn,
+    summary,
+    wallet,
+    joiner,
+    data,
+    identity,
+    readState,
+    retry,
+  } as const;
 }

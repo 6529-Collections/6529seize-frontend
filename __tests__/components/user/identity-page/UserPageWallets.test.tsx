@@ -1,7 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
+import { useIdentityPageDecision } from "@/components/chain-identity/useIdentityPageHandle";
 import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
 import WalletShortcuts from "@/components/user/identity-page/WalletShortcuts";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
@@ -23,7 +24,9 @@ import {
   apiIdentity,
   chainData,
   chainIdentity,
+  failed,
   north,
+  quiet,
   settled,
   waiting,
 } from "./identityPageTestFixture";
@@ -59,6 +62,11 @@ jest.mock("@/components/chain-identity/ChainIdentityWallets", () => ({
 }));
 jest.mock("@/components/chain-identity/useChainIdentityData", () => ({
   useChainIdentityData: jest.fn(),
+}));
+// /network/identity's redirect decision has its own tests; here it says
+// whether that page stays for the wallet signed in (null) or opens yours.
+jest.mock("@/components/chain-identity/useIdentityPageHandle", () => ({
+  useIdentityPageDecision: jest.fn(() => "northlight"),
 }));
 // /network/identity's sections have their own tests; here they show what
 // they are given.
@@ -169,9 +177,14 @@ beforeEach(() => {
     .mocked(useSeizeConnectContext)
     .mockReturnValue({ address: undefined } as never);
   jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+  jest.mocked(useIdentityPageDecision).mockReturnValue("northlight");
   mockFees = null;
   mockJoins = null;
 });
+
+/** The line the Wallets tab shows where your wallet changes would be. */
+const manageLine = () => document.querySelector("[data-manage-wallets-line]");
+const SWITCH_TO = `To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02, 0x3c9e…71d4.`;
 
 describe("WalletShortcuts", () => {
   it("shows no buttons at all while the Transactions page is off", () => {
@@ -272,19 +285,17 @@ describe("UserPageWallets", () => {
     expect(list).toHaveAttribute("data-count-label", "1 wallet");
   });
 
-  it("signed in with one of your wallets: Add a wallet, Leave this identity, and each wallet's rules read-only", () => {
+  it("before the chain's changes are switched on: each wallet's rules read-only, and no wallet changes or links", () => {
     signedInAs("northlight");
     jest
       .mocked(useSeizeConnectContext)
       .mockReturnValue({ address: north.primary } as never);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
-    for (const name of ["Add a wallet", "Leave this identity"]) {
-      expect(screen.getByRole("link", { name })).toHaveAttribute(
-        "href",
-        "/network/identity#chain-identity-wallets"
-      );
-    }
-    expect(screen.queryByText(/^Connect one of/)).not.toBeInTheDocument();
+    expect(manageLine()).toBeNull();
+    expect(screen.queryByRole("link", { name: /add a wallet/i })).toBeNull();
+    expect(
+      document.querySelector('a[href^="/network/identity"]')
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("Can send up to 100.00 $fake6529 a day")
     ).toBeInTheDocument();
@@ -307,9 +318,7 @@ describe("UserPageWallets", () => {
     expect(
       screen.queryByRole("link", { name: "Send" })
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Add a wallet or leave this identity")
-    ).not.toBeInTheDocument();
+    expect(manageLine()).toBeNull();
   });
 
   it("on your own identity, offers the shortcuts only while the switch is on", () => {
@@ -321,9 +330,6 @@ describe("UserPageWallets", () => {
     expect(
       screen.queryByRole("link", { name: "Send" })
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Add a wallet or leave this identity" })
-    ).toHaveAttribute("href", "/network/identity#chain-identity-wallets");
     transactionsOn.mockReturnValue(true);
     rerender(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(screen.getByRole("link", { name: "Send" })).toBeInTheDocument();
@@ -359,17 +365,21 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(balances).toHaveTextContent("Balances for fees");
     // The page shows the handle in its header: not again here.
     expect(balances).not.toHaveTextContent("northlight");
-    expect(balances).toHaveTextContent(/5(\.0+)? \$fake6529/);
-    expect(balances).toHaveTextContent(/2(\.0+)? \$fake6529/);
+    // Two decimals, and this wallet's balance from the read its row shows:
+    // the card, the fee and the row agree.
+    expect(balances).toHaveTextContent("5.00 $fake6529");
+    expect(balances).toHaveTextContent("12,480.50 $fake6529");
+    expect(balances).not.toHaveTextContent(/\b2(\.0+)? \$fake6529/);
     expect(screen.getByTestId("fees")).toBeInTheDocument();
     expect(mockFees).toMatchObject({
       wallet: north.primary,
       principalId: north.principalId,
       currencyAsset: OPS.currencyAsset,
-      walletBalance: 2_000_000_000_000_000_000n,
+      walletBalance: 12_480_500_000_000_000_000_000n,
       identityBalance: 5_000_000_000_000_000_000n,
       ruleVersion: 3,
     });
+    expect(screen.getByText("12,480.50")).toBeInTheDocument();
   });
 
   it("waits for the fee settings before showing $fake6529 for fees", () => {
@@ -380,6 +390,25 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
     expect(mockChainWallets?.["rejoinWaitMs"]).toBeNull();
+    expect(
+      document.querySelector('[data-own-tools-state="reading"]')
+    ).toHaveTextContent("Reading the 6529 chain");
+  });
+
+  it("says the fee settings' read failed where the fees sit, with Try again", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(chainIdentity("northlight"), { refresh }),
+      ops: failed(),
+    } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+    const state = document.querySelector('[data-own-tools-state="error"]');
+    expect(state).toHaveTextContent(
+      "Couldn't read your identity on the 6529 chain, so its changes aren't shown."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("gives Add a wallet and Leave the chain's wait before a wallet rejoins", () => {
@@ -436,11 +465,12 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
       wallet: north.madeWallet,
       rejoinWaitMs: OPS.rejoinWaitMs,
     });
-    expect(
-      screen.getByText(
-        "Connect one of northlight's wallets to add a wallet or leave this identity."
-      )
-    ).toBeInTheDocument();
+    // The wallets to connect instead, and no link: /network/identity
+    // would only offer this wallet a new identity.
+    expect(manageLine()).toHaveTextContent(
+      "To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+    expect(manageLine()?.querySelector("a")).toBeNull();
     // No fees: this wallet has no identity to pay from.
     expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
     const onIncluded = mockJoins?.["onIncluded"] as (
@@ -449,6 +479,113 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     ) => void;
     act(() => onIncluded("0xbeef", true));
     expect(screen.getByTestId("followed")).toHaveAttribute("data-tx", "0xbeef");
+  });
+
+  it("holds the requests to join while a join it handed off may still go in", () => {
+    jest.mocked(useChainIdentityOf).mockReturnValue(settled(null) as never);
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.primary } as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    const onIncluded = mockJoins?.["onIncluded"] as (
+      txId: string,
+      final: boolean
+    ) => void;
+    act(() => onIncluded("0xbeef", false));
+    expect(screen.getByTestId("followed")).toHaveAttribute("data-tx", "0xbeef");
+    expect(screen.queryByTestId("join-requests")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("You can create or join once this is final.")
+    ).toBeInTheDocument();
+  });
+
+  it("offers the requests again once the join is final", () => {
+    jest.mocked(useChainIdentityOf).mockReturnValue(settled(null) as never);
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.primary } as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    const onIncluded = mockJoins?.["onIncluded"] as (
+      txId: string,
+      final: boolean
+    ) => void;
+    act(() => onIncluded("0xbeef", true));
+    expect(screen.getByTestId("join-requests")).toBeInTheDocument();
+    expect(
+      screen.queryByText("You can create or join once this is final.")
+    ).not.toBeInTheDocument();
+  });
+
+  it("signed in with a wallet 6529.io still lists under you that is in another identity on the chain: says so, and links to that identity's changes where /network/identity stays", () => {
+    // The chain has the wallet in quietharbor's identity, not northlight's.
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.madeWallet } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(chainIdentity("quietharbor")) as never);
+    jest.mocked(useIdentityPageDecision).mockReturnValue(null);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(manageLine()).toHaveTextContent(
+      `This wallet is in another identity on the 6529 chain. ${SWITCH_TO}`
+    );
+    expect(
+      screen.getByRole("link", { name: "Open this wallet's identity" })
+    ).toHaveAttribute("href", "/network/identity#chain-identity-wallets");
+    expect(screen.queryByTestId("chain-identity-wallets")).toBeNull();
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+    expect(quiet.principalId).not.toBe(north.principalId);
+  });
+
+  it("never links to /network/identity where it would open this page again", () => {
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.madeWallet } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(chainIdentity("quietharbor")) as never);
+    for (const decision of ["northlight", undefined]) {
+      jest.mocked(useIdentityPageDecision).mockReturnValue(decision);
+      const { unmount } = render(
+        <UserPageWallets profile={apiIdentity("northlight")} />
+      );
+      expect(manageLine()).not.toBeNull();
+      expect(
+        document.querySelector('a[href^="/network/identity"]')
+      ).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("says the chain's reads for your wallet changes are coming, then that they failed, with Try again", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(undefined, { refresh }) as never);
+    const { rerender } = render(
+      <UserPageWallets profile={apiIdentity("northlight")} />
+    );
+    expect(
+      document.querySelector('[data-own-tools-state="reading"]')
+    ).toHaveTextContent("Reading the 6529 chain");
+    expect(manageLine()).toBeNull();
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(undefined, { refresh }),
+      identity: failed(),
+    } as never);
+    rerender(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(
+      document.querySelector('[data-own-tools-state="error"]')
+    ).toHaveTextContent(
+      "Couldn't read your identity on the 6529 chain, so its changes aren't shown."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalled();
+    expect(
+      document.querySelector('a[href^="/network/identity"]')
+    ).not.toBeInTheDocument();
   });
 
   it("shows no requests to join while the chain's answer for the wallet is read", () => {
@@ -464,6 +601,9 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
       .mockReturnValue(chainData(undefined) as never);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(screen.queryByTestId("join-requests")).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-own-tools-state="reading"]')
+    ).not.toBeNull();
   });
 
   it("says your identity isn't on the chain yet and shows the requests to join, signed in with its wallet the chain has in no identity", () => {
@@ -472,24 +612,20 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
       .mocked(useSeizeConnectContext)
       .mockReturnValue({ address: north.primary } as never);
     jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    // A wallet in no identity: /network/identity stays, as its create page.
+    jest.mocked(useIdentityPageDecision).mockReturnValue(null);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(screen.getByTestId("join-requests")).toBeInTheDocument();
     expect(mockJoins).toMatchObject({ wallet: north.primary });
+    expect(manageLine()).toHaveTextContent(
+      "northlight isn't on the 6529 chain yet, and this wallet isn't in any identity there. With this wallet you can make a new identity on the chain."
+    );
     expect(
-      screen.getByText(
-        "northlight isn't on the 6529 Network yet. Create it there with this wallet."
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Create it on the 6529 Network" })
+      screen.getByRole("link", { name: "Make a new identity" })
     ).toHaveAttribute("href", "/network/identity");
-    for (const name of [
-      "Add a wallet",
-      "Leave this identity",
-      "Add a wallet or leave this identity",
-    ]) {
-      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
-    }
+    expect(
+      document.querySelectorAll('a[href^="/network/identity"]')
+    ).toHaveLength(1);
   });
 
   it("reads nothing for fees or joins on someone else's identity", () => {

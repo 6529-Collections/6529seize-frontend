@@ -11,7 +11,7 @@ import {
   type ChainMoneyRules,
 } from "@/lib/chain-identity/feePayer";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
-import { formatFake6529 } from "./chainAmount";
+import { formatFake6529Money } from "./chainAmount";
 import { ChainSection, shortHex } from "./chainIdentityUi";
 
 /**
@@ -94,7 +94,7 @@ export function ChainIdentityBalances({
     value === null || value === undefined
       ? "—"
       : t(locale, "chainIdentity.amount", {
-          amount: formatFake6529(locale, value),
+          amount: formatFake6529Money(locale, value),
         });
   return (
     <ChainSection

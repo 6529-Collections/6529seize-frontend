@@ -6,9 +6,12 @@ import {
   waitFor,
 } from "@testing-library/react";
 import NetworkIdentityRoute from "@/components/chain-identity/NetworkIdentityRoute";
+import { useIdentityPageDecision } from "@/components/chain-identity/useIdentityPageHandle";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   SIGNED_IN,
+  STALE,
+  STALE_PRIMARY,
   SWITCHED_WALLET,
   signedInAs,
 } from "../../lib/chain-identity/signedInFixture";
@@ -24,6 +27,15 @@ const ON_CHAIN = {
   primary: IDENTITY_WALLET,
   wallets: [IDENTITY_WALLET],
   profile: null,
+};
+/** Another made-up identity on the chain, by another wallet. */
+const ELSEWHERE = {
+  ...ON_CHAIN,
+  principalId: `0x${"0b".repeat(32)}`,
+  handle: "old_name",
+  anchor: STALE_PRIMARY,
+  primary: STALE_PRIMARY,
+  wallets: [STALE_PRIMARY],
 };
 
 let mockAddress: string | undefined = IDENTITY_WALLET;
@@ -196,14 +208,52 @@ describe("/network/identity", () => {
     );
   });
 
-  it("waits while the wallet reconnects: which wallet it is isn't known yet", async () => {
+  it("waits while the wallet reconnects: which wallet it is isn't known yet, so only the reading line shows", async () => {
     mockAddress = undefined;
     mockStatus = "reconnecting";
     render(<NetworkIdentityRoute />);
     await settle();
     expect(byWallet).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reading the 6529 Network"
+    );
+  });
+
+  it("stays when the identity 6529.io groups the wallet under isn't the wallet's identity on the chain: it left it there", async () => {
+    // 6529.io still lists the wallet under old_name, whose page shows the
+    // identity of its primary wallet; the chain has the wallet in another.
+    mockAuth = signedInAs(STALE);
+    byWallet.mockImplementation(
+      async (wallet) =>
+        (wallet.toLowerCase() === STALE_PRIMARY ? ELSEWHERE : ON_CHAIN) as never
+    );
+    render(<NetworkIdentityRoute />);
+    await waitFor(() =>
+      expect(byWallet).toHaveBeenCalledWith(STALE_PRIMARY, expect.anything())
+    );
+    await settle();
     expect(screen.getByTestId("create-page")).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("opens the identity page when the identity it shows on the chain is the wallet's own", async () => {
+    mockAuth = signedInAs(STALE);
+    byWallet.mockResolvedValue(ON_CHAIN as never);
+    render(<NetworkIdentityRoute />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/old_name"));
+  });
+
+  it("shows only the reading line, never the page, while 6529.io's signed-in identity is read", async () => {
+    mockAuth = signedInAs(null, { fetchingProfile: true });
+    render(<NetworkIdentityRoute />);
+    await waitFor(() => expect(byWallet).toHaveBeenCalled());
+    await settle();
+    expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reading the 6529 Network"
+    );
   });
 
   it("stays signed out, and reads nothing", async () => {
@@ -275,5 +325,84 @@ describe("/network/identity", () => {
     await settle();
     expect(screen.getByTestId("create-page")).toBeInTheDocument();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe("useIdentityPageDecision", () => {
+  function Decision() {
+    const decision = useIdentityPageDecision();
+    return (
+      <output data-testid="decision">
+        {decision === undefined ? "deciding" : String(decision)}
+      </output>
+    );
+  }
+  const decision = () => screen.getByTestId("decision");
+
+  it("is still deciding while the wallet reconnects, then gives the page to open", async () => {
+    mockStatus = "reconnecting";
+    const { rerender } = render(<Decision />);
+    await settle();
+    expect(decision()).toHaveTextContent("deciding");
+    mockStatus = null;
+    rerender(<Decision />);
+    await waitFor(() => expect(decision()).toHaveTextContent("tester_one"));
+  });
+
+  it("is still deciding while the chain's answer for the wallet is read", async () => {
+    byWallet.mockReturnValue(new Promise(() => undefined) as never);
+    render(<Decision />);
+    await settle();
+    expect(byWallet).toHaveBeenCalled();
+    expect(decision()).toHaveTextContent("deciding");
+  });
+
+  it.each([
+    [
+      "no identity on the chain",
+      () => byWallet.mockResolvedValue(null as never),
+    ],
+    [
+      "the chain can't be read",
+      () => byWallet.mockRejectedValue(new Error("gateway down")),
+    ],
+    [
+      "signed out",
+      () => {
+        mockAddress = undefined;
+        mockSignedIn = undefined;
+        mockAuth = signedInAs(null);
+      },
+    ],
+    ["before the switch-on", () => (mockActive = false)],
+  ])("decides the page stays: %s", async (_state, arrange) => {
+    arrange();
+    render(<Decision />);
+    await waitFor(() => expect(decision()).toHaveTextContent("null"));
+  });
+
+  it("decides the page stays for a wallet in another identity than the one 6529.io groups it under", async () => {
+    mockAuth = signedInAs(STALE);
+    byWallet.mockImplementation(
+      async (wallet) =>
+        (wallet.toLowerCase() === STALE_PRIMARY ? ELSEWHERE : ON_CHAIN) as never
+    );
+    render(<Decision />);
+    await waitFor(() => expect(decision()).toHaveTextContent("null"));
+  });
+
+  it("is still deciding while the identity page's own read of the chain comes in", async () => {
+    mockAuth = signedInAs(STALE);
+    byWallet.mockImplementation((wallet) =>
+      wallet.toLowerCase() === STALE_PRIMARY
+        ? (new Promise(() => undefined) as never)
+        : (Promise.resolve(ON_CHAIN) as never)
+    );
+    render(<Decision />);
+    await waitFor(() =>
+      expect(byWallet).toHaveBeenCalledWith(STALE_PRIMARY, expect.anything())
+    );
+    await settle();
+    expect(decision()).toHaveTextContent("deciding");
   });
 });

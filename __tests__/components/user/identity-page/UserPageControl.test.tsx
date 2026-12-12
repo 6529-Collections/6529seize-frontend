@@ -248,6 +248,25 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     ).toBeTruthy();
   });
 
+  it("names the wallet that signs this browser's key, and says where it is while the chain's reads come", () => {
+    signedInWith(north.primary);
+    const { unmount } = render(
+      <UserPageControl profile={apiIdentity("northlight")} />
+    );
+    expect(document.querySelector("[data-signing-wallet]")).toHaveTextContent(
+      "Signs with 0x5eed…a1b2"
+    );
+    unmount();
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(undefined) as never);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("session")).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-own-tools-state="reading"]')
+    ).toHaveTextContent("Reading the 6529 chain");
+  });
+
   it("says where the rules change, with no link back to /network/identity", () => {
     signedInWith(north.primary);
     render(<UserPageControl profile={apiIdentity("northlight")} />);

@@ -179,7 +179,8 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);
   await screen.findByRole("heading", { name: "Create your identity" });
-  expect(await screen.findByText("2 $fake6529")).toBeInTheDocument();
+  // The wallet balance in cards: two decimals.
+  expect(await screen.findByText("2.00 $fake6529")).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText("Handle (optional)"), {
     target: { value: "Tester_Two" },
@@ -676,6 +677,9 @@ describe("create, then claim a handle, from rule version 8", () => {
     });
   const claimButton = () =>
     screen.getByRole("button", { name: "Claim handle" });
+  // An identity that has a handle changes it.
+  const changeButton = () =>
+    screen.getByRole("button", { name: "Change handle" });
 
   beforeEach(() => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 8 });
@@ -760,6 +764,10 @@ describe("create, then claim a handle, from rule version 8", () => {
       expect.anything(),
       PRINCIPAL
     );
+    // A first handle is claimed, not changed.
+    expect(
+      screen.queryByRole("button", { name: "Change handle" })
+    ).not.toBeInTheDocument();
     fireEvent.click(claimButton());
     await waitFor(() =>
       expect(draftOperation).toHaveBeenCalledWith(
@@ -799,7 +807,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     await type("ally");
     expect(await screen.findByText(SHORT)).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("never reads as available when the chain says the claim can't go ahead", async () => {
@@ -812,7 +820,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
     expect(screen.queryByText("Available.")).not.toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("holds short handles back on an older gateway's plain answer too", async () => {
@@ -840,7 +848,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     ).toBeInTheDocument();
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("says how much TDH a handle needs when the identity has too little", async () => {
@@ -874,7 +882,7 @@ describe("create, then claim a handle, from rule version 8", () => {
         "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
       )
     ).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("lets a claim go ahead when the TDH can only be checked when it runs", async () => {
@@ -899,7 +907,10 @@ describe("create, then claim a handle, from rule version 8", () => {
     ).toBeInTheDocument();
     await type("abc");
     expect(await screen.findByText("Available.")).toBeInTheDocument();
-    expect(claimButton()).toBeEnabled();
+    expect(changeButton()).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Claim handle" })
+    ).not.toBeInTheDocument();
   });
 });
 

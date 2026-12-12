@@ -18,8 +18,10 @@ import {
   apiIdentity,
   chainData,
   chainIdentity,
+  failed,
   north,
   settled,
+  waiting,
 } from "./identityPageTestFixture";
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
@@ -234,6 +236,49 @@ describe("IdentityOwnTools on the Identity tab", () => {
       <IdentityOwnTools profile={apiIdentity("northlight")} />
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("names the wallet that signs its changes", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(
+      document.querySelector(
+        `[data-signing-wallet="${north.primary.toLowerCase()}"]`
+      )
+    ).toHaveTextContent("Signs with 0x5eed…a1b2");
+  });
+
+  it("says the chain's reads for your changes are coming, in their place", () => {
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(chainIdentity("northlight")),
+      identity: waiting(),
+    } as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reading the 6529 chain"
+    );
+    expect(
+      screen.queryByRole("button", { name: "Edit your details" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("says the read failed, with Try again, when the identity's read did", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    const refetch = jest.fn();
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue({ ...failed(), refetch } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(chainIdentity("northlight"), { refresh }) as never
+      );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't read your identity on the 6529 chain, so its changes aren't shown."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("shows nothing before the switch-on", () => {

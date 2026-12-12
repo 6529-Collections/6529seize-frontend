@@ -41,15 +41,24 @@ export function walletsOf(profile: ApiIdentity): string[] {
 /** Whether this build reads the 6529 chain at all. */
 export const readsChain = (): boolean => getChainGatewayUrl() !== null;
 
-/** The 6529.io identity's identity on the 6529 chain; null when it has none. */
-export function useChainIdentityOf(profile: ApiIdentity) {
-  const wallets = walletsOf(profile);
-  return useQuery({
+/**
+ * The read of the identity on the 6529 chain that an identity page shows
+ * for a 6529.io identity's wallets: the page's own read, so a reader of it
+ * elsewhere shares its answer.
+ */
+export function chainIdentityOfQuery(wallets: readonly string[]) {
+  return {
     queryKey: [...KEY, "identity", wallets.join(",")],
-    queryFn: ({ signal }) => readChainIdentityOf(wallets, signal),
+    queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+      readChainIdentityOf(wallets, signal),
     enabled: readsChain() && wallets.length > 0,
     staleTime: STALE_MS,
-  });
+  };
+}
+
+/** The 6529.io identity's identity on the 6529 chain; null when it has none. */
+export function useChainIdentityOf(profile: ApiIdentity) {
+  return useQuery(chainIdentityOfQuery(walletsOf(profile)));
 }
 
 /**

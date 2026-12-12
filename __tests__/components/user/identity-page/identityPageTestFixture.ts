@@ -139,6 +139,7 @@ export function settled<T>(data: T) {
   return {
     data,
     isPending: false,
+    isLoading: false,
     isSuccess: true,
     isError: false,
     refetch: jest.fn(),
@@ -150,8 +151,21 @@ export function waiting() {
   return {
     data: undefined,
     isPending: true,
+    isLoading: true,
     isSuccess: false,
     isError: false,
+    refetch: jest.fn(),
+  };
+}
+
+/** A react-query result whose read failed, for a mocked hook. */
+export function failed() {
+  return {
+    data: undefined,
+    isPending: true,
+    isLoading: false,
+    isSuccess: false,
+    isError: true,
     refetch: jest.fn(),
   };
 }

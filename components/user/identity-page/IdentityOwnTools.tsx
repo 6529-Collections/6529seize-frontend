@@ -11,6 +11,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import OwnChainScope from "./OwnChainScope";
+import { OwnToolsReadState, SigningWallet } from "./OwnToolsLines";
 import {
   closeOwnSections,
   DETAILS_SECTION,
@@ -34,7 +35,9 @@ const SECTIONS = [
  * picture and banner colours), your handle (opened from the header's
  * "Change your handle" too), and the REP and NIC you have left to give.
  * Only on your own identity, signed in with one of its wallets on the
- * chain; IdentityOwnToolsLazy loads it there alone.
+ * chain; IdentityOwnToolsLazy loads it there alone. While the chain's
+ * reads for them come in, or after they failed, a line says so in their
+ * place; shown, they name the wallet that signs them.
  */
 export default function IdentityOwnTools({
   profile,
@@ -43,7 +46,8 @@ export default function IdentityOwnTools({
 }) {
   const locale = useBrowserLocale();
   const config = useConfig();
-  const { wallet, data, identity } = useOwnChainTools(profile);
+  const { wallet, data, identity, readState, retry } =
+    useOwnChainTools(profile);
   const open = useOwnSections();
   const refresh = data.refresh;
   const changed = useCallback(() => {
@@ -55,7 +59,7 @@ export default function IdentityOwnTools({
   useEffect(() => closeOwnSections, []);
 
   if (!shown) {
-    return null;
+    return <OwnToolsReadState state={readState} onRetry={retry} />;
   }
   const detailsOpen = open.has(DETAILS_SECTION);
   const handleOpen = open.has(HANDLE_SECTION);
@@ -65,7 +69,7 @@ export default function IdentityOwnTools({
         className="tw-mb-4 tw-space-y-4 lg:tw-mb-8"
         data-own-identity-tools=""
       >
-        <div className="tw-flex tw-flex-wrap tw-gap-2">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <Button
             variant="secondary"
             size="sm"
@@ -89,6 +93,7 @@ export default function IdentityOwnTools({
                 : "identityPage.own.changeHandle"
             )}
           </Button>
+          <SigningWallet wallet={wallet} />
         </div>
         {detailsOpen ? (
           <ChainIdentityProfile

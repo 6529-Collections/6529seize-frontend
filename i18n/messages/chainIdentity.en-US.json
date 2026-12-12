@@ -55,6 +55,7 @@
   "chainIdentity.handle.availableTdhLater": "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need {min} TDH from wallets that have been in your identity for 30 days. With less, the claim fails and its fee is still paid.",
   "chainIdentity.handle.availableNotYet": "Available, but your identity can't claim a handle yet.",
   "chainIdentity.handle.action": "Claim handle",
+  "chainIdentity.handle.actionChange": "Change handle",
   "chainIdentity.fees.heading": "$fake6529 for fees",
   "chainIdentity.fees.body": "Each change costs a small fee in $fake6529. 6529 sends $fake6529 once to a wallet, and only once for each identity, for free. Your wallet signs a message to ask for it, which costs nothing.",
   "chainIdentity.fees.empty": "Your identity has no $fake6529 yet, so it can't pay for changes. Get $fake6529 for this wallet, then move it to your identity.",

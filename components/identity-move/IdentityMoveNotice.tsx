@@ -1,6 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { useAuth } from "@/components/auth/Auth";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import {
   useChainIdentityActive,
   useIdentityMovePhase,
@@ -14,12 +20,20 @@ import {
   type IdentityMovePhase,
 } from "@/lib/identity-move/schedule";
 import IdentityMoveCallout from "./IdentityMoveCallout";
+import type { OwnChangesWhere } from "./OwnPageMoveDecision";
 import {
   formatIdentityMoveDay,
   formatIdentityMoveTime,
 } from "./identityMoveFormat";
 
 const HOUR_MS = 60 * 60 * 1000;
+const MOVED_CHAIN_HREF = "/network/identity";
+
+// Loaded after hydration on your own identity page alone: someone else's
+// page downloads and reads none of it.
+const OwnPageMoveDecision = dynamic(() => import("./OwnPageMoveDecision"), {
+  ssr: false,
+});
 
 const getNoticeText = (
   locale: SupportedLocale,
@@ -52,18 +66,64 @@ const getNoticeText = (
 };
 
 /**
+ * The notice once changes are on the 6529 Network: with its link to
+ * /network/identity, or without it while that is decided, or on your own
+ * page where your changes are made on its tabs ("here").
+ */
+function MovedChainCallout({
+  className,
+  linked,
+  here = false,
+}: {
+  readonly className: string;
+  readonly linked: boolean;
+  readonly here?: boolean;
+}) {
+  const locale = useBrowserLocale();
+  return (
+    <IdentityMoveCallout
+      label={t(locale, "identityMove.noticeLabel")}
+      text={t(
+        locale,
+        here ? "identityMove.movedChainHere" : "identityMove.movedChain"
+      )}
+      link={
+        linked && !here
+          ? {
+              href: MOVED_CHAIN_HREF,
+              label: t(locale, "identityMove.movedChainLink"),
+            }
+          : undefined
+      }
+      testId="identity-move-notice"
+      className={className}
+    />
+  );
+}
+
+/**
  * Says when profiles, handles, ratings, consolidations and delegations move
  * to the 6529 Network and what that means for editing them on this site.
- * Renders nothing unless NEXT_PUBLIC_IDENTITY_FREEZE_AT is set.
+ * Renders nothing unless NEXT_PUBLIC_IDENTITY_FREEZE_AT is set. On an
+ * identity page (`profile`), its link to /network/identity never leads
+ * back to the same page.
  */
 export default function IdentityMoveNotice({
   className = "",
+  profile,
 }: {
   readonly className?: string;
+  /** The identity whose page shows the notice. */
+  readonly profile?: ApiIdentity | undefined;
 }) {
   const locale = useBrowserLocale();
   const phase = useIdentityMovePhase();
   const chainActive = useChainIdentityActive();
+  const hydrated = useHasHydrated();
+  const { connectedProfile } = useAuth();
+  // On your own page: where your changes are made, by /network/identity's
+  // own decision to stay or to open your identity page again.
+  const [ownChanges, setOwnChanges] = useState<OwnChangesWhere>("deciding");
   const freezeAtMs = getIdentityFreezeAtMs();
   const text =
     freezeAtMs === null ? null : getNoticeText(locale, phase, freezeAtMs);
@@ -73,18 +133,27 @@ export default function IdentityMoveNotice({
   }
 
   if (chainActive) {
-    return (
-      <IdentityMoveCallout
-        label={t(locale, "identityMove.noticeLabel")}
-        text={t(locale, "identityMove.movedChain")}
-        link={{
-          href: "/network/identity",
-          label: t(locale, "identityMove.movedChainLink"),
-        }}
-        testId="identity-move-notice"
-        className={className}
-      />
-    );
+    if (profile === undefined) {
+      return <MovedChainCallout className={className} linked />;
+    }
+    // Whose page this is for the reader is known only in the browser: the
+    // link waits for it.
+    if (!hydrated) {
+      return <MovedChainCallout className={className} linked={false} />;
+    }
+    if (isOwnIdentity(connectedProfile, profile)) {
+      return (
+        <>
+          <OwnPageMoveDecision onDecided={setOwnChanges} />
+          <MovedChainCallout
+            className={className}
+            linked={ownChanges === "there"}
+            here={ownChanges === "here"}
+          />
+        </>
+      );
+    }
+    return <MovedChainCallout className={className} linked />;
   }
 
   return (
