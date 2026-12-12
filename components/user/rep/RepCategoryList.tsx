@@ -249,10 +249,8 @@ export default function RepCategoryList({
             : categories.map((item) => item.category),
       });
   };
-  const details =
-    category && open && !detailsReady ? (
-      <LazyBodyLoading />
-    ) : category && open ? (
+  const loadedDetails =
+    category && open ? (
       <RepCategoryDetails
         key={`${category.category}:${connectedProfile?.id ?? "visitor"}:${activeProfileProxy?.id ?? "self"}`}
         profile={profile}
@@ -302,6 +300,9 @@ export default function RepCategoryList({
         }
       />
     ) : null;
+  // Until the details' chunk arrives, a spinner holds their place.
+  const details =
+    loadedDetails && !detailsReady ? <LazyBodyLoading /> : loadedDetails;
   const moreLabel = getMoreLabel(locale, hidden, isFetchingNextPage);
   const panelEnd = Math.min(
     joined?.end ?? layout?.end ?? visible.length - 1,
