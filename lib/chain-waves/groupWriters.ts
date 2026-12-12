@@ -20,7 +20,12 @@ import {
 import { wavesGateway } from "./gateway";
 import { groupDefinitionOf, repRaterOf } from "./groupDefinition";
 import { chainGroupIdOf } from "./groupIds";
-import { groupCreate, groupReplace } from "./groupOps";
+import {
+  groupCreate,
+  groupReplace,
+  type ChainGroupDefinition,
+} from "./groupOps";
+import { sameGroupForm } from "./groupRecordForm";
 import { resolveGroup } from "./ids";
 import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
 
@@ -56,6 +61,7 @@ const STORED_LIST =
   "This group lists more people than the 6529 Network holds in one change, so it can't be changed here yet.";
 const GROUP_PENDING =
   "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.";
+const UNCHANGED = "This group already is what you set, so nothing changed.";
 
 /** The longest group name 6529.io takes. */
 const MAX_NAME_LENGTH = 100;
@@ -151,12 +157,26 @@ export interface ChainGroupReceipt {
 }
 
 /** The definition, its document kept, ready to sign. */
+/** The form's definition, with no description document yet. */
+async function formFor(
+  payload: ApiCreateGroup,
+  signal: AbortSignal | undefined
+): Promise<ChainGroupDefinition> {
+  const rater = await raterOf(payload, signal);
+  return groupDefinitionOf(payload.group, {
+    isPrivate: payload.is_private,
+    rater,
+    defHash: null,
+  });
+}
+
+/** Stores the description document and commits the definition to it. */
 async function definitionFor(
   payload: ApiCreateGroup,
   author: Hex,
+  form: ChainGroupDefinition,
   signal: AbortSignal | undefined
 ) {
-  const rater = await raterOf(payload, signal);
   const document = groupDocument({
     nonceWord: freshDocNonce(),
     payload,
@@ -166,11 +186,7 @@ async function definitionFor(
   await storeDoc(document.bytes, signal);
   return {
     docCid: document.cid,
-    definition: groupDefinitionOf(payload.group, {
-      isPrivate: payload.is_private,
-      rater,
-      defHash: document.defHash,
-    }),
+    definition: { ...form, defHash: document.defHash },
   };
 }
 
@@ -191,9 +207,11 @@ export async function writeChainGroupCreate(
   // Before any read, and before the description document is stored.
   await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
+  const form = await formFor(input.payload, signal);
   const { docCid, definition } = await definitionFor(
     input.payload,
     author.principalId,
+    form,
     signal
   );
   const sent = await sendWalletWrite(
@@ -246,9 +264,14 @@ export async function writeChainGroupReplace(
   ) {
     refuse(STORED_LIST);
   }
+  const form = await formFor(input.payload, signal);
+  if (sameGroupForm(group.definition, form)) {
+    refuse(UNCHANGED);
+  }
   const { docCid, definition } = await definitionFor(
     input.payload,
     author.principalId,
+    form,
     signal
   );
   // The reads and the store take time: another change since the first

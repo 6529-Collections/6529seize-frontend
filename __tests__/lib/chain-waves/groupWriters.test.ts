@@ -14,6 +14,7 @@ import {
 } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
+import { NO_BOUND } from "@/lib/chain-waves/groupOps";
 import {
   groupDocument,
   writeChainGroupCreate,
@@ -89,6 +90,24 @@ const payload = (
   },
   ...extra,
 });
+
+/** payload()'s form as the gateway spells a group's current definition. */
+const CURRENT_FORM = {
+  storedIncludes: 0,
+  storedExcludes: 0,
+  predicateMode: "ALL_CLAUSES",
+  clauses: [
+    {
+      metric: "tdh",
+      category: null,
+      rater: null,
+      min: "1000",
+      max: NO_BOUND.toString(),
+    },
+  ],
+  includes: [],
+  excludes: [],
+};
 
 const record = (over: Readonly<Record<string, unknown>> = {}) => ({
   groupId: GROUP,
@@ -262,6 +281,31 @@ describe("writeChainGroupReplace", () => {
       "This group changed on the 6529 Network just now. Reload the page and try again."
     );
     expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it("refuses a change that changes nothing before anything is stored", async () => {
+    jest
+      .mocked(wavesGateway.getGroupRecord)
+      .mockResolvedValue(record({ definition: CURRENT_FORM }) as never);
+    await expect(refusalOf(replace())).resolves.toBe(
+      "This group already is what you set, so nothing changed."
+    );
+    expect(storeDoc).not.toHaveBeenCalled();
+    expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it("changes a group whose current form differs", async () => {
+    jest.mocked(wavesGateway.getGroupRecord).mockResolvedValue(
+      record({
+        definition: {
+          ...CURRENT_FORM,
+          clauses: [{ ...CURRENT_FORM.clauses[0]!, min: "999" }],
+        },
+      }) as never
+    );
+    await replace();
+    expect(storeDoc).toHaveBeenCalledTimes(1);
+    expect(sendWalletWrite).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a group the 6529 Network doesn't have before anything is stored", async () => {
