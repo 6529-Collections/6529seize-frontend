@@ -359,7 +359,7 @@ describe("a recovery's wait, in lines for the screen", () => {
     expect(startersOf(rules, [WHO.B, WHO.B], T)).toBeNull();
     expect(startersOf(null, [WHO.B], T)).toBeNull();
     for (const key of [
-      "transactions.do.recovery.help",
+      "transactions.do.recovery.lede",
       "transactions.records.RECOVERY_START.refused.SIGNER_THRESHOLD",
       "transactions.records.RECOVERY_START.refused.MEMBER_UNPROVEN",
     ]) {
