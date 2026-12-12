@@ -169,6 +169,11 @@ export default function ChainResultCount({
               {stageWords(locale, stage)}
             </p>
           )}
+          {state.fee !== null && (
+            <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
+              {state.fee}
+            </p>
+          )}
           {error !== null && (
             <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-red">
               {error}

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useContext, useState } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
+import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
 import { settleRefusalWords } from "@/components/chain-waves/settleRefusalWords";
@@ -37,6 +38,11 @@ export interface ChainResultCountState {
   readonly error: string | null;
   /** What the last count did, once it was sent. */
   readonly note: string | null;
+  /**
+   * The last count's fee at today's prices, once its draft was checked
+   * and the wallet asked to sign it.
+   */
+  readonly fee: string | null;
   /** When a count sent from here and in no block yet expires, until then. */
   readonly sentUntil: number | null;
   /** A result is waiting and nothing sent from here is: a count can go. */
@@ -88,6 +94,7 @@ export function useChainResultCount({
   const [stage, setStage] = useState<StepStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [fee, setFee] = useState<bigint | null>(null);
   const [sentUntil, setSentUntil] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
   // The clock matters only while a sent count waits for a block.
@@ -108,6 +115,7 @@ export function useChainResultCount({
     setStage("preparing");
     setError(null);
     setNote(null);
+    setFee(null);
     try {
       const wallet = signer(config);
       const writer = await import("@/lib/chain-waves/settlementWriter");
@@ -115,6 +123,7 @@ export function useChainResultCount({
         decisionId,
         scope,
         onStage: setStage,
+        onFee: setFee,
         onSigned: (_txId, expiresAt) => {
           signed.expiresAt = expiresAt;
         },
@@ -162,11 +171,18 @@ export function useChainResultCount({
     stage,
     error,
     note,
+    fee:
+      fee === null
+        ? null
+        : t(locale, "chainIdentity.waves.settle.fee", {
+            amount: formatFake6529(locale, fee, true),
+          }),
     sentUntil: waiting ? sentUntil : null,
     canCount: !waiting && head?.due === true && config !== undefined,
     clear: () => {
       setError(null);
       setNote(null);
+      setFee(null);
     },
     count,
   };

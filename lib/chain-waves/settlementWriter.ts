@@ -52,7 +52,7 @@ const NOT_DUE =
 const COUNTED_MEANWHILE =
   "Someone counted this result since you opened it. Nothing was signed.";
 const FEE_SHORT =
-  "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed.";
+  "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again.";
 const LATE_DRAFT =
   "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again.";
 const COUNT_PENDING =
@@ -72,6 +72,11 @@ interface ChainCountInput {
   readonly onSigned?:
     | ((txId: Hex, expiresAt: number | null) => void)
     | undefined;
+  /**
+   * The draft's fee at today's prices (base units), once the draft is
+   * checked and right before the wallet is asked.
+   */
+  readonly onFee?: ((fee: bigint) => void) | undefined;
   /** The result the dialog showed, from 0. */
   readonly shown?: { readonly occurrence: number } | undefined;
 }
@@ -137,7 +142,7 @@ const worstFee = (draft: ChainDraft): bigint | null =>
  * expires by `latestMs`, the result is still the one counted and still
  * waiting, and the wallet holds the fee at today's prices (the draft's
  * `worst`; a block's base fee can raise it, which the chain then refuses
- * before any block, with no fee taken).
+ * before any block, with no fee taken). It then tells `onFee` that fee.
  */
 function checkedSigning(
   signing: ChainSigning,
@@ -146,11 +151,13 @@ function checkedSigning(
     settlement,
     latestMs,
     signal,
+    onFee,
   }: {
     readonly wallet: Hex;
     readonly settlement: ChainSettlement;
     readonly latestMs: number;
     readonly signal: AbortSignal | undefined;
+    readonly onFee: ChainCountInput["onFee"];
   }
 ): ChainSigning {
   return {
@@ -176,6 +183,9 @@ function checkedSigning(
         const fee = worstFee(draft);
         if (balance !== null && fee !== null && balance < fee) {
           refuse(FEE_SHORT);
+        }
+        if (fee !== null) {
+          onFee?.(fee);
         }
         return signing.signer.sign(draft);
       },
@@ -221,6 +231,7 @@ export async function countChainResult(
       settlement,
       latestMs,
       signal,
+      onFee: input.onFee,
     }),
     {
       pending: () => new ChainOperationError("timeout", COUNT_PENDING),

@@ -253,13 +253,43 @@ describe("countChainResult", () => {
   it("refuses when the wallet holds less than the fee, before the wallet is asked", async () => {
     balance.mockResolvedValue(FEE - 1n);
     signsAndLands();
-    await expect(countChainResult(config, WALLET, input())).rejects.toEqual(
+    const onFee = jest.fn();
+    await expect(
+      countChainResult(config, WALLET, input({ onFee }))
+    ).rejects.toEqual(
       new ChainOperationError(
         "rejected",
-        "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed."
+        "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again."
       )
     );
     expect(walletSign()).not.toHaveBeenCalled();
+    expect(onFee).not.toHaveBeenCalled();
+  });
+
+  it("gives the checked draft's fee right before the wallet is asked", async () => {
+    const order: string[] = [];
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        walletSign().mockImplementation(async () => {
+          order.push("wallet");
+        });
+        await signer.sign(draft(EXPIRES, FEE + 7n));
+        return {
+          draft: draft(EXPIRES, FEE + 7n),
+          status: { status: "in_block", height: 75_100 },
+        };
+      }
+    );
+    const onFee = jest.fn((fee: bigint) => {
+      order.push(`fee ${fee.toString()}`);
+    });
+    await countChainResult(config, WALLET, input({ onFee }));
+    expect(onFee).toHaveBeenCalledTimes(1);
+    expect(order).toEqual([`fee ${(FEE + 7n).toString()}`, "wallet"]);
   });
 
   it("leaves the fee to the chain when the balance can't be read", async () => {

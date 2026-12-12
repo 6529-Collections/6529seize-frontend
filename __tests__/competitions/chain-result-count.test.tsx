@@ -218,6 +218,25 @@ it("says someone else counted it first when the network refused a late count", a
   expect(dialog).toBeInTheDocument();
 });
 
+it("shows the count's fee once the wallet is asked to sign it", async () => {
+  count.mockImplementation(async (_config, _wallet, input) => {
+    input.onFee?.(2_250_000_000_000_000n);
+    throw new ChainOperationError(
+      "failed",
+      "The 6529 Network refused this change (RESULT_NOT_DUE).",
+      "RESULT_NOT_DUE"
+    );
+  });
+  show();
+  const dialog = await openDialog();
+  expect(dialog).not.toHaveTextContent("This count's fee");
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await screen.findByRole("alert");
+  expect(dialog).toHaveTextContent(
+    "This count's fee is 0.00225 $fake6529 at today's prices."
+  );
+});
+
 it("holds the action while a sent count waits for a block", async () => {
   const until = NOW + 600_000;
   count.mockImplementation(async (_config, _wallet, input) => {

@@ -92,6 +92,9 @@ export default function ChainDisqualifyCount({
           {stageWords(locale, stage)}
         </p>
       )}
+      {state.fee !== null && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-300">{state.fee}</p>
+      )}
       {note !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
           {note}
