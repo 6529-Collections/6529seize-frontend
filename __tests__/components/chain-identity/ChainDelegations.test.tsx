@@ -394,6 +394,34 @@ it("holds a primary address to every collection and all tokens", async () => {
   });
 });
 
+it("brings back the earlier collection and token on leaving a primary address", async () => {
+  withWallets();
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Collection"), {
+    target: { value: MEMES_COLLECTION.contract },
+  });
+  fireEvent.click(screen.getByLabelText("One token"));
+  fireEvent.change(screen.getByLabelText("Token ID"), {
+    target: { value: "7" },
+  });
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  expect(screen.getByLabelText("Collection")).toHaveValue(
+    ANY_COLLECTION.contract
+  );
+  // Back to another use case: the picks made before are there again.
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "1" },
+  });
+  const collection = screen.getByLabelText("Collection");
+  expect(collection).toBeEnabled();
+  expect(collection).toHaveValue(MEMES_COLLECTION.contract);
+  expect(screen.getByLabelText("One token")).toBeChecked();
+  expect(screen.getByLabelText("Token ID")).toHaveValue("7");
+});
+
 it("takes the delegate's identity in any letter case", async () => {
   // The same identity id, written in capitals by the read at click time.
   gateway["getIdentityByWallet"]!.mockImplementation(
