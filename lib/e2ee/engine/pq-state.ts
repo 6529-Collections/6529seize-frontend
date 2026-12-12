@@ -181,12 +181,14 @@ enrolment"). */
   /** Only the latest /me request can open first enrolment. Never persisted. */
   enrolmentRead = 0;
   firstEnrolment: ApiE2eePqFirstState | null = null;
+  firstLocal: { deviceKey: string; requestId: string | null } | null = null;
   enrolmentEnabled = false;
   enrolmentUnavailable = false;
 
   closeEnrolment(): void {
     this.enrolmentRead += 1;
     this.firstEnrolment = null;
+    this.firstLocal = null;
     this.enrolmentUnavailable ||= this.enrolmentEnabled;
     this.enrolmentEnabled = false;
   }

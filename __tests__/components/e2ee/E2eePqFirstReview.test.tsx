@@ -77,8 +77,18 @@ function show(
   overrides: Partial<E2eePqState> = {},
   inbox = false
 ) {
+  const pq = pqState({
+    firstLocalRequestId: null,
+    firstEnrolment,
+    ...overrides,
+  });
   const engine = createFakeE2eeEngine({
-    pq: pqState({ firstEnrolment, ...overrides }),
+    thisDevice: device({
+      deviceKey: pq.firstDeviceKey ?? DEVICE,
+      isThisDevice: true,
+      wallet: PRIMARY,
+    }),
+    pq,
   });
   render(
     <E2eeTestProvider value={contextFor(engine)}>
@@ -120,7 +130,12 @@ describe("first protection request", () => {
     click("Request protection");
     expect(screen.getByRole("dialog")).toBeVisible();
     act(() =>
-      engine.update({ pq: pqState({ firstEnrolment: state(notice()) }) })
+      engine.update({
+        pq: pqState({
+          firstEnrolment: state(notice()),
+          firstLocalRequestId: ID,
+        }),
+      })
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Waiting for a signed receipt")).toBeVisible();
@@ -134,29 +149,54 @@ describe("first protection request", () => {
 
   it("allows immediate cancellation within the minute a request arrived", () => {
     jest.setSystemTime(NOW + 15_000);
-    show(state(notice({ created_at: NOW + 14_000 })));
+    show(state(notice({ created_at: NOW + 14_000 })), {
+      firstLocalRequestId: ID,
+    });
     expect(
       screen.getByRole("button", { name: "Cancel request on this device" })
     ).toBeEnabled();
-    expect(screen.getByText("6447 5836 2555")).toBeVisible();
+    expect(screen.getByText("4659 4690 7355")).toBeVisible();
     expect(screen.getByText(ID)).not.toBeVisible();
   });
 
   it.each([false, true])(
     "shows the same code on the requesting and reviewing device in inbox=%s",
     (inbox) => {
-      const engine = show(state(notice()), {}, inbox);
-      expect(screen.getByText("6447 5836 2555")).toBeVisible();
+      const engine = show(
+        state(notice({ eligible_actors: [PRIMARY, OTHER, PRIOR, DEVICE] })),
+        { firstLocalRequestId: ID, firstWallet: PRIMARY },
+        inbox
+      );
+      expect(
+        screen.getByText(/You started this request on this device/u)
+      ).toBeVisible();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /^Sign for notice|^Confirm/u })
+      ).toBeNull();
+      expect(screen.getByText("4659 4690 7355")).toBeVisible();
       act(() =>
         engine.update({
+          thisDevice: device({
+            deviceKey: PRIOR,
+            isThisDevice: true,
+            wallet: OTHER,
+          }),
           pq: pqState({
+            firstLocalRequestId: null,
             firstEnrolment: state(ready()),
             firstDeviceKey: PRIOR,
             firstWallet: OTHER,
           }),
         })
       );
-      expect(screen.getByText("6447 5836 2555")).toBeVisible();
+      expect(screen.getByText("4659 4690 7355")).toBeVisible();
+      expect(
+        screen.getByText("This request came from another device.")
+      ).toBeVisible();
+      expect(
+        screen.getByText("The requesting device isn't in your device list.")
+      ).toBeVisible();
       expect(screen.getByText("Earliest confirmation")).toBeVisible();
       expect(screen.getByText(/Compare all 12 digits/u)).toBeVisible();
       expect(
@@ -169,21 +209,187 @@ describe("first protection request", () => {
     }
   );
 
-  it("keeps leading zeroes and binds all four fields independent of the receipt", () => {
-    const request = notice({ request_id: "0x" + "0e".repeat(32) });
-    expect(firstComparisonCode(request)).toBe("0480 0310 5058");
+  it.each([
+    ["acknowledge", notice(), "Sign for notice with this wallet"],
+    ["confirm", ready({ acknowledged_by: OTHER }), "Confirm with this wallet"],
+  ] as const)(
+    "lets an eligible second wallet %s on the proven starting device",
+    async (action, request, label) => {
+      const engine = show(state(request), {
+        firstLocalRequestId: ID,
+        firstWallet: OTHER,
+      });
+      expect(
+        screen.getByText(/reviewing it here with a different wallet/u)
+      ).toBeVisible();
+      expect(
+        screen.queryByText(
+          /Comparison code|Compare all 12 digits|both codes match/u
+        )
+      ).toBeNull();
+      expect(screen.queryByText("4659 4690 7355")).toBeNull();
+      expect(screen.getByRole("button", { name: label })).toBeDisabled();
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: /review it with this wallet/u })
+      );
+      click(label);
+      await waitFor(() =>
+        expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledWith({
+          requestId: ID,
+          action,
+          actor: OTHER,
+        })
+      );
+    }
+  );
+
+  it("never treats a cancellation-only wallet as a second proof on the starter", () => {
+    show(state(notice({ eligible_actors: [PRIOR] })), {
+      firstLocalRequestId: ID,
+      firstWallet: OTHER,
+    });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText("4659 4690 7355")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Cancel request with this wallet" })
+    ).toBeEnabled();
+  });
+
+  it("keeps leading zeroes and binds the fixed challenge independent of the receipt", () => {
+    const request = notice({ request_id: "0x" + "07".repeat(32) });
+    expect(firstComparisonCode(request)).toBe("0802 0479 9109");
     expect(firstComparisonCode(ready())).toBe(firstComparisonCode(notice()));
+    expect(
+      firstComparisonCode(ready({ confirm_challenge: "0x" + "ab".repeat(32) }))
+    ).toBe("4659 4690 7355");
     for (const key of [
       "request_id",
       "device_key",
       "root_key_hash",
       "expected_backup_id",
+      "challenge",
     ] as const) {
       const different = { ...request, [key]: request[key].slice(0, -1) + "a" };
       expect(firstComparisonCode(different)).not.toBe(
         firstComparisonCode(request)
       );
     }
+  });
+
+  it.each([
+    ["self key without a local record", DEVICE, null],
+    ["self key with a different request", DEVICE, ROOT],
+    ["different key with a different request", PRIOR, ROOT],
+    ["different key with the recorded ID", PRIOR, ID],
+  ] as const)(
+    "shows a warning and cancellation alone for %s",
+    async (_label, firstDeviceKey, firstLocalRequestId) => {
+      const engine = show(state(ready()), {
+        firstDeviceKey,
+        firstLocalRequestId,
+        firstWallet: OTHER,
+      });
+      expect(screen.getByRole("alert")).toBeVisible();
+      expect(screen.queryByText("Comparison code")).toBeNull();
+      expect(screen.queryByText("4659 4690 7355")).toBeNull();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      for (const button of screen.getAllByRole("button"))
+        expect(button).toHaveTextContent(/^Cancel request/u);
+      click("Cancel request on this device");
+      await waitFor(() =>
+        expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledWith({
+          requestId: ID,
+          actor: firstDeviceKey,
+          action: "cancel",
+        })
+      );
+    }
+  );
+
+  it("only identifies the local request and hides the code after replacement", () => {
+    const engine = show(state(notice()), { firstLocalRequestId: ID });
+    expect(
+      screen.getByText(/You started this request on this device/u)
+    ).toBeVisible();
+    const replacement = notice({ request_id: ROOT });
+    act(() =>
+      engine.update({
+        pq: pqState({
+          firstEnrolment: state(replacement),
+          firstLocalRequestId: ID,
+        }),
+      })
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /isn't the request you started/u
+    );
+    expect(screen.queryByText(firstComparisonCode(replacement))).toBeNull();
+    expect(screen.queryByText(/You started this request/u)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Cancel request on this device" })
+    ).toBeEnabled();
+  });
+
+  it("uses the device list for the other device's name and date", () => {
+    const engine = show(state(notice()), { firstDeviceKey: PRIOR });
+    act(() =>
+      engine.update({
+        devices: [
+          device({
+            deviceKey: DEVICE,
+            label: "Desk browser",
+            createdAt: Date.UTC(2024, 4, 8, 12),
+            wallet: PRIMARY,
+          }),
+        ],
+      })
+    );
+    expect(
+      screen.getByText("This request came from another device.")
+    ).toBeVisible();
+    expect(screen.getByText("Desk browser")).toBeVisible();
+    expect(screen.getByText(/Added .*2024/u)).toBeVisible();
+    expect(screen.queryByText(/isn't in your device list/u)).toBeNull();
+  });
+
+  it("withdraws the code and approval when the local lookup becomes unavailable", () => {
+    const firstEnrolment = state(notice());
+    const engine = show(firstEnrolment, { firstDeviceKey: PRIOR });
+    fireEvent.click(screen.getByRole("checkbox"));
+    act(() =>
+      engine.update({ pq: pqState({ firstDeviceKey: PRIOR, firstEnrolment }) })
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(/can't verify/u);
+    expect(screen.queryByText("Comparison code")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(engine.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+    act(() =>
+      engine.update({
+        pq: pqState({
+          firstDeviceKey: PRIOR,
+          firstEnrolment,
+          firstLocalRequestId: null,
+        }),
+      })
+    );
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+  });
+
+  it("does not offer signing with a stale local device key", () => {
+    const engine = show(state(notice()), {
+      firstDeviceKey: PRIOR,
+      firstWallet: OTHER,
+    });
+    act(() => engine.update({ thisDevice: null }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/can't verify/u);
+    expect(screen.queryByText("Comparison code")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Cancel request on this device" })
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Cancel request with this wallet" })
+    ).toBeEnabled();
   });
 
   it("hides a different identity's request", () => {
@@ -253,7 +459,7 @@ describe("first protection request", () => {
     (n) => {
       show(state({ ...n, eligible_actors: [PRIOR] }), {
         firstWallet: OTHER,
-        firstDeviceKey: DEVICE,
+        firstDeviceKey: "0x" + "ab".repeat(32),
       });
       expect(
         screen.queryByRole("button", {
@@ -316,7 +522,7 @@ describe("first protection request", () => {
         "Check your other devices for a notice. After 48 hours, confirm this request from a different device or wallet you already used. If you didn't ask for this, cancel the request."
       )
     ).toBeVisible();
-    expect(screen.getByText("6447 5836 2555")).toBeVisible();
+    expect(screen.getByText("4659 4690 7355")).toBeVisible();
     expect(screen.getByText("Expires")).toBeVisible();
     expect(screen.getByText(ID)).not.toBeVisible();
     fireEvent.click(screen.getByText("Details"));
@@ -394,12 +600,17 @@ describe("first protection request", () => {
   });
 
   it("resets the check if the signed proposal changes", () => {
-    const engine = show(state(notice()), { firstWallet: OTHER });
+    const engine = show(state(notice()), {
+      firstDeviceKey: PRIOR,
+      firstWallet: OTHER,
+    });
     fireEvent.click(screen.getByRole("checkbox"));
     act(() =>
       engine.update({
         pq: pqState({
           firstWallet: OTHER,
+          firstDeviceKey: PRIOR,
+          firstLocalRequestId: null,
           firstEnrolment: state(notice({ request_id: "0x" + "ff".repeat(32) })),
         }),
       })
@@ -479,7 +690,7 @@ describe("first protection request", () => {
   it.each([
     [
       new E2eeError("E2EE_SIGNATURE_REJECTED"),
-      "You declined the signature in your wallet. Nothing changed.",
+      "You declined the signature in your wallet. Nothing changed. Refresh the request to try again.",
     ],
     [
       new E2eeError("E2EE_PQ_UNAVAILABLE"),
@@ -493,13 +704,25 @@ describe("first protection request", () => {
       new E2eeApiError({
         status: 409,
         code: "E2EE_PQ_CONFLICT",
+        reason: "request_used",
+        message: "private",
+      }),
+      "This request has already been used. Check chat protection in Devices & security.",
+    ],
+    [
+      new E2eeApiError({
+        status: 409,
+        code: "E2EE_PQ_CONFLICT",
         reason: "request_changed",
         message: "private",
       }),
       "This request changed. Refresh it and compare the codes again.",
     ],
   ] as const)("explains a known action error %s", async (error, message) => {
-    const engine = show(state(notice()), { firstWallet: OTHER });
+    const engine = show(state(notice()), {
+      firstDeviceKey: PRIOR,
+      firstWallet: OTHER,
+    });
     jest.mocked(engine.actOnPqFirstEnrolment).mockRejectedValueOnce(error);
     fireEvent.click(screen.getByRole("checkbox"));
     click("Sign for notice with this wallet");
@@ -549,7 +772,7 @@ describe("first protection request", () => {
   );
 
   it("only refreshes the notice when asked", async () => {
-    const engine = show(state(notice()));
+    const engine = show(state(notice()), { firstLocalRequestId: ID });
     click("Refresh request");
     await waitFor(() =>
       expect(engine.refreshPqFirstEnrolment).toHaveBeenCalledTimes(1)

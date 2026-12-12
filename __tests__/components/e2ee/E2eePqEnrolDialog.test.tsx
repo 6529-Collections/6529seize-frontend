@@ -498,6 +498,10 @@ describe("E2eePqEnrolDialog", () => {
       /one chat protection request every 24 hours and up to three in 30 days/u,
     ],
     [
+      "request_pending",
+      /A chat protection request is already open\. If you didn't start it, cancel it\./u,
+    ],
+    [
       "primary_too_recent",
       /We need 48 hours of verified history with the same primary wallet before you can request chat protection/u,
     ],

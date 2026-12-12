@@ -24,6 +24,11 @@ import {
   E2EE_SIGNATURE_REJECTED,
   isE2eeSignatureRejection,
 } from "./errors";
+import {
+  localFirstRequestId,
+  readFirstLocal,
+  saveFirstLocal,
+} from "./pq-first-local";
 import { lower } from "./pq-pins";
 import { pqRequestError } from "./pq-signing";
 
@@ -73,7 +78,9 @@ export async function readFirstState(
       // No back-compatibility path to a legacy opt-in.
     }
   }
+  const local = state ? await readFirstLocal(ctx) : null;
   if (read !== ctx.pq.enrolmentRead || ctx.disposed) return;
+  ctx.pq.firstLocal = local;
   // A stale flag can request a private refresh. It cannot create a new
   // prompt or suppress an authenticated cancellation path.
   const open = !!state?.request && openFirstNotice(state.request);
@@ -88,6 +95,7 @@ export async function readFirstState(
   ctx.pq.firstEnrolment = state;
   ctx.pq.enrolmentEnabled =
     host &&
+    local !== null &&
     consistent &&
     me.pq_first_enrolment_enabled === true &&
     state?.enabled === true;
@@ -115,6 +123,7 @@ export function requireFirstRequest(ctx: EngineContext): void {
   if (
     ctx.disposed ||
     !ctx.pq.enrolmentEnabled ||
+    localFirstRequestId(ctx) === undefined ||
     state?.enabled !== true ||
     !state.has_independent_proof ||
     (state.request && openFirstNotice(state.request)) ||
@@ -164,6 +173,8 @@ export async function sendFirstRequest(
   deviceKey: string,
   signal?: AbortSignal
 ): Promise<E2eePqEnrolResult> {
+  const sender = ctx.device;
+  if (sender?.deviceKey !== deviceKey) unavailable();
   const fields = proposal.enrolment;
   const intent: FirstIntent = {
     action: "request",
@@ -181,6 +192,10 @@ export async function sendFirstRequest(
   const signature = await signWithWallet(ctx, buildFirstIntent(intent));
   requireFirstRequest(ctx);
   throwIfAborted(signal);
+  if (ctx.device !== sender || sender.deviceKey !== deviceKey) unavailable();
+  const previous = localFirstRequestId(ctx);
+  if (previous === undefined) unavailable();
+  const prior = ctx.pq.firstEnrolment?.request?.request_id;
   const result = await ctx.api
     .requestPqFirstEnrolment({
       version: 1,
@@ -190,9 +205,11 @@ export async function sendFirstRequest(
     })
     .catch((error: unknown) => rejectRefusal(ctx, error));
   matchResponse(result, intent, "pending");
+  await saveFirstLocal(ctx, sender, intent, prior, previous);
   // Never populate the active slot, authorize a sibling, revoke or pin from this response.
   ctx.pq.enrolmentRead += 1;
-  if (ctx.pq.server?.enrolmentId === null) ctx.pq.firstEnrolment = result;
+  if (ctx.pq.firstEnrolment?.request?.request_id !== intent.requestId)
+    ctx.pq.firstEnrolment = result;
   ctx.store.touch();
   return { pending: true, requestId: intent.requestId };
 }
@@ -230,6 +247,16 @@ function actionChallenge(
   return unavailable();
 }
 
+function canReviewHere(
+  ctx: EngineContext,
+  notice: ApiE2eePqFirstNotice,
+  actor: string
+): boolean {
+  const local = localFirstRequestId(ctx);
+  if (ctx.device?.deviceKey !== notice.device_key) return local === null;
+  return local === notice.request_id && isHex(actor, 20);
+}
+
 function decisionIntent(
   ctx: EngineContext,
   input: E2eePqFirstDecision
@@ -245,7 +272,10 @@ function decisionIntent(
     unavailable();
   if (
     input.action !== "cancel" &&
-    (!ctx.pq.enrolmentEnabled || !state.enabled || !state.has_independent_proof)
+    (!ctx.pq.enrolmentEnabled ||
+      !state.enabled ||
+      !state.has_independent_proof ||
+      !canReviewHere(ctx, n, input.actor))
   )
     unavailable();
   if (
@@ -294,6 +324,10 @@ export async function decideFirst(
   const intent = decisionIntent(ctx, input);
   if (firstIntentDigest(intent) !== seen) unavailable();
   const signature = await signDecision(ctx, intent);
+  if (input.action !== "cancel") {
+    const local = await readFirstLocal(ctx);
+    if (!local || local.requestId !== localFirstRequestId(ctx)) unavailable();
+  }
   if (firstIntentDigest(decisionIntent(ctx, input)) !== seen) unavailable();
   const result = await ctx.api
     .actOnPqFirstEnrolment({

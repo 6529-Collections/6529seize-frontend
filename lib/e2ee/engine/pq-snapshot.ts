@@ -13,6 +13,7 @@ import {
   lower,
   verdictOf,
 } from "./pq-pins";
+import { localFirstRequestId } from "./pq-first-local";
 import { namesNoKey, signerRole } from "./pq-signing";
 
 const UNAVAILABLE_STATE: E2eePqState = {
@@ -89,6 +90,22 @@ function needsAccept(ctx: EngineContext): E2eePqKeyChange[] {
   return out;
 }
 
+function firstEnrolmentState(
+  ctx: EngineContext,
+  deviceKey: string | null,
+  enrolmentId: string | null
+) {
+  const requestId = enrolmentId === null ? localFirstRequestId(ctx) : undefined;
+  return {
+    enrolmentEnabled: enrolmentId === null && ctx.pq.enrolmentEnabled,
+    firstEnrolment: enrolmentId === null ? ctx.pq.firstEnrolment : null,
+    firstWallet: lower(ctx.options.wallet),
+    ...(requestId === undefined ? {} : { firstLocalRequestId: requestId }),
+    ...(deviceKey === null ? {} : { firstDeviceKey: deviceKey }),
+    enrolmentUnavailable: enrolmentId === null && ctx.pq.enrolmentUnavailable,
+  };
+}
+
 function computePqState(ctx: EngineContext): E2eePqState {
   const server = ctx.pq.server;
   if (server === null || server === undefined) {
@@ -113,11 +130,7 @@ function computePqState(ctx: EngineContext): E2eePqState {
   const accepts = needsAccept(ctx);
   return {
     available: true,
-    enrolmentEnabled: enrolmentId === null && ctx.pq.enrolmentEnabled,
-    firstEnrolment: enrolmentId === null ? ctx.pq.firstEnrolment : null,
-    firstWallet: lower(ctx.options.wallet),
-    ...(deviceKey === null ? {} : { firstDeviceKey: deviceKey }),
-    enrolmentUnavailable: enrolmentId === null && ctx.pq.enrolmentUnavailable,
+    ...firstEnrolmentState(ctx, deviceKey, enrolmentId),
     enrolled: enrolmentId !== null,
     enrolmentId,
     cutoffAt: cutoffOf(ctx, own),

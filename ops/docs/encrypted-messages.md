@@ -893,17 +893,30 @@ device. Signing in again with your primary wallet doesn't count.
    contacts, approve other devices or revoke unchecked devices.
    Your existing devices and wallets get a notice when the request starts
    and when someone signs for it. Your chat partners don't get that notice.
-4. On your other device or with your other wallet, open the encrypted
-   inbox or **Devices & security**. Both devices show a comparison code
-   in three groups of four digits. Check every digit against the device
-   that started the request. If the codes differ, cancel the request.
+4. On the device you used, look for **You started this request on this
+   device**. This device saves the request ID when 6529.io accepts the
+   request. If you didn't start it, cancel it. A device that can't verify
+   a request made in its name, or that recorded a different request, shows
+   a warning instead of a code. You can still cancel if you're eligible.
+5. Open the encrypted inbox or **Devices & security** and check the request.
+   Choose the instructions for the device you're using.
+
+   - **On the starting device with another eligible wallet**, check that
+     this is the request you made and the wallet you want to use. You can
+     sign for the notice here. There's no second screen to compare.
+   - **On another device**, check the name of the requesting device and
+     when you added it. The notice tells you if it isn't in your device
+     list. Use the primary wallet on the starting device to see the
+     reference code. Compare all 12 digits with that screen. Matching
+     codes on two other devices don't prove you made the request.
+     If you don't recognize the device or can't match the codes, cancel.
+
    Expand **Details** to see the full request ID, device key, protection
-   key fingerprint, backup ID and wallets. If you made the request and
-   both codes match, check the box and sign for the notice.
-   This signed receipt starts a separate
-   48-hour wait. More than 48 hours must remain before the request expires
-   when you sign for it. If you didn't make the request, cancel it instead.
-5. After 48 hours, use **Refresh request** and confirm with the same device
+   key fingerprint, backup ID and wallets.
+6. If the request is yours and the checks pass, check the box and sign for
+   the notice. This starts a separate 48-hour wait. More than 48 hours
+   must remain before the request expires when you sign for it.
+7. After 48 hours, use **Refresh request** and confirm with the same device
    or wallet that signed the receipt. The wait never turns on protection by
    itself. Check **Devices & security** for the current status. Approve
    other devices separately with their codes.

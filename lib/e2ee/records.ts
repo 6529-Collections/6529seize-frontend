@@ -65,6 +65,12 @@ export interface StoredDevice {
   /** Read-state sync bookkeeping of this device (D175, P60). */
   readSync?: StoredReadSync;
   conversationPins?: StoredConversationPins;
+  /** Absent on an older device. An explicit null is an invalid receipt. */
+  firstPqRequest?: {
+    readonly profileId: string;
+    readonly deviceKey: string;
+    readonly requestId: string;
+  } | null;
 }
 
 export interface StoredConversationPins {

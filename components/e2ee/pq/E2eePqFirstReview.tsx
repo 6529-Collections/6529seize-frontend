@@ -21,6 +21,7 @@ import {
   firstState,
   mayRestart,
   reviewActions,
+  type RequestOrigin,
   type ReviewAction,
   type ReviewSigner,
 } from "./pqFirstReview";
@@ -68,7 +69,12 @@ function statusKey(notice: ApiE2eePqFirstNotice, now: number): MessageKey {
     : "e2ee.pq.first.pending";
 }
 
-function RequestDetails({ view, state, notice }: ReviewProps) {
+function RequestDetails({
+  view,
+  state,
+  notice,
+  showCode,
+}: ReviewProps & { readonly showCode: boolean }) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const date = (ms: number) => formatE2eeDateTime(locale, ms, zone);
@@ -93,17 +99,19 @@ function RequestDetails({ view, state, notice }: ReviewProps) {
   ];
   return (
     <>
-      <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
-        <p className="tw-m-0 tw-text-xs tw-font-medium tw-text-iron-300">
-          {t(locale, "e2ee.pq.first.comparison")}
-        </p>
-        <p
-          dir="ltr"
-          className="tw-m-0 tw-select-all tw-font-mono tw-text-xl tw-font-semibold tw-tabular-nums tw-text-iron-50"
-        >
-          {firstComparisonCode(notice)}
-        </p>
-      </div>
+      {showCode ? (
+        <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
+          <p className="tw-m-0 tw-text-xs tw-font-medium tw-text-iron-300">
+            {t(locale, "e2ee.pq.first.comparison")}
+          </p>
+          <p
+            dir="ltr"
+            className="tw-m-0 tw-select-all tw-font-mono tw-text-xl tw-font-semibold tw-tabular-nums tw-text-iron-50"
+          >
+            {firstComparisonCode(notice)}
+          </p>
+        </div>
+      ) : null}
       <NoticeFields rows={times} />
       <details>
         <summary className="tw-cursor-pointer tw-font-medium tw-text-iron-100">
@@ -159,6 +167,115 @@ function SignerRequirements({
   );
 }
 
+function RequestSource({
+  origin,
+  notice,
+  secondWallet,
+}: {
+  readonly secondWallet: boolean;
+  readonly origin: RequestOrigin;
+  readonly notice: ApiE2eePqFirstNotice;
+}) {
+  const locale = useBrowserLocale();
+  const zone = useDisplayTimeZone();
+  const { devices } = useE2ee();
+  if (origin === "here") {
+    return (
+      <p className="tw-m-0 tw-text-iron-50">
+        {t(
+          locale,
+          secondWallet
+            ? "e2ee.pq.first.secondWallet"
+            : "e2ee.pq.first.startedHere"
+        )}
+      </p>
+    );
+  }
+  if (origin !== "other") {
+    return (
+      <p role="alert" className="tw-m-0 tw-font-medium tw-text-rose-300">
+        {t(
+          locale,
+          origin === "mismatch"
+            ? "e2ee.pq.first.mismatch"
+            : "e2ee.pq.first.unverified"
+        )}
+      </p>
+    );
+  }
+  const requester = devices.find(
+    (item) => item.deviceKey === notice.device_key
+  );
+  return (
+    <div className="tw-text-iron-50">
+      <p className="tw-m-0">{t(locale, "e2ee.pq.first.startedElsewhere")}</p>
+      {requester ? (
+        <p className="tw-m-0 tw-break-words">
+          <bdi>{requester.label}</bdi>{" "}
+          {t(locale, "e2ee.pq.first.added", {
+            date: formatE2eeDateTime(locale, requester.createdAt, zone),
+          })}
+        </p>
+      ) : (
+        <p className="tw-m-0">{t(locale, "e2ee.pq.first.unknownDevice")}</p>
+      )}
+    </div>
+  );
+}
+
+function RequestSummary({
+  props,
+  options,
+  now,
+}: {
+  readonly props: ReviewProps;
+  readonly options: ReturnType<typeof reviewActions>;
+  readonly now: number;
+}) {
+  const locale = useBrowserLocale();
+  const { open, origin, enabled, showSigningHelp, showRequest, secondWallet } =
+    options;
+  const { notice } = props;
+  return (
+    <>
+      {open ? (
+        <RequestSource
+          origin={origin}
+          notice={notice}
+          secondWallet={secondWallet}
+        />
+      ) : null}
+      {!open || showRequest ? (
+        <p role="status" className="tw-m-0 tw-font-semibold tw-text-amber-200">
+          {t(locale, statusKey(notice, now))}
+        </p>
+      ) : null}
+      {showRequest ? (
+        <>
+          <p className="tw-m-0">{t(locale, "e2ee.pq.first.waiting")}</p>
+          <SignerRequirements beforeRequest={false} />
+        </>
+      ) : null}
+      {showRequest && !enabled ? (
+        <p className="tw-m-0">{t(locale, "e2ee.pq.first.paused")}</p>
+      ) : null}
+      {showSigningHelp ? (
+        <p className="tw-m-0">
+          {t(
+            locale,
+            notice.acknowledged_by
+              ? "e2ee.pq.first.receivedHelp"
+              : "e2ee.pq.first.receiptHelp"
+          )}
+        </p>
+      ) : null}
+      {showRequest ? (
+        <RequestDetails {...props} showCode={!secondWallet} />
+      ) : null}
+    </>
+  );
+}
+
 function RequestReview(props: ReviewProps) {
   const { view, state, notice } = props;
   const { engine, pq } = view;
@@ -169,8 +286,13 @@ function RequestReview(props: ReviewProps) {
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const refreshRequired = errorKey !== null;
   const inFlight = useRef(false);
-  const { open, enabled, positive, action, cancel, showSigningHelp } =
-    reviewActions(pq, state, notice, now);
+  const { localDeviceKey } = useE2ee();
+  const options = reviewActions(pq, state, notice, now, localDeviceKey);
+  const { open, positive, action, cancel, showRequest, secondWallet } = options;
+  const displayError =
+    secondWallet && errorKey === "e2ee.pq.first.requestChanged"
+      ? "e2ee.pq.first.secondWalletChanged"
+      : errorKey;
 
   const run = async (task: () => Promise<void>) => {
     if (inFlight.current) return;
@@ -190,7 +312,10 @@ function RequestReview(props: ReviewProps) {
 
   const sign = (choice: ReviewAction, actor: string) => {
     // The engine rechecks the exact server challenge and expiry before signing.
-    if (engine.getPqState().firstEnrolment?.request !== notice) {
+    if (
+      engine.getPqState() !== pq ||
+      engine.getLocalDeviceKey() !== localDeviceKey
+    ) {
       setErrorKey("e2ee.pq.first.requestChanged");
       return;
     }
@@ -217,30 +342,12 @@ function RequestReview(props: ReviewProps) {
 
   return (
     <>
-      <p role="status" className="tw-m-0 tw-font-semibold tw-text-amber-200">
-        {t(locale, statusKey(notice, now))}
-      </p>
-      {open ? (
-        <p className="tw-m-0">{t(locale, "e2ee.pq.first.waiting")}</p>
-      ) : null}
-      {open ? <SignerRequirements beforeRequest={false} /> : null}
-      {open && !enabled ? (
-        <p className="tw-m-0">{t(locale, "e2ee.pq.first.paused")}</p>
-      ) : null}
-      {showSigningHelp ? (
-        <p className="tw-m-0">
-          {t(
-            locale,
-            notice.acknowledged_by
-              ? "e2ee.pq.first.receivedHelp"
-              : "e2ee.pq.first.receiptHelp"
-          )}
-        </p>
-      ) : null}
-      {open ? <RequestDetails {...props} /> : null}
+      <RequestSummary props={props} options={options} now={now} />
       {action && positive.length > 0 ? (
         <>
-          <p className="tw-m-0">{t(locale, "e2ee.pq.first.review")}</p>
+          {!secondWallet ? (
+            <p className="tw-m-0">{t(locale, "e2ee.pq.first.review")}</p>
+          ) : null}
           <label className="tw-flex tw-items-start tw-gap-2">
             <input
               type="checkbox"
@@ -249,28 +356,35 @@ function RequestReview(props: ReviewProps) {
               className="tw-mt-1 tw-size-4 tw-shrink-0 tw-accent-primary-500"
               onChange={(event) => setChecked(event.target.checked)}
             />
-            {t(locale, "e2ee.pq.first.checked")}
+            {t(
+              locale,
+              secondWallet
+                ? "e2ee.pq.first.secondWalletChecked"
+                : "e2ee.pq.first.checked"
+            )}
           </label>
           <div className="tw-flex tw-flex-wrap tw-gap-2">
             {positive.map((signer) => button(action, signer))}
           </div>
         </>
       ) : null}
-      {errorKey ? (
+      {displayError ? (
         <p role="alert" className="tw-m-0 tw-text-rose-300">
-          {t(locale, errorKey, { wallet: pq.firstWallet ?? "" })}
+          {t(locale, displayError, { wallet: pq.firstWallet ?? "" })}
         </p>
       ) : null}
       <div className="tw-flex tw-flex-wrap tw-gap-2">
         {cancel.map((signer) => button("cancel", signer))}
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={busy}
-          onClick={() => void run(() => engine.refreshPqFirstEnrolment())}
-        >
-          {t(locale, "e2ee.pq.first.refresh")}
-        </Button>
+        {!open || showRequest ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => void run(() => engine.refreshPqFirstEnrolment())}
+          >
+            {t(locale, "e2ee.pq.first.refresh")}
+          </Button>
+        ) : null}
       </div>
     </>
   );
@@ -335,7 +449,7 @@ export function E2eePqFirstReview({
   readonly view: E2eePqView;
   readonly children: ReactNode;
 }) {
-  const { profileId } = useE2ee();
+  const { profileId, localDeviceKey } = useE2ee();
   const state = firstState(view.pq, profileId);
   if (view.pq.enrolled) return children;
   const unavailable =
@@ -353,6 +467,8 @@ export function E2eePqFirstReview({
     notice,
     view.pq.firstWallet,
     view.pq.firstDeviceKey,
+    { recorded: view.pq.firstLocalRequestId },
+    localDeviceKey,
     view.pq.enrolmentEnabled,
   ]);
   return (

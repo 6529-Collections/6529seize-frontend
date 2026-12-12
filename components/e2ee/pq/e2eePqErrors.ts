@@ -43,6 +43,9 @@ const FIRST_CONFLICT_KEYS = new Map<string, MessageKey>([
   ["primary_wallet_required", "e2ee.pq.first.primaryRequired"],
   ["request_pending", "e2ee.pq.first.requestPending"],
   ["request_changed", "e2ee.pq.first.requestChanged"],
+  ["notice_already_received", "e2ee.pq.first.requestChanged"],
+  ["request_not_pending", "e2ee.pq.first.requestChanged"],
+  ["request_used", "e2ee.pq.first.requestUsed"],
   ["acknowledgement_too_late", "e2ee.pq.first.tooLate"],
   ["request_not_ready", "e2ee.pq.first.notReady"],
   ["enrolment_disabled", "e2ee.pq.error.unavailableNow"],
@@ -67,6 +70,7 @@ export function getPqFirstReviewError(error: unknown): MessageKey {
   if (api && (api.status === 0 || api.status >= 500))
     return "e2ee.pq.first.failed";
   const key = getPqErrorKey(error);
+  if (key === "e2ee.pq.error.declined") return "e2ee.pq.first.declined";
   if (key === "e2ee.pq.error.badResponse" || key === "e2ee.pq.error.generic")
     return "e2ee.pq.first.failed";
   if (key === "e2ee.pq.error.unavailable")

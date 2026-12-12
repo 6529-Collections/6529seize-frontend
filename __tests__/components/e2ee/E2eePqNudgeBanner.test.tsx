@@ -256,7 +256,7 @@ describe("the post-quantum protection card", () => {
       <E2eePqCard />
     );
     const card = screen.getByRole("region", {
-      name: "Post-quantum protection",
+      name: "Chat protection",
     });
     expect(card).toHaveTextContent("On");
     expect(screen.getByText("Approving your devices (1 of 3)")).toBeVisible();

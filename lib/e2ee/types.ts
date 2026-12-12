@@ -173,6 +173,7 @@ export interface E2eePqState {
   enrolmentUnavailable?: boolean;
   firstEnrolment?: ApiE2eePqFirstState | null;
   firstDeviceKey?: string;
+  firstLocalRequestId?: string | null;
   firstWallet?: string;
   /** The profile has turned on post-quantum protection. */
   enrolled: boolean;

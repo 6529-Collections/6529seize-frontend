@@ -5,7 +5,7 @@
  * stays out of the root dictionary; see `@/i18n/namespaces/e2ee-pq`.
  */
 export const E2EE_PQ_MESSAGES = {
-  "e2ee.pq.title": "Post-quantum protection",
+  "e2ee.pq.title": "Chat protection",
   "e2ee.pq.keyConflict":
     "The approval key listed for this device doesn’t match the one on it. This device can’t approve other devices. Check your device list on another device you trust.",
   "e2ee.pq.pill.on": "On",
@@ -78,7 +78,26 @@ export const E2EE_PQ_MESSAGES = {
     "We couldn't deliver the security notice. Nothing has changed.",
   "e2ee.pq.first.primary":
     "Connect your primary wallet {wallet} to request protection.",
-  "e2ee.pq.first.settingsTitle": "Chat protection",
+  "e2ee.pq.first.secondWallet":
+    "You started this request on this device. You're reviewing it here with a different wallet. Only sign if you recognize the request.",
+  "e2ee.pq.first.secondWalletChecked":
+    "I started this request and want to review it with this wallet.",
+  "e2ee.pq.first.secondWalletChanged":
+    "This request changed. Refresh it and review the details again.",
+  "e2ee.pq.first.startedHere":
+    "You started this request on this device. Use the code shown here to check the code on your other device.",
+  "e2ee.pq.first.startedElsewhere": "This request came from another device.",
+  "e2ee.pq.first.added": "Added {date}",
+  "e2ee.pq.first.unknownDevice":
+    "The requesting device isn't in your device list.",
+  "e2ee.pq.first.mismatch":
+    "This isn't the request you started on this device. Cancel it.",
+  "e2ee.pq.first.unverified":
+    "This device can't verify where this request started. If you didn't start it, cancel it.",
+  "e2ee.pq.first.declined":
+    "You declined the signature in your wallet. Nothing changed. Refresh the request to try again.",
+  "e2ee.pq.first.requestUsed":
+    "This request has already been used. Check chat protection in Devices & security.",
   "e2ee.pq.first.title": "Chat protection request",
   "e2ee.pq.first.comparison": "Comparison code",
   "e2ee.pq.first.details": "Details",
@@ -89,7 +108,7 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.first.primaryRequired":
     "Connect your primary wallet to request chat protection.",
   "e2ee.pq.first.requestPending":
-    "You already have a chat protection request. Check it in Devices & security.",
+    "A chat protection request is already open. If you didn't start it, cancel it.",
   "e2ee.pq.first.requestChanged":
     "This request changed. Refresh it and compare the codes again.",
   "e2ee.pq.first.tooLate":
