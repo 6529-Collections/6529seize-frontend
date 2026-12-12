@@ -17,6 +17,7 @@ import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
 import { NO_BOUND } from "@/lib/chain-waves/groupOps";
 import {
   groupDocument,
+  isGroupUnchanged,
   writeChainGroupCreate,
   writeChainGroupReplace,
 } from "@/lib/chain-waves/groupWriters";
@@ -287,11 +288,31 @@ describe("writeChainGroupReplace", () => {
     jest
       .mocked(wavesGateway.getGroupRecord)
       .mockResolvedValue(record({ definition: CURRENT_FORM }) as never);
-    await expect(refusalOf(replace())).resolves.toBe(
+    const error = await replace().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ChainOperationError);
+    expect((error as Error).message).toBe(
       "This group already is what you set, so nothing changed."
     );
+    // The page tells this refusal apart, to say it as news.
+    expect(isGroupUnchanged(error)).toBe(true);
     expect(storeDoc).not.toHaveBeenCalled();
     expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it("tells no other refusal for an unchanged group", () => {
+    expect(
+      isGroupUnchanged(
+        new ChainOperationError(
+          "rejected",
+          "Only the identity that controls this group on the 6529 Network can change it."
+        )
+      )
+    ).toBe(false);
+    expect(
+      isGroupUnchanged(
+        new Error("This group already is what you set, so nothing changed.")
+      )
+    ).toBe(false);
   });
 
   it("changes a group whose current form differs", async () => {

@@ -317,10 +317,12 @@ const savedGroup = {
 
 const CHANGE_IN_PLACE = /Change this group everywhere it's used/;
 const SAVE_AS_NEW = /Save as a new group/;
-const UNCHANGED =
-  "This group already is what you set, so there is nothing to change.";
+const UNCHANGED = "Change the criteria or members to save the group here.";
 const CANT_HOLD =
   "A group on the 6529 Network can't hold this yet. Remove it to save the group.";
+const NETWORK_HIDDEN =
+  "A group on the 6529 Network shows its criteria and members. Turn off hiding to save the group.";
+const HIDE = { name: "Hide criteria and members" };
 
 describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
   it("offers only the criteria a group there can hold, and no privacy control", () => {
@@ -383,6 +385,42 @@ describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
     );
     await waitFor(() => expect(onCreateGroup).toHaveBeenCalledTimes(1));
     const [[payload]] = onCreateGroup.mock.calls as [[ApiCreateGroup]];
+    expect(() =>
+      groupDefinitionOf(payload.group, {
+        isPrivate: payload.is_private,
+        rater: null,
+        defHash: null,
+      })
+    ).not.toThrow();
+  });
+
+  it("shows the hiding switch while a group from 6529.io hides, and saves once it is off", async () => {
+    const user = userEvent.setup();
+    const onCreateGroup = jest.fn().mockResolvedValue(createdGroup);
+    renderDialogPanel({
+      selectedGroup: { ...savedGroup, is_private: true } as ApiGroupFull,
+      selectedGroupIncludedWallets: [],
+      selectedGroupExcludedWallets: [],
+      startMode: "criteria",
+      networkGroup: true,
+      onCreateGroup,
+    });
+
+    // Shown as it is, with the reason: the page never turns it off itself.
+    const hide = screen.getByRole("switch", HIDE);
+    expect(hide).toBeChecked();
+    expect(screen.getByText(NETWORK_HIDDEN)).toBeInTheDocument();
+
+    await user.click(hide);
+    expect(screen.queryByRole("switch", HIDE)).not.toBeInTheDocument();
+    expect(screen.queryByText(NETWORK_HIDDEN)).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Create and use new group" })
+    );
+    await waitFor(() => expect(onCreateGroup).toHaveBeenCalledTimes(1));
+    const [[payload]] = onCreateGroup.mock.calls as [[ApiCreateGroup]];
+    expect(payload.is_private).toBe(false);
     expect(() =>
       groupDefinitionOf(payload.group, {
         isPrivate: payload.is_private,

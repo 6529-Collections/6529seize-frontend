@@ -766,6 +766,35 @@ describe("WaveGroupEditButtons", () => {
         expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument();
       });
 
+      it("says a change that changes nothing as news, not a failure, and closes", async () => {
+        mockChain.replaceGroup.mockResolvedValue(null);
+        mockUseWaveGroupCriteria.mockReturnValue(
+          criteriaOf({
+            ...createFullGroup("chat-group"),
+            chain_id: "0xchain-group",
+          })
+        );
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        fireEvent.click(screen.getByText("change group everywhere"));
+
+        await waitFor(() =>
+          expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument()
+        );
+        expect(auth.setToast).toHaveBeenCalledTimes(1);
+        expect(auth.setToast).toHaveBeenCalledWith({
+          type: "info",
+          message:
+            "This group already is what you set on the 6529 Network, so there was nothing to sign.",
+        });
+        expect(mockChain.saveGroup).not.toHaveBeenCalled();
+        expect(mockChain.createGroup).not.toHaveBeenCalled();
+      });
+
       it("keeps the editor open when the chain refuses the change", async () => {
         mockChain.replaceGroup.mockRejectedValue(new Error("boom"));
         render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
@@ -908,7 +937,7 @@ describe("WaveGroupEditButtons", () => {
       expect(auth.setToast).toHaveBeenCalledWith({
         type: "info",
         message:
-          "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.",
+          "Your new group was sent to the 6529 Network but isn't in a block yet, so this wave doesn't use it. Saving it here again makes another group and pays another fee.",
       });
       expect(mockChain.saveGroup).not.toHaveBeenCalled();
       expect(onWaveCreated).not.toHaveBeenCalled();

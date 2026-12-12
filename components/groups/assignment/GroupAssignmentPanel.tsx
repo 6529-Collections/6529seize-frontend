@@ -402,6 +402,7 @@ function GroupAssignmentDraftFooter({
     showDraftFooter,
   } = panelState;
   const locale = useBrowserLocale();
+  const networkGroup = useNetworkGroup();
   if (!showDraftFooter) {
     return null;
   }
@@ -422,19 +423,33 @@ function GroupAssignmentDraftFooter({
       </>
     ) : undefined;
 
+  const privacySwitch = (
+    <DraftPrivacyControl
+      inline={actionsContainer !== undefined && !mobileNavigation}
+      disabled={disabled}
+      isPrivate={displayedBuilder.draft.is_private}
+      onChange={(isPrivate) =>
+        setDraft({
+          ...displayedBuilder.draft,
+          is_private: isPrivate,
+        })
+      }
+    />
+  );
+  // Only shown on the 6529 Network while the draft hides: say why, and
+  // leave turning it off to the person.
   const privacyControl =
     showPrivacyControl && isCriteriaReplacementActive && !isSearchPanel ? (
-      <DraftPrivacyControl
-        inline={actionsContainer !== undefined && !mobileNavigation}
-        disabled={disabled}
-        isPrivate={displayedBuilder.draft.is_private}
-        onChange={(isPrivate) =>
-          setDraft({
-            ...displayedBuilder.draft,
-            is_private: isPrivate,
-          })
-        }
-      />
+      networkGroup ? (
+        <div className="tw-flex tw-flex-col tw-gap-1">
+          {privacySwitch}
+          <p className="tw-mb-0 tw-mt-0 tw-max-w-xs tw-text-sm tw-text-iron-400">
+            {t(locale, "waves.create.groups.draft.networkHidden")}
+          </p>
+        </div>
+      ) : (
+        privacySwitch
+      )
     ) : undefined;
 
   return (
@@ -625,7 +640,8 @@ function SharedGroupAssignmentPanel({
   ) : null;
 
   // The 6529 Network shows every group's criteria and members, so a group
-  // made there can't be hidden.
+  // made there can't be hidden. A group loaded from 6529.io may still hide
+  // them: the switch stays while it does, so the person can turn it off.
   const networkGroup = useNetworkGroup();
   const footerProps = {
     mobileNavigation,
@@ -634,7 +650,9 @@ function SharedGroupAssignmentPanel({
     isWaveAccessEditor,
     panelState,
     quiet,
-    showPrivacyControl: showPrivacyControl && !networkGroup,
+    showPrivacyControl:
+      showPrivacyControl &&
+      (!networkGroup || panelState.displayedBuilder.draft.is_private === true),
     simplifyCriteriaCopy,
   };
 

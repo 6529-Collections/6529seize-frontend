@@ -76,7 +76,9 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
       </NetworkGroupContext.Provider>
     );
     expect(
-      getByText("On the 6529 Network this limit counts TDH alone.")
+      getByText(
+        "This limit counts more than TDH. On the 6529 Network it can count TDH alone."
+      )
     ).toBeInTheDocument();
     expect(setTDH).not.toHaveBeenCalled();
     fireEvent.click(getByRole("button", { name: "Count TDH alone" }));

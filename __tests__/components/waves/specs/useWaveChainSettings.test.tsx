@@ -39,7 +39,11 @@ jest.mock("@/lib/chain-waves/waveSettings", () => ({
   writeChainWaveSettings: jest.fn(),
   writeChainWaveGroup: jest.fn(),
 }));
+// The writer's own test checks isGroupUnchanged; here it stands for it.
 jest.mock("@/lib/chain-waves/groupWriters", () => ({
+  isGroupUnchanged: (error: unknown) =>
+    error instanceof Error &&
+    error.message === "This group already is what you set, so nothing changed.",
   writeChainGroupCreate: jest.fn(),
   writeChainGroupReplace: jest.fn(),
 }));
@@ -366,6 +370,29 @@ describe("useWaveChainSettings's group writers", () => {
       { payload, groupId: "garden", inDesktop: false }
     );
     expect(writeChainGroupCreate).not.toHaveBeenCalled();
+  });
+
+  it("answers null, not a failure, when the group already is that form", async () => {
+    jest
+      .mocked(writeChainGroupReplace)
+      .mockRejectedValue(
+        new Error("This group already is what you set, so nothing changed.")
+      );
+    const { result } = setup();
+    await act(async () => {
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).resolves.toBeNull();
+    });
+
+    jest
+      .mocked(writeChainGroupReplace)
+      .mockRejectedValue(new Error("Only the controller can."));
+    await act(async () => {
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).rejects.toThrow("Only the controller can.");
+    });
   });
 
   it("tells the group change when the wallet is 6529 Desktop's", async () => {

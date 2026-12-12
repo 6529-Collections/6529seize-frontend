@@ -95,12 +95,13 @@ interface WaveChainSettings {
   /**
    * Changes a group on the 6529 Network in place (GROUP_REPLACE): every wave
    * that uses it follows. `groupId` is 6529.io's id of the group or its
-   * chain id.
+   * chain id. Null when the group already is that form: nothing was stored
+   * or signed.
    */
   readonly replaceGroup: (
     groupId: string,
     payload: ApiCreateGroup
-  ) => Promise<ChainGroupReceipt>;
+  ) => Promise<ChainGroupReceipt | null>;
 }
 
 /**
@@ -273,15 +274,22 @@ export function useWaveChainSettings(
     async (
       groupId: string,
       payload: ApiCreateGroup
-    ): Promise<ChainGroupReceipt> => {
+    ): Promise<ChainGroupReceipt | null> => {
       const signing = await signingWallet();
-      const { writeChainGroupReplace } =
+      const { isGroupUnchanged, writeChainGroupReplace } =
         await import("@/lib/chain-waves/groupWriters");
-      return writeChainGroupReplace(signing.config, signing.wallet, {
-        payload,
-        groupId,
-        inDesktop: await inDesktopWallet(signing.config),
-      });
+      try {
+        return await writeChainGroupReplace(signing.config, signing.wallet, {
+          payload,
+          groupId,
+          inDesktop: await inDesktopWallet(signing.config),
+        });
+      } catch (error) {
+        if (isGroupUnchanged(error)) {
+          return null;
+        }
+        throw error;
+      }
     },
     [signingWallet]
   );

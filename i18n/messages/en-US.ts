@@ -1873,7 +1873,9 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "draft.replaceEverywhereDescription":
     "Every wave that uses this group follows the change, including waves other people run.",
   "draft.replaceUnchanged":
-    "This group already is what you set, so there is nothing to change.",
+    "Change the criteria or members to save the group here.",
+  "draft.networkHidden":
+    "A group on the 6529 Network shows its criteria and members. Turn off hiding to save the group.",
   "draft.afterEditing": "After editing",
   "rules.configured": "Configured",
   "rules.networkCantHold":

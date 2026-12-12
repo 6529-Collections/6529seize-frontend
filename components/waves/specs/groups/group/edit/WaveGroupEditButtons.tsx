@@ -174,6 +174,7 @@ export default function WaveGroupEditButtons({
             setToast,
             locale,
             write: "group",
+            newGroup: true,
             quiet: true,
             onPending: () => {
               outcome.pending = true;
@@ -223,11 +224,12 @@ export default function WaveGroupEditButtons({
       }
       setChainMutating(true);
       try {
+        // A group that already is this form gets no write: an info toast
+        // says so, and the editor closes as after a change.
         const sent = await runChainSettingsWrite(
-          async () => {
-            await chain.replaceGroup(groupRef, payload);
-            return { changed: true };
-          },
+          async () => ({
+            changed: (await chain.replaceGroup(groupRef, payload)) !== null,
+          }),
           { setToast, locale, write: "group" }
         );
         if (sent) {

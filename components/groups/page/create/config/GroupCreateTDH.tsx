@@ -37,7 +37,8 @@ export default function GroupCreateTDH({
         {countsMore && (
           <div className="tw-mb-4 tw-flex tw-flex-col tw-items-start tw-gap-2">
             <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
-              On the 6529 Network this limit counts TDH alone.
+              This limit counts more than TDH. On the 6529 Network it can count
+              TDH alone.
             </p>
             <button
               type="button"

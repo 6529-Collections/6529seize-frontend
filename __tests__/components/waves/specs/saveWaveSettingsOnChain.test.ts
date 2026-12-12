@@ -98,6 +98,38 @@ describe("a quiet step", () => {
         "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.",
     });
   });
+
+  it("says a new group on its way isn't on the wave, and that saving again makes another", async () => {
+    const setToast = jest.fn();
+    const pending = new Error("not in a block yet");
+    pending.name = "ChainEntryPendingError";
+    await runChainSettingsWrite(() => Promise.reject(pending), {
+      setToast,
+      locale: "en-US",
+      write: "group",
+      newGroup: true,
+      quiet: true,
+    });
+    expect(setToast).toHaveBeenCalledWith({
+      type: "info",
+      message:
+        "Your new group was sent to the 6529 Network but isn't in a block yet, so this wave doesn't use it. Saving it here again makes another group and pays another fee.",
+    });
+  });
+
+  it("says a group change that changes nothing as news", async () => {
+    const setToast = jest.fn();
+    const sent = await runChainSettingsWrite(
+      () => Promise.resolve({ changed: false }),
+      { setToast, locale: "en-US", write: "group" }
+    );
+    expect(sent).toBe(true);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "info",
+      message:
+        "This group already is what you set on the 6529 Network, so there was nothing to sign.",
+    });
+  });
 });
 
 describe("what a moved wave's settings save says when it is refused", () => {

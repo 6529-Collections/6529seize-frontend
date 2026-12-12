@@ -39,6 +39,16 @@ async function siteRefusalWords(
     : null;
 }
 
+/** The sentence for a write that was sent but isn't in a block yet. */
+const pendingKey = (write: "settings" | "group", newGroup: boolean) => {
+  if (write === "settings") {
+    return "waves.chainSettings.pending";
+  }
+  return newGroup
+    ? "waves.chainSettings.groupCreatePending"
+    : "waves.chainSettings.groupPending";
+};
+
 /**
  * Runs one settings write for a moved wave on the 6529 Network and says how
  * it went. True once a block holds it (or it changed nothing, or it is out
@@ -53,12 +63,18 @@ export async function runChainSettingsWrite(
     setToast,
     locale,
     write = "settings",
+    newGroup = false,
     quiet = false,
     onPending,
   }: {
     readonly setToast: (toast: AppToastInput) => void;
     readonly locale: SupportedLocale;
     readonly write?: "settings" | "group";
+    /**
+     * The group write makes a new group. On its way, it isn't on the wave,
+     * and this editor can't set it later: its pending sentence says so.
+     */
+    readonly newGroup?: boolean;
     /**
      * Says nothing when the write goes through, for a step that another
      * write follows and reports on (a new group, then the wave's change).
@@ -85,7 +101,12 @@ export async function runChainSettingsWrite(
     } else {
       setToast({
         type: "info",
-        message: t(locale, "waves.chainSettings.unchanged"),
+        message: t(
+          locale,
+          write === "group"
+            ? "waves.chainSettings.groupUnchanged"
+            : "waves.chainSettings.unchanged"
+        ),
       });
     }
     return true;
@@ -98,12 +119,7 @@ export async function runChainSettingsWrite(
     if (error instanceof Error && error.name === "ChainEntryPendingError") {
       setToast({
         type: "info",
-        message: t(
-          locale,
-          write === "group"
-            ? "waves.chainSettings.groupPending"
-            : "waves.chainSettings.pending"
-        ),
+        message: t(locale, pendingKey(write, newGroup)),
       });
       onPending?.();
       return true;

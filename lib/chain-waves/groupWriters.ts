@@ -63,6 +63,16 @@ const GROUP_PENDING =
   "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.";
 const UNCHANGED = "This group already is what you set, so nothing changed.";
 
+/**
+ * Whether `error` is the replace writer's refusal of a change that changes
+ * nothing: nothing was stored or signed, so the page says it as news, not
+ * as a failure.
+ */
+export const isGroupUnchanged = (error: unknown): boolean =>
+  error instanceof ChainOperationError &&
+  error.reason === "rejected" &&
+  error.message === UNCHANGED;
+
 /** The longest group name 6529.io takes. */
 const MAX_NAME_LENGTH = 100;
 
@@ -156,7 +166,6 @@ export interface ChainGroupReceipt {
   readonly docCid: Hex;
 }
 
-/** The definition, its document kept, ready to sign. */
 /** The form's definition, with no description document yet. */
 async function formFor(
   payload: ApiCreateGroup,
@@ -170,7 +179,10 @@ async function formFor(
   });
 }
 
-/** Stores the description document and commits the definition to it. */
+/**
+ * Stores the description document and commits the definition to it: the
+ * definition, its document kept, ready to sign.
+ */
 async function definitionFor(
   payload: ApiCreateGroup,
   author: Hex,
