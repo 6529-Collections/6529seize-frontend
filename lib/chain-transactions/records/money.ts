@@ -179,6 +179,8 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
     },
   },
   PROPOSAL_EXECUTE: { group: "money" },
+  // Each escrow operation's own refusals (chain-exec handlers/escrow.rs),
+  // in the words its screen shows before the wallet signs.
   ESCROW_CREATE: {
     group: "money",
     fields: {
@@ -187,9 +189,8 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
         label: "transactions.records.ESCROW_CREATE.fields.target",
       },
     },
+    refused: ["NOT_FOUND", "TARGET_INACTIVE"],
   },
-  // Each escrow action's own refusals (chain-exec handlers/escrow.rs), in
-  // the words its screen shows before the wallet signs.
   ESCROW_FUND: {
     group: "money",
     refused: [
