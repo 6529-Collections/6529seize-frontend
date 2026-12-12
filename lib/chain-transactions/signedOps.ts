@@ -70,9 +70,16 @@ export const SIGNED_OPS = {
   PROFILE_STATEMENT_SET: signed(PROFILE_STATEMENT_SET),
   PROFILE_STATEMENT_REMOVE: signed(PROFILE_STATEMENT_REMOVE),
   RATING_SET: signed(RATING_SET),
+  // Also needs the joining wallet's own signature (wallet-api.js entriesOf),
+  // and signAndSubmit sends the first signature only: no screen may offer it
+  // until a change can be signed by more than one wallet.
   IDENTITY_JOIN: signed(IDENTITY_JOIN),
   IDENTITY_REMOVE: signed(IDENTITY_REMOVE),
   IDENTITY_EXIT: signed(IDENTITY_EXIT),
+  // Also needs the signatures of the identity merged into this one
+  // (wallet-api.js entriesOf), and signAndSubmit sends the first signature
+  // only: no screen may offer it until a change can be signed by more than
+  // one wallet.
   IDENTITY_MERGE: signed(IDENTITY_MERGE),
   IDENTITY_MERGE_STEP: signed(IDENTITY_MERGE_STEP),
   DELEGATION_SET: signed(DELEGATION_SET),
