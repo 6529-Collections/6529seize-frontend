@@ -59,7 +59,7 @@ export function useIdentityPageDecision(
 }
 
 /** The decision, and how its reads are going while it is made. */
-export interface IdentityPageDecisionState {
+interface IdentityPageDecisionState {
   /** The handle to open, null where /network/identity stays, or undefined. */
   readonly decision: string | null | undefined;
   /** Still deciding, and a try of its reads failed: the next is coming. */

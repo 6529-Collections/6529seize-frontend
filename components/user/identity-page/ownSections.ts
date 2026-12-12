@@ -65,7 +65,10 @@ export function useOwnSections(): ReadonlySet<string> {
   );
 }
 
-/** How long a section brought into view is kept there while the page settles. */
+/**
+ * How long a section brought into view is kept there while the page settles.
+ * @api Exported for the page's tests.
+ */
 export const KEEP_IN_VIEW_MS = 3000;
 /** What the person does that ends keeping it there: they move the page. */
 const PERSON_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;

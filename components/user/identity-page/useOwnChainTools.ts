@@ -22,7 +22,7 @@ import { readsChain } from "./useIdentityChain";
  * The wallet signed in, when the 6529 chain's own changes show on this
  * page: your identity on the chain, signed in with one of its wallets.
  */
-export function useManagedWallet(
+function useManagedWallet(
   isOwn: boolean,
   wallets: readonly string[],
   identity: ChainIdentityRead | null
