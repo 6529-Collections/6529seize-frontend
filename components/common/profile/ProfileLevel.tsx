@@ -22,6 +22,15 @@ const LEVEL_SIZE_CLASSES: Record<ProfileLevelSize, string> = {
   [ProfileLevelSize.XLARGE]: "tw-h-8 tw-w-8 tw-text-[1rem]",
 };
 
+// Levels have no top. From level 100 the digits don't fit the circle, so
+// the badge keeps its height and font and grows sideways into a pill.
+const WIDE_LEVEL_SIZE_CLASSES: Record<ProfileLevelSize, string> = {
+  [ProfileLevelSize.SMALL]: "tw-h-4 tw-min-w-4 tw-px-[3px] tw-text-[9px]",
+  [ProfileLevelSize.MEDIUM]: "tw-h-5 tw-min-w-5 tw-px-1 tw-text-[0.625rem]",
+  [ProfileLevelSize.LARGE]: "tw-h-6 tw-min-w-6 tw-px-1 tw-text-[0.75rem]",
+  [ProfileLevelSize.XLARGE]: "tw-h-8 tw-min-w-8 tw-px-1.5 tw-text-[1rem]",
+};
+
 const CIC_SIZE_CLASSES: Record<ProfileLevelSize, string> = {
   [ProfileLevelSize.SMALL]: "-tw-top-[0.1875rem] tw-h-2 tw-w-2",
   [ProfileLevelSize.MEDIUM]: "-tw-top-1 tw-h-2 tw-w-2",
@@ -52,11 +61,14 @@ export default function ProfileLevel({
 }: ProfileLevelProps) {
   const mainColorClass =
     TEXT_COLOR_CLASSES[color ?? "iron-300"] ?? TEXT_COLOR_CLASSES["iron-300"];
+  const sizeClasses = (
+    level >= 100 ? WIDE_LEVEL_SIZE_CLASSES : LEVEL_SIZE_CLASSES
+  )[size];
 
   return (
     <div className="tw-relative">
       <div
-        className={`${LEVEL_SIZE_CLASSES[size]} tw-flex tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700 ${mainColorClass}`}
+        className={`${sizeClasses} tw-flex tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700 ${mainColorClass}`}
       >
         {level}
       </div>
