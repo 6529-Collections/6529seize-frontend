@@ -26,6 +26,7 @@ import { draftOf, VOTER, WALLET } from "./wavesDraftFixture";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     readTx: jest.fn(),
     uploadDoc: jest.fn(),

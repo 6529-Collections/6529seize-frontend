@@ -11,6 +11,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { useEditingDrop } from "@/contexts/EditingDropContext";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import { ActiveDropAction } from "@/types/dropInteractionTypes";
@@ -32,6 +33,7 @@ import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUp
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { DropMutationBody } from "./create-drop-content/drop-submission.types";
 import CreateDropReplyingWrapper from "./CreateDropReplyingWrapper";
+import { chainEntryMaySign } from "./create-drop-content/chainEntryMaySign";
 import { CreateDropSubmit } from "./CreateDropSubmit";
 import CreateCurationDropUrlInput from "./CreateCurationDropUrlInput";
 import Button from "../utils/button/Button";
@@ -110,6 +112,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   const { addOptimisticDrop } = useContext(ReactQueryWrapperContext);
   const { processIncomingDrop } = useMyStreamActions();
   const { signDrop } = useDropSignature();
+  const chainWaves = useChainWavesActive();
 
   const [urlInput, setUrlInput] = useState(() => ({
     initialUrl,
@@ -161,6 +164,11 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
       }
       if (nativeCompetition || !wave.participation.signature_required) {
         return requestBody;
+      }
+      if (
+        !(await chainEntryMaySign({ toChain: chainWaves, locale, setToast }))
+      ) {
+        return null;
       }
 
       // Use direct signature if there are no terms to display
@@ -217,6 +225,9 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
       wave.participation.signature_required,
       wave.participation.terms,
       signDrop,
+      chainWaves,
+      locale,
+      setToast,
     ]
   );
 

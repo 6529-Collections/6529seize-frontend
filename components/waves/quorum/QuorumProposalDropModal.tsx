@@ -21,6 +21,8 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import { chainEntryMaySign } from "@/components/waves/create-drop-content/chainEntryMaySign";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
@@ -244,6 +246,7 @@ export default function QuorumProposalDropModal({
   const { addOptimisticDrop } = useContext(ReactQueryWrapperContext);
   const { processIncomingDrop } = useMyStreamActions();
   const { signDrop } = useDropSignature();
+  const chainWaves = useChainWavesActive();
   const [values, setValues] = useState<QuorumProposalFormValues>(
     EMPTY_QUORUM_PROPOSAL_FORM_VALUES
   );
@@ -285,6 +288,11 @@ export default function QuorumProposalDropModal({
     ): Promise<ApiCreateDropRequest | null> => {
       if (nativeCompetition || !wave.participation.signature_required) {
         return requestBody;
+      }
+      if (
+        !(await chainEntryMaySign({ toChain: chainWaves, locale, setToast }))
+      ) {
+        return null;
       }
 
       if (!wave.participation.terms) {
@@ -339,6 +347,9 @@ export default function QuorumProposalDropModal({
       wave.participation.signature_required,
       wave.participation.terms,
       signDrop,
+      chainWaves,
+      locale,
+      setToast,
     ]
   );
 

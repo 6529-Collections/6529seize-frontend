@@ -149,6 +149,69 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("says a write held while the 6529 Network connection catches up signed nothing", () => {
+    const held = new ChainOperationError("not_ready", "held");
+    const words =
+      "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.";
+    expect(chainErrorMessage(L, held)).toBe(words);
+    expect(chainFailureText(L, held)).toBe(words);
+  });
+
+  it("says a write held just before it was sent sent nothing: a consent may be signed", () => {
+    const held = new ChainOperationError("not_ready", "held", null, {
+      held: "before_send",
+    });
+    expect(chainErrorMessage(L, held)).toBe(
+      "The 6529 Network connection is catching up, so nothing was sent. Try again once it has caught up."
+    );
+  });
+
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network can't be reached right now, so nothing was signed. Try again in a minute.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network can't be reached right now, so nothing was sent. Try again in a minute.",
+    ],
+  ])(
+    "says a write held %s because the gateway can't be reached",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "unreachable",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network is busy right now, so nothing was signed. Try again in a minute.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network is busy right now, so nothing was sent. Try again in a minute.",
+    ],
+  ])(
+    "says a write held %s because the gateway is busy",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "busy",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
   it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
     const notFinal = new ChainOperationError(
       "failed",

@@ -1,6 +1,5 @@
 "use client";
 
-import { containsDisallowedLink } from "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { DropMutationBody } from "./drop-submission.types";
 import type { CreateDropInputHandles } from "@/components/waves/CreateDropInput";
@@ -32,6 +31,9 @@ import {
   hasMetadataContent,
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
+import { chainEntryMaySign } from "./chainEntryMaySign";
+import { isBlockedChatDropRequest } from "./chat-drop-blocked";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
@@ -71,29 +73,6 @@ type ReplyTargetRecovery = {
     readonly mentionedWaves: NonNullable<CreateDropConfig["mentioned_waves"]>;
     readonly referencedNfts: CreateDropConfig["referenced_nfts"];
   }) => void;
-};
-
-const isBlockedChatDropRequest = ({
-  dropRequest,
-  isChatBlockedBySlowMode,
-  isChatLinksRestrictionActive,
-}: {
-  readonly dropRequest: CreateDropConfig;
-  readonly isChatBlockedBySlowMode: boolean;
-  readonly isChatLinksRestrictionActive: boolean;
-}): boolean => {
-  if (dropRequest.drop_type !== ApiDropType.Chat) {
-    return false;
-  }
-
-  if (isChatBlockedBySlowMode) {
-    return true;
-  }
-
-  return (
-    isChatLinksRestrictionActive &&
-    dropRequest.parts.some((part) => containsDisallowedLink(part.content))
-  );
 };
 
 const buildCreateDropRequest = ({
@@ -361,6 +340,8 @@ export const useCreateDropSubmission = ({
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
 }) => {
   const dismissMobileComposer = useDismissMobileComposer();
+  // Entries in this wave go to the 6529 Network.
+  const chainWaves = useChainWavesActive();
   const {
     locale,
     pollDraft,
@@ -464,6 +445,9 @@ export const useCreateDropSubmission = ({
     }
     if (!wave.participation.signature_required) {
       return requestBody;
+    }
+    if (!(await chainEntryMaySign({ toChain: chainWaves, locale, setToast }))) {
+      return null;
     }
 
     // Use direct signature if there are no terms to display

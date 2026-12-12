@@ -15,6 +15,7 @@ import {
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     getDoc: jest.fn(),
     uploadDoc: jest.fn().mockResolvedValue({}),
