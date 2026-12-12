@@ -37,7 +37,7 @@ const sponsorship = (over: Partial<Sponsorship> = {}): Sponsorship => ({
   allowanceId: `0x${"a1".repeat(32)}`,
   sponsor: WALLET,
   beneficiaries: [{ kind: "identity", value: IDENTITY }],
-  ops: [0x0601],
+  ops: [0x0901],
   perActionCap: UNIT / 100n,
   perBeneficiaryCap: 0n,
   totalCap: 5n * UNIT,
@@ -58,7 +58,7 @@ describe("what a sponsorship can pay for", () => {
     expect(codes).toEqual([...codes].sort((a, b) => a - b));
     expect(new Set(codes).size).toBe(codes.length);
     expect(codes.filter((code) => NOT_SPONSORED.has(code))).toEqual([]);
-    expect(can).toContainEqual({ code: 0x0601, name: "BALANCE_TRANSFER" });
+    expect(can).toContainEqual({ code: 0x0901, name: "BALANCE_TRANSFER" });
     // The chain's list: claims, keeping or leaving an identity, a
     // sponsorship's own setting and ending, and the paid channels.
     expect([...NOT_SPONSORED].sort((a, b) => a - b)).toEqual([

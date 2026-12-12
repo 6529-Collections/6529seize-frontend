@@ -127,7 +127,7 @@ describe("the sponsorship picker", () => {
     allowanceId: `0x${"a1".repeat(32)}`,
     sponsor: WALLET,
     beneficiaries: [{ kind: "wallet", value: OTHER }],
-    ops: [0x0601],
+    ops: [0x0901],
     perActionCap: UNIT,
     perBeneficiaryCap: 0n,
     totalCap: 5n * UNIT,
