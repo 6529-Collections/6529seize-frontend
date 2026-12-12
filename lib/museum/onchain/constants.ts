@@ -20,11 +20,12 @@ export const ONCHAIN_MUSEUM_NETWORK = {
   /**
    * 6529's own Ethereum RPC, which also serves older state. Each server load
    * first asks it for its finalized block. When it answers within five
-   * seconds, the load reads the registry through it, and through `rpcUrl`
-   * for a request it fails; when it does not, the load reads through
-   * `rpcUrl` alone. Each answer gets the same checks, whichever endpoint gave
-   * it. The browser reads only through `rpcUrl`, so its check normally uses
-   * another provider than the server's.
+   * seconds, the load reads the registry through it, and through `rpcUrl` for
+   * a request it fails. After its first failure in a load, or when it does not
+   * answer the probe, the load reads through `rpcUrl` alone. Each answer gets
+   * the same checks, whichever endpoint gave it. The browser reads only
+   * through `rpcUrl`, so its check normally uses another provider than the
+   * server's.
    */
   serverRpcUrl: "https://rpc1.6529.io",
   /** The block explorer for registry addresses, transactions and blocks. */
