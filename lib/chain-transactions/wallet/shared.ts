@@ -469,3 +469,44 @@ export async function readProposal(
     return "unknown";
   }
 }
+
+/**
+ * What a form asks of a wallet it names (GET /v1/policy/wallet/{address},
+ * chain-api `wallet_facts`): whether it has signed on the 6529 chain, the
+ * only kind of wallet a shared wallet's rules can add as a member, and
+ * the identity it's in, by its id word.
+ */
+export interface WalletFacts {
+  readonly wallet: string;
+  readonly proven: boolean;
+  readonly identity: string | null;
+}
+
+export function walletFactsOf(data: unknown): WalletFacts | null {
+  if (!isRecord(data) || typeof data["proven"] !== "boolean") {
+    return null;
+  }
+  const wallet = address(data["wallet"]);
+  const identity = data["boundTo"] === null ? null : word(data["boundTo"]);
+  if (wallet === null || (identity === null && data["boundTo"] !== null)) {
+    return null;
+  }
+  return { wallet, proven: data["proven"], identity };
+}
+
+/** A wallet's facts at the head; "unknown" when the read fails. */
+export async function readWalletFacts(
+  wallet: string,
+  signal?: AbortSignal
+): Promise<WalletFacts | "unknown"> {
+  try {
+    const data = await chainGatewayGet<unknown>(
+      `/v1/policy/wallet/${wallet.toLowerCase()}`,
+      { signal, query: { at: "head" }, nullOn404: true }
+    );
+    const facts = walletFactsOf(data);
+    return facts?.wallet === wallet.toLowerCase() ? facts : "unknown";
+  } catch {
+    return "unknown";
+  }
+}

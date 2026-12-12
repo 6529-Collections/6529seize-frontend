@@ -107,7 +107,7 @@ function argBytes(arg: string): number[] {
 }
 
 /** The runs of the node list, in order: one per class in a valid body. */
-function runsOf(nodes: readonly RuleNode[]): RuleNode[][] {
+export function runsOf(nodes: readonly RuleNode[]): RuleNode[][] {
   const runs: RuleNode[][] = [];
   for (const node of nodes) {
     const last = runs.at(-1);
