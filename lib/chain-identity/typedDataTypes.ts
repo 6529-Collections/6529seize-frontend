@@ -3,8 +3,12 @@
  * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16 and
  * P65) so the digest a wallet or session key signs never depends on types
  * the gateway sends. A draft whose txId is not the digest under these types
- * is refused.
+ * is refused. The operations of the family files (lib/chain/codec/families)
+ * are pinned in those files and read in here. An operation pinned both
+ * there and here keeps the pins here.
  */
+
+import { FAMILY_BODIES, FAMILY_NESTED } from "@/lib/chain/codec/families";
 
 type Field = readonly [name: string, type: string];
 
@@ -242,6 +246,7 @@ const DELEGATION_KEY: readonly Field[] = [
 
 /** Each operation's body; nested structs are listed in NESTED. */
 const BODIES: Readonly<Record<string, readonly Field[]>> = {
+  ...FAMILY_BODIES,
   IdentityCreate: [
     ["legacyId", "bytes16"],
     ["handle", "string"],
@@ -377,6 +382,7 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
 };
 
 const NESTED: Readonly<Record<string, readonly Field[]>> = {
+  ...FAMILY_NESTED,
   Scope: [
     ["objectKind", "uint16"],
     ["objectId", "bytes32"],

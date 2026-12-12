@@ -522,7 +522,8 @@ export type PendingClaimBody = ValueOf<typeof PENDING_CLAIM_BODY>;
 export interface OperationSchema<B extends StructType = StructType> {
   readonly opType: number;
   readonly opVersion: number;
-  readonly name: OpTypeName | LaterOpTypeName;
+  /** Its registry name: OpType's, LaterOpType's or a family file's. */
+  readonly name: string;
   /** EIP-712 primary type, `<Name>(TxHeader header,<Name>Body body)`. */
   readonly primaryType: string;
   readonly body: B;
@@ -536,6 +537,20 @@ function operation<const B extends StructType>(
   body: B
 ): OperationSchema<B> {
   return { opType: ALL_OP_TYPES[name], opVersion: 1, name, primaryType, body };
+}
+
+/**
+ * An operation a family file declares (./families), with the code the
+ * chain's schema registry gives it, so a family adds its operations in its
+ * own file and leaves the tables here as they are.
+ */
+export function familyOperation<const B extends StructType>(
+  name: string,
+  opType: number,
+  primaryType: string,
+  body: B
+): OperationSchema<B> {
+  return { opType, opVersion: 1, name, primaryType, body };
 }
 
 export const IDENTITY_CREATE = operation(

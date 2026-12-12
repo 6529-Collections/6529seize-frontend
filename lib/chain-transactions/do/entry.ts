@@ -1,0 +1,160 @@
+import type { Hex } from "viem";
+
+import type { MessageKey } from "@/i18n/messages";
+
+import type { SignedOpName } from "../signedOps";
+
+/**
+ * One kind of change a /transactions/do screen makes: the operation it
+ * signs and how the person fills in its body. The screen itself, the check
+ * before signing and the record afterwards are the same for every entry.
+ *
+ * Words: the screen's title is its row's name (rows.ts). A field's label is
+ * its record label (`transactions.records.{OP}.fields.{name}` or the shared
+ * field label), so the screen and the record name a field alike. Help text
+ * is under `transactions.do.{slug}.*` in transactions.en-US.json:
+ * `lede`, and `fields.{name}.help` for a field that needs a line.
+ */
+export interface DoEntry<R = unknown> {
+  /** The operation it signs (signedOps.ts). */
+  readonly op: SignedOpName;
+  /** Its address, /transactions/do/{slug}: lowercase words joined by "-". */
+  readonly slug: string;
+  /** Whom it acts for: the person's identity, or the wallet itself. */
+  readonly actor: "identity" | "wallet";
+  /** The nonce lane it asks for, one of its operation's; 0 when left out. */
+  readonly lane?: number;
+  /**
+   * How a body field is filled in, where its record's display kind
+   * (records/types.ts `FieldShow`) doesn't say it. Every body field is
+   * filled one way: here, by its display kind, or left out as optional.
+   */
+  readonly fields?: Readonly<Record<string, DoField<R>>>;
+  /** The chain state the screen reads before the form shows. */
+  readonly reads?: (ctx: DoContext) => Promise<R>;
+  /** The values the form starts with, by body field. */
+  readonly prefill?: (reads: R, ctx: DoContext) => DoBody;
+  /**
+   * A refusal the page can see before any draft is asked for, in the
+   * words the record gives the chain's own refusal; null when there is none.
+   */
+  readonly guard?: (body: DoBody, reads: R, ctx: DoContext) => DoSay | null;
+  /** For a change that can't be undone: what the person confirms first. */
+  readonly confirm?: DoConfirm<R>;
+  /** The signatures beyond the first, where more than one wallet signs. */
+  readonly cosigners?: readonly DoCosigner<R>[];
+}
+
+/** The body as the form holds it, by field name. */
+export type DoBody = Readonly<Record<string, unknown>>;
+
+/** Words from the message file, with their values. */
+export interface DoSay {
+  readonly words: MessageKey;
+  readonly values?: Readonly<Record<string, string | number>>;
+}
+
+/** What every screen knows before it reads anything else. */
+export interface DoContext {
+  /** The connected wallet, lowercase; null before one is connected. */
+  readonly wallet: Hex | null;
+  /** The identity the wallet is in; null for a wallet in none. */
+  readonly identity: {
+    readonly id: Hex;
+    readonly handle: string | null;
+  } | null;
+  readonly signal: AbortSignal;
+}
+
+/** One choice of a `choice` field: its value in the body, and its words. */
+interface DoChoice {
+  readonly value: number;
+  readonly words: MessageKey;
+}
+
+/** One item a `pick` field offers: its value in the body, and its words. */
+interface DoPickItem {
+  readonly value: unknown;
+  readonly say: DoSay;
+}
+
+/**
+ * How one body field is filled in:
+ * - identity: an identity, by handle or picked; the body gets its id;
+ * - wallet: one address;
+ * - account: an identity or a wallet, as the person chooses;
+ * - amount: a decimal amount of the asset `asset` names, or of the
+ *   network's currency; the body gets base units;
+ * - number: a whole number, within `min` and `max` and the codec's size;
+ * - day: a date, as a TDH day; timeS and timeMs: a date and time;
+ * - choice: one of `choices`; yesNo: a tick, as 1 or 0;
+ * - text and handle: text, within the codec's length;
+ * - document: a file or pasted text; the body gets its IPFS CID;
+ * - ops: kinds of transaction;
+ * - list: rows of `item`, at most `maxItems` and the codec's limit;
+ * - pick: one of the items the entry's reads give;
+ * - fixed: set by the screen, never typed.
+ */
+export type DoField<R = unknown> =
+  | {
+      readonly kind:
+        | "identity"
+        | "wallet"
+        | "account"
+        | "day"
+        | "timeS"
+        | "timeMs"
+        | "yesNo"
+        | "text"
+        | "handle"
+        | "document"
+        | "ops";
+    }
+  | {
+      readonly kind: "amount";
+      /** The body field naming the asset; the network's currency if none. */
+      readonly asset?: string;
+      readonly min?: bigint;
+      readonly max?: bigint;
+    }
+  | { readonly kind: "number"; readonly min?: bigint; readonly max?: bigint }
+  | { readonly kind: "choice"; readonly choices: readonly DoChoice[] }
+  | {
+      readonly kind: "list";
+      readonly item: DoField<R>;
+      readonly maxItems?: number;
+    }
+  | {
+      readonly kind: "pick";
+      readonly items: (reads: R, ctx: DoContext) => readonly DoPickItem[];
+    }
+  | {
+      readonly kind: "fixed";
+      readonly value: (reads: R, ctx: DoContext) => unknown;
+    };
+
+/**
+ * A step before signing a change that can't be undone: a tick, or the
+ * person types `text` (a handle being given up, say) to go on.
+ */
+export type DoConfirm<R = unknown> =
+  | { readonly kind: "tick"; readonly words: MessageKey }
+  | {
+      readonly kind: "type";
+      readonly words: MessageKey;
+      readonly text: (body: DoBody, reads: R) => string;
+    };
+
+/** A signature beyond the first: who gives it, and in words. */
+export interface DoCosigner<R = unknown> {
+  readonly words: MessageKey;
+  /** The wallet that must sign; null where any of `words`' wallets may. */
+  readonly wallet: (body: DoBody, reads: R) => Hex | null;
+}
+
+/**
+ * An entry for the registry (entries/index.ts), its reads' type kept
+ * where it is written and dropped where the screens take any entry.
+ */
+export const doEntry = <R>(entry: DoEntry<R>): DoEntry =>
+  entry as unknown as DoEntry;

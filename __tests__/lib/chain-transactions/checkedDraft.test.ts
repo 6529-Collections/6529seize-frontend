@@ -45,6 +45,7 @@ import {
   NONCE_SKIP_E6,
   OP_TYPE_VECTORS,
 } from "./fixtures/signedOpVectors";
+import { FAMILY_FIXTURES } from "./fixtures/families";
 import { fundIdentity } from "@/lib/chain-identity/identityOps";
 import {
   ChainNonceGoneError,
@@ -783,7 +784,7 @@ describe("every operation the page signs", () => {
     expect(row?.body).toEqual(pinnedBody(name));
   });
 
-  it.each(Object.entries(OP_TYPE_VECTORS))(
+  it.each(Object.entries({ ...FAMILY_FIXTURES.vectors, ...OP_TYPE_VECTORS }))(
     "%s: has the validator's type and type hash",
     (name, vector) => {
       const { codec } = SIGNED_OPS[name as SignedOpName];
@@ -815,6 +816,7 @@ describe("every operation the page signs", () => {
       PENDING_CLAIM: [0],
       IDENTITY_CREATE: [0],
       NONCE_SKIP: [...Array(16).keys()],
+      ...FAMILY_FIXTURES.lanes,
     };
     for (const [name, op] of ops) {
       expect([name, op.lanes]).toEqual([name, special[name] ?? everyday]);
@@ -978,6 +980,7 @@ const ASKS: readonly DraftAsk[] = [
   opAsk("IDENTITY_MERGE", { from: OTHER_IDENTITY, keepHandle: 1, maxUnits: 8 }),
   opAsk("IDENTITY_MERGE_STEP", { into: IDENTITY, maxUnits: 4 }),
   opAsk("IDENTITY_REMOVE", { wallet: TO }),
+  ...FAMILY_FIXTURES.asks.map((ask) => opAsk(ask.op, ask.body, ask.over)),
 ];
 
 describe("a draft of another operation", () => {
