@@ -64,7 +64,11 @@ function sponsorPays(draft: ChainDraft, cover: Cover): boolean {
   );
 }
 
-/** The draft request for `ask`. */
+/**
+ * The draft request for `ask`. Entry 0's member key and the request's own
+ * lists of signers go as the ask gives them: a list left out is left out,
+ * since the node lists the signers itself where the chain lets it.
+ */
 const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
   ({
     opType: ask.opType,
@@ -76,6 +80,11 @@ const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
     body: ask.body,
     ...(ask.feeMode === 1 ? { feeMode: 1, sponsorRef: ask.sponsorRef } : {}),
     ...(ask.nonce === undefined ? {} : { nonce: ask.nonce }),
+    ...(ask.member === undefined ? {} : { member: ask.member }),
+    ...(ask.cosigners === undefined ? {} : { cosigners: ask.cosigners }),
+    ...(ask.mergeSources === undefined
+      ? {}
+      : { mergeSources: ask.mergeSources }),
   }) as ChainDraftRequest;
 
 export type Drafter = (

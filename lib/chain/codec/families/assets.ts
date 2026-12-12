@@ -1,7 +1,8 @@
 import type { OpFamily } from "./types";
 
 /**
- * Assets and the market: assets, NFTs, collections, works and orders.
+ * Assets and the market: assets, NFTs, collections and orders. Works and
+ * their content are in assets-content.ts.
  *
  * Each operation this group's screens sign is added here and nowhere
  * else: its encoding (`familyOperation`), lanes, optional fields and

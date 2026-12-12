@@ -12,8 +12,9 @@ import type { SignedOpName } from "../signedOps";
  * Words: the screen's title is its row's name (rows.ts). A field's label is
  * its record label (`transactions.records.{OP}.fields.{name}` or the shared
  * field label), so the screen and the record name a field alike. Help text
- * is under `transactions.do.{slug}.*` in transactions.en-US.json:
- * `lede`, and `fields.{name}.help` for a field that needs a line.
+ * is under `transactions.do.{slug}.*` in transactions.en-US.json, each
+ * slug's block in slug order: `lede`, and `fields.{name}.help` for a field
+ * that needs a line.
  */
 export interface DoEntry<R = unknown> {
   /** The operation it signs (signedOps.ts). */
@@ -22,8 +23,12 @@ export interface DoEntry<R = unknown> {
   readonly slug: string;
   /** Whom it acts for: the person's identity, or the wallet itself. */
   readonly actor: "identity" | "wallet";
-  /** The nonce lane it asks for, one of its operation's; 0 when left out. */
-  readonly lane?: number;
+  /**
+   * The nonce lane it asks for, one of its operation's; 0 when left out.
+   * Where the body decides it, a function gives it, and the draft check
+   * refuses a lane the operation doesn't take.
+   */
+  readonly lane?: number | ((body: DoBody, reads: R) => number);
   /**
    * How a body field is filled in, where its record's display kind
    * (records/types.ts `FieldShow`) doesn't say it. Every body field is
@@ -41,8 +46,15 @@ export interface DoEntry<R = unknown> {
   readonly guard?: (body: DoBody, reads: R, ctx: DoContext) => DoSay | null;
   /** For a change that can't be undone: what the person confirms first. */
   readonly confirm?: DoConfirm<R>;
-  /** The signatures beyond the first, where more than one wallet signs. */
-  readonly cosigners?: readonly DoCosigner<R>[];
+  /**
+   * The wallet the change is signed as, when the connected wallet signs as
+   * a member of that wallet's own rules: the draft names it as the signer
+   * and the connected wallet as entry 0's key (checkedDraft.ts
+   * `DraftAsk.member`). Null, or left out, for the connected wallet itself.
+   */
+  readonly signsAs?: (body: DoBody, reads: R, ctx: DoContext) => Hex | null;
+  /** The signatures after entry 0, role by role, where more than one key signs. */
+  readonly signers?: readonly DoSigner<R>[];
 }
 
 /** The body as the form holds it, by field name. */
@@ -72,10 +84,16 @@ interface DoChoice {
   readonly words: MessageKey;
 }
 
-/** One item a `pick` field offers: its value in the body, and its words. */
+/**
+ * One item a `pick` field offers: its value in the body, its words, and
+ * any other body fields choosing it fills in. The screen refuses a name in
+ * `sets` that the operation's body doesn't have.
+ */
 interface DoPickItem {
   readonly value: unknown;
   readonly say: DoSay;
+  /** The other body fields this choice sets, by name. */
+  readonly sets?: DoBody;
 }
 
 /**
@@ -91,9 +109,14 @@ interface DoPickItem {
  * - text and handle: text, within the codec's length;
  * - document: a file or pasted text; the body gets its IPFS CID;
  * - ops: kinds of transaction;
- * - list: rows of `item`, at most `maxItems` and the codec's limit;
- * - pick: one of the items the entry's reads give;
- * - fixed: set by the screen, never typed.
+ * - struct: a struct the body nests, each of its fields filled as `fields`
+ *   says;
+ * - list: rows of `item`, at most `maxItems` and the codec's limit; an
+ *   item may be a struct;
+ * - pick: one of the items the entry's reads give, which may fill in other
+ *   fields too;
+ * - fixed: set by the screen, never typed, from what the person filled in
+ *   and picked, just before the draft is asked for.
  */
 export type DoField<R = unknown> =
   | {
@@ -120,6 +143,10 @@ export type DoField<R = unknown> =
   | { readonly kind: "number"; readonly min?: bigint; readonly max?: bigint }
   | { readonly kind: "choice"; readonly choices: readonly DoChoice[] }
   | {
+      readonly kind: "struct";
+      readonly fields: Readonly<Record<string, DoField<R>>>;
+    }
+  | {
       readonly kind: "list";
       readonly item: DoField<R>;
       readonly maxItems?: number;
@@ -130,7 +157,7 @@ export type DoField<R = unknown> =
     }
   | {
       readonly kind: "fixed";
-      readonly value: (reads: R, ctx: DoContext) => unknown;
+      readonly value: (body: DoBody, reads: R, ctx: DoContext) => unknown;
     };
 
 /**
@@ -145,11 +172,18 @@ export type DoConfirm<R = unknown> =
       readonly text: (body: DoBody, reads: R) => string;
     };
 
-/** A signature beyond the first: who gives it, and in words. */
-export interface DoCosigner<R = unknown> {
+/**
+ * One role of the signatures after entry 0: the role as the chain numbers
+ * it (2 a co-signer, 4 IDENTITY_JOIN's joining wallet, 5 a wallet of the
+ * identity IDENTITY_MERGE merges), who signs in it, and in words. The
+ * screen sorts each role's wallets ascending, leaves out entry 0's own,
+ * and puts the roles one after another in the order given here
+ * (checkedDraft.ts `DraftAsk.signers`).
+ */
+export interface DoSigner<R = unknown> {
+  readonly role: number;
   readonly words: MessageKey;
-  /** The wallet that must sign; null where any of `words`' wallets may. */
-  readonly wallet: (body: DoBody, reads: R) => Hex | null;
+  readonly wallets: (body: DoBody, reads: R) => readonly Hex[];
 }
 
 /**

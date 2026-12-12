@@ -1,7 +1,8 @@
 import type { OpFamily } from "./types";
 
 /**
- * An identity: its wallets, handle, statements and merges, and delegations.
+ * An identity: its wallets, handle, statements, merges and exits. Its
+ * delegations and control are in identity-delegation.ts.
  *
  * Each operation this group's screens sign is added here and nowhere
  * else: its encoding (`familyOperation`), lanes, optional fields and

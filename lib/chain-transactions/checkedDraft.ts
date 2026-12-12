@@ -62,6 +62,7 @@ export interface DraftAsk {
   /** The identity it acts for; null for the wallet itself (principal zero). */
   readonly principal: Hex | null;
   readonly keyType: 1;
+  /** The wallet the header names: its keyId is this address's word. */
   readonly signer: Hex;
   readonly nonceLane: number;
   readonly body: Readonly<Record<string, unknown>>;
@@ -70,7 +71,46 @@ export interface DraftAsk {
   readonly sponsorRef?: Hex;
   /** A place kept from a refused draft: its nonce. */
   readonly nonce?: string;
+  /**
+   * Entry 0's key when a member of the signer wallet's own rules signs for
+   * it (chain-api draft.rs `member`); absent when the signer signs itself.
+   */
+  readonly member?: Hex;
+  /** Every signature entry after entry 0 the draft must carry, in order. */
+  readonly signers?: readonly SignerRole[];
+  /**
+   * The draft request's own lists, sent only when given: the co-signers
+   * (role 2), and the wallets of the identity IDENTITY_MERGE merges (role
+   * 5). Left out, the node lists them itself where the chain lets it.
+   */
+  readonly cosigners?: readonly Hex[];
+  readonly mergeSources?: readonly Hex[];
 }
+
+/**
+ * One signature entry of a transaction: its role as the chain numbers it
+ * (chain-tx header.rs: 0 the signer, 2 a co-signer, 4 IDENTITY_JOIN's
+ * joining wallet, 5 a wallet of the identity IDENTITY_MERGE merges) and
+ * the wallet that gives it.
+ */
+export interface SignerRole {
+  readonly role: number;
+  readonly signer: Hex;
+}
+
+/**
+ * The refusal of an ask that more than the signer's own key signs, until
+ * the page checks a draft's signature entries against the ask's.
+ */
+export const MORE_SIGNERS_PROBLEM =
+  "this page can't yet sign a change that needs a signature other than this wallet's own";
+
+/** Whether `ask` names any key but the signer's own. */
+const moreSigners = (ask: DraftAsk): boolean =>
+  ask.member !== undefined ||
+  ask.signers !== undefined ||
+  ask.cosigners !== undefined ||
+  ask.mergeSources !== undefined;
 
 /** The chain's figures and the page's own that the check reads. */
 export interface DraftCheckContext {
@@ -651,6 +691,9 @@ export function draftProblems(
 ): string[] {
   if (!Object.hasOwn(SIGNED_OPS, ask.opType)) {
     return ["this page doesn't sign that kind of change"];
+  }
+  if (moreSigners(ask)) {
+    return [MORE_SIGNERS_PROBLEM];
   }
   const { codec } = SIGNED_OPS[ask.opType];
   const primary = codec.primaryType;

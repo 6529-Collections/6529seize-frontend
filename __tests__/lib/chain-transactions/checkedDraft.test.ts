@@ -31,6 +31,7 @@ import {
   draftProblems,
   type DraftAsk,
   type DraftCheckContext,
+  MORE_SIGNERS_PROBLEM,
 } from "@/lib/chain-transactions/checkedDraft";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import { readNetwork } from "@/lib/chain-transactions/reads";
@@ -38,7 +39,11 @@ import {
   SIGNED_OPS,
   type SignedOpName,
 } from "@/lib/chain-transactions/signedOps";
-import { draftChecked, signAndSubmit } from "@/lib/chain-transactions/flow";
+import {
+  draftChecked,
+  quote,
+  signAndSubmit,
+} from "@/lib/chain-transactions/flow";
 import { CHAIN_OPS } from "@/tests/support/chainOps";
 import {
   MERGE_VECTORS,
@@ -727,6 +732,54 @@ describe("the nonce a Send or a Claim takes at Sign", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("a change more than the wallet's own key signs", () => {
+  const MEMBER: Hex = "0x4444444444444444444444444444444444444444";
+  const COSIGNER: Hex = "0x5555555555555555555555555555555555555555";
+  const MERGED: Hex = "0x6666666666666666666666666666666666666666";
+
+  it.each([
+    ["a member key for entry 0", { member: MEMBER }],
+    ["signature entries", { signers: [{ role: 2, signer: COSIGNER }] }],
+    ["no signature entries, named", { signers: [] }],
+    ["co-signers", { cosigners: [COSIGNER] }],
+    ["a merge's other side", { mergeSources: [MERGED] }],
+  ] as const)(
+    "is refused before signing until the page checks its entries: %s",
+    (_name, over) => {
+      const draft = nodeDraft(sendAsk());
+      const ask = sendAsk(over);
+      expect(draftProblems(draft, ask, ctx)).toEqual([MORE_SIGNERS_PROBLEM]);
+      expect(() => checkedDraft(draft, ask, ctx)).toThrow(ChainOperationError);
+    }
+  );
+
+  it("is drafted with its member key and its own lists as given, and leaves out a list not given", async () => {
+    const asked: ChainDraftRequest[] = [];
+    const drafter = (ask: DraftAsk) => async (request: ChainDraftRequest) => {
+      asked.push(request);
+      return nodeDraft(ask);
+    };
+    const named = sendAsk({
+      member: MEMBER,
+      cosigners: [COSIGNER],
+      mergeSources: [MERGED],
+    });
+    const plain = sendAsk();
+    await quote(() => named, null, undefined, drafter(named));
+    await quote(() => plain, null, undefined, drafter(plain));
+    expect(asked[0]).toMatchObject({
+      signer: SIGNER,
+      member: MEMBER,
+      cosigners: [COSIGNER],
+      mergeSources: [MERGED],
+    });
+    expect(Object.keys(asked[1] ?? {})).toEqual(
+      expect.not.arrayContaining(["member", "cosigners", "mergeSources"])
+    );
+    expect(asked[1]).toMatchObject({ signer: SIGNER });
   });
 });
 

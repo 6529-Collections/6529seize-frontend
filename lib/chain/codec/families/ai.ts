@@ -8,5 +8,8 @@ import type { OpFamily } from "./types";
  * pinned EIP-712 fields, with any nested struct in `nested`. Its draft
  * asks, lanes and the validator's vectors go in
  * __tests__/lib/chain-transactions/fixtures/families/ai.ts.
+ *
+ * No variant body, for now (types.ts `FamilyOp`): SERVING_GRANT's two
+ * cases can't be added here until the draft check takes them.
  */
 export const AI_FAMILY = { ops: {} } as const satisfies OpFamily;
