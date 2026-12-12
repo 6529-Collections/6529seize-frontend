@@ -326,6 +326,44 @@ key), from the drop menu and the mobile menu:
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.
 
+Making a poll, signed by the connected wallet (never by the browser key),
+from the composer's poll button. This needs a build with
+`NEXT_PUBLIC_FEATURE_CHAIN_POLLS=true`, which is off by default. It goes on
+only once 6529.io's API takes messages naming such polls (its
+`FEATURE_WAVES_CHAIN_POLLS`).
+
+- A wave manager writes the question as the message and adds 2 to 32
+  choices of up to 500 characters each. The manager picks one or many
+  answers, whether 6529.io hides who answered, and whether only those who
+  can post answer. The poll closes 10 minutes to 30 days ahead. Under
+  the hide choice, the composer says: Answers are public on the 6529
+  Network. This hides who answered on 6529.io only.
+- On send, the page stores the poll document in the 6529 Network's document
+  store. It holds the question, the choices, the author's identity, one or
+  many answers, and hidden or shown. The page then sends `POLL_CREATE` with
+  a commitment to that document, the number of choices, the most a ballot
+  can pick, the closing time, a least TDH of 1 and the TDH day in force.
+  The composer reads `Getting your poll
+  ready.`, `Waiting for your wallet.`, then `Sending to the 6529 Network.`
+- Before the wallet prompt, the page reads the wave, the wallet's rights,
+  the wave's open polls and the TDH day. A closed wave, a wallet that
+  doesn't manage the wave, a wave with 16 open polls, or choices or a
+  closing time outside the network's bounds get a line saying so, and
+  nothing is signed. The draft expires within the hour, or at the closing
+  time when that is sooner, so the network's rule that a poll closes at or
+  after its draft's expiry always holds. In 6529 Desktop it says it doesn't
+  work there yet.
+- Once a block holds the poll, the message posts through 6529.io's send
+  queue without the poll, with two metadata rows naming it: `chain_poll`
+  (the poll's id) and `chain_poll_document` (the document's CID). 6529.io
+  shows the poll on the message once its block is final and the document's
+  author wrote the message. No live update says so: a toast says it shows
+  on the message the next time the wave loads, and the wave's Polls tab
+  loads it again once the block is final. A poll sent
+  that no block holds in time still posts its message. The poll shows on it
+  if a block takes it later. A message the queue refuses keeps the draft,
+  and its next send posts the same poll's message, not a second poll.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
 settings and admin post deletion go there from this site. Other wave settings can't be changed
@@ -333,16 +371,17 @@ here yet. Chat keeps working. Waves and decisions made outside 6529.io show
 here once their documents reach the 6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
-and archive, new waves and decisions, and new polls stay paused until their
-own changes reach this site. So does deleting someone else's entry: a wave
+and archive, and new waves and decisions stay paused until their own changes
+reach this site. New polls stay paused until their flag is on, as above.
+So does deleting someone else's entry: a wave
 manager or moderator disqualifies it instead.
 
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
-- The poll button stays and says: New polls aren't open yet. Polls made on
-  the 6529 Network don't show on 6529.io yet. The Polls tab says the second
-  sentence too.
+- Until new polls go to the 6529 Network, the poll button stays and says:
+  New polls aren't open yet. Polls made on the 6529 Network don't show on
+  6529.io yet. The Polls tab says the second sentence too.
 - Creating a wave, a subwave or a profile curation says: New waves aren't
   open yet while waves move to the 6529 Network. This shows from the freeze.
 - Delete my chat history says: In this wave, delete your posts one at a
