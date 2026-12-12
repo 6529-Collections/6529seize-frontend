@@ -8,6 +8,7 @@ import {
   HttpRequestError,
   isHex,
   shouldThrow,
+  TimeoutError,
   type CcipRequestParameters,
   type Chain,
   type Hex,
@@ -51,27 +52,43 @@ export type FirstRpcUrlState = { failed: boolean };
 /**
  * The first transport of a fallback, made to refuse at once after it has
  * failed: the fallback then goes straight to the next URL instead of waiting
- * for a URL that hangs on every request. A revert or a rejection, which the
- * fallback throws instead of moving on, does not count as a failure.
+ * for a URL that hangs on every request. A revert is an answer: the fallback
+ * throws it instead of moving on, and it does not count as a failure.
+ *
+ * viem's own timeout covers a request only until its response headers, so a
+ * body that stalls after them would hang the request with no error. Each
+ * request through this transport also races its own timer of `timeoutMs`,
+ * which counts as a failure when it fires.
  */
 function skippedAfterFailure(
   transport: HttpTransport,
-  state: FirstRpcUrlState
+  state: FirstRpcUrlState,
+  timeoutMs: number
 ): Transport {
   return (parameters) => {
     const inner = transport(parameters);
+    const url = inner.value?.url ?? "";
     const request = (async (args, options) => {
       if (state.failed) {
         throw new HttpRequestError({
-          url: inner.value?.url ?? "",
+          url,
           details: "Skipped: this RPC URL failed earlier in the same job.",
         });
       }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new TimeoutError({ body: args, url }));
+        }, timeoutMs);
+        if (typeof timer === "object") timer.unref();
+      });
       try {
-        return await inner.request(args, options);
+        return await Promise.race([inner.request(args, options), limit]);
       } catch (error) {
         if (error instanceof Error && !shouldThrow(error)) state.failed = true;
         throw error;
+      } finally {
+        clearTimeout(timer);
       }
     }) as typeof inner.request;
     return { ...inner, request };
@@ -187,7 +204,10 @@ export function createServerPublicClient<const chain extends Chain>({
   multicallBatch = false,
   fallbackRpcUrls = [],
   firstRpcUrlState,
-}: ServerPublicClientOptions<chain>): PublicClient<HttpTransport | FallbackTransport, chain> {
+}: ServerPublicClientOptions<chain>): PublicClient<
+  HttpTransport | FallbackTransport,
+  chain
+> {
   const httpOf = (url: string | undefined, retries: number) =>
     http(url, {
       retryCount: retries,
@@ -203,7 +223,11 @@ export function createServerPublicClient<const chain extends Chain>({
           [rpcUrl, ...fallbackRpcUrls].map(
             (url, index): Transport =>
               index === 0 && firstRpcUrlState !== undefined
-                ? skippedAfterFailure(httpOf(url, 0), firstRpcUrlState)
+                ? skippedAfterFailure(
+                    httpOf(url, 0),
+                    firstRpcUrlState,
+                    timeoutMs
+                  )
                 : httpOf(url, 0)
           ),
           {
