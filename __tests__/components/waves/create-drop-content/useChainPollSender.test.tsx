@@ -201,6 +201,65 @@ describe("useChainPollSender", () => {
     );
   });
 
+  it("says the fee was charged, and not that nothing was sent, when a block refused the poll", async () => {
+    write.mockImplementationOnce(
+      async (
+        _config: unknown,
+        _wallet: unknown,
+        input: { readonly onStage?: (stage: string) => void }
+      ) => {
+        input.onStage?.("wallet");
+        input.onStage?.("sending");
+        throw new ChainOperationError(
+          "failed",
+          "Refused in a block.",
+          "STALE_VERSION",
+          {},
+          {
+            status: {
+              status: "failed",
+              final: true,
+              result: { code: 0x1001, name: "STALE_VERSION", detail: 0x80000 },
+            },
+          }
+        );
+      }
+    );
+    const { queueDrop, hook } = render();
+
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+
+    expect(sent).toBe(false);
+    expect(queueDrop).not.toHaveBeenCalled();
+    const description = String(mockSetToast.mock.calls[0]?.[0]?.description);
+    expect(description).toContain("its fee was still charged");
+    expect(description).toContain("so the poll wasn't made");
+    expect(description).not.toContain("Nothing was sent");
+    expect(description).toContain("Your poll is still here.");
+  });
+
+  it("says once that nothing went out when the refusal already says so", async () => {
+    write.mockRejectedValueOnce(
+      new ChainOperationError(
+        "rejected",
+        "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it."
+      )
+    );
+    const { hook } = render();
+
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+
+    const description = String(mockSetToast.mock.calls[0]?.[0]?.description);
+    expect(description).toContain("Nothing was signed.");
+    expect(description).not.toContain("Nothing was sent.");
+    expect(description).toContain("Your poll is still here.");
+  });
+
   it("says nothing when the wallet prompt is declined", async () => {
     write.mockRejectedValueOnce(
       Object.assign(new Error("User rejected the request."), { code: 4001 })
@@ -245,7 +304,7 @@ describe("useChainPollSender", () => {
     expect(sent).toBe(false);
     expect(mockSetToast).toHaveBeenCalledWith({
       message:
-        "Your poll is on the 6529 Network, but its message wasn't posted. Send it again: the same poll goes with it.",
+        "Your poll is on the 6529 Network, but its message wasn't posted. Send it again without changing it or leaving this page, and the same poll goes with it.",
       type: "warning",
     });
 

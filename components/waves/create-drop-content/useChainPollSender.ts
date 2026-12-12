@@ -37,15 +37,18 @@ import type { DropMutationBody } from "./drop-submission.types";
 /** The composer's first line while a poll is made. */
 export const CHAIN_POLL_PREPARING = "Getting your poll ready.";
 const POLL_FAILED = "Couldn't make this poll on the 6529 Network.";
-const POLL_KEPT = "Nothing was sent. Your poll is still here.";
+const POLL_STILL_HERE = "Your poll is still here.";
+const POLL_KEPT = `Nothing was sent. ${POLL_STILL_HERE}`;
+/** A refusal that already says nothing went out (pollWriters.ts). */
+const SAYS_NOTHING_WENT = /Nothing was (?:signed|sent)./;
 const POLL_IN_FLIGHT =
   "Your last poll is still on its way. Wait for it before you send another.";
 const POLL_DONE_NOTE =
   "Final in a few minutes. Then it shows on your message the next time the wave loads.";
 const POLL_PENDING =
-  "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is posted, and the poll shows on it once a block takes it.";
+  "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is posted. The poll shows on it if a block takes it in the next few minutes.";
 const MESSAGE_NOT_POSTED =
-  "Your poll is on the 6529 Network, but its message wasn't posted. Send it again: the same poll goes with it.";
+  "Your poll is on the 6529 Network, but its message wasn't posted. Send it again without changing it or leaving this page, and the same poll goes with it.";
 
 const POINTER_KEYS: ReadonlySet<string> = new Set([
   CHAIN_POLL_METADATA_KEY,
@@ -109,24 +112,28 @@ const pollKeyOf = (drop: ApiCreateDropRequest): string =>
 
 /**
  * The toast for a poll the 6529 Network didn't make, or null when the
- * wallet prompt was declined and the poll is still in the composer.
+ * wallet prompt was declined and the poll is still in the composer. Once
+ * the poll was sent, a refusal in a block says its fee was charged, so the
+ * toast no longer says nothing was sent; the draft is still in the
+ * composer either way.
  */
 function failureToast(
   locale: SupportedLocale,
-  error: unknown
+  error: unknown,
+  sent: boolean
 ): AppToastInput | null {
   if (isUserRejectedSigningError(error)) {
     return null;
   }
   const pointer = chainIdentityPointer(locale, error);
+  const reason = chainWriteFailure(locale, error, "", "poll");
+  const kept =
+    sent || SAYS_NOTHING_WENT.test(reason) ? POLL_STILL_HERE : POLL_KEPT;
   return {
     type: "error",
     title: POLL_FAILED,
     description:
-      pointer ??
-      [chainWriteFailure(locale, error, "", "poll"), POLL_KEPT]
-        .filter((line) => line !== "")
-        .join(" "),
+      pointer ?? [reason, kept].filter((line) => line !== "").join(" "),
     details: chainWriteDetails(error),
   };
 }
@@ -182,6 +189,8 @@ export function useChainPollSender({
       const made = madeRef.current?.key === key ? madeRef.current : null;
       let receipt: ChainPollReceipt;
       let inBlock = true;
+      // Whether the signed poll went to the 6529 Network.
+      let sent = false;
       try {
         if (made !== null) {
           receipt = made.receipt;
@@ -198,12 +207,17 @@ export function useChainPollSender({
             onlyPosters: poll.only_droppers_can_respond === true,
             closeTime: poll.closing_time,
             inDesktop,
-            onStage: setStage,
+            onStage: (next) => {
+              if (next === "sending") {
+                sent = true;
+              }
+              setStage(next);
+            },
           });
         }
       } catch (error) {
         if (!(error instanceof ChainPollPendingError)) {
-          const toast = failureToast(locale, error);
+          const toast = failureToast(locale, error, sent);
           if (toast) {
             setToast(toast);
           }
