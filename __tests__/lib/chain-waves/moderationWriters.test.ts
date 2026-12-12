@@ -433,9 +433,15 @@ describe("disqualifyChainEntry", () => {
     ],
   ])("refuses while %s", async (_name, overrides) => {
     gateway.getDecision.mockResolvedValue(decision(overrides));
-    await expect(disqualifyChainEntry(config, WALLET, input())).rejects.toThrow(
+    const refused = disqualifyChainEntry(config, WALLET, input());
+    await expect(refused).rejects.toThrow(
       "This decision is counting its result. Try again in a few minutes."
     );
+    // It names the decision, so the dialog can offer to count its result.
+    await expect(refused).rejects.toMatchObject({
+      resultName: "RESULT_PENDING",
+      decisionId: DECISION,
+    });
     expect(run).not.toHaveBeenCalled();
   });
 

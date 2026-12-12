@@ -8,9 +8,15 @@ import WaveDropActionsDisqualify from "@/components/waves/drops/WaveDropActionsD
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import {
+  ChainResultPendingError,
+  disqualifyChainEntry,
+} from "@/lib/chain-waves/moderationWriters";
+import { readSettlement } from "@/lib/chain-waves/settlement";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 
 const MOCK_WALLET = "0x1111111111111111111111111111111111111111";
+const DECISION = `0x${"d4".repeat(32)}` as const;
 const mockSetToast = jest.fn();
 let mockActive = true;
 let mockModerator = true;
@@ -41,6 +47,16 @@ jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
 jest.mock("@/lib/chain-waves/moderationWriters", () => ({
   MAX_REASON_LENGTH: 500,
   disqualifyChainEntry: jest.fn(),
+  ChainResultPendingError: jest.requireActual(
+    "@/lib/chain-waves/moderationWriters"
+  ).ChainResultPendingError,
+}));
+jest.mock("@/lib/chain-waves/settlement", () => ({
+  ...jest.requireActual("@/lib/chain-waves/settlement"),
+  readSettlement: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/settlementWriter", () => ({
+  countChainResult: jest.fn(),
 }));
 jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   invalidateChainEntryQueries: jest.fn(),
@@ -264,6 +280,69 @@ describe("the disqualify confirmation", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(mockSetToast).not.toHaveBeenCalled();
+  });
+
+  it("offers to count a result that is waiting, then disqualifies again", async () => {
+    jest.mocked(readSettlement).mockResolvedValue({
+      decisionId: DECISION,
+      counted: true,
+      due: true,
+      occurrence: 4,
+      resultTime: 0,
+      activeEntries: 40,
+      scored: 0,
+      perRequest: 50,
+    });
+    jest.mocked(countChainResult).mockResolvedValue({
+      decisionId: DECISION,
+      txId: `0x${"c3".repeat(32)}`,
+      occurrence: 4,
+      maxEntries: 40,
+    });
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "This decision's next result is waiting to be counted, and the 6529 Network takes no disqualification until it is. Count it here, then disqualify the entry."
+      )
+    );
+    expect(dialog).toHaveTextContent(
+      "Your wallet signs it and pays the fee from its own $fake6529."
+    );
+    // The shared line that the result counts by itself isn't shown here.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(readSettlement).toHaveBeenCalledWith(DECISION, expect.anything());
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Count the result" })
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. It's in a block and becomes final in a few minutes."
+    );
+    expect(countChainResult).toHaveBeenCalledWith(
+      expect.anything(),
+      MOCK_WALLET,
+      expect.objectContaining({
+        decisionId: DECISION,
+        scope: "wave-1",
+        shown: { occurrence: 4 },
+      })
+    );
+
+    jest.mocked(disqualifyChainEntry).mockResolvedValueOnce({
+      entryId: `0x${"e4".repeat(32)}`,
+      txId: `0x${"c4".repeat(32)}`,
+      reasonCid: `0x01551220${"ab".repeat(32)}`,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(disqualifyChainEntry).toHaveBeenCalledTimes(2);
   });
 
   it("closes and says so when the write was sent but no block held it in time", async () => {
