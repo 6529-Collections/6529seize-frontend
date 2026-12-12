@@ -57,11 +57,17 @@ const FEE_ROOM = 4n;
 
 /** What the page asks the node to draft. */
 export interface DraftAsk {
+  /**
+   * The operation, by its name in signedOps.ts: a variant body's form by
+   * its own (SERVING_GRANT_OWN), which is drafted under the operation's.
+   */
   readonly opType: SignedOpName;
-  readonly opVersion: 1;
+  /** Its version: the one its codec writes (signedOps.ts), or it is refused. */
+  readonly opVersion: number;
   /** The identity it acts for; null for the wallet itself (principal zero). */
   readonly principal: Hex | null;
   readonly keyType: 1;
+  /** The wallet the header names: its keyId is this address's word. */
   readonly signer: Hex;
   readonly nonceLane: number;
   readonly body: Readonly<Record<string, unknown>>;
@@ -70,7 +76,61 @@ export interface DraftAsk {
   readonly sponsorRef?: Hex;
   /** A place kept from a refused draft: its nonce. */
   readonly nonce?: string;
+  /**
+   * Entry 0's key when a member of the signer wallet's own rules signs for
+   * it (chain-api draft.rs `member`); absent when the signer signs itself.
+   */
+  readonly member?: Hex;
+  /** Every signature entry after entry 0 the draft must carry, in order. */
+  readonly signers?: readonly SignerRole[];
+  /**
+   * The draft request's own lists, sent only when given: the co-signers
+   * (role 2), and the wallets of the identity IDENTITY_MERGE merges (role
+   * 5). Left out, the node lists them itself where the chain lets it.
+   */
+  readonly cosigners?: readonly Hex[];
+  readonly mergeSources?: readonly Hex[];
 }
+
+/**
+ * One signature entry of a transaction: its role as the chain numbers it
+ * (chain-tx header.rs: 0 the signer, 2 a co-signer, 4 IDENTITY_JOIN's
+ * joining wallet, 5 a wallet of the identity IDENTITY_MERGE merges) and
+ * the wallet that gives it.
+ */
+export interface SignerRole {
+  readonly role: number;
+  readonly signer: Hex;
+}
+
+/**
+ * The refusal of an ask that more than the signer's own key signs, until
+ * the page checks a draft's signature entries against the ask's.
+ */
+export const MORE_SIGNERS_PROBLEM =
+  "this page can't yet sign a change that needs a signature other than this wallet's own";
+
+/** The refusal of an ask at another version than the page's codec writes. */
+export const OTHER_VERSION_PROBLEM =
+  "this page doesn't sign that version of this change";
+
+/**
+ * The refusal of an ask for a form a variant body's action picks
+ * (signedOps.ts `pair`) whose body carries another action.
+ */
+export const OTHER_ACTION_PROBLEM =
+  "it carries another kind of change than this form signs";
+
+/** Whether `ask` names any key but the signer's own. */
+const moreSigners = (ask: DraftAsk): boolean =>
+  ask.member !== undefined ||
+  ask.signers !== undefined ||
+  ask.cosigners !== undefined ||
+  ask.mergeSources !== undefined;
+
+/** Plain words for an ask the page won't sign, refused before its draft. */
+const REFUSED_WORDS =
+  "This page can't sign this change. Nothing was sent to the 6529 Network.";
 
 /** The chain's figures and the page's own that the check reads. */
 export interface DraftCheckContext {
@@ -624,23 +684,94 @@ function bodyProblems(
 }
 
 /**
+ * The key GET /v1/ops gives the form of a variant body `op` is (opSchema.ts
+ * `OpCase`): its case, or its action's "opType/opVersion"; null for an
+ * operation with one body.
+ */
+function caseKeyOf(op: (typeof SIGNED_OPS)[SignedOpName]): string | null {
+  if (op.codec.variantCase !== undefined) {
+    return String(op.codec.variantCase);
+  }
+  return op.pair === undefined ? null : `${op.pair[0]}/${op.pair[1]}`;
+}
+
+/**
  * The operation as the chain lists it (GET /v1/ops): at the version asked,
  * by the same primary type, with the body this site pins field by field.
+ * For a form of a variant body, the chain must list that form among the
+ * operation's cases; an operation with one body must be listed with one.
  */
 function listingProblems(
   ask: DraftAsk,
   types: PinnedTypes,
   ctx: DraftCheckContext
 ): string[] {
-  const { codec } = SIGNED_OPS[ask.opType];
+  const op = SIGNED_OPS[ask.opType];
+  const { codec } = op;
   const listed = schemaFor(ctx.schemas, codec.opType, ask.opVersion);
   if (listed?.opVersion !== ask.opVersion) {
     return ["the chain doesn't take this kind of change"];
   }
-  return listed.primaryType === codec.primaryType &&
-    sameFields(listed.body, types[`${codec.primaryType}Body`] ?? [])
+  const key = caseKeyOf(op);
+  const form =
+    key === null
+      ? { primaryType: listed.primaryType, body: listed.body }
+      : listed.cases.find((c) => c.key === key);
+  return form !== undefined &&
+    form.primaryType === codec.primaryType &&
+    sameFields(form.body, types[`${codec.primaryType}Body`] ?? [])
     ? []
     : ["it isn't written the way the chain writes this change"];
+}
+
+/** Whether `ask`'s body carries the action its form signs, where one does. */
+function sameAction(ask: DraftAsk): boolean {
+  const { pair } = SIGNED_OPS[ask.opType];
+  return (
+    pair === undefined ||
+    (whole(ask.body["opType"]) === BigInt(pair[0]) &&
+      whole(ask.body["opVersion"]) === BigInt(pair[1]))
+  );
+}
+
+/**
+ * The problem with `ask` itself, before any draft: an operation the page
+ * doesn't sign, a key besides the signer's own, another version than the
+ * page's codec writes, or another action than its form signs. Empty when
+ * the page may draft it.
+ */
+function askProblems(ask: DraftAsk): string[] {
+  if (!Object.hasOwn(SIGNED_OPS, ask.opType)) {
+    return ["this page doesn't sign that kind of change"];
+  }
+  if (moreSigners(ask)) {
+    return [MORE_SIGNERS_PROBLEM];
+  }
+  if (ask.opVersion !== SIGNED_OPS[ask.opType].codec.opVersion) {
+    return [OTHER_VERSION_PROBLEM];
+  }
+  if (!sameAction(ask)) {
+    return [OTHER_ACTION_PROBLEM];
+  }
+  return [];
+}
+
+/**
+ * Throws for an ask the check refuses without a draft (`askProblems`),
+ * before its draft request, so nothing is asked of the node for a change
+ * the page won't sign: a ChainOperationError "draft_mismatch" whose
+ * `values.detail` is the problem.
+ */
+export function refuseBeforeDraft(ask: DraftAsk): void {
+  const [problem] = askProblems(ask);
+  if (problem !== undefined) {
+    throw new ChainOperationError(
+      "draft_mismatch",
+      REFUSED_WORDS,
+      "DRAFT_REFUSED",
+      { detail: problem, problems: problem }
+    );
+  }
 }
 
 /** Every problem with `draft` as the change `ask`; empty when it is that change. */
@@ -649,8 +780,9 @@ export function draftProblems(
   ask: DraftAsk,
   ctx: DraftCheckContext
 ): string[] {
-  if (!Object.hasOwn(SIGNED_OPS, ask.opType)) {
-    return ["this page doesn't sign that kind of change"];
+  const refused = askProblems(ask);
+  if (refused.length > 0) {
+    return refused;
   }
   const { codec } = SIGNED_OPS[ask.opType];
   const primary = codec.primaryType;
