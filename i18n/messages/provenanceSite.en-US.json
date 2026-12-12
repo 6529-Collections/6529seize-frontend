@@ -97,7 +97,7 @@
   "provenance.site.guide.gas.row.subjectLabel": "One new record with a 55-byte label, in a batch",
   "provenance.site.guide.gas.row.subject": "One new record without a label, in a batch",
   "provenance.site.guide.gas.row.version": "One new version of a record without a label, in a batch",
-  "provenance.site.guide.gas.notes": "The Osaka figures were measured on 4 December 2026 with Foundry 1.7.1; the batch figures are per record, rounded to the thousand. The Sepolia deployment is that of release {tag} on 4 December 2026; the registrations were sent on 28 November 2026, and the per-record figures were simulated on 22 November 2026. At 1 gwei per gas, 1,000,000 gas costs 0.001 ETH.",
+  "provenance.site.guide.gas.notes": "The Osaka figures were measured on 4 December 2026 with Foundry 1.7.1; the batch figures are per record, rounded to the thousand. The Sepolia deployment, on 4 December 2026, is that of release v1.0.0-beta.3, which has the same code as {tag}; the registrations were sent on 28 November 2026, and the per-record figures were simulated on 22 November 2026. At 1 gwei per gas, 1,000,000 gas costs 0.001 ETH.",
   "provenance.site.guide.gas.source": "All gas measurements, with their conditions",
   "provenance.site.guide.second.heading": "Before you deploy with real money, have a second person recompute the values",
   "provenance.site.guide.second.body": "One computer can print a wrong address or wrong hashes, and every later check compares the build with values from that same computer. Before the Safe's signers accept the values, a second person, on a computer of their own, builds the release and recomputes them. They need git, Foundry 1.7.1 and Python.",
