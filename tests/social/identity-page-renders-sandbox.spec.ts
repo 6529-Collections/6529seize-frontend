@@ -32,7 +32,9 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
  * Each tab is checked for console errors, horizontal overflow, requests to
  * hosts other than this machine, and text under 12 px, and saved as a
  * full-page and a first-screen picture. 6529.io has one (dark) theme.
- * Apart from those, northlight's ring with eight wallets at 320.
+ * At each width, northlight's TDH item and ring caption are measured with
+ * the chain's identity read held and then answered. Apart from those,
+ * northlight's ring with eight wallets at 320.
  */
 
 useLocalSandboxMutationGuard(
@@ -334,6 +336,61 @@ async function settle(page: Page) {
     .catch(() => {});
 }
 
+/**
+ * Holds the chain's identity read (by wallet) until released. Registered
+ * after the gateway's route, so it runs first and then hands each held
+ * request on to it.
+ */
+async function holdIdentityRead(page: Page) {
+  let markArrived: () => void = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    markArrived = resolve;
+  });
+  let release: () => void = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `${fixture.gateway}/v1/identities/by-wallet/**`,
+    async (route) => {
+      if (route.request().method() !== "OPTIONS") {
+        markArrived();
+        await released;
+      }
+      await route.fallback().catch(() => {});
+    }
+  );
+  return { arrived, release };
+}
+
+/**
+ * The TDH stats item's and the ring caption's boxes in page px, to a tenth,
+ * and how far the page runs past the window's right edge.
+ */
+async function roomBoxes(page: Page) {
+  return page.evaluate(() => {
+    const boxOf = (selector: string) => {
+      const element = document.querySelector(`main ${selector}`);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const tenth = (n: number) => Math.round(n * 10) / 10;
+      return {
+        x: tenth(rect.x + window.scrollX),
+        y: tenth(rect.y + window.scrollY),
+        w: tenth(rect.width),
+        h: tenth(rect.height),
+      };
+    };
+    return {
+      tdh: boxOf("[data-tdh-day]"),
+      caption: boxOf("[data-identity-header-ring] figcaption"),
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+}
+
 function writeIndex(line: string) {
   fs.mkdirSync(RENDER_DIR, { recursive: true });
   fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
@@ -619,6 +676,102 @@ for (const width of WIDTHS) {
           .toEqual([]);
       });
     }
+
+    test("northlight-own: the TDH item and the ring's caption keep their boxes when the chain answers", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(10 * 60_000);
+      const pageErrors: string[] = [];
+      page.on("pageerror", (error) => {
+        pageErrors.push(error.message.slice(0, 500));
+      });
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+          await route.fallback();
+          return;
+        }
+        await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      await routeIdentityPageGateway(page, [], "fixture");
+      const hold = await holdIdentityRead(page);
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+
+      await page.goto(`/${north.handle}`, { timeout: 240_000 });
+      await page.waitForLoadState("load");
+      // The page has hydrated and asked the chain: the read is out.
+      await hold.arrived;
+
+      const caption = page
+        .getByRole("main")
+        .locator("[data-identity-header-ring] figcaption");
+      const shownCaption = page
+        .getByRole("main")
+        .locator(
+          "[data-identity-header-ring] figcaption > span:not([data-ring-caption-room])"
+        );
+      const tdhItem = page.getByRole("main").locator("[data-tdh-day]");
+      const tdhChange = page
+        .getByRole("main")
+        .locator("[data-tdh-day] .tw-grid > span:not([data-tdh-day-room])");
+      // Held: no validator count and no TDH day yet, with their rooms.
+      await expect(shownCaption).toHaveCount(1);
+      await expect(shownCaption).not.toHaveText(/validator/);
+      await expect(tdhChange).toHaveText(/^\+[\d,]+$/);
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-identity-header-ring] [data-ring-caption-room]")
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("main").locator("[data-tdh-day] [data-tdh-day-room]")
+      ).toHaveCount(1);
+      // The rooms stay out of the accessibility tree: the caption's room
+      // has a validator count and the TDH item's room has weekday names.
+      // A snapshot template matches in part, so it can't show that words
+      // are missing; the snapshot's text can.
+      const captionTree = await caption.ariaSnapshot();
+      const tdhTree = await tdhItem.ariaSnapshot();
+      expect(captionTree).not.toMatch(/validator/);
+      expect(tdhTree).toMatch(/collected TDH/);
+      expect(tdhTree).not.toMatch(/\b(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)/);
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const held = await roomBoxes(page);
+
+      hold.release();
+      await expect(shownCaption).toHaveText(/\s2\s+validators$/, {
+        timeout: 30_000,
+      });
+      await expect(tdhChange).toHaveText(/ on /, { timeout: 30_000 });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const answered = await roomBoxes(page);
+      writeIndex(
+        [
+          `# northlight-own rooms at ${width.name}`,
+          `held ${JSON.stringify(held)}`,
+          `answered ${JSON.stringify(answered)}`,
+          `caption tree ${JSON.stringify(captionTree)}`,
+          `TDH tree ${JSON.stringify(tdhTree)}`,
+        ].join(" | ")
+      );
+
+      expect(held.tdh).not.toBeNull();
+      expect(held.caption).not.toBeNull();
+      expect.soft(answered.tdh, "the TDH item keeps its box").toEqual(held.tdh);
+      expect
+        .soft(answered.caption, "the ring's caption keeps its box")
+        .toEqual(held.caption);
+      // The page can measure narrower than its window (-30 px at 1440),
+      // never wider.
+      expect.soft(held.overflow, "no overflow, held").toBeLessThanOrEqual(0);
+      expect
+        .soft(answered.overflow, "no overflow, answered")
+        .toBeLessThanOrEqual(0);
+      expect(pageErrors).toEqual([]);
+    });
   });
 }
 
