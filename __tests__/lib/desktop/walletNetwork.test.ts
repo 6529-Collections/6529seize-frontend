@@ -249,6 +249,7 @@ describe("6529 Network signatures", () => {
       joining: null,
       delegation: null,
       wave: null,
+      decisionAdmin: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -280,6 +281,7 @@ describe("6529 Network signatures", () => {
       joining: null,
       delegation: null,
       wave: null,
+      decisionAdmin: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -413,6 +415,91 @@ describe("6529 Network signatures", () => {
         `0x${"00".repeat(32)}`
       )
     ).toThrow(RangeError);
+  });
+
+  it("describes a decision's pause: the decision, its version and a start equal to the expiry, on lane 0", () => {
+    const described = describeVector(vector("wave-pause-set"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "WavePauseSet",
+      title: "WavePauseSet",
+      summary: { decision: `0x${"da".repeat(32)}`, start: "1800000220000" },
+      principal: `0x${"11".repeat(32)}`,
+      expiresAtMs: 1_800_000_220_000n,
+      wave: null,
+      decisionAdmin: {
+        action: "pause",
+        decisionId: `0x${"da".repeat(32)}`,
+        expectedConfigVersion: 4,
+        start: 1_800_000_220_000n,
+      },
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ WavePauseSet: 0 });
+    // Only a new pause with no end, reason OTHER, starting at its expiry.
+    for (const name of [
+      "wave-pause-set-change",
+      "wave-pause-set-with-end",
+      "wave-pause-set-reason-holiday",
+      "wave-pause-set-valid-after-start",
+      "wave-pause-set-valid-before-start",
+      "wave-pause-set-no-identity",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("describes a resume and an archive: the decision, the pause or the version, on lane 0", () => {
+    const resume = describeVector(vector("wave-pause-remove-later-version"));
+    const archive = describeVector(vector("decision-archive"));
+    if (
+      !resume.ok ||
+      resume.value.kind !== "network" ||
+      !archive.ok ||
+      archive.value.kind !== "network"
+    ) {
+      throw new Error("not a network signature");
+    }
+    expect(resume.value.network).toMatchObject({
+      operation: "WavePauseRemove",
+      summary: { decision: `0x${"da".repeat(32)}`, pause: "9" },
+      decisionAdmin: {
+        action: "resume",
+        decisionId: `0x${"da".repeat(32)}`,
+        pauseId: 9,
+        pauseVersion: 3,
+      },
+    });
+    expect(archive.value.network).toMatchObject({
+      operation: "DecisionArchive",
+      summary: { decision: `0x${"da".repeat(32)}` },
+      decisionAdmin: {
+        action: "archive",
+        decisionId: `0x${"da".repeat(32)}`,
+        expectedConfigVersion: 4,
+      },
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({
+      WavePauseRemove: 0,
+      DecisionArchive: 0,
+    });
+    for (const name of [
+      "wave-pause-remove-pause-zero",
+      "wave-pause-remove-version-zero",
+      "wave-pause-remove-join-lane-1",
+      "decision-archive-disposition-2",
+      "decision-archive-config-version-zero",
+      "decision-archive-safety-lane-8",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
   });
 
   it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
@@ -555,7 +642,8 @@ describe("6529 Network table", () => {
     }
     // Forwarded from rc.6: the transfer, leaving, a join's first signature,
     // delegations, a moved wave's settings and the cancel of a waiting
-    // change, each with its pinned types.
+    // change; from rc.7 a decision's pause, resume and archive; each with
+    // its pinned types.
     for (const operation of [
       "BalanceTransfer",
       "IdentityRemove",
@@ -564,6 +652,9 @@ describe("6529 Network table", () => {
       "DelegationRevoke",
       "WavePolicyReplace",
       "PolicyCancel",
+      "WavePauseSet",
+      "WavePauseRemove",
+      "DecisionArchive",
     ]) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
       expect(networkOperationTypes(operation)).not.toBeNull();
@@ -584,26 +675,32 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, and differently without PolicyCancel", () => {
+  it("hashes as 6529 Desktop's table, and as rc.6's without the decision operations", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
-      "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
+      "fd1d311aa2e4af1b8ee81150d73c171973b407261ff633450ab0f53d041296cb"
     );
     const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
       operations: Record<string, unknown>;
       opLanes: Record<string, number>;
     };
-    expect(table.opLanes["PolicyCancel"]).toBe(0);
-    expect(Object.keys(table.operations)).toContain("PolicyCancel");
-    delete table.operations["PolicyCancel"];
-    delete table.opLanes["PolicyCancel"];
+    for (const operation of [
+      "WavePauseSet",
+      "WavePauseRemove",
+      "DecisionArchive",
+    ]) {
+      expect(table.opLanes[operation]).toBe(0);
+      expect(Object.keys(table.operations)).toContain(operation);
+      delete table.operations[operation];
+      delete table.opLanes[operation];
+    }
     const without = sha256(
       new TextEncoder().encode(canonicalJson(table))
     ).slice(2);
     expect(without).not.toBe(walletNetworkHash(NETWORK_VECTOR_ID));
-    // Without it, the table is the one before: WavePolicyReplace its last.
+    // Without them, the table is rc.6's: PolicyCancel its last.
     expect(without).toBe(
-      "af57cd2329ac6fd08f1db7a77dc6750314054757fb4e8a48c536c185b2d9062d"
+      "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
     );
   });
 

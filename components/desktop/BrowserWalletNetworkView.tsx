@@ -12,10 +12,12 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type { DecisionAdminCheck } from "@/lib/desktop/wallet-network/decisionAdmin";
 import type {
   NetworkWaitingChange,
   WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
+import BrowserWalletDecisionAdmin from "./BrowserWalletDecisionAdmin";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
 import {
   ALERT_BOX_CLASS,
@@ -26,6 +28,7 @@ import {
   waitingChangeLine,
 } from "./BrowserWalletNetworkNotices";
 import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
+import type { DecisionAdminState } from "./useDecisionAdminCheck";
 import {
   hasNameableIds,
   isWaveTarget,
@@ -114,6 +117,9 @@ const AFTER_KEYS = {
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
   WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
   PolicyCancel: "browserConnector.network.after.PolicyCancel",
+  WavePauseSet: "browserConnector.network.after.WavePauseSet",
+  WavePauseRemove: "browserConnector.network.after.WavePauseRemove",
+  DecisionArchive: "browserConnector.network.after.DecisionArchive",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -123,6 +129,7 @@ const NUMBER_KEYS = new Set([
   "version",
   "result",
   "entries",
+  "pause",
 ]);
 
 /**
@@ -211,6 +218,9 @@ function sentenceValues(
       values[key] = formatDecimalString(locale, value);
     } else if (key === "tokens") {
       values[key] = exactFake6529(locale, value);
+    } else if (key === "start") {
+      // A pause's start, which is when its signature stops being valid.
+      values[key] = formatDate(locale, Number(value), DATE_TIME);
     } else if (key === "useCase") {
       values[key] = labelUseCase(locale, value);
     } else if (key === "collection") {
@@ -512,6 +522,8 @@ export default function BrowserWalletNetworkView({
   onRetryWavePolicy,
   waitingChange,
   onRetryWaitingChange,
+  decisionAdmin,
+  onRetryDecisionAdmin,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -537,6 +549,12 @@ export default function BrowserWalletNetworkView({
     readonly change: NetworkWaitingChange | null;
   };
   readonly onRetryWaitingChange: () => void;
+  /** For a decision's pause, resume or archive: its check against the decision. */
+  readonly decisionAdmin: {
+    readonly state: DecisionAdminState;
+    readonly check: DecisionAdminCheck | null;
+  };
+  readonly onRetryDecisionAdmin: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -672,6 +690,14 @@ export default function BrowserWalletNetworkView({
         state={waitingChange.state}
         change={waitingChange.change}
         onRetry={onRetryWaitingChange}
+      />
+      <BrowserWalletDecisionAdmin
+        locale={locale}
+        action={network.decisionAdmin?.action ?? null}
+        state={decisionAdmin.state}
+        check={decisionAdmin.check}
+        alertClassName={ALERT_BOX_CLASS}
+        retry={<RetryButton locale={locale} onRetry={onRetryDecisionAdmin} />}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">

@@ -83,6 +83,9 @@ your browser wallet too:
 - Cancelling one of your identity's waiting changes (**Cancel** under
   **Waiting changes** on your identity page), in 6529 Desktop 0.1.0-rc.6 and
   later. See below.
+- Pausing a decision's results, resuming them (which also cancels a pause that
+  hasn't started) and archiving a decision, by a manager of the decision's
+  wave on the 6529 Network, in 6529 Desktop 0.1.0-rc.7 and later. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change, the browser page shows:
@@ -205,6 +208,45 @@ then 0.1.0-rc.6 is built with the website pinned at a commit that has both;
 then 6529.io deploys at any time. If 0.1.0-rc.6 ships without the cancel, the
 lines here and in the help that say the cancel goes to the browser page from
 0.1.0-rc.6 come out.
+
+A decision's pause, resume or archive names the decision, with its wave's name
+where 6529 Network data has one. A pause says when it starts, and a resume
+names the pause it removes. Before it offers to sign, the page reads the
+decision, its wave, your identity's rights in the wave and, for a pause or a
+resume, the decision's pauses on the 6529 Network. It makes the checks the
+decision page makes before it signs, since the network still charges the fee
+of a change it refuses. It offers Sign only when your identity manages the
+wave and:
+
+- for a pause: the decision is published, counts results, isn't counting one
+  now and is at the settings version signed. It has no pause that lasts until
+  it's resumed and fewer than 16 pauses that haven't ended. Its next result
+  comes at least one minute after the pause starts;
+- for a resume: the decision isn't counting a result now, and the pause signed
+  is active, hasn't ended and is at the version signed. For a published
+  decision, the resume also stops being valid at least one minute before the
+  next result time;
+- for an archive: the decision isn't archived, is at the settings version
+  signed and isn't the wave's designated decision. Past a draft, only the
+  wave's controller archives it.
+
+It then says what it read: for a resume, that it ends the pause holding
+results (and since when) or cancels one that hasn't started; for an archive,
+whether the decision is a draft, published or ended. Otherwise, or if the read
+fails, it says why and offers nothing to sign (with **Check again** after a
+failed read, and **Continue on 6529.io**). The page says that entries and
+voting continue while results are paused, and that an archive can't be undone.
+It signs only what the decision page writes, on nonce lane 0, for an identity,
+signed by this wallet's own key. A pause is a new one with no end and reason
+OTHER. It starts exactly when its signature stops being valid, so no block can
+include it after it starts. A resume removes one pause by its id and version.
+An archive has disposition ARCHIVE.
+
+Ship order for these three: this change merges, then the 6529 Desktop change
+that forwards them. Next comes the website change that lets the decision page
+send them to 6529 Desktop. Until then, the decision page in 6529 Desktop says
+to do it on 6529.io in a web browser. Then 0.1.0-rc.7 is built with the website
+pinned at a commit that has all three. 6529.io can deploy at any time.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and group or decision settings are not sent this way: they show

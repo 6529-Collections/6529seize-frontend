@@ -45,6 +45,11 @@ import { typedDataForSigning } from "@/lib/chain-identity/operation";
 import { profileDocumentTypedData } from "@/lib/chain-identity/profileDoc";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
+  decisionArchive,
+  wavePauseRemove,
+  wavePauseSet,
+} from "@/lib/chain-waves/decisionOps";
+import {
   submissionCreate,
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
@@ -1316,6 +1321,171 @@ function cancelRefusals(): NetworkVector[] {
   ];
 }
 
+/** The decision a wave manager pauses, resumes or archives. */
+const ADMIN_DECISION: Hex = `0x${"da".repeat(32)}`;
+/**
+ * When a pause drafted two minutes after the header starts, as the decision
+ * page drafts it (`PAUSE_LEAD_MS`): its header expires at that time too.
+ */
+const PAUSE_START = 1_800_000_220_000;
+const PAUSE_HEADER: HeaderOptions = { expiresAt: BigInt(PAUSE_START) };
+
+/**
+ * WAVE_PAUSE_SET, WAVE_PAUSE_REMOVE and DECISION_ARCHIVE as the decision
+ * page writes them (`decisionOps.ts`), on lane 0.
+ */
+const pause = () =>
+  wavePauseSet(
+    PRINCIPAL,
+    { kind: "wallet", address: wallet },
+    {
+      decisionId: ADMIN_DECISION,
+      expectedConfigVersion: 4,
+      start: PAUSE_START,
+    }
+  );
+const resume = (pauseId = 2, expectedPauseVersion = 1) =>
+  wavePauseRemove(
+    PRINCIPAL,
+    { kind: "wallet", address: wallet },
+    { decisionId: ADMIN_DECISION, pauseId, expectedPauseVersion }
+  );
+const archive = () =>
+  decisionArchive(
+    PRINCIPAL,
+    { kind: "wallet", address: wallet },
+    { decisionId: ADMIN_DECISION, expectedConfigVersion: 4 }
+  );
+
+/** Pauses, resumes and archives both sides accept. */
+function decisionAdminAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "wave-pause-set",
+      signed(pause(), PAUSE_HEADER),
+      ok("WavePauseSet")
+    ),
+    typedVector("wave-pause-remove", signed(resume()), ok("WavePauseRemove")),
+    typedVector(
+      "wave-pause-remove-later-version",
+      signed(resume(9, 3)),
+      ok("WavePauseRemove")
+    ),
+    typedVector("decision-archive", signed(archive()), ok("DecisionArchive")),
+  ];
+}
+
+/** The refusals every one of the three shares: identity, lane and key. */
+function decisionAdminCommonRefusals(
+  name: string,
+  built: (options: HeaderOptions) => Built
+): NetworkVector[] {
+  const rule = refused("network-rule");
+  return [
+    typedVector(`${name}-no-identity`, built({ principal: ZERO_WORD }), rule),
+    typedVector(`${name}-join-lane-1`, built({ nonceLane: 1 }), rule),
+    typedVector(`${name}-safety-lane-8`, built({ nonceLane: 8 }), rule),
+    typedVector(
+      `${name}-session-key`,
+      built({ keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
+/** Pauses each rule refuses. */
+function pauseRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(pause(), {
+        ...PAUSE_HEADER,
+        body: (body) => ({ ...body, ...patch }),
+      }),
+      rule
+    );
+  return [
+    refusedBody("wave-pause-set-zero-decision", { decisionId: ZERO_WORD }),
+    refusedBody("wave-pause-set-config-version-zero", {
+      expectedConfigVersion: "0",
+    }),
+    // A change of pause 1, not a new pause.
+    refusedBody("wave-pause-set-change", {
+      pauseId: "1",
+      expectedPauseVersion: "1",
+    }),
+    refusedBody("wave-pause-set-pause-version", { expectedPauseVersion: "1" }),
+    refusedBody("wave-pause-set-with-end", {
+      end: String(PAUSE_START + 3_600_000),
+    }),
+    refusedBody("wave-pause-set-reason-holiday", { reason: "2" }),
+    // Valid after the pause starts, when the network refuses it.
+    typedVector(
+      "wave-pause-set-valid-after-start",
+      signed(pause(), { expiresAt: BigInt(PAUSE_START + 1) }),
+      rule
+    ),
+    typedVector(
+      "wave-pause-set-valid-before-start",
+      signed(pause(), { expiresAt: BigInt(PAUSE_START - 1) }),
+      rule
+    ),
+    ...decisionAdminCommonRefusals("wave-pause-set", (options) =>
+      signed(pause(), { ...PAUSE_HEADER, ...options })
+    ),
+  ];
+}
+
+/** Resumes each rule refuses. */
+function resumeRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(resume(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    refusedBody("wave-pause-remove-zero-decision", { decisionId: ZERO_WORD }),
+    refusedBody("wave-pause-remove-pause-zero", { pauseId: "0" }),
+    refusedBody("wave-pause-remove-version-zero", {
+      expectedPauseVersion: "0",
+    }),
+    ...decisionAdminCommonRefusals("wave-pause-remove", (options) =>
+      signed(resume(), options)
+    ),
+  ];
+}
+
+/** Archives each rule refuses. */
+function archiveRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(archive(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    refusedBody("decision-archive-zero-decision", { decisionId: ZERO_WORD }),
+    refusedBody("decision-archive-config-version-zero", {
+      expectedConfigVersion: "0",
+    }),
+    refusedBody("decision-archive-disposition-0", { disposition: "0" }),
+    refusedBody("decision-archive-disposition-2", { disposition: "2" }),
+    ...decisionAdminCommonRefusals("decision-archive", (options) =>
+      signed(archive(), options)
+    ),
+    typedVector(
+      "decision-archive-extra-field",
+      signed(archive(), { body: (body) => ({ ...body, note: "hidden" }) }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Delegations each rule refuses. */
 function delegationRefusals(): NetworkVector[] {
   const rule = refused("network-rule");
@@ -1603,6 +1773,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...delegationAccepted(),
     ...waveSettingsAccepted(),
     ...cancelAccepted(),
+    ...decisionAdminAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1835,6 +2006,10 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...waveSettingsRefusals(),
     // Cancel rules (kind 4, a non-zero change, for an identity, lane 0).
     ...cancelRefusals(),
+    // Decision pause, resume and archive rules (the website's shape, lane 0).
+    ...pauseRefusals(),
+    ...resumeRefusals(),
+    ...archiveRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

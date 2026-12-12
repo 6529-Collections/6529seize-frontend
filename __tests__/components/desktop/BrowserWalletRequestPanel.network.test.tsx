@@ -12,6 +12,7 @@ import {
   NETWORK_VECTOR_WALLET,
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
 import BrowserWalletRequestPanel from "@/components/desktop/BrowserWalletRequestPanel";
+import * as decisionAdminChecks from "@/lib/desktop/wallet-network/decisionAdmin";
 import * as networkNames from "@/lib/desktop/wallet-network/names";
 import {
   buildWalletRequestFragment,
@@ -1125,6 +1126,189 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(signTypedDataAsync).toHaveBeenCalledWith(
       expect.objectContaining({ primaryType: "IdentityRemove" })
     );
+  });
+
+  describe("a decision's pause, resume or archive", () => {
+    const DECISION = `0x${"da".repeat(32)}`;
+    const PRINCIPAL = `0x${"11".repeat(32)}`;
+    const OK = { kind: "ok", status: "published", pause: null } as const;
+
+    it("shows a pause with its start, checks it against the decision, then signs it", async () => {
+      const read = jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue(OK);
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("wave-pause-set")} />
+      );
+      expect(
+        await screen.findByText(
+          /^Pause the results of decision 0xdada…dada from .+ until a wave manager resumes them\.$/
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Entries and voting continue while results are paused/)
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/your identity manages this decision's wave/)
+      ).toBeInTheDocument();
+      expect(read).toHaveBeenCalledWith(
+        {
+          action: "pause",
+          decisionId: DECISION,
+          expectedConfigVersion: 4,
+          start: 1_800_000_220_000n,
+        },
+        PRINCIPAL,
+        1_800_000_220_000n,
+        NETWORK_VECTOR_NOW,
+        expect.anything()
+      );
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "WavePauseSet" })
+      );
+    });
+
+    it("says a resume cancels a pause that hasn't started", async () => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue({
+          kind: "ok",
+          status: "published",
+          pause: { start: NETWORK_VECTOR_NOW + 600_000, started: false },
+        });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-pause-remove")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Resume the results of decision 0xdada…dada by removing its pause 2."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/this cancels the pause planned to start at/)
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Sign in wallet" })
+        ).not.toBeDisabled()
+      );
+    });
+
+    it.each([
+      [
+        "the signer isn't the wave's controller",
+        { kind: "notController", resultAt: null } as const,
+        /Only the wave's controller can archive a decision that has been published/,
+      ],
+      [
+        "the decision is designated",
+        { kind: "designated", resultAt: null } as const,
+        /wave's designated decision, so it can't be archived/,
+      ],
+      [
+        "the decision changed",
+        { kind: "changed", resultAt: null } as const,
+        /changed on the 6529 Network since this change was prepared/,
+      ],
+    ])("offers no archive to sign when %s", async (_case, answer, line) => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue(answer);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("decision-archive")}
+        />
+      );
+      expect(
+        await screen.findByText("Archive decision 0xdada…dada.")
+      ).toBeInTheDocument();
+      expect(screen.getByText(/This can't be undone/)).toBeInTheDocument();
+      const notice = await screen.findByText(line);
+      expect(notice.closest('[role="alert"]')).not.toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("names the result time a late resume would meet", async () => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue({
+          kind: "late",
+          resultAt: NETWORK_VECTOR_NOW + 300_000,
+        });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-pause-remove")}
+        />
+      );
+      const notice = await screen.findByText(
+        /This resume stays valid too close to the decision's next result, at \S/
+      );
+      expect(notice.closest('[role="alert"]')).not.toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("keeps Sign off while it checks, and checks again after a failure", async () => {
+      let finish: (
+        value: decisionAdminChecks.DecisionAdminCheck
+      ) => void = () => undefined;
+      const read = jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            finish = resolve;
+          })
+        )
+        .mockResolvedValueOnce(OK);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("decision-archive")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          /Checking this change against the decision on the 6529 Network/
+        )
+      ).toBeInTheDocument();
+      // The fee token is confirmed: only the decision's check holds Sign back.
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Checking which token the 6529 Network charges/)
+        ).not.toBeInTheDocument()
+      );
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).toBeDisabled();
+      finish({ kind: "unavailable" });
+      expect(
+        await screen.findByText(
+          /couldn't check this change against the decision/
+        )
+      ).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Check again" })
+      );
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      expect(read).toHaveBeenCalledTimes(2);
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "DecisionArchive" })
+      );
+    });
   });
 
   describe("the cancel of a waiting change", () => {

@@ -1,5 +1,5 @@
 {
-  "sha256": "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655",
+  "sha256": "fd1d311aa2e4af1b8ee81150d73c171973b407261ff633450ab0f53d041296cb",
   "canonical": {
     "delegation": {
       "collections": [
@@ -35,11 +35,14 @@
     },
     "opLanes": {
       "BalanceTransfer": 0,
+      "DecisionArchive": 0,
       "DelegationRevoke": 0,
       "DelegationSet": 0,
       "IdentityJoin": 1,
       "IdentityRemove": 0,
       "PolicyCancel": 0,
+      "WavePauseRemove": 0,
+      "WavePauseSet": 0,
       "WavePolicyReplace": 0
     },
     "operations": {
@@ -314,6 +317,98 @@
           {
             "name": "p2pSeqCutoff",
             "type": "uint64"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "DecisionArchive": {
+        "DecisionArchive": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "DecisionArchiveBody"
+          }
+        ],
+        "DecisionArchiveBody": [
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedConfigVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "disposition",
+            "type": "uint8"
           }
         ],
         "TxHeader": [
@@ -1716,6 +1811,206 @@
           {
             "name": "budgetScope",
             "type": "uint8"
+          }
+        ]
+      },
+      "WavePauseRemove": {
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ],
+        "WavePauseRemove": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "WavePauseRemoveBody"
+          }
+        ],
+        "WavePauseRemoveBody": [
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "pauseId",
+            "type": "uint32"
+          },
+          {
+            "name": "expectedPauseVersion",
+            "type": "uint32"
+          }
+        ]
+      },
+      "WavePauseSet": {
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ],
+        "WavePauseSet": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "WavePauseSetBody"
+          }
+        ],
+        "WavePauseSetBody": [
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedConfigVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "pauseId",
+            "type": "uint32"
+          },
+          {
+            "name": "expectedPauseVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "start",
+            "type": "uint64"
+          },
+          {
+            "name": "end",
+            "type": "uint64"
+          },
+          {
+            "name": "reason",
+            "type": "uint16"
           }
         ]
       },

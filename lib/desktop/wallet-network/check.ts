@@ -10,7 +10,8 @@
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
  * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
- * polls, entries, settles, wave settings), `checkTransfer.ts` and
+ * polls, entries, settles, wave settings), `checkDecisions.ts` (a
+ * decision's pause, resume and archive), `checkTransfer.ts` and
  * `checkDelegation.ts`. `checkValues.ts` holds the value readers and types
  * they share.
  */
@@ -29,10 +30,16 @@ import {
   type NetworkGrant,
   type NetworkHeader,
   type NetworkTitle,
+  type NetworkDecisionAdmin,
   type NetworkDelegation,
   type NetworkWavePolicy,
   type Summary,
 } from "./checkValues";
+import {
+  decisionArchive,
+  wavePauseRemove,
+  wavePauseSet,
+} from "./checkDecisions";
 import { delegationRevoke, delegationSet } from "./checkDelegation";
 import {
   capabilityGrant,
@@ -225,6 +232,12 @@ function readBody(
       return wavePolicyReplace(body);
     case "PolicyCancel":
       return policyCancel(body);
+    case "WavePauseSet":
+      return wavePauseSet(body, header);
+    case "WavePauseRemove":
+      return wavePauseRemove(body);
+    case "DecisionArchive":
+      return decisionArchive(body);
   }
 }
 
@@ -252,6 +265,8 @@ export interface NetworkSignature {
   readonly delegation: NetworkDelegation | null;
   /** A wave settings change; null for every other change. */
   readonly wave: NetworkWavePolicy | null;
+  /** A decision's pause, resume or archive; null for every other change. */
+  readonly decisionAdmin: NetworkDecisionAdmin | null;
 }
 
 type NetworkCheck =
@@ -298,6 +313,7 @@ export function checkNetworkMessage(
           joining: null,
           delegation: null,
           wave: null,
+          decisionAdmin: null,
         },
       };
     }
@@ -346,6 +362,7 @@ export function checkNetworkMessage(
         joining: read.joining ?? null,
         delegation: read.delegation ?? null,
         wave: read.wave ?? null,
+        decisionAdmin: read.decisionAdmin ?? null,
       },
     };
   } catch {

@@ -28,7 +28,11 @@ const TIMEOUT_MS = 15_000;
 /** The longest wave name shown; longer ones end in an ellipsis. */
 const MAX_WAVE_NAME = 80;
 
-async function getJson(url: string, signal: AbortSignal): Promise<Json | null> {
+/** A JSON object from `url`, or null on any failure (`decisionAdmin.ts` too). */
+export async function getJson(
+  url: string,
+  signal: AbortSignal
+): Promise<Json | null> {
   if (signal.aborted) return null;
   const controller = new AbortController();
   const stop = () => controller.abort();
