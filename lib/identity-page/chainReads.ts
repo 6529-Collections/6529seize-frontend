@@ -589,7 +589,7 @@ function membersNamed(tree: unknown): string[] {
   return nodes
     .filter(isRecord)
     .map((node) => JSON.stringify(node["member"] ?? null))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /**
