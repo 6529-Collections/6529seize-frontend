@@ -283,6 +283,9 @@ describe("useChainPollSender", () => {
 
   it("refuses a second poll while one is on its way", async () => {
     let finish: (value: ChainPollReceipt) => void = () => undefined;
+    // A second poll, were it let through, would be made: the refusal is
+    // what the test sees, not a failed write.
+    write.mockResolvedValue(receipt);
     write.mockReturnValueOnce(
       new Promise<ChainPollReceipt>((resolve) => {
         finish = resolve;
