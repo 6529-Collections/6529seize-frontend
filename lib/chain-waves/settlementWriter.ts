@@ -16,12 +16,18 @@ import {
   type ChainSettlement,
 } from "./settlement";
 import { settlementRequest } from "./settlementOps";
-import { walletSigning, type ChainSigning } from "./signing";
+import {
+  assertGatewayReady,
+  walletSigning,
+  type ChainSigning,
+} from "./signing";
 
 /**
  * Counting a decision's due result on the 6529 Network: SETTLEMENT_REQUEST,
  * signed by the connected wallet for itself (settlementOps.ts). Any wallet
  * can send it; it names no identity, and its own $fake6529 pays the fee.
+ * Like the other waves writers, it is held before any read while the 6529
+ * Network connection catches up (assertGatewayReady in signing.ts).
  * It reads where the result stands at the head and refuses what the chain
  * would refuse before anything is signed, since a refusal in a block still
  * takes its fee. It reads again before the wallet is asked: a count
@@ -194,6 +200,8 @@ export async function countChainResult(
   if (decisionId === null) {
     return refuse(NOT_ON_CHAIN);
   }
+  // Before any read, and before the wallet is asked.
+  await assertGatewayReady(signal);
   const settlement = countable(
     await readSettlement(decisionId, signal),
     input.shown

@@ -19,6 +19,7 @@ import {
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 import { writeChainWaveSettings } from "@/lib/chain-waves/waveSettings";
 import {
   writeChainPollBallot,
@@ -187,6 +188,14 @@ describe("each waves writer while the gateway catches up", () => {
         disqualifyChainEntry(config, WALLET, {
           dropId: "drop-1",
           reason: "Not the brief",
+        }),
+    ],
+    [
+      "a count of a result",
+      () =>
+        countChainResult(config, WALLET, {
+          decisionId: DECISION,
+          scope: WAVE_UUID,
         }),
     ],
     [

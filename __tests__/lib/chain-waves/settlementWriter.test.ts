@@ -19,7 +19,11 @@ import {
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getOps: jest.fn(), readTx: jest.fn() },
+  chainGateway: {
+    getReadiness: jest.fn(async () => ({ ready: true })),
+    getOps: jest.fn(),
+    readTx: jest.fn(),
+  },
 }));
 jest.mock("@/lib/chain-identity/state", () => ({
   ...jest.requireActual("@/lib/chain-identity/state"),
