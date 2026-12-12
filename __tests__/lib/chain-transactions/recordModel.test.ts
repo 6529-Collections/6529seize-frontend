@@ -787,12 +787,18 @@ describe("a shared wallet member's answer to a proposal", () => {
   });
 
   it("says a proposed payment was approved only where one was", () => {
-    const approvedPayment = CASES.filter(([, , said]) =>
-      said.includes("approved a proposed payment")
+    const answers = [0, 1, 2, 3, 4].flatMap((act) =>
+      [0x0901, 0x0105, 0x0106, 0x010b, 0x0701].map((opType) => ({
+        act,
+        opType,
+        said: sentence("PROPOSAL_APPROVE", answer(act, opType)),
+      }))
     );
-    expect(approvedPayment).toEqual([
-      [1, 0x0901, "approved a proposed payment"],
-    ]);
+    expect(
+      answers
+        .filter((a) => a.said.includes("approved a proposed payment"))
+        .map((a) => [a.act, a.opType])
+    ).toEqual([[1, 0x0901]]);
   });
 
   it("says what the member did to a proposal of a kind it doesn't know", () => {
