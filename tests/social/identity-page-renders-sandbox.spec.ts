@@ -1159,8 +1159,10 @@ test.describe("the page's first HTML", () => {
       await expect(
         page.locator("a[data-header-website]").first()
       ).toHaveAttribute("href", new URL(IDENTITY_PAGE_DOCUMENT.website).href);
-      // The tags link previews read follow the page: the document's About,
-      // and the site's own card where the page shows no picture.
+      // The tags link previews read follow the page. The description is the
+      // document's About. The document names its picture as an https URL,
+      // which the page doesn't read, so the page keeps 6529.io's picture and
+      // the card is the identity's own.
       const head = html.slice(
         html.indexOf("<head"),
         html.indexOf("</head>") + "</head>".length
@@ -1182,7 +1184,7 @@ test.describe("the page's first HTML", () => {
       }
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
         "content",
-        /\/6529io\.png$/
+        new RegExp(`/api/og-metadata/profiles/${north.handle}$`)
       );
       expect(head).not.toContain(SITE_VALUES.about);
       await page.screenshot({
@@ -1190,7 +1192,7 @@ test.describe("the page's first HTML", () => {
         animations: "disabled",
       });
       writeIndex(
-        `server-document-1440-first.png server-document-1440-first.html server-document-1440-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the site's card as og:image | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+        `server-document-1440-first.png server-document-1440-first.html server-document-1440-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the identity's card as og:image, as the page keeps 6529.io's picture | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
       );
     } finally {
       await close();
