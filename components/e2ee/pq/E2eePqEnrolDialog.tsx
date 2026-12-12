@@ -233,6 +233,17 @@ function ProgressBody({
   );
 }
 
+/** Catch changes between the initial render and subscribing, too. */
+function observePqState(
+  engine: E2eeEngine,
+  listener: (state: ReturnType<E2eeEngine["getPqState"]>) => void
+) {
+  const check = () => listener(engine.getPqState());
+  const stop = engine.subscribe(check);
+  check();
+  return stop;
+}
+
 function isStaleOptIn(
   pq: ReturnType<typeof useE2eePqState>,
   acceptedId: string | null,
@@ -304,26 +315,46 @@ export function E2eePqEnrolDialog({
   const [acceptedId, setAcceptedId] = useState<string | null>(null);
   const stale = isStaleOptIn(pq, acceptedId, errorKey, step);
 
-  // End the secret and wallet prompt lifetime on either unmount or a
-  // change from another client. A locally accepted enrolment stays open.
-  const closeStale = useEffectEvent(() => {
-    prepared?.secret.fill(0);
-    onClose();
-  });
-  useEffect(() => {
-    if (stale) {
-      closeStale();
-      return;
+  // End a stale attempt when the engine publishes a new snapshot. During
+  // signing the server may publish our own enrolment before onStored.
+  const onEngineChange = useEffectEvent(
+    (current: ReturnType<E2eeEngine["getPqState"]>) => {
+      if (
+        closed.current ||
+        !isStaleOptIn(current, acceptedId, errorKey, step)
+      ) {
+        return;
+      }
+      if (
+        flowRef.current &&
+        current.enrolled &&
+        current.enrolmentEnabled &&
+        !current.thisDevice.keyConflict
+      ) {
+        return;
+      }
+      closed.current = true;
+      flowRef.current?.abort();
+      wipeSecret(secretRef);
+      prepared?.secret.fill(0);
+      onClose();
     }
+  );
+
+  useEffect(() => {
     const holder = secretRef;
     const flow = flowRef;
     closed.current = false;
+    const unsubscribe = observePqState(engine, (state) =>
+      onEngineChange(state)
+    );
     return () => {
+      unsubscribe();
       closed.current = true;
       wipeSecret(holder);
       flow.current?.abort();
     };
-  }, [stale]);
+  }, [engine]);
 
   useEffect(() => {
     return () => {
@@ -437,8 +468,14 @@ export function E2eePqEnrolDialog({
 
   const handleEnrolFailure = (error: unknown, storedId: string | null) => {
     const errorCode = getE2eeErrorCode(error);
-    // The service can close first enrolment while the wallet is open.
-    if (errorCode === "E2EE_PQ_UNAVAILABLE") {
+    // An in-flight read may have seen another enrolment while signing.
+    if (
+      errorCode === "E2EE_PQ_UNAVAILABLE" ||
+      (storedId === null &&
+        errorCode !== "E2EE_PQ_BAD_RESPONSE" &&
+        engine.getPqState().enrolled)
+    ) {
+      closed.current = true;
       wipeSecret(secretRef);
       onClose();
       return;
