@@ -386,6 +386,7 @@
   "transactions.do.token.pick.idBad": "A token's ID is 0x and then 64 characters from 0 to 9 and a to f.",
   "transactions.do.token.heldUnread": "The 6529 chain didn't say what this wallet holds. Try again in a minute.",
   "transactions.do.token.unread": "The 6529 chain didn't answer about this token. Try again in a minute.",
+  "transactions.do.tokenBurn.lede": "Pick a token this wallet holds and how much of it to burn. Only a token an identity made on the 6529 chain can be burned here, never $fake6529.",
   "transactions.do.tokenBurn.fields.assetId.help": "A token this wallet holds that an identity made on the 6529 chain.",
   "transactions.do.tokenBurn.pick.none": "This wallet holds no token an identity made, so there's nothing to burn.",
   "transactions.do.tokenBurn.held": "This wallet holds {amount} {symbol}.",
