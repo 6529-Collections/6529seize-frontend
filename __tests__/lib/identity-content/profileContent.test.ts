@@ -168,11 +168,18 @@ describe("contentOfDoc", () => {
   });
 
   it.each([
-    ["one colour", { banner1: "#1f3a8a" }],
-    ["a short colour", { banner1: "#1f3", banner2: "#0f766e" }],
-    ["a CSS expression", { banner1: "red;x:1", banner2: "#0f766e" }],
-  ])("draws no colours from %s", (_, fields) => {
-    expect(of(fields).bannerColors).toBeNull();
+    // A colour without its pair is a gap: the defaults show, not 6529.io's.
+    ["one colour", { banner1: "#1f3a8a" }, false],
+    [
+      "a colour and a broken one",
+      { banner1: "#1f3a8a", banner2: "#0f7" },
+      false,
+    ],
+    // Not a colour or a CID: a form not read here, so 6529.io's stands.
+    ["a short colour", { banner1: "#1f3", banner2: "#0f766e" }, true],
+    ["a CSS expression", { banner1: "red;x:1", banner2: "#0f766e" }, true],
+  ])("draws no colours from %s", (_, fields, siteBanner) => {
+    expect(of(fields)).toMatchObject({ bannerColors: null, siteBanner });
   });
 
   it("reads a blank About as none", () => {

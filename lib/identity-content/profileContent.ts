@@ -98,8 +98,9 @@ export function contentOfDoc(
     bannerColors,
     website: imported ? null : field(PROFILE_DOC_KEYS.website),
     sitePicture: avatar !== null && picture === null,
+    // A colour is a form read here: one without its pair is a gap.
     siteBanner:
-      banner1 !== null && bannerImage === null && bannerColors === null,
+      banner1 !== null && bannerImage === null && !COLOUR.test(banner1),
     imported,
   };
 }

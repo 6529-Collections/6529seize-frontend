@@ -7,6 +7,7 @@ import {
   IDENTITY_PAGE_FIXTURE as fixture,
   IDENTITY_PAGE_IMPORTED_DOCUMENT,
   routeIdentityPageGateway,
+  serveIdentityPageGateway,
   type GatewayState,
 } from "../support/identityPageGateway";
 import {
@@ -159,6 +160,28 @@ async function expectHeaderContent(
   ).toContain(`${rgb(shown.banner1)} 0%, ${rgb(shown.banner2)} 100%`);
   const website = page.locator("a[data-header-website]:visible");
   await expect(website).toHaveAttribute("href", new URL(shown.website).href);
+  // And it stays so once the page has settled: nothing read later brings
+  // the import's About back. Read the About over two seconds.
+  await page
+    .waitForLoadState("networkidle", { timeout: 10_000 })
+    .catch(() => {});
+  const abouts: string[] = [];
+  await expect
+    .poll(
+      async () => {
+        abouts.push((await about.textContent()) ?? "");
+        return abouts.length;
+      },
+      { intervals: [250], timeout: 10_000 }
+    )
+    .toBeGreaterThanOrEqual(9);
+  expect(
+    abouts.filter(
+      (text) =>
+        !text.includes(shown.about) ||
+        text.includes(IDENTITY_PAGE_IMPORTED_DOCUMENT.about)
+    )
+  ).toEqual([]);
 }
 
 const SCENARIOS: readonly Scenario[] = [
@@ -1089,5 +1112,62 @@ test.describe("at 320 beside the side rail", () => {
     writeIndex(
       `ring-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
     );
+  });
+});
+
+test.describe("the page's first HTML", () => {
+  // No script runs: the page is the server's HTML as it first arrives.
+  test.use({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    javaScriptEnabled: false,
+  });
+
+  test("already has the holder's document: the server read it", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const unknownPaths: string[] = [];
+    // The page's server reads the gateway itself, at the gateway's address.
+    const close = await serveIdentityPageGateway(
+      "profile-document",
+      unknownPaths
+    );
+    try {
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+          await route.fallback();
+          return;
+        }
+        await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      const response = await page.goto(`/${north.handle}`, {
+        timeout: 240_000,
+      });
+      const html = (await response?.text()) ?? "";
+      fs.mkdirSync(RENDER_DIR, { recursive: true });
+      fs.writeFileSync(
+        path.join(RENDER_DIR, "server-document-1440-first.html"),
+        html
+      );
+      // The header's About in the HTML is the document's, not 6529.io's.
+      const about = page.locator("#profile-about");
+      await expect(about).toContainText(IDENTITY_PAGE_DOCUMENT.about);
+      await expect(about).not.toContainText(SITE_VALUES.about);
+      await expect(
+        page.locator("a[data-header-website]").first()
+      ).toHaveAttribute("href", new URL(IDENTITY_PAGE_DOCUMENT.website).href);
+      await page.screenshot({
+        path: path.join(RENDER_DIR, "server-document-1440-first.png"),
+        animations: "disabled",
+      });
+      writeIndex(
+        `server-document-1440-first.png server-document-1440-first.html | url=/${north.handle} | script off | About from the document in the first HTML | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+      );
+    } finally {
+      await close();
+    }
   });
 });

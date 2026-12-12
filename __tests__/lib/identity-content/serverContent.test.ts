@@ -180,6 +180,38 @@ describe("readServerIdentityContent", () => {
     expect(readProfileDocument).toHaveBeenCalledTimes(3);
   });
 
+  it("lets the oldest documents go once their room is full, and keeps none larger than it", async () => {
+    const reads = await serverReads(10);
+    // Each about 3 million characters: the room (about 8.4 million) holds two.
+    const big = {
+      fields: new Map([["bio", "x".repeat(3_000_000)]]),
+    } as unknown as ProfileDoc;
+    jest.mocked(readProfileDocument).mockResolvedValue(big);
+    for (const n of [11, 12, 13]) {
+      await reads.document(cid(n));
+    }
+    expect(readProfileDocument).toHaveBeenCalledTimes(3);
+    // The two newest are kept.
+    await reads.document(cid(12));
+    await reads.document(cid(13));
+    expect(readProfileDocument).toHaveBeenCalledTimes(3);
+    // The oldest went to make room, so it is read again.
+    await reads.document(cid(11));
+    expect(readProfileDocument).toHaveBeenCalledTimes(4);
+
+    const huge = {
+      fields: new Map([["bio", "x".repeat(9_000_000)]]),
+    } as unknown as ProfileDoc;
+    jest.mocked(readProfileDocument).mockResolvedValue(huge);
+    await reads.document(cid(14));
+    await reads.document(cid(14));
+    expect(readProfileDocument).toHaveBeenCalledTimes(6);
+    // A document larger than the room isn't kept, and pushes none out.
+    await reads.document(cid(11));
+    await reads.document(cid(13));
+    expect(readProfileDocument).toHaveBeenCalledTimes(6);
+  });
+
   it("keeps the import's height for a minute", async () => {
     const reads = await serverReads(9);
     jest.mocked(readImportDoneHeight).mockResolvedValue(2100);

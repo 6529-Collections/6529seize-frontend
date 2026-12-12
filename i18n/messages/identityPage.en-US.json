@@ -118,7 +118,7 @@
   "identityPage.needs.approveInApp": "Approve it in the validator app",
   "identityPage.coming.heading": "Coming soon",
   "identityPage.coming.pictures": "Upload your own picture and banner",
-  "identityPage.coming.shared": "About, website, classification and statements shared between validators",
+  "identityPage.coming.shared": "Classification and statements shared between validators",
   "identityPage.coming.validatingToday": "Validating today, awards, and days signed and missed",
   "identityPage.coming.chainHistory": "Transactions on the 6529 chain",
   "identityPage.coming.transactions": "Send, Claim and Ask for $fake6529, on the new Transactions page"

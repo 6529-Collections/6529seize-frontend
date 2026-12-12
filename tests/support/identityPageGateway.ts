@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { createServer, type Server } from "node:http";
 import type { Page, Route } from "@playwright/test";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import {
@@ -9,13 +10,21 @@ import {
 import fixture from "./identityPageFixture.json";
 
 /**
- * The identity page sandbox's 6529 chain gateway, answered in the browser:
+ * The identity page sandbox's 6529 chain gateway, answered in the browser,
+ * and to the page's server where a test serves it:
  * "northlight" with three wallets, two validators, $fake6529 waiting and a
  * shared wallet's payment; "quietharbor" with two wallets and two
  * validators. Every handle, wallet, key and id is made up.
  */
 
 const CORS = { "access-control-allow-origin": "*" };
+/**
+ * The gateway's address: the fixture's, or the run's own, so runs side by
+ * side don't answer each other's server reads.
+ */
+const GATEWAY =
+  process.env["PLAYWRIGHT_IDENTITY_PAGE_GATEWAY_URL"]?.trim() ||
+  fixture.gateway;
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 const ONE = 10n ** 18n;
@@ -806,80 +815,143 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   return gatewayAnswer(path);
 }
 
+interface GatewayReply {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: Buffer | string;
+}
+
+const jsonReply = (status: number, data: unknown): GatewayReply => ({
+  status,
+  headers: { ...CORS, "content-type": "application/json" },
+  body: JSON.stringify(data),
+});
+
+/** The gateway's answer, in a state, to one request. */
+function gatewayReply(
+  state: GatewayState,
+  method: string,
+  url: URL,
+  unknownPaths: string[]
+): GatewayReply {
+  if (method === "OPTIONS") {
+    return {
+      status: 204,
+      headers: {
+        ...CORS,
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+      },
+      body: "",
+    };
+  }
+  const path = url.pathname.toLowerCase();
+  if (
+    state === "down" ||
+    (state === "control-down" &&
+      path === `/v1/identities/${north.principalId}/control`)
+  ) {
+    return jsonReply(503, { error: "unavailable" });
+  }
+  // A document's bytes, as the gateway serves them: raw, not in JSON.
+  const document = path.startsWith("/v1/docs/")
+    ? DOCUMENTS.get(path.slice("/v1/docs/".length))
+    : undefined;
+  if (
+    document !== undefined &&
+    (state === "profile-document" || state === "imported-document")
+  ) {
+    return {
+      status: 200,
+      headers: { ...CORS, "content-type": "application/octet-stream" },
+      body: document,
+    };
+  }
+  // A state that changes a control read answers it first.
+  const control = state === "no-rules" ? undefined : controlAnswer(path);
+  const data = control === undefined ? stateAnswer(state, path) : control;
+  if (data === undefined) {
+    unknownPaths.push(`${method} ${url.pathname}`);
+  }
+  // As the chain answers: a read that finds nothing is a 404 with the
+  // route's code; one that finds something is its data with the read
+  // stamp, and a page of rows says where the next one starts.
+  if (data === undefined || data === null) {
+    return jsonReply(404, {
+      read: READ,
+      error: { code: notFoundCode(path), message: "nothing at this path" },
+    });
+  }
+  return jsonReply(
+    200,
+    LIST_ROUTES.test(path)
+      ? { read: READ, data, next: null }
+      : { read: READ, data }
+  );
+}
+
+/** Answers the browser's gateway reads in the page. */
 export async function routeIdentityPageGateway(
   page: Page,
   unknownPaths: string[],
   state: GatewayState = "fixture"
 ): Promise<void> {
-  await page.route(`${fixture.gateway}/**`, async (route: Route) => {
+  await page.route(`${GATEWAY}/**`, async (route: Route) => {
     const request = route.request();
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({
-        status: 204,
-        headers: {
-          ...CORS,
-          "access-control-allow-headers": "*",
-          "access-control-allow-methods": "GET, POST, OPTIONS",
-        },
-      });
-      return;
-    }
-    if (
-      state === "down" ||
-      (state === "control-down" &&
-        new URL(request.url()).pathname.toLowerCase() ===
-          `/v1/identities/${north.principalId}/control`)
-    ) {
-      await route.fulfill({
-        status: 503,
-        headers: CORS,
-        json: { error: "unavailable" },
-      });
-      return;
-    }
-    const url = new URL(request.url());
-    const path = url.pathname.toLowerCase();
-    // A document's bytes, as the gateway serves them: raw, not in JSON.
-    const document = path.startsWith("/v1/docs/")
-      ? DOCUMENTS.get(path.slice("/v1/docs/".length))
-      : undefined;
-    if (
-      document !== undefined &&
-      (state === "profile-document" || state === "imported-document")
-    ) {
-      await route.fulfill({
-        headers: { ...CORS, "content-type": "application/octet-stream" },
-        body: document,
-      });
-      return;
-    }
-    // A state that changes a control read answers it first.
-    const control = state === "no-rules" ? undefined : controlAnswer(path);
-    const data = control === undefined ? stateAnswer(state, path) : control;
-    if (data === undefined) {
-      unknownPaths.push(`${request.method()} ${url.pathname}`);
-    }
-    // As the chain answers: a read that finds nothing is a 404 with the
-    // route's code; one that finds something is its data with the read
-    // stamp, and a page of rows says where the next one starts.
-    if (data === undefined || data === null) {
-      await route.fulfill({
-        status: 404,
-        headers: CORS,
-        json: {
-          read: READ,
-          error: { code: notFoundCode(path), message: "nothing at this path" },
-        },
-      });
-      return;
-    }
-    await route.fulfill({
-      headers: CORS,
-      json: LIST_ROUTES.test(path)
-        ? { read: READ, data, next: null }
-        : { read: READ, data },
-    });
+    const reply = gatewayReply(
+      state,
+      request.method(),
+      new URL(request.url()),
+      unknownPaths
+    );
+    await route.fulfill(reply);
   });
 }
 
-export const IDENTITY_PAGE_FIXTURE = fixture;
+/**
+ * Answers the gateway reads the page's own server makes, at the gateway's
+ * address, in a state, until the returned close is called. The browser's
+ * reads never reach it: the page answers those.
+ */
+export async function serveIdentityPageGateway(
+  state: GatewayState,
+  unknownPaths: string[]
+): Promise<() => Promise<void>> {
+  const port = Number(new URL(GATEWAY).port);
+  const listen = (host: string) =>
+    new Promise<Server | null>((resolve, reject) => {
+      const server = createServer((request, response) => {
+        const reply = gatewayReply(
+          state,
+          request.method ?? "GET",
+          new URL(request.url ?? "/", GATEWAY),
+          unknownPaths
+        );
+        response.writeHead(reply.status, reply.headers);
+        response.end(reply.body);
+      });
+      server.once("error", (error: NodeJS.ErrnoException) =>
+        // A machine without IPv6 answers on 127.0.0.1 alone.
+        host === "::1" && error.code === "EADDRNOTAVAIL"
+          ? resolve(null)
+          : reject(error)
+      );
+      server.listen(port, host, () => resolve(server));
+    });
+  const servers = (
+    await Promise.all([listen("127.0.0.1"), listen("::1")])
+  ).filter((server): server is Server => server !== null);
+  return async () => {
+    await Promise.all(
+      servers.map(
+        (server) =>
+          new Promise<void>((resolve) => {
+            server.closeAllConnections();
+            server.close(() => resolve());
+          })
+      )
+    );
+  };
+}
+
+export const IDENTITY_PAGE_FIXTURE = { ...fixture, gateway: GATEWAY };
