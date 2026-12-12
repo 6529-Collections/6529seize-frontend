@@ -15,6 +15,12 @@ export interface WalletHoldings {
   /** 6529 NFT pieces held, and how many works they are of. */
   readonly pieces: number;
   readonly works: number;
+  /**
+   * True when the holdings read stopped at its page cap with more to read.
+   * Pieces and works then count only the rows read: the wallet holds at
+   * least that many.
+   */
+  readonly partial: boolean;
   /** $fake6529 sent to it that waits for it to claim. */
   readonly waiting: string;
 }
@@ -36,34 +42,58 @@ interface HoldingRow {
 
 /** Rows asked for in one page of a wallet's holdings. */
 const HOLDINGS_PAGE = 1000;
-/** Pages read before giving up: 20,000 rows, far past any wallet today. */
+/**
+ * Pages read at most. The gateway finds a wallet's rows by reading the
+ * chain's holding records in order of work, then holder, and skipping other
+ * wallets' rows. A page ends at HOLDINGS_PAGE of this wallet's rows or after
+ * 10,000 records read, whichever comes first, so a page can hold no rows and
+ * still say there are more. 20 pages cover 200,000 holding records on the
+ * whole chain, or 20,000 of this wallet's rows, in at most 20 requests a
+ * wallet. Past that the count is partial and says so.
+ */
 const HOLDINGS_PAGES = 20;
 
+interface HoldingsPage {
+  readonly holdings?: readonly HoldingRow[];
+  readonly more?: unknown;
+  readonly next?: unknown;
+}
+
 /**
- * Every row of a wallet's holdings. A page says whether there are `more`
- * and where the `next` one starts. A count from part of the rows would be
- * wrong, so a list longer than the cap, or one that says there are more
- * without moving on, fails the read.
+ * A wallet's holdings rows, page by page. A page says whether there are
+ * `more` and where the `next` one starts. At the cap the rows read so far
+ * come back marked partial. Any other stop short of the end fails the
+ * read, as the first page's failure does: a later page that fails or is
+ * missing, or a page that says there are more without moving on.
  */
 async function readAllHoldings(
   address: Hex,
   signal?: AbortSignal
-): Promise<readonly HoldingRow[]> {
+): Promise<{
+  readonly rows: readonly HoldingRow[];
+  readonly partial: boolean;
+}> {
   const rows: HoldingRow[] = [];
   let after: string | undefined;
   for (let page = 0; page < HOLDINGS_PAGES; page += 1) {
-    const answer = await chainGatewayGet<{
-      readonly holdings?: readonly HoldingRow[];
-      readonly more?: unknown;
-      readonly next?: unknown;
-    } | null>(`/v1/holdings/by-wallet/${address}`, {
-      signal,
-      query: { ...HEAD, limit: HOLDINGS_PAGE, after },
-      nullOn404: true,
-    });
+    // Only the first page may be missing: the chain holds nothing for the
+    // wallet.
+    const answer = await chainGatewayGet<HoldingsPage | null>(
+      `/v1/holdings/by-wallet/${address}`,
+      {
+        signal,
+        query: { ...HEAD, limit: HOLDINGS_PAGE, after },
+        nullOn404: page === 0,
+      }
+    );
+    if (answer === null && page > 0) {
+      throw new Error(
+        "The 6529 Network gave no answer for a later page of this wallet's NFTs."
+      );
+    }
     rows.push(...(answer?.holdings ?? []));
     if (answer?.more !== true) {
-      return rows;
+      return { rows, partial: false };
     }
     const next = asText(answer.next);
     if (next === null || next === after) {
@@ -73,7 +103,7 @@ async function readAllHoldings(
     }
     after = next;
   }
-  throw new Error("This wallet holds more NFTs than this page reads.");
+  return { rows, partial: true };
 }
 
 export async function readWalletHoldings(
@@ -81,7 +111,7 @@ export async function readWalletHoldings(
   signal?: AbortSignal
 ): Promise<WalletHoldings> {
   const address = lower(wallet) as Hex;
-  const [assets, pieceRows, held] = await Promise.all([
+  const [assets, pieces, held] = await Promise.all([
     chainGatewayGet<readonly AssetRow[] | null>(
       `/v1/assets/by-wallet/${address}`,
       { signal, query: { ...HEAD, limit: 100 }, nullOn404: true }
@@ -101,11 +131,12 @@ export async function readWalletHoldings(
     wallet: address,
     balance: unitsToDecimal(currency?.amount ?? "0", 18),
     assets: others,
-    pieces: pieceRows.reduce(
+    pieces: pieces.rows.reduce(
       (sum, row) => sum + (asNumber(row.quantity) ?? 0),
       0
     ),
-    works: new Set(pieceRows.map((row) => asText(row.workId))).size,
+    works: new Set(pieces.rows.map((row) => asText(row.workId))).size,
+    partial: pieces.partial,
     waiting: held,
   };
 }

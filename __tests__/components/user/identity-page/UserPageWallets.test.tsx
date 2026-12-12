@@ -366,6 +366,33 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
   });
 });
 
+describe("UserPageWallets when the holdings read stopped at its cap", () => {
+  it("says at least, and never no NFTs, for a count from part of the chain", () => {
+    signedInAs(null);
+    const [primary, validatorWallet, made] = NORTH_HOLDINGS;
+    jest
+      .mocked(useWalletHoldings)
+      .mockReturnValue(
+        settled([
+          { ...primary!, pieces: 20_000, works: 1, partial: true },
+          { ...validatorWallet!, partial: true },
+          made!,
+        ]) as never
+      );
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText(
+        "At least 20,000 NFTs on the 6529 chain, from at least 1 work · 120 GOLD"
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No NFTs in the part of the 6529 chain read")
+    ).toBeInTheDocument();
+    // A full read still says it plainly.
+    expect(screen.getByText("No NFTs on the 6529 chain")).toBeInTheDocument();
+  });
+});
+
 describe("UserPageWallets when the chain couldn't be read", () => {
   it("puts no empty body under a wallet row it has no holdings for", () => {
     signedInAs(null);

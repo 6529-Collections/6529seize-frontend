@@ -84,6 +84,7 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
     assets: [{ symbol: "GOLD", amount: "120" }],
     pieces: 8,
     works: 2,
+    partial: false,
     waiting: "0",
   },
   {
@@ -92,6 +93,7 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
     assets: [],
     pieces: 0,
     works: 0,
+    partial: false,
     waiting: "25",
   },
   {
@@ -100,6 +102,7 @@ export const NORTH_HOLDINGS: WalletHoldings[] = [
     assets: [],
     pieces: 0,
     works: 0,
+    partial: false,
     waiting: "0",
   },
 ];

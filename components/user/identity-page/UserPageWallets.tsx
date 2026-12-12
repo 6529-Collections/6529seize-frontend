@@ -49,13 +49,20 @@ import WalletShortcuts from "./WalletShortcuts";
 
 const MANAGE_HREF = "/network/identity#chain-identity-wallets";
 
-/** "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL" */
+/**
+ * "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL". A count
+ * from part of the chain says "at least".
+ */
 function holdsLine(locale: SupportedLocale, holdings: WalletHoldings): string {
   const plural = (count: number) => (count === 1 ? "one" : "other");
+  const part = holdings.partial ? "AtLeast" : "";
   const nftsKey =
-    `identityPage.wallets.nfts.${plural(holdings.pieces)}` as const;
+    `identityPage.wallets.nfts${part}.${plural(holdings.pieces)}` as const;
   const worksKey =
-    `identityPage.wallets.fromWorks.${plural(holdings.works)}` as const;
+    `identityPage.wallets.fromWorks${part}.${plural(holdings.works)}` as const;
+  const none = holdings.partial
+    ? "identityPage.wallets.piecesNoneInPart"
+    : "identityPage.wallets.piecesNone";
   const nfts =
     holdings.pieces > 0
       ? [
@@ -66,7 +73,7 @@ function holdsLine(locale: SupportedLocale, holdings: WalletHoldings): string {
             count: formatInteger(locale, holdings.works),
           }),
         ].join(", ")
-      : t(locale, "identityPage.wallets.piecesNone");
+      : t(locale, none);
   return [
     nfts,
     ...holdings.assets.map(
