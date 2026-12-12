@@ -39,10 +39,25 @@ const PROPOSAL_KINDS = new Map<bigint, string>([
   [0x010bn, "cancel"], // POLICY_CANCEL
 ]);
 
+const KIND_VARIANTS = [...PROPOSAL_KINDS.values()];
+
 const APPROVAL_VARIANTS = ["approve", "withdraw", "cancel"].flatMap((act) => [
   act,
-  ...[...PROPOSAL_KINDS.values()].map((kind) => `${act}.${kind}`),
+  ...KIND_VARIANTS.map((kind) => `${act}.${kind}`),
 ]);
+
+/**
+ * PROPOSAL_CREATE and PROPOSAL_EXECUTE: the kind of action the proposal
+ * carries, by the opType the body names. PROPOSAL_EXECUTE at opVersion 1
+ * names none: it carries out a payment, the one action proposals had
+ * then. A kind the page doesn't know has the plain sentence.
+ */
+function proposalSays(body: BodyReader): RecordSay | null {
+  const firstForm = Array.isArray(body.raw("repReads"));
+  const opType = body.int("opType") ?? (firstForm ? 0x0901n : null);
+  const kind = opType === null ? undefined : PROPOSAL_KINDS.get(opType);
+  return kind === undefined ? null : { variant: kind, values: {} };
+}
 
 /**
  * PROPOSAL_APPROVE: what the member did, and to which kind of proposal.
@@ -176,6 +191,8 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       "CREATOR_NOT_ELIGIBLE",
       "TOO_MANY_PROPOSALS",
     ],
+    variants: KIND_VARIANTS,
+    says: proposalSays,
   },
   PROPOSAL_APPROVE: {
     group: "money",
@@ -216,6 +233,8 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       "APPROVAL_FORM",
       "ACTION_OUT_OF_BOUNDS",
     ],
+    variants: KIND_VARIANTS,
+    says: proposalSays,
   },
   ESCROW_CREATE: {
     group: "money",
