@@ -213,6 +213,14 @@ describe("every row", () => {
     }
   });
 
+  it("sends a person making a wave to the waves page", () => {
+    // Create Wave signs WAVE_CREATE (lib/chain-waves/waveCreateWriters.ts).
+    expect(rows.find((r) => r.op === "WAVE_CREATE")?.where).toEqual({
+      kind: "link",
+      href: "/waves",
+    });
+  });
+
   it("is unique in its group", () => {
     for (const g of groups) {
       expect(new Set(g.rows.map((r) => r.id)).size).toBe(g.rows.length);
