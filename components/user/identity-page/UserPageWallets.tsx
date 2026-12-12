@@ -624,6 +624,7 @@ export default function UserPageWallets({
               }
               ruleVersion={own.data.ruleVersion}
               showHandle={false}
+              showId={false}
               heading={t(locale, "identityPage.wallets.feeBalances")}
             />
             <ChainIdentityFees

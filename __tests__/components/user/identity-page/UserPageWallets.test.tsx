@@ -365,6 +365,9 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(balances).toHaveTextContent("Balances for fees");
     // The page shows the handle in its header: not again here.
     expect(balances).not.toHaveTextContent("northlight");
+    // The identity page shows no identity ID, as before the move.
+    expect(screen.queryByText("Identity ID")).not.toBeInTheDocument();
+    expect(balances).not.toHaveTextContent(/0x[0-9a-f]{6}…/i);
     // Two decimals, and this wallet's balance from the read its row shows:
     // the card, the fee and the row agree.
     expect(balances).toHaveTextContent("5.00 $fake6529");

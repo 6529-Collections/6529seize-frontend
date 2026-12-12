@@ -70,6 +70,7 @@ export function ChainIdentityBalances({
   balances,
   ruleVersion,
   showHandle = true,
+  showId = true,
   heading,
 }: {
   readonly identity: ChainIdentity | null;
@@ -82,6 +83,8 @@ export function ChainIdentityBalances({
   readonly ruleVersion: number | null;
   /** Off where the page shows the handle itself. */
   readonly showHandle?: boolean | undefined;
+  /** Off on the identity page, which shows no identity ID. */
+  readonly showId?: boolean | undefined;
   /** In place of "Identity", where the page names the section itself. */
   readonly heading?: string | undefined;
 }) {
@@ -112,10 +115,12 @@ export function ChainIdentityBalances({
                 }
               />
             )}
-            <SummaryRow
-              label={t(locale, "chainIdentity.summary.id")}
-              value={shortHex(identity.principalId)}
-            />
+            {showId && (
+              <SummaryRow
+                label={t(locale, "chainIdentity.summary.id")}
+                value={shortHex(identity.principalId)}
+              />
+            )}
             <SummaryRow
               label={t(locale, "chainIdentity.summary.identityBalance")}
               value={amount(balances?.identity)}
