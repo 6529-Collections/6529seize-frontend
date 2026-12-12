@@ -9,13 +9,13 @@ export type PinnedField = readonly [name: string, type: string];
  * node's draft against it (lib/chain-transactions/checkedDraft.ts).
  *
  * An operation at any version (POLICY_SET 2, say: `familyOperation`'s
- * `opVersion`), its structs nested as deep as its body has them.
+ * `{ opVersion }`), its structs nested as deep as its body has them.
  *
  * A variant body has a primary type for each of its forms, which its case
  * or the action it carries picks. Each form is an entry of its own, keyed
  * by the operation's name, "_" and the form's (SERVING_GRANT_OWN,
  * PROPOSAL_CREATE_TRANSFER), its codec named as the operation:
- * - a case (SERVING_GRANT's) with `familyOperation`'s `variantCase`;
+ * - a case (SERVING_GRANT's) with `familyOperation`'s `{ variantCase }`;
  * - an action (PROPOSAL_CREATE 2's, PROPOSAL_APPROVE 3's) with `pair`.
  *
  * A family file imports only from ../ops, ../schema and ./types.
@@ -26,7 +26,7 @@ export type PinnedField = readonly [name: string, type: string];
 export interface FamilyOp {
   /**
    * Its encoding: `familyOperation(name, code, primaryType, body,
-   * opVersion, variantCase)`.
+   * { opVersion, variantCase })`.
    */
   readonly codec: OperationSchema;
   /**

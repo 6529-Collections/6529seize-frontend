@@ -411,8 +411,17 @@ export type PinnedTypes = Record<string, { name: string; type: string }[]>;
 const members = (fields: readonly Field[]) =>
   fields.map(([name, type]) => ({ name, type }));
 
-/** A field's type without its array marks: the struct it names, if any. */
-const baseOf = (type: string): string => type.replace(/(\[\d*\])+$/, "");
+/**
+ * A field's type without its array marks: the struct it names, if any.
+ * The marks come off one at a time, so no pattern repeats a repeat.
+ */
+function baseOf(type: string): string {
+  let base = type;
+  while (/\[\d*\]$/.test(base)) {
+    base = base.slice(0, base.lastIndexOf("["));
+  }
+  return base;
+}
 
 /** EIP-712's own types, which no nested struct's name may take. */
 const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;

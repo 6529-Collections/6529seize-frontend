@@ -209,8 +209,7 @@ describe("the family files", () => {
         0x09fa,
         primary,
         struct(`${primary}Body`, []),
-        1,
-        variantCase
+        { variantCase }
       );
     const one = choice(1, "ExampleChoiceOne");
     const oneAgain = choice(1, "ExampleChoiceAgain");
@@ -221,8 +220,7 @@ describe("the family files", () => {
       CODES["IDENTITY_MERGE"] ?? 0,
       "ExampleMergeForm",
       struct("ExampleMergeFormBody", []),
-      1,
-      2
+      { variantCase: 2 }
     );
     const restated = op("EXAMPLE_RESTATED", 0x09f8, "HandleRelease");
     // A body the page pins that the chain's rule version 16 list leaves out.

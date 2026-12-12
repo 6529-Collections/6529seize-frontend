@@ -29,16 +29,20 @@ import {
 import * as envelope from "@/lib/chain/codec/envelope";
 import * as typedDataTypes from "@/lib/chain-identity/typedDataTypes";
 import {
-  type CheckedDraft,
-  checkedDraft,
-  CLOCK_PROBLEM,
-  draftProblems,
-  type DraftAsk,
-  type DraftCheckContext,
   MORE_SIGNERS_PROBLEM,
   OTHER_ACTION_PROBLEM,
   OTHER_VERSION_PROBLEM,
+} from "@/lib/chain-transactions/askRefusal";
+import {
+  type CheckedDraft,
+  checkedDraft,
+  draftProblems,
 } from "@/lib/chain-transactions/checkedDraft";
+import type {
+  DraftAsk,
+  DraftCheckContext,
+} from "@/lib/chain-transactions/draftAsk";
+import { CLOCK_PROBLEM } from "@/lib/chain-transactions/draftHeader";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import { type Cover, readNetwork } from "@/lib/chain-transactions/reads";
 import {
@@ -1072,7 +1076,7 @@ describe("a variant body's form", () => {
             codec.opType,
             codec.primaryType,
             codec.body,
-            codec.opVersion
+            { opVersion: codec.opVersion }
           ),
         });
         const body = encodeCe(codec.body, tx.body as never);
