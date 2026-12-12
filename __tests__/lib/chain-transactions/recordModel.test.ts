@@ -580,6 +580,11 @@ describe("the record's details", () => {
       "Kinds of transaction": "Rating",
       Ends: "No end date",
     });
+    expect(m.details.map((d) => d.name)).toEqual([
+      "grantee",
+      "ops",
+      "expiresAt",
+    ]);
   });
 });
 
