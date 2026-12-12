@@ -716,7 +716,7 @@ for (const width of WIDTHS) {
       const tdhItem = page.getByRole("main").locator("[data-tdh-day]");
       const tdhChange = page
         .getByRole("main")
-        .locator("[data-tdh-day] .tw-grid > span:not([data-tdh-day-room])");
+        .locator("[data-tdh-day] [data-tdh-day-change]");
       // Held: no validator count and no TDH day yet, with their rooms.
       await expect(shownCaption).toHaveCount(1);
       await expect(shownCaption).not.toHaveText(/validator/);
@@ -731,8 +731,13 @@ for (const width of WIDTHS) {
       ).toHaveCount(1);
       // The rooms stay out of the accessibility tree: the caption's room
       // has a validator count and the TDH item's room has weekday names.
-      // A snapshot template matches in part, so it can't show that words
-      // are missing; the snapshot's text can.
+      // The template's text matches the caption's one text node exactly,
+      // no-break spaces read as spaces, so a room's words in that node
+      // fail it. The snapshot's text also shows no validator words
+      // anywhere in the caption, and no weekday in the TDH item.
+      await expect(caption).toMatchAriaSnapshot(`
+        - text: "Level 134 · 3 wallets"
+      `);
       const captionTree = await caption.ariaSnapshot();
       const tdhTree = await tdhItem.ariaSnapshot();
       expect(captionTree).not.toMatch(/validator/);
@@ -775,7 +780,7 @@ for (const width of WIDTHS) {
   });
 }
 
-test.describe("at 320, eight wallets", () => {
+test.describe("at 320", () => {
   test.use({
     viewport: { width: 320, height: 720 },
     isMobile: true,
@@ -783,12 +788,18 @@ test.describe("at 320, eight wallets", () => {
     deviceScaleFactor: 1,
   });
 
-  test("the ring's row shrinks to fit and its caption goes under it", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    test.setTimeout(10 * 60_000);
+  /**
+   * Opens northlight's page signed out, with the gateway in `state` and
+   * `wallets` beads in the ring's row, and gives the ring's figure, the
+   * boxes of its figure, row and caption, and the row's drawn size.
+   */
+  async function openRing(
+    page: Page,
+    context: BrowserContext,
+    baseURL: string | undefined,
+    state: GatewayState,
+    wallets: number
+  ) {
     await page.route("**/*", async (route) => {
       if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
         await route.fallback();
@@ -797,7 +808,7 @@ test.describe("at 320, eight wallets", () => {
       await route.abort("blockedbyclient");
     });
     await routeIdentityPageApi(page, baseURL);
-    await routeIdentityPageGateway(page, [], "eight-wallets");
+    await routeIdentityPageGateway(page, [], state);
     await hideNextDevOverlay(context);
     await seedSignedOut(context);
 
@@ -815,7 +826,7 @@ test.describe("at 320, eight wallets", () => {
         .locator(
           '[data-identity-header-ring] [data-identity-ring="row"] g[data-wallet]'
         )
-    ).toHaveCount(8);
+    ).toHaveCount(wallets);
     const [figureBox, rowBox, captionBox, viewBox] = await Promise.all([
       figure.boundingBox(),
       row.boundingBox(),
@@ -829,6 +840,24 @@ test.describe("at 320, eight wallets", () => {
       throw new Error("Missing the ring's figure, row or caption");
     }
     const [, , drawnWidth, drawnHeight] = viewBox.split(" ").map(Number);
+    return {
+      figure,
+      figureBox,
+      rowBox,
+      captionBox,
+      drawnWidth: drawnWidth!,
+      drawnHeight: drawnHeight!,
+    };
+  }
+
+  test("eight wallets: the ring's row shrinks to fit and its caption goes under it", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const { figure, figureBox, rowBox, captionBox, drawnWidth, drawnHeight } =
+      await openRing(page, context, baseURL, "eight-wallets", 8);
     // The row is drawn wider than the figure, so it shrinks to the figure's
     // width and keeps its shape.
     expect(drawnWidth).toBeGreaterThan(figureBox.width);
@@ -837,7 +866,7 @@ test.describe("at 320, eight wallets", () => {
       figureBox.x + figureBox.width + 0.5
     );
     expect(rowBox.height / rowBox.width).toBeCloseTo(
-      drawnHeight! / drawnWidth!,
+      drawnHeight / drawnWidth,
       2
     );
     // The caption takes the next line, as wide as the figure.
@@ -853,6 +882,34 @@ test.describe("at 320, eight wallets", () => {
     });
     writeIndex(
       `ring-eight-wallets-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at y ${captionBox.y - figureBox.y}`
+    );
+  });
+
+  test("one wallet: the caption sits beside the ring's row", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const { figure, figureBox, rowBox, captionBox, drawnWidth } =
+      await openRing(page, context, baseURL, "one-wallet", 1);
+    // The row has its room, so it keeps its drawn width.
+    expect(Math.abs(rowBox.width - drawnWidth)).toBeLessThanOrEqual(0.5);
+    // The caption starts right of the row, on its line, inside the figure.
+    expect(captionBox.x).toBeGreaterThanOrEqual(rowBox.x + rowBox.width);
+    expect(captionBox.y).toBeLessThan(rowBox.y + rowBox.height);
+    expect(captionBox.y + captionBox.height).toBeGreaterThan(rowBox.y);
+    expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(
+      figureBox.x + figureBox.width + 0.5
+    );
+    await expectNoHorizontalOverflow(page);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-one-wallet-320.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-one-wallet-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at x ${captionBox.x - figureBox.x}, ${captionBox.width} wide`
     );
   });
 });

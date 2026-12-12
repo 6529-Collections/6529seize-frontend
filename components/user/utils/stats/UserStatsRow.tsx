@@ -253,6 +253,7 @@ export default function UserStatsRow({
                   <span className="tw-grid">
                     <span
                       className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                      data-tdh-day-change=""
                     >
                       {change}
                     </span>
@@ -269,7 +270,9 @@ export default function UserStatsRow({
                     </span>
                   </span>
                 ) : (
-                  <span className={rateClasses}>{change}</span>
+                  <span className={rateClasses} data-tdh-day-change="">
+                    {change}
+                  </span>
                 )}
               </span>
             );

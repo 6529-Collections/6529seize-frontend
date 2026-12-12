@@ -106,6 +106,12 @@ const NORTHLIGHT_EIGHT_WALLETS = {
   ],
 };
 
+/** northlight with only its primary wallet on the chain. */
+const NORTHLIGHT_ONE_WALLET = {
+  ...NORTHLIGHT,
+  wallets: NORTHLIGHT.wallets.slice(0, 1),
+};
+
 const IDENTITY_BY_WALLET = new Map<string, unknown>([
   ...NORTHLIGHT.wallets.map((wallet) => [wallet, NORTHLIGHT] as const),
   ...QUIETHARBOR.wallets.map((wallet) => [wallet, QUIETHARBOR] as const),
@@ -604,7 +610,7 @@ const LIST_ROUTES =
  * anywhere, with nothing waiting for anyone, with northlight under no
  * signing rules, with northlight's rules needing both its members, with
  * northlight's control read failing while the rest answers, or with
- * northlight holding eight wallets on the chain.
+ * northlight holding eight wallets, or one, on the chain.
  */
 export type GatewayState =
   | "fixture"
@@ -615,7 +621,8 @@ export type GatewayState =
   | "no-rules"
   | "rules-need-two"
   | "control-down"
-  | "eight-wallets";
+  | "eight-wallets"
+  | "one-wallet";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
   // northlight with no signing rules: the wallets' standing decides.
@@ -673,6 +680,10 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   if (state === "eight-wallets" && path.startsWith("/v1/identities/by-")) {
     const identity = gatewayAnswer(path);
     return identity === NORTHLIGHT ? NORTHLIGHT_EIGHT_WALLETS : identity;
+  }
+  if (state === "one-wallet" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT ? NORTHLIGHT_ONE_WALLET : identity;
   }
   if (state === "no-validators" && path.startsWith("/v1/state/0x0c12")) {
     return {
