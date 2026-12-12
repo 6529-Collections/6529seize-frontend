@@ -987,8 +987,8 @@ for (const width of WIDTHS) {
       const setup = await setUp(page, context);
       const me = setup.me as Hex;
       const main = page.getByRole("main");
-      const sentence = main.locator("[data-sentence]");
-      const what = main.locator("[data-what]");
+      const sentence = page.getByRole("main").locator("[data-sentence]");
+      const what = page.getByRole("main").locator("[data-what]");
       const fee = "410000000000000";
       const id = (byte: string): Hex => `0x${byte.repeat(32)}`;
       const open = async (txId: string, outcome: string) => {
@@ -1421,12 +1421,16 @@ for (const width of WIDTHS) {
       // The Transactions page lists it under Recent: who asked to do what,
       // inside the line's one link.
       await page.goto("/transactions", { timeout: 240_000 });
-      const recent = main.locator('[aria-labelledby="tx-recent"]');
+      const recent = page
+        .getByRole("main")
+        .locator('[aria-labelledby="tx-recent"]');
       await expect(recent).toContainText(
         `Permission: @northlight asked to ${askedWords}.`,
         { timeout: UI_TIMEOUT }
       );
-      await expect(recent.locator("a a")).toHaveCount(0);
+      await expect(
+        page.getByRole("main").locator('[aria-labelledby="tx-recent"] a a')
+      ).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,

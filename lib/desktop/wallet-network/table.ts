@@ -6,10 +6,13 @@
  * (rc.6 adds SettlementRequest, which counts a decision's due result,
  * BalanceTransfer, the move of $fake6529 from the wallet to its identity,
  * IdentityRemove, a wallet leaving its identity, IdentityJoin, the
- * identity's wallet signing first to add another wallet, and DelegationSet
- * and DelegationRevoke, the Delegation Center on the 6529 Network);
- * everything else (other transfers, the joining wallet's own signature, wave
- * and group settings) continues in the browser. 6529 Desktop keeps the same
+ * identity's wallet signing first to add another wallet, DelegationSet
+ * and DelegationRevoke, the Delegation Center on the 6529 Network,
+ * WavePolicyReplace, a moved wave's settings that live in its document, and
+ * PolicyCancel, the cancel of one of the identity's waiting changes);
+ * everything else (other transfers, the joining wallet's own signature,
+ * other cancels, a wave's groups or controller, group and decision
+ * settings) continues in the browser. 6529 Desktop keeps the same
  * table
  * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
  * its capabilities; the website forwards these requests only when the two
@@ -48,6 +51,8 @@ export const NETWORK_OPERATIONS = [
   "IdentityJoin",
   "DelegationSet",
   "DelegationRevoke",
+  "WavePolicyReplace",
+  "PolicyCancel",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -57,8 +62,10 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
  * drafts it on, and no other. A transfer and a wallet leaving take lane 0,
  * so neither takes the nonce of a held join (lane 1), a settle (lanes 1 and
  * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). A join takes lane 1,
- * where the website holds it (`joins.ts`) while the other wallet signs.
- * Part of the canonical table, so the table hash covers it.
+ * where the website holds it (`joins.ts`) while the other wallet signs. The
+ * cancel of a waiting change takes lane 0, where the identity page drafts
+ * it (`controlChanges.ts`). Part of the canonical table, so the table hash
+ * covers it.
  */
 export const NETWORK_OPERATION_LANES: Readonly<
   Partial<Record<NetworkOperation, number>>
@@ -68,6 +75,8 @@ export const NETWORK_OPERATION_LANES: Readonly<
   IdentityJoin: 1,
   DelegationSet: 0,
   DelegationRevoke: 0,
+  WavePolicyReplace: 0,
+  PolicyCancel: 0,
 };
 
 /**

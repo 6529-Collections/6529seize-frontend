@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
@@ -501,7 +501,8 @@ function bodyLate(
 
 /** Where a run of reads without the row's body began, for one transaction. */
 interface LateFrom {
-  current: { readonly id: string; readonly from: number } | null;
+  readonly id: string;
+  readonly from: number;
 }
 
 /**
@@ -509,22 +510,67 @@ interface LateFrom {
  * was signed, the first of them counting 1; 0 while the row has it or
  * hasn't come. Counted from that first read, not from when the page
  * opened, so a transaction that waited for its block still gets its
- * re-reads. `count` is the query's reads so far.
+ * re-reads. `count` is the query's reads so far; `since` is where the run
+ * began as the last render saw it, and a run of another transaction's, or
+ * none, makes this read the first.
  */
 function readsWithoutBody(
   id: string,
   tx: unknown,
   count: number,
-  since: LateFrom
+  since: LateFrom | null
 ): number {
   if (!rowLacksBody(tx)) {
-    since.current = null;
     return 0;
   }
-  if (since.current?.id !== id) {
-    since.current = { id, from: count };
+  return count - (since?.id === id ? since.from : count) + 1;
+}
+
+/**
+ * Where the run of reads without the row's body began, after the read the
+ * screen shows: null while the row has its body or no read has come; the
+ * last render's start while the run goes on for the same transaction; else
+ * this read, as the first of a new run. `count` is the query's reads so far.
+ */
+function runStart(
+  id: string,
+  read: {
+    readonly dataUpdatedAt: number;
+    readonly data: ChainTxRead | undefined;
+  },
+  count: number,
+  last: LateFrom | null
+): LateFrom | null {
+  if (read.dataUpdatedAt === 0 || !rowLacksBody(read.data?.tx ?? null)) {
+    return null;
   }
-  return count - since.current.from + 1;
+  return last?.id === id ? last : { id, from: count };
+}
+
+/**
+ * What this browser kept of transaction `id`: its record of a transfer or
+ * claim, its record of any other type, and the one the state reads
+ * (`kept`). Each is undefined until the browser's records are read, and
+ * null where it has none.
+ */
+function useKept(id: string): {
+  readonly record: TxRecord | null | undefined;
+  readonly opRecord: OpRecord | null | undefined;
+  readonly kept: Kept | null | undefined;
+} {
+  const records = useTxRecords();
+  const opRecords = useOpRecords();
+  const record =
+    records === null ? undefined : (records.find((r) => r.txId === id) ?? null);
+  const opRecord =
+    opRecords === null
+      ? undefined
+      : (opRecords.find((r) => r.txId === id) ?? null);
+  const kept =
+    record === undefined || opRecord === undefined
+      ? undefined
+      : (record ?? opRecord);
+  return { record, opRecord, kept };
 }
 
 /** What this browser kept of a transaction it signed on another screen. */
@@ -550,23 +596,11 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
   const locale = useBrowserLocale();
   const { open, ops } = useTxBase();
   const now = useMinuteClock();
-  const records = useTxRecords();
-  const opRecords = useOpRecords();
   const id = txId.toLowerCase();
-  // undefined until this browser's records are read; null for one it lacks.
-  const record =
-    records === null ? undefined : (records.find((r) => r.txId === id) ?? null);
-  const opRecord =
-    opRecords === null
-      ? undefined
-      : (opRecords.find((r) => r.txId === id) ?? null);
-  const kept: Kept | null | undefined =
-    record === undefined || opRecord === undefined
-      ? undefined
-      : (record ?? opRecord);
+  const { record, opRecord, kept } = useKept(id);
 
   const client = useQueryClient();
-  const lateFrom = useRef<LateFrom["current"]>(null);
+  const [lateFrom, setLateFrom] = useState<LateFrom | null>(null);
   const read = useQuery({
     queryKey: txKey("tx", id),
     queryFn: ({ signal }) => chainGateway.readTx(id as Hex, signal),
@@ -589,15 +623,14 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
   // Each read counts, even one that brings the same row back: reading
   // dataUpdatedAt renders the screen again after each, so it can say the
   // details didn't arrive once the last re-read is in.
-  const reads =
-    read.dataUpdatedAt === 0
-      ? 0
-      : readsWithoutBody(
-          id,
-          read.data?.tx ?? null,
-          client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0,
-          lateFrom
-        );
+  const count = client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0;
+  const since = runStart(id, read, count, lateFrom);
+  // The run's start changes only when a run begins, ends or turns to
+  // another transaction; the render that change causes keeps it.
+  if (since !== lateFrom) {
+    setLateFrom(since);
+  }
+  const reads = readsWithoutBody(id, read.data?.tx ?? null, count, since);
   const facts = chainTxFacts(read.data);
   const fromChain = readSource(read.data?.tx ?? null);
   const fromBrowser =

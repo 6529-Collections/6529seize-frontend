@@ -4,6 +4,7 @@ import "@/i18n/namespaces/transactions";
 import { ASSETS_RECORDS } from "./assets";
 import { IDENTITY_RECORDS } from "./identity";
 import { MONEY_RECORDS } from "./money";
+import { PTDH_RECORDS } from "./ptdh";
 import type { OpWords } from "./types";
 import { VALIDATORS_RECORDS } from "./validators";
 import { WAVES_RECORDS } from "./waves";
@@ -17,6 +18,7 @@ import { WAVES_RECORDS } from "./waves";
 const FILES: readonly Readonly<Record<string, OpWords>>[] = [
   MONEY_RECORDS,
   IDENTITY_RECORDS,
+  PTDH_RECORDS,
   WAVES_RECORDS,
   ASSETS_RECORDS,
   VALIDATORS_RECORDS,

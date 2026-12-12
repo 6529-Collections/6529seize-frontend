@@ -249,7 +249,7 @@ interface HomeLoopProps {
   readonly openingId: string;
   /** The Safe that holds the works, from the records. */
   readonly safe: string | null;
-  /** The registry the records are read from, on Sepolia. */
+  /** The registry the records are read from. */
   readonly registry: string | null;
   readonly aboutHref: string;
   readonly waveHref: string;
