@@ -238,13 +238,11 @@ describe("writeChainGroupReplace", () => {
   });
 
   it("refuses a group whose list the chain stores, not inline", async () => {
-    jest
-      .mocked(wavesGateway.getGroupRecord)
-      .mockResolvedValue(
-        record({
-          definition: { storedIncludes: 85, storedExcludes: 0 },
-        }) as never
-      );
+    jest.mocked(wavesGateway.getGroupRecord).mockResolvedValue(
+      record({
+        definition: { storedIncludes: 85, storedExcludes: 0 },
+      }) as never
+    );
     await refusalOf(replace());
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
