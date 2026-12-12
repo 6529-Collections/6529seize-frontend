@@ -23,7 +23,7 @@ import type { StepStage } from "./chainDecisionSteps";
 const CLOCK_TICK_MS = 15_000;
 
 /** How a count ended: in a block, sent with no block yet, or not at all. */
-export type ChainCountOutcome = "counted" | "sent" | "failed";
+type ChainCountOutcome = "counted" | "sent" | "failed";
 
 export interface ChainResultCountState {
   /** Where the decision's next result stands at the head, once read. */
