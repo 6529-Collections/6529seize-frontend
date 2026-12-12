@@ -424,7 +424,7 @@ function IdentityRingRow({
       height={H}
       role="img"
       aria-label={ringLabel(locale, name, caption, standsFor, validators)}
-      className={`tw-block tw-flex-none ${className}`}
+      className={`tw-block tw-h-auto tw-max-w-full ${className}`}
       data-identity-ring="row"
     >
       {shown.length ? (
@@ -521,18 +521,21 @@ export default function IdentityRing(props: IdentityRingProps) {
         Math.max(props.validators, ROOM_FOR_VALIDATORS)
       )
     : null;
+  // On a phone the caption sits beside the row of beads while it keeps at
+  // least 7rem there; a longer row takes the line, shrinking to fit it, and
+  // the caption goes under it. The caption's room doesn't change that.
   return (
     <figure
-      className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-gap-3 lg:tw-block"
+      className="tw-m-0 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-3 lg:tw-block"
       data-identity-ring-figure=""
     >
       <div className="tw-hidden lg:tw-block">
         <IdentityRingFigure {...props} />
       </div>
-      <div className="lg:tw-hidden">
+      <div className="tw-min-w-0 tw-max-w-full lg:tw-hidden">
         <IdentityRingRow {...props} />
       </div>
-      <figcaption className="tw-grid tw-min-w-0 tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
+      <figcaption className="tw-grid tw-min-w-0 tw-grow tw-basis-28 tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
         <span className="tw-col-start-1 tw-row-start-1 tw-min-w-0">
           {caption}
         </span>

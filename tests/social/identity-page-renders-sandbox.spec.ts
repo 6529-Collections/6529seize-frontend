@@ -32,6 +32,7 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
  * Each tab is checked for console errors, horizontal overflow, requests to
  * hosts other than this machine, and text under 12 px, and saved as a
  * full-page and a first-screen picture. 6529.io has one (dark) theme.
+ * Apart from those, northlight's ring with eight wallets at 320.
  */
 
 useLocalSandboxMutationGuard(
@@ -620,3 +621,85 @@ for (const width of WIDTHS) {
     }
   });
 }
+
+test.describe("at 320, eight wallets", () => {
+  test.use({
+    viewport: { width: 320, height: 720 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  });
+
+  test("the ring's row shrinks to fit and its caption goes under it", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    await page.route("**/*", async (route) => {
+      if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+        await route.fallback();
+        return;
+      }
+      await route.abort("blockedbyclient");
+    });
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, [], "eight-wallets");
+    await hideNextDevOverlay(context);
+    await seedSignedOut(context);
+
+    await page.goto(`/${north.handle}`, { timeout: 240_000 });
+    await settle(page);
+    const figure = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
+    const row = page
+      .getByRole("main")
+      .locator('[data-identity-header-ring] [data-identity-ring="row"]');
+    await expect(
+      page
+        .getByRole("main")
+        .locator(
+          '[data-identity-header-ring] [data-identity-ring="row"] g[data-wallet]'
+        )
+    ).toHaveCount(8);
+    const [figureBox, rowBox, captionBox, viewBox] = await Promise.all([
+      figure.boundingBox(),
+      row.boundingBox(),
+      page
+        .getByRole("main")
+        .locator("[data-identity-header-ring] figcaption")
+        .boundingBox(),
+      row.getAttribute("viewBox"),
+    ]);
+    if (!figureBox || !rowBox || !captionBox || !viewBox) {
+      throw new Error("Missing the ring's figure, row or caption");
+    }
+    const [, , drawnWidth, drawnHeight] = viewBox.split(" ").map(Number);
+    // The row is drawn wider than the figure, so it shrinks to the figure's
+    // width and keeps its shape.
+    expect(drawnWidth).toBeGreaterThan(figureBox.width);
+    expect(rowBox.x).toBeGreaterThanOrEqual(figureBox.x - 0.5);
+    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(
+      figureBox.x + figureBox.width + 0.5
+    );
+    expect(rowBox.height / rowBox.width).toBeCloseTo(
+      drawnHeight! / drawnWidth!,
+      2
+    );
+    // The caption takes the next line, as wide as the figure.
+    expect(captionBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+    expect(Math.abs(captionBox.width - figureBox.width)).toBeLessThanOrEqual(
+      0.5
+    );
+    await expectNoHorizontalOverflow(page);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-eight-wallets-320.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-eight-wallets-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at y ${captionBox.y - figureBox.y}`
+    );
+  });
+});
