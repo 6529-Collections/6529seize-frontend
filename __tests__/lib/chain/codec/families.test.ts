@@ -117,6 +117,10 @@ function familyProblems(
       if (isForm ? !name.startsWith(`${codec.name}_`) : codec.name !== name) {
         problems.push(`${name}: its codec is named ${codec.name}`);
       }
+      // A real operation's name can take a form key's shape (IDENTITY_MERGE_STEP).
+      if (isForm && CODES[name] !== undefined) {
+        problems.push(`${name}: a form keyed by an operation's own name`);
+      }
       if (codec.variantCase !== undefined && op.pair !== undefined) {
         problems.push(`${name}: both a case and an action`);
       }
@@ -212,6 +216,14 @@ describe("the family files", () => {
     const oneAgain = choice(1, "ExampleChoiceAgain");
     const three = choice(3, "ExampleChoiceThree");
     const four = choice(4, "ExampleChoiceFour");
+    const mergeForm = familyOperation(
+      "IDENTITY_MERGE",
+      CODES["IDENTITY_MERGE"] ?? 0,
+      "ExampleMergeForm",
+      struct("ExampleMergeFormBody", []),
+      1,
+      2
+    );
     const restated = op("EXAMPLE_RESTATED", 0x09f8, "HandleRelease");
     // A body the page pins that the chain's rule version 16 list leaves out.
     const later = op("EXAMPLE_LATER", 0x09f5, "SubmissionEdit");
@@ -249,6 +261,7 @@ describe("the family files", () => {
           EXAMPLE_CHOICE_AGAIN: entry(oneAgain),
           OTHER_CHOICE: entry(three),
           EXAMPLE_CHOICE_BOTH: { ...entry(four), pair: [0x09fe, 1] },
+          IDENTITY_MERGE_STEP: entry(mergeForm),
         },
       },
       votes: {
@@ -280,6 +293,7 @@ describe("the family files", () => {
       EXAMPLE_CHOICE_AGAIN: { codec: oneAgain },
       OTHER_CHOICE: { codec: three },
       EXAMPLE_CHOICE_BOTH: { codec: four },
+      IDENTITY_MERGE_STEP: { codec: mergeForm },
       EXAMPLE_RESTATED: { codec: restated },
       EXAMPLE_LATER: { codec: later },
       EXAMPLE_TYPE_TWICE: { codec: typeTwice },
@@ -296,6 +310,7 @@ describe("the family files", () => {
       "EXAMPLE_CHOICE_AGAIN: the same form as EXAMPLE_CHOICE_ONE",
       "OTHER_CHOICE: its codec is named EXAMPLE_CHOICE",
       "EXAMPLE_CHOICE_BOTH: both a case and an action",
+      "IDENTITY_MERGE_STEP: a form keyed by an operation's own name",
       "EXAMPLE_RESTATED: its type HandleRelease is the page's own",
       "EXAMPLE_LATER: its type SubmissionEdit is the page's own",
       "EXAMPLE_TYPE_TWICE: its type ExampleChoiceOne is also EXAMPLE_CHOICE_ONE's",
