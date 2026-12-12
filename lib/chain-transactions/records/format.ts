@@ -58,7 +58,7 @@ export const msText = (locale: SupportedLocale, ms: bigint): string =>
  * The latest second NFT delegations take as a date (1 Jan 4000, the
  * delegation contract's "never"); at or past it, or 0, there is no end.
  */
-export const NEVER_SECONDS = 64_060_588_800n;
+const NEVER_SECONDS = 64_060_588_800n;
 
 /** Whether a time in seconds is a real end, not "never". */
 export const endsAt = (seconds: bigint): boolean =>

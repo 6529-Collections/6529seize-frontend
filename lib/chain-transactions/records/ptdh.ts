@@ -36,7 +36,7 @@ const listLength = (
  * What a proxy covers, in words: everything, or each part, counted
  * ("votes in the decisions of 2 waves", "REP in one category", "NIC").
  */
-export function coversText(
+function coversText(
   locale: SupportedLocale,
   scope: unknown
 ): string | null {

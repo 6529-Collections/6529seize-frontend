@@ -199,7 +199,7 @@ export function RecordSentence({
  * "Sent by validators": a transaction no one signs on a screen; or, for
  * one any wallet may send, "Usually sent by validators' software".
  */
-export function ByValidators({
+function ByValidators({
   locale,
   usually = false,
 }: {

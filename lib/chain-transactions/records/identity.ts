@@ -296,7 +296,7 @@ function skippedKey(value: unknown): RecordPart | null {
  * convention the validator app and 6529.io's statements share): each
  * type's words are `transactions.records.PROFILE_STATEMENT_SET.type.{n}`.
  */
-export const STATEMENT_TYPES: readonly number[] = [
+const STATEMENT_TYPES: readonly number[] = [
   0x0001, 0x0101, 0x0102, 0x0103, 0x0104, 0x0105, 0x0106, 0x0107, 0x0108,
   0x0109, 0x010a, 0x010b, 0x010c, 0x010d, 0x0201, 0x0202, 0x0203, 0x0204,
   0x0205, 0x0206, 0x0301, 0x0302, 0x0303, 0x0304, 0x0305, 0x0306, 0x0307,
