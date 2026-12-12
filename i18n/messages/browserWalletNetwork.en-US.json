@@ -20,6 +20,7 @@
   "browserConnector.network.title.PollBallotSet": "Answer poll {poll}, counted through wallet {wallet}. Your choice: {options}.",
   "browserConnector.network.title.SubmissionCreate": "Submit an entry to decision {decision}.",
   "browserConnector.network.title.SubmissionWithdraw": "Withdraw your entry {entry}.",
+  "browserConnector.network.title.SubmissionEdit": "Edit your entry {entry}. The new version takes its place, and every vote on it is reset.",
   "browserConnector.network.title.SettlementRequest": "Settle result {result} of decision {decision}, counting up to {entries} entries.",
   "browserConnector.network.title.SettlementRequest.one": "Settle result {result} of decision {decision}, counting up to one entry.",
   "browserConnector.network.identity": "Your identity",

@@ -116,7 +116,9 @@ reached), select the header restriction control to see the reason, then use
 
 ## Edit a Submission in Its First 15 Minutes
 
-Editing is off on 6529.io for now; to change a submission, resubmit it.
+Editing is off on 6529.io for now; to change a submission, resubmit it. In
+a wave that moved to the 6529 Network, the artist edits a submission there
+instead, in the same first 15 minutes, with `Edit` on the entry's own page.
 
 - For 15 minutes after you submit, your own Main Stage submission shows `Edit`
   with the time left, for example `12 minutes left`. The grid card shows a

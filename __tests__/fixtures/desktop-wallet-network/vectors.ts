@@ -46,6 +46,7 @@ import { profileDocumentTypedData } from "@/lib/chain-identity/profileDoc";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   submissionCreate,
+  submissionEdit,
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
 import {
@@ -494,6 +495,13 @@ function bodyRefusals(): NetworkVector[] {
       manifestHash: MANIFEST,
       contentCid: CID,
     });
+  const entryEdit = () =>
+    submissionEdit(PRINCIPAL, actor, {
+      entryId: ENTRY,
+      expectedVersion: 1,
+      manifestHash: MANIFEST,
+      contentCid: CID,
+    });
   const nic = () =>
     ratingSet(PRINCIPAL, actor, {
       matter: "NIC",
@@ -568,6 +576,26 @@ function bodyRefusals(): NetworkVector[] {
         }),
         { body: change({ expectedVersion: "0" }) }
       ),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-entry",
+      signed(entryEdit(), { body: change({ entryId: ZERO_WORD }) }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-version-0",
+      signed(entryEdit(), { body: change({ expectedVersion: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-manifest",
+      signed(entryEdit(), { body: change({ manifestHash: ZERO_WORD }) }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-bad-cid",
+      signed(entryEdit(), { body: change({ contentCid: badCid }) }),
       rule
     ),
     typedVector(
@@ -1595,6 +1623,24 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
         )
       ),
       ok("SubmissionWithdraw")
+    ),
+    typedVector(
+      "submission-edit",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        // SUBMISSION_EDIT exists from rule version 17.
+        { header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }) }
+      ),
+      ok("SubmissionEdit")
     ),
     ...settleAccepted(),
     ...transferAccepted(),

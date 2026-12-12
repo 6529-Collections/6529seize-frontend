@@ -377,8 +377,6 @@ export const EDIT_PENDING =
   "Your edit was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you edit it again.";
 const EDIT_NOT_ON_CHAIN =
   "The 6529 Network doesn't take entry edits yet. Try again once it does.";
-export const EDIT_IN_DESKTOP =
-  "Editing an entry doesn't work in 6529 Desktop. Nothing was signed. Open this entry on 6529.io in your web browser to edit it.";
 const EDIT_NOT_AUTHOR = "Only the entry's author can edit it.";
 const EDIT_NOT_NATIVE =
   "This entry was brought over from 6529.io, so it can't be edited.";
@@ -528,8 +526,6 @@ export async function writeChainEntryEdit(
       fields: EntryFields,
       prompt: ChainWalletPrompt
     ) => Promise<EntryConsent | null>;
-    /** The wallet signs through 6529 Desktop's browser forwarding. */
-    readonly inDesktop?: boolean | undefined;
     readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   },
   signal?: AbortSignal
@@ -542,9 +538,6 @@ export async function writeChainEntryEdit(
       EDIT_NOT_ON_CHAIN,
       "UNKNOWN_VERSION"
     );
-  }
-  if (input.inDesktop === true) {
-    throw new ChainOperationError("rejected", EDIT_IN_DESKTOP);
   }
   if (input.request.poll) {
     throw new ChainOperationError(
