@@ -1,5 +1,7 @@
 import { sha256, stringToBytes, type Hex } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import { docBytes as writtenBytes } from "@/lib/chain-waves/docs";
+import { editWaveDocument } from "@/lib/chain-waves/waveDocument";
 import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import {
   readWavePolicyChange,
@@ -147,6 +149,8 @@ describe("a wave settings change on the browser wallet page", () => {
     ["a string flag", withChat({ links_disabled: "true" })],
     ["a number flag", { ...CURRENT, admin_drop_deletion_enabled: 1 }],
     ["replies that aren't an object", withChat({ replies: true })],
+    ["a chat that is a list", { ...CURRENT, chat: [] }],
+    ["a chat that is null", { ...CURRENT, chat: null }],
     ["an empty name", { ...CURRENT, name: " " }],
     ["a name over 250 characters", { ...CURRENT, name: "x".repeat(251) }],
   ])(
@@ -258,6 +262,96 @@ describe("a wave settings change on the browser wallet page", () => {
     await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
       kind: "changes",
       changes: [{ field: "repliesOpen", before: null, after: false }],
+    });
+  });
+
+  it.each([
+    [
+      "links",
+      { links_disabled: true },
+      { field: "linksDisabled", before: false, after: true },
+    ],
+    [
+      "slow mode",
+      { slow_mode_cooldown_ms: 5000 },
+      { field: "slowMode", before: null, after: 5000 },
+    ],
+    [
+      "reply",
+      { replies: { open: true } },
+      { field: "repliesOpen", before: null, after: true },
+    ],
+  ])(
+    "shows a %s setting added to a document without chat",
+    async (_name, chat, change) => {
+      const { chat: _chat, ...before } = CURRENT;
+      const beforeBytes = docBytes(before);
+      const next = docBytes({ ...before, chat });
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "changes",
+        changes: [change],
+      });
+    }
+  );
+
+  it.each([
+    [
+      { linksDisabled: true },
+      { field: "linksDisabled", before: false, after: true },
+    ],
+    [
+      { slowModeCooldownMs: 5000 },
+      { field: "slowMode", before: null, after: 5000 },
+    ],
+    [
+      { repliesOpen: true },
+      { field: "repliesOpen", before: null, after: true },
+    ],
+    [
+      { repliesCollapsed: true },
+      { field: "repliesCollapsed", before: null, after: true },
+    ],
+  ])(
+    "shows the website's own edit %j of a document without chat",
+    async (edit, change) => {
+      const { chat: _chat, ...before } = CURRENT;
+      const beforeBytes = docBytes(before);
+      const edited = editWaveDocument(before, edit);
+      if (edited === null) throw new Error("the edit changed nothing");
+      const next = writtenBytes(edited);
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "changes",
+        changes: [change],
+      });
+    }
+  );
+
+  it.each([
+    ["a setting and anything else", { enabled: true, links_disabled: true }],
+    ["nothing", {}],
+    [
+      "a reply setting and anything else",
+      { replies: { open: true, extra: 1 } },
+    ],
+    ["a links setting and anything else", { links_disabled: true, other: 1 }],
+  ])("refuses a chat added holding %s", async (_name, chat) => {
+    const { chat: _chat, ...before } = CURRENT;
+    const beforeBytes = docBytes(before);
+    const next = docBytes({ ...before, chat });
+    gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+      [cidOf(beforeBytes)]: beforeBytes,
+      [cidOf(next)]: next,
+    });
+    await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+      kind: "other",
     });
   });
 

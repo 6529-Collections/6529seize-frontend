@@ -286,6 +286,46 @@ by the browser key), from the decision's Settings:
   shows as `Your pause: Failed` or, for a resume or an archive,
   `Your decision change: Failed`, with the same reasons.
 
+Disqualifying an entry, signed by the connected wallet (never by the browser
+key), from the drop menu and the mobile menu:
+
+- A wave manager or moderator, as the 6529 Network reads the connected
+  wallet's identity, sees `Disqualify` on someone else's entry in the
+  running. A gateway that doesn't say who moderates still says who manages,
+  and a manager can disqualify. The item isn't offered for a winner, for the
+  viewer's own entry, which its author withdraws instead, or for an entry
+  the page's decision lookup says was withdrawn or disqualified.
+- The dialog asks for a reason of up to 500 characters. The page stores the
+  reason document in the 6529 Network's document store, then sends
+  `MODERATION_DECIDE` with action 1 (disqualify), the wave's policy version,
+  the entry and its version, and a commitment to that document. The network
+  keeps only the commitment, a fingerprint of the document, and not where
+  the document is stored, so nothing on the network leads a reader to the
+  reason. The page doesn't show the reason to anyone yet: not the entrant,
+  and not the moderator once the dialog closes. A disqualification doesn't
+  end: the entry can't win, and each voter gets their votes on it back with
+  their next vote in the decision.
+- Before the wallet prompt, the page reads the entry, its decision, its wave
+  and the wallet's rights on the network. An entry no longer in the running,
+  a result being counted, a closed wave, or a wallet that neither manages
+  nor moderates the wave gets a line saying so, and nothing is signed. In
+  6529 Desktop the action says it doesn't work there yet.
+- The network refuses a disqualification in a block from a published
+  decision's next result time until that result is counted, and still takes
+  the fee. Less than a minute before that time, the page refuses before
+  anything is signed. Otherwise the draft expires at that time, or an hour
+  after the page asks for it when that comes first. The page always sets
+  this expiry itself, as it does for an entry edit, and a draft the gateway
+  gives a later expiry isn't signed. A block holds a draft only before it
+  expires, so every draft the page signs has at least a minute to land, and
+  none can land after the result time. An ended decision counts no more
+  results. An archived one counts at most the result that was due when it
+  was archived, and the page refuses while it does, as above. So neither
+  one's result time limits the expiry.
+- Once a block holds it, a toast says `Entry disqualified.` and the wave's
+  drops reload. The page doesn't remove the entry itself: it shows the entry
+  as 6529.io's index lists it.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
 settings and admin post deletion go there from this site. Other wave settings can't be changed
@@ -293,8 +333,10 @@ here yet. Chat keeps working. Waves and decisions made outside 6529.io show
 here once their documents reach the 6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
-and archive, deleting someone else's entry, new waves and decisions, and new
-polls stay paused until their own changes reach this site.
+and archive, new waves and decisions, and new polls stay paused until their
+own changes reach this site. So does deleting someone else's entry: a wave
+manager or moderator disqualifies it instead.
+
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
@@ -359,6 +401,8 @@ the entry page's lines: the write-check refusals
 menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
 `withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
 recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
+The `Disqualify` item and its dialog (`chainIdentity.waves.disqualify.*`)
+are en-US only, like the rest of the `chainIdentity` namespace.
 The moved wave's settings lines, refusals and toasts (`waves.chainSettings.*`,
 in the `wave-chain-settings` namespace) are en-US only as well; that debt,
 and the shared 6529 Network messages these toasts can still show in English,
