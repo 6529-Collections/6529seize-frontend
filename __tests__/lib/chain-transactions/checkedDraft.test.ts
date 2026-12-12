@@ -1131,7 +1131,8 @@ describe("a draft of a change the chain doesn't list so is refused", () => {
   it.each([
     [
       "not listed",
-      (_row: (typeof CHAIN_OPS)[number]) => null,
+      (_row: (typeof CHAIN_OPS)[number]): (typeof CHAIN_OPS)[number] | null =>
+        null,
       "the chain doesn't take this kind of change",
     ],
     [
