@@ -3,6 +3,7 @@ import {
   ChainGatewayError,
   type ChainIdentity,
 } from "@/lib/chain-identity/gateway";
+import { isImportedVersionOne } from "@/lib/chain-identity/importedDocument";
 import {
   decodeProfileDoc,
   matchesCid,
@@ -14,6 +15,8 @@ import {
   IDENTITY_BLOCK_LIST_URL,
   IDENTITY_IMAGE_BASE,
 } from "./config";
+import type { Hex } from "viem";
+import { cidDigest, parseBlockList } from "./blockList";
 import { bytesMatchCid, parseContentCid, type ContentCid } from "./contentCid";
 import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
 
@@ -27,26 +30,45 @@ import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
  * - `banner1`, `banner2`: two colours (`#` and 6 hex digits), drawn as a
  *   gradient; or `banner1` a CID, for a banner image.
  * - `bio`: the About text.
+ * - `website`: the website, read only from a document the holder signed.
  *
  * Each part the document doesn't give is null, and the page shows
- * 6529.io's own value for it, so nothing goes blank.
+ * 6529.io's own value for it, so nothing goes blank. `imported` marks the
+ * import's own version-1 document, a snapshot of 6529.io: there 6529.io's
+ * current values come first, and the document only fills what 6529.io lacks.
  */
 export interface IdentityContent {
   readonly about: string | null;
   readonly picture: ContentCid | null;
   readonly bannerImage: ContentCid | null;
   readonly bannerColors: readonly [string, string] | null;
+  readonly website: string | null;
+  readonly imported: boolean;
+}
+
+/** 6529.io's About editor takes at most 500 characters; a document's About shows as much. */
+export const ABOUT_SHOWN_MAX = 500;
+
+function shownAbout(bio: string | null): string | null {
+  if (bio === null || bio.trim() === "") return null;
+  const characters = Array.from(bio);
+  return characters.length <= ABOUT_SHOWN_MAX
+    ? bio
+    : `${characters.slice(0, ABOUT_SHOWN_MAX).join("").trimEnd()}…`;
 }
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
 
-export function contentOfDoc(doc: ProfileDoc): IdentityContent {
+export function contentOfDoc(
+  doc: ProfileDoc,
+  imported = false
+): IdentityContent {
   const field = (key: string): string | null => doc.fields.get(key) ?? null;
   const bio = field(PROFILE_DOC_KEYS.bio);
   const banner1 = field(PROFILE_DOC_KEYS.banner1);
   const banner2 = field(PROFILE_DOC_KEYS.banner2);
   return {
-    about: bio !== null && bio.trim() !== "" ? bio : null,
+    about: shownAbout(bio),
     picture: parseContentCid(field(PROFILE_DOC_KEYS.avatar)),
     bannerImage: parseContentCid(banner1),
     bannerColors:
@@ -56,6 +78,8 @@ export function contentOfDoc(doc: ProfileDoc): IdentityContent {
       COLOUR.test(banner2)
         ? [banner1, banner2]
         : null,
+    website: imported ? null : field(PROFILE_DOC_KEYS.website),
+    imported,
   };
 }
 
@@ -100,19 +124,41 @@ export async function readIdentityContent(
   const named =
     doc.principal.toLowerCase() === identity.principalId.toLowerCase() &&
     doc.version === profile.version;
-  return named ? contentOfDoc(doc) : null;
+  if (!named) {
+    return null;
+  }
+  return contentOfDoc(doc, await importedDocument(identity, signal));
 }
 
 /**
- * CIDs 6529.io never shows: the built-in list, and 6529's block list once
- * it is served. A set list that can't be read throws, so no document image
- * shows until it can.
+ * Whether the chain names the import's own version-1 document. A failed
+ * read of the import's state counts as the import's, so 6529.io's current
+ * values come first.
+ */
+async function importedDocument(
+  identity: ChainIdentity,
+  signal?: AbortSignal
+): Promise<boolean> {
+  if (identity.profile?.version !== 1) {
+    return false;
+  }
+  const membership = await chainGateway.getMembership(signal).catch(() => null);
+  return isImportedVersionOne(identity, membership?.import?.doneHeight);
+}
+
+/**
+ * The digests of the CIDs 6529.io never shows: the built-in list, and
+ * 6529's block list once it is served. A set list that can't be read, or
+ * that is refused whole, throws, so no document image shows until it can.
  */
 export async function readBlockedCids(
   signal?: AbortSignal
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlySet<Hex>> {
+  const builtIn = BUILT_IN_BLOCKED_CIDS.map(cidDigest).filter(
+    (digest): digest is Hex => digest !== null
+  );
   if (IDENTITY_BLOCK_LIST_URL === null) {
-    return BUILT_IN_BLOCKED_CIDS;
+    return new Set(builtIn);
   }
   const response = await fetch(IDENTITY_BLOCK_LIST_URL, {
     credentials: "omit",
@@ -121,17 +167,9 @@ export async function readBlockedCids(
   if (!response.ok) {
     throw new Error(`The block list answered ${response.status}.`);
   }
-  const body: unknown = await response.json();
-  const cids =
-    typeof body === "object" && body !== null && "cids" in body
-      ? (body as { cids: unknown }).cids
-      : null;
-  if (!Array.isArray(cids)) {
-    throw new Error("The block list isn't a list of CIDs.");
-  }
   return new Set([
-    ...BUILT_IN_BLOCKED_CIDS,
-    ...cids.filter((cid): cid is string => typeof cid === "string"),
+    ...builtIn,
+    ...parseBlockList(new Uint8Array(await response.arrayBuffer())),
   ]);
 }
 
@@ -192,13 +230,14 @@ async function readCapped(
  */
 export async function readContentImage(
   cid: ContentCid,
-  blocked: ReadonlySet<string>,
+  blocked: ReadonlySet<Hex>,
   signal?: AbortSignal
 ): Promise<ContentImage> {
-  if (blocked.has(cid.text)) {
+  if (blocked.has(cid.digest)) {
     return { kind: "blocked" };
   }
-  if (IDENTITY_IMAGE_BASE === null) {
+  // Pictures show only with both 6529's service and its block list set.
+  if (IDENTITY_IMAGE_BASE === null || IDENTITY_BLOCK_LIST_URL === null) {
     return { kind: "missing" };
   }
   const response = await fetch(

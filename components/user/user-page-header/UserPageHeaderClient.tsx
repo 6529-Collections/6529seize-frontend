@@ -39,6 +39,7 @@ import {
   useHeaderContent,
   type HeaderContent,
 } from "../identity-page/useIdentityContent";
+import type { IdentityContent } from "@/lib/identity-content/profileContent";
 import UserPageHeaderStats from "./stats/UserPageHeaderStats";
 import UserPageHeaderSubscriptionStatus from "./UserPageHeaderSubscriptionStatus";
 import UserPageHeaderEditProfile from "./UserPageHeaderEditProfile";
@@ -70,6 +71,8 @@ type Props = {
   readonly profileEnabledAt: string | null;
   readonly followersCount: number | null;
   readonly cmsWebsiteHref?: string | null | undefined;
+  /** The identity's profile document as the server read it, if it did. */
+  readonly initialDocument?: IdentityContent | null;
 };
 
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
@@ -217,10 +220,8 @@ type ProfileHeaderContentProps = Readonly<{
   documentContent: HeaderContent;
   profileEnabledAt: string | null;
   profileLabel: string;
-  showAbout: boolean;
   showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
-  websiteStatement: CicStatement | null;
 }>;
 
 function ProfileHeaderContent({
@@ -239,11 +240,10 @@ function ProfileHeaderContent({
   profile,
   profileEnabledAt,
   profileLabel,
-  showAbout,
   showSubscriptionStatus,
   websiteAction,
-  websiteStatement,
 }: ProfileHeaderContentProps) {
+  const { showAbout, website } = documentContent;
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
@@ -333,12 +333,12 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        {websiteStatement ? (
+        {website ? (
           <div
             className={`tw-mb-4 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
             data-header-website-phone=""
           >
-            <HeaderWebsite statement={websiteStatement} />
+            <HeaderWebsite value={website} />
           </div>
         ) : null}
 
@@ -368,14 +368,12 @@ function ProfileHeaderContent({
           />
         </div>
 
-        {!isApp && (websiteStatement || showSubscriptionStatus) ? (
+        {!isApp && (website || showSubscriptionStatus) ? (
           <div
             className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-4 lg:tw-self-start lg:tw-pt-5"
             data-header-details=""
           >
-            {websiteStatement ? (
-              <HeaderWebsite statement={websiteStatement} />
-            ) : null}
+            {website ? <HeaderWebsite value={website} /> : null}
             {showSubscriptionStatus ? (
               <UserPageHeaderSubscriptionStatus
                 profile={profile}
@@ -479,6 +477,7 @@ export default function UserPageHeaderClient({
   profileEnabledAt: initialProfileEnabledAt,
   followersCount: initialFollowersCount,
   cmsWebsiteHref: initialCmsWebsiteHref,
+  initialDocument = null,
 }: Readonly<Props>) {
   const params = useParams();
   const router = useRouter();
@@ -502,15 +501,6 @@ export default function UserPageHeaderClient({
     () => hydratedProfile ?? initialProfile,
     [hydratedProfile, initialProfile]
   );
-
-  // The identity's profile document on the 6529 chain gives the picture,
-  // banner and About where it has them; 6529.io's own values fill the rest.
-  const documentContent = useHeaderContent(
-    profile,
-    defaultBanner1,
-    defaultBanner2
-  );
-  const { banner1Color, banner2Color } = documentContent;
 
   const mainAddress = useMemo(() => {
     const primaryWallet = profile.primary_wallet;
@@ -562,11 +552,23 @@ export default function UserPageHeaderClient({
     [statements]
   );
 
-  const showAbout = aboutStatement !== null || documentContent.about !== null;
   const websiteStatement = useMemo(
     () => getWebsiteStatement(statements),
     [statements]
   );
+  // The identity's profile document on the 6529 chain, where its values win
+  // (useHeaderContent says which); 6529.io's own values fill the rest.
+  const documentContent = useHeaderContent(
+    profile,
+    {
+      defaultBanner1,
+      defaultBanner2,
+      hasAbout: aboutStatement !== null,
+      website: websiteStatement?.statement_value ?? null,
+    },
+    initialDocument
+  );
+  const { banner1Color, banner2Color } = documentContent;
 
   const websiteAction =
     cmsWebsiteHref && profile.handle
@@ -782,10 +784,8 @@ export default function UserPageHeaderClient({
           profile={profile}
           profileEnabledAt={profileEnabledAt}
           profileLabel={profileLabel}
-          showAbout={showAbout}
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
-          websiteStatement={websiteStatement}
         />
       </section>
       <MobileWrapperConfirmationDialog

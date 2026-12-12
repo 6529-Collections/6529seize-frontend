@@ -11,6 +11,7 @@ import UserPageHeader, {
   getUserPageHeaderState,
 } from "@/components/user/user-page-header/UserPageHeader";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { readServerIdentityContent } from "@/lib/identity-content/serverContent";
 
 jest.mock("@/helpers/server.app.helpers", () => ({
   getAppCommonHeaders: jest.fn(async () => ({})),
@@ -21,6 +22,9 @@ jest.mock("@/lib/profile-cms/runtime/fetcher", () => ({
 }));
 jest.mock("@/lib/profile-cms/runtime/routes", () => ({
   getCmsPublicPath: () => "/alice/index.html",
+}));
+jest.mock("@/lib/identity-content/serverContent", () => ({
+  readServerIdentityContent: jest.fn(async () => null),
 }));
 const mockHeaderClientProps = jest.fn();
 jest.mock(
@@ -128,6 +132,24 @@ describe("profile header refresh snapshots", () => {
     );
   });
 
+  it("hands the header the profile document the server read, so its About is in the first HTML", async () => {
+    const document = {
+      about: "Northern skies.",
+      picture: null,
+      bannerImage: null,
+      bannerColors: ["#312e81", "#be185d"] as const,
+      website: null,
+      imported: false,
+    };
+    jest.mocked(readServerIdentityContent).mockResolvedValueOnce(document);
+    await expect(renderHeader()).resolves.toEqual(
+      expect.objectContaining({ initialDocument: document })
+    );
+    expect(readServerIdentityContent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "alice-id" })
+    );
+  });
+
   it("hands the header empty values when its server requests fail", async () => {
     jest
       .mocked(commonApiFetch)
@@ -142,6 +164,7 @@ describe("profile header refresh snapshots", () => {
         profileEnabledAt: null,
         followersCount: null,
         cmsWebsiteHref: null,
+        initialDocument: null,
       })
     );
   });

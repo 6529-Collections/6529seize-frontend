@@ -5,6 +5,7 @@ import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
 import {
   IDENTITY_PAGE_DOCUMENT,
   IDENTITY_PAGE_FIXTURE as fixture,
+  IDENTITY_PAGE_IMPORTED_DOCUMENT,
   routeIdentityPageGateway,
   type GatewayState,
 } from "../support/identityPageGateway";
@@ -100,6 +101,43 @@ type Scenario = {
   readonly validators?: { readonly wallets: number; readonly count: string };
 };
 
+/** northlight's About, banner colours and website on 6529.io. */
+const SITE_VALUES = {
+  about: "Collecting since 2021. Mostly Memes, some generative art.",
+  banner1: "#1f3a8a",
+  banner2: "#0f766e",
+  website: "https://northlight.example",
+} as const;
+
+/** `#rrggbb` as the browser writes a colour back: rgb(r, g, b). */
+const rgb = (color: string) =>
+  `rgb(${[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
+
+/**
+ * The header shows this About, banner and website, and nothing of the
+ * import's older document.
+ */
+async function expectHeaderContent(
+  page: Page,
+  shown: {
+    readonly about: string;
+    readonly banner1: string;
+    readonly banner2: string;
+    readonly website: string;
+  }
+) {
+  const about = page.locator("#profile-about");
+  await expect(about).toContainText(shown.about, { timeout: 30_000 });
+  await expect(about).not.toContainText(IDENTITY_PAGE_IMPORTED_DOCUMENT.about);
+  expect(
+    await page
+      .locator("[data-profile-banner] div[style*='linear-gradient']")
+      .getAttribute("style")
+  ).toContain(`${rgb(shown.banner1)} 0%, ${rgb(shown.banner2)} 100%`);
+  const website = page.locator("a[data-header-website]:visible");
+  await expect(website).toHaveAttribute("href", new URL(shown.website).href);
+}
+
 const SCENARIOS: readonly Scenario[] = [
   {
     name: "northlight-own",
@@ -187,13 +225,22 @@ const SCENARIOS: readonly Scenario[] = [
           needsYou: false,
         },
         {
-          // Its About and banner colours from its profile document on the
-          // chain, over 6529.io's.
+          // Its About, banner colours and website from the profile document
+          // it signed on the chain, over 6529.io's.
           name: "state-profile-document",
           handle: north.handle,
           session: north.primary,
           own: true,
           gateway: "profile-document",
+          tabs: ["identity"],
+        },
+        {
+          // Still on the import's own document: 6529.io's values stay.
+          name: "state-imported-document",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "imported-document",
           tabs: ["identity"],
         },
       ] satisfies Scenario[])),
@@ -570,23 +617,15 @@ for (const width of WIDTHS) {
                     ).toBeVisible();
                   }
                 }
-                if (scenario.gateway === "profile-document") {
-                  // The document's About and colours replace 6529.io's.
-                  await expect(page.locator("#profile-about")).toContainText(
-                    IDENTITY_PAGE_DOCUMENT.about,
-                    { timeout: 30_000 }
-                  );
-                  // The browser writes the colours back as rgb().
-                  const rgb = (color: string) =>
-                    `rgb(${[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
-                  expect(
-                    await page
-                      .locator(
-                        "[data-profile-banner] div[style*='linear-gradient']"
-                      )
-                      .getAttribute("style")
-                  ).toContain(
-                    `${rgb(IDENTITY_PAGE_DOCUMENT.banner1)} 0%, ${rgb(IDENTITY_PAGE_DOCUMENT.banner2)} 100%`
+                if (
+                  scenario.gateway === "profile-document" ||
+                  scenario.gateway === "imported-document"
+                ) {
+                  await expectHeaderContent(
+                    page,
+                    scenario.gateway === "profile-document"
+                      ? IDENTITY_PAGE_DOCUMENT
+                      : SITE_VALUES
                   );
                 }
                 if (tab === "validators" && readsChain) {

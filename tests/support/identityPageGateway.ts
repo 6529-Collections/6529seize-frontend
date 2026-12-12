@@ -108,16 +108,31 @@ const NORTHLIGHT_EIGHT_WALLETS = {
 };
 
 /**
- * northlight's profile document as the move wrote it, with its own About and
- * banner colours, and its 6529.io picture as a URL, which 6529.io doesn't
- * fetch. Its bytes end in an empty signature (4 zero bytes).
+ * northlight's profile document, version 2, which the holder signed after the
+ * import: its own About, banner colours and website, and its 6529.io picture
+ * as a URL, which 6529.io doesn't fetch. Its bytes end in an empty signature
+ * (4 zero bytes).
  */
 export const IDENTITY_PAGE_DOCUMENT = {
   about:
     "Northern skies, the Memes since season 2, and a few generative pieces.",
   banner1: "#312e81",
   banner2: "#be185d",
+  website: "https://northlight.example/skies",
 } as const;
+/**
+ * northlight's version-1 document as the import wrote it, at height 2000,
+ * before the import finished at 2100: a copy of 6529.io that 6529.io has
+ * since moved on from. 6529.io's own values win over it.
+ */
+export const IDENTITY_PAGE_IMPORTED_DOCUMENT = {
+  about: "An older About, from before the move.",
+  banner1: "#4c1d95",
+  banner2: "#9d174d",
+  website: "https://older.example",
+} as const;
+const IMPORT_DONE_HEIGHT = 2100;
+
 // ProfileDoc.v1 bytes, written here so the page's own reader checks them:
 // each string after its u32 length, the fields in key order.
 const u32 = (n: number) => n.toString(16).padStart(8, "0");
@@ -125,31 +140,58 @@ const text = (value: string) => {
   const hex = Buffer.from(value, "utf8").toString("hex");
   return u32(hex.length / 2) + hex;
 };
-const DOCUMENT_FIELDS: readonly (readonly [string, string])[] = [
-  ["avatar", "https://pictures.example/northlight.webp"],
-  ["banner1", IDENTITY_PAGE_DOCUMENT.banner1],
-  ["banner2", IDENTITY_PAGE_DOCUMENT.banner2],
-  ["bio", IDENTITY_PAGE_DOCUMENT.about],
-  ["displayName", north.handle],
-];
-const DOCUMENT_BYTES = Buffer.from(
-  text("6529.ProfileDoc.v1") +
-    north.principalId.slice(2) +
-    u32(1) + // version
-    u32(0) + // prev: none
-    "5d".repeat(32) + // nonce
-    u32(DOCUMENT_FIELDS.length) +
-    DOCUMENT_FIELDS.map(([key, value]) => text(key) + text(value)).join("") +
-    u32(0), // sig: none
-  "hex"
-);
+const cidOf = (bytes: Buffer) =>
+  `0x01551220${createHash("sha256").update(bytes).digest("hex")}`;
+function documentBytes(
+  version: number,
+  prev: string | null,
+  values: {
+    readonly about: string;
+    readonly banner1: string;
+    readonly banner2: string;
+    readonly website: string;
+  }
+): Buffer {
+  const fields: readonly (readonly [string, string])[] = [
+    ["avatar", "https://pictures.example/northlight.webp"],
+    ["banner1", values.banner1],
+    ["banner2", values.banner2],
+    ["bio", values.about],
+    ["displayName", north.handle],
+    ["website", values.website],
+  ];
+  return Buffer.from(
+    text("6529.ProfileDoc.v1") +
+      north.principalId.slice(2) +
+      u32(version) +
+      (prev === null ? u32(0) : u32(36) + prev.slice(2)) +
+      "5d".repeat(32) + // nonce
+      u32(fields.length) +
+      fields.map(([key, value]) => text(key) + text(value)).join("") +
+      u32(0), // sig: none
+    "hex"
+  );
+}
+const IMPORTED_BYTES = documentBytes(1, null, IDENTITY_PAGE_IMPORTED_DOCUMENT);
 /** CIDv1, raw, sha2-256, in hex, as the chain names it. */
-const DOCUMENT_CID = `0x01551220${createHash("sha256").update(DOCUMENT_BYTES).digest("hex")}`;
+const IMPORTED_CID = cidOf(IMPORTED_BYTES);
+const DOCUMENT_BYTES = documentBytes(2, IMPORTED_CID, IDENTITY_PAGE_DOCUMENT);
+const DOCUMENT_CID = cidOf(DOCUMENT_BYTES);
+/** The bytes the gateway's document store serves, by CID. */
+const DOCUMENTS = new Map([
+  [DOCUMENT_CID, DOCUMENT_BYTES],
+  [IMPORTED_CID, IMPORTED_BYTES],
+]);
 
 /** northlight with that profile document named on the chain. */
 const NORTHLIGHT_WITH_DOCUMENT = {
   ...NORTHLIGHT,
-  profile: { docCid: DOCUMENT_CID, version: 1, updatedHeight: 2300 },
+  profile: { docCid: DOCUMENT_CID, version: 2, updatedHeight: 2300 },
+};
+/** northlight still on the import's own document. */
+const NORTHLIGHT_WITH_IMPORTED = {
+  ...NORTHLIGHT,
+  profile: { docCid: IMPORTED_CID, version: 1, updatedHeight: 2000 },
 };
 
 /** northlight with only its primary wallet on the chain. */
@@ -657,7 +699,8 @@ const LIST_ROUTES =
  * signing rules, with northlight's rules needing both its members, with
  * northlight's control read failing while the rest answers, or with
  * northlight holding eight wallets, or one, on the chain, or with northlight's
- * profile document named on the chain.
+ * profile document named on the chain: one the holder signed, or the
+ * import's own.
  */
 export type GatewayState =
   | "fixture"
@@ -670,7 +713,8 @@ export type GatewayState =
   | "control-down"
   | "eight-wallets"
   | "one-wallet"
-  | "profile-document";
+  | "profile-document"
+  | "imported-document";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
   // northlight with no signing rules: the wallets' standing decides.
@@ -737,6 +781,15 @@ function stateAnswer(state: GatewayState, path: string): unknown {
     const identity = gatewayAnswer(path);
     return identity === NORTHLIGHT ? NORTHLIGHT_WITH_DOCUMENT : identity;
   }
+  if (state === "imported-document") {
+    if (path.startsWith("/v1/identities/by-")) {
+      const identity = gatewayAnswer(path);
+      return identity === NORTHLIGHT ? NORTHLIGHT_WITH_IMPORTED : identity;
+    }
+    if (path === "/v1/membership") {
+      return { import: { completed: true, doneHeight: IMPORT_DONE_HEIGHT } };
+    }
+  }
   if (state === "no-validators" && path.startsWith("/v1/state/0x0c12")) {
     return {
       key: path.slice("/v1/state/".length),
@@ -787,10 +840,16 @@ export async function routeIdentityPageGateway(
     const url = new URL(request.url());
     const path = url.pathname.toLowerCase();
     // A document's bytes, as the gateway serves them: raw, not in JSON.
-    if (state === "profile-document" && path === `/v1/docs/${DOCUMENT_CID}`) {
+    const document = path.startsWith("/v1/docs/")
+      ? DOCUMENTS.get(path.slice("/v1/docs/".length))
+      : undefined;
+    if (
+      document !== undefined &&
+      (state === "profile-document" || state === "imported-document")
+    ) {
       await route.fulfill({
         headers: { ...CORS, "content-type": "application/octet-stream" },
-        body: DOCUMENT_BYTES,
+        body: document,
       });
       return;
     }

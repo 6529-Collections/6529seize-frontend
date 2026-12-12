@@ -32,13 +32,9 @@ function websiteLink(
   return { href: url.href, label: url.host + path };
 }
 
-/** The identity's website from its statements, beside the figures. */
-export default function HeaderWebsite({
-  statement,
-}: {
-  readonly statement: CicStatement;
-}) {
-  const link = websiteLink(statement.statement_value);
+/** The identity's website, beside the figures. */
+export default function HeaderWebsite({ value }: { readonly value: string }) {
+  const link = websiteLink(value);
   if (!link) {
     return null;
   }

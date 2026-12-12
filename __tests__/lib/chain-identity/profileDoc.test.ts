@@ -197,3 +197,73 @@ it("reads back what it writes", () => {
 it("reads other bytes as no document", () => {
   expect(decodeProfileDoc(new Uint8Array([1, 2, 3]))).toBeNull();
 });
+
+describe("the node's document rules", () => {
+  /** Document bytes written by hand, fields exactly as given, no signature. */
+  const raw = (fields: readonly (readonly [string, string])[]) =>
+    Buffer.from(
+      lengthPrefixed("6529.ProfileDoc.v1") +
+        "0a".repeat(32) +
+        "00000002" +
+        "00000000" +
+        "0b".repeat(32) +
+        fields.length.toString(16).padStart(8, "0") +
+        fields
+          .map(([key, value]) => lengthPrefixed(key) + lengthPrefixed(value))
+          .join("") +
+        "00000000",
+      "hex"
+    );
+
+  it("reads fields in strictly ascending key order", () => {
+    expect(
+      decodeProfileDoc(
+        raw([
+          ["banner1", "#000000"],
+          ["bio", "gm"],
+        ])
+      )?.fields.get("bio")
+    ).toBe("gm");
+  });
+
+  it.each([
+    [
+      "keys out of order",
+      [
+        ["bio", "gm"],
+        ["banner1", "#000000"],
+      ],
+    ],
+    [
+      "a key twice",
+      [
+        ["bio", "gm"],
+        ["bio", "gn"],
+      ],
+    ],
+    ["an empty key", [["", "gm"]]],
+    ["an empty value", [["bio", ""]]],
+  ] as const)("refuses the whole document for %s", (_, fields) => {
+    expect(decodeProfileDoc(raw(fields))).toBeNull();
+  });
+
+  /** Fields k0 to k8 (each value at most 65,536 bytes), the document `total` bytes. */
+  const sized = (total: number) => {
+    const keys = Array.from({ length: 9 }, (_, index) => `k${index}`);
+    let left = total - raw(keys.map((key) => [key, "x"] as const)).length;
+    return raw(
+      keys.map((key) => {
+        const extra = Math.min(left, 65_535);
+        left -= extra;
+        return [key, "x".repeat(1 + extra)] as const;
+      })
+    );
+  };
+
+  it("reads a document of exactly 524,288 bytes, and refuses one byte more", () => {
+    expect(sized(524_288)).toHaveLength(524_288);
+    expect(decodeProfileDoc(sized(524_288))?.fields.size).toBe(9);
+    expect(sized(524_289)).toHaveLength(524_289);
+    expect(decodeProfileDoc(sized(524_289))).toBeNull();
+  });
+});

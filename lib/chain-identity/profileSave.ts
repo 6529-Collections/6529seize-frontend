@@ -6,6 +6,7 @@ import {
   type ChainDraft,
   type ChainIdentity,
 } from "./gateway";
+import { isImportedVersionOne } from "./importedDocument";
 import { profileReplace, type ChainActor } from "./identityOps";
 import { chainNetworkId } from "./network";
 import {
@@ -71,16 +72,9 @@ export async function readCurrentProfile(
         "The 6529 Network is still importing identities. Try again once that is done, usually within an hour."
       );
     }
-    // The imported document itself (version 1, written by the import) is
-    // never replaced on a 404: it holds fields only the import sets. A
-    // missing height counts as the import's, the safe side.
-    const doneHeight = imported.doneHeight;
-    const updatedHeight: unknown = identity.profile?.updatedHeight;
-    const writtenAfterImport =
-      typeof doneHeight === "number" &&
-      typeof updatedHeight === "number" &&
-      updatedHeight > doneHeight;
-    if (identity.profile?.version === 1 && !writtenAfterImport) {
+    // The imported document itself is never replaced on a 404: it holds
+    // fields only the import sets.
+    if (isImportedVersionOne(identity, imported.doneHeight)) {
       throw new ChainGatewayError(
         503,
         "imported_doc_missing",

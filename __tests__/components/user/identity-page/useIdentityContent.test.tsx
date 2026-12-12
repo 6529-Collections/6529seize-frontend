@@ -2,10 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import {
+  headerContentOf,
   useHeaderContent,
   useIdentityContent,
+  type SiteValues,
 } from "@/components/user/identity-page/useIdentityContent";
 import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityChain";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { contentCidOf } from "@/lib/identity-content/contentCid";
 import {
   readBlockedCids,
@@ -36,16 +39,21 @@ const IDENTITY = {
   ...chainIdentity("northlight"),
   profile: {
     docCid: contentCidOf(new TextEncoder().encode("document")).hex,
-    version: 1,
+    version: 2,
     updatedHeight: 212,
   },
 };
-const MOVED: IdentityContent = {
+/** A document the holder signed. */
+const SIGNED: IdentityContent = {
   about: "Collecting light, one block at a time.",
   picture: null,
   bannerImage: null,
   bannerColors: ["#1f3a8a", "#0f766e"],
+  website: "https://northlight.example",
+  imported: false,
 };
+/** The import's own version-1 document. */
+const IMPORTED: IdentityContent = { ...SIGNED, website: null, imported: true };
 
 function wrapper({ children }: { readonly children: ReactNode }) {
   const client = new QueryClient({
@@ -54,28 +62,29 @@ function wrapper({ children }: { readonly children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const render = () =>
-  renderHook(() => useIdentityContent(apiIdentity("northlight")), {
+const render = (initial: IdentityContent | null = null) =>
+  renderHook(() => useIdentityContent(apiIdentity("northlight"), initial), {
     wrapper,
   });
 
-describe("useIdentityContent", () => {
-  beforeEach(() => {
-    mockHydrated.mockReturnValue(true);
-    jest.mocked(useChainIdentityOf).mockReturnValue({
-      data: IDENTITY,
-    } as unknown as ReturnType<typeof useChainIdentityOf>);
-    jest.mocked(readIdentityContent).mockResolvedValue(MOVED);
-    jest.mocked(readBlockedCids).mockResolvedValue(new Set());
-    globalThis.URL.createObjectURL = jest.fn(() => "blob:checked");
-    globalThis.URL.revokeObjectURL = jest.fn();
-  });
-  afterEach(() => jest.clearAllMocks());
+const NOTHING = { content: null, picture: null, bannerImage: null };
 
-  it("gives the document's About and colours, and reads no image it doesn't name", async () => {
+beforeEach(() => {
+  mockHydrated.mockReturnValue(true);
+  jest.mocked(useChainIdentityOf).mockReturnValue({
+    data: IDENTITY,
+  } as unknown as ReturnType<typeof useChainIdentityOf>);
+  jest.mocked(readIdentityContent).mockResolvedValue(SIGNED);
+  jest.mocked(readBlockedCids).mockResolvedValue(new Set());
+  globalThis.URL.createObjectURL = jest.fn(() => "blob:checked");
+  globalThis.URL.revokeObjectURL = jest.fn();
+});
+afterEach(() => jest.clearAllMocks());
+
+describe("useIdentityContent", () => {
+  it("gives the document, and reads no image it doesn't name", async () => {
     const { result } = render();
-    await waitFor(() => expect(result.current.about).toBe(MOVED.about));
-    expect(result.current.bannerColors).toEqual(["#1f3a8a", "#0f766e"]);
+    await waitFor(() => expect(result.current.content).toEqual(SIGNED));
     expect(result.current.picture).toBeNull();
     expect(result.current.bannerImage).toBeNull();
     expect(readIdentityContent).toHaveBeenCalledWith(
@@ -90,30 +99,36 @@ describe("useIdentityContent", () => {
     jest.mocked(useChainIdentityOf).mockReturnValue({
       data: { ...IDENTITY, profile: null },
     } as unknown as ReturnType<typeof useChainIdentityOf>);
-    const { result } = render();
-    expect(result.current).toEqual({
-      about: null,
-      bannerColors: null,
-      picture: null,
-      bannerImage: null,
-    });
+    expect(render(SIGNED).result.current).toEqual(NOTHING);
     expect(readIdentityContent).not.toHaveBeenCalled();
   });
 
-  it("reads nothing until the page has hydrated", () => {
+  it("gives the server's read until the page has hydrated, and reads nothing", () => {
     mockHydrated.mockReturnValue(false);
-    const { result } = render();
-    expect(result.current.about).toBeNull();
+    expect(render().result.current.content).toBeNull();
+    expect(render(SIGNED).result.current.content).toEqual(SIGNED);
     expect(readIdentityContent).not.toHaveBeenCalled();
+    expect(readBlockedCids).not.toHaveBeenCalled();
+  });
+
+  it("keeps the server's read, or nothing, while its own document read fails", async () => {
+    jest
+      .mocked(readIdentityContent)
+      .mockRejectedValue(new Error("The gateway is busy."));
+    const fromServer = render(SIGNED);
+    const alone = render();
+    await waitFor(() => expect(readIdentityContent).toHaveBeenCalledTimes(2));
+    expect(fromServer.result.current.content).toEqual(SIGNED);
+    expect(alone.result.current).toEqual(NOTHING);
   });
 
   it("shows a checked picture from a blob URL, and a blocked banner as blocked", async () => {
     jest.mocked(readIdentityContent).mockResolvedValue({
-      ...MOVED,
+      ...SIGNED,
       picture: PICTURE,
       bannerImage: BANNER,
     });
-    jest.mocked(readBlockedCids).mockResolvedValue(new Set([BANNER.text]));
+    jest.mocked(readBlockedCids).mockResolvedValue(new Set([BANNER.digest]));
     jest
       .mocked(readContentImage)
       .mockImplementation(async (cid) =>
@@ -137,39 +152,122 @@ describe("useIdentityContent", () => {
     );
   });
 
-  describe("useHeaderContent", () => {
-    const header = (banner1: string | null, banner2: string | null) =>
-      renderHook(
-        () =>
-          useHeaderContent(
-            { ...apiIdentity("northlight"), banner1, banner2 },
-            "#000000",
-            "#ffffff"
-          ),
-        { wrapper }
-      );
-
-    it("draws the document's colours over 6529.io's", async () => {
-      const { result } = header("#111111", "#222222");
-      await waitFor(() => expect(result.current.about).toBe(MOVED.about));
-      expect(result.current).toMatchObject({
-        banner1Color: "#1f3a8a",
-        banner2Color: "#0f766e",
-        banner: { colors: ["#1f3a8a", "#0f766e"], image: null },
-      });
+  it("reads no image while the block list can't be read", async () => {
+    jest.mocked(readIdentityContent).mockResolvedValue({
+      ...SIGNED,
+      picture: PICTURE,
+      bannerImage: BANNER,
     });
+    jest
+      .mocked(readBlockedCids)
+      .mockRejectedValue(new Error("The block list answered 503."));
+    const { result } = render();
+    await waitFor(() => expect(readBlockedCids).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(result.current.content?.picture).toEqual(PICTURE)
+    );
+    expect(result.current.picture).toBeNull();
+    expect(result.current.bannerImage).toBeNull();
+    expect(readContentImage).not.toHaveBeenCalled();
+  });
+});
 
-    it("keeps 6529.io's colours, then the defaults, without a document", () => {
-      jest.mocked(useChainIdentityOf).mockReturnValue({
-        data: { ...IDENTITY, profile: null },
-      } as unknown as ReturnType<typeof useChainIdentityOf>);
-      expect(header("#111111", null).result.current).toEqual({
-        banner1Color: "#111111",
-        banner2Color: "#ffffff",
-        banner: null,
-        about: null,
-        picture: null,
-      });
+describe("headerContentOf", () => {
+  const SITE: SiteValues = {
+    defaultBanner1: "#000000",
+    defaultBanner2: "#ffffff",
+    hasAbout: true,
+    website: "https://site.example",
+  };
+  const site = (values: Partial<SiteValues> = {}) => ({ ...SITE, ...values });
+  const profile = (values: Partial<ApiIdentity> = {}): ApiIdentity => ({
+    ...apiIdentity("northlight"),
+    banner1: "#111111",
+    banner2: "#222222",
+    pfp: "https://pictures.example/northlight.webp",
+    ...values,
+  });
+  const shown = { kind: "shown", src: "blob:checked" } as const;
+  const doc = (content: IdentityContent | null) => ({
+    content,
+    picture: shown,
+    bannerImage: null,
+  });
+
+  it("lets a document the holder signed win, field by field", () => {
+    expect(headerContentOf(profile(), site(), doc(SIGNED))).toEqual({
+      banner1Color: "#1f3a8a",
+      banner2Color: "#0f766e",
+      banner: { colors: ["#1f3a8a", "#0f766e"], image: null },
+      about: SIGNED.about,
+      showAbout: true,
+      picture: shown,
+      website: "https://northlight.example",
     });
+  });
+
+  it("keeps 6529.io's values over the import's document wherever 6529.io has them", () => {
+    expect(headerContentOf(profile(), site(), doc(IMPORTED))).toEqual({
+      banner1Color: "#111111",
+      banner2Color: "#222222",
+      banner: null,
+      about: null,
+      showAbout: true,
+      picture: null,
+      website: "https://site.example",
+    });
+  });
+
+  it("fills only what 6529.io lacks from the import's document", () => {
+    expect(
+      headerContentOf(
+        profile({ banner1: null, banner2: null, pfp: null }),
+        site({ hasAbout: false, website: null }),
+        doc(IMPORTED)
+      )
+    ).toEqual({
+      banner1Color: "#1f3a8a",
+      banner2Color: "#0f766e",
+      banner: { colors: ["#1f3a8a", "#0f766e"], image: null },
+      about: IMPORTED.about,
+      showAbout: true,
+      picture: shown,
+      // The website is read only from a document the holder signed.
+      website: null,
+    });
+  });
+
+  it("keeps 6529.io's values, then the defaults, without a document", () => {
+    expect(
+      headerContentOf(
+        profile({ banner2: null }),
+        site({ hasAbout: false, website: null }),
+        NOTHING
+      )
+    ).toEqual({
+      banner1Color: "#111111",
+      banner2Color: "#ffffff",
+      banner: null,
+      about: null,
+      showAbout: false,
+      picture: null,
+      website: null,
+    });
+  });
+
+  it("keeps 6529.io's website where a signed document has none", () => {
+    expect(
+      headerContentOf(profile(), site(), doc({ ...SIGNED, website: null }))
+        .website
+    ).toBe("https://site.example");
+  });
+
+  it("reads the hook's document into the header", async () => {
+    const { result } = renderHook(
+      () => useHeaderContent(profile(), site(), null),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.about).toBe(SIGNED.about));
+    expect(result.current.website).toBe("https://northlight.example");
   });
 });
