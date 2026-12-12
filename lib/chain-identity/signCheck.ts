@@ -1,31 +1,48 @@
-import type { Hex } from "viem";
+import { getAddress, isAddress, type Hex } from "viem";
 
 import type { RecordSource } from "@/lib/chain-transactions/recordModel";
 
 import type { ChainDraft } from "./gateway";
+import { typedDataForSigning } from "./operation";
+import { codeMeaning, type Meaning } from "./signCodes";
 
 /**
- * What the check before signing shows of a draft, worked out from the
- * draft alone: the transaction the record will name (its type, the
- * wallet, the identity and the body as signed), the fee limit as signed,
- * and the lines the wallet's signature request shows.
+ * What the check before signing shows of a draft, from the typed data the
+ * wallet is given (typedDataForSigning: this site's pinned types for the
+ * draft's checked primary type, and only their fields). The gateway's own
+ * `types`, its `opName` and any field the pinned types don't name never
+ * reach the screen: they aren't signed.
  */
 
-/** One line of the wallet's signature request, as the wallet writes it. */
-export type WalletRow =
-  | {
-      readonly kind: "value";
-      /** The field's name under Message › body. */
-      readonly field: string;
-      /** Its value as the wallet writes it. */
-      readonly raw: string;
-    }
-  | {
-      readonly kind: "list";
-      readonly field: string;
-      /** How many items the list holds. */
-      readonly count: number;
-    };
+/** One step into the signed message: a field, and an item of a list. */
+export interface WalletStep {
+  readonly name: string;
+  /** The item's place in its list, from 0; none for a field. */
+  readonly index?: number;
+}
+
+/** One value as the wallet writes it, and what it means if it is a code. */
+export interface WalletValue {
+  /**
+   * Integers in decimal, an address as checksummed, hex and text as
+   * signed.
+   */
+  readonly text: string;
+  /** Empty where the value isn't a code, or its code has no meaning here. */
+  readonly meaning: readonly Meaning[];
+}
+
+/** One line of the wallet's request: where it sits and its value. */
+export interface WalletLine {
+  readonly path: readonly WalletStep[];
+  /**
+   * One value, or each item of a list of plain values (none for an empty
+   * list). Null where this page can't write one of them.
+   */
+  readonly values: readonly WalletValue[] | null;
+}
+
+type Signed = ReturnType<typeof typedDataForSigning>;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -33,48 +50,68 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 const ADDRESS_WORD = /^0x0{24}[0-9a-f]{40}$/;
 const WORD = /^0x[0-9a-f]{64}$/;
 const ZERO_WORD = /^0x0{64}$/;
-const DECIMAL = /^\d{1,78}$/;
 
-/** The signed message's header, or null when the draft carries none. */
-function draftHeader(
-  draft: ChainDraft
-): Readonly<Record<string, unknown>> | null {
-  const header = draft.typedData?.message?.["header"];
-  return isRecord(header) ? header : null;
-}
-
-/** The signed message's body, or null when the draft carries none. */
-function draftBody(
-  draft: ChainDraft
-): Readonly<Record<string, unknown>> | null {
-  const body = draft.typedData?.message?.["body"];
-  return isRecord(body) ? body : null;
+/** The typed data the wallet signs; null for a type this site doesn't sign. */
+function signedOf(draft: ChainDraft): Signed | null {
+  try {
+    return typedDataForSigning(draft.typedData);
+  } catch {
+    return null;
+  }
 }
 
 /**
- * The transaction as the record will read it once it is signed: its type,
- * the wallet that signs (the header's keyId, for a wallet), the identity
- * it acts for (the header's principal, none for the zero word) and its
- * body. Null where the draft lacks its type or body.
+ * The operation a signed primary type is: "RatingSet" is RATING_SET. Every
+ * type this site pins is named this way on the 6529 Network.
+ * @api Tests read it.
+ */
+export const opOfPrimaryType = (primaryType: string): string =>
+  primaryType.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
+
+/** A signed value in the form the gateway's JSON gives it: integers as text. */
+function jsonOf(value: unknown): unknown {
+  if (typeof value === "bigint") {
+    return value.toString();
+  }
+  if (Array.isArray(value)) {
+    return value.map(jsonOf);
+  }
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([name, item]) => [name, jsonOf(item)])
+    );
+  }
+  return value;
+}
+
+/**
+ * The transaction as its record will read it once it is signed: its type
+ * from the signed primary type, the wallet that signs (the header's keyId,
+ * for a wallet), the identity it acts for (the header's principal, none for
+ * the zero word) and the body's signed fields. Null for a type this site
+ * doesn't sign.
  */
 export function draftSource(draft: ChainDraft): RecordSource | null {
-  const body = draftBody(draft);
-  if (body === null || draft.opName === null || draft.opName === undefined) {
+  const signed = signedOf(draft);
+  const body = signed?.message["body"];
+  if (signed === null || !isRecord(body)) {
     return null;
   }
-  const header = draftHeader(draft);
+  const header = signed.message["header"];
   const keyId =
-    typeof header?.["keyId"] === "string" ? header["keyId"].toLowerCase() : "";
+    isRecord(header) && typeof header["keyId"] === "string"
+      ? header["keyId"].toLowerCase()
+      : "";
   const principal =
-    typeof header?.["principal"] === "string"
+    isRecord(header) && typeof header["principal"] === "string"
       ? header["principal"].toLowerCase()
       : "";
-  const walletSigns = header?.["keyType"] === 1 || header?.["keyType"] === "1";
+  const walletSigns = isRecord(header) && header["keyType"] === 1n;
   return {
-    op: draft.opName,
-    opType: draft.opType,
-    opVersion: draft.opVersion,
-    body,
+    op: opOfPrimaryType(signed.primaryType),
+    opType: null,
+    opVersion: null,
+    body: jsonOf(body) as Readonly<Record<string, unknown>>,
     signer:
       walletSigns && ADDRESS_WORD.test(keyId)
         ? (`0x${keyId.slice(26)}` as Hex)
@@ -87,70 +124,100 @@ export function draftSource(draft: ChainDraft): RecordSource | null {
   };
 }
 
-/** A value as a wallet writes it: numbers in full, hex and text as given. */
-function rawOf(value: unknown): string | null {
-  if (typeof value === "string") {
-    return value;
-  }
-  if (typeof value === "number" && Number.isSafeInteger(value)) {
-    return String(value);
-  }
+/** One plain value as a wallet writes it, or null where this page can't. */
+function scalarText(type: string, value: unknown): string | null {
   if (typeof value === "bigint") {
     return value.toString();
   }
+  if (typeof value === "number" && Number.isInteger(value)) {
+    return BigInt(value).toString();
+  }
   if (typeof value === "boolean") {
     return value ? "true" : "false";
+  }
+  if (typeof value === "string") {
+    return type === "address" && isAddress(value, { strict: false })
+      ? getAddress(value)
+      : value;
   }
   return null;
 }
 
 /**
- * The body's lines in the wallet's signature request, in the order its
- * EIP-712 type lists them: each value as the wallet writes it, and each
- * list by how many items it holds. A nested struct (PTDH_GRANT's scope)
- * shows its own fields' lines under its name.
+ * Every value of the signed body, in the order the wallet shows them: one
+ * line each, a struct's fields under its name, a list of structs item by
+ * item, and a list of plain values on one line, as 6529 Desktop's request
+ * view does. A value this page can't write still gets its line; a code
+ * carries its meaning where the site defines one (signCodes).
  */
-export function walletRows(draft: ChainDraft): WalletRow[] {
-  const body = draftBody(draft);
-  const typedData = draft.typedData;
-  if (body === null || typedData === undefined) {
+export function walletLines(draft: ChainDraft): WalletLine[] {
+  const signed = signedOf(draft);
+  if (signed === null) {
     return [];
   }
-  const bodyType = typedData.types?.[`${typedData.primaryType}Body`];
-  const rows: WalletRow[] = [];
+  const types: Readonly<
+    Record<string, readonly { readonly name: string; readonly type: string }[]>
+  > = signed.types;
+  const lines: WalletLine[] = [];
+  const valueOf = (
+    struct: string,
+    field: { readonly name: string },
+    type: string,
+    value: unknown
+  ): WalletValue | null => {
+    const text = scalarText(type, value);
+    return text === null
+      ? null
+      : { text, meaning: codeMeaning(struct, field.name, value) };
+  };
   const walk = (
-    fields: readonly { readonly name: string; readonly type: string }[],
-    value: Readonly<Record<string, unknown>>,
-    prefix: string
+    struct: string,
+    value: unknown,
+    path: readonly WalletStep[]
   ) => {
-    for (const field of fields) {
-      const name = `${prefix}${field.name}`;
-      const item = value[field.name];
+    const record = isRecord(value) ? value : {};
+    for (const field of types[struct] ?? []) {
+      const item = record[field.name];
+      const here = [...path, { name: field.name }];
       if (field.type.endsWith("[]")) {
-        rows.push({
-          kind: "list",
-          field: name,
-          count: Array.isArray(item) ? item.length : 0,
-        });
+        const itemType = field.type.slice(0, -2);
+        if (!Array.isArray(item)) {
+          lines.push({ path: here, values: null });
+        } else if (types[itemType] === undefined) {
+          const values = item.map((entry) =>
+            valueOf(struct, field, itemType, entry)
+          );
+          const written = values.filter(
+            (entry): entry is WalletValue => entry !== null
+          );
+          lines.push({
+            path: here,
+            values: written.length === values.length ? written : null,
+          });
+        } else if (item.length === 0) {
+          lines.push({ path: here, values: [] });
+        } else {
+          item.forEach((entry, index) =>
+            walk(itemType, entry, [...path, { name: field.name, index }])
+          );
+        }
         continue;
       }
-      const nested = typedData.types?.[field.type];
-      if (nested !== undefined && isRecord(item)) {
-        walk(nested, item, `${name}.`);
+      if (types[field.type] !== undefined) {
+        walk(field.type, item, here);
         continue;
       }
-      const raw = rawOf(item);
-      if (raw !== null) {
-        rows.push({ kind: "value", field: name, raw });
-      }
+      const one = valueOf(struct, field, field.type, item);
+      lines.push({ path: here, values: one === null ? null : [one] });
     }
   };
-  walk(bodyType ?? [], body, "");
-  return rows;
+  walk(`${signed.primaryType}Body`, signed.message["body"], []);
+  return lines;
 }
 
-/** The fee limit as the signed header writes it, in base units. */
-export function signedMaxFee(draft: ChainDraft): string | null {
-  const raw = rawOf(draftHeader(draft)?.["maxFee"]);
-  return raw !== null && DECIMAL.test(raw) ? raw : null;
+/** The fee limit as it is signed, in base units; null where it can't be read. */
+export function signedFeeLimit(draft: ChainDraft): bigint | null {
+  const header = signedOf(draft)?.message["header"];
+  const fee = isRecord(header) ? header["maxFee"] : undefined;
+  return typeof fee === "bigint" ? fee : null;
 }
