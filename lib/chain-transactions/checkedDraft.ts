@@ -1,16 +1,11 @@
 import type { Hex } from "viem";
 
-import { toHex } from "@/lib/chain/codec/ce";
+import { toHex, zeroValue } from "@/lib/chain/codec/ce";
 import {
   encodeUnsignedTx,
   TX_HEADER,
   type TxHeader,
 } from "@/lib/chain/codec/envelope";
-import {
-  BALANCE_TRANSFER,
-  PENDING_CLAIM,
-  type OperationSchema,
-} from "@/lib/chain/codec/ops";
 import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
 import {
@@ -23,24 +18,28 @@ import {
   type PinnedTypes,
 } from "@/lib/chain-identity/typedDataTypes";
 
+import { schemaFor, type OpSchema } from "./opSchema";
+import { SIGNED_OPS, type SignedOpName } from "./signedOps";
+
 /**
- * The whole check of a draft the Transactions page signs, as the 6529
- * validator app's Send and Claim check theirs (wallet-api.js checkedDraft):
- * every field of the node's typed data against what the page asked and the
- * chain's own figures, then the page builds its own copy of the typed data,
- * compares the two, computes the digest and requires it to be the draft's
- * txId, then encodes the transaction's bytes itself and requires them to be
- * the draft's `unsigned`, which is what is sent. The wallet signs only that
- * copy, frozen.
+ * The whole check of a draft the Transactions page signs, for every
+ * operation it signs (signedOps.ts), as the 6529 validator app checks its
+ * drafts (wallet-api.js checkedDraft): the operation as the chain lists it
+ * (GET /v1/ops), every field of the node's typed data against what the
+ * page asked and the chain's own figures, then the page builds its own copy
+ * of the typed data, compares the two, computes the digest and requires it
+ * to be the draft's txId, then encodes the transaction's bytes itself and
+ * requires them to be the draft's `unsigned`, which is what is sent. The
+ * wallet signs only that copy, frozen.
  *
  * The site's base check (`verifyDraft` in lib/chain-identity/operation.ts)
  * stays as it is for the identity screens. This one holds its network pin
  * (NEXT_PUBLIC_CHAIN_NETWORK_ID) and adds what it leaves out: the exact
  * keys of the message, header and body, the type list, the domain and a
- * network that must be named, authRef, the fee mode and its
- * sponsor, ethRef, the rule version, the lane each operation may use, a fee
- * limit no higher than the page showed, the work limit, the time window and
- * the clocks.
+ * network that must be named, the identity it acts for, authRef, the fee
+ * mode and its sponsor, ethRef, the rule version, the lane each operation
+ * may use, a fee limit no higher than the page showed, the work limit, the
+ * time window and the clocks.
  */
 
 const ZERO32: Hex = `0x${"00".repeat(32)}`;
@@ -55,18 +54,12 @@ const CLOCK_ROOM_MS = 600_000;
  */
 const FEE_ROOM = 4n;
 
-/** The nonce lanes each operation here goes on (the validator's LANES). */
-const LANES: Readonly<Record<string, readonly number[]>> = {
-  BALANCE_TRANSFER: [0, 3],
-  PENDING_CLAIM: [0],
-};
-
 /** What the page asks the node to draft. */
 export interface DraftAsk {
-  readonly opType: "BALANCE_TRANSFER" | "PENDING_CLAIM";
+  readonly opType: SignedOpName;
   readonly opVersion: 1;
-  /** Both screens sign for the wallet itself: principal zero. */
-  readonly principal: null;
+  /** The identity it acts for; null for the wallet itself (principal zero). */
+  readonly principal: Hex | null;
   readonly keyType: 1;
   readonly signer: Hex;
   readonly nonceLane: number;
@@ -92,6 +85,8 @@ export interface DraftCheckContext {
   readonly mostWork: bigint | null;
   /** This computer's clock, ms. */
   readonly clock: number;
+  /** The operations the chain runs, with their bodies (GET /v1/ops). */
+  readonly schemas: readonly OpSchema[];
 }
 
 /** A draft the page checked: its own typed data and the txId it computed. */
@@ -109,26 +104,9 @@ const DOMAIN_FIELDS: Fields = [
   { name: "salt", type: "bytes32" },
 ];
 
-const PRIMARY: Readonly<Record<DraftAsk["opType"], string>> = {
-  BALANCE_TRANSFER: "BalanceTransfer",
-  PENDING_CLAIM: "PendingClaim",
-};
-
-const OP_CODE: Readonly<Record<DraftAsk["opType"], number>> = {
-  BALANCE_TRANSFER: 0x0901,
-  PENDING_CLAIM: 0x0903,
-};
-
-const SCHEMA: Readonly<Record<DraftAsk["opType"], OperationSchema>> = {
-  BALANCE_TRANSFER,
-  PENDING_CLAIM,
-};
-
-/** The body fields that may be left out, sent as zero. */
-const OPTIONAL: Readonly<Record<string, readonly string[]>> = {
-  BalanceTransfer: ["memo"],
-  PendingClaim: [],
-};
+/** The EIP-712 primary type of the operation `ask` asks for. */
+const primaryOf = (ask: DraftAsk): string =>
+  SIGNED_OPS[ask.opType].codec.primaryType;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -144,6 +122,19 @@ function whole(value: unknown): bigint | null {
     return value >= 0n ? value : null;
   }
   return typeof value === "string" && /^\d{1,78}$/.test(value)
+    ? BigInt(value)
+    : null;
+}
+
+/** A signed whole number as the typed data carries it, else null. */
+function signedWhole(value: unknown): bigint | null {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) ? BigInt(value) : null;
+  }
+  if (typeof value === "bigint") {
+    return value;
+  }
+  return typeof value === "string" && /^-?\d{1,78}$/.test(value)
     ? BigInt(value)
     : null;
 }
@@ -217,6 +208,12 @@ function canonScalar(type: string, value: unknown): string | null {
     const n = whole(value);
     return n !== null && n < 1n << BigInt(uint[1] ?? "0") ? n.toString() : null;
   }
+  const int = /^int(\d+)$/.exec(type);
+  if (int) {
+    const n = signedWhole(value);
+    const room = 1n << BigInt(Number(int[1] ?? "1") - 1);
+    return n !== null && n >= -room && n < room ? n.toString() : null;
+  }
   const fixed = /^bytes(\d+)$/.exec(type);
   if (fixed) {
     return hexOf(value, Number(fixed[1]) * 2) ? lower(value) : null;
@@ -246,6 +243,11 @@ function nodeValue(type: string, value: unknown, types: PinnedTypes): unknown {
   if (uint) {
     const n = whole(value) ?? 0n;
     return Number(uint[1]) <= 32 ? Number(n) : n.toString();
+  }
+  const int = /^int(\d+)$/.exec(type);
+  if (int) {
+    const n = signedWhole(value) ?? 0n;
+    return Number(int[1]) <= 32 ? Number(n) : n.toString();
   }
   if (type === "string" || type === "bool") {
     return value;
@@ -288,7 +290,7 @@ function ownUnsigned(
   opType: DraftAsk["opType"],
   typed: ChainTypedData
 ): Hex | null {
-  const op = SCHEMA[opType];
+  const op = SIGNED_OPS[opType].codec;
   try {
     return toHex(
       encodeUnsignedTx({
@@ -303,12 +305,14 @@ function ownUnsigned(
   }
 }
 
-/** A body as asked, with each optional field left out written as zero. */
-function filledBody(primary: string, body: Readonly<Record<string, unknown>>) {
-  const optional = OPTIONAL[primary] ?? [];
-  const out: Record<string, unknown> = { ...body };
-  for (const name of optional) {
-    out[name] ??= ZERO32;
+/** The body asked, with each optional field left out written as its zero. */
+function filledBody(ask: DraftAsk) {
+  const { codec, optional } = SIGNED_OPS[ask.opType];
+  const out: Record<string, unknown> = { ...ask.body };
+  for (const [name, type] of codec.body.fields) {
+    if (optional.includes(name)) {
+      out[name] ??= zeroValue(type);
+    }
   }
   return out;
 }
@@ -416,8 +420,15 @@ function signerProblems(
   ) {
     problems.push("it acts for another wallet");
   }
-  if (!same(header["principal"], ZERO32)) {
-    problems.push("it acts for an identity, not this wallet");
+  if (ask.principal === null) {
+    if (!same(header["principal"], ZERO32)) {
+      problems.push("it acts for an identity, not this wallet");
+    }
+  } else if (
+    !/^0x[0-9a-f]{64}$/.test(lower(ask.principal)) ||
+    !same(header["principal"], ask.principal)
+  ) {
+    problems.push("it acts for another identity");
   }
   if (whole(header["keyType"]) !== 1n) {
     problems.push("it would be signed by another kind of signer");
@@ -434,8 +445,7 @@ function lineProblems(
   header: Readonly<Record<string, unknown>>
 ): string[] {
   const problems: string[] = [];
-  const lanes = LANES[ask.opType] ?? [];
-  if (!lanes.includes(ask.nonceLane)) {
+  if (!SIGNED_OPS[ask.opType].lanes.includes(ask.nonceLane)) {
     problems.push(
       "it would wait in another line than this kind of change uses"
     );
@@ -552,7 +562,7 @@ function pageTyped(
   const sponsored = ask.feeMode === 1 && ask.sponsorRef !== undefined;
   const ownHeader = {
     ruleVersion: ctx.ruleVersion,
-    principal: ZERO32,
+    principal: ask.principal ?? ZERO32,
     keyType: 1,
     keyId: wordOf(ask.signer),
     authRef: ZERO32,
@@ -578,7 +588,7 @@ function pageTyped(
     types: { EIP712Domain: DOMAIN_FIELDS, ...types },
     message: {
       header: nodeValue("TxHeader", ownHeader, types),
-      body: nodeValue(`${primary}Body`, filledBody(primary, ask.body), types),
+      body: nodeValue(`${primary}Body`, filledBody(ask), types),
     },
   };
 }
@@ -592,7 +602,7 @@ function bodyProblems(
 ): string[] {
   const problems: string[] = [];
   const bodyFields = types[`${primary}Body`] ?? [];
-  const asked = filledBody(primary, ask.body);
+  const asked = filledBody(ask);
   if (
     Object.keys(ask.body).some(
       (name) => !bodyFields.some((f) => f.name === name)
@@ -612,23 +622,41 @@ function bodyProblems(
   return problems;
 }
 
+/**
+ * The operation as the chain lists it (GET /v1/ops): at the version asked,
+ * by the same primary type, with the body this site pins field by field.
+ */
+function listingProblems(
+  ask: DraftAsk,
+  types: PinnedTypes,
+  ctx: DraftCheckContext
+): string[] {
+  const { codec } = SIGNED_OPS[ask.opType];
+  const listed = schemaFor(ctx.schemas, codec.opType, ask.opVersion);
+  if (listed?.opVersion !== ask.opVersion) {
+    return ["the chain doesn't take this kind of change"];
+  }
+  return listed.primaryType === codec.primaryType &&
+    sameFields(listed.body, types[`${codec.primaryType}Body`] ?? [])
+    ? []
+    : ["it isn't written the way the chain writes this change"];
+}
+
 /** Every problem with `draft` as the change `ask`; empty when it is that change. */
 export function draftProblems(
   draft: ChainDraft,
   ask: DraftAsk,
   ctx: DraftCheckContext
 ): string[] {
-  const primary = PRIMARY[ask.opType];
+  const { codec } = SIGNED_OPS[ask.opType];
+  const primary = codec.primaryType;
   const types = pinnedTypes(primary);
   if (types === null || !isRecord(draft) || !isRecord(draft.typedData)) {
     return ["it isn't a draft"];
   }
   const { typedData } = draft;
-  const problems: string[] = [];
-  if (
-    draft.opType !== OP_CODE[ask.opType] ||
-    draft.opVersion !== ask.opVersion
-  ) {
+  const problems: string[] = listingProblems(ask, types, ctx);
+  if (draft.opType !== codec.opType || draft.opVersion !== ask.opVersion) {
     problems.push("it is another kind of change");
   }
   problems.push(...typesProblems(typedData, primary, types));
@@ -742,10 +770,10 @@ export function checkedDraft(
       { detail: first, problems: problems.join("; "), minutes: String(minutes) }
     );
   }
-  const types = pinnedTypes(PRIMARY[ask.opType]) ?? {};
+  const types = pinnedTypes(primaryOf(ask)) ?? {};
   const own = pageTyped(
     ask,
-    PRIMARY[ask.opType],
+    primaryOf(ask),
     types,
     draft.typedData.message["header"] as Readonly<Record<string, unknown>>,
     ctx

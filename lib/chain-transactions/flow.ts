@@ -68,7 +68,7 @@ const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
   ({
     opType: ask.opType,
     opVersion: ask.opVersion,
-    principal: null,
+    principal: ask.principal,
     keyType: 1,
     signer: ask.signer,
     nonceLane: ask.nonceLane,
