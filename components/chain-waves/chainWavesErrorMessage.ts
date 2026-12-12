@@ -166,7 +166,7 @@ const BY_WRITE: Readonly<
     NOT_AUTHORIZED_FOR_OBJECT:
       "Only the wave's creator and admins can make polls here.",
     STALE_VERSION:
-      "The TDH day changed while you were signing, so the poll wasn't made. Send it again.",
+      "The daily TDH update ran while you were signing, so the poll wasn't made. Send it again.",
     POLL_LIMIT: "This wave already has 16 open polls. Wait for one to close.",
   },
   // SUBMISSION_EDIT (rule version 17): its handler's checks, and the

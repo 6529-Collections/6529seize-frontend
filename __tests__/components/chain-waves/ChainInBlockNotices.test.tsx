@@ -232,6 +232,7 @@ describe("what the sender is told as a write a block took moves on", () => {
         "POLL_LIMIT",
         "This wave already has 16 open polls. Wait for one to close.",
       ],
+      ["NOT_FOUND", "This wave isn't on the 6529 Network."],
       ["WAVE_CLOSED", "This wave is closed, so it can't take new polls."],
       [
         "NOT_AUTHORIZED_FOR_OBJECT",
@@ -239,7 +240,7 @@ describe("what the sender is told as a write a block took moves on", () => {
       ],
       [
         "STALE_VERSION",
-        "The TDH day changed while you were signing, so the poll wasn't made. Send it again.",
+        "The daily TDH update ran while you were signing, so the poll wasn't made. Send it again.",
       ],
     ] as const) {
       const notice = await inBlockNotice(

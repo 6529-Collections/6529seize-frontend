@@ -26,6 +26,8 @@ export const MAX_POLL_OPTION_LENGTH = 500;
 export const MAX_POLL_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Open polls a wave holds at most. */
 export const MAX_OPEN_POLLS = 16;
+/** The largest poll document 6529.io's mirror reads, in bytes. */
+export const MAX_POLL_DOCUMENT_BYTES = 256 * 1024;
 /**
  * The least TDH a ballot's identity needs. 6529.io's polls ask for none;
  * the chain asks for at least 1, so every identity with TDH on the poll's

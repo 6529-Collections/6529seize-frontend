@@ -53,6 +53,10 @@ const NOW = 1_797_000_000_000;
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+/** The TDH day in force at NOW: its UTC day, which began 14 h 40 min ago. */
+const TDH_DAY = Math.floor(NOW / DAY);
+/** When the next TDH day can apply. */
+const NEXT_TDH_DAY_AT = (TDH_DAY + 1) * DAY;
 const WAVE: Hex = `0x${"22".repeat(32)}`;
 const OTHER_WAVE: Hex = `0x${"23".repeat(32)}`;
 const TX: Hex = `0x${"c3".repeat(32)}`;
@@ -152,7 +156,7 @@ beforeEach(() => {
   gateway.getWave.mockResolvedValue(wave());
   rightsAre(true);
   gateway.countOpenWavePolls.mockResolvedValue(3);
-  gateway.getTdhDay.mockResolvedValue(412);
+  gateway.getTdhDay.mockResolvedValue(TDH_DAY);
   run.mockReset();
 });
 
@@ -202,7 +206,7 @@ describe("writeChainPollCreate", () => {
         closeTime: String(NOW + DAY),
         minTdh: "1",
         onlyPosters: true,
-        snapshotDay: 412,
+        snapshotDay: TDH_DAY,
       },
     });
     expect(receipt).toEqual({
@@ -277,21 +281,71 @@ describe("writeChainPollCreate", () => {
       "This wave already has 16 open polls. Wait for one to close.",
     ],
     [
+      "a wave whose own count says it has 16 open polls",
+      () => gateway.getWave.mockResolvedValue(wave({ openPolls: 16 })),
+      "This wave already has 16 open polls. Wait for one to close.",
+    ],
+    [
+      "a TDH day whose next day has begun but not yet applied",
+      () => gateway.getTdhDay.mockResolvedValue(TDH_DAY - 1),
+      "The daily TDH update is running on the 6529 Network. A poll sent now could fail and still take its fee. Try again in a little while. Nothing was signed.",
+    ],
+    [
+      "a TDH day that may change within 5 minutes",
+      () => clock.mockReturnValue(NEXT_TDH_DAY_AT - 5 * MINUTE),
+      "The daily TDH update is running on the 6529 Network.",
+    ],
+    [
+      "a poll too long for 6529.io to read",
+      () => undefined,
+      "This poll is too long to store. Shorten the message or the choices. Nothing was signed.",
+      { question: "x".repeat(256 * 1024) },
+    ],
+    [
       "a chain with no TDH day",
       () => gateway.getTdhDay.mockResolvedValue(null),
-      "The 6529 Network has no TDH day yet, so it can't take polls.",
+      "The 6529 Network hasn't had its first daily TDH update yet, so it can't take polls.",
     ],
-  ])(
+  ] as [string, () => unknown, string, Record<string, unknown>?][])(
     "refuses %s before anything is stored or signed",
-    async (_name, arrange, message) => {
+    async (_name, arrange, message, overrides = {}) => {
       arrange();
       await expect(
-        writeChainPollCreate(config, WALLET, input())
+        writeChainPollCreate(config, WALLET, input(overrides))
       ).rejects.toThrow(message);
       expect(uploadDoc).not.toHaveBeenCalled();
       expect(run).not.toHaveBeenCalled();
     }
   );
+
+  it("takes the wave's own count of open polls without paging its polls", async () => {
+    gateway.getWave.mockResolvedValue(wave({ openPolls: 15 }));
+    run.mockResolvedValueOnce(inBlock());
+    await expect(
+      writeChainPollCreate(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(gateway.countOpenWavePolls).not.toHaveBeenCalled();
+  });
+
+  it("signs up to 5 minutes before the next TDH day can apply", async () => {
+    clock.mockReturnValue(NEXT_TDH_DAY_AT - 5 * MINUTE - 1);
+    run.mockResolvedValueOnce(inBlock());
+    await expect(
+      writeChainPollCreate(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+  });
+
+  it("refuses when the TDH day may change while the document is stored", async () => {
+    clock.mockReturnValue(NEXT_TDH_DAY_AT - 6 * MINUTE);
+    uploadDoc.mockImplementationOnce(async () => {
+      clock.mockReturnValue(NEXT_TDH_DAY_AT - 4 * MINUTE);
+      return {};
+    });
+    await expect(writeChainPollCreate(config, WALLET, input())).rejects.toThrow(
+      "The daily TDH update is running on the 6529 Network."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
 
   it("refuses a wave the gateway answers for under another id", async () => {
     gateway.getWave.mockResolvedValue(wave({ waveId: OTHER_WAVE }));
@@ -330,7 +384,7 @@ describe("writeChainPollCreate", () => {
     [
       "a close under 10 minutes away",
       { closeTime: NOW + MIN_POLL_OPEN_MS - 1 },
-      "A poll can close at the earliest 10 minutes from now.",
+      "A poll has to stay open for at least 10 minutes.",
     ],
     [
       "a close over 30 days away",
@@ -383,7 +437,7 @@ describe("writeChainPollCreate", () => {
         WALLET,
         input({ closeTime: NOW + 11 * MINUTE })
       )
-    ).rejects.toThrow("A poll can close at the earliest 10 minutes from now.");
+    ).rejects.toThrow("A poll has to stay open for at least 10 minutes.");
     expect(run).not.toHaveBeenCalled();
   });
 

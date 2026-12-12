@@ -9,6 +9,7 @@ import { resolveWave } from "./ids";
 import {
   createdPollId,
   MAX_OPEN_POLLS,
+  MAX_POLL_DOCUMENT_BYTES,
   MAX_POLL_DURATION_MS,
   MAX_POLL_OPTION_LENGTH,
   MAX_POLL_OPTIONS,
@@ -43,13 +44,17 @@ const IN_DESKTOP =
 const CHOICE_COUNT = `A poll needs ${MIN_POLL_OPTIONS} to ${MAX_POLL_OPTIONS} choices.`;
 const LONG_CHOICE = `Each choice can be at most ${MAX_POLL_OPTION_LENGTH} characters.`;
 const REPEATED_CHOICE = "Each choice must be different.";
-const CLOSES_TOO_SOON = "A poll can close at the earliest 10 minutes from now.";
+const CLOSES_TOO_SOON = "A poll has to stay open for at least 10 minutes.";
 const CLOSES_TOO_LATE = "A poll can stay open for at most 30 days.";
 const WAVE_CLOSED = "This wave is closed, so it can't take new polls.";
 const NOT_MANAGER = "Only the wave's creator and admins can make polls here.";
 const TOO_MANY_OPEN = `This wave already has ${MAX_OPEN_POLLS} open polls. Wait for one to close.`;
 const NO_TDH_DAY =
-  "The 6529 Network has no TDH day yet, so it can't take polls.";
+  "The 6529 Network hasn't had its first daily TDH update yet, so it can't take polls.";
+const TDH_UPDATE_RUNNING =
+  "The daily TDH update is running on the 6529 Network. A poll sent now could fail and still take its fee. Try again in a little while. Nothing was signed.";
+const TOO_LONG =
+  "This poll is too long to store. Shorten the message or the choices. Nothing was signed.";
 const LATE_DRAFT =
   "The 6529 Network gateway drafted this poll to expire later than the page asked. Nothing was signed. Try again.";
 
@@ -58,6 +63,26 @@ const LATE_DRAFT =
  * is given no expiresAt (chain-api `VALID_MS`).
  */
 const DRAFT_VALID_MS = 3_600_000;
+
+/** TDH days are UTC days, numbered from 1 January 1970. */
+const DAY_MS = 86_400_000;
+
+/**
+ * How long before the next TDH day can apply a poll is no longer sent:
+ * the wallet prompt and the block take a while.
+ */
+const TDH_UPDATE_MARGIN_MS = 5 * 60_000;
+
+/**
+ * Whether the next TDH day may apply before a poll drafted now lands. A
+ * poll names the day in force, and a block that runs it under the next
+ * day refuses it (STALE_VERSION) and still takes its fee. Day N + 1 can
+ * apply in any block from the start of its UTC day (TDH_DAILY_APPLY,
+ * with tdhApplyFromMs 0 since rule version 5), and day N stays in force
+ * until it does.
+ */
+export const tdhUpdateDue = (dayInForce: number, nowMs: number): boolean =>
+  nowMs >= (dayInForce + 1) * DAY_MS - TDH_UPDATE_MARGIN_MS;
 
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
@@ -170,12 +195,13 @@ export interface ChainPollReceipt {
  * rights there, the wave's open polls and the TDH day in force, at the
  * head, and refuses what POLL_CREATE's checks would: a wave not OPEN, a
  * signer who doesn't manage it, 16 open polls, choices or a close time
- * outside the chain's bounds. The draft expires within the hour, or at the
- * close time when that is sooner (pollExpiresAt), and a later drafted
- * expiry is refused before the wallet signs. In 6529 Desktop, whose wallet
- * forwarding doesn't list the operation yet, it stops before anything is
- * read or signed. Throws ChainPollPendingError for a poll signed and sent
- * that no block held in time.
+ * outside the chain's bounds, or a TDH day about to change (tdhUpdateDue).
+ * The draft expires within the hour, or at the close time when that is
+ * sooner (pollExpiresAt), and a later drafted expiry is refused before the
+ * wallet signs. In 6529 Desktop, whose wallet forwarding doesn't list the
+ * operation yet, it stops before anything is read or signed. Throws
+ * ChainPollPendingError for a poll signed and sent that no block held in
+ * time.
  */
 export async function writeChainPollCreate(
   config: Config,
@@ -204,17 +230,24 @@ export async function writeChainPollCreate(
   if (rights?.isManager !== true) {
     refuse(NOT_MANAGER);
   }
-  const open = await wavesGateway.countOpenWavePolls(
-    wave.waveId,
-    MAX_OPEN_POLLS,
-    signal
-  );
+  // The wave's count of open polls, which the chain checks; a gateway
+  // that doesn't give it has the wave's polls counted.
+  const open =
+    wave.openPolls ??
+    (await wavesGateway.countOpenWavePolls(
+      wave.waveId,
+      MAX_OPEN_POLLS,
+      signal
+    ));
   if (open >= MAX_OPEN_POLLS) {
     refuse(TOO_MANY_OPEN);
   }
   const snapshotDay = await wavesGateway.getTdhDay(signal);
   if (snapshotDay === null || snapshotDay < 1) {
     return refuse(NO_TDH_DAY);
+  }
+  if (tdhUpdateDue(snapshotDay, Date.now())) {
+    refuse(TDH_UPDATE_RUNNING);
   }
   const document = pollDocument({
     nonceWord: freshDocNonce(),
@@ -226,10 +259,17 @@ export async function writeChainPollCreate(
     anonymous: input.anonymous,
     createdAt: Date.now(),
   });
+  if (document.bytes.length > MAX_POLL_DOCUMENT_BYTES) {
+    refuse(TOO_LONG);
+  }
   await storeDoc(document.bytes, signal);
-  // The reads and the store take time: the close time is checked again.
+  // The reads and the store take time: the close time and the TDH day are
+  // checked again.
   const now = Date.now();
   checkPollCloseTime(input.closeTime, now);
+  if (tdhUpdateDue(snapshotDay, now)) {
+    refuse(TDH_UPDATE_RUNNING);
+  }
   const expiresAt = pollExpiresAt(input.closeTime, now);
   const receiptOf = (txId: Hex): ChainPollReceipt => ({
     pollId: createdPollId(txId),

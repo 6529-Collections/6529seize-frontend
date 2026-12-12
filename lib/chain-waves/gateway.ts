@@ -14,6 +14,11 @@ export interface ChainWave {
   readonly controller: Hex;
   readonly status: "open" | "closed";
   readonly policyVersion: number;
+  /**
+   * The wave's open polls (PollCount.open), which POLL_CREATE checks.
+   * Absent from gateways that don't say.
+   */
+  readonly openPolls?: number;
 }
 
 export interface ChainDecision {
