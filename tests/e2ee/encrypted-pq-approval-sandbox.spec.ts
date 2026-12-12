@@ -22,6 +22,8 @@ import {
   ENCRYPTED_ROUTE,
   expectMessage,
   gotoPath,
+  notice,
+  openConversation,
   openConversationFromList,
   sendMessage,
   startChat,
@@ -80,7 +82,7 @@ test.describe("Encrypted messages post-quantum approval @medium @local-only @e2e
     sessions = [laptop, bob];
     await enroll(laptop);
     await enroll(bob);
-    await startChat(bob, ["alice"]);
+    const chat = await startChat(bob, ["alice"]);
 
     // The laptop announces its approval key on its own.
     let laptopKey = "";
@@ -201,5 +203,17 @@ test.describe("Encrypted messages post-quantum approval @medium @local-only @e2e
     await openConversationFromList(phone.page, "bob");
     await sendMessage(bob.page, "Welcome, new phone.");
     await expectMessage(phone.page, "Welcome, new phone.");
+
+    // The notice is local to Bob. A cold load verifies the enrolment, and
+    // another load reads the same line from this browser's saved history.
+    const enrolled = notice(
+      bob.page,
+      e2eeMessagePattern("e2ee.notice.securityKeysEnrolled")
+    );
+    await openConversation(bob.page, chat);
+    await expect(enrolled).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
+    await bob.page.reload();
+    await expectMessage(bob.page, "Welcome, new phone.");
+    await expect(enrolled).toHaveCount(1);
   });
 });

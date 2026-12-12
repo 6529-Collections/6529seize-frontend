@@ -667,9 +667,34 @@ describe("fake delivery service: post-quantum device approval", () => {
       });
     });
 
-    it("hands an unaware claimer only approved devices of an enrolled profile", async () => {
+    it("requires approval to start a group and preserves identical retries", async () => {
+      const body = {
+        group: `0x${"6c".repeat(32)}`,
+        commit_key: freshEd25519().deviceKey,
+        creator_device_key: DEV1.deviceKey,
+      };
+      const create = (creator: string) =>
+        call("POST", "e2ee/groups", { ...body, creator_device_key: creator });
+      await expect(create(late.deviceKey)).resolves.toMatchObject({
+        status: 400,
+        body: { code: "E2EE_BAD_REQUEST" },
+      });
+      const created = await create(DEV1.deviceKey);
+      expect(created.status).toBe(200);
+      await expect(create(DEV1.deviceKey)).resolves.toEqual(created);
+      await expect(create(DEV2.deviceKey)).resolves.toMatchObject({
+        status: 409,
+        body: { code: "E2EE_EPOCH_CONFLICT" },
+      });
+    });
+
+    it("hands every claimer only approved devices of an enrolled profile", async () => {
       await expect(claim()).resolves.not.toContain(late.deviceKey);
-      await expect(claim(true)).resolves.toContain(late.deviceKey);
+      const handed = await claim(true);
+      expect(handed).not.toContain(late.deviceKey);
+      expect(handed).toEqual(
+        expect.arrayContaining([DEV2.deviceKey, DEV3.deviceKey])
+      );
     });
 
     it("passes the claim body through from the fake API client, as the real one does", async () => {
@@ -685,7 +710,7 @@ describe("fake delivery service: post-quantum device approval", () => {
         ).results[0]?.key_packages.map((item) => item.device.device_key);
       // The engine decides pq_aware (engine/claims.ts); the client adds none.
       await expect(claimWith({})).resolves.not.toContain(late.deviceKey);
-      await expect(claimWith({ pq_aware: true })).resolves.toContain(
+      await expect(claimWith({ pq_aware: true })).resolves.not.toContain(
         late.deviceKey
       );
     });
@@ -748,7 +773,7 @@ describe("fake delivery service: post-quantum device approval", () => {
       ).resolves.toMatchObject({ status: 200 });
     });
 
-    it("before the cutoff, adds a wallet-only device as before", async () => {
+    it("before the cutoff, refuses a wallet-only device of an enrolled profile", async () => {
       const commitKey = freshEd25519();
       const group = `0x${"6b".repeat(32)}`;
       await ok("POST", "e2ee/groups", {
@@ -758,6 +783,12 @@ describe("fake delivery service: post-quantum device approval", () => {
       });
       await expect(
         commitAdding(group, commitKey, late.deviceKey)
+      ).resolves.toMatchObject({
+        status: 400,
+        body: { code: "E2EE_BAD_REQUEST" },
+      });
+      await expect(
+        commitAdding(group, commitKey, DEV2.deviceKey)
       ).resolves.toMatchObject({ status: 200 });
     });
   });
@@ -803,9 +834,9 @@ describe("fake delivery service: post-quantum device approval", () => {
       expect(pq.grants).toEqual([]);
       const devices = (await ok("GET", "e2ee/me")).devices as ApiE2eeDevice[];
       expect(devices.map((d) => d.pq)).toEqual([null, null, null]);
-      // An unaware claimer gets no device of a reset profile.
+      // None of the three devices has approval under the new enrolment.
       await expect(claim()).resolves.toEqual([]);
-      await expect(claim(true)).resolves.toHaveLength(3);
+      await expect(claim(true)).resolves.toEqual([]);
     });
   });
 });

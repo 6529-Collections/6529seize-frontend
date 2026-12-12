@@ -40,6 +40,7 @@ export class PqActions {
   async enrol(input: {
     readonly recoverySecret: Uint8Array;
     readonly keepDeviceKeys: readonly string[];
+    readonly confirmedDeviceKeys?: readonly string[] | undefined;
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
     readonly signal?: AbortSignal | undefined;
   }): Promise<E2eePqEnrolResult> {

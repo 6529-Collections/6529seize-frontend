@@ -217,6 +217,10 @@ describe("PqEnrolment", () => {
     expect(enrolmentId(fields)).toBe(id);
     expect(hashTypedData(buildEnrolmentTypedData(fields))).toBe(id);
     expect(checkEnrolmentFields(fields, deviceKeys)).toBeNull();
+    // Reading an old signed record has no submission window.
+    expect(
+      checkEnrolmentFields({ ...fields, issued_at: 1 }, deviceKeys)
+    ).toBeNull();
   });
 
   it("is the typed data the vector wallet signed", async () => {
@@ -285,6 +289,9 @@ describe("PqEnrolment", () => {
         "previous-root",
       ],
       ["a short nonce", { nonce: "0x1234" }, null, "nonce"],
+      ["a zero nonce", { nonce: ZERO32 }, null, "nonce"],
+      ["a zero issue time", { issued_at: 0 }, null, "issued-at"],
+      ["a negative issue time", { issued_at: -1 }, null, "issued-at"],
       ["a fractional issue time", { issued_at: 1.5 }, null, "issued-at"],
       ["no device keys", {}, [], "device-keys"],
       [

@@ -510,6 +510,11 @@ appear.
   line opens **Chat info** with the [safety code](#safety-code) to compare in
   person. Devices that join with a new chat or a new member get no line of
   their own.
+- When this device learns that a member turned on post-quantum protection,
+  each active chat with them shows **{name} turned on post-quantum security
+  keys**. If their keys change, the chat shows **{name}’s security keys
+  changed**. The time is when they enrolled. Check the change with them
+  before you accept it. Reading the line does not approve a device.
 
 ### Browsing saved history
 
@@ -897,13 +902,13 @@ the day before it.
    device joins once one of your devices approves its code. Keep your
    recovery code: it approves a new device when you have no other device.
 
-Each failure says what happened and keeps you on the step that can fix it:
-a declined signature, a wallet that couldn't sign, a wallet other than
-this device's, a device list that changed meanwhile, or a request 6529.io
-refused. If 6529.io answers with a record other than the one your wallet
-signed, this device does not keep it and says so. If the protection turned
-on but a later step failed, the dialog says so; the remaining devices are
-re-authorized in the background.
+If your device list changes before you sign, review it again. The dialog
+also tells you if you declined to sign, connected a different wallet, or
+used one that failed to sign. If 6529.io refuses the request or returns
+a different record from the one your wallet signed, the dialog tells you.
+Your device discards a mismatched record. If a later step fails after
+protection turns on, the dialog tells you to check any devices you
+unchecked. Your device retries approvals in the background.
 If 6529.io refused this device's own approval, the dialog says to approve
 this device with your recovery code. The card has no control to turn
 protection off.
@@ -979,28 +984,27 @@ shows one of these banners, once per person:
 - **Waiting for {name} to approve their new device on one of their other
   devices.** The device stays out until they approve it; there is nothing to
   do here.
-- **{name}’s security key changed.** (their protection was set up again with
-  another root key), **{name} turned on post-quantum protection after the
-  cutoff.**, or **{name} turned on post-quantum protection with a wallet
-  this device hasn’t seen for them.**, with "Accept it only if you have
-  checked with them.", **Accept** and **Ignore**. **Accept** trusts exactly
-  the key the banner showed for them on this device and adds their approved
-  devices; if their key changed again meanwhile, it says so and trusts
-  nothing. **Ignore** hides that person's key change and keeps their
-  devices out until their key changes again. This banner does not wait for
-  a new device of theirs: it shows in every chat with them, also when all
-  their devices are already in it, under the member list, and in **New
-  message** or **Add people** when you pick them.
+- **{name}’s security key changed.** They set up protection again with
+  another root key. A late enrolment shows **{name} turned on post-quantum
+  protection after the cutoff.** Another warning says **{name} turned on
+  post-quantum protection with a wallet this device hasn’t seen for them.**
+  Check the change with them first. **Accept** trusts the exact key you
+  saw on this device and adds their approved devices. If the key changed
+  again, you see a warning and your device trusts neither new key.
+  **Ignore** hides the warning and keeps their devices out until their key
+  changes again. The banner appears in every chat with them and under the
+  member list, even when all their devices have joined. It also appears
+  when you pick them in **New message** or **Add people**.
 - **{name} hasn’t turned on post-quantum protection, so their new device
   can’t join this chat.** Shown after the cutoff.
 
-The first time your device sees a person's protection it keeps their key by
-itself when they turned it on before the cutoff, haven't set it up again
-since, and signed it with a wallet your device trusts for them: one of the
-wallets it already holds for them, or any of their wallets when it holds
-none yet (a person seen for the first time is judged before any of their
-wallets is kept). A key signed with a wallet your device doesn't hold for
-them waits for **Accept**. From then on, wallet signatures no longer count for that person, and
+Your device can save someone's first key automatically if they turned on
+protection before the cutoff and used a wallet your device trusts for
+them. If your device already knows some of their wallets, it trusts only
+those wallets for this check. Any other wallet needs your **Accept**.
+If it knows none yet, any of their wallets counts. Your device checks
+the key before saving the wallets of a new contact.
+Once your device saves their key, wallet signatures alone stop counting and
 their banners offer no **Add device**. That holds even when 6529.io stops
 answering about device approval, as an older server does, or has not
 answered yet after a reload. Then none of that person's devices is added,

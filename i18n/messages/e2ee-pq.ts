@@ -105,6 +105,22 @@ export const E2EE_PQ_MESSAGES = {
     "This device can’t approve new devices. Approve it from another of your devices, or with your recovery code on the new device.",
   "e2ee.pq.revoke.notApproved":
     "This device can’t revoke an approved device until it is approved itself.",
+  "e2ee.banner.untrustedNewWallet":
+    "{name} has a device signed by a new wallet {wallet}.",
+  "e2ee.banner.untrustedNewWalletSelf":
+    "You have a device signed by a new wallet {wallet}.",
+  "e2ee.banner.untrustedUnverified":
+    "{name} has a device signed by wallet {wallet}, and this device couldn’t check that signature.",
+  "e2ee.banner.untrustedUnverifiedSelf":
+    "You have a device signed by wallet {wallet}, and this device couldn’t check that signature.",
+  "e2ee.banner.untrustedHelp":
+    "It can’t read this chat unless you add it. Add it only if you know whose wallet this is.",
+  "e2ee.banner.addDevice": "Add device",
+  "e2ee.banner.addDeviceAria": "Add device signed by wallet {wallet}",
+  "e2ee.banner.ignoreDevice": "Ignore",
+  "e2ee.banner.ignoreDeviceAria": "Ignore device signed by wallet {wallet}",
+  "e2ee.banner.deviceActionFailed": "Couldn’t update the device. Try again.",
+
   "e2ee.pq.banner.unapproved":
     "Waiting for {name} to approve their new device on one of their other devices.",
   "e2ee.pq.banner.unapprovedSelf":

@@ -30,6 +30,7 @@ import {
   E2eeError,
   isE2eeSignatureRejection,
 } from "./errors";
+import { recordPqKeyChangeNotices } from "./notices";
 import {
   applyPinRules,
   approvedNow,
@@ -99,11 +100,16 @@ const touch = (ctx: EngineContext): void => {
  * the engine queue.
  */
 export function reportPqKeyChange(
-  _ctx: EngineContext,
-  _change: PqKeyChange
+  ctx: EngineContext,
+  change: PqKeyChange
 ): Promise<boolean> {
-  // 6529seize-frontend#5285's recordPqKeyChangeNotices (lib/e2ee/engine/notices.ts) is called here, resolving true, once that PR is on main.
-  return Promise.resolve(false);
+  return ctx.queue.run(async () => {
+    if (ctx.disposed || !ctx.device?.registered) {
+      return false;
+    }
+    await recordPqKeyChangeNotices(ctx, change);
+    return !ctx.disposed;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -315,11 +321,20 @@ async function signWithWallet(
 function keptDevices(
   ctx: EngineContext,
   deviceKey: string,
-  keepDeviceKeys: readonly string[]
+  keepDeviceKeys: readonly string[],
+  confirmed: ReadonlySet<string>
 ): { keep: string[]; revoke: string[] } {
   const active = ctx.ownDevices
     .filter((device) => device.revoked_at === null)
     .map((device) => lower(device.device_key));
+  // A newly listed device was neither kept nor unchecked by the user.
+  // Ask for a fresh confirmation before signing or revoking anything.
+  if (
+    active.length !== confirmed.size ||
+    active.some((key) => !confirmed.has(key))
+  ) {
+    throw new E2eeError("E2EE_INVALID_INPUT", "confirmedDeviceKeys");
+  }
   const keep = new Set([deviceKey, ...keepDeviceKeys.map(lower)]);
   if (keep.size > PQ_MAX_ENROLMENT_DEVICES) {
     throw new E2eeError("E2EE_INVALID_INPUT", "keepDeviceKeys.count");
@@ -345,6 +360,7 @@ export async function enrolPq(
   input: {
     readonly recoverySecret: Uint8Array;
     readonly keepDeviceKeys: readonly string[];
+    readonly confirmedDeviceKeys?: readonly string[] | undefined;
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
     readonly signal?: AbortSignal | undefined;
   },
@@ -354,6 +370,12 @@ export async function enrolPq(
   if (input.recoverySecret.length !== RECOVERY_SECRET_BYTES) {
     throw new E2eeError("E2EE_INVALID_INPUT", "recoverySecret");
   }
+  const confirmed = new Set(
+    input.confirmedDeviceKeys?.map(lower) ??
+      ctx.ownDevices
+        .filter((device) => device.revoked_at === null)
+        .map((device) => lower(device.device_key))
+  );
   await hooks.refreshMe();
   requirePq(ctx);
   const device = requireDevice(ctx);
@@ -369,7 +391,12 @@ export async function enrolPq(
   if (control === null) {
     throw new E2eeError("E2EE_PQ_NO_APPROVAL_KEY");
   }
-  const { keep, revoke } = keptDevices(ctx, deviceKey, input.keepDeviceKeys);
+  const { keep, revoke } = keptDevices(
+    ctx,
+    deviceKey,
+    input.keepDeviceKeys,
+    confirmed
+  );
   throwIfCancelled(input.signal);
   ctx.pq.enrolling = true;
   let id: string;

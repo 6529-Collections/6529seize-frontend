@@ -187,7 +187,10 @@ describe("E2eePqEnrolDialog", () => {
     // The wallet prompt is open: the dialog can't be closed under it.
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     expect(engine.enrolPq).toHaveBeenCalledWith(
-      expect.objectContaining({ keepDeviceKeys: [THIS_KEY, PHONE_KEY] })
+      expect.objectContaining({
+        keepDeviceKeys: [THIS_KEY, PHONE_KEY],
+        confirmedDeviceKeys: [THIS_KEY, PHONE_KEY, OLD_KEY],
+      })
     );
     expect(sent).toEqual(new Uint8Array(32).fill(7));
 

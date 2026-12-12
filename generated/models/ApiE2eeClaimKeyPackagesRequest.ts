@@ -26,7 +26,7 @@ export class ApiE2eeClaimKeyPackagesRequest {
     */
     'ciphersuite'?: number;
     /**
-    * The claimer applies the post-quantum trust rule itself (D258(b) section 5): every device is returned with its pq summary (after E2EE_PQ_CUTOFF still only devices with an approval in force). Omitted or false, the server leaves out the devices that rule would not trust without a manual approval.
+    * The claimer verifies the post-quantum approval chain and handles resets. True allows approved devices of a reset profile to be returned. It never waives an approval requirement.
     */
     'pq_aware'?: boolean;
 

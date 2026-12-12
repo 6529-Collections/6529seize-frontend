@@ -34,8 +34,8 @@
  *   on claims leave out every device not approved under its profile's
  *   current enrolment, and commits refuse such a device in `roster_add`
  *   (400 E2EE_BAD_REQUEST, as the backend); roster repair and eligibility
- *   counts are unchanged. Before it, claims without `pq_aware` leave out
- *   unapproved devices of enrolled profiles and devices of reset profiles.
+ *   counts are unchanged. Enrolled profiles require approval immediately.
+ *   A claimer also needs pq_aware to see a reset profile's devices.
  * - E2EE_PQ_CHANGED { profile_id } goes to the profile and the profiles
  *   sharing a roster with its active devices, on enrolments, grants and
  *   approval-key announcements.
@@ -869,27 +869,20 @@ function createFakeDeliveryService(options = {}) {
     }
     const enrolment = s.pqEnrolments.get(device.profile_id) || null;
     const approved = enrolment !== null && pqApproved(device);
-    if (pqCutoffPassed() && !approved) {
-      return false;
+    if (enrolment === null) {
+      return !pqCutoffPassed();
     }
-    if (pqAware || enrolment === null) {
-      return true;
-    }
-    return approved && enrolment.reset_of === null;
+    return approved && (pqAware || enrolment.reset_of === null);
   }
 
-  /** Contract 6 (v1.1): after the cutoff only approved devices are added. */
+  /** Enrolled profiles require approval before the general cutoff too. */
   function checkPqRosterAdds(adds) {
-    if (!pqCutoffPassed()) {
+    if (!s.pqEnabled) {
       return;
     }
     for (const key of adds) {
       const device = s.devices.get(key);
-      if (
-        !device ||
-        !s.pqEnrolments.has(device.profile_id) ||
-        !pqApproved(device)
-      ) {
+      if (!device || !pqClaimable(device, true)) {
         fail(400, "E2EE_BAD_REQUEST", {
           error: `Device ${key} has no post-quantum approval`,
         });
@@ -1685,10 +1678,20 @@ function createFakeDeliveryService(options = {}) {
     if (!isHex(g, 32) || !isHex(lower(body.commit_key), 32)) {
       fail(400, "E2EE_BAD_SIGNATURE");
     }
-    if (s.groups.has(g)) {
-      fail(409, "E2EE_EPOCH_CONFLICT", {
-        current_epoch: s.groups.get(g).epoch,
-      });
+    const existing = s.groups.get(g);
+    if (existing) {
+      if (
+        existing.epoch === 0 &&
+        existing.commitKeys.get(0) === lower(body.commit_key) &&
+        existing.roster.has(creator.device_key)
+      ) {
+        return groupView(existing, true);
+      }
+      fail(409, "E2EE_EPOCH_CONFLICT", { current_epoch: existing.epoch });
+    }
+    // Unenrolled owners can create a group even after the general cutoff.
+    if (s.pqEnrolments.has(profileId)) {
+      checkPqRosterAdds([creator.device_key]);
     }
     const group = {
       g,

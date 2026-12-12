@@ -252,6 +252,7 @@ export async function pinEnrolment(
     return;
   }
   const pin: StoredPqPin = {
+    ...(previous ? { replaced: true } : {}),
     enrolmentId: lower(enrolment.id),
     rootKeyHash: lower(enrolment.root_key_hash),
   };
@@ -283,9 +284,10 @@ export async function applyPinRules(
     }
     return;
   }
-  if (!pinMatches(pin, enrolment)) {
-    noteKeyChange(ctx, profileId, "replaced", enrolment);
-  }
+  // A reload can interrupt delivery after the pin was saved. Retry the
+  // same notice until the message and its receipt have both reached disk.
+  const replaced = !pinMatches(pin, enrolment) || pin.replaced === true;
+  noteKeyChange(ctx, profileId, replaced ? "replaced" : "enrolled", enrolment);
 }
 
 /**
@@ -476,10 +478,13 @@ export function pqSnapshotVerdict(
   if (!pqAvailable(ctx)) {
     return verdictWithoutRecord(ctx, profileId);
   }
+  const evaluation = ctx.pq.snapshot(profileId);
   if (!ctx.pq.isFresh(profileId)) {
     warmRecord(ctx, profileId);
+    if (evaluation !== null) {
+      return UNAPPROVED;
+    }
   }
-  const evaluation = ctx.pq.snapshot(profileId);
   return evaluation === null
     ? verdictWithoutRecord(ctx, profileId)
     : verdictOf(ctx, evaluation, deviceKey);

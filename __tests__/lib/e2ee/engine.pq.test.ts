@@ -389,6 +389,12 @@ describe("E2EE engine: post-quantum device approval", () => {
       ["enrolled", first],
       ["replaced", second],
     ]);
+    expect(
+      bob.primary.engine
+        .getMessages(g)
+        .filter((message) => message.notice?.type === "security_keys_changed")
+        .map((message) => message.notice?.detail)
+    ).toEqual(["enrolled", "replaced"]);
     // The pin stays until then.
     expect(
       ctxOf(bob.primary).device?.trust?.pqPins?.["alice"]?.enrolmentId

@@ -727,7 +727,8 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
   it("describes the wallet, the profile and both key hashes", async () => {
     const result = describeWalletRequest(
       await typedRequest(enrolment()),
-      ORIGIN
+      ORIGIN,
+      NOW_MS
     );
     if (!result.ok || result.value.kind !== "typedData") {
       throw new Error("not described");
@@ -759,13 +760,52 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
       const request = await tamper(enrolment(), (json) => {
         json.message.keyType = keyType;
       });
-      expect(describeWalletRequest(request, ORIGIN).ok).toBe(true);
+      expect(describeWalletRequest(request, ORIGIN, NOW_MS).ok).toBe(true);
+    }
+  });
+
+  it.each([
+    [-86_401, false],
+    [-86_400, true],
+    [600, true],
+    [601, false],
+  ] as const)("checks the issue time at %i seconds", async (offset, ok) => {
+    const issuedAt = Math.floor(NOW_MS / 1000) + offset;
+    for (const value of [issuedAt, String(issuedAt)]) {
+      const request = await tamper(enrolment(), (json) => {
+        json.message.issuedAt = value;
+      });
+      expect(describeWalletRequest(request, ORIGIN, NOW_MS + 999).ok).toBe(ok);
+    }
+  });
+
+  it("refuses a noncanonical, unsafe or missing issue time", async () => {
+    const now = Math.floor(NOW_MS / 1000);
+    for (const value of [
+      undefined,
+      0,
+      "18446744073709551615",
+      [now],
+      `0${now}`,
+      `0x${now.toString(16)}`,
+    ]) {
+      const request = await tamper(enrolment(), (json) => {
+        json.message.issuedAt = value;
+      });
+      expect(describeWalletRequest(request, ORIGIN, NOW_MS)).toEqual({
+        ok: false,
+        refusal: "unknown-typed-data",
+      });
     }
   });
 
   it("refuses an enrolment for another wallet", async () => {
     expect(
-      describeWalletRequest(await typedRequest(enrolment(OTHER)), ORIGIN)
+      describeWalletRequest(
+        await typedRequest(enrolment(OTHER)),
+        ORIGIN,
+        NOW_MS
+      )
     ).toEqual({ ok: false, refusal: "wrong-wallet" });
   });
 
@@ -773,7 +813,7 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
     const request = await tamper(enrolment(), (json) => {
       json.message.statement = "Approve my new device.";
     });
-    expect(describeWalletRequest(request, ORIGIN)).toEqual({
+    expect(describeWalletRequest(request, ORIGIN, NOW_MS)).toEqual({
       ok: false,
       refusal: "statement-mismatch",
     });
@@ -786,6 +826,7 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
       (json: any) => (json.message.controlKeyHash = ROOT),
     ],
     ["a zero root key", (json: any) => (json.message.rootKeyHash = ZERO32)],
+    ["a zero nonce", (json: any) => (json.message.nonce = ZERO32)],
     [
       "a previous root (not in v1)",
       (json: any) => (json.message.previousRootKeyHash = CONTROL),
@@ -802,7 +843,7 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
     ["a key type in an array", (json: any) => (json.message.keyType = [8])],
   ])("refuses %s", async (_name, change) => {
     const request = await tamper(enrolment(), change);
-    expect(describeWalletRequest(request, ORIGIN)).toEqual({
+    expect(describeWalletRequest(request, ORIGIN, NOW_MS)).toEqual({
       ok: false,
       refusal: "unknown-typed-data",
     });
@@ -839,7 +880,7 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
     "refuses the schema %s (the 6529 Network name refuses it)",
     async (_name, change) => {
       const request = await tamper(enrolment(), change);
-      expect(describeWalletRequest(request, ORIGIN)).toEqual({
+      expect(describeWalletRequest(request, ORIGIN, NOW_MS)).toEqual({
         ok: false,
         refusal: "unknown-typed-data",
       });

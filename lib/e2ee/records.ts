@@ -163,6 +163,8 @@ export interface StoredTrust {
 
 /** A pinned post-quantum enrolment: its id and root key hash (lowercase). */
 export interface StoredPqPin {
+  /** Preserve the warning if the browser closes before writing the notice. */
+  replaced?: boolean;
   enrolmentId: string;
   rootKeyHash: string;
 }

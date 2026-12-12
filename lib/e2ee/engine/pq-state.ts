@@ -309,12 +309,19 @@ ${enrolmentId}`;
    * marked stale and younger than its lifetime.
    */
   isFresh(profileId: string): boolean {
+    return this.freshEvaluation(profileId, PQ_PROFILE_TTL_MS) !== null;
+  }
+
+  private freshEvaluation(
+    profileId: string,
+    maxAgeMs: number
+  ): PqEvaluation | null {
     const cached = this.entries.get(profileId);
-    return (
-      cached !== undefined &&
-      !cached.stale &&
-      this.deps.now() - cached.evaluation.fetchedAt <= PQ_PROFILE_TTL_MS
-    );
+    if (!cached || cached.stale || maxAgeMs <= 0) {
+      return null;
+    }
+    const age = this.deps.now() - cached.evaluation.fetchedAt;
+    return age >= 0 && age <= maxAgeMs ? cached.evaluation : null;
   }
 
   /** The people with a cached evaluation. */
@@ -339,7 +346,11 @@ ${enrolmentId}`;
    * pins live in the trust record and stay.
    */
   clear(): void {
-    for (const profileId of this.entries.keys()) {
+    // A first read may still be pending when the API rolls back.
+    for (const profileId of new Set([
+      ...this.entries.keys(),
+      ...this.inFlight.keys(),
+    ])) {
       this.invalidate(profileId);
     }
     this.entries.clear();
@@ -359,14 +370,9 @@ ${enrolmentId}`;
     maxAgeMs = PQ_PROFILE_TTL_MS
   ): Promise<PqEvaluation> {
     const forced = maxAgeMs <= 0;
-    const cached = this.entries.get(profileId);
-    if (
-      cached &&
-      !cached.stale &&
-      !forced &&
-      this.deps.now() - cached.evaluation.fetchedAt <= maxAgeMs
-    ) {
-      return cached.evaluation;
+    const cached = this.freshEvaluation(profileId, maxAgeMs);
+    if (cached) {
+      return cached;
     }
     const generation = this.generation(profileId);
     let running = forced ? undefined : this.inFlight.get(profileId);
@@ -399,15 +405,18 @@ ${enrolmentId}`;
     try {
       const profile = await this.read(profileId);
       const evaluation = await this.check(profileId, profile);
-      if ((this.storedSeq.get(profileId) ?? 0) < seq) {
-        this.storedSeq.set(profileId, seq);
-        this.entries.set(profileId, {
-          evaluation,
-          // Invalidated while it was read: the next caller reads again.
-          stale: this.generation(profileId) !== generation,
-        });
-        this.version += 1;
+      // The caller may act on the returned evaluation immediately. A
+      // delayed response cannot authorize anything after a revocation,
+      // server rollback or newer read, even when the cache is up to date.
+      if (
+        this.generation(profileId) !== generation ||
+        (this.storedSeq.get(profileId) ?? 0) > seq
+      ) {
+        throw new RetryableError("post-quantum record changed during lookup");
       }
+      this.storedSeq.set(profileId, seq);
+      this.entries.set(profileId, { evaluation, stale: false });
+      this.version += 1;
       return evaluation;
     } finally {
       if (this.inFlight.get(profileId)?.seq === seq) {

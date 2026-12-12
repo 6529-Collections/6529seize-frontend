@@ -567,6 +567,8 @@ export interface E2eeEngine {
   enrolPq(input: {
     recoverySecret: Uint8Array;
     keepDeviceKeys: string[];
+    /** Active list shown at confirmation, including unchecked devices. */
+    confirmedDeviceKeys?: string[];
     onProgress?: (progress: E2eePqProgress) => void;
     signal?: AbortSignal;
   }): Promise<E2eePqEnrolResult>;

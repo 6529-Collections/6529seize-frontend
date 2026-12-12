@@ -9,6 +9,7 @@ import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link"
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
+import { E2EE_NOTICE_MESSAGES } from "@/i18n/namespaces/e2ee-notices";
 import { E2EE_PQ_MESSAGES } from "@/i18n/namespaces/e2ee-pq";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { ENS_ADDRESS_INPUT_MESSAGES } from "@/i18n/namespaces/ens-address-input";
@@ -62,6 +63,7 @@ export const EN_US_MESSAGES = {
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
+  ...E2EE_NOTICE_MESSAGES,
   ...E2EE_PQ_MESSAGES,
   ...EMMA_MESSAGES,
   ...ENS_ADDRESS_INPUT_MESSAGES,

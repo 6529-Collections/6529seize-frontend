@@ -12707,12 +12707,12 @@ paths:
       summary: Look up encrypted-messaging devices in bulk
       description: >-
         Returns the devices of the given profiles (active, and revoked or
-        expired within 90 days, limited to those that can join groups of the
-        request's ciphersuite) and the records of the given device keys
-        (whatever their suite), so a client can verify every member's grants in
-        one request. At most 200 profile ids and 500 device keys; at least one
-        of the two. Requires a profile; proxies are rejected; 404 E2EE_DISABLED
-        while the feature flag is off.
+        expired within 90 days, limited to those supporting the request's
+        ciphersuite, including pending devices for verification) and the records
+        of the given device keys (whatever their suite), so a client can verify
+        every member's grants in one request. At most 200 profile ids and 500
+        device keys; at least one of the two. Requires a profile; proxies are
+        rejected; 404 E2EE_DISABLED while the feature flag is off.
       operationId: e2eeLookupDevices
       security:
         - bearerAuth: []
@@ -12887,10 +12887,15 @@ paths:
       summary: Revoke an encrypted-messaging device
       description: >-
         Signed by the device itself or by another active device of the same
-        profile. Idempotent. Removes the device from every delivery roster and
-        deletes its unclaimed KeyPackages and pending welcomes. Requires a
-        profile; proxies are rejected; 404 E2EE_DISABLED while the feature flag
-        is off.
+        profile. While the profile has a post-quantum enrolment, a device
+        approved under it is revoked only by itself or another approved device
+        (403 E2EE_NOT_YOUR_DEVICE, reason revoker_not_approved; D258(b) v1.2
+        10.4). Idempotent. Removes the device from every delivery roster and
+        deletes its unclaimed KeyPackages and pending welcomes. revoked_at is
+        the server time after the profile lock, never at or before the profile's
+        latest post-quantum grant; revocation.revoked_at keeps the signed
+        seconds. Requires a profile; proxies are rejected; 404 E2EE_DISABLED
+        while the feature flag is off.
       operationId: e2eeRevokeDevice
       security:
         - bearerAuth: []
@@ -13014,12 +13019,16 @@ paths:
         key_type 8; root and control key hashes nonzero and different;
         previous_root_key_hash zero; a nonce never used before; device_keys 1 to
         10 active devices of the caller hashing to device_set, one of which
-        announced the approval key whose hash is control_key_hash. Idempotent on
-        the enrolment id. A second enrolment for an enrolled profile is 409
+        announced the approval key whose hash is control_key_hash. New
+        enrolments require an active encrypted backup (400
+        E2EE_BAD_PQ_ENROLMENT, reason backup_required). An exact retry returns
+        the stored enrolment. A second enrolment for an enrolled profile is 409
         E2EE_PQ_CONFLICT (enrolled) unless E2EE_PQ_WALLET_RESET is on; then it
         is a reset, refused (409 reset_blocked) while a device approved under
-        the current enrolment was seen in the last 7 days. Requires a profile;
-        proxies are rejected; 404 E2EE_DISABLED while the feature flag is off.
+        the current enrolment was seen in the last 7 days, or a device that was
+        approved when revoked was revoked in the last 7 days. Requires a
+        profile; proxies are rejected; 404 E2EE_DISABLED while the feature flag
+        is off.
       operationId: e2eeCreatePqEnrolment
       security:
         - bearerAuth: []
@@ -13068,9 +13077,15 @@ paths:
         grant's profile must be the caller's and its device an unrevoked device
         of the caller; the server runs the section 3 validity algorithm with the
         grant appended and refuses an invalid grant with 400 E2EE_BAD_PQ_GRANT
-        and a reason. An already expired grant is refused too. Idempotent on the
-        grant id. At most 256 grants per enrolment. Requires a profile; proxies
-        are rejected; 404 E2EE_DISABLED while the feature flag is off.
+        and a reason; until the control key is bound it signs only the grant
+        that binds it (control_key_unbound). The suites must equal the device's
+        registered suites when posted. An already expired new grant is refused
+        too. Idempotent on the grant id: a stored grant posted again is
+        returned, expired or not. At most 16 grants per device key, whoever
+        signs them (too_many_device_grants), and 448 per enrolment
+        (too_many_grants), with 64 more for grants signed by the root key.
+        Requires a profile; proxies are rejected; 404 E2EE_DISABLED while the
+        feature flag is off.
       operationId: e2eeCreatePqGrant
       security:
         - bearerAuth: []
@@ -13398,9 +13413,11 @@ paths:
       summary: List a profile's encrypted-messaging devices
       description: >-
         Active devices and devices revoked or expired within 90 days, limited to
-        those that can join groups of the ciphersuite parameter. Requires a
-        profile; proxies are rejected; 404 E2EE_DISABLED while the feature flag
-        is off.
+        those supporting the requested ciphersuite. This list includes
+        historical and pending devices for verification. A claim or roster
+        addition also checks current activity and post-quantum approval.
+        Requires a profile. Proxies are rejected. Returns 404 E2EE_DISABLED
+        while the feature flag is off.
       operationId: e2eeGetProfileDevices
       security:
         - bearerAuth: []
@@ -13468,10 +13485,11 @@ paths:
         Everything a client needs to run the D258(b) section 3 validity
         algorithm for the profile itself: the current enrolment (or null),
         earlier enrolments, every key grant under the current enrolment in
-        server order (seq ascending) with its signature, and every stored device
-        of the profile with its announced approval key. cutoff_at is
-        E2EE_PQ_CUTOFF (unix ms) or null. Requires a profile; proxies are
-        rejected; 404 E2EE_DISABLED while the feature flag is off.
+        server order (seq ascending) with its signature, and the devices the
+        chain needs with their announced approval keys: active devices and every
+        device a current grant names. cutoff_at is E2EE_PQ_CUTOFF (unix ms) or
+        null. Requires a profile; proxies are rejected; 404 E2EE_DISABLED while
+        the feature flag is off.
       operationId: e2eeGetProfilePq
       security:
         - bearerAuth: []
@@ -13512,13 +13530,12 @@ paths:
         Applies each target's DM policy and blocks unless the target already
         shares the given group with the claimer device. Pops one unexpired
         one-time KeyPackage per device that can join groups of the request's
-        ciphersuite (FIFO), else returns the last-resort KeyPackage.
-        Post-quantum device approval (D258(b) section 6) leaves devices out:
-        after E2EE_PQ_CUTOFF every device without an approval in force, for
-        every claimer; and for a claimer that does not send pq_aware, any device
-        of an enrolled profile that is not approved and every device of a
-        profile whose current enrolment is a reset. Requires a profile; proxies
-        are rejected; 404 E2EE_DISABLED while the feature flag is off.
+        ciphersuite (FIFO), else returns the last-resort KeyPackage. Devices of
+        an enrolled profile need a current post-quantum approval immediately.
+        From E2EE_PQ_CUTOFF this applies to every profile. A profile whose
+        current enrolment is a reset is excluded unless the claimer sends
+        pq_aware=true. Requires a profile. Proxies are rejected. Returns 404
+        E2EE_DISABLED while the feature flag is off.
       operationId: e2eeClaimKeyPackages
       security:
         - bearerAuth: []
@@ -13627,9 +13644,10 @@ paths:
       summary: Create an encrypted group's delivery record
       description: >-
         Epoch 0 with the creator's declared commit key; the roster is the
-        creator device. Retrying an identical creation returns the existing
-        record. Requires a profile; proxies are rejected; 404 E2EE_DISABLED
-        while the feature flag is off.
+        creator device. An enrolled creator must use a device with a current
+        post-quantum approval. Retrying an identical creation returns the
+        existing record. Requires a profile; proxies are rejected; 404
+        E2EE_DISABLED while the feature flag is off.
       operationId: e2eeCreateGroup
       security:
         - bearerAuth: []
@@ -13747,11 +13765,11 @@ paths:
       summary: Submit an MLS commit or proposal for sequencing
       description: >-
         Signed by the epoch commit key. The first valid commit for an epoch
-        wins; later ones get 409 E2EE_EPOCH_CONFLICT with current_epoch. After
-        E2EE_PQ_CUTOFF a roster_add device without a post-quantum approval in
-        force (D258(b) section 6) is refused with 400 E2EE_BAD_REQUEST. Requires
-        a profile; proxies are rejected; 404 E2EE_DISABLED while the feature
-        flag is off.
+        wins. Later ones get 409 E2EE_EPOCH_CONFLICT with current_epoch. Adding
+        a device without a current post-quantum approval returns 400
+        E2EE_BAD_REQUEST for enrolled profiles immediately, and for all profiles
+        from E2EE_PQ_CUTOFF. Requires a profile. Proxies are rejected. Returns
+        404 E2EE_DISABLED while the feature flag is off.
       operationId: e2eeSubmitEntry
       security:
         - bearerAuth: []
@@ -13956,8 +13974,11 @@ paths:
         - Encrypted Messages
       summary: Replace a group's delivery roster with the members' MLS view
       description: >-
-        Signed by the current epoch commit key. Requires a profile; proxies are
-        rejected; 404 E2EE_DISABLED while the feature flag is off.
+        Signed by the current epoch commit key. Additions for enrolled profiles
+        require a current post-quantum approval, including the requester's own
+        devices. From E2EE_PQ_CUTOFF the same applies to other profiles even if
+        unenrolled. Requires a profile. Proxies are rejected. Returns 404
+        E2EE_DISABLED while the feature flag is off.
       operationId: e2eeRepairRoster
       security:
         - bearerAuth: []
@@ -41758,11 +41779,9 @@ components:
         pq_aware:
           type: boolean
           description: >-
-            The claimer applies the post-quantum trust rule itself (D258(b)
-            section 5): every device is returned with its pq summary (after
-            E2EE_PQ_CUTOFF still only devices with an approval in force).
-            Omitted or false, the server leaves out the devices that rule would
-            not trust without a manual approval.
+            The claimer verifies the post-quantum approval chain and handles
+            resets. True allows approved devices of a reset profile to be
+            returned. It never waives an approval requirement.
     ApiE2eeClaimKeyPackagesResponse:
       type: object
       required:
@@ -42716,7 +42735,9 @@ components:
             $ref: "#/components/schemas/ApiE2eePqGrant"
         devices:
           type: array
-          description: Every stored device of the profile, revoked ones included
+          description: >-
+            Active devices (unrevoked and unexpired) and every device a grant
+            under the current enrolment names, revoked ones included
           items:
             $ref: "#/components/schemas/ApiE2eePqProfileDevice"
         cutoff_at:

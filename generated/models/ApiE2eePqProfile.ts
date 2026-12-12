@@ -26,7 +26,7 @@ export class ApiE2eePqProfile {
     */
     'grants': Array<ApiE2eePqGrant>;
     /**
-    * Every stored device of the profile, revoked ones included
+    * Active devices (unrevoked and unexpired) and every device a grant under the current enrolment names, revoked ones included
     */
     'devices': Array<ApiE2eePqProfileDevice>;
     /**

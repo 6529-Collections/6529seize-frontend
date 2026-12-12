@@ -333,15 +333,35 @@ const BYTES32 = /^0x[0-9a-f]{64}$/u;
 const isNonzeroBytes32 = (value: unknown): value is string =>
   typeof value === "string" && BYTES32.test(value) && value !== ZERO32;
 
+// Match the API's enrolment window before asking for a signature.
+// The API checks the time again on submission.
+function freshEnrolment(value: unknown, nowMs: number): boolean {
+  const issuedAt =
+    typeof value === "string" && /^[1-9][0-9]*$/u.test(value)
+      ? Number(value)
+      : value;
+  const now = Math.floor(nowMs / 1000);
+  return (
+    typeof issuedAt === "number" &&
+    Number.isSafeInteger(issuedAt) &&
+    issuedAt > 0 &&
+    Number.isSafeInteger(now) &&
+    now > 0 &&
+    issuedAt >= now - 86_400 &&
+    issuedAt <= now + 600
+  );
+}
+
 /**
  * The post-quantum enrolment of encrypted chats (D258(b) F9): the exact
  * statement, the connected wallet, key type 8, two different nonzero key
- * hashes, no previous root and a bytes32 device set and nonce. The summary
+ * hashes, no previous root, a device set and a nonzero nonce. The summary
  * names the wallet, the profile and both key hashes.
  */
 function describePqEnrolment(
   typedData: TypedData,
-  address: Address
+  address: Address,
+  nowMs: number
 ): DescribedWalletRequest {
   const { message } = typedData;
   if (!sameAddress(message["wallet"], address)) return refuse("wrong-wallet");
@@ -355,6 +375,7 @@ function describePqEnrolment(
   if (
     typeof profile !== "string" ||
     profile === "" ||
+    !freshEnrolment(message["issuedAt"], nowMs) ||
     // uint8 8: the number or exactly its decimal text (not "08" or [8]).
     (keyType !== PQ_KEY_TYPE && keyType !== String(PQ_KEY_TYPE)) ||
     !isNonzeroBytes32(root) ||
@@ -363,8 +384,7 @@ function describePqEnrolment(
     message["previousRootKeyHash"] !== ZERO32 ||
     typeof message["deviceSet"] !== "string" ||
     !BYTES32.test(message["deviceSet"]) ||
-    typeof message["nonce"] !== "string" ||
-    !BYTES32.test(message["nonce"])
+    !isNonzeroBytes32(message["nonce"])
   ) {
     return refuse(UNKNOWN_TYPED_DATA);
   }
@@ -468,7 +488,7 @@ function describeTypedData(
     primaryType === PQ_ENROLMENT_PRIMARY_TYPE &&
     hasSchema(typedData, PQ_DOMAIN, PQ_ENROLMENT_TYPES)
   ) {
-    return describePqEnrolment(typedData, address);
+    return describePqEnrolment(typedData, address, nowMs);
   }
   if (domain["name"] === NETWORK_DOMAIN_NAME) {
     return describeNetwork(typedData, address, nowMs);
@@ -631,8 +651,8 @@ function describeUnchecked(
 /**
  * Describe a validated request for the browser page, or say why it must be
  * refused. `pageOrigin` is the browser page's own origin, which is also the
- * app's origin. `nowMs`: the clock 6529 Network headers are checked
- * against. Never throws: anything unexpected in the untrusted request
+ * app's origin. `nowMs`: the clock for network headers and chat enrolments.
+ * Never throws: anything unexpected in the untrusted request
  * (dates, nesting, values) is a refusal.
  */
 export function describeWalletRequest(

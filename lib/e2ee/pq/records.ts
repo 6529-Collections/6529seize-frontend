@@ -317,7 +317,7 @@ export type PqEnrolmentProblem =
 /**
  * The checks of contract 2.1 both sides make on an enrolment's fields and
  * its device keys: key type 8, two different nonzero key hashes, no previous
- * root (v1), a 32-byte nonce, 1 to 10 distinct device keys that hash to
+ * root (v1), a nonzero 32-byte nonce, 1 to 10 distinct device keys that hash to
  * `device_set`. The server's own checks (the wallet is the caller's, the
  * issue window, the devices are active, the nonce is fresh) are not here.
  */
@@ -347,8 +347,8 @@ export function checkEnrolmentFields(
   ) {
     return "previous-root";
   }
-  if (!isBytes32(fields.nonce)) return "nonce";
-  if (!Number.isSafeInteger(fields.issued_at) || fields.issued_at < 0) {
+  if (!isBytes32(fields.nonce) || isZero(fields.nonce)) return "nonce";
+  if (!Number.isSafeInteger(fields.issued_at) || fields.issued_at <= 0) {
     return "issued-at";
   }
   const keys = deviceKeys.map((key) => key.toLowerCase());

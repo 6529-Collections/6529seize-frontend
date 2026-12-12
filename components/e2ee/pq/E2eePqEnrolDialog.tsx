@@ -420,6 +420,9 @@ export function E2eePqEnrolDialog({
       const result = await engine.enrolPq({
         recoverySecret,
         keepDeviceKeys: [...kept],
+        confirmedDeviceKeys: devices
+          .filter((device) => device.revokedAt === null)
+          .map((device) => device.deviceKey),
         signal: flow.signal,
         onProgress: (next) => {
           if (!flow.signal.aborted) {

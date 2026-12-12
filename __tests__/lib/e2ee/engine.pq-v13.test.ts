@@ -634,14 +634,16 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
 
   describe("reporting key changes (S4c)", () => {
     it("remembers a key change as reported only once the notices took it", async () => {
-      const report = jest.spyOn(pqEngine, "reportPqKeyChange");
+      const report = jest
+        .spyOn(pqEngine, "reportPqKeyChange")
+        .mockResolvedValue(false);
       const world = await createWorld();
       const { bob, id } = await enrolled(world);
       expect(report).toHaveBeenCalledWith(
         ctxOf(bob.primary),
         expect.objectContaining({ profileId: "alice", enrolmentId: id })
       );
-      // Today nothing takes them: nothing is marked.
+      // A failed handoff leaves the notice pending.
       expect(
         ctxOf(bob.primary).device?.trust?.pqSeen?.["alice"]
       ).toBeUndefined();
