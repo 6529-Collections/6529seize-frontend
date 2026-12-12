@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { BrowserContext, Page } from "@playwright/test";
+import type { Hex } from "viem";
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 
 import { encodeAsk, payAsk, requestDigest } from "@/lib/chain-transactions/ask";
@@ -19,6 +20,7 @@ import {
 } from "../support/scriptedWallet";
 import {
   answerTxGateway,
+  chainOpRead,
   FULL_ADDRESS,
   LISTED_OPS,
   NEW_ADDRESS,
@@ -40,7 +42,8 @@ import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
  * this machine: every request to another host is blocked.
  *
  * With TX_RENDER_DIR set, each screen is also saved at 1440 and 390 CSS
- * pixels (390 at device scale 3), with one caption a file in INDEX.txt.
+ * pixels (390 at device scale 3), whole and its first screen, with one
+ * caption a file in INDEX.txt.
  */
 
 useLocalSandboxMutationGuard(
@@ -182,10 +185,12 @@ async function render(
     .waitForLoadState("networkidle", { timeout: 10_000 })
     .catch(() => {});
   const file = `${name}-${width}.png`;
+  const first = `${name}-${width}-first.png`;
   await page.screenshot({ path: path.join(RENDER_DIR, file), fullPage: true });
+  await page.screenshot({ path: path.join(RENDER_DIR, first) });
   fs.appendFileSync(
     path.join(RENDER_DIR, "INDEX.txt"),
-    `${file}: ${caption}\n`
+    `${file}: ${caption}\n${first}: Its first screen.\n`
   );
 }
 
@@ -972,6 +977,488 @@ for (const width of WIDTHS) {
       ).toBeVisible({
         timeout: UI_TIMEOUT,
       });
+    });
+
+    test("Any other kind: one sentence by the identity, the chain's part, and each value signed", async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(300_000);
+      const setup = await setUp(page, context);
+      const me = setup.me as Hex;
+      const main = page.getByRole("main");
+      const sentence = page.getByRole("main").locator("[data-sentence]");
+      const what = page.getByRole("main").locator("[data-what]");
+      const fee = "410000000000000";
+      const id = (byte: string): Hex => `0x${byte.repeat(32)}`;
+      const open = async (txId: string, outcome: string) => {
+        await page.goto(`/transactions/${txId}`, { timeout: 240_000 });
+        await expect(sentence).toHaveAttribute("data-sentence", outcome, {
+          timeout: UI_TIMEOUT,
+        });
+        await expect(main.getByText(/xTDH/)).toHaveCount(0);
+        await expect(main.getByText(/\bprofile\b/i)).toHaveCount(0);
+      };
+      const signed = {
+        signer: me,
+        principal: NORTHLIGHT.principalId,
+        feePaid: fee,
+      };
+
+      // A rating, final: the rater and the rated by their handles.
+      const rating = id("7a");
+      setup.state.ops.set(
+        rating,
+        chainOpRead({
+          ...signed,
+          txId: rating,
+          name: "RATING_SET",
+          opType: 0x0701,
+          op: {
+            matter: 1,
+            targetKind: 1,
+            target: QUIETHARBOR.principalId,
+            category: id("0e"),
+            categoryName: "Photography",
+            value: "2500",
+            priorVersion: "0",
+          },
+          status: "final",
+        })
+      );
+      await open(rating, "done");
+      await expect(sentence).toHaveText(
+        "@northlight rated @quietharbor 2,500 REP for Photography."
+      );
+      await expect(
+        main.getByRole("heading", { name: "Rating", level: 1 })
+      ).toBeVisible();
+      await expect(main.getByText("It's final.")).toBeVisible();
+      await expect(what.getByText("Photography")).toBeVisible();
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-rating",
+        "A rating, final: one sentence by the identities' handles, the chain's part, then each value signed under a plain name."
+      );
+
+      // A delegation in a block not yet final: to whom, until when, of what.
+      const delegation = id("7b");
+      setup.state.ops.set(
+        delegation,
+        chainOpRead({
+          ...signed,
+          txId: delegation,
+          name: "DELEGATION_SET",
+          opType: 0x0120,
+          op: {
+            collection: "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+            delegate: QUIETHARBOR.wallets[0],
+            useCase: 1,
+            allTokens: 1,
+            tokenId: id("00"),
+            expiry: "1798761600",
+          },
+          status: "in_block",
+        })
+      );
+      await open(delegation, "done");
+      await expect(sentence).toContainText(
+        "a delegation until Jan 1, 2027, 12:00 AM UTC."
+      );
+      await expect(what.getByText("The Memes")).toBeVisible();
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-delegation",
+        "A delegation in a block, not yet final: to whom and until when, the collection and what it is for."
+      );
+
+      // Proxy TDH, final: how much, to whom, for what and until when.
+      const proxy = id("7c");
+      setup.state.ops.set(
+        proxy,
+        chainOpRead({
+          ...signed,
+          txId: proxy,
+          name: "PTDH_GRANT",
+          opType: 0x0801,
+          op: {
+            scope: {
+              flags: 6,
+              categories: [],
+              repWaves: [],
+              waves: [],
+              decisions: [],
+            },
+            endDay: "20817",
+            grantees: [{ kind: 1, id: QUIETHARBOR.principalId }],
+            amounts: ["5000"],
+          },
+          status: "final",
+        })
+      );
+      await open(proxy, "done");
+      await expect(sentence).toHaveText(
+        "@northlight granted 5,000 proxy TDH to @quietharbor for REP in any category and NIC, until Wed, Dec 30, 2026."
+      );
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-proxy",
+        "Proxy TDH granted, final: how much, to whom, for what and until when."
+      );
+
+      // A handle change the chain refused: what it tried, and why in words.
+      const refused = id("7d");
+      setup.state.ops.set(
+        refused,
+        chainOpRead({
+          ...signed,
+          txId: refused,
+          name: "HANDLE_CLAIM",
+          opType: 0x0103,
+          op: { handle: "harborlight", expectedCurrent: "northlight" },
+          status: "failed",
+          final: false,
+          refused: {
+            code: "0x1101",
+            name: "STALE_REFERENCE",
+            words: "A value the transaction expected had changed.",
+          },
+        })
+      );
+      await open(refused, "tried");
+      await expect(sentence).toHaveText(
+        "@northlight tried to change its handle from @northlight to @harborlight."
+      );
+      await expect(
+        main.getByText("The identity's handle changed before this claim ran.")
+      ).toBeVisible();
+      // Its block isn't final yet, so the page says when it will be.
+      await expect(
+        main.getByText("That becomes final in about 10 minutes.")
+      ).toBeVisible();
+      await expect(
+        main.getByText("A value the transaction expected had changed.")
+      ).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-refused",
+        "A handle change the chain refused in a block not yet final: what it tried, why in plain words, and when it becomes final."
+      );
+
+      // An Ethereum proof: validators' software usually sends one, but any
+      // wallet may, and the record names the one that did.
+      const prover = QUIETHARBOR.wallets[0] as Hex;
+      const proof = id("7e");
+      setup.state.ops.set(
+        proof,
+        chainOpRead({
+          txId: proof,
+          name: "EXTERNAL_INPUT_SUBMIT",
+          opType: 0x0d02,
+          op: {
+            trie: 1,
+            number: "23900512",
+            account: "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+            key: id("00"),
+            skip: 0,
+            nodes: ["0x01"],
+            logPos: 0,
+            line: 0,
+            last: 1,
+          },
+          signer: prover,
+          principal: null,
+          status: "final",
+          feePaid: "0",
+        })
+      );
+      await open(proof, "done");
+      await expect(sentence).toHaveText(
+        `${prover.slice(0, 8)}…${prover.slice(-6)} proved a piece of Ethereum data.`
+      );
+      await expect(
+        main.getByText("Usually sent by validators' software")
+      ).toBeVisible();
+      await expect(main.getByText(/Only validators/)).toHaveCount(0);
+      await expect(main.getByText(/A validator /)).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-validators",
+        "An Ethereum proof, which validators' software usually sends: the wallet that sent it, and no fee."
+      );
+
+      // An escrow in the currency: its amounts in $fake6529, under labels
+      // of its own.
+      const escrow = id("71");
+      setup.state.ops.set(
+        escrow,
+        chainOpRead({
+          ...signed,
+          txId: escrow,
+          name: "ESCROW_CREATE",
+          opType: 0x0b01,
+          op: {
+            template: 1,
+            assetId: id("c6"),
+            target: "12500000000000000000",
+            initialAmount: "2000000000000000000",
+            controllerKind: 1,
+            controller: QUIETHARBOR.principalId,
+            decisionId: id("00"),
+            resultTime: "0",
+            deadline: String(Date.UTC(2027, 0, 15)),
+            refundTo: me,
+            payouts: [],
+          },
+          status: "final",
+        })
+      );
+      await open(escrow, "done");
+      await expect(sentence).toHaveText("@northlight set up an escrow.");
+      await expect(what.getByText("Target amount")).toBeVisible();
+      await expect(what.getByText("12.50 $fake6529")).toBeVisible();
+      await expect(what.getByText("Rated")).toHaveCount(0);
+      await expect(what.getByText("Kind of escrow")).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-escrow",
+        "An escrow in $fake6529, final: its target and starting amounts, who runs it, and its deadline."
+      );
+
+      // An order priced in a token: its prices in that token's units.
+      const token = id("e7");
+      const order = id("72");
+      setup.state.ops.set(
+        order,
+        chainOpRead({
+          ...signed,
+          txId: order,
+          name: "ORDER_CREATE",
+          opType: 0x140c,
+          op: {
+            side: 1,
+            workId: id("4a"),
+            classIndex: 0,
+            serial: "3",
+            quantity: "1",
+            unitPrice: "40",
+            endUnitPrice: "40",
+            payAsset: token,
+            startMs: "0",
+            expiresMs: String(Date.UTC(2027, 0, 1)),
+            taker: id("00"),
+            makerFee: { recipient: id("00"), bps: 0 },
+            bind: id("00"),
+            minKeep: "0",
+          },
+          status: "final",
+        })
+      );
+      await open(order, "done");
+      await expect(what.getByText("40 units").first()).toBeVisible();
+      await expect(what.getByText(/\$fake6529/)).toHaveCount(0);
+      await expect(what.getByText("Side")).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-order",
+        "An order priced in a token, final: its prices in that token's units, the token by its ID, and no bare codes."
+      );
+
+      // A token's transfer: said plainly, with the token and its units.
+      const tokenTransfer = id("73");
+      setup.state.ops.set(
+        tokenTransfer,
+        chainOpRead({
+          ...signed,
+          txId: tokenTransfer,
+          name: "BALANCE_TRANSFER",
+          opType: 0x0901,
+          op: {
+            assetId: token,
+            amount: "1250",
+            recipientKind: 2,
+            recipient: `0x${"00".repeat(12)}${(QUIETHARBOR.wallets[0] as string).slice(2)}`,
+            memo: id("00"),
+          },
+          status: "final",
+        })
+      );
+      await open(tokenTransfer, "done");
+      await expect(sentence).toHaveText("@northlight made a transfer.");
+      await expect(what.getByText("1,250 units")).toBeVisible();
+      await expect(main.getByText(/\$fake6529 to/)).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-transfer-token",
+        "A transfer of a token, final: said plainly, never as $fake6529, with the token and its units."
+      );
+
+      // A shared wallet member takes back its approval of new signing
+      // rules: said as what it did, never as an approved payment.
+      const approval = id("74");
+      setup.state.ops.set(
+        approval,
+        chainOpRead({
+          ...signed,
+          txId: approval,
+          name: "PROPOSAL_APPROVE",
+          opType: 0x0109,
+          opVersion: 3,
+          variant: {
+            opType: 0x0105,
+            opVersion: 1,
+            primaryType: "ProposalApprove3PolicySet",
+          },
+          op: {
+            proposalId: id("9a"),
+            account: QUIETHARBOR.principalId,
+            opType: 0x0105,
+            opVersion: 1,
+            action: { version: 1, members: [], nodes: [] },
+            expiresAt: String(Date.UTC(2027, 0, 8)),
+            act: 2,
+          },
+          status: "final",
+        })
+      );
+      await open(approval, "done");
+      await expect(sentence).toHaveText(
+        "@northlight took back its approval of proposed new signing rules."
+      );
+      await expect(what.getByText("What the member does")).toBeVisible();
+      await expect(what.getByText("Takes back its approval")).toBeVisible();
+      await expect(main.getByText(/approved a proposed payment/)).toHaveCount(
+        0
+      );
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-approval",
+        "A shared wallet member taking back its approval of new signing rules, final: what it did, and the proposal it answered."
+      );
+
+      // Signed in this browser, not yet in a block: what it asks.
+      const asked = id("7f");
+      setup.state.txStatus = "pending";
+      await page.evaluate(
+        (kept) =>
+          localStorage.setItem(
+            "6529.transactions.opRecords",
+            JSON.stringify([
+              {
+                ...kept,
+                signedAt: Date.now() - 60_000,
+                expiresAt: Date.now() + 3_600_000,
+              },
+            ])
+          ),
+        {
+          txId: asked,
+          kind: "op",
+          op: "CAPABILITY_GRANT",
+          opType: 0x0301,
+          opVersion: 1,
+          from: me,
+          principal: NORTHLIGHT.principalId,
+          body: {
+            granteeKind: 1,
+            grantee: id("5e"),
+            granteeKeyType: 2,
+            granteePublicKey: "0x",
+            ops: [0x0102, 0x0701],
+            flags: 0,
+            scopes: [],
+            budgets: [
+              {
+                kind: 4,
+                assetId: id("c6"),
+                limit: "500000000000000000",
+              },
+            ],
+            notBefore: "0",
+            expiresAt: String(Date.UTC(2027, 0, 1)),
+            acceptMode: 1,
+          },
+          feeMost: "2250000000000000",
+        }
+      );
+      await open(asked, "asked");
+      const askedWords =
+        "let an app or device sign 2 kinds of transaction for it, until Jan 1, 2027, 12:00 AM UTC";
+      await expect(sentence).toHaveText(`@northlight asked to ${askedWords}.`);
+      await expect(what.getByText("Identity details and Rating")).toBeVisible();
+      await expect(
+        what.getByText("Up to 0.50 $fake6529 in fees")
+      ).toBeVisible();
+      await expect(
+        what.getByText("This browser kept what it was signed with.")
+      ).toBeVisible();
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-asked",
+        "A permission for an app's key, signed in this browser and waiting for a block: what it asks, its spending limit and end, and the fee at most."
+      );
+
+      // The Transactions page lists it under Recent: who asked to do what,
+      // inside the line's one link.
+      await page.goto("/transactions", { timeout: 240_000 });
+      const recent = page
+        .getByRole("main")
+        .locator('[aria-labelledby="tx-recent"]');
+      await expect(recent).toContainText(
+        `Permission: @northlight asked to ${askedWords}.`,
+        { timeout: UI_TIMEOUT }
+      );
+      await expect(
+        page.getByRole("main").locator('[aria-labelledby="tx-recent"] a a')
+      ).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "page-recent",
+        "The Transactions page with a permission signed here under Recent: who asked to do what, as one link."
+      );
+
+      // A node that gives no row: the chain's part and the kind alone.
+      const bare = id("70");
+      setup.state.ops.set(bare, {
+        status: "final",
+        opType: 0x010f,
+        result: { code: "0x0000", name: "OK" },
+        feePaid: fee,
+        row: null,
+      });
+      await open(bare, "done");
+      await expect(sentence).toHaveText("Someone added a wallet.");
+      await expect(main.getByText(/browser/)).toHaveCount(0);
+      await expect(what).toHaveCount(0);
+      await checkPage(page, setup, width.viewport.width);
+      await render(
+        page,
+        width.name,
+        "record-kind-only",
+        "A transaction read from a node that doesn't give what was signed: its kind and the chain's part, with no word of a browser."
+      );
     });
   });
 }
