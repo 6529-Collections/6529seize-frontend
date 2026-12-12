@@ -540,17 +540,19 @@ function operation<const B extends StructType>(
 }
 
 /**
- * An operation a family file declares (./families), with the code the
- * chain's schema registry gives it, so a family adds its operations in its
- * own file and leaves the tables here as they are.
+ * An operation a family file declares (./families), with the code and
+ * version the chain's schema registry gives it (version 1 unless given),
+ * so a family adds its operations in its own file and leaves the tables
+ * here as they are. The version is written into the transaction's bytes.
  */
 export function familyOperation<const B extends StructType>(
   name: string,
   opType: number,
   primaryType: string,
-  body: B
+  body: B,
+  opVersion = 1
 ): OperationSchema<B> {
-  return { opType, opVersion: 1, name, primaryType, body };
+  return { opType, opVersion, name, primaryType, body };
 }
 
 export const IDENTITY_CREATE = operation(

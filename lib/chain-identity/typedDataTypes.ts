@@ -411,9 +411,21 @@ export type PinnedTypes = Record<string, { name: string; type: string }[]>;
 const members = (fields: readonly Field[]) =>
   fields.map(([name, type]) => ({ name, type }));
 
-/** The pinned types for `primaryType`, or null for one this site doesn't sign. */
+/** A field's type without its array marks: the struct it names, if any. */
+const baseOf = (type: string): string => type.replace(/(\[\d*\])+$/, "");
+
+/** EIP-712's own types, which no nested struct's name may take. */
+const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;
+
+/**
+ * The pinned types for `primaryType`, or null for one this site doesn't
+ * sign: its header and body, and every nested struct the body uses,
+ * however deep.
+ */
 export function pinnedTypes(primaryType: string): PinnedTypes | null {
-  const body = BODIES[primaryType];
+  const body = Object.hasOwn(BODIES, primaryType)
+    ? BODIES[primaryType]
+    : undefined;
   if (body === undefined) {
     return null;
   }
@@ -425,10 +437,17 @@ export function pinnedTypes(primaryType: string): PinnedTypes | null {
     TxHeader: members(TX_HEADER),
     [`${primaryType}Body`]: members(body),
   };
-  for (const [, type] of body) {
-    const nested = NESTED[type.replace("[]", "")];
+  const pending = body.map(([, type]) => baseOf(type));
+  for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
+    const nested =
+      Object.hasOwn(NESTED, name) &&
+      !Object.hasOwn(types, name) &&
+      !ATOMIC.test(name)
+        ? NESTED[name]
+        : undefined;
     if (nested !== undefined) {
-      types[type.replace("[]", "")] = members(nested);
+      types[name] = members(nested);
+      pending.push(...nested.map(([, type]) => baseOf(type)));
     }
   }
   return types;

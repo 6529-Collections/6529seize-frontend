@@ -8,12 +8,11 @@ export type PinnedField = readonly [name: string, type: string];
  * The page builds its own copy of every draft from these and checks the
  * node's draft against it (lib/chain-transactions/checkedDraft.ts).
  *
- * For now, an operation at opVersion 1 only, with one primary type and
- * nested structs one level deep. POLICY_SET 2, RECOVERY_START 2,
- * PROPOSAL_CREATE 2, PROPOSAL_APPROVE 3 and PROPOSAL_EXECUTE 3 (the
- * versions the 6529 validator app sends) and variant bodies such as
- * SERVING_GRANT's can't be added until the draft check takes other
- * versions and cases.
+ * An operation at any version (POLICY_SET 2, say: `familyOperation`'s
+ * last argument), its structs nested as deep as its body has them. For
+ * now, one primary type per operation: a variant body, whose primary type
+ * its case or its action picks (SERVING_GRANT's, PROPOSAL_CREATE 2's and
+ * PROPOSAL_APPROVE 3's), can't be added until the draft check takes them.
  *
  * A family file imports only from ../ops, ../schema and ./types.
  * signedOps.ts and typedDataTypes.ts import the families, so an import of
@@ -21,7 +20,7 @@ export type PinnedField = readonly [name: string, type: string];
  * when it loads.
  */
 export interface FamilyOp {
-  /** Its encoding: `familyOperation(name, code, primaryType, body)`. */
+  /** Its encoding: `familyOperation(name, code, primaryType, body, opVersion)`. */
   readonly codec: OperationSchema;
   /**
    * The nonce lanes it may wait in, as the 6529 validator app gives them

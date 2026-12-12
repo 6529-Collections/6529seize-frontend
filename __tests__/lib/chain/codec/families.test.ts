@@ -10,9 +10,16 @@ import {
   OpType,
   type OperationSchema,
 } from "@/lib/chain/codec/ops";
-import { bytes32, struct, u64 } from "@/lib/chain/codec/schema";
+import { struct } from "@/lib/chain/codec/schema";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
+
+import {
+  EXAMPLE_BATCH,
+  EXAMPLE_FAMILY,
+  EXAMPLE_PAYMENT,
+  withExampleFamily,
+} from "./fixtures/exampleFamily";
 
 /**
  * The family files (lib/chain/codec/families): each group of the
@@ -72,30 +79,6 @@ function familyProblems(
 const members = (fields: readonly (readonly [string, string])[]) =>
   fields.map(([name, type]) => ({ name, type }));
 
-const payee = struct("ExamplePayee", [["id", bytes32]]);
-const examplePayment = familyOperation(
-  "EXAMPLE_PAYMENT",
-  0x09fe,
-  "ExamplePayment",
-  struct("ExamplePaymentBody", [
-    ["amount", u64],
-    ["to", payee],
-  ])
-);
-const EXAMPLE_FAMILY = {
-  ops: {
-    EXAMPLE_PAYMENT: {
-      codec: examplePayment,
-      lanes: [3],
-      pinned: [
-        ["amount", "uint64"],
-        ["to", "ExamplePayee"],
-      ],
-    },
-  },
-  nested: { ExamplePayee: [["id", "bytes32"]] },
-} as const satisfies OpFamily;
-
 describe("the family files", () => {
   it("add operations and nested structs no other file adds, as named", () => {
     expect(familyProblems(FAMILIES, SIGNED_OPS)).toEqual([]);
@@ -148,12 +131,10 @@ describe("the family files", () => {
   it("pin each nested struct as their file does", () => {
     for (const family of Object.values<OpFamily>(FAMILIES)) {
       for (const op of Object.values(family.ops)) {
-        const pinned = pinnedTypes(op.codec.primaryType);
-        for (const [, type] of op.pinned) {
-          const name = type.replace("[]", "");
-          const fields = family.nested?.[name];
-          if (fields !== undefined) {
-            expect(pinned?.[name]).toEqual(members(fields));
+        const pinned = pinnedTypes(op.codec.primaryType) ?? {};
+        for (const [name, fields] of Object.entries(family.nested ?? {})) {
+          if (pinned[name] !== undefined) {
+            expect(pinned[name]).toEqual(members(fields));
           }
         }
       }
@@ -161,22 +142,9 @@ describe("the family files", () => {
   });
 
   it("reach SIGNED_OPS and the pinned types from their own file", () => {
-    jest.isolateModules(() => {
-      jest.doMock("@/lib/chain/codec/families/money", () => ({
-        MONEY_FAMILY: EXAMPLE_FAMILY,
-      }));
-      const signed = (
-        require("@/lib/chain-transactions/signedOps") as {
-          SIGNED_OPS: Readonly<Record<string, unknown>>;
-        }
-      ).SIGNED_OPS;
-      const pins = (
-        require("@/lib/chain-identity/typedDataTypes") as {
-          pinnedTypes: typeof pinnedTypes;
-        }
-      ).pinnedTypes;
+    withExampleFamily(({ SIGNED_OPS: signed, pinnedTypes: pins }) => {
       expect(signed["EXAMPLE_PAYMENT"]).toEqual({
-        codec: examplePayment,
+        codec: EXAMPLE_PAYMENT,
         lanes: [3],
         optional: [],
       });
@@ -190,6 +158,23 @@ describe("the family files", () => {
         ExamplePayee: members(EXAMPLE_FAMILY.nested.ExamplePayee),
       });
       expect(pins("BalanceTransfer")).toEqual(pinnedTypes("BalanceTransfer"));
+    });
+  });
+
+  it("keep an operation at its own version, with every struct its body nests, however deep", () => {
+    withExampleFamily(({ SIGNED_OPS: signed, pinnedTypes: pins }) => {
+      expect(signed["EXAMPLE_BATCH"]?.codec).toBe(EXAMPLE_BATCH);
+      expect(EXAMPLE_BATCH.opVersion).toBe(2);
+      expect(pins("ExampleBatch")).toEqual({
+        ExampleBatch: [
+          { name: "header", type: "TxHeader" },
+          { name: "body", type: "ExampleBatchBody" },
+        ],
+        TxHeader: pinnedTypes("BalanceTransfer")?.["TxHeader"],
+        ExampleBatchBody: members(EXAMPLE_FAMILY.ops.EXAMPLE_BATCH.pinned),
+        ExampleLeg: members(EXAMPLE_FAMILY.nested.ExampleLeg),
+        ExamplePayee: members(EXAMPLE_FAMILY.nested.ExamplePayee),
+      });
     });
   });
 });

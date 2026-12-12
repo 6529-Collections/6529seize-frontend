@@ -58,7 +58,8 @@ const FEE_ROOM = 4n;
 /** What the page asks the node to draft. */
 export interface DraftAsk {
   readonly opType: SignedOpName;
-  readonly opVersion: 1;
+  /** Its version: the one its codec writes (signedOps.ts), or it is refused. */
+  readonly opVersion: number;
   /** The identity it acts for; null for the wallet itself (principal zero). */
   readonly principal: Hex | null;
   readonly keyType: 1;
@@ -104,6 +105,10 @@ export interface SignerRole {
  */
 export const MORE_SIGNERS_PROBLEM =
   "this page can't yet sign a change that needs a signature other than this wallet's own";
+
+/** The refusal of an ask at another version than the page's codec writes. */
+export const OTHER_VERSION_PROBLEM =
+  "this page doesn't sign that version of this change";
 
 /** Whether `ask` names any key but the signer's own. */
 const moreSigners = (ask: DraftAsk): boolean =>
@@ -696,6 +701,9 @@ export function draftProblems(
     return [MORE_SIGNERS_PROBLEM];
   }
   const { codec } = SIGNED_OPS[ask.opType];
+  if (ask.opVersion !== codec.opVersion) {
+    return [OTHER_VERSION_PROBLEM];
+  }
   const primary = codec.primaryType;
   const types = pinnedTypes(primary);
   if (types === null || !isRecord(draft) || !isRecord(draft.typedData)) {

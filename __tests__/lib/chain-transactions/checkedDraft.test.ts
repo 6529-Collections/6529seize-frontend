@@ -17,11 +17,14 @@ import {
   txHeader,
   txIdOf,
 } from "@/lib/chain/codec/envelope";
-import type { CeType } from "@/lib/chain/codec/schema";
+import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
 import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError, digestOf } from "@/lib/chain-identity/operation";
-import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import {
+  pinnedTypes,
+  type PinnedTypes,
+} from "@/lib/chain-identity/typedDataTypes";
 import * as envelope from "@/lib/chain/codec/envelope";
 import * as typedDataTypes from "@/lib/chain-identity/typedDataTypes";
 import {
@@ -32,6 +35,7 @@ import {
   type DraftAsk,
   type DraftCheckContext,
   MORE_SIGNERS_PROBLEM,
+  OTHER_VERSION_PROBLEM,
 } from "@/lib/chain-transactions/checkedDraft";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import { readNetwork } from "@/lib/chain-transactions/reads";
@@ -51,6 +55,10 @@ import {
   OP_TYPE_VECTORS,
 } from "./fixtures/signedOpVectors";
 import { FAMILY_FIXTURES } from "./fixtures/families";
+import {
+  EXAMPLE_BATCH_ROW,
+  withExampleFamily,
+} from "../chain/codec/fixtures/exampleFamily";
 import { fundIdentity } from "@/lib/chain-identity/identityOps";
 import {
   ChainNonceGoneError,
@@ -199,9 +207,15 @@ function codecValue(type: CeType, value: unknown): unknown {
   return value;
 }
 
+/** An operation as SIGNED_OPS holds it. */
+type Signed = (typeof SIGNED_OPS)[SignedOpName];
+
 /** The body as the node writes it: each left-out optional field as its zero. */
-function nodeBody(ask: DraftAsk): Record<string, unknown> {
-  const { codec, optional } = SIGNED_OPS[ask.opType];
+function nodeBody(
+  ask: DraftAsk,
+  signed: Signed = SIGNED_OPS[ask.opType]
+): Record<string, unknown> {
+  const { codec, optional } = signed;
   const body: Record<string, unknown> = { ...ask.body };
   for (const [name, type] of codec.body.fields) {
     if (optional.includes(name)) {
@@ -216,9 +230,9 @@ function codecTx(
   ask: DraftAsk,
   header: Header,
   body: Record<string, unknown>,
-  network: Hex
+  network: Hex,
+  op = SIGNED_OPS[ask.opType].codec
 ) {
-  const op = SIGNED_OPS[ask.opType].codec;
   const h = txHeader({
     ruleVersion: Number(header["ruleVersion"]),
     principal: header["principal"] as Hex,
@@ -245,7 +259,10 @@ function codecTx(
   >[0];
 }
 
-/** A draft as the gateway answers it, consistent in itself. */
+/**
+ * A draft as the gateway answers it, consistent in itself; of `o.signed`
+ * under `o.types` where SIGNED_OPS and the pinned types don't hold it.
+ */
 function nodeDraft(
   ask: DraftAsk,
   o: {
@@ -254,13 +271,16 @@ function nodeDraft(
     network?: Hex;
     fee?: Partial<ChainDraft["fee"]>;
     typedExtra?: (typed: ChainTypedData) => ChainTypedData;
+    signed?: Signed;
+    types?: PinnedTypes | null;
   } = {}
 ): ChainDraft {
-  const { codec } = SIGNED_OPS[ask.opType];
+  const signed = o.signed ?? SIGNED_OPS[ask.opType];
+  const { codec } = signed;
   const primary = codec.primaryType;
-  const types = pinnedTypes(primary) ?? {};
+  const types = o.types ?? pinnedTypes(primary) ?? {};
   const header = nodeHeader(ask, o.header);
-  const body = o.body ?? nodeBody(ask);
+  const body = o.body ?? nodeBody(ask, signed);
   const network = o.network ?? NETWORK;
   let typedData: ChainTypedData = {
     domain: { name: "6529 Network", version: "1", salt: network },
@@ -278,12 +298,12 @@ function nodeDraft(
   if (o.typedExtra) {
     typedData = o.typedExtra(typedData);
   }
-  const tx = codecTx(ask, header, body, network);
+  const tx = codecTx(ask, header, body, network, codec);
   return {
     txId: txIdOf(tx),
     opType: codec.opType,
     opName: ask.opType,
-    opVersion: 1,
+    opVersion: codec.opVersion,
     typedData,
     unsigned: toHex(encodeUnsignedTx(tx)),
     envelope: { networkId: network, header },
@@ -783,6 +803,104 @@ describe("a change more than the wallet's own key signs", () => {
   });
 });
 
+describe("the version of a change", () => {
+  it("is refused when it isn't the one the page's codec writes", () => {
+    const draft = nodeDraft(sendAsk());
+    const ask = sendAsk({ opVersion: 2 });
+    expect(draftProblems(draft, ask, ctx)).toEqual([OTHER_VERSION_PROBLEM]);
+    expect(() => checkedDraft(draft, ask, ctx)).toThrow(ChainOperationError);
+  });
+
+  describe("of a family's operation at version 2, its structs nested two deep", () => {
+    const listed = CHAIN_OPS.filter((op) => op.listed);
+    const batchAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
+      opType: "EXAMPLE_BATCH" as SignedOpName,
+      opVersion: 2,
+      principal: null,
+      keyType: 1,
+      signer: SIGNER,
+      nonceLane: 0,
+      body: {
+        legs: [
+          { amount: "5", to: { id: word(TO) } },
+          { amount: "7000000000000", to: { id: OTHER_IDENTITY } },
+        ],
+      },
+      ...over,
+    });
+    /** The made-up family's draft check, with its operation and its draft. */
+    const withBatch = <T>(
+      run: (
+        problems: (ask: DraftAsk, rows?: readonly unknown[]) => string[],
+        signed: Signed,
+        draft: ChainDraft
+      ) => T
+    ): T =>
+      withExampleFamily((loaded) => {
+        const signed = loaded.SIGNED_OPS["EXAMPLE_BATCH"] as Signed;
+        const draft = nodeDraft(batchAsk(), {
+          signed,
+          types: loaded.pinnedTypes("ExampleBatch"),
+        });
+        return run(
+          (ask, rows = [...listed, EXAMPLE_BATCH_ROW]) =>
+            loaded.draftProblems(draft, ask, {
+              ...ctx,
+              schemas: opSchemasOf(rows),
+            }),
+          signed,
+          draft
+        );
+      });
+
+    it("passes the whole check", () => {
+      withBatch((problems) => {
+        expect(problems(batchAsk())).toEqual([]);
+      });
+    });
+
+    it("is refused at version 1", () => {
+      withBatch((problems) => {
+        expect(problems(batchAsk({ opVersion: 1 }))).toEqual([
+          OTHER_VERSION_PROBLEM,
+        ]);
+      });
+    });
+
+    it("is refused where the chain lists another version of it only", () => {
+      withBatch((problems) => {
+        expect(
+          problems(batchAsk(), [
+            ...listed,
+            { ...EXAMPLE_BATCH_ROW, opVersion: 1 },
+          ])
+        ).toContain("the chain doesn't take this kind of change");
+      });
+    });
+
+    it("writes its version into the bytes it sends, after its code", () => {
+      withBatch((_problems, signed, draft) => {
+        const ask = batchAsk();
+        const tx = codecTx(
+          ask,
+          nodeHeader(ask),
+          nodeBody(ask, signed),
+          NETWORK,
+          signed.codec
+        );
+        const v2 = encodeUnsignedTx(tx);
+        const v1 = encodeUnsignedTx({ ...tx, op: { ...tx.op, opVersion: 1 } });
+        const at = v2.findIndex((byte, i) => byte !== v1[i]);
+        expect(toHex(v2)).toBe(draft.unsigned);
+        expect(v2.length).toBe(v1.length);
+        expect([...v2.slice(at - 3, at + 1)]).toEqual([0x09, 0xfb, 0x00, 0x02]);
+        expect(v1[at]).toBe(1);
+        expect([...v2.slice(at + 1)]).toEqual([...v1.slice(at + 1)]);
+      });
+    });
+  });
+});
+
 // ------------------------------------------- every operation the page signs
 
 /** A codec type as EIP-712 names it. */
@@ -806,6 +924,20 @@ function eip712Of(type: CeType): string {
   }
 }
 
+/** Every struct `type` nests, however deep, into `out` by name. */
+function nestedStructs(type: CeType, out: Map<string, StructType>): void {
+  if (type.kind === "optional") {
+    nestedStructs(type.inner, out);
+  } else if (type.kind === "list" || type.kind === "set") {
+    nestedStructs(type.item, out);
+  } else if (type.kind === "struct" && !out.has(type.name)) {
+    out.set(type.name, type);
+    for (const [, field] of type.fields) {
+      nestedStructs(field, out);
+    }
+  }
+}
+
 const pinnedBody = (name: SignedOpName) => {
   const primary = SIGNED_OPS[name].codec.primaryType;
   return pinnedTypes(primary)?.[`${primary}Body`];
@@ -819,18 +951,34 @@ describe("every operation the page signs", () => {
 
   it.each(ops)("%s: pins the body its codec writes", (name, op) => {
     expect(op.codec.name).toBe(name);
-    expect(op.codec.opVersion).toBe(1);
     expect(pinnedBody(name)).toEqual(
       op.codec.body.fields.map(([field, type]) => ({
         name: field,
         type: eip712Of(type),
       }))
     );
+    const primary = op.codec.primaryType;
+    const structs = new Map<string, StructType>();
+    for (const [, type] of op.codec.body.fields) {
+      nestedStructs(type, structs);
+    }
+    const pinned = pinnedTypes(primary) ?? {};
+    expect(Object.keys(pinned).sort()).toEqual(
+      [primary, "TxHeader", `${primary}Body`, ...structs.keys()].sort()
+    );
+    for (const [structName, { fields }] of structs) {
+      expect(pinned[structName]).toEqual(
+        fields.map(([field, type]) => ({ name: field, type: eip712Of(type) }))
+      );
+    }
   });
 
   it.each(ops)("%s: is listed so by a rule version 16 chain", (name, op) => {
     const row = CHAIN_OPS.find(
-      (r) => r.listed && r.opType === op.codec.opType && r.opVersion === 1
+      (r) =>
+        r.listed &&
+        r.opType === op.codec.opType &&
+        r.opVersion === op.codec.opVersion
     );
     expect(row?.name).toBe(name);
     expect(row?.primaryType).toBe(op.codec.primaryType);
@@ -933,7 +1081,7 @@ const opAsk = (
   over: Partial<DraftAsk> = {}
 ): DraftAsk => ({
   opType,
-  opVersion: 1,
+  opVersion: SIGNED_OPS[opType].codec.opVersion,
   principal: IDENTITY,
   keyType: 1,
   signer: SIGNER,
