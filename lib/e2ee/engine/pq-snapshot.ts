@@ -114,6 +114,7 @@ function computePqState(ctx: EngineContext): E2eePqState {
   return {
     available: true,
     enrolmentEnabled: ctx.pq.enrolmentEnabled,
+    enrolmentUnavailable: enrolmentId === null && ctx.pq.enrolmentUnavailable,
     enrolled: enrolmentId !== null,
     enrolmentId,
     cutoffAt: cutoffOf(ctx, own),

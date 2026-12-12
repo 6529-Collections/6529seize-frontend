@@ -659,6 +659,7 @@ async function readMeForRefresh(ctx: EngineContext): Promise<ApiE2eeMe> {
     const me = await getOwnMe(ctx);
     if (ctx.pq.enrolmentRead === read) {
       ctx.pq.enrolmentEnabled = me.pq_enrolment_enabled === true;
+      ctx.pq.enrolmentUnavailable = false;
       await notePqServer(ctx, me);
     } else if (typeof me.pq_cutoff_at === "number") {
       // An older reply can tighten a deadline, never reopen enrolment.

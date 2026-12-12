@@ -357,7 +357,7 @@ function checkEnrolmentAllowed(
   ) {
     throw new E2eeError("E2EE_PQ_ALREADY_ENROLLED");
   }
-  if (!ctx.pq.enrolmentEnabled && !ctx.pq.server?.enrolmentId) {
+  if (!ctx.pq.enrolmentEnabled) {
     throw new E2eeError("E2EE_PQ_UNAVAILABLE");
   }
   // Contract v1.6: the enrolment is signed by this device's own wallet, the

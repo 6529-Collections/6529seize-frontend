@@ -165,6 +165,8 @@ export interface E2eePqState {
   available: boolean;
   /** The server accepts new opt-ins. Independent of existing protection. */
   enrolmentEnabled: boolean;
+  /** A previously available opt-in closed on a failed read or server refusal. */
+  enrolmentUnavailable?: boolean;
   /** The profile has turned on post-quantum protection. */
   enrolled: boolean;
   /** Its current enrolment id, or null. */

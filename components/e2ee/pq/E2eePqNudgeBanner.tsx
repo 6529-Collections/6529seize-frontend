@@ -13,6 +13,7 @@ import { formatE2eeDate } from "../e2eeFormat";
 import { nextNudgeSnoozeMs, useNudgeSnoozeState } from "../nudgeSnoozeStorage";
 import { useE2eeNow } from "../useE2eeNow";
 import { formatPqCutoff } from "./e2eePqFormat";
+import { E2eePqUnavailable } from "./E2eePqUnavailable";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
 import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import { pqNudgeStorage } from "./pqNudgeStorage";
@@ -41,6 +42,9 @@ export function E2eePqNudgeBanner({
 }) {
   const { profileId } = useE2ee();
   const view = useE2eePq();
+  if (profileId && view?.pq.enrolmentUnavailable && !view.pq.enrolled) {
+    return <E2eePqUnavailable />;
+  }
   if (
     !profileId ||
     !view ||

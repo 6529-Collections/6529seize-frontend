@@ -36,7 +36,7 @@ export class ApiE2eeMe {
     */
     'pq_enrolment_id': string | null;
     /**
-    * Whether this server accepts first post-quantum enrolments. Only true enables opt-in. Missing or false never disables protection or recovery for an already enrolled profile.
+    * Whether this server permits new post-quantum enrolments. Wallet resets also require the separate reset policy to allow them. Missing or false never disables protection or recovery for an already enrolled profile.
     */
     'pq_enrolment_enabled'?: boolean;
 

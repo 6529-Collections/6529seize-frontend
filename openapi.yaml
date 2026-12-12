@@ -13020,20 +13020,20 @@ paths:
         previous_root_key_hash zero; a nonce never used before; device_keys 1 to
         10 active devices of the caller hashing to device_set, one of which
         announced the approval key whose hash is control_key_hash. First
-        enrolment requires pq_enrolment_enabled to be true on the server.
-        While off, a first enrolment returns 409 E2EE_PQ_CONFLICT
+        enrolments and wallet resets require pq_enrolment_enabled to be true on
+        the server. While off, both return 409 E2EE_PQ_CONFLICT
         (enrolment_disabled), even without expected_backup_id. Existing
-        enrolments, exact retries and the reset policy are unaffected.
-        New enrolments require an active encrypted backup (400
-        E2EE_BAD_PQ_ENROLMENT, reason backup_required). If expected_backup_id
-        is supplied, a missing or changed active generation instead returns 409
-        E2EE_PQ_CONFLICT (backup_changed). An exact retry returns the current
-        enrolment even if the backup has since changed. A superseded retry
-        returns 409 E2EE_PQ_CONFLICT (enrolled). Supplying expected_backup_id
-        makes this request create-only. A different enrolment then returns
-        409 E2EE_PQ_CONFLICT (enrolled) even when resets are enabled.
-        Otherwise a second enrolment returns 409 E2EE_PQ_CONFLICT (enrolled)
-        unless E2EE_PQ_WALLET_RESET is on; then it
+        enrolments and exact retries are unaffected. New enrolments require an
+        active encrypted backup (400 E2EE_BAD_PQ_ENROLMENT, reason
+        backup_required). If expected_backup_id is supplied, a missing or
+        changed active generation instead returns 409 E2EE_PQ_CONFLICT
+        (backup_changed). An exact retry returns the current enrolment even if
+        the backup has since changed. A superseded retry returns 409
+        E2EE_PQ_CONFLICT (enrolled). Supplying expected_backup_id makes this
+        request create-only. A different enrolment then returns 409
+        E2EE_PQ_CONFLICT (enrolled) even when resets are enabled. With enrolment
+        enabled, a second enrolment without expected_backup_id returns 409
+        E2EE_PQ_CONFLICT (enrolled) unless E2EE_PQ_WALLET_RESET is on; then it
         is a reset, refused (409 reset_blocked) while a device approved under
         the current enrolment was seen in the last 7 days, or a device that was
         approved when revoked was revoked in the last 7 days. Requires a
@@ -42396,9 +42396,10 @@ components:
         pq_enrolment_enabled:
           type: boolean
           description: >-
-            Whether this server accepts first post-quantum enrolments. Only
-            true enables opt-in. Missing or false never disables protection
-            or recovery for an already enrolled profile.
+            Whether this server permits new post-quantum enrolments. Wallet
+            resets also require the separate reset policy to allow them. Missing
+            or false never disables protection or recovery for an already
+            enrolled profile.
     ApiE2eeNotifyHint:
       type: object
       required:

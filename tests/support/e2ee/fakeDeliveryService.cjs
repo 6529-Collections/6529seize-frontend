@@ -934,7 +934,10 @@ function createFakeDeliveryService(options = {}) {
   }
 
   /** The backend's enrolment field rules (findE2eePqEnrolmentProblem). */
-  function pqEnrolmentFieldProblem(fields) {
+  function pqEnrolmentFieldProblem(
+    fields,
+    nowSeconds = Math.floor(now() / 1000)
+  ) {
     const hex32 = (value) =>
       typeof value === "string" && /^0x[0-9a-f]{64}$/.test(value);
     if (!/^0x[0-9a-f]{40}$/.test(fields.wallet || "")) return "wallet_format";
@@ -959,7 +962,6 @@ function createFakeDeliveryService(options = {}) {
       return "previous_root_key_hash";
     }
     if (fields.nonce === ZERO32) return "nonce";
-    const nowSeconds = Math.floor(now() / 1000);
     if (fields.issued_at > nowSeconds + PQ_AHEAD_MS / 1000) {
       return "issued_in_future";
     }
@@ -1065,6 +1067,19 @@ function createFakeDeliveryService(options = {}) {
 
   /** POST e2ee/pq/enrolments (contract 2.1, 4). Idempotent on the id. */
   async function createPqEnrolment(profileId, body) {
+    // An exact current retry is a read, even after the submission window.
+    const current = s.pqEnrolments.get(profileId);
+    const signed = body.enrolment;
+    if (
+      current &&
+      signed?.profile === profileId &&
+      current.wallet_signature === lower(body.wallet_signature) &&
+      !pqDeviceSetProblem(signed, body.device_keys) &&
+      !pqEnrolmentFieldProblem(signed, signed.issued_at) &&
+      current.id === lower(hashTypedData(pqEnrolmentTypedData(signed)))
+    ) {
+      return current;
+    }
     const { fields, signature, enrolmentId } = await verifyPqEnrolment(
       profileId,
       body
@@ -1080,7 +1095,7 @@ function createFakeDeliveryService(options = {}) {
     ) {
       pqConflict("enrolled");
     }
-    if (!s.pqEnrolments.has(profileId) && s.pqEnrolmentEnabled !== true) {
+    if (s.pqEnrolmentEnabled !== true) {
       pqConflict("enrolment_disabled");
     }
     if (body.expected_backup_id !== undefined) {
@@ -1098,7 +1113,6 @@ function createFakeDeliveryService(options = {}) {
       a < b ? -1 : Number(a > b)
     );
     requirePqEnrolmentDevices(profileId, fields, deviceKeys);
-    const current = s.pqEnrolments.get(profileId) || null;
     const resetOf = current ? supersede(profileId, current) : null;
     const record = {
       id: enrolmentId,

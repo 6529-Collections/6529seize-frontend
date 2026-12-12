@@ -68,6 +68,16 @@ describe("the reminder to turn on post-quantum protection", () => {
       // A stale dialog must disappear and stay closed on a later refresh.
       act(() => engine.update({ pq: pqState({ enrolmentEnabled: false }) }));
       expect(container).toBeEmptyDOMElement();
+      act(() =>
+        engine.update({
+          pq: pqState({ enrolmentEnabled: false, enrolmentUnavailable: true }),
+        })
+      );
+      expect(
+        screen.getByText(
+          "Turning this on isn't available right now. Try again later."
+        )
+      ).toBeVisible();
       expect(screen.queryByRole("dialog")).toBeNull();
       act(() => engine.update({ pq: pqState({ enrolmentEnabled: true }) }));
       expect(screen.getByRole("button", { name: "Turn on" })).toBeVisible();

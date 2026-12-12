@@ -180,9 +180,11 @@ enrolment"). */
   /** Only the latest /me request can open first enrolment. Never persisted. */
   enrolmentRead = 0;
   enrolmentEnabled = false;
+  enrolmentUnavailable = false;
 
   closeEnrolment(): void {
     this.enrolmentRead += 1;
+    this.enrolmentUnavailable ||= this.enrolmentEnabled;
     this.enrolmentEnabled = false;
   }
 

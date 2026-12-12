@@ -158,6 +158,10 @@ export const E2EE_PQ_MESSAGES = {
     "You declined the signature in your wallet. Nothing changed.",
   "e2ee.pq.error.walletCancelled":
     "You cancelled the wallet signature. Nothing changed, even if your wallet answers later.",
+  "e2ee.pq.first.beforeWallet":
+    "You're approving the keys this device uses for encrypted chats. They're designed to protect your messages against future quantum computers. After this, a new device can join your chats only when one of your devices or your recovery code approves it. Only approve a device you recognize.",
+  "e2ee.pq.error.unavailableNow":
+    "Turning this on isn't available right now. Try again later.",
   "e2ee.pq.error.badResponse":
     "6529.io’s answer didn’t match what your wallet signed, so this device didn’t accept it.",
   "e2ee.pq.error.keyChanged":

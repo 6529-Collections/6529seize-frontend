@@ -10,6 +10,7 @@ import "@/i18n/namespaces/e2ee-pq";
 import type { E2eeEngine, E2eePqState } from "@/lib/e2ee/types";
 import { useE2eeNow } from "../useE2eeNow";
 import { E2eePqApproveForm } from "./E2eePqApproveForm";
+import { E2eePqUnavailable } from "./E2eePqUnavailable";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
 import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import { E2eePqOwnKeyChange } from "./E2eePqOwnKeyChange";
@@ -183,6 +184,9 @@ function CardStatus({ view }: { readonly view: E2eePqView }) {
  */
 export function E2eePqCard() {
   const view = useE2eePq();
+  if (view?.pq.enrolmentUnavailable && !view.pq.enrolled) {
+    return <E2eePqUnavailable />;
+  }
   if (!view || (!view.pq.enrolled && view.pq.enrolmentEnabled !== true)) {
     return null;
   }

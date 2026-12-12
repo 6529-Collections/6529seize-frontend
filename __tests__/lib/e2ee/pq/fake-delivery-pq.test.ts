@@ -474,6 +474,16 @@ describe("fake delivery service: post-quantum device approval", () => {
       });
     });
 
+    it("refuses first enrolment while paused", async () => {
+      ds.state.pqEnrolmentEnabled = false;
+      await expect(
+        call("POST", "e2ee/pq/enrolments", enrolmentBody())
+      ).resolves.toMatchObject({
+        status: 409,
+        body: { code: "E2EE_PQ_CONFLICT", reason: "enrolment_disabled" },
+      });
+    });
+
     it("refuses a second wallet enrolment while resets are off", async () => {
       await ok("POST", "e2ee/pq/enrolments", enrolmentBody());
       const response = await call(
@@ -802,6 +812,28 @@ describe("fake delivery service: post-quantum device approval", () => {
       for (const index of [0, 1, 2]) {
         await ok("POST", "e2ee/pq/grants", vectorGrant(index));
       }
+    });
+
+    it("keeps exact retries and blocks every new row when paused, even after the quiet period", async () => {
+      ds.state.pqEnrolmentEnabled = false;
+      clock += 8 * 86_400_000;
+      const route = "e2ee/pq/enrolments";
+      await expect(ok("POST", route, enrolmentBody())).resolves.toMatchObject({
+        id: vectors.enrolment.id,
+      });
+      const next = await secondEnrolmentBody();
+      for (const body of [
+        next,
+        { ...next, expected_backup_id: "0x00000000000000000000000000000001" },
+      ]) {
+        await expect(call("POST", route, body)).resolves.toMatchObject({
+          status: 409,
+          body: { code: "E2EE_PQ_CONFLICT", reason: "enrolment_disabled" },
+        });
+      }
+      await expect(ok("GET", "e2ee/me")).resolves.toMatchObject({
+        pq_enrolment_id: vectors.enrolment.id,
+      });
     });
 
     it("is refused while an approved device was seen in the last 7 days", async () => {

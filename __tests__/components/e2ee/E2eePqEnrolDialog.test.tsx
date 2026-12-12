@@ -5,6 +5,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { isDesktopApp } from "@/helpers/desktop-shell";
+import { isBrowserWalletProfile } from "@/services/desktop/desktopBrowserWallet";
+import { E2eePqCard } from "@/components/e2ee/pq/E2eePqCard";
 import { E2eePqEnrolDialog } from "@/components/e2ee/pq/E2eePqEnrolDialog";
 import type { E2eeBackupManager, E2eeBackupSnapshot } from "@/lib/e2ee/backup";
 import { E2eeApiError } from "@/lib/e2ee/api-errors";
@@ -19,6 +22,15 @@ import {
   type FakeE2eeEngine,
   pqState,
 } from "./fakeE2eeEngine";
+
+jest.mock("@/helpers/desktop-shell", () => ({
+  ...jest.requireActual("@/helpers/desktop-shell"),
+  isDesktopApp: jest.fn(() => false),
+}));
+jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
+  subscribeBrowserWalletProfiles: () => () => undefined,
+  isBrowserWalletProfile: jest.fn(() => false),
+}));
 
 // The backup setup steps have their own tests: here they stand in with a
 // button that hands the flow back once the backup exists.
@@ -131,6 +143,28 @@ async function reachDevices() {
 }
 
 describe("E2eePqEnrolDialog", () => {
+  it.each([true, false])(
+    "explains once before signing, forwarded to connector %s",
+    async (forwarded) => {
+      jest.mocked(isDesktopApp).mockReturnValue(forwarded);
+      jest.mocked(isBrowserWalletProfile).mockReturnValue(forwarded);
+      try {
+        const { manager } = backupManager("on");
+        const engine = engineWithDevices();
+        renderDialog(engine, manager);
+        await reachDevices();
+        expect(
+          screen.queryAllByText(
+            "You're approving the keys this device uses for encrypted chats. They're designed to protect your messages against future quantum computers. After this, a new device can join your chats only when one of your devices or your recovery code approves it. Only approve a device you recognize."
+          )
+        ).toHaveLength(forwarded ? 0 : 1);
+        expect(engine.enrolPq).not.toHaveBeenCalled();
+      } finally {
+        jest.mocked(isDesktopApp).mockReturnValue(false);
+        jest.mocked(isBrowserWalletProfile).mockReturnValue(false);
+      }
+    }
+  );
   it("explains it in two sentences and starts at step 1 of 4", () => {
     const { manager } = backupManager("on");
     renderDialog(engineWithDevices(), manager);
@@ -460,6 +494,36 @@ describe("E2eePqEnrolDialog", () => {
     ).toBeVisible();
   });
 
+  it("explains a failed availability check while signing and wipes the code", async () => {
+    const { manager, secret } = backupManager("on");
+    const engine = engineWithDevices();
+    const pending = Promise.withResolvers<E2eePqEnrolResult>();
+    (engine.enrolPq as jest.Mock).mockReturnValueOnce(pending.promise);
+    render(
+      <E2eeTestProvider value={contextFor(engine, { backup: manager })}>
+        <E2eePqCard />
+      </E2eeTestProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    await screen.findByRole("heading", { name: "Sign in your wallet" });
+    act(() =>
+      engine.update({
+        pq: pqState({ enrolmentEnabled: false, enrolmentUnavailable: true }),
+      })
+    );
+    expect(
+      screen.getByText(
+        "Turning this on isn't available right now. Try again later."
+      )
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(secret).toEqual(new Uint8Array(32));
+    await act(async () => pending.resolve(result()));
+    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+  });
+
   it("closes and wipes a first enrolment refused during the wallet prompt", async () => {
     const { manager, secret } = backupManager("on");
     const engine = engineWithDevices();
@@ -607,6 +671,34 @@ describe("E2eePqEnrolDialog", () => {
     expect(
       screen.queryByRole("heading", { name: "Post-quantum protection is on" })
     ).toBeNull();
+  });
+
+  it("keeps our own enrolment when the engine announces it before onStored", async () => {
+    const { manager, secret } = backupManager("on");
+    const engine = engineWithDevices();
+    const stored = Promise.withResolvers<void>();
+    (engine.enrolPq as jest.Mock).mockImplementationOnce(
+      async ({ onStored }) => {
+        engine.update({
+          pq: pqState({ enrolled: true, enrolmentId: ENROLMENT_ID }),
+        });
+        await stored.promise;
+        onStored(ENROLMENT_ID);
+        return result();
+      }
+    );
+    const close = renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => stored.resolve());
+    expect(
+      await screen.findByRole("heading", {
+        name: "Post-quantum protection is on",
+      })
+    ).toBeVisible();
+    expect(secret).toEqual(new Uint8Array(32));
+    expect(close).not.toHaveBeenCalled();
   });
 
   it("says when protection turned on but a later step failed", async () => {

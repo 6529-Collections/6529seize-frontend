@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { build } = require("esbuild");
 const { chromium, devices } = require("playwright");
+const { CHROMIUM_SANDBOX } = require("../chromiumSandbox.ts");
 
 const url = "https://mobile-backup.invalid/";
 
@@ -275,7 +276,10 @@ async function run(name, browser, source) {
 
 async function main() {
   const source = await bundle();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    chromiumSandbox: CHROMIUM_SANDBOX,
+  });
   try {
     for (const name of ["Pixel 5", "iPhone SE"])
       await run(name, browser, source);

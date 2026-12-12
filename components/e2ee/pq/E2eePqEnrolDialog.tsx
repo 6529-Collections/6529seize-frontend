@@ -8,6 +8,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import {
   BackupProgressBar,
@@ -16,10 +17,14 @@ import {
 import { getBackupErrorKey } from "@/components/e2ee/backup/e2eeBackupErrors";
 import { RecoveryCodeField } from "@/components/e2ee/backup/RecoveryCodeField";
 import Button from "@/components/utils/button/Button";
+import { isDesktopApp } from "@/helpers/desktop-shell";
+import {
+  isBrowserWalletProfile,
+  subscribeBrowserWalletProfiles,
+} from "@/services/desktop/desktopBrowserWallet";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -27,18 +32,15 @@ import "@/i18n/namespaces/e2ee-backup-setup";
 import "@/i18n/namespaces/e2ee-pq";
 import type { PreparedBackup } from "@/lib/e2ee/backup";
 import { PQ_MAX_ENROLMENT_DEVICES } from "@/lib/e2ee/pq/records";
-import type {
-  E2eeDeviceInfo,
-  E2eeEngine,
-  E2eePqProgress,
-} from "@/lib/e2ee/types";
+import type { E2eeEngine, E2eePqProgress } from "@/lib/e2ee/types";
 import { getE2eeErrorCode } from "../e2eeErrors";
-import { formatE2eeDate, formatE2eeWallet, tCount } from "../e2eeFormat";
+import { formatE2eeWallet, tCount } from "../e2eeFormat";
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { useE2eeNow } from "../useE2eeNow";
 import { getPqEnrolError } from "./e2eePqErrors";
-import { formatPqPlatform } from "./e2eePqFormat";
+import { E2eePqDeviceChoices } from "./E2eePqDeviceChoices";
 import { useE2eePqState } from "./useE2eePq";
+import { observePqState, isStaleOptIn } from "./observePqState";
 import { usePqDeviceChoices } from "./usePqDeviceChoices";
 
 type Step =
@@ -98,57 +100,6 @@ type UnlockedBackup = { secret: Uint8Array; backupId: string };
 function wipeSecret(holder: { current: UnlockedBackup | null }): void {
   holder.current?.secret.fill(0);
   holder.current = null;
-}
-
-function DeviceChoices({
-  devices,
-  kept,
-  onToggle,
-}: {
-  readonly devices: readonly E2eeDeviceInfo[];
-  readonly kept: ReadonlySet<string>;
-  readonly onToggle: (deviceKey: string, keep: boolean) => void;
-}) {
-  const locale = useBrowserLocale();
-  const zone = useDisplayTimeZone();
-  return (
-    <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0">
-      {devices.map((device) => (
-        <li key={device.deviceKey}>
-          <label className="tw-flex tw-cursor-pointer tw-items-start tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-p-3 has-[:disabled]:tw-cursor-default">
-            <input
-              type="checkbox"
-              checked={kept.has(device.deviceKey)}
-              disabled={device.isThisDevice}
-              onChange={(event) =>
-                onToggle(device.deviceKey, event.target.checked)
-              }
-              className="tw-mt-1 tw-size-4 tw-shrink-0 tw-accent-primary-500"
-            />
-            <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-0.5">
-              <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-                <span className="tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50">
-                  {device.label}
-                </span>
-                {device.isThisDevice ? (
-                  <span className="tw-rounded-full tw-bg-primary-500/15 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-primary-300">
-                    {t(locale, "e2ee.devices.thisDevice")}
-                  </span>
-                ) : null}
-              </span>
-              <span className="tw-text-xs tw-text-iron-400">
-                {formatPqPlatform(locale, device.platform)}
-                <span aria-hidden="true"> · </span>
-                {t(locale, "e2ee.devices.created", {
-                  date: formatE2eeDate(locale, device.createdAt, zone),
-                })}
-              </span>
-            </span>
-          </label>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function ErrorLine({ text }: { readonly text: string | null }) {
@@ -233,36 +184,6 @@ function ProgressBody({
   );
 }
 
-/** Catch changes between the initial render and subscribing, too. */
-function observePqState(
-  engine: E2eeEngine,
-  listener: (state: ReturnType<E2eeEngine["getPqState"]>) => void
-) {
-  const check = () => listener(engine.getPqState());
-  const stop = engine.subscribe(check);
-  check();
-  return stop;
-}
-
-function isStaleOptIn(
-  pq: ReturnType<typeof useE2eePqState>,
-  acceptedId: string | null,
-  errorKey: MessageKey | null,
-  step: Step
-): boolean {
-  if (acceptedId !== null && pq?.enrolmentId === acceptedId) {
-    return false;
-  }
-  if (pq?.enrolmentEnabled !== true || pq.thisDevice.keyConflict) {
-    return true;
-  }
-  // Allow the signing response to explain a mismatch without offering retry.
-  if (errorKey === "e2ee.pq.error.badResponse") {
-    return false;
-  }
-  return pq.enrolled && (step !== "sign" || pq.enrolmentId !== null);
-}
-
 interface StepContent {
   readonly body: ReactNode;
   readonly footer: ReactNode;
@@ -298,6 +219,11 @@ export function E2eePqEnrolDialog({
     walletToConnect ??
     devices.find((device) => device.isThisDevice)?.wallet ??
     null;
+  const forwarding = useSyncExternalStore(
+    subscribeBrowserWalletProfiles,
+    () => isDesktopApp() && isBrowserWalletProfile(thisWallet),
+    () => false
+  );
   const secretRef = useRef<UnlockedBackup | null>(null);
   const closed = useRef(false);
   // Read again after asynchronous work, including a close during unlock.
@@ -313,7 +239,7 @@ export function E2eePqEnrolDialog({
   const [walletSlow, setWalletSlow] = useState(false);
   const flowRef = useRef<AbortController | null>(null);
   const [acceptedId, setAcceptedId] = useState<string | null>(null);
-  const stale = isStaleOptIn(pq, acceptedId, errorKey, step);
+  const stale = isStaleOptIn(pq, acceptedId, errorKey, step === "sign");
 
   // End a stale attempt when the engine publishes a new snapshot. During
   // signing the server may publish our own enrolment before onStored.
@@ -321,7 +247,7 @@ export function E2eePqEnrolDialog({
     (current: ReturnType<E2eeEngine["getPqState"]>) => {
       if (
         closed.current ||
-        !isStaleOptIn(current, acceptedId, errorKey, step)
+        !isStaleOptIn(current, acceptedId, errorKey, step === "sign")
       ) {
         return;
       }
@@ -675,12 +601,17 @@ export function E2eePqEnrolDialog({
             <legend className={`${TEXT_CLASS} tw-mb-3 tw-p-0`}>
               {t(locale, "e2ee.pq.enrol.devices.body")}
             </legend>
-            <DeviceChoices
+            <E2eePqDeviceChoices
               devices={choices}
               kept={kept}
               onToggle={selection.toggle}
             />
           </fieldset>
+          {forwarding ? null : (
+            <p className={TEXT_CLASS}>
+              {t(locale, "e2ee.pq.first.beforeWallet")}
+            </p>
+          )}
           {/* Mounted throughout, so the cap and the count are announced. */}
           <div role="status" className="tw-flex tw-flex-col tw-gap-3">
             {selection.changed ? (
