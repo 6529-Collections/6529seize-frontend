@@ -913,3 +913,86 @@ test.describe("at 320", () => {
     );
   });
 });
+
+// A desktop browser 320 px wide, as the read-only deep-link checks run it:
+// the site's side rail stays, so the header is narrower than the screen.
+// There, beside a row of three wallets, the caption once had 39 px and its
+// "4 validators" ran 26 px past the page.
+test.describe("at 320 beside the side rail", () => {
+  test.use({
+    viewport: { width: 320, height: 844 },
+    deviceScaleFactor: 1,
+  });
+
+  test("three wallets, the chain answering: the caption's words stay in the page", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    await page.route("**/*", async (route) => {
+      if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+        await route.fallback();
+        return;
+      }
+      await route.abort("blockedbyclient");
+    });
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, []);
+    await hideNextDevOverlay(context);
+    await seedSignedOut(context);
+
+    await page.goto(`/${north.handle}`, { timeout: 240_000 });
+    await settle(page);
+    const figure = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
+    const caption = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] figcaption");
+    // The chain has answered: the validator count, the TDH day and the
+    // "On the chain since" line are in the header.
+    await expect(caption).toContainText("validator");
+    await expect(
+      page.getByRole("main").locator("[data-chain-since]")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").locator("[data-tdh-day]")
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .locator('[data-identity-header-ring] [data-identity-ring="row"]')
+    ).toBeVisible();
+
+    await expectNoHorizontalOverflow(page);
+    const layout = await caption.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const figureBox = node.parentElement!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node.firstElementChild!);
+      const lineRights = [...range.getClientRects()].map((rect) => rect.right);
+      return {
+        captionRight: box.right,
+        captionWidth: box.width,
+        figureRight: figureBox.right,
+        figureWidth: figureBox.width,
+        textRight: Math.max(...lineRights),
+        lines: new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top))
+        ).size,
+      };
+    });
+    // Every line of the caption stays in its box, and the box in the figure.
+    expect(layout.textRight).toBeLessThanOrEqual(layout.captionRight + 0.5);
+    expect(layout.captionRight).toBeLessThanOrEqual(layout.figureRight + 0.5);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-three-wallets-320-rail.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
+    );
+  });
+});

@@ -126,6 +126,16 @@ describe("IdentityRing", () => {
     expect(container.querySelector("figcaption")).toHaveTextContent(
       "Level 134 · 3 wallets · 2 validators"
     );
+    // jsdom draws nothing, so the caption's two guards are checked by
+    // class: it is never narrower than its longest piece that can't break,
+    // and a word breaks before it leaves the caption. A 320 px desktop
+    // browser once left the caption 39 px and "4 validators" ran 26 px
+    // past the page.
+    expect(container.querySelector("figcaption")).toHaveClass(
+      "tw-min-w-min",
+      "tw-break-words"
+    );
+    expect(container.querySelector("figcaption")).not.toHaveClass("tw-min-w-0");
     expect(container.textContent).not.toMatch(/profile/i);
   });
 

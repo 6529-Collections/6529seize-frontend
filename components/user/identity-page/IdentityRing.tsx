@@ -524,6 +524,11 @@ export default function IdentityRing(props: IdentityRingProps) {
   // On a phone the caption sits beside the row of beads while it keeps at
   // least 7rem there; a longer row takes the line, shrinking to fit it, and
   // the caption goes under it. The caption's room doesn't change that.
+  // The caption is never narrower than its longest piece that can't break,
+  // such as "4 validators": where that doesn't fit beside the row, it goes
+  // under. The header can be much narrower than the screen, beside the
+  // site's side rail. Breaking inside a word is the last guard; it doesn't
+  // lower that floor, as overflow-wrap: anywhere would.
   return (
     <figure
       className="tw-m-0 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-3 lg:tw-block"
@@ -535,7 +540,7 @@ export default function IdentityRing(props: IdentityRingProps) {
       <div className="tw-min-w-0 tw-max-w-full lg:tw-hidden">
         <IdentityRingRow {...props} />
       </div>
-      <figcaption className="tw-grid tw-min-w-0 tw-grow tw-basis-28 tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
+      <figcaption className="tw-grid tw-min-w-min tw-grow tw-basis-28 tw-break-words tw-text-[13px] tw-leading-5 tw-text-iron-300 lg:tw-mt-1 lg:tw-text-center">
         <span className="tw-col-start-1 tw-row-start-1 tw-min-w-0">
           {caption}
         </span>
