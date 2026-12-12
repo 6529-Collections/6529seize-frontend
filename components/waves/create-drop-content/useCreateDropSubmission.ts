@@ -32,8 +32,17 @@ import {
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
 import { signEntryRequest } from "./signEntryRequest";
+import {
+  CHAIN_POLL_FAILED,
+  isChatPollDrop,
+  useChainPollDraftRefusal,
+  withoutPoll,
+} from "./useChainPollSender";
 import { isBlockedChatDropRequest } from "./chat-drop-blocked";
-import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import {
+  useChainPollsActive,
+  useChainWavesActive,
+} from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
@@ -342,6 +351,9 @@ export const useCreateDropSubmission = ({
   const dismissMobileComposer = useDismissMobileComposer();
   // Entries in this wave go to the 6529 Network.
   const chainWaves = useChainWavesActive();
+  // So do chat messages' new polls.
+  const chainPolls = useChainPollsActive();
+  const chainPollRefusal = useChainPollDraftRefusal();
   const {
     locale,
     pollDraft,
@@ -470,6 +482,18 @@ export const useCreateDropSubmission = ({
       return;
     }
 
+    // A poll the 6529 Network's writer would refuse at once is refused
+    // here, before the message's media is uploaded.
+    const pollRefusal = chainPollRefusal(dropRequest);
+    if (pollRefusal !== null) {
+      setToast({
+        type: "error",
+        title: CHAIN_POLL_FAILED,
+        description: pollRefusal,
+      });
+      return;
+    }
+
     const submittedDraftState = getDraftStateSnapshot();
 
     setSubmitting(true);
@@ -510,7 +534,12 @@ export const useCreateDropSubmission = ({
         ? activeDrop
         : null;
       const optimisticDrop = getOptimisticDropForSubmission({
-        updatedDropRequest,
+        // A poll made on the 6529 Network shows on its message once 6529.io
+        // links it, not before: the message posts without one.
+        updatedDropRequest:
+          chainPolls && isChatPollDrop(updatedDropRequest)
+            ? withoutPoll(updatedDropRequest)
+            : updatedDropRequest,
         generatedParts,
         connectedProfile,
         wave,

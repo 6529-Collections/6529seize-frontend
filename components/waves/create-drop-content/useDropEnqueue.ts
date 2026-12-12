@@ -2,12 +2,7 @@ import { useCallback } from "react";
 import type { useUnreadDividerOptional } from "@/contexts/wave/UnreadDividerContext";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { DropMutationBody } from "./drop-submission.types";
-import { useChainPollSender } from "./useChainPollSender";
-
-/** Whether this send is a chat message carrying a new poll. */
-const isChatPoll = (body: DropMutationBody): boolean =>
-  !!body.drop.poll &&
-  (body.drop.drop_type ?? ApiDropType.Chat) === ApiDropType.Chat;
+import { isChatPollDrop, useChainPollSender } from "./useChainPollSender";
 
 /**
  * Sends a drop the composer accepted. The move to the 6529 Network refuses
@@ -61,7 +56,7 @@ export function useDropEnqueue({
       let accepted: boolean | Promise<boolean>;
       if (sendChainEntry && isEntry) {
         accepted = sendChainEntry(dropRequest);
-      } else if (sendChainPoll && isChatPoll(dropRequest)) {
+      } else if (sendChainPoll && isChatPollDrop(dropRequest.drop)) {
         accepted = sendChainPoll(dropRequest);
       } else {
         accepted = queueDrop(dropRequest);

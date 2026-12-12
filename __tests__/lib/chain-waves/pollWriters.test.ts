@@ -10,6 +10,7 @@ import { docCid, docCommitment } from "@/lib/chain-waves/docs";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { createdPollId } from "@/lib/chain-waves/pollOps";
 import {
+  chainPollDraftRefusal,
   ChainPollPendingError,
   checkPollCloseTime,
   MIN_POLL_OPEN_MS,
@@ -491,6 +492,45 @@ describe("writeChainPollCreate", () => {
       txId: TX,
       documentCid: docCid(bytes),
     });
+  });
+});
+
+describe("chainPollDraftRefusal", () => {
+  const draft = (overrides: Record<string, unknown> = {}) => ({
+    inDesktop: false,
+    options: [" Red ", "Blue"],
+    closeTime: NOW + DAY,
+    ...overrides,
+  });
+
+  it.each([
+    [
+      "6529 Desktop",
+      { inDesktop: true },
+      "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it.",
+    ],
+    ["one choice", { options: ["Red"] }, "A poll needs 2 to 32 choices."],
+    [
+      "the same choice twice",
+      { options: ["Red", " Red"] },
+      "Each choice must be different.",
+    ],
+    [
+      "a close under 10 minutes away",
+      { closeTime: NOW + MIN_POLL_OPEN_MS - 1 },
+      "A poll has to stay open for at least 10 minutes.",
+    ],
+    [
+      "a close over 30 days away",
+      { closeTime: NOW + 30 * DAY + 1 },
+      "A poll can stay open for at most 30 days.",
+    ],
+  ])("says the writer would refuse %s", (_name, overrides, sentence) => {
+    expect(chainPollDraftRefusal(draft(overrides), NOW)).toBe(sentence);
+  });
+
+  it("is null for a poll the writer takes", () => {
+    expect(chainPollDraftRefusal(draft(), NOW)).toBeNull();
   });
 });
 

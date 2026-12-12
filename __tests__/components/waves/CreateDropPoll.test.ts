@@ -146,9 +146,10 @@ describe("CreateDropPoll helpers", () => {
     const local = (value: string) => new Date(value).getTime();
     const minimum = local(closing.getAttribute("min") ?? "");
     const maximum = local(closing.getAttribute("max") ?? "");
-    // datetime-local is to the minute.
-    expect(minimum).toBeGreaterThanOrEqual(before + 9 * 60 * 1000);
-    expect(minimum).toBeLessThanOrEqual(Date.now() + 10 * 60 * 1000);
+    // datetime-local is to the minute; its earliest choice is still at
+    // least 10 minutes away.
+    expect(minimum).toBeGreaterThanOrEqual(before + 10 * 60 * 1000);
+    expect(minimum).toBeLessThanOrEqual(Date.now() + 11 * 60 * 1000);
     expect(maximum).toBeGreaterThan(before + 30 * DAY - 2 * 60 * 1000);
     expect(maximum).toBeLessThanOrEqual(Date.now() + 30 * DAY);
   });

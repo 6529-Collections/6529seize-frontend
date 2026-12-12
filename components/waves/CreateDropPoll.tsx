@@ -156,8 +156,12 @@ export default function CreateDropPoll({
     nextOptionKeyIndexRef.current += 1;
     return key;
   };
+  // The picker is to the minute and rounds down: a minute more keeps its
+  // earliest choice at least 10 minutes away on the 6529 Network.
   const [minClosingTime] = useState(() =>
-    toDateTimeLocalValue(Date.now() + (chainPoll ? MIN_POLL_OPEN_MS : 60_000))
+    toDateTimeLocalValue(
+      Date.now() + (chainPoll ? MIN_POLL_OPEN_MS : 0) + 60_000
+    )
   );
   const [maxClosingTime] = useState(() =>
     chainPoll

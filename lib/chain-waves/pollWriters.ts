@@ -39,6 +39,12 @@ import {
 /** The earliest a poll can close, from now. */
 export const MIN_POLL_OPEN_MS = 10 * 60 * 1000;
 
+/**
+ * What the poll button says in 6529 Desktop, whose wallet can't sign a
+ * poll yet.
+ */
+export const CHAIN_POLL_NOT_IN_DESKTOP =
+  "Making a poll doesn't work in 6529 Desktop yet. Open this wave on 6529.io in your web browser to do it.";
 const IN_DESKTOP =
   "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it.";
 const CHOICE_COUNT = `A poll needs ${MIN_POLL_OPTIONS} to ${MAX_POLL_OPTIONS} choices.`;
@@ -102,36 +108,77 @@ export class ChainPollPendingError extends ChainOperationError {
   }
 }
 
-/** The choices as the document keeps them: trimmed, 2 to 32, different. */
-function checkedPollOptions(options: readonly string[]): string[] {
-  const trimmed = options.map((option) => option.trim());
+/** What the chain would refuse in trimmed choices: 2 to 32, different. */
+function choicesRefusal(trimmed: readonly string[]): string | null {
   if (
     trimmed.length < MIN_POLL_OPTIONS ||
     trimmed.length > MAX_POLL_OPTIONS ||
     trimmed.some((option) => option === "")
   ) {
-    refuse(CHOICE_COUNT);
+    return CHOICE_COUNT;
   }
   if (trimmed.some((option) => option.length > MAX_POLL_OPTION_LENGTH)) {
-    refuse(LONG_CHOICE);
+    return LONG_CHOICE;
   }
   if (new Set(trimmed).size !== trimmed.length) {
-    refuse(REPEATED_CHOICE);
+    return REPEATED_CHOICE;
+  }
+  return null;
+}
+
+/** The choices as the document keeps them: trimmed, 2 to 32, different. */
+function checkedPollOptions(options: readonly string[]): string[] {
+  const trimmed = options.map((option) => option.trim());
+  const refusal = choicesRefusal(trimmed);
+  if (refusal !== null) {
+    refuse(refusal);
   }
   return trimmed;
 }
 
-/** Refuses a close time the chain wouldn't take, or that ends too soon. */
-export function checkPollCloseTime(closeTime: number, nowMs: number): void {
+/** A close time the chain wouldn't take, or that ends too soon. */
+function closeTimeRefusal(closeTime: number, nowMs: number): string | null {
   if (
     !Number.isSafeInteger(closeTime) ||
     closeTime < nowMs + MIN_POLL_OPEN_MS
   ) {
-    refuse(CLOSES_TOO_SOON);
+    return CLOSES_TOO_SOON;
   }
   if (closeTime > nowMs + MAX_POLL_DURATION_MS) {
-    refuse(CLOSES_TOO_LATE);
+    return CLOSES_TOO_LATE;
   }
+  return null;
+}
+
+/** Refuses a close time the chain wouldn't take, or that ends too soon. */
+export function checkPollCloseTime(closeTime: number, nowMs: number): void {
+  const refusal = closeTimeRefusal(closeTime, nowMs);
+  if (refusal !== null) {
+    refuse(refusal);
+  }
+}
+
+/**
+ * What writeChainPollCreate refuses before it reads anything: 6529
+ * Desktop, the choices, the close time. The composer asks before it
+ * uploads the message's media, so a poll the writer would refuse costs
+ * no upload. Null when the writer would go on.
+ */
+export function chainPollDraftRefusal(
+  draft: {
+    readonly inDesktop: boolean;
+    readonly options: readonly string[];
+    readonly closeTime: number;
+  },
+  nowMs: number
+): string | null {
+  if (draft.inDesktop) {
+    return IN_DESKTOP;
+  }
+  return (
+    choicesRefusal(draft.options.map((option) => option.trim())) ??
+    closeTimeRefusal(draft.closeTime, nowMs)
+  );
 }
 
 /**

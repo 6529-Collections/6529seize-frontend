@@ -5,14 +5,18 @@ import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import {
   CHAIN_POLL_PREPARING,
+  isChatPollDrop,
   messageNamingPoll,
   pollQuestionOf,
+  useChainPollDraftRefusal,
   useChainPollSender,
+  withoutPoll,
 } from "@/components/waves/create-drop-content/useChainPollSender";
 import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import {
@@ -40,8 +44,9 @@ jest.mock("@/components/auth/Auth", () => ({
 jest.mock("@/components/chain-identity/useChainSigner", () => ({
   useChainSigner: () => () => "0x1111111111111111111111111111111111111111",
 }));
+let mockInDesktop = false;
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
-  useIsDesktopBrowserWallet: () => false,
+  useIsDesktopBrowserWallet: () => mockInDesktop,
 }));
 jest.mock("@/lib/chain-waves/optimistic", () => ({
   scheduleIndexRefresh: jest.fn(),
@@ -110,6 +115,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockActive = true;
   mockWriteCheck = "known";
+  mockInDesktop = false;
   write.mockReset();
 });
 
@@ -130,6 +136,89 @@ describe("the poll's chat message", () => {
         data_value: receipt.documentCid.toLowerCase(),
       },
     ]);
+  });
+});
+
+describe("a chat message's new poll", () => {
+  it("is a poll in a chat message, not in an entry", () => {
+    expect(isChatPollDrop(drop())).toBe(true);
+    expect(isChatPollDrop(drop({ drop_type: ApiDropType.Chat }))).toBe(true);
+    expect(isChatPollDrop(drop({ drop_type: ApiDropType.Participatory }))).toBe(
+      false
+    );
+    expect(isChatPollDrop(withoutPoll(drop()))).toBe(false);
+  });
+
+  it("leaves the rest of the drop as it was without its poll", () => {
+    const without = withoutPoll(drop());
+    expect("poll" in without).toBe(false);
+    expect(without).toEqual({ ...drop(), poll: undefined });
+  });
+});
+
+describe("useChainPollDraftRefusal", () => {
+  const refusalOf = (request: ApiCreateDropRequest) =>
+    renderHook(() => useChainPollDraftRefusal()).result.current(request);
+
+  it("says what the poll writer would refuse before anything is uploaded", () => {
+    expect(
+      refusalOf(
+        drop({
+          poll: {
+            options: new Set(["Red"]),
+            multichoice: false,
+            anonymous: false,
+            only_droppers_can_respond: false,
+            closing_time: CLOSE,
+          },
+        })
+      )
+    ).toBe("A poll needs 2 to 32 choices.");
+    expect(
+      refusalOf(
+        drop({
+          poll: {
+            options: new Set(["Red", "Blue"]),
+            multichoice: false,
+            anonymous: false,
+            only_droppers_can_respond: false,
+            closing_time: Date.now() + 5 * 60_000,
+          },
+        })
+      )
+    ).toBe("A poll has to stay open for at least 10 minutes.");
+  });
+
+  it("says a poll can't be made in 6529 Desktop yet", () => {
+    mockInDesktop = true;
+    expect(refusalOf(drop())).toBe(
+      "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it."
+    );
+  });
+
+  it("lets a poll the writer takes through", () => {
+    expect(
+      refusalOf(
+        drop({
+          poll: {
+            options: new Set(["Red", "Blue"]),
+            multichoice: false,
+            anonymous: false,
+            only_droppers_can_respond: false,
+            closing_time: Date.now() + 24 * 60 * 60_000,
+          },
+        })
+      )
+    ).toBeNull();
+  });
+
+  it("refuses nothing while new polls don't go to the 6529 Network, nor an entry's poll", () => {
+    mockInDesktop = true;
+    expect(refusalOf(drop({ drop_type: ApiDropType.Participatory }))).toBe(
+      null
+    );
+    mockActive = false;
+    expect(refusalOf(drop())).toBeNull();
   });
 });
 

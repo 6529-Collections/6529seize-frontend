@@ -15,6 +15,7 @@ import {
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import { ApiDropType } from "@/generated/models/ApiDropType";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -28,6 +29,7 @@ import {
   CHAIN_POLL_METADATA_KEY,
 } from "@/lib/chain-waves/pollOps";
 import {
+  chainPollDraftRefusal,
   ChainPollPendingError,
   writeChainPollCreate,
   type ChainPollReceipt,
@@ -37,7 +39,8 @@ import type { DropMutationBody } from "./drop-submission.types";
 
 /** The composer's first line while a poll is made. */
 export const CHAIN_POLL_PREPARING = "Getting your poll ready.";
-const POLL_FAILED = "Couldn't make this poll on the 6529 Network.";
+/** The title of a toast for a poll the 6529 Network didn't make. */
+export const CHAIN_POLL_FAILED = "Couldn't make this poll on the 6529 Network.";
 const POLL_STILL_HERE = "Your poll is still here.";
 const POLL_KEPT = `Nothing was sent. ${POLL_STILL_HERE}`;
 /** A refusal that already says nothing went out (pollWriters.ts). */
@@ -78,6 +81,21 @@ export const pollQuestionOf = (drop: ApiCreateDropRequest): string =>
     .filter((content) => content !== "")
     .join("\n\n");
 
+/** Whether a drop is a chat message carrying a new poll. */
+export const isChatPollDrop = (
+  drop: Pick<ApiCreateDropRequest, "poll" | "drop_type">
+): boolean =>
+  !!drop.poll && (drop.drop_type ?? ApiDropType.Chat) === ApiDropType.Chat;
+
+/** The same drop without its poll. */
+export function withoutPoll<T extends Pick<ApiCreateDropRequest, "poll">>(
+  drop: T
+): T {
+  const copy: T = { ...drop };
+  delete copy.poll;
+  return copy;
+}
+
 /**
  * The chat message 6529.io posts for a poll made on the 6529 Network: the
  * same message without its `poll`, naming the poll and its document.
@@ -87,10 +105,8 @@ export function messageNamingPoll(
   drop: ApiCreateDropRequest,
   receipt: ChainPollReceipt
 ): ApiCreateDropRequest {
-  const message: ApiCreateDropRequest = { ...drop };
-  delete message.poll;
   return {
-    ...message,
+    ...withoutPoll(drop),
     metadata: [
       // 6529.io reserves the keys in any case, as its database compares them.
       ...drop.metadata.filter(
@@ -218,11 +234,41 @@ function failureToast(
     sent || SAYS_NOTHING_WENT.test(reason) ? POLL_STILL_HERE : POLL_KEPT;
   return {
     type: "error",
-    title: POLL_FAILED,
+    title: CHAIN_POLL_FAILED,
     description:
       pointer ?? [reason, kept].filter((line) => line !== "").join(" "),
     details: chainWriteDetails(error),
   };
+}
+
+/**
+ * What the poll writer refuses before it reads anything (6529 Desktop, the
+ * choices, the close time) in a chat message's new poll, for the composer
+ * to say before it uploads the message's media. Null when new polls don't
+ * go to the 6529 Network here, or when the writer would go on.
+ */
+export function useChainPollDraftRefusal(): (
+  drop: Pick<ApiCreateDropRequest, "poll" | "drop_type">
+) => string | null {
+  const active = useChainPollsActive();
+  const inDesktop = useIsDesktopBrowserWallet();
+  return useCallback(
+    (drop) => {
+      const poll = drop.poll;
+      if (!active || !poll || !isChatPollDrop(drop)) {
+        return null;
+      }
+      return chainPollDraftRefusal(
+        {
+          inDesktop,
+          options: Array.from(poll.options),
+          closeTime: poll.closing_time,
+        },
+        Date.now()
+      );
+    },
+    [active, inDesktop]
+  );
 }
 
 interface ChainPollSender {
