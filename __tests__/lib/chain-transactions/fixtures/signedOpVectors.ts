@@ -32,9 +32,13 @@ import type { Hex } from "viem";
  *   `ptdhSigners.types` and `.typeHashes` of PtdhEndSetBody and
  *   PtdhRateBody, the hash of the body's own type.
  *
- * IDENTITY_JOIN, IDENTITY_REMOVE, DELEGATION_SET, DELEGATION_REVOKE and
- * PENDING_CLAIM have no type vector there; their bodies are held to the
- * chain's own `GET /v1/ops` copy instead.
+ * PTDH_GRANT and PTDH_REVOKE are checked against the same
+ * `vectors-ptdh.json`, through its copy
+ * `__tests__/lib/chain-ptdh/fixtures/ptdhVectors.ts`, by
+ * `__tests__/lib/chain/codec-ptdh.test.ts`. IDENTITY_JOIN,
+ * IDENTITY_REMOVE, DELEGATION_SET, DELEGATION_REVOKE and PENDING_CLAIM
+ * have no type vector there; their bodies are held to the chain's own
+ * `GET /v1/ops` copy instead.
  */
 
 /** An operation's body type, and the hash of its primary type or its body's. */
