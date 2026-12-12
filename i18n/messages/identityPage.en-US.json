@@ -9,6 +9,8 @@
   "identityPage.ring.validators.one": "{count} validator",
   "identityPage.ring.validators.other": "{count} validators",
   "identityPage.ring.label": "{name}: {caption}",
+  "identityPage.ring.labelRuns.one": "{name}: {caption}; {wallet} runs {count} validator",
+  "identityPage.ring.labelRuns.other": "{name}: {caption}; {wallet} runs {count} validators",
   "identityPage.common.reading": "Reading the 6529 chain…",
   "identityPage.common.readError": "Couldn't read the 6529 chain.",
   "identityPage.common.retry": "Try again",

@@ -2,7 +2,10 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { mockDefaultTimeZone } from "@/__tests__/utils/timeZoneHydration";
-import { ChainSinceLine } from "@/components/user/identity-page/IdentityHeaderChain";
+import {
+  ChainSinceLine,
+  IdentityHeaderRing,
+} from "@/components/user/identity-page/IdentityHeaderChain";
 import UserPageHeaderName from "@/components/user/user-page-header/name/UserPageHeaderName";
 import {
   readsChain,
@@ -291,5 +294,41 @@ describe("ChainSinceLine", () => {
     // The date takes the placeholder's box: the same meta item, so the
     // same height and the same dot.
     expect(line.firstElementChild!.className).toBe(placeholderBox);
+  });
+});
+
+describe("IdentityHeaderRing", () => {
+  beforeEach(() => {
+    mockHydrated.mockReturnValue(true);
+    jest.mocked(useChainIdentityOf).mockReturnValue(fetching as never);
+    jest.mocked(useIdentityValidators).mockReturnValue(idle as never);
+  });
+
+  /** The wide ring's height and the caption's room, as first drawn. */
+  const ringOf = () => {
+    const { container, unmount } = render(
+      <IdentityHeaderRing
+        profile={apiIdentity("northlight")}
+        name="northlight"
+      />
+    );
+    const ring = {
+      height: container
+        .querySelector('[data-identity-ring="wide"]')
+        ?.getAttribute("height"),
+      room: container.querySelector("[data-ring-caption-room]") !== null,
+    };
+    unmount();
+    return ring;
+  };
+
+  it("holds room for validator dots and their count only where the site asks the chain", () => {
+    jest.mocked(readsChain).mockReturnValue(true);
+    const asked = ringOf();
+    jest.mocked(readsChain).mockReturnValue(false);
+    const notAsked = ringOf();
+    expect(asked.room).toBe(true);
+    expect(notAsked.room).toBe(false);
+    expect(Number(notAsked.height)).toBeLessThan(Number(asked.height));
   });
 });

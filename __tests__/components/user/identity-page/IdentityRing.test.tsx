@@ -16,7 +16,8 @@ const SEVEN = [...WALLETS, ...made(4)];
 function wideRing(
   wallets: readonly string[],
   standsFor: string | null,
-  validators: number
+  validators: number,
+  roomForValidators = true
 ) {
   const { container, unmount } = render(
     <IdentityRing
@@ -26,6 +27,7 @@ function wideRing(
       primary={wallets[0] ?? null}
       standsFor={standsFor}
       validators={validators}
+      roomForValidators={roomForValidators}
     />
   );
   const svg = container.querySelector('[data-identity-ring="wide"]');
@@ -41,7 +43,7 @@ function wideRing(
 }
 
 /** The caption's shown words and its unseen room. */
-function captionOf(validators: number) {
+function captionOf(validators: number, roomForValidators = true) {
   const { container, unmount } = render(
     <IdentityRing
       name="northlight"
@@ -50,6 +52,7 @@ function captionOf(validators: number) {
       primary={north.primary}
       standsFor={validators > 0 ? north.validatorWallet : null}
       validators={validators}
+      roomForValidators={roomForValidators}
     />
   );
   const figcaption = container.querySelector("figcaption");
@@ -95,10 +98,11 @@ describe("IdentityRing", () => {
         primary={north.primary}
         standsFor={north.validatorWallet}
         validators={2}
+        roomForValidators
       />
     );
     const forms = screen.getAllByRole("img", {
-      name: `northlight: ${ringCaption("en-US", 134, 3, 2)}`,
+      name: `northlight: ${ringCaption("en-US", 134, 3, 2)}; 0xa1c4…9f02 runs 2 validators`,
     });
     // The wide ring and the phone row; CSS shows one of them.
     expect(forms).toHaveLength(2);
@@ -112,7 +116,7 @@ describe("IdentityRing", () => {
     expect(container.textContent).not.toMatch(/profile/i);
   });
 
-  it("draws the running wallet's bead as plainly as the others, with its validator dots and words", () => {
+  it("draws the running wallet's bead as plainly as the others, with its validator dots and no words by it", () => {
     const { container } = render(
       <IdentityRing
         name="northlight"
@@ -121,6 +125,7 @@ describe("IdentityRing", () => {
         primary={north.primary}
         standsFor={north.validatorWallet}
         validators={2}
+        roomForValidators
       />
     );
     expect(container.querySelector("[data-validator-mark]")).toBeNull();
@@ -146,32 +151,61 @@ describe("IdentityRing", () => {
         )
       ).toHaveLength(2);
     }
+    // The caption counts the validators; the bead carries only its address.
+    for (const form of forms) {
+      expect(form.textContent).not.toMatch(/validator/i);
+    }
     expect(
-      container.querySelector('[data-identity-ring="wide"] [data-ring-runs]')
-    ).toHaveTextContent("Runs 2 validators");
+      container.querySelector(
+        `[data-identity-ring="wide"] [data-wallet="${north.validatorWallet}"]`
+      )?.textContent
+    ).toBe("0xa1c4…9f02");
   });
 
-  it("keeps the validator wallet's words inside the wide ring", () => {
-    const { container } = render(
-      <IdentityRing
-        name="northlight"
-        level={134}
-        wallets={WALLETS}
-        primary={north.primary}
-        standsFor={north.validatorWallet}
-        validators={2}
-      />
-    );
-    const wide = container.querySelector('[data-identity-ring="wide"]');
-    const width = Number(wide?.getAttribute("width"));
-    const runs = wide?.querySelector("[data-ring-runs]");
-    expect(runs).toHaveTextContent("Runs 2 validators");
-    expect(runs?.getAttribute("text-anchor")).toBe("start");
-    // Seven units a letter is a little over the 12 px type's width.
-    const end =
-      Number(runs?.getAttribute("x")) + 7 * (runs?.textContent ?? "").length;
-    expect(end).toBeLessThanOrEqual(width);
-    expect(width).toBeGreaterThanOrEqual(440);
+  it("names the wallet that runs the validators in the ring's label", () => {
+    const labels = (standsFor: string | null, validators: number) => {
+      const { container, unmount } = render(
+        <IdentityRing
+          name="northlight"
+          level={134}
+          wallets={WALLETS}
+          primary={north.primary}
+          standsFor={standsFor}
+          validators={validators}
+          roomForValidators
+        />
+      );
+      const names = [...container.querySelectorAll("[data-identity-ring]")].map(
+        (form) => form.getAttribute("aria-label")
+      );
+      unmount();
+      return names;
+    };
+    const caption = (validators: number) =>
+      ringCaption("en-US", 134, 3, validators);
+    expect(labels(north.validatorWallet, 1)).toEqual([
+      `northlight: ${caption(1)}; 0xa1c4…9f02 runs 1 validator`,
+      `northlight: ${caption(1)}; 0xa1c4…9f02 runs 1 validator`,
+    ]);
+    expect(labels(null, 0)).toEqual([
+      `northlight: ${caption(0)}`,
+      `northlight: ${caption(0)}`,
+    ]);
+  });
+
+  it("holds only the dots' room by each bead, so the three-wallet ring stays near its usual width", () => {
+    // The usual width is 440. Each side bead's address sits 10 units
+    // further out than it would without the room.
+    expect(wideRing(WALLETS, null, 0).width).toBe("448");
+    expect(wideRing(quiet.wallets, null, 0).width).toBe("440");
+  });
+
+  it("holds no room where the site doesn't ask the chain", () => {
+    const asked = wideRing(WALLETS, null, 0);
+    const notAsked = wideRing(WALLETS, null, 0, false);
+    expect(Number(notAsked.height)).toBeLessThan(Number(asked.height));
+    expect(notAsked.width).toBe("440");
+    expect(captionOf(0, false).room).toBeUndefined();
   });
 
   // Before the chain's validator read answers, the ring has no count and

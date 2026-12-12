@@ -138,6 +138,7 @@ export function IdentityHeaderRing({
       primary={summary.primary}
       standsFor={summary.standsFor}
       validators={summary.validatorCount}
+      roomForValidators={readsChain() && walletsOf(profile).length > 0}
     />
   );
 }
