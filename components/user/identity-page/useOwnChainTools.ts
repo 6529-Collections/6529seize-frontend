@@ -11,7 +11,11 @@ import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
-import { ownReadState, type OwnToolsState } from "./OwnToolsLines";
+import {
+  ownReadState,
+  type OwnToolsState,
+  walletsToConnect,
+} from "./OwnToolsLines";
 import { readsChain } from "./useIdentityChain";
 
 /**
@@ -50,7 +54,11 @@ export function useManagedWallet(
  * requests to join one wait for it. `readState` says why the changes
  * don't show yet on your own page: the chain's reads for them are still
  * coming ("reading"), a try failed and the next is coming ("slow"), or the
- * last try failed ("error"); `retry` reads again.
+ * last try failed ("error"); `retry` reads again. `connectTo`: when the
+ * wallet signed in is in another identity on the chain, or in none while
+ * this identity is on it, this identity's wallets to connect instead.
+ * `signedIn`: the wallet signed in on your own page, once the chain's
+ * changes are switched on.
  * `chainOn`: your own page, with the chain's changes switched on.
  */
 export function useOwnChainTools(profile: ApiIdentity) {
@@ -102,15 +110,31 @@ export function useOwnChainTools(profile: ApiIdentity) {
     void refetchSummary();
     void refresh();
   };
+  // Signed in with a wallet that can't make the changes: one in another
+  // identity on the chain, or in none while this identity is on it.
+  const onChain = summary.chainIdentity;
+  const elsewhere =
+    signedIn !== null &&
+    readState === null &&
+    identity === null &&
+    onChain !== null &&
+    data.identity.isSuccess &&
+    read?.principalId.toLowerCase() !== onChain.principalId.toLowerCase();
+  const others =
+    elsewhere && signedIn !== null
+      ? walletsToConnect(summary.wallets, [signedIn, ...(read?.wallets ?? [])])
+      : [];
   return {
     isOwn,
     chainOn,
     summary,
+    signedIn,
     wallet,
     joiner,
     data,
     identity,
     readState,
     retry,
+    connectTo: others.length > 0 ? others : null,
   } as const;
 }

@@ -10,8 +10,14 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+import { identityName } from "./identityName";
 import OwnChainScope from "./OwnChainScope";
-import { OwnToolsReadState, SigningWallet } from "./OwnToolsLines";
+import {
+  OwnToolsConnectLine,
+  OwnToolsReadState,
+  SigningWallet,
+  walletList,
+} from "./OwnToolsLines";
 import {
   closeOwnSections,
   DETAILS_SECTION,
@@ -37,7 +43,8 @@ const SECTIONS = [
  * Only on your own identity, signed in with one of its wallets on the
  * chain; IdentityOwnToolsLazy loads it there alone. While the chain's
  * reads for them come in, or after they failed, a line says so in their
- * place; shown, they name the wallet that signs them.
+ * place; signed in with a wallet that can't make them, a line names the
+ * wallets to connect; shown, they name the wallet that signs them.
  */
 export default function IdentityOwnTools({
   profile,
@@ -46,7 +53,7 @@ export default function IdentityOwnTools({
 }) {
   const locale = useBrowserLocale();
   const config = useConfig();
-  const { wallet, data, identity, readState, retry } =
+  const { wallet, data, identity, readState, retry, connectTo } =
     useOwnChainTools(profile);
   const open = useOwnSections();
   const refresh = data.refresh;
@@ -59,6 +66,16 @@ export default function IdentityOwnTools({
   useEffect(() => closeOwnSections, []);
 
   if (!shown) {
+    if (connectTo !== null) {
+      return (
+        <OwnToolsConnectLine
+          text={t(locale, "identityPage.own.connectToChange", {
+            name: identityName(profile),
+            wallets: walletList(connectTo),
+          })}
+        />
+      );
+    }
     return <OwnToolsReadState state={readState} onRetry={retry} />;
   }
   const detailsOpen = open.has(DETAILS_SECTION);

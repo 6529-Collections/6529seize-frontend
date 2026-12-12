@@ -84,6 +84,39 @@ export function OwnToolsReadState({
 }
 
 /**
+ * The identity's wallets to connect for its changes, less the ones to
+ * leave out: the wallet signed in, and any the chain has in its other
+ * identity. Reads made at two heights can both name a wallet that moved
+ * between them.
+ */
+export function walletsToConnect(
+  wallets: readonly string[],
+  leaveOut: readonly string[]
+): readonly string[] {
+  const out = new Set(leaveOut.map((wallet) => wallet.toLowerCase()));
+  return wallets.filter((wallet) => !out.has(wallet.toLowerCase()));
+}
+
+/** The wallets to connect, as a line names them: "0x5eed…a1b2, 0xa1c4…9f02". */
+export const walletList = (wallets: readonly string[]): string =>
+  wallets.map(shortWallet).join(", ");
+
+/**
+ * Where a tab's changes sit when the wallet signed in can't make them: one
+ * line that names the identity's wallets to connect instead.
+ */
+export function OwnToolsConnectLine({ text }: { readonly text: string }) {
+  return (
+    <p
+      className="tw-mb-4 tw-mt-0 tw-text-sm tw-text-iron-300"
+      data-own-tools-connect=""
+    >
+      {text}
+    </p>
+  );
+}
+
+/**
  * "Signs with 0x5eed…a1b2": the wallet the tab's changes are signed with,
  * in lower case as the tab's other lines show wallets, whatever case the
  * connected wallet reports it in.

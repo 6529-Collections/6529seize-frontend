@@ -29,7 +29,6 @@ import "@/i18n/namespaces/identity-page";
 import "@/i18n/namespaces/chain-identity";
 import { isSenior } from "@/lib/chain-identity/controlChanges";
 import type { ChainIdentityControl } from "@/lib/chain-identity/gateway";
-import { shortWallet } from "@/lib/chain-identity/signers";
 import type {
   ChainIdentityRead,
   IdentityControlRead,
@@ -57,6 +56,8 @@ import {
   OwnToolsReadState,
   ownReadState,
   type OwnToolsState,
+  walletList,
+  walletsToConnect,
 } from "./OwnToolsLines";
 import { useBringIntoView } from "./ownSections";
 import { useOwnChainTools } from "./useOwnChainTools";
@@ -244,7 +245,8 @@ function policyGateOf(read: {
  *   an identity; where the identity isn't on the chain yet, that this
  *   wallet can make a new identity there;
  * - a wallet in another identity on the chain: that it is, and a link to
- *   that identity's changes on /network/identity, which stays for it;
+ *   that identity's changes on /network/identity, which stays for it; the
+ *   wallets to connect leave out this wallet and the other identity's;
  * - any other wallet: the wallets to connect instead.
  * While a join handed off from this tab can still go in, the requests
  * wait, as on /network/identity. Before the chain's changes are switched
@@ -256,6 +258,7 @@ function ManageWallets({
   wallets,
   identity,
   managed,
+  signedIn,
   joiner,
   signedInIdentity,
   readState,
@@ -272,10 +275,15 @@ function ManageWallets({
   readonly identity: ChainIdentityRead | null;
   /** The wallet signed in, when the 6529 chain's wallet changes show. */
   readonly managed: Hex | null;
+  /** The wallet signed in, once the chain's changes are switched on. */
+  readonly signedIn: Hex | null;
   /** The wallet signed in, when the chain has it in no identity yet. */
   readonly joiner: Hex | null;
   /** The chain's identity for the wallet signed in, once read. */
-  readonly signedInIdentity: { readonly principalId: Hex } | null;
+  readonly signedInIdentity: {
+    readonly principalId: Hex;
+    readonly wallets: readonly string[];
+  } | null;
   readonly readState: OwnToolsState;
   readonly onRetry: () => void;
   /** A join handed off from this tab can still go in. */
@@ -335,10 +343,6 @@ function ManageWallets({
       </div>
     );
   }
-  const switchTo = t(locale, "identityPage.wallets.switchTo", {
-    name,
-    wallets: wallets.map(shortWallet).join(", "),
-  });
   // The identity isn't on the chain yet, and neither is this wallet.
   const notOnChain = identity === null && joiner !== null;
   const otherIdentity =
@@ -346,6 +350,19 @@ function ManageWallets({
     signedInIdentity !== null &&
     signedInIdentity.principalId.toLowerCase() !==
       identity?.principalId.toLowerCase();
+  // Never this wallet, nor one the chain has in its other identity: reads
+  // at two heights can both list a wallet that moved between them.
+  const toConnect = walletsToConnect(wallets, [
+    ...(signedIn ? [signedIn] : []),
+    ...(otherIdentity ? signedInIdentity.wallets : []),
+  ]);
+  const switchTo =
+    toConnect.length > 0
+      ? t(locale, "identityPage.wallets.switchTo", {
+          name,
+          wallets: walletList(toConnect),
+        })
+      : "";
   let line = switchTo;
   let link: { readonly href: string; readonly label: string } | null = null;
   if (notOnChain) {
@@ -355,7 +372,9 @@ function ManageWallets({
       label: t(locale, "identityPage.wallets.createLink"),
     };
   } else if (otherIdentity) {
-    line = `${t(locale, "identityPage.wallets.otherIdentity", { name })} ${switchTo}`;
+    line = [t(locale, "identityPage.wallets.otherIdentity", { name }), switchTo]
+      .filter(Boolean)
+      .join(" ");
     link = {
       href: OTHER_IDENTITY_HREF,
       label: t(locale, "identityPage.wallets.otherIdentityLink"),
@@ -363,17 +382,19 @@ function ManageWallets({
   }
   return (
     <>
-      <div
-        className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-        data-manage-wallets-line=""
-      >
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">{line}</p>
-        {link && stays ? (
-          <Link href={link.href} className={LINK_CLASS}>
-            {link.label}
-          </Link>
-        ) : null}
-      </div>
+      {line ? (
+        <div
+          className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
+          data-manage-wallets-line=""
+        >
+          <p className="tw-m-0 tw-text-sm tw-text-iron-300">{line}</p>
+          {link && stays ? (
+            <Link href={link.href} className={LINK_CLASS}>
+              {link.label}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       {joiner && held ? (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300" data-join-held="">
           {t(locale, "chainIdentity.action.createJoinAfterFinal")}
@@ -660,6 +681,7 @@ export default function UserPageWallets({
               wallets={summary.wallets}
               identity={summary.chainIdentity}
               managed={managed}
+              signedIn={own.signedIn}
               joiner={own.joiner}
               signedInIdentity={own.data.identity.data ?? null}
               readState={own.readState}

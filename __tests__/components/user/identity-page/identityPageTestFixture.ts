@@ -57,6 +57,28 @@ export function chainIdentity(
   };
 }
 
+/**
+ * The chain at one height after northlight's made wallet moved into
+ * quietharbor's identity: northlight's identity no longer lists it, and
+ * quietharbor's does.
+ */
+export function madeWalletInQuietharbor() {
+  const northlight = chainIdentity("northlight");
+  const quietharbor = chainIdentity("quietharbor");
+  return {
+    northlight: {
+      ...northlight,
+      wallets: northlight.wallets.filter(
+        (wallet) => wallet.toLowerCase() !== north.madeWallet.toLowerCase()
+      ),
+    },
+    quietharbor: {
+      ...quietharbor,
+      wallets: [...quietharbor.wallets, hex(north.madeWallet)],
+    },
+  };
+}
+
 export const NORTH_VALIDATORS: Awaited<
   ReturnType<typeof readIdentityValidators>
 > = {

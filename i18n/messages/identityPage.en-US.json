@@ -24,6 +24,8 @@
   "identityPage.own.signsWith": "Signs with {wallet}",
   "identityPage.own.readError": "Couldn't reach the 6529 chain, so you can't change your identity here right now.",
   "identityPage.own.slow": "The 6529 chain is slow to answer. Still trying…",
+  "identityPage.own.connectToChange": "To change {name}'s details or handle, connect one of its wallets on the 6529 chain: {wallets}.",
+  "identityPage.own.connectForKey": "To give this browser a key, connect one of {name}'s wallets on the 6529 chain: {wallets}.",
   "identityPage.validators.heading": "Validators",
   "identityPage.validators.count.one": "{name} runs {count} validator on the 6529 chain.",
   "identityPage.validators.count.other": "{name} runs {count} validators on the 6529 chain.",

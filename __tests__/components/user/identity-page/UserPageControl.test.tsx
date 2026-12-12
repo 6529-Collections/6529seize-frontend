@@ -15,6 +15,7 @@ import {
   apiIdentity,
   chainData,
   chainIdentity,
+  madeWalletInQuietharbor,
   north,
   settled,
 } from "./identityPageTestFixture";
@@ -298,13 +299,33 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     expect(document.getElementById("chain-identity-delegations")).toBeNull();
   });
 
-  it("offers no key signed in with a wallet the chain has in another identity", () => {
+  it("offers no key signed in with a wallet the chain has in another identity, and names northlight's wallets to connect", () => {
+    const chain = madeWalletInQuietharbor();
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chain.northlight) as never);
     jest
       .mocked(useChainIdentityData)
-      .mockReturnValue(chainData(chainIdentity("quietharbor")) as never);
-    signedInWith(north.primary);
+      .mockReturnValue(chainData(chain.quietharbor) as never);
+    signedInWith(north.madeWallet);
     render(<UserPageControl profile={apiIdentity("northlight")} />);
     expect(screen.queryByTestId("session")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+      "To give this browser a key, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+  });
+
+  it("names northlight's wallets to connect, signed in with a wallet the chain has in no identity", () => {
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(madeWalletInQuietharbor().northlight) as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    signedInWith(north.madeWallet);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("session")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+      "To give this browser a key, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
   });
 
   it("offers no key signed out of a wallet, or before the switch-on", () => {

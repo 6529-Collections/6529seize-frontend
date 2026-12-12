@@ -20,6 +20,7 @@ import {
   chainData,
   chainIdentity,
   failed,
+  madeWalletInQuietharbor,
   north,
   settled,
   waiting,
@@ -229,10 +230,54 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows nothing signed in with a wallet the chain has in another identity", () => {
+  it("names northlight's wallets to connect, signed in with a wallet the chain has in another identity", () => {
+    const chain = madeWalletInQuietharbor();
+    signedIn("northlight", north.madeWallet);
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chain.northlight) as never);
     jest
       .mocked(useChainIdentityData)
-      .mockReturnValue(chainData(chainIdentity("quietharbor")) as never);
+      .mockReturnValue(chainData(chain.quietharbor) as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+      "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+    expect(
+      screen.queryByRole("button", { name: "Edit your details" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves out the wallet signed in, though a read at another height still lists it under northlight", () => {
+    signedIn("northlight", north.madeWallet);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(madeWalletInQuietharbor().quietharbor) as never
+      );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+      "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+  });
+
+  it("names northlight's wallets to connect, signed in with a wallet the chain has in no identity", () => {
+    const chain = madeWalletInQuietharbor();
+    signedIn("northlight", north.madeWallet);
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chain.northlight) as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+      "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+  });
+
+  it("names no wallets while northlight isn't on the chain: none of them can make changes there", () => {
+    signedIn("northlight", north.madeWallet);
+    jest.mocked(useChainIdentityOf).mockReturnValue(settled(null) as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
     const { container } = render(
       <IdentityOwnTools profile={apiIdentity("northlight")} />
     );

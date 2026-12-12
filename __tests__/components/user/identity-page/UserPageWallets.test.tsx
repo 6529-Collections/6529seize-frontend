@@ -25,6 +25,7 @@ import {
   chainData,
   chainIdentity,
   failed,
+  madeWalletInQuietharbor,
   north,
   quiet,
   settled,
@@ -184,7 +185,8 @@ beforeEach(() => {
 
 /** The line the Wallets tab shows where your wallet changes would be. */
 const manageLine = () => document.querySelector("[data-manage-wallets-line]");
-const SWITCH_TO = `To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02, 0x3c9e…71d4.`;
+/** The wallets to connect, once northlight's made wallet is elsewhere. */
+const SWITCH_TO = `To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02.`;
 
 describe("WalletShortcuts", () => {
   it("shows no buttons at all while the Transactions page is off", () => {
@@ -523,12 +525,16 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
 
   it("signed in with a wallet 6529.io still lists under you that is in another identity on the chain: says so, and links to that identity's changes where /network/identity stays", () => {
     // The chain has the wallet in quietharbor's identity, not northlight's.
+    const chain = madeWalletInQuietharbor();
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chain.northlight) as never);
     jest
       .mocked(useSeizeConnectContext)
       .mockReturnValue({ address: north.madeWallet } as never);
     jest
       .mocked(useChainIdentityData)
-      .mockReturnValue(chainData(chainIdentity("quietharbor")) as never);
+      .mockReturnValue(chainData(chain.quietharbor) as never);
     jest.mocked(useIdentityPageDecision).mockReturnValue(null);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(manageLine()).toHaveTextContent(
@@ -540,6 +546,25 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(screen.queryByTestId("chain-identity-wallets")).toBeNull();
     expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
     expect(quiet.principalId).not.toBe(north.principalId);
+  });
+
+  it("never asks you to connect the wallet signed in, though a read at another height still lists it under northlight", () => {
+    // northlight's read is from before the wallet moved; the wallet's own
+    // read has it in quietharbor's identity.
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.madeWallet } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(madeWalletInQuietharbor().quietharbor) as never
+      );
+    jest.mocked(useIdentityPageDecision).mockReturnValue(null);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(manageLine()).toHaveTextContent(
+      `This wallet is in another identity on the 6529 chain. ${SWITCH_TO}`
+    );
+    expect(manageLine()).not.toHaveTextContent("0x3c9e…71d4");
   });
 
   it("never links to /network/identity where it would open this page again", () => {
