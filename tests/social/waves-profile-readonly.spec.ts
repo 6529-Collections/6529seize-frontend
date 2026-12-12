@@ -3091,6 +3091,23 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         browserLogReads.push(url.search);
       }
     });
+    // The server draws the log's loading state, and the first page arrives
+    // with the document. With scripts held, that page is in by the time
+    // the page hydrates, so a client that drew rows where the server drew
+    // the loading state would show here as a hydration mismatch.
+    const hydrationErrors: string[] = [];
+    const isHydrationError = (text: string) =>
+      /hydrat|#418|#423|#425|did not match/i.test(text);
+    page.on("console", (message) => {
+      if (message.type() === "error" && isHydrationError(message.text())) {
+        hydrationErrors.push(message.text().slice(0, 500));
+      }
+    });
+    page.on("pageerror", (error) => {
+      if (isHydrationError(error.message)) {
+        hydrationErrors.push(error.message.slice(0, 500));
+      }
+    });
     await page.route("**/_next/static/chunks/**", async (route) => {
       if (new URL(route.request().url()).pathname.endsWith(".js")) {
         await scriptsReady;
@@ -3118,6 +3135,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     // The first page came with the document, so the browser doesn't read it.
     await expect(loading).toHaveCount(0);
     expect(browserLogReads).toEqual([]);
+    expect(hydrationErrors).toEqual([]);
   });
 
   test("waits for identity guidance hydration before accepting activation", async ({
