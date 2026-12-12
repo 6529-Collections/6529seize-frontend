@@ -18,6 +18,7 @@ import {
   type CheckedDraft,
   type DraftAsk,
   type DraftCheckContext,
+  refuseBeforeDraft,
 } from "./checkedDraft";
 import { assertChecked } from "./checkedRegistry";
 import type { Cover } from "./reads";
@@ -76,9 +77,10 @@ const variantOf = (ask: DraftAsk): { readonly variantCase?: number } => {
  * form of a variant body by the operation's name, with its case where the
  * form is one (signedOps.ts). Entry 0's member key and the request's own
  * lists of signers go as the ask gives them: a list left out is left out,
- * since the node lists the signers itself where the chain lets it.
+ * since the node lists the signers itself where the chain lets it. Only
+ * an ask `refuseBeforeDraft` lets through is sent.
  */
-const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
+export const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
   ({
     opType: SIGNED_OPS[ask.opType].codec.name,
     opVersion: ask.opVersion,
@@ -110,7 +112,8 @@ export interface Quote extends DraftFee {
 /**
  * The probe: drafts `ask` with the sponsorship when there is one, and
  * only says it pays when the draft says so; a refused sponsorship falls
- * back to the wallet's own fee. Refusals of the change itself are thrown.
+ * back to the wallet's own fee. Refusals of the change itself are thrown,
+ * and an ask the page won't sign is refused before it is drafted.
  */
 export async function quote(
   makeAsk: (cover: Cover | null) => DraftAsk,
@@ -118,6 +121,10 @@ export async function quote(
   signal?: AbortSignal,
   draft: Drafter = chainGateway.draft
 ): Promise<Quote> {
+  // Before any draft, the sponsored one included: a sponsorship changes
+  // only the fee fields, which the refusal doesn't read.
+  const ownAsk = makeAsk(null);
+  refuseBeforeDraft(ownAsk);
   if (cover !== null) {
     try {
       const sponsored = await draft(draftRequest(makeAsk(cover)), signal);
@@ -132,7 +139,7 @@ export async function quote(
       // A sponsorship that doesn't take this change: the wallet pays.
     }
   }
-  const own = await draft(draftRequest(makeAsk(null)), signal);
+  const own = await draft(draftRequest(ownAsk), signal);
   const fee = draftFee(own);
   if (fee === null) {
     throw new Error("The draft carried no fee.");
@@ -143,7 +150,8 @@ export async function quote(
 /**
  * Drafts `ask` again at Sign and checks it whole. Unless the ask keeps a
  * nonce, the draft asks for the one after this browser's last write from the
- * wallet, as the site's other writes do (`draftAskingNonce`).
+ * wallet, as the site's other writes do (`draftAskingNonce`). An ask the
+ * page won't sign is refused before it is drafted.
  */
 export async function draftChecked(
   ask: DraftAsk,
@@ -151,6 +159,7 @@ export async function draftChecked(
   signal?: AbortSignal,
   draft: Drafter = chainGateway.draft
 ): Promise<CheckedDraft> {
+  refuseBeforeDraft(ask);
   const { draft: made, asked } = await draftAskingNonce(
     draftRequest(ask),
     draft,

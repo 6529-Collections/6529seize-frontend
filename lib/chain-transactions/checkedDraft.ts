@@ -128,6 +128,10 @@ const moreSigners = (ask: DraftAsk): boolean =>
   ask.cosigners !== undefined ||
   ask.mergeSources !== undefined;
 
+/** Plain words for an ask the page won't sign, refused before its draft. */
+const REFUSED_WORDS =
+  "This page can't sign this change. Nothing was sent to the 6529 Network.";
+
 /** The chain's figures and the page's own that the check reads. */
 export interface DraftCheckContext {
   /** The network the page signs for, read before the draft. */
@@ -730,25 +734,57 @@ function sameAction(ask: DraftAsk): boolean {
   );
 }
 
-/** Every problem with `draft` as the change `ask`; empty when it is that change. */
-export function draftProblems(
-  draft: ChainDraft,
-  ask: DraftAsk,
-  ctx: DraftCheckContext
-): string[] {
+/**
+ * The problem with `ask` itself, before any draft: an operation the page
+ * doesn't sign, a key besides the signer's own, another version than the
+ * page's codec writes, or another action than its form signs. Empty when
+ * the page may draft it.
+ */
+function askProblems(ask: DraftAsk): string[] {
   if (!Object.hasOwn(SIGNED_OPS, ask.opType)) {
     return ["this page doesn't sign that kind of change"];
   }
   if (moreSigners(ask)) {
     return [MORE_SIGNERS_PROBLEM];
   }
-  const { codec } = SIGNED_OPS[ask.opType];
-  if (ask.opVersion !== codec.opVersion) {
+  if (ask.opVersion !== SIGNED_OPS[ask.opType].codec.opVersion) {
     return [OTHER_VERSION_PROBLEM];
   }
   if (!sameAction(ask)) {
     return [OTHER_ACTION_PROBLEM];
   }
+  return [];
+}
+
+/**
+ * Throws for an ask the check refuses without a draft (`askProblems`),
+ * before its draft request, so nothing is asked of the node for a change
+ * the page won't sign: a ChainOperationError "draft_mismatch" whose
+ * `values.detail` is the problem.
+ */
+export function refuseBeforeDraft(ask: DraftAsk): void {
+  const [problem] = askProblems(ask);
+  if (problem !== undefined) {
+    throw new ChainOperationError(
+      "draft_mismatch",
+      REFUSED_WORDS,
+      "DRAFT_REFUSED",
+      { detail: problem, problems: problem }
+    );
+  }
+}
+
+/** Every problem with `draft` as the change `ask`; empty when it is that change. */
+export function draftProblems(
+  draft: ChainDraft,
+  ask: DraftAsk,
+  ctx: DraftCheckContext
+): string[] {
+  const refused = askProblems(ask);
+  if (refused.length > 0) {
+    return refused;
+  }
+  const { codec } = SIGNED_OPS[ask.opType];
   const primary = codec.primaryType;
   const types = pinnedTypes(primary);
   if (types === null || !isRecord(draft) || !isRecord(draft.typedData)) {

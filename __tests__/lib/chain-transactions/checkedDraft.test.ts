@@ -40,13 +40,14 @@ import {
   OTHER_VERSION_PROBLEM,
 } from "@/lib/chain-transactions/checkedDraft";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
-import { readNetwork } from "@/lib/chain-transactions/reads";
+import { type Cover, readNetwork } from "@/lib/chain-transactions/reads";
 import {
   SIGNED_OPS,
   type SignedOpName,
 } from "@/lib/chain-transactions/signedOps";
 import {
   draftChecked,
+  draftRequest,
   quote,
   signAndSubmit,
 } from "@/lib/chain-transactions/flow";
@@ -795,30 +796,68 @@ describe("a change more than the wallet's own key signs", () => {
     }
   );
 
-  it("is drafted with its member key and its own lists as given, and leaves out a list not given", async () => {
-    const asked: ChainDraftRequest[] = [];
-    const drafter = (ask: DraftAsk) => async (request: ChainDraftRequest) => {
-      asked.push(request);
-      return nodeDraft(ask);
-    };
-    const named = sendAsk({
-      member: MEMBER,
-      cosigners: [COSIGNER],
-      mergeSources: [MERGED],
-    });
-    const plain = sendAsk();
-    await quote(() => named, null, undefined, drafter(named));
-    await quote(() => plain, null, undefined, drafter(plain));
-    expect(asked[0]).toMatchObject({
+  const COVER: Cover = {
+    allowanceId: `0x${"77".repeat(32)}`,
+    sponsor: "0x7777777777777777777777777777777777777777",
+    covers: ["BALANCE_TRANSFER"],
+    address: false,
+    left: 10n ** 18n,
+    expiresAt: 1_900_000_000_000,
+    paysFailures: false,
+  };
+
+  it.each<[string, Partial<DraftAsk>]>([
+    ["a member key for entry 0", { member: MEMBER }],
+    ["no signature entries, named", { signers: [] }],
+    ["co-signers", { cosigners: [COSIGNER] }],
+    ["a merge's other side", { mergeSources: [MERGED] }],
+    ["another version", { opVersion: 2 }],
+    [
+      "an operation the page doesn't sign",
+      { opType: "toString" as SignedOpName },
+    ],
+  ])(
+    "is refused before anything is asked of the node: %s",
+    async (_name, over) => {
+      const asked: ChainDraftRequest[] = [];
+      const drafter = async (request: ChainDraftRequest) => {
+        asked.push(request);
+        return nodeDraft(sendAsk());
+      };
+      const ask = sendAsk(over);
+      const refused = { reason: "draft_mismatch", resultName: "DRAFT_REFUSED" };
+      await expect(
+        draftChecked(ask, ctx, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      await expect(
+        quote(() => ask, null, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      await expect(
+        quote(() => ask, COVER, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      expect(asked).toEqual([]);
+    }
+  );
+
+  it("would be drafted with its member key and its own lists as given, and leaves out a list not given", () => {
+    const named = draftRequest(
+      sendAsk({
+        member: MEMBER,
+        cosigners: [COSIGNER],
+        mergeSources: [MERGED],
+      })
+    );
+    const plain = draftRequest(sendAsk());
+    expect(named).toMatchObject({
       signer: SIGNER,
       member: MEMBER,
       cosigners: [COSIGNER],
       mergeSources: [MERGED],
     });
-    expect(Object.keys(asked[1] ?? {})).toEqual(
+    expect(Object.keys(plain)).toEqual(
       expect.not.arrayContaining(["member", "cosigners", "mergeSources"])
     );
-    expect(asked[1]).toMatchObject({ signer: SIGNER });
+    expect(plain).toMatchObject({ signer: SIGNER });
   });
 });
 
