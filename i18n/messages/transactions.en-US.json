@@ -20,6 +20,7 @@
   "transactions.recent.heading": "Transactions sent from this browser",
   "transactions.recent.send": "{amount} $fake6529 to {to}",
   "transactions.recent.claim": "Claimed {amount} $fake6529",
+  "transactions.recent.op": "{label}: {what}",
   "transactions.signIn.body": "Connect your wallet to send, claim or ask for $fake6529.",
   "transactions.signIn.action": "Connect wallet",
   "transactions.noIdentity.body": "This wallet isn't in an identity on the 6529 Network yet, so it has nothing to send from. {link}",
