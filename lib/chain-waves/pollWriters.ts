@@ -87,7 +87,7 @@ const TDH_UPDATE_MARGIN_MS = 5 * 60_000;
  * with tdhApplyFromMs 0 since rule version 5), and day N stays in force
  * until it does.
  */
-export const tdhUpdateDue = (dayInForce: number, nowMs: number): boolean =>
+const tdhUpdateDue = (dayInForce: number, nowMs: number): boolean =>
   nowMs >= (dayInForce + 1) * DAY_MS - TDH_UPDATE_MARGIN_MS;
 
 const refuse = (sentence: string): never => {
