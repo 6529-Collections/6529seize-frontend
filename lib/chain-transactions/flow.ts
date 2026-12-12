@@ -117,13 +117,15 @@ export async function quote(
   signal?: AbortSignal,
   draft: Drafter = chainGateway.draft
 ): Promise<Quote> {
-  // Before any draft, the sponsored one included: a sponsorship changes
-  // only the fee fields, which the refusal doesn't read.
+  // Each ask is refused on its own before any draft, the sponsored one
+  // outside the fallback below, so the fallback can't swallow its refusal.
   const ownAsk = makeAsk(null);
   refuseBeforeDraft(ownAsk);
   if (cover !== null) {
+    const coveredAsk = makeAsk(cover);
+    refuseBeforeDraft(coveredAsk);
     try {
-      const sponsored = await draft(draftRequest(makeAsk(cover)), signal);
+      const sponsored = await draft(draftRequest(coveredAsk), signal);
       const fee = draftFee(sponsored);
       if (fee !== null && sponsorPays(sponsored, cover)) {
         return { ...fee, cover };

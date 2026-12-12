@@ -839,6 +839,10 @@ describe("a change more than the wallet's own key signs", () => {
       await expect(
         quote(() => ask, COVER, undefined, drafter)
       ).rejects.toMatchObject(refused);
+      // The sponsored ask alone, beside an own-fee ask the page signs.
+      await expect(
+        quote((c) => (c === null ? sendAsk() : ask), COVER, undefined, drafter)
+      ).rejects.toMatchObject(refused);
       expect(asked).toEqual([]);
     }
   );
