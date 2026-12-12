@@ -31,7 +31,7 @@ import {
   hasMetadataContent,
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
-import { chainEntryMaySign } from "./chainEntryMaySign";
+import { signEntryRequest } from "./signEntryRequest";
 import { isBlockedChatDropRequest } from "./chat-drop-blocked";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
@@ -446,60 +446,11 @@ export const useCreateDropSubmission = ({
     if (!wave.participation.signature_required) {
       return requestBody;
     }
-    if (!(await chainEntryMaySign({ toChain: chainWaves, locale, setToast }))) {
-      return null;
-    }
-
-    // Use direct signature if there are no terms to display
-    if (!wave.participation.terms) {
-      const { success, signature, signatureMessage } = await signDrop({
-        drop: requestBody,
-        termsOfService: null,
-      });
-
-      if (!success || !signature) {
-        return null;
-      }
-
-      return {
-        ...requestBody,
-        signature,
-        ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-      };
-    }
-
-    // For terms that need to be displayed, use the terms flow
-    return new Promise<ApiCreateDropRequest | null>((resolve) => {
-      // Define callback for when signing completes
-      const handleSigningComplete = (result: {
-        success: boolean;
-        signature?: string | undefined;
-        signatureMessage?: string | undefined;
-      }) => {
-        if (!result.success || !result.signature) {
-          resolve(null);
-          return;
-        }
-
-        const updatedDropRequest = {
-          ...requestBody,
-          signature: result.signature,
-          ...(result.signatureMessage
-            ? { signature_message: result.signatureMessage }
-            : {}),
-        };
-        resolve(updatedDropRequest);
-      };
-
-      // Show the terms modal through a global event
-      const event = new CustomEvent("showTermsModal", {
-        detail: {
-          drop: requestBody,
-          termsOfService: wave.participation.terms,
-          onComplete: handleSigningComplete,
-        },
-      });
-      document.dispatchEvent(event);
+    return signEntryRequest(requestBody, wave.participation.terms, {
+      signDrop,
+      toChain: chainWaves,
+      locale,
+      setToast,
     });
   };
 
