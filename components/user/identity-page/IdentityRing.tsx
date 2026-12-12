@@ -86,7 +86,7 @@ function centredSide(a: number, n: number): number {
   return Math.sign(Math.sin(a));
 }
 
-/** How much further out a runner's labels sit, clear of its dots. */
+/** How much further out a bead's labels sit, clear of its dots' room. */
 const RUNNER_PAD = 10;
 
 /**
@@ -125,9 +125,8 @@ function ringLabel(
 
 /**
  * Where a bead's address and its tag go: over a bead above the hub (the
- * tag over the address), under one below it, otherwise beside it. A
- * wallet that runs validators has dots around its bead, so its labels sit
- * `pad` further out.
+ * tag over the address), under one below it, otherwise beside it. A bead
+ * with room for validator dots around it has its labels `pad` further out.
  */
 function beadLabel(x: number, y: number, a: number, n: number, pad: number) {
   const side = centredSide(a, n);
@@ -295,12 +294,14 @@ function IdentityRingFigure({
         const d = Math.hypot(dx, dy) || 1;
         const isPrimary = same(wallet, primary);
         const runs = runsOf(wallet);
+        // The labels sit where the room was measured, so they stay put when
+        // the dots come.
         const { anchor, lx, ly, tagY } = beadLabel(
           x,
           y,
           a,
           n,
-          runs ? RUNNER_PAD : 0
+          dotRoom(wallet) ? RUNNER_PAD : 0
         );
         const tag = isPrimary && tags ? primaryWord : null;
         // The wallet that runs the validators: one dot per validator
