@@ -5,6 +5,7 @@ import { useState } from "react";
 import { isAddress, type Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import {
+  ANY_COLLECTION,
   DELEGATION_USE_CASES,
   PRIMARY_ADDRESS_USE_CASE,
   SUB_DELEGATION_USE_CASE,
@@ -113,7 +114,7 @@ export default function ChainDelegations() {
   const [collection, setCollection] = useState(
     SUPPORTED_COLLECTIONS[0]?.contract ?? ""
   );
-  const [useCase, setUseCase] = useState(USE_CASES[0]?.use_case ?? 1);
+  const [chosenUseCase, setUseCase] = useState(USE_CASES[0]?.use_case ?? 1);
   const [delegate, setDelegate] = useState("");
   // The primary address may have no end; every other use case lasts a
   // term, 366 days at most (delegationTerm.ts), and starts at a year.
@@ -132,8 +133,6 @@ export default function ChainDelegations() {
 
   const principalId = identity.data?.principalId ?? null;
   const useIdentity = scope === "identity" && principalId !== null;
-  // 0 never expires on the 6529 Network: the primary address only.
-  const noTerm = useCase === NO_TERM_USE_CASE;
   // The chain takes a primary address only for the whole identity, to one
   // of its own wallets; any other it refuses in the block, fee charged
   // (PRIMARY_NOT_BOUND). So it is offered only with an identity, and its
@@ -145,6 +144,18 @@ export default function ChainDelegations() {
     principalId === null
       ? USE_CASES.filter((item) => item.use_case !== NO_TERM_USE_CASE)
       : USE_CASES;
+  // A use case the list no longer offers (its identity read gone) gives way
+  // to the first one.
+  const useCase = useCases.some((item) => item.use_case === chosenUseCase)
+    ? chosenUseCase
+    : (useCases[0]?.use_case ?? 1);
+  // 0 never expires on the 6529 Network: the primary address only.
+  const noTerm = useCase === NO_TERM_USE_CASE;
+  // Readers take a primary address only from a record for every collection
+  // and all tokens; one for a single collection or token the chain still
+  // charges for, and it does nothing. So the primary address holds both.
+  const shownCollection = noTerm ? ANY_COLLECTION.contract : collection;
+  const shownAllTokens = noTerm || allTokens;
   const primaryOk =
     !noTerm ||
     (useIdentity &&
@@ -156,7 +167,7 @@ export default function ChainDelegations() {
   const formOk =
     isAddress(delegate.trim()) &&
     primaryOk &&
-    (allTokens || DIGITS.test(tokenId.trim()));
+    (shownAllTokens || DIGITS.test(tokenId.trim()));
 
   if (!wallet) {
     return (
@@ -221,10 +232,10 @@ export default function ChainDelegations() {
         useIdentity ? principalId : null,
         wallet,
         {
-          collection: collection as Hex,
+          collection: shownCollection as Hex,
           delegate: delegate.trim() as Hex,
           useCase,
-          tokenId: allTokens ? null : BigInt(tokenId.trim()),
+          tokenId: shownAllTokens ? null : BigInt(tokenId.trim()),
         },
         expiry
       );
@@ -379,8 +390,12 @@ export default function ChainDelegations() {
           </label>
           <select
             id="chain-delegation-collection"
+            aria-describedby={
+              noTerm ? "chain-delegation-primary-all" : undefined
+            }
             className={CHAIN_INPUT_CLASS}
-            value={collection}
+            value={shownCollection}
+            disabled={noTerm}
             onChange={(event) => setCollection(event.target.value)}
           >
             {SUPPORTED_COLLECTIONS.map((item) => (
@@ -389,6 +404,11 @@ export default function ChainDelegations() {
               </option>
             ))}
           </select>
+          {noTerm && (
+            <p id="chain-delegation-primary-all" className={CHAIN_HINT_CLASS}>
+              {t(locale, "chainIdentity.chainDelegations.primaryAll")}
+            </p>
+          )}
         </div>
         <div>
           <label
@@ -444,7 +464,13 @@ export default function ChainDelegations() {
                 </option>
                 {identityWallets.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {item === wallet.toLowerCase()
+                      ? t(
+                          locale,
+                          "chainIdentity.chainDelegations.primaryThisWallet",
+                          { wallet: item }
+                        )
+                      : item}
                   </option>
                 ))}
               </select>
@@ -532,7 +558,7 @@ export default function ChainDelegations() {
               <input
                 type="radio"
                 name="chain-delegation-tokens"
-                checked={allTokens}
+                checked={shownAllTokens}
                 onChange={() => setAllTokens(true)}
               />
               {t(locale, "chainIdentity.chainDelegations.allTokens")}
@@ -541,13 +567,14 @@ export default function ChainDelegations() {
               <input
                 type="radio"
                 name="chain-delegation-tokens"
-                checked={!allTokens}
+                checked={!shownAllTokens}
+                disabled={noTerm}
                 onChange={() => setAllTokens(false)}
               />
               {t(locale, "chainIdentity.chainDelegations.oneToken")}
             </label>
           </div>
-          {!allTokens && (
+          {!shownAllTokens && (
             <input
               inputMode="numeric"
               aria-label={t(locale, "chainIdentity.chainDelegations.tokenId")}
