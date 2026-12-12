@@ -326,6 +326,8 @@
   "transactions.do.lock.state.confirmed": "This wallet has been locked since {since}, confirmed by the members who sign its payments. Only they can unlock it.",
   "transactions.do.lock.waits": "{member} can lock it alone again on {time}.",
   "transactions.do.lock.waits.short": "can lock alone again on {time}",
+  "transactions.do.lock.noRules": "This wallet has no signing rules of its own, so it can't be locked.",
+  "transactions.do.lock.signers": "These members can't sign this. One member alone, or the members who sign its payments together, can lock the wallet. Only those members together can unlock it.",
   "transactions.do.member.wallet": "Wallet {wallet}",
   "transactions.do.member.helper": "Recovery contact {wallet}",
   "transactions.do.member.other": "Member {number}",

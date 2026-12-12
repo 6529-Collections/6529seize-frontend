@@ -540,12 +540,7 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
   },
   CAPABILITY_REVOKE: {
     group: "identity",
-    refused: [
-      "NOT_FOUND",
-      "NOT_AUTHORIZED_FOR_OBJECT",
-      "SIGNER_THRESHOLD",
-      "KEY_NOT_BOUND",
-    ],
+    refused: ["NOT_FOUND", "NOT_AUTHORIZED_FOR_OBJECT"],
   },
   NONCE_SKIP: {
     group: "identity",

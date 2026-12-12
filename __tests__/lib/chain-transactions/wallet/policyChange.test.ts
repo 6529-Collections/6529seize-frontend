@@ -167,17 +167,12 @@ describe("a change of the wallet's rules", () => {
         ],
         [DEFAULT, null, [WHO.P, WHO.B], "transactions.do.rules.firstAlone"],
         [DEFAULT, rules, [WHO.P, WHO.P], "transactions.do.member.signedTwice"],
-        [
-          DEFAULT,
-          rules,
-          [WHO.X],
-          "transactions.records.POLICY_SET.refused.KEY_NOT_BOUND",
-        ],
+        [DEFAULT, rules, [WHO.X], "transactions.records.refused.KEY_NOT_BOUND"],
         [
           DEFAULT,
           rules,
           [WHO.B, WHO.R],
-          "transactions.records.POLICY_SET.refused.SIGNER_THRESHOLD",
+          "transactions.records.refused.SIGNER_THRESHOLD",
         ],
         [
           higher,
@@ -383,7 +378,7 @@ describe("a cancel of a waiting change", () => {
       "transactions.do.member.signedTwice"
     );
     expect(guard(CANCEL_KIND.RECOVERY, [WHO.X])?.key).toBe(
-      "transactions.records.POLICY_CANCEL.refused.KEY_NOT_BOUND"
+      "transactions.records.refused.KEY_NOT_BOUND"
     );
     expect(guard(CANCEL_KIND.RECOVERY, [WHO.P, WHO.B])).toBeNull();
     const facts = policyCancelFacts("en-US", rules, T);
@@ -410,8 +405,8 @@ describe("a cancel of a waiting change", () => {
       "transactions.do.stop.soloAgain",
       "transactions.do.stop.none",
       "transactions.records.POLICY_CANCEL.refused.NOT_FOUND",
-      "transactions.records.POLICY_CANCEL.refused.KEY_NOT_BOUND",
-      "transactions.records.POLICY_CANCEL.refused.SIGNER_THRESHOLD",
+      "transactions.records.refused.KEY_NOT_BOUND",
+      "transactions.records.refused.SIGNER_THRESHOLD",
     ]) {
       expect(messages[key]).toBeDefined();
     }
@@ -454,13 +449,11 @@ describe("a permission taken back by a wallet with rules", () => {
       nonceLane: 8,
       nowMs: 0,
     });
-    expect(line?.key).toBe(
-      "transactions.records.CAPABILITY_REVOKE.refused.SIGNER_THRESHOLD"
-    );
+    expect(line?.key).toBe("transactions.records.refused.SIGNER_THRESHOLD");
     expect(messages[line?.key ?? ""]).toBeDefined();
     expect(
       walletRevokeGuard({ rules, signers: [WHO.R], nonceLane: 0, nowMs: 0 })
         ?.key
-    ).toBe("transactions.records.CAPABILITY_REVOKE.refused.KEY_NOT_BOUND");
+    ).toBe("transactions.records.refused.KEY_NOT_BOUND");
   });
 });

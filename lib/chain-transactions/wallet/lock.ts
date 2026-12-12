@@ -215,20 +215,22 @@ export const lockWaitNote =
   };
 
 /**
- * WALLET_LOCK's refusals in its record's words. A member signing twice is
- * refused before any block, so no record gives it words: the do screen's.
+ * WALLET_LOCK's refusals in the words its record gives them, except two
+ * the do screen says itself: a member signing twice, refused before any
+ * block, and signers short of the rules, where the screen says who can
+ * lock and unlock.
  */
 const LOCK_REFUSALS: Readonly<Record<string, MessageKey>> = {
-  SIGNER_THRESHOLD: "transactions.records.WALLET_LOCK.refused.SIGNER_THRESHOLD",
-  KEY_NOT_BOUND: "transactions.records.WALLET_LOCK.refused.KEY_NOT_BOUND",
+  SIGNER_THRESHOLD: "transactions.do.lock.signers",
+  KEY_NOT_BOUND: "transactions.records.refused.KEY_NOT_BOUND",
   SIGNATURE_LIST: "transactions.do.member.signedTwice",
   LOCK_REFUSED: "transactions.records.WALLET_LOCK.refused.LOCK_REFUSED",
 };
 
 /**
  * A WALLET_LOCK the chain would refuse, said before any draft is asked
- * for, in the words its record gives the same refusal; null when the
- * chain would take it.
+ * for; null when the chain would take it. A wallet with no rules of its
+ * own is told so.
  */
 export function walletLockGuard(input: {
   readonly action: number;
@@ -236,6 +238,9 @@ export function walletLockGuard(input: {
   readonly signers: readonly string[];
   readonly nowMs: number;
 }): Say | null {
+  if (input.rules === null) {
+    return { tone: "bad", key: "transactions.do.lock.noRules" };
+  }
   const problem = walletLockProblem(input);
   const key = problem === null ? undefined : LOCK_REFUSALS[problem];
   return key === undefined ? null : { tone: "bad", key };

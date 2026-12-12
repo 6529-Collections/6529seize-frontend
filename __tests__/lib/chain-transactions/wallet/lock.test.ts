@@ -240,7 +240,7 @@ describe("the lock over time", () => {
 });
 
 describe("what the page says", () => {
-  it("refuses in the words the record gives the same refusal", () => {
+  it("refuses in the record's words, or says who can lock", () => {
     const say = walletLockGuard({
       action: LOCK_ACTION.UNLOCK,
       rules: readOf(NOTHING, 1_000),
@@ -251,20 +251,31 @@ describe("what the page says", () => {
       tone: "bad",
       key: "transactions.records.WALLET_LOCK.refused.LOCK_REFUSED",
     });
-    for (const problem of [
-      ["SIGNER_THRESHOLD", [WHO.B, WHO.R]],
-      ["KEY_NOT_BOUND", [WHO.X]],
-      ["SIGNATURE_LIST", [WHO.R, WHO.R]],
+    for (const [signers, key] of [
+      [[WHO.B, WHO.R], "transactions.do.lock.signers"],
+      [[WHO.X], "transactions.records.refused.KEY_NOT_BOUND"],
+      [[WHO.R, WHO.R], "transactions.do.member.signedTwice"],
     ] as const) {
       const line = walletLockGuard({
         action: LOCK_ACTION.LOCK,
         rules: readOf(NOTHING, 1_000),
-        signers: problem[1],
+        signers,
         nowMs: 2_000,
       });
-      expect(line?.tone).toBe("bad");
-      expect(messages[line?.key ?? ""]).toBeDefined();
+      expect(line).toEqual({ tone: "bad", key });
+      expect(messages[key]).toBeDefined();
     }
+    const noRules = walletLockGuard({
+      action: LOCK_ACTION.LOCK,
+      rules: null,
+      signers: [WHO.R],
+      nowMs: 2_000,
+    });
+    expect(noRules).toEqual({
+      tone: "bad",
+      key: "transactions.do.lock.noRules",
+    });
+    expect(messages["transactions.do.lock.noRules"]).toBeDefined();
     expect(
       walletLockGuard({
         action: LOCK_ACTION.LOCK,

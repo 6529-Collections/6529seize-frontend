@@ -206,7 +206,7 @@ describe("a recovery's refusals, in the chain's order and in words", () => {
       rules,
       signers: ["X"],
       problem: "KEY_NOT_BOUND",
-      key: "transactions.records.RECOVERY_START.refused.KEY_NOT_BOUND",
+      key: "transactions.records.refused.KEY_NOT_BOUND",
     },
     {
       name: "starters that aren't the signers",
@@ -360,7 +360,7 @@ describe("a recovery's wait, in lines for the screen", () => {
     expect(startersOf(null, [WHO.B], T)).toBeNull();
     for (const key of [
       "transactions.do.recovery.lede",
-      "transactions.records.RECOVERY_START.refused.SIGNER_THRESHOLD",
+      "transactions.records.refused.SIGNER_THRESHOLD",
       "transactions.records.RECOVERY_START.refused.MEMBER_UNPROVEN",
     ]) {
       expect(messages[key]).toBeDefined();

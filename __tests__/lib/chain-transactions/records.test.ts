@@ -285,6 +285,25 @@ describe("the words of every transaction's record", () => {
     expect(refusalKey(null, null)).toBeNull();
   });
 
+  it("gives signers short of the rules, or a wallet that can't sign, one set of words", () => {
+    const signing = [
+      ["SIGNER_THRESHOLD", "0x0212"],
+      ["KEY_NOT_BOUND", "0x0205"],
+    ] as const;
+    for (const op of [...Object.keys(RECORD_WORDS), null]) {
+      for (const [name, code] of signing) {
+        const key = `transactions.records.refused.${name}`;
+        expect(refusalKey(op, { code, name })).toBe(key);
+        expect(refusalKey(op, { code, name: "" })).toBe(key);
+      }
+    }
+    expect(
+      Object.entries(RECORD_WORDS).filter(([, w]) =>
+        signing.some(([name]) => w.refused?.includes(name) === true)
+      )
+    ).toEqual([]);
+  });
+
   it("uses no spec terms or xTDH in any record's words", () => {
     const record = Object.entries(messages).filter(
       ([key]) =>

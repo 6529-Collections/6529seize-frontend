@@ -372,19 +372,19 @@ describe("a member's answer to a proposal", () => {
       "the wallet's own rules aren't met",
       { walletRules: P_RULES },
       "SIGNER_THRESHOLD",
-      "transactions.records.PROPOSAL_APPROVE.refused.SIGNER_THRESHOLD",
+      "transactions.records.refused.SIGNER_THRESHOLD",
     ],
     [
       "a signer isn't the wallet's",
       { walletRules: P_RULES, signers: [WHO.P, WHO.R] },
       "KEY_NOT_BOUND",
-      "transactions.records.PROPOSAL_APPROVE.refused.KEY_NOT_BOUND",
+      "transactions.records.refused.KEY_NOT_BOUND",
     ],
     [
       "a key is another member's own wallet",
       { wallet: WHO.R, signers: [WHO.B] },
       "KEY_NOT_BOUND",
-      "transactions.records.PROPOSAL_APPROVE.refused.KEY_NOT_BOUND",
+      "transactions.records.refused.KEY_NOT_BOUND",
     ],
     [
       "a key counts for another member's approval",

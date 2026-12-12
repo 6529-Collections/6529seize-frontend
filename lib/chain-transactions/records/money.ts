@@ -135,20 +135,15 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       ),
       soloStop: soloStop("transactions.records.POLICY_SET.fields.soloStop"),
     },
-    refused: [
-      "SIGNER_THRESHOLD",
-      "KEY_NOT_BOUND",
-      "RECOVERY_PENDING",
-      "MEMBER_UNPROVEN",
-    ],
+    refused: ["RECOVERY_PENDING", "MEMBER_UNPROVEN"],
   },
   POLICY_CANCEL: {
     group: "money",
-    refused: ["NOT_FOUND", "SIGNER_THRESHOLD", "KEY_NOT_BOUND"],
+    refused: ["NOT_FOUND"],
   },
   RECOVERY_START: {
     group: "money",
-    refused: ["SIGNER_THRESHOLD", "KEY_NOT_BOUND", "MEMBER_UNPROVEN"],
+    refused: ["MEMBER_UNPROVEN"],
     // opVersion 2: the rules the wallet has once the recovery applies, and
     // who started it. The recovery's own wait is the rules in force's.
     fields: {
@@ -180,7 +175,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   },
   WALLET_LOCK: {
     group: "money",
-    refused: ["LOCK_REFUSED", "SIGNER_THRESHOLD", "KEY_NOT_BOUND"],
+    refused: ["LOCK_REFUSED"],
   },
   PROPOSAL_CREATE: {
     group: "money",
@@ -201,8 +196,6 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       "PROPOSAL_APPROVAL_INVALID",
       "APPROVAL_FORM",
       "KEY_IN_USE",
-      "SIGNER_THRESHOLD",
-      "KEY_NOT_BOUND",
     ],
     variants: APPROVAL_VARIANTS,
     says: approvalSays,
