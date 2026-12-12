@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Hex } from "viem";
 
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
@@ -499,6 +499,34 @@ function bodyLate(
   return reads < BODY_READS ? "reading" : "missing";
 }
 
+/** Where a run of reads without the row's body began, for one transaction. */
+interface LateFrom {
+  current: { readonly id: string; readonly from: number } | null;
+}
+
+/**
+ * How many reads in a row have brought the transaction's row without what
+ * was signed, the first of them counting 1; 0 while the row has it or
+ * hasn't come. Counted from that first read, not from when the page
+ * opened, so a transaction that waited for its block still gets its
+ * re-reads. `count` is the query's reads so far.
+ */
+function readsWithoutBody(
+  id: string,
+  tx: unknown,
+  count: number,
+  since: LateFrom
+): number {
+  if (!rowLacksBody(tx)) {
+    since.current = null;
+    return 0;
+  }
+  if (since.current?.id !== id) {
+    since.current = { id, from: count };
+  }
+  return count - since.current.from + 1;
+}
+
 /** What this browser kept of a transaction it signed on another screen. */
 const keptSource = (r: OpRecord): RecordSource => ({
   op: r.op,
@@ -538,6 +566,7 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
       : (record ?? opRecord);
 
   const client = useQueryClient();
+  const lateFrom = useRef<LateFrom["current"]>(null);
   const read = useQuery({
     queryKey: txKey("tx", id),
     queryFn: ({ signal }) => chainGateway.readTx(id as Hex, signal),
@@ -546,9 +575,13 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
       const settled =
         kept !== undefined &&
         settledView(viewOf(kept, query.state.data, now), query.state.data);
-      const rereading =
-        rowLacksBody(query.state.data?.tx ?? null) &&
-        query.state.dataUpdateCount < BODY_READS;
+      const late = readsWithoutBody(
+        id,
+        query.state.data?.tx ?? null,
+        query.state.dataUpdateCount,
+        lateFrom
+      );
+      const rereading = late > 0 && late < BODY_READS;
       return settled && !rereading ? false : POLL_MS;
     },
   });
@@ -559,7 +592,12 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
   const reads =
     read.dataUpdatedAt === 0
       ? 0
-      : (client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0);
+      : readsWithoutBody(
+          id,
+          read.data?.tx ?? null,
+          client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0,
+          lateFrom
+        );
   const facts = chainTxFacts(read.data);
   const fromChain = readSource(read.data?.tx ?? null);
   const fromBrowser =

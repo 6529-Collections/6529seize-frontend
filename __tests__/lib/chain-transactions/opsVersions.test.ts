@@ -302,9 +302,10 @@ describe("every version of every operation the chain serves", () => {
       }
     }
     await settle();
-    // Every version's rows, less the small-number codes with no words of
-    // their own, which no record shows.
-    expect(rows).toBeGreaterThan(280);
+    // Counted with the currency known, as the page reads them: every
+    // version's rows, less the small-number codes with no words of their
+    // own and the amounts with no known asset, which no record shows.
+    expect(rows).toBeGreaterThanOrEqual(287);
     expect(empty).toEqual([]);
     expect(consoleError).not.toHaveBeenCalled();
     expect(reportUnregisteredMessageKey).not.toHaveBeenCalled();

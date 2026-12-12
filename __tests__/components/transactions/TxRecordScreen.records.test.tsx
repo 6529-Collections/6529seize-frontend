@@ -379,6 +379,58 @@ describe("a record from the chain alone", () => {
     }
   });
 
+  it("re-reads a row without its details from when it comes, however long the block took", async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      readTx.mockResolvedValue(chainRead("pending", 0x0103));
+      renderRecord();
+      // It waits for its block over more reads than the re-reads allow.
+      for (let i = 0; i < 8; i += 1) {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(5_000);
+        });
+      }
+      const waiting = readTx.mock.calls.length;
+      expect(waiting).toBeGreaterThan(6);
+
+      readTx.mockResolvedValue(
+        chainRead("final", 0x0103, {
+          row: {
+            name: "HANDLE_CLAIM",
+            opVersion: null,
+            op: null,
+            signer: { keyType: null, address: null },
+            principal: ALICE,
+          },
+        })
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+      expect(
+        await screen.findByText(
+          "Its details are on their way from the network."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/didn't arrive/)).not.toBeInTheDocument();
+
+      for (let i = 0; i < 8; i += 1) {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(5_000);
+        });
+      }
+      // Six reads of the row without its details, then it says so.
+      expect(readTx).toHaveBeenCalledTimes(waiting + 6);
+      expect(
+        await screen.findByText(
+          "Its details didn't arrive from the network. Try again in a moment."
+        )
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("says a record only validators send is sent by validators", async () => {
     readTx.mockResolvedValue(chainRead("final", 0x0c01));
     renderRecord();
