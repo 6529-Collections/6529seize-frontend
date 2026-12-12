@@ -640,7 +640,7 @@ describe("writeChainVote", () => {
         "a decision counting its result",
         { due: true },
         5n,
-        "This decision is counting its result. Try again in a few minutes.",
+        "This decision's result hasn't been counted yet, so this can't change until it is.",
       ],
       [
         "voting not started",
