@@ -102,6 +102,10 @@ env:
   # (owner decision, 2026-11-27, after a clean 24 h flag-off soak). Turn it off
   # by removing this line and redeploying; don't revert the code.
   NEXT_PUBLIC_E2EE_READ_SYNC: "true"
+  # The Transactions page at /transactions, with Send, Claim and Ask, and the
+  # Wallets tab's shortcuts into it: on in production (owner decision,
+  # 2026-12-12). Turn it off by removing this line and redeploying.
+  NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true"
   # 6529 Stream at /stream, on Sepolia: its pages, read APIs and RPC relay, the
   # Collections entry, and Sepolia in the wallet chain list (owner decision,
   # 2026-12-06). Sepolia reads use the public gateways while STREAM_RPC_URL is
