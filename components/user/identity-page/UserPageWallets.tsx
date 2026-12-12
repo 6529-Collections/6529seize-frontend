@@ -481,6 +481,15 @@ export default function UserPageWallets({
           <UserPageIdentityStatementsConsolidatedAddresses
             profile={profile}
             heading={t(locale, "identityPage.wallets.each")}
+            // How many wallets it lists. 6529.io's consolidation limit
+            // doesn't apply to an identity on the 6529 chain.
+            countLabel={t(
+              locale,
+              listed.length === 1
+                ? "identityPage.wallets.count.one"
+                : "identityPage.wallets.count.other",
+              { count: formatInteger(locale, listed.length) }
+            )}
             walletDetails={(wallet) => {
               // No holdings read for it: no details, not an empty strip.
               const row = byWallet.get(wallet);
