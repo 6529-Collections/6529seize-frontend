@@ -1,0 +1,311 @@
+/**
+ * @jest-environment node
+ */
+import type { Hex } from "viem";
+
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  readEscrow,
+  readEscrowsFor,
+  readSponsorships,
+  type EscrowFacts,
+  type EscrowList,
+  type EscrowRow,
+  type Sponsorship,
+} from "@/lib/chain-money/reads";
+import { MONEY_ENTRIES } from "@/lib/chain-transactions/do/entries/money";
+import type {
+  DoBody,
+  DoContext,
+  DoEntry,
+} from "@/lib/chain-transactions/do/entry";
+
+/**
+ * The money group's /transactions/do screens: what each signs and for
+ * whom, which held payments and sponsorships each reads and offers, and
+ * the record's words for the refusal the chain would give a pick
+ * (lib/chain-money/escrowGuards.ts and sponsorGuards.ts hold the rules).
+ */
+
+jest.mock("@/lib/chain-money/reads", () => ({
+  ...jest.requireActual("@/lib/chain-money/reads"),
+  readEscrow: jest.fn(),
+  readEscrowsFor: jest.fn(),
+  readSponsorships: jest.fn(),
+}));
+
+jest.mock("@/i18n/locales", () => ({
+  ...jest.requireActual("@/i18n/locales"),
+  getBrowserLocale: () => "en-US",
+}));
+
+const escrowRead = readEscrow as jest.Mock;
+const escrowsRead = readEscrowsFor as jest.Mock;
+const sponsorshipsRead = readSponsorships as jest.Mock;
+
+const DAY = 86_400_000;
+const NOW = 1_800_000_000_000;
+const CURRENCY = `0x${"c6".repeat(32)}` as Hex;
+const WALLET = "0x9c1f2e3d4c5b6a7980716253443526170819fa0b" as Hex;
+const OTHER = "0x6b2e9d4c1a8f7e3d5c0b9a2f4e6d8c1b3a5f7e20" as Hex;
+const IDENTITY = `0x${"1d".repeat(32)}` as Hex;
+const FUNDING = `0x${"e1".repeat(32)}` as Hex;
+const PAYING_ME = `0x${"e2".repeat(32)}` as Hex;
+const PAID = `0x${"e3".repeat(32)}` as Hex;
+const PRIZE = `0x${"e4".repeat(32)}` as Hex;
+const ALLOWANCE = `0x${"a1".repeat(32)}` as Hex;
+
+const signal = new AbortController().signal;
+const ctx = (over: Partial<DoContext> = {}): DoContext => ({
+  wallet: WALLET,
+  identity: { id: IDENTITY, handle: "brightmoss" },
+  signal,
+  ...over,
+});
+
+const row = (escrowId: Hex, over: Partial<EscrowRow> = {}): EscrowRow => ({
+  escrowId,
+  roles: ["funder"],
+  prize: false,
+  status: "funding",
+  assetId: CURRENCY,
+  funded: 4n,
+  target: 10n,
+  deadline: NOW + DAY,
+  resultTime: null,
+  decisionId: null,
+  ...over,
+});
+
+/** The wallet's list: one it funds, one paying it, one paid out, a prize. */
+const LIST: EscrowList = {
+  identity: IDENTITY,
+  escrows: [
+    row(FUNDING),
+    row(PAYING_ME, { roles: ["payee"], status: "active", funded: 10n }),
+    row(PAID, { status: "released", funded: 10n }),
+    row(PRIZE, {
+      roles: [],
+      prize: true,
+      status: "active",
+      funded: 10n,
+      resultTime: NOW - DAY,
+      decisionId: `0x${"d1".repeat(32)}`,
+    }),
+  ],
+  skipped: 0,
+  complete: true,
+};
+
+/** A held payment's own read: the wallet funds it, OTHER releases it. */
+const facts = (
+  escrowId: Hex,
+  over: Partial<EscrowFacts> = {}
+): EscrowFacts => ({
+  escrowId,
+  prize: false,
+  funder: WALLET,
+  controller: { kind: "wallet", account: OTHER },
+  assetId: CURRENCY,
+  target: 10n,
+  funded: 4n,
+  status: "funding",
+  decisionId: null,
+  resultTime: null,
+  deadline: NOW + DAY,
+  refundTo: WALLET,
+  payouts: [{ rank: 0, payee: OTHER, amount: 10n }],
+  result: null,
+  ...over,
+});
+
+const sponsorship = (over: Partial<Sponsorship> = {}): Sponsorship => ({
+  allowanceId: ALLOWANCE,
+  sponsor: WALLET,
+  beneficiaries: [{ kind: "identity", value: IDENTITY }],
+  ops: [0x0b02],
+  perActionCap: 10n ** 16n,
+  perBeneficiaryCap: 0n,
+  totalCap: 10n ** 18n,
+  perBeneficiaryDayCap: 0n,
+  perBeneficiaryDayFailCap: 0n,
+  flags: 0,
+  expiresAt: NOW + 30 * DAY,
+  left: 4n * 10n ** 17n,
+  uses: [],
+  ...over,
+});
+
+function entry(slug: string): DoEntry {
+  const found = MONEY_ENTRIES.find((e) => e.slug === slug);
+  if (found === undefined) {
+    throw new Error(`no entry ${slug}`);
+  }
+  return found;
+}
+
+/** An entry's reads for `c`, then its pick's items and its guard's word. */
+async function screen(slug: string, c: DoContext = ctx()) {
+  const e = entry(slug);
+  const reads = await e.reads?.(c);
+  const pick = Object.values(e.fields ?? {}).find((f) => f.kind === "pick");
+  return {
+    reads,
+    items: pick?.kind === "pick" ? pick.items(reads, c) : [],
+    guard: (body: DoBody) => e.guard?.(body, reads, c) ?? null,
+  };
+}
+
+const refused = (op: string, name: string) => ({
+  words: `transactions.records.${op}.refused.${name}`,
+});
+
+beforeEach(() => {
+  jest.spyOn(Date, "now").mockReturnValue(NOW);
+  jest
+    .spyOn(chainGateway, "getOps")
+    .mockResolvedValue({
+      ruleVersion: 16,
+      currencyAsset: CURRENCY.toUpperCase() as Hex,
+    });
+  escrowsRead.mockReset().mockResolvedValue(LIST);
+  escrowRead
+    .mockReset()
+    .mockImplementation((id: Hex) => Promise.resolve(facts(id)));
+  sponsorshipsRead
+    .mockReset()
+    .mockResolvedValue({ sponsorships: [sponsorship()], complete: true });
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+describe("the money screens", () => {
+  it("sign each held payment action and a sponsorship's end, for the wallet or its identity", () => {
+    expect(
+      MONEY_ENTRIES.map((e) => [e.slug, e.op, e.actor, e.confirm?.kind ?? null])
+    ).toEqual([
+      ["add-to-held-payment", "ESCROW_FUND", "wallet", null],
+      ["pay-out-held-payment", "ESCROW_RELEASE", "identity", "tick"],
+      ["send-held-payment-back", "ESCROW_REFUND", "wallet", null],
+      ["cancel-held-payment", "ESCROW_CANCEL", "identity", "tick"],
+      ["end-sponsorship", "FEE_SPONSOR_REVOKE", "wallet", null],
+    ]);
+    expect(entry("add-to-held-payment").fields?.["amount"]).toEqual({
+      kind: "amount",
+      min: 1n,
+    });
+  });
+
+  it("read each held payment an action may apply to, once, and offer it by its title", async () => {
+    const fund = await screen("add-to-held-payment");
+    expect(escrowsRead).toHaveBeenCalledWith(WALLET, signal);
+    expect(escrowRead.mock.calls).toEqual([[FUNDING, signal]]);
+    expect(fund.items).toEqual([
+      { value: FUNDING, say: { words: "transactions.do.escrowFund.held" } },
+    ]);
+
+    escrowRead.mockClear();
+    const release = await screen("pay-out-held-payment");
+    expect(escrowRead.mock.calls.map(([id]) => id)).toEqual([PRIZE]);
+    expect(release.items).toEqual([
+      { value: PRIZE, say: { words: "transactions.do.escrowFund.prize" } },
+    ]);
+  });
+
+  it("read nothing of a wallet before one is connected, and take an unreadable list as empty", async () => {
+    const none = await screen("add-to-held-payment", ctx({ wallet: null }));
+    expect(escrowsRead).not.toHaveBeenCalled();
+    expect(none.items).toEqual([]);
+    expect(none.guard({ escrowId: FUNDING, amount: 1n })).toBeNull();
+
+    escrowsRead.mockResolvedValue("unknown");
+    const unknown = await screen("send-held-payment-back");
+    expect(unknown.reads).toMatchObject({
+      currency: CURRENCY,
+      list: { escrows: [], complete: false },
+    });
+    expect(escrowRead).not.toHaveBeenCalled();
+  });
+
+  it("refuse in the record's words what the chain would refuse of the pick", async () => {
+    const fund = await screen("add-to-held-payment");
+    expect(fund.guard({ escrowId: FUNDING, amount: 6n })).toBeNull();
+    expect(fund.guard({ escrowId: FUNDING, amount: 7n })).toEqual(
+      refused("ESCROW_FUND", "OVERBOOKED")
+    );
+    expect(
+      fund.guard({ escrowId: FUNDING.toUpperCase(), amount: "7" })
+    ).toEqual(refused("ESCROW_FUND", "OVERBOOKED"));
+    // A payment the screen didn't read is the chain's to judge.
+    expect(fund.guard({ escrowId: PAID, amount: 7n })).toBeNull();
+    expect(fund.guard({})).toBeNull();
+
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(facts(id, { status: "active", funded: 10n }))
+    );
+    escrowsRead.mockResolvedValue({
+      ...LIST,
+      escrows: [row(FUNDING, { roles: ["controller"], status: "active" })],
+    });
+    const release = await screen("pay-out-held-payment");
+    expect(release.guard({ escrowId: FUNDING })).toEqual(
+      refused("ESCROW_RELEASE", "NOT_AUTHORIZED_FOR_OBJECT")
+    );
+    const asController = await screen(
+      "pay-out-held-payment",
+      ctx({ wallet: OTHER })
+    );
+    expect(asController.guard({ escrowId: FUNDING })).toBeNull();
+  });
+
+  it("send a held payment back only once it is due, and cancel it only before its deadline", async () => {
+    escrowsRead.mockResolvedValue({
+      ...LIST,
+      escrows: [row(FUNDING, { deadline: NOW - 1 })],
+    });
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(facts(id, { deadline: NOW + DAY }))
+    );
+    const back = await screen("send-held-payment-back");
+    expect(back.guard({ escrowId: FUNDING })).toEqual(
+      refused("ESCROW_REFUND", "ESCROW_NOT_DUE")
+    );
+
+    escrowsRead.mockResolvedValue(LIST);
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(facts(id, { deadline: NOW - 1 }))
+    );
+    const cancel = await screen("cancel-held-payment");
+    expect(cancel.guard({ escrowId: FUNDING })).toEqual(
+      refused("ESCROW_CANCEL", "ESCROW_PAST_DEADLINE")
+    );
+  });
+
+  it("end only a sponsorship the wallet set", async () => {
+    const end = await screen("end-sponsorship");
+    expect(sponsorshipsRead).toHaveBeenCalledWith(WALLET, signal);
+    expect(end.items).toEqual([
+      {
+        value: ALLOWANCE,
+        say: {
+          words: "transactions.do.sponsorEnd.left",
+          values: { left: "0.4", total: "1" },
+        },
+      },
+    ]);
+    expect(end.guard({ allowanceId: ALLOWANCE })).toBeNull();
+
+    const switched = await screen("end-sponsorship", ctx({ wallet: OTHER }));
+    expect(switched.items).toEqual([]);
+    expect(switched.guard({ allowanceId: ALLOWANCE })).toEqual(
+      refused("FEE_SPONSOR_REVOKE", "NOT_AUTHORIZED_FOR_OBJECT")
+    );
+
+    sponsorshipsRead.mockResolvedValue(null);
+    const none = await screen("end-sponsorship");
+    expect(none.items).toEqual([]);
+    const away = await screen("end-sponsorship", ctx({ wallet: null }));
+    expect(away.items).toEqual([]);
+    expect(away.guard({ allowanceId: ALLOWANCE })).toBeNull();
+  });
+});
