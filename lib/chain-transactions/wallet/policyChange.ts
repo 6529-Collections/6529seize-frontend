@@ -397,7 +397,7 @@ export function policyCancelGuard(
   if (problem === "SOLO_WAIT" && rules !== null) {
     return {
       tone: "bad",
-      key: "transactions.do.cancel.soloWait",
+      key: "transactions.do.stop.soloWait",
       values: {
         member: soloStopName(locale, policyAt(rules, nowMs)) ?? "",
         time: msText(locale, BigInt(rules.lastSoloStopMs + SOLO_STOP_EVERY_MS)),
@@ -408,7 +408,7 @@ export function policyCancelGuard(
     case null:
       return null;
     case "KIND":
-      return { tone: "bad", key: "transactions.do.cancel.kind" };
+      return { tone: "bad", key: "transactions.do.stop.kind" };
     case "SIGNATURE_LIST":
       return { tone: "bad", key: SIGNED_TWICE };
     default:
@@ -428,7 +428,7 @@ export function policyCancelFacts(
 ): readonly Say[] {
   const waiting = rules === null ? null : waitingAt(rules, nowMs);
   if (rules === null || waiting === null || rules.pending === null) {
-    return [{ tone: "dim", key: "transactions.do.cancel.none" }];
+    return [{ tone: "dim", key: "transactions.do.stop.none" }];
   }
   const time = (ms: number) => msText(locale, BigInt(ms));
   const lines: Say[] = [
@@ -436,8 +436,8 @@ export function policyCancelFacts(
       tone: "warn",
       key:
         waiting === "recovery"
-          ? "transactions.do.cancel.recovery"
-          : "transactions.do.cancel.weakening",
+          ? "transactions.do.stop.recovery"
+          : "transactions.do.stop.weakening",
       values: { time: time(rules.pending.appliesAtMs) },
     },
   ];
@@ -447,12 +447,12 @@ export function policyCancelFacts(
       soloStopFree(rules, nowMs)
         ? {
             tone: "dim",
-            key: "transactions.do.cancel.solo",
+            key: "transactions.do.stop.solo",
             values: { member },
           }
         : {
             tone: "dim",
-            key: "transactions.do.cancel.soloAgain",
+            key: "transactions.do.stop.soloAgain",
             values: {
               member,
               time: time(rules.lastSoloStopMs + SOLO_STOP_EVERY_MS),

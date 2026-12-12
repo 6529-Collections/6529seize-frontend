@@ -371,10 +371,10 @@ describe("a cancel of a waiting change", () => {
         nowMs: T,
       });
     const wait = guard(CANCEL_KIND.RECOVERY, [WHO.P]);
-    expect(wait?.key).toBe("transactions.do.cancel.soloWait");
+    expect(wait?.key).toBe("transactions.do.stop.soloWait");
     expect(wait?.values?.["member"]).toMatch(/^Wallet 0xf699be/);
     expect(guard(CANCEL_KIND.CONTROL, [WHO.P])?.key).toBe(
-      "transactions.do.cancel.kind"
+      "transactions.do.stop.kind"
     );
     expect(guard(CANCEL_KIND.WEAKENING, [WHO.P, WHO.B])?.key).toBe(
       "transactions.records.POLICY_CANCEL.refused.NOT_FOUND"
@@ -388,27 +388,27 @@ describe("a cancel of a waiting change", () => {
     expect(guard(CANCEL_KIND.RECOVERY, [WHO.P, WHO.B])).toBeNull();
     const facts = policyCancelFacts("en-US", rules, T);
     expect(facts.map((line) => line.key)).toEqual([
-      "transactions.do.cancel.recovery",
-      "transactions.do.cancel.soloAgain",
+      "transactions.do.stop.recovery",
+      "transactions.do.stop.soloAgain",
     ]);
     const free = rulesOf(TWO, {
       pending: { kind: "recovery", appliesAtMs: T + DAY },
     });
     expect(policyCancelFacts("en-US", free, T).map((l) => l.key)).toEqual([
-      "transactions.do.cancel.recovery",
-      "transactions.do.cancel.solo",
+      "transactions.do.stop.recovery",
+      "transactions.do.stop.solo",
     ]);
     expect(policyCancelFacts("en-US", null, T).map((l) => l.key)).toEqual([
-      "transactions.do.cancel.none",
+      "transactions.do.stop.none",
     ]);
     for (const key of [
-      "transactions.do.cancel.soloWait",
-      "transactions.do.cancel.kind",
-      "transactions.do.cancel.recovery",
-      "transactions.do.cancel.weakening",
-      "transactions.do.cancel.solo",
-      "transactions.do.cancel.soloAgain",
-      "transactions.do.cancel.none",
+      "transactions.do.stop.soloWait",
+      "transactions.do.stop.kind",
+      "transactions.do.stop.recovery",
+      "transactions.do.stop.weakening",
+      "transactions.do.stop.solo",
+      "transactions.do.stop.soloAgain",
+      "transactions.do.stop.none",
       "transactions.records.POLICY_CANCEL.refused.NOT_FOUND",
       "transactions.records.POLICY_CANCEL.refused.KEY_NOT_BOUND",
       "transactions.records.POLICY_CANCEL.refused.SIGNER_THRESHOLD",
