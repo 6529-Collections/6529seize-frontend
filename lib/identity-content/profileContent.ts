@@ -16,7 +16,13 @@ import {
   IDENTITY_IMAGE_BASE,
 } from "./config";
 import type { Hex } from "viem";
-import { cidDigest, parseBlockList } from "./blockList";
+import {
+  cidDigest,
+  EMPTY_BLOCK_LIST,
+  isBlocked,
+  parseBlockList,
+  type BlockList,
+} from "./blockList";
 import { bytesMatchCid, parseContentCid, type ContentCid } from "./contentCid";
 import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
 
@@ -32,8 +38,8 @@ import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
  * - `bio`: the About text.
  * - `website`: the website, read only from a document the holder signed.
  *
- * Each part the document doesn't give is null, and the page shows
- * 6529.io's own value for it, so nothing goes blank. `imported` marks the
+ * Each part the document doesn't give is null. A document the holder
+ * signed is complete: a part it leaves out is empty. `imported` marks the
  * import's own version-1 document, a snapshot of 6529.io: there 6529.io's
  * current values come first, and the document only fills what 6529.io lacks.
  */
@@ -43,6 +49,12 @@ export interface IdentityContent {
   readonly bannerImage: ContentCid | null;
   readonly bannerColors: readonly [string, string] | null;
   readonly website: string | null;
+  /**
+   * The document names a picture, or a banner, in a form this page doesn't
+   * read, such as the URL the move copied: 6529.io's own stands.
+   */
+  readonly sitePicture: boolean;
+  readonly siteBanner: boolean;
   readonly imported: boolean;
 }
 
@@ -50,7 +62,7 @@ export interface IdentityContent {
 export const ABOUT_SHOWN_MAX = 500;
 
 function shownAbout(bio: string | null): string | null {
-  if (bio === null || bio.trim() === "") return null;
+  if (bio === null) return null;
   const characters = Array.from(bio);
   return characters.length <= ABOUT_SHOWN_MAX
     ? bio
@@ -63,25 +75,74 @@ export function contentOfDoc(
   doc: ProfileDoc,
   imported = false
 ): IdentityContent {
-  const field = (key: string): string | null => doc.fields.get(key) ?? null;
-  const bio = field(PROFILE_DOC_KEYS.bio);
+  const field = (key: string): string | null => {
+    const value = doc.fields.get(key) ?? null;
+    return value === null || value.trim() === "" ? null : value;
+  };
+  const avatar = field(PROFILE_DOC_KEYS.avatar);
   const banner1 = field(PROFILE_DOC_KEYS.banner1);
   const banner2 = field(PROFILE_DOC_KEYS.banner2);
+  const picture = parseContentCid(avatar);
+  const bannerImage = parseContentCid(banner1);
+  const bannerColors: readonly [string, string] | null =
+    banner1 !== null &&
+    banner2 !== null &&
+    COLOUR.test(banner1) &&
+    COLOUR.test(banner2)
+      ? [banner1, banner2]
+      : null;
   return {
-    about: shownAbout(bio),
-    picture: parseContentCid(field(PROFILE_DOC_KEYS.avatar)),
-    bannerImage: parseContentCid(banner1),
-    bannerColors:
-      banner1 !== null &&
-      banner2 !== null &&
-      COLOUR.test(banner1) &&
-      COLOUR.test(banner2)
-        ? [banner1, banner2]
-        : null,
+    about: shownAbout(field(PROFILE_DOC_KEYS.bio)),
+    picture,
+    bannerImage,
+    bannerColors,
     website: imported ? null : field(PROFILE_DOC_KEYS.website),
+    sitePicture: avatar !== null && picture === null,
+    siteBanner:
+      banner1 !== null && bannerImage === null && bannerColors === null,
     imported,
   };
 }
+
+/**
+ * The profile document a CID names, from the gateway's document store:
+ * null when the store doesn't hold it (404), or its bytes aren't that
+ * CID's or aren't a whole ProfileDoc.v1. Any other failure throws.
+ */
+export async function readProfileDocument(
+  cid: Hex,
+  signal?: AbortSignal
+): Promise<ProfileDoc | null> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await chainGateway.getDoc(cid, signal);
+  } catch (error) {
+    if (error instanceof ChainGatewayError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+  return matchesCid(bytes, cid) ? decodeProfileDoc(bytes) : null;
+}
+
+/** The height at which the import from 6529.io was done, as the gateway gives it. */
+export async function readImportDoneHeight(
+  signal?: AbortSignal
+): Promise<unknown> {
+  const membership = await chainGateway.getMembership(signal);
+  return membership?.import?.doneHeight;
+}
+
+/** The two reads a profile document's content takes; the server caches them. */
+export interface ContentReads {
+  readonly document: typeof readProfileDocument;
+  readonly importDoneHeight: typeof readImportDoneHeight;
+}
+
+const GATEWAY_READS: ContentReads = {
+  document: readProfileDocument,
+  importDoneHeight: readImportDoneHeight,
+};
 
 /**
  * The identity's profile document, from the gateway's document store.
@@ -97,26 +158,15 @@ export function contentOfDoc(
  */
 export async function readIdentityContent(
   identity: ChainIdentity,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  reads: ContentReads = GATEWAY_READS
 ): Promise<IdentityContent | null> {
   const profile = identity.profile;
   const cid = profile?.docCid;
   if (!profile || typeof cid !== "string" || cid === "0x") {
     return null;
   }
-  let bytes: Uint8Array;
-  try {
-    bytes = await chainGateway.getDoc(cid, signal);
-  } catch (error) {
-    if (error instanceof ChainGatewayError && error.status === 404) {
-      return null;
-    }
-    throw error;
-  }
-  if (!matchesCid(bytes, cid)) {
-    return null;
-  }
-  const doc = decodeProfileDoc(bytes);
+  const doc = await reads.document(cid, signal);
   if (doc === null) {
     return null;
   }
@@ -127,7 +177,7 @@ export async function readIdentityContent(
   if (!named) {
     return null;
   }
-  return contentOfDoc(doc, await importedDocument(identity, signal));
+  return contentOfDoc(doc, await importedDocument(identity, reads, signal));
 }
 
 /**
@@ -137,28 +187,29 @@ export async function readIdentityContent(
  */
 async function importedDocument(
   identity: ChainIdentity,
+  reads: ContentReads,
   signal?: AbortSignal
 ): Promise<boolean> {
   if (identity.profile?.version !== 1) {
     return false;
   }
-  const membership = await chainGateway.getMembership(signal).catch(() => null);
-  return isImportedVersionOne(identity, membership?.import?.doneHeight);
+  const doneHeight = await reads.importDoneHeight(signal).catch(() => null);
+  return isImportedVersionOne(identity, doneHeight);
 }
 
 /**
- * The digests of the CIDs 6529.io never shows: the built-in list, and
- * 6529's block list once it is served. A set list that can't be read, or
+ * The content 6529.io never shows: the built-in list's CIDs, and what
+ * 6529's block list blocks once it is served. A set list that can't be read, or
  * that is refused whole, throws, so no document image shows until it can.
  */
 export async function readBlockedCids(
   signal?: AbortSignal
-): Promise<ReadonlySet<Hex>> {
+): Promise<BlockList> {
   const builtIn = BUILT_IN_BLOCKED_CIDS.map(cidDigest).filter(
     (digest): digest is Hex => digest !== null
   );
   if (IDENTITY_BLOCK_LIST_URL === null) {
-    return new Set(builtIn);
+    return { ...EMPTY_BLOCK_LIST, digests: new Set(builtIn) };
   }
   const response = await fetch(IDENTITY_BLOCK_LIST_URL, {
     credentials: "omit",
@@ -167,10 +218,8 @@ export async function readBlockedCids(
   if (!response.ok) {
     throw new Error(`The block list answered ${response.status}.`);
   }
-  return new Set([
-    ...builtIn,
-    ...parseBlockList(new Uint8Array(await response.arrayBuffer())),
-  ]);
+  const list = parseBlockList(new Uint8Array(await response.arrayBuffer()));
+  return { ...list, digests: new Set([...builtIn, ...list.digests]) };
 }
 
 /**
@@ -230,10 +279,10 @@ async function readCapped(
  */
 export async function readContentImage(
   cid: ContentCid,
-  blocked: ReadonlySet<Hex>,
+  blocked: BlockList,
   signal?: AbortSignal
 ): Promise<ContentImage> {
-  if (blocked.has(cid.digest)) {
+  if (isBlocked(blocked, cid.digest)) {
     return { kind: "blocked" };
   }
   // Pictures show only with both 6529's service and its block list set.

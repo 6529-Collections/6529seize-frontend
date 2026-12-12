@@ -15,6 +15,16 @@ export function getWebsiteStatement(
   );
 }
 
+/** The longest website label the header shows, in characters. */
+export const WEBSITE_LABEL_MAX = 60;
+
+function shortLabel(label: string): string {
+  const characters = Array.from(label);
+  return characters.length <= WEBSITE_LABEL_MAX
+    ? label
+    : `${characters.slice(0, WEBSITE_LABEL_MAX - 1).join("")}…`;
+}
+
 /** The website's address as a link; null when it isn't a web address. */
 function websiteLink(
   value: string
@@ -29,7 +39,7 @@ function websiteLink(
     return null;
   }
   const path = url.pathname === "/" ? "" : url.pathname;
-  return { href: url.href, label: url.host + path };
+  return { href: url.href, label: shortLabel(url.host + path) };
 }
 
 /** The identity's website, beside the figures. */
@@ -44,6 +54,7 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
       target="_blank"
       rel="noopener noreferrer nofollow"
       className="tw-inline-flex tw-max-w-full tw-items-center tw-gap-2 tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline desktop-hover:hover:tw-text-iron-50"
+      title={link.href}
       data-header-website=""
     >
       <span className="tw-inline-flex tw-h-4 tw-w-4 tw-shrink-0 tw-text-iron-400">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -10,6 +9,7 @@ import {
 } from "@/helpers/profile-banner.helpers";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
+import { isBlocked, type BlockList } from "@/lib/identity-content/blockList";
 import type { ContentCid } from "@/lib/identity-content/contentCid";
 import {
   readBlockedCids,
@@ -23,26 +23,32 @@ import { readsChain, useChainIdentityOf } from "./useIdentityChain";
 const KEY = [QueryKey.CHAIN_IDENTITY, "identity-content"] as const;
 const BLOCK_LIST_STALE_MS = 5 * 60_000;
 
-/** A document image as the header draws it. */
+/**
+ * A document image as the header draws it: its bytes, "blocked", or
+ * "none" where the holder's document names no picture. Null where
+ * 6529.io's own image is drawn.
+ */
 export type ContentImageView =
   | { readonly kind: "shown"; readonly src: string }
   | { readonly kind: "blocked" }
+  | { readonly kind: "none" }
   | null;
 
 function useContentImage(
   cid: ContentCid | null,
-  blocked: ReadonlySet<Hex> | undefined
+  blocked: BlockList | undefined
 ): ContentImageView {
-  const isBlocked = cid !== null && blocked?.has(cid.digest) === true;
+  const listed =
+    cid !== null && blocked !== undefined && isBlocked(blocked, cid.digest);
   const image = useQuery({
     queryKey: [...KEY, "image", cid?.text ?? null],
     queryFn: ({ signal }) => readContentImage(cid!, blocked!, signal),
     // No image is read before the block list, and a blocked CID never is.
-    enabled: cid !== null && blocked !== undefined && !isBlocked,
+    enabled: cid !== null && blocked !== undefined && !listed,
     // The CID fixes the bytes; a block list change is a new list read.
     staleTime: Infinity,
   });
-  const read = isBlocked ? { kind: "blocked" as const } : image.data;
+  const read = listed ? { kind: "blocked" as const } : image.data;
   const src = useObjectUrl(read?.kind === "shown" ? read.blob : null);
   if (read?.kind === "blocked") {
     return read;
@@ -102,11 +108,11 @@ export function useIdentityContent(
     enabled: needsImages,
     staleTime: BLOCK_LIST_STALE_MS,
   });
-  const blockedDigests = needsImages ? blocked.data : undefined;
+  const blockList = needsImages ? blocked.data : undefined;
   return {
     content,
-    picture: useContentImage(content?.picture ?? null, blockedDigests),
-    bannerImage: useContentImage(content?.bannerImage ?? null, blockedDigests),
+    picture: useContentImage(content?.picture ?? null, blockList),
+    bannerImage: useContentImage(content?.bannerImage ?? null, blockList),
   };
 }
 
@@ -122,11 +128,11 @@ export interface HeaderContent {
   readonly banner2Color: string;
   /** Null where 6529.io's banner is drawn. */
   readonly banner: BannerContent | null;
-  /** The document's About; null where 6529.io's is shown. */
+  /** The document's About; null where 6529.io's is shown, or none is. */
   readonly about: string | null;
   /** Whether the header has an About at all. */
   readonly showAbout: boolean;
-  /** Null where 6529.io's picture is shown. */
+  /** Null where 6529.io's picture is shown; "none" where none is. */
   readonly picture: ContentImageView;
   /** The website to show, or null for none. */
   readonly website: string | null;
@@ -141,46 +147,126 @@ export interface SiteValues {
   readonly website: string | null;
 }
 
+type DocumentRead = ReturnType<typeof useIdentityContent>;
+
+/** 6529.io's banner colours, or the defaults where it has none. */
+function siteColors(
+  profile: ApiIdentity,
+  site: SiteValues
+): readonly [string, string] {
+  return [
+    getBannerColorValue(profile.banner1) ?? site.defaultBanner1,
+    getBannerColorValue(profile.banner2) ?? site.defaultBanner2,
+  ];
+}
+
+function headerOf(
+  [banner1Color, banner2Color]: readonly [string, string],
+  values: Omit<HeaderContent, "banner1Color" | "banner2Color" | "showAbout">
+): HeaderContent {
+  return {
+    banner1Color,
+    banner2Color,
+    ...values,
+    showAbout: values.about !== null,
+  };
+}
+
 /**
- * Which values the header shows. A document the holder signed wins, field
- * by field, over 6529.io's. The import's own version-1 document is a
- * snapshot of 6529.io, so there 6529.io's current values win wherever it
- * has one, and the document only fills what 6529.io lacks. The website is
- * read only from a document the holder signed. Wherever neither has a
- * value, the defaults stand, so nothing goes blank.
+ * A document the holder signed is complete: each part comes from it, and
+ * a part it leaves out is empty, with nothing of 6529.io's in its place.
+ * Only a picture or banner it names in a form this page doesn't read,
+ * such as the URL the move from 6529.io copied, leaves 6529.io's own; and
+ * until its image is read, or where it can't be, 6529.io's own shows.
  */
-export function headerContentOf(
+function signedContentOf(
   profile: ApiIdentity,
   site: SiteValues,
-  doc: ReturnType<typeof useIdentityContent>
+  content: IdentityContent,
+  doc: DocumentRead
 ): HeaderContent {
-  const content = doc.content;
-  const siteFirst = content?.imported === true;
+  let banner: BannerContent | null = null;
+  let colors = siteColors(profile, site);
+  if (content.bannerColors !== null || content.bannerImage !== null) {
+    banner = { colors: content.bannerColors, image: doc.bannerImage };
+    colors = content.bannerColors ?? colors;
+  } else if (!content.siteBanner) {
+    colors = [site.defaultBanner1, site.defaultBanner2];
+    banner = { colors, image: null };
+  }
+  let picture: ContentImageView = null;
+  if (content.picture !== null) {
+    picture = doc.picture;
+  } else if (!content.sitePicture) {
+    picture = { kind: "none" };
+  }
+  return headerOf(colors, {
+    banner,
+    about: content.about,
+    picture,
+    website: content.website,
+  });
+}
+
+/**
+ * The import's own version-1 document is a snapshot of 6529.io, so 6529.io's
+ * current values win wherever it has one, and the document only fills
+ * what 6529.io lacks. Its website is never read.
+ */
+function importedContentOf(
+  profile: ApiIdentity,
+  site: SiteValues,
+  content: IdentityContent,
+  doc: DocumentRead
+): HeaderContent {
   const siteHasBanner =
     getBannerImageUrl(profile.banner1) !== null ||
     getBannerColorValue(profile.banner1) !== null;
   const docBanner =
-    content !== null &&
-    (content.bannerColors !== null || content.bannerImage !== null) &&
-    !(siteFirst && siteHasBanner)
-      ? content
-      : null;
-  const [banner1Color, banner2Color] = docBanner?.bannerColors ?? [
-    getBannerColorValue(profile.banner1) ?? site.defaultBanner1,
-    getBannerColorValue(profile.banner2) ?? site.defaultBanner2,
-  ];
-  const about = siteFirst && site.hasAbout ? null : (content?.about ?? null);
+    !siteHasBanner &&
+    (content.bannerColors !== null || content.bannerImage !== null);
+  const about = site.hasAbout ? null : content.about;
   return {
-    banner1Color,
-    banner2Color,
-    banner: docBanner
-      ? { colors: docBanner.bannerColors, image: doc.bannerImage }
-      : null,
-    about,
+    ...headerOf(
+      (docBanner ? content.bannerColors : null) ?? siteColors(profile, site),
+      {
+        banner: docBanner
+          ? { colors: content.bannerColors, image: doc.bannerImage }
+          : null,
+        about,
+        picture: profile.pfp ? null : doc.picture,
+        website: site.website,
+      }
+    ),
     showAbout: site.hasAbout || about !== null,
-    picture: siteFirst && profile.pfp ? null : doc.picture,
-    website: content?.website ?? site.website,
   };
+}
+
+/**
+ * Which values the header shows: a document the holder signed, whole; the
+ * import's own document under 6529.io's current values; or, with no
+ * document, 6529.io's values.
+ */
+export function headerContentOf(
+  profile: ApiIdentity,
+  site: SiteValues,
+  doc: DocumentRead
+): HeaderContent {
+  const content = doc.content;
+  if (content === null) {
+    return {
+      ...headerOf(siteColors(profile, site), {
+        banner: null,
+        about: null,
+        picture: null,
+        website: site.website,
+      }),
+      showAbout: site.hasAbout,
+    };
+  }
+  return content.imported
+    ? importedContentOf(profile, site, content, doc)
+    : signedContentOf(profile, site, content, doc);
 }
 
 export function useHeaderContent(

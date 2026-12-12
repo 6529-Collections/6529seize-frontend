@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { hexToBytes, type Hex } from "viem";
 import {
   chainGateway,
@@ -6,6 +7,10 @@ import {
 } from "@/lib/chain-identity/gateway";
 import { prepareProfileDoc } from "@/lib/chain-identity/profileDoc";
 import { base32Encode } from "@/lib/provenance-core/cid";
+import {
+  EMPTY_BLOCK_LIST,
+  type BlockList,
+} from "@/lib/identity-content/blockList";
 import { contentCidOf } from "@/lib/identity-content/contentCid";
 import {
   contentOfDoc,
@@ -45,6 +50,11 @@ const PNG = Uint8Array.from([
 ]);
 const PICTURE = contentCidOf(PNG);
 const BANNER = contentCidOf(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 9]));
+/** A block list blocking these digests by plain rules. */
+const blocking = (...digests: Hex[]): BlockList => ({
+  ...EMPTY_BLOCK_LIST,
+  digests: new Set(digests),
+});
 
 /**
  * A document as the chain names it: by default no inner signature (4 zero
@@ -108,6 +118,9 @@ describe("contentOfDoc", () => {
       bannerImage: null,
       bannerColors: ["#1f3a8a", "#0f766e"],
       website: null,
+      // 6529.io's picture stands for the URL.
+      sitePicture: true,
+      siteBanner: false,
       imported: false,
     });
   });
@@ -165,6 +178,20 @@ describe("contentOfDoc", () => {
   it("reads a blank About as none", () => {
     expect(of({ bio: " \n " }).about).toBeNull();
   });
+
+  it("says where a picture or banner is named in a form not read here, and nowhere else", () => {
+    expect(
+      of({
+        avatar: "https://pictures.example/northlight.webp",
+        banner1: "https://pictures.example/banner.webp",
+      })
+    ).toMatchObject({ sitePicture: true, siteBanner: true });
+    // Left out, or named and read: neither leaves 6529.io's own.
+    expect(of({})).toMatchObject({ sitePicture: false, siteBanner: false });
+    expect(
+      of({ avatar: PICTURE.text, banner1: "#1f3a8a", banner2: "#0f766e" })
+    ).toMatchObject({ sitePicture: false, siteBanner: false });
+  });
 });
 
 describe("readIdentityContent", () => {
@@ -191,6 +218,8 @@ describe("readIdentityContent", () => {
       bannerImage: null,
       bannerColors: ["#1f3a8a", "#0f766e"],
       website: null,
+      sitePicture: true,
+      siteBanner: false,
       imported: true,
     });
     expect(getDoc).toHaveBeenCalledWith(identity.profile!.docCid, undefined);
@@ -318,7 +347,7 @@ describe("document images", () => {
 
   it("shows an image whose bytes are the CID's, as one raw block", async () => {
     fetchMock.mockResolvedValue(answer(200, PNG));
-    const image = await readContentImage(PICTURE, new Set());
+    const image = await readContentImage(PICTURE, EMPTY_BLOCK_LIST);
     expect(image.kind).toBe("shown");
     expect(image.kind === "shown" && image.blob.type).toBe("image/png");
     expect(fetchMock).toHaveBeenCalledWith(
@@ -329,14 +358,14 @@ describe("document images", () => {
 
   it("never fetches a blocked CID", async () => {
     await expect(
-      readContentImage(PICTURE, new Set([PICTURE.digest]))
+      readContentImage(PICTURE, blocking(PICTURE.digest))
     ).resolves.toEqual({ kind: "blocked" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("shows nothing of a CID 6529's service blocks", async () => {
     fetchMock.mockResolvedValue(answer(451));
-    await expect(readContentImage(PICTURE, new Set())).resolves.toEqual({
+    await expect(readContentImage(PICTURE, EMPTY_BLOCK_LIST)).resolves.toEqual({
       kind: "blocked",
     });
   });
@@ -346,7 +375,7 @@ describe("document images", () => {
     ["a missing image", () => answer(404)],
   ])("keeps 6529.io's image for %s", async (_, response) => {
     fetchMock.mockResolvedValue(response());
-    await expect(readContentImage(PICTURE, new Set())).resolves.toEqual({
+    await expect(readContentImage(PICTURE, EMPTY_BLOCK_LIST)).resolves.toEqual({
       kind: "missing",
     });
   });
@@ -355,7 +384,7 @@ describe("document images", () => {
     const svg = new TextEncoder().encode("<svg/>");
     fetchMock.mockResolvedValue(answer(200, svg));
     await expect(
-      readContentImage(contentCidOf(svg), new Set())
+      readContentImage(contentCidOf(svg), EMPTY_BLOCK_LIST)
     ).resolves.toEqual({ kind: "missing" });
   });
 
@@ -364,7 +393,7 @@ describe("document images", () => {
     big.set(PNG);
     fetchMock.mockResolvedValue(answer(200, big));
     await expect(
-      readContentImage(contentCidOf(big), new Set())
+      readContentImage(contentCidOf(big), EMPTY_BLOCK_LIST)
     ).resolves.toEqual({ kind: "missing" });
   });
 
@@ -373,7 +402,7 @@ describe("document images", () => {
     ["6529's block list isn't set", "IDENTITY_BLOCK_LIST_URL"],
   ] as const)("reads no image while %s", async (_, setting) => {
     mockConfig[setting] = null;
-    await expect(readContentImage(PICTURE, new Set())).resolves.toEqual({
+    await expect(readContentImage(PICTURE, EMPTY_BLOCK_LIST)).resolves.toEqual({
       kind: "missing",
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -413,7 +442,7 @@ describe("document images", () => {
   it("reads a streamed image of exactly 1 MiB with no length given", async () => {
     const exact = pngOf(1_048_576);
     fetchMock.mockResolvedValue(streamed(exact).response);
-    const image = await readContentImage(contentCidOf(exact), new Set());
+    const image = await readContentImage(contentCidOf(exact), EMPTY_BLOCK_LIST);
     expect(image.kind).toBe("shown");
     expect(image.kind === "shown" && image.blob.size).toBe(1_048_576);
   });
@@ -423,7 +452,7 @@ describe("document images", () => {
     const { response, cancel } = streamed(over);
     fetchMock.mockResolvedValue(response);
     await expect(
-      readContentImage(contentCidOf(over), new Set())
+      readContentImage(contentCidOf(over), EMPTY_BLOCK_LIST)
     ).resolves.toEqual({ kind: "missing" });
     expect(cancel).toHaveBeenCalled();
   });
@@ -436,7 +465,7 @@ describe("document images", () => {
       headers: { get: () => "1048577" },
       body: { getReader: read },
     });
-    await expect(readContentImage(PICTURE, new Set())).resolves.toEqual({
+    await expect(readContentImage(PICTURE, EMPTY_BLOCK_LIST)).resolves.toEqual({
       kind: "missing",
     });
     expect(read).not.toHaveBeenCalled();
@@ -451,7 +480,7 @@ describe("document images", () => {
   it("uses the built-in block list, by digest, while 6529's list isn't set", async () => {
     mockConfig.IDENTITY_BLOCK_LIST_URL = null;
     mockConfig.BUILT_IN_BLOCKED_CIDS = [BANNER.text, "not a CID"];
-    await expect(readBlockedCids()).resolves.toEqual(new Set([BANNER.digest]));
+    await expect(readBlockedCids()).resolves.toEqual(blocking(BANNER.digest));
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -464,11 +493,29 @@ describe("document images", () => {
         deny(`version: 1\n---\n/ipfs/${PICTURE_DAG_PB} reason:copyright\n`),
     });
     const blocked = await readBlockedCids();
-    expect(blocked).toEqual(new Set([BANNER.digest, PICTURE.digest]));
+    expect(blocked).toEqual(blocking(BANNER.digest, PICTURE.digest));
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example/api/identity-content/blocks",
       expect.objectContaining({ credentials: "omit" })
     );
+    await expect(readContentImage(PICTURE, blocked)).resolves.toEqual({
+      kind: "blocked",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("never fetches a picture a double hash in 6529's list names", async () => {
+    // sha2-256 of the picture's raw CIDv1 text and "/": no CID in the file.
+    const legacy = createHash("sha256")
+      .update(`${PICTURE.text}/`)
+      .digest("hex");
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => deny(`//${legacy} reason:privacy\n`),
+    });
+    const blocked = await readBlockedCids();
+    expect(blocked.legacy).toEqual(new Set([`0x${legacy}`]));
     await expect(readContentImage(PICTURE, blocked)).resolves.toEqual({
       kind: "blocked",
     });

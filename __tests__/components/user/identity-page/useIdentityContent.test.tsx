@@ -9,6 +9,7 @@ import {
 } from "@/components/user/identity-page/useIdentityContent";
 import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityChain";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { EMPTY_BLOCK_LIST } from "@/lib/identity-content/blockList";
 import { contentCidOf } from "@/lib/identity-content/contentCid";
 import {
   readBlockedCids,
@@ -50,7 +51,16 @@ const SIGNED: IdentityContent = {
   bannerImage: null,
   bannerColors: ["#1f3a8a", "#0f766e"],
   website: "https://northlight.example",
+  sitePicture: false,
+  siteBanner: false,
   imported: false,
+};
+/** A document the holder signed with every part left out. */
+const CLEARED: IdentityContent = {
+  ...SIGNED,
+  about: null,
+  bannerColors: null,
+  website: null,
 };
 /** The import's own version-1 document. */
 const IMPORTED: IdentityContent = { ...SIGNED, website: null, imported: true };
@@ -75,7 +85,7 @@ beforeEach(() => {
     data: IDENTITY,
   } as unknown as ReturnType<typeof useChainIdentityOf>);
   jest.mocked(readIdentityContent).mockResolvedValue(SIGNED);
-  jest.mocked(readBlockedCids).mockResolvedValue(new Set());
+  jest.mocked(readBlockedCids).mockResolvedValue(EMPTY_BLOCK_LIST);
   globalThis.URL.createObjectURL = jest.fn(() => "blob:checked");
   globalThis.URL.revokeObjectURL = jest.fn();
 });
@@ -128,7 +138,10 @@ describe("useIdentityContent", () => {
       picture: PICTURE,
       bannerImage: BANNER,
     });
-    jest.mocked(readBlockedCids).mockResolvedValue(new Set([BANNER.digest]));
+    jest.mocked(readBlockedCids).mockResolvedValue({
+      ...EMPTY_BLOCK_LIST,
+      digests: new Set([BANNER.digest]),
+    });
     jest
       .mocked(readContentImage)
       .mockImplementation(async (cid) =>
@@ -195,7 +208,9 @@ describe("headerContentOf", () => {
   });
 
   it("lets a document the holder signed win, field by field", () => {
-    expect(headerContentOf(profile(), site(), doc(SIGNED))).toEqual({
+    expect(
+      headerContentOf(profile(), site(), doc({ ...SIGNED, picture: PICTURE }))
+    ).toEqual({
       banner1Color: "#1f3a8a",
       banner2Color: "#0f766e",
       banner: { colors: ["#1f3a8a", "#0f766e"], image: null },
@@ -255,11 +270,43 @@ describe("headerContentOf", () => {
     });
   });
 
-  it("keeps 6529.io's website where a signed document has none", () => {
+  it("shows nothing of 6529.io's for what a signed document leaves out", () => {
+    expect(headerContentOf(profile(), site(), doc(CLEARED))).toEqual({
+      // The defaults, not 6529.io's banner colours or image.
+      banner1Color: "#000000",
+      banner2Color: "#ffffff",
+      banner: { colors: ["#000000", "#ffffff"], image: null },
+      // The holder cleared the About: none shows, not 6529.io's.
+      about: null,
+      showAbout: false,
+      picture: { kind: "none" },
+      website: null,
+    });
+  });
+
+  it("keeps 6529.io's picture and banner where a signed document names them in a form not read here", () => {
+    const header = headerContentOf(
+      profile(),
+      site(),
+      doc({ ...CLEARED, sitePicture: true, siteBanner: true })
+    );
+    expect(header).toMatchObject({
+      banner1Color: "#111111",
+      banner2Color: "#222222",
+      banner: null,
+      picture: null,
+      about: null,
+      website: null,
+    });
+  });
+
+  it("shows 6529.io's picture until a signed document's own is read", () => {
     expect(
-      headerContentOf(profile(), site(), doc({ ...SIGNED, website: null }))
-        .website
-    ).toBe("https://site.example");
+      headerContentOf(profile(), site(), {
+        ...doc({ ...CLEARED, picture: PICTURE }),
+        picture: null,
+      }).picture
+    ).toBeNull();
   });
 
   it("reads the hook's document into the header", async () => {

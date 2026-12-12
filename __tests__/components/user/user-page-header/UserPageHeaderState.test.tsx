@@ -139,6 +139,8 @@ describe("profile header refresh snapshots", () => {
       bannerImage: null,
       bannerColors: ["#312e81", "#be185d"] as const,
       website: null,
+      sitePicture: false,
+      siteBanner: false,
       imported: false,
     };
     jest.mocked(readServerIdentityContent).mockResolvedValueOnce(document);

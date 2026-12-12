@@ -1,12 +1,35 @@
-import { bytesToHex, type Hex } from "viem";
-import { decodeCidBytes, parseCid } from "@/lib/provenance-core/cid";
+import { bytesToHex, hexToBytes, sha256, type Hex } from "viem";
+import {
+  base32Encode,
+  base58Decode,
+  base58Encode,
+  decodeCidBytes,
+  parseCid,
+} from "@/lib/provenance-core/cid";
 
 /**
  * 6529's block list: an IPFS compact denylist (IPIP-383, a `.deny` file),
- * read by the same rules as a node reads it. A CID is blocked by its
+ * read by the same rules as a node reads it. Content is blocked by its
  * sha2-256 digest, so a raw block, a dag-pb CID and a CIDv0 with the same
  * digest are blocked alike.
  */
+export interface BlockList {
+  /** Digests that `/ipfs/<CID>` rules block. */
+  readonly digests: ReadonlySet<Hex>;
+  /** IPIP-383 double hashes (`//Qm…`): sha2-256 of a content's CIDv0 text. */
+  readonly hashed: ReadonlySet<Hex>;
+  /**
+   * The older double hashes (`//` and 64 hex digits): sha2-256 of a
+   * content's raw CIDv1 text and a slash.
+   */
+  readonly legacy: ReadonlySet<Hex>;
+}
+
+export const EMPTY_BLOCK_LIST: BlockList = {
+  digests: new Set(),
+  hashed: new Set(),
+  legacy: new Set(),
+};
 
 export const BLOCK_LIST_MAX_BYTES = 8 * 1024 * 1024;
 /** The header's `---` line starts before this byte of the file, or there is no header. */
@@ -16,16 +39,46 @@ const RULE_LINES_MAX = 1_048_576;
 const SHA2_256 = 0x12;
 const U64_MAX = 18_446_744_073_709_551_615n;
 const CID_TEXT = /^(?:b[a-z2-7]+|Qm[1-9A-HJ-NP-Za-km-z]{44})$/;
+const LEGACY_HASH = /^[0-9a-f]{64}$/;
+/** base58btc text short enough to be a 34-byte multihash. */
+const HASHED_TEXT = /^[1-9A-HJ-NP-Za-km-z]{1,50}$/;
 // Unicode White_Space, which a node trims. Unlike JavaScript's trim(), it
 // keeps a byte order mark, so a file starting with one has no `version` key.
 const WHITE =
   "\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 const EDGE_SPACE = new RegExp(`^[${WHITE}]+|[${WHITE}]+$`, "g");
+const LEADING_SPACE = new RegExp(`^[${WHITE}]+`);
 const SPACE = new RegExp(`[${WHITE}]+`);
 
-const trimSpace = (value: string) => value.replace(EDGE_SPACE, "");
 const ENCODER = new TextEncoder();
+const trimSpace = (value: string) => value.replace(EDGE_SPACE, "");
 const utf8Length = (value: string) => ENCODER.encode(value).length;
+const hashOfText = (text: string) => sha256(ENCODER.encode(text));
+
+/** Whether the list blocks content with this sha2-256 digest, by any rule. */
+export function isBlocked(list: BlockList, digest: Hex): boolean {
+  const key = digest.toLowerCase() as Hex;
+  if (list.digests.has(key)) {
+    return true;
+  }
+  const bytes = hexToBytes(key);
+  if (
+    list.hashed.size > 0 &&
+    list.hashed.has(
+      hashOfText(base58Encode(Uint8Array.from([0x12, 0x20, ...bytes])))
+    )
+  ) {
+    return true;
+  }
+  return (
+    list.legacy.size > 0 &&
+    list.legacy.has(
+      hashOfText(
+        `b${base32Encode(Uint8Array.from([0x01, 0x55, 0x12, 0x20, ...bytes]))}/`
+      )
+    )
+  );
+}
 
 /**
  * The sha2-256 digest a CID names, or null. Read are lower-case base32
@@ -64,63 +117,140 @@ function headerEnd(rawLines: readonly string[]): number {
   return -1;
 }
 
-const unquoted = (value: string) =>
-  /^"[^]*"$|^'[^]*'$/.test(value) ? value.slice(1, -1) : value;
-
-/** Throws when a header line refuses the whole file. */
-function checkHeaderLine(line: string) {
-  // Empty lines, comments and indented lines (such as a hints map) are
-  // skipped.
-  if (line === "" || line.startsWith("#") || /^[ \t]/.test(line)) {
-    return;
-  }
+/** A header line's key and value: both trimmed, the value then stripped of quotes. */
+function keyValue(
+  line: string
+): { readonly key: string; readonly value: string } | null {
   const colon = line.indexOf(":");
   if (colon < 0) {
+    return null;
+  }
+  return {
+    key: trimSpace(line.slice(0, colon)),
+    value: trimSpace(line.slice(colon + 1)).replace(/^["']+|["']+$/g, ""),
+  };
+}
+
+/** Empty lines and comments, which a header skips. */
+const isSkippedHeaderLine = (line: string) =>
+  trimSpace(line) === "" || line.replace(LEADING_SPACE, "").startsWith("#");
+
+/** The value of a `hints:` map's `double_hash_fn` line, in ASCII lower case. */
+function hashFnHint(line: string, inHints: boolean): string | null {
+  const entry = inHints ? keyValue(line) : null;
+  return entry?.key === "double_hash_fn"
+    ? entry.value.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+    : null;
+}
+
+/**
+ * A top-level header line's key. Throws when the line refuses the whole
+ * file: it has no `:`, or gives a `version` other than 1 or a `sequence`
+ * that is not a decimal u64.
+ */
+function topLevelKey(line: string): string {
+  const entry = keyValue(line);
+  if (entry === null) {
     throw new Error("A block list header line has no key.");
   }
-  const key = line.slice(0, colon).replace(/^ +| +$/g, "");
-  const value = unquoted(line.slice(colon + 1).replace(/^ +| +$/g, ""));
-  if (key === "version" && value !== "1") {
+  if (entry.key === "version" && entry.value !== "1") {
     throw new Error("The block list is not version 1.");
   }
   if (
-    key === "sequence" &&
-    !(/^\+?[0-9]+$/.test(value) && BigInt(value) <= U64_MAX)
+    entry.key === "sequence" &&
+    !(/^\+?[0-9]+$/.test(entry.value) && BigInt(entry.value) <= U64_MAX)
   ) {
     throw new Error("The block list's sequence is not a number.");
   }
+  return entry.key;
+}
+
+/**
+ * Reads the header and says whether legacy double hashes are read: only
+ * while the `hints:` map names no double_hash_fn, or names sha2-256.
+ * Throws when a line refuses the whole file.
+ */
+function readHeader(lines: readonly string[]): boolean {
+  let inHints = false;
+  let hashFn: string | null = null;
+  for (const line of lines) {
+    if (isSkippedHeaderLine(line)) {
+      continue;
+    }
+    // An indented line belongs to the map above it; only hints is read.
+    if (/^[ \t]/.test(line)) {
+      hashFn = hashFnHint(line, inHints) ?? hashFn;
+    } else {
+      inHints = topLevelKey(line) === "hints";
+    }
+  }
+  return hashFn === null || hashFn === "sha2-256" || hashFn === "sha256";
+}
+
+type RuleKind = keyof BlockList;
+
+/** The key a double-hash rule names, or null for one it skips. */
+function doubleHash(
+  value: string,
+  readsLegacy: boolean
+): { readonly kind: RuleKind; readonly key: Hex } | null {
+  if (LEGACY_HASH.test(value)) {
+    return readsLegacy ? { kind: "legacy", key: `0x${value}` } : null;
+  }
+  if (!HASHED_TEXT.test(value)) {
+    return null;
+  }
+  const bytes = base58Decode(value);
+  return bytes.length === 34 && bytes[0] === 0x12 && bytes[1] === 0x20
+    ? { kind: "hashed", key: bytesToHex(bytes.slice(2)) }
+    : null;
 }
 
 /**
  * The rule an item line gives, or null for a line it skips. Read are
- * `/ipfs/<CID>`, `/ipfs/<CID>/*` and `!/ipfs/<CID>`, each with optional
- * space-separated hints after it. Bare CIDs, other paths, `/ipns/` and
- * double-hashed (`//`) rules are skipped.
+ * `/ipfs/<CID>`, `/ipfs/<CID>/*` and double hashes (`//…`): the line's
+ * first word once a leading `!`, which unblocks, is taken off. Words after
+ * it are hints. Bare CIDs, other paths and `/ipns/` rules are skipped.
  */
 function itemRule(
-  line: string
-): { readonly digest: Hex; readonly blocked: boolean } | null {
-  const rule = line.split(SPACE)[0] ?? "";
-  const unblock = rule.startsWith("!");
-  const path = unblock ? rule.slice(1) : rule;
+  line: string,
+  readsLegacy: boolean
+): {
+  readonly kind: RuleKind;
+  readonly key: Hex;
+  readonly blocked: boolean;
+} | null {
+  const unblock = line.startsWith("!");
+  const path =
+    (unblock ? line.slice(1) : line)
+      .replace(LEADING_SPACE, "")
+      .split(SPACE)[0] ?? "";
+  if (path.startsWith("//")) {
+    const hashed = doubleHash(path.slice(2), readsLegacy);
+    return hashed === null ? null : { ...hashed, blocked: !unblock };
+  }
   if (!path.startsWith("/ipfs/")) {
     return null;
   }
   const target = path.slice("/ipfs/".length);
-  const cid = target.endsWith("/*") ? target.slice(0, -2) : target;
-  const digest = cidDigest(cid);
-  return digest === null ? null : { digest, blocked: !unblock };
+  const digest = cidDigest(
+    target.endsWith("/*") ? target.slice(0, -2) : target
+  );
+  return digest === null
+    ? null
+    : { kind: "digests", key: digest, blocked: !unblock };
 }
 
 /**
- * The digests a `.deny` file blocks. The last line naming a digest decides.
+ * What a `.deny` file blocks. Within each kind of rule, the last line
+ * naming a key decides; `!` unblocks only a rule of its own kind.
  *
  * Throws when the whole file is refused: over 8 MiB or not UTF-8; a header
  * line with no `:`, a `version` other than 1, or a `sequence` that is not a
  * decimal u64; or over 1,048,576 rule lines, skipped ones included. Every
  * other rule it can't read is skipped.
  */
-export function parseBlockList(bytes: Uint8Array): ReadonlySet<Hex> {
+export function parseBlockList(bytes: Uint8Array): BlockList {
   if (bytes.length > BLOCK_LIST_MAX_BYTES) {
     throw new Error("The block list is over 8 MiB.");
   }
@@ -134,7 +264,7 @@ export function parseBlockList(bytes: Uint8Array): ReadonlySet<Hex> {
     raw.endsWith("\r") ? raw.slice(0, -1) : raw
   );
   const end = headerEnd(rawLines);
-  lines.slice(0, Math.max(0, end)).forEach(checkHeaderLine);
+  const readsLegacy = readHeader(lines.slice(0, Math.max(0, end)));
   const items = lines
     .slice(end + 1)
     .map(trimSpace)
@@ -142,14 +272,25 @@ export function parseBlockList(bytes: Uint8Array): ReadonlySet<Hex> {
   if (items.length > RULE_LINES_MAX) {
     throw new Error("The block list has too many lines.");
   }
-  const rules = new Map<Hex, boolean>();
+  const rules: Record<RuleKind, Map<Hex, boolean>> = {
+    digests: new Map(),
+    hashed: new Map(),
+    legacy: new Map(),
+  };
   for (const line of items) {
-    const rule = utf8Length(line) <= LINE_MAX_BYTES ? itemRule(line) : null;
+    const rule =
+      utf8Length(line) <= LINE_MAX_BYTES ? itemRule(line, readsLegacy) : null;
     if (rule !== null) {
-      rules.set(rule.digest, rule.blocked);
+      rules[rule.kind].set(rule.key, rule.blocked);
     }
   }
-  return new Set(
-    [...rules].filter(([, blocked]) => blocked).map(([digest]) => digest)
-  );
+  const blockedKeys = (kind: RuleKind) =>
+    new Set(
+      [...rules[kind]].filter(([, blocked]) => blocked).map(([key]) => key)
+    );
+  return {
+    digests: blockedKeys("digests"),
+    hashed: blockedKeys("hashed"),
+    legacy: blockedKeys("legacy"),
+  };
 }

@@ -23,12 +23,16 @@ export default function UserPageHeaderPfp({
   readonly profileLabel: string;
   readonly defaultBanner1: string;
   readonly defaultBanner2: string;
-  /** The profile document's picture; 6529.io's own picture where it is null. */
+  /**
+   * The profile document's picture, or "none" where the holder's document
+   * names none; 6529.io's own picture where it is null.
+   */
   readonly content?: ContentImageView;
 }) {
-  const avatarSrc = profile.pfp
-    ? getScaledImageUri(profile.pfp, ImageScale.W_200_H_200)
-    : null;
+  const avatarSrc =
+    profile.pfp && content?.kind !== "none"
+      ? getScaledImageUri(profile.pfp, ImageScale.W_200_H_200)
+      : null;
   const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
   const glassWrapperClass =
     "tw-relative tw-z-10 tw-inline-flex tw-flex-shrink-0 tw-p-0.5 tw-rounded-xl tw-bg-white/10 tw-backdrop-blur-md tw-ring-1 tw-ring-white/20 tw-shadow-2xl";

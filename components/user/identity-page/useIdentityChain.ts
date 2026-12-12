@@ -17,26 +17,12 @@ import {
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
 import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
+import { primaryWalletOf, walletsOf } from "@/lib/identity-page/wallets";
 
 const STALE_MS = 60_000;
 const KEY = [QueryKey.CHAIN_IDENTITY, "identity-page"] as const;
 
-/** The identity's primary wallet in lower case; 6529.io can leave it out. */
-export function primaryWalletOf(profile: ApiIdentity): string | null {
-  const primary = profile.primary_wallet as string | null | undefined;
-  return typeof primary === "string" && primary !== ""
-    ? primary.toLowerCase()
-    : null;
-}
-
-/** The identity's wallets, its primary first. */
-export function walletsOf(profile: ApiIdentity): string[] {
-  const primary = primaryWalletOf(profile);
-  const all = (profile.wallets ?? []).map((wallet) =>
-    wallet.wallet.toLowerCase()
-  );
-  return [...new Set([...(primary ? [primary] : []), ...all])];
-}
+export { primaryWalletOf, walletsOf };
 
 /** Whether this build reads the 6529 chain at all. */
 export const readsChain = (): boolean => getChainGatewayUrl() !== null;

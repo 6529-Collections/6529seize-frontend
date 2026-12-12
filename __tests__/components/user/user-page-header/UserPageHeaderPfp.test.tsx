@@ -132,12 +132,18 @@ describe("UserPageHeaderPfp", () => {
       expect(screen.getByText("This picture isn't shown.")).toBeVisible();
     });
 
-    it("keeps 6529.io's picture where the document names none", () => {
+    it("keeps 6529.io's picture where it is null", () => {
       render(withContent(null));
       expect(screen.getByRole("img")).toHaveAttribute(
         "src",
         expect.stringContaining("/_next/image")
       );
+    });
+
+    it("shows no picture, not 6529.io's, where the holder's document names none", () => {
+      const { container } = render(withContent({ kind: "none" }));
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
     });
   });
 });

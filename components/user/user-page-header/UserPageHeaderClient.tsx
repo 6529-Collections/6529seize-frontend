@@ -556,8 +556,8 @@ export default function UserPageHeaderClient({
     () => getWebsiteStatement(statements),
     [statements]
   );
-  // The identity's profile document on the 6529 chain, where its values win
-  // (useHeaderContent says which); 6529.io's own values fill the rest.
+  // The identity's profile document on the 6529 chain: one the holder signed
+  // shows whole; useHeaderContent says where 6529.io's own values show.
   const documentContent = useHeaderContent(
     profile,
     {

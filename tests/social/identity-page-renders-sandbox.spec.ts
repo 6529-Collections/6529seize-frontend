@@ -109,9 +109,30 @@ const SITE_VALUES = {
   website: "https://northlight.example",
 } as const;
 
-/** `#rrggbb` as the browser writes a colour back: rgb(r, g, b). */
+/** `#rrggbb` as the browser computes a colour: rgb(r, g, b). */
 const rgb = (color: string) =>
   `rgb(${[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
+
+/**
+ * The browser's own reads of the identity's document and, for the
+ * import's document, of the import's status; null in a scenario with no
+ * document. Set up before the page opens.
+ */
+function documentReadsOf(page: Page, gateway: GatewayState | undefined) {
+  if (gateway !== "profile-document" && gateway !== "imported-document") {
+    return null;
+  }
+  const read = (path: (pathname: string) => boolean) =>
+    page.waitForResponse((response) => path(new URL(response.url()).pathname), {
+      timeout: 240_000,
+    });
+  return Promise.all([
+    read((pathname) => pathname.includes("/v1/docs/")),
+    ...(gateway === "imported-document"
+      ? [read((pathname) => pathname.endsWith("/v1/membership"))]
+      : []),
+  ]);
+}
 
 /**
  * The header shows this About, banner and website, and nothing of the
@@ -129,10 +150,12 @@ async function expectHeaderContent(
   const about = page.locator("#profile-about");
   await expect(about).toContainText(shown.about, { timeout: 30_000 });
   await expect(about).not.toContainText(IDENTITY_PAGE_IMPORTED_DOCUMENT.about);
+  // The server writes the colours as given, the browser as rgb(): read
+  // the computed value, the same either way.
   expect(
     await page
       .locator("[data-profile-banner] div[style*='linear-gradient']")
-      .getAttribute("style")
+      .evaluate((element) => getComputedStyle(element).backgroundImage)
   ).toContain(`${rgb(shown.banner1)} 0%, ${rgb(shown.banner2)} 100%`);
   const website = page.locator("a[data-header-website]:visible");
   await expect(website).toHaveAttribute("href", new URL(shown.website).href);
@@ -520,7 +543,10 @@ for (const width of WIDTHS) {
           await seedSignedOut(context);
         }
 
+        const headerReads = documentReadsOf(page, scenario.gateway);
         await page.goto(`/${scenario.handle}`, { timeout: 240_000 });
+        // The header is checked once the browser's own reads are in.
+        await headerReads;
         await settle(page);
         await expectNoErrorScreen(page, consoleErrors);
         expect(await page.evaluate(() => window.innerWidth)).toBe(
