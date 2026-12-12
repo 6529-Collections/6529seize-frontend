@@ -136,6 +136,91 @@ export interface TxGatewayState {
   hold: Promise<void> | null;
   /** How the gateway answers a transaction read: its status. */
   txStatus: "pending" | "in_block" | "final";
+  /** Transactions of other kinds the chain holds, by id. */
+  readonly ops: Map<string, ChainOpRead>;
+}
+
+/**
+ * A transaction of another kind as GET /v1/tx/{id} reads it: its status
+ * and result, and the node's own row of it (what was signed, by whom,
+ * for which identity, its fee and block), as release 0.31.13 writes the
+ * row; null where the node gives none.
+ */
+export interface ChainOpRead {
+  readonly status: "in_block" | "final" | "failed";
+  readonly opType: number;
+  readonly result: { readonly code: string; readonly name: string };
+  readonly feePaid: string;
+  readonly row: Readonly<Record<string, unknown>> | null;
+}
+
+/** The read of an op the chain holds, with the node's row of it. */
+export function chainOpRead(input: {
+  readonly txId: Hex;
+  readonly name: string;
+  readonly opType: number;
+  readonly op: Record<string, unknown>;
+  /** The wallet that signed it; null for a validator's key. */
+  readonly signer: Hex | null;
+  readonly principal: Hex | null;
+  readonly status: ChainOpRead["status"];
+  readonly refused?: {
+    readonly code: string;
+    readonly name: string;
+    readonly words: string;
+  };
+  readonly feePaid: string;
+}): ChainOpRead {
+  const { refused } = input;
+  const height = 1204;
+  return {
+    status: input.status,
+    opType: input.opType,
+    result: refused ?? { code: "0x0000", name: "OK" },
+    feePaid: input.feePaid,
+    row: {
+      id: input.txId,
+      kind: "op",
+      name: input.name,
+      opType: `0x${input.opType.toString(16).padStart(4, "0")}`,
+      opVersion: 1,
+      variant: null,
+      op: input.op,
+      signer: {
+        keyType: input.signer === null ? 2 : 1,
+        keyId:
+          input.signer === null
+            ? `0x${"5e".repeat(32)}`
+            : `0x${"00".repeat(12)}${input.signer.slice(2)}`,
+        address: input.signer,
+      },
+      principal: input.principal,
+      from: input.signer,
+      to: null,
+      amount: null,
+      asset: null,
+      fee: input.feePaid,
+      maxFee: (BigInt(input.feePaid) * 3n).toString(),
+      nonce: "7",
+      result: {
+        ok: refused === undefined,
+        code: refused?.code ?? "0x0000",
+        detail: 0,
+        words: refused?.words ?? null,
+      },
+      state: input.status,
+      block: {
+        height,
+        root: `0x${height.toString(16).padStart(64, "b")}`,
+        time: String(Date.UTC(2026, 11, 12, 9, 41)),
+        position: 1,
+        of: 3,
+        final: input.status !== "in_block",
+        safe: true,
+      },
+      via: [],
+    },
+  };
 }
 
 export const txGatewayState = (me: string): TxGatewayState => ({
@@ -150,6 +235,7 @@ export const txGatewayState = (me: string): TxGatewayState => ({
   submits: [],
   hold: null,
   txStatus: "final",
+  ops: new Map(),
 });
 
 /**
@@ -798,6 +884,30 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       // draft.rs tx_status: in the pool, only the id and "pending"; in a
       // block, the block, its place and the result. Read at the default
       // side, the finalized one.
+      const op = state.ops.get(tx[1] as string);
+      if (op !== undefined) {
+        const height = op.status === "in_block" ? FINALIZED : 1204;
+        return answer(
+          route,
+          {
+            txId: tx[1],
+            status: op.status,
+            final: op.status !== "in_block",
+            height: 1204,
+            block: `0x${(1204).toString(16).padStart(64, "b")}`,
+            position: 1,
+            opType: op.opType,
+            result: {
+              ...op.result,
+              detail: 0,
+              feePaid: op.feePaid,
+              ruUsed: 41_000,
+            },
+            row: op.row,
+          },
+          { ...stamp("finalized", now), height, finalizedHeight: height }
+        );
+      }
       const done = state.answered.find((a) => a.txId === tx[1]);
       const final = state.txStatus === "final" ? 1204 : FINALIZED;
       const read = {
