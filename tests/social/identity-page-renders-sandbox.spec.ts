@@ -1159,12 +1159,38 @@ test.describe("the page's first HTML", () => {
       await expect(
         page.locator("a[data-header-website]").first()
       ).toHaveAttribute("href", new URL(IDENTITY_PAGE_DOCUMENT.website).href);
+      // The tags link previews read follow the page: the document's About,
+      // and the site's own card where the page shows no picture.
+      const head = html.slice(
+        html.indexOf("<head"),
+        html.indexOf("</head>") + "</head>".length
+      );
+      fs.writeFileSync(
+        path.join(RENDER_DIR, "server-document-1440-head.html"),
+        head
+      );
+      for (const tag of [
+        'meta[name="description"]',
+        'meta[property="og:description"]',
+        'meta[name="twitter:description"]',
+      ]) {
+        // The site adds its domain after the page's own description.
+        await expect(page.locator(tag)).toHaveAttribute(
+          "content",
+          `${IDENTITY_PAGE_DOCUMENT.about} | ${new URL(baseURL ?? "http://localhost").hostname}`
+        );
+      }
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        "content",
+        /\/6529io\.png$/
+      );
+      expect(head).not.toContain(SITE_VALUES.about);
       await page.screenshot({
         path: path.join(RENDER_DIR, "server-document-1440-first.png"),
         animations: "disabled",
       });
       writeIndex(
-        `server-document-1440-first.png server-document-1440-first.html | url=/${north.handle} | script off | About from the document in the first HTML | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+        `server-document-1440-first.png server-document-1440-first.html server-document-1440-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the site's card as og:image | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
       );
     } finally {
       await close();

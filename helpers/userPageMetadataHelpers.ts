@@ -1,4 +1,8 @@
-import { getLargeSocialCardMetadata } from "@/components/providers/metadata";
+import {
+  DEFAULT_OG_IMAGE_PATH,
+  DEFAULT_TWITTER_CARD,
+  getLargeSocialCardMetadata,
+} from "@/components/providers/metadata";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -33,10 +37,17 @@ export const getUserPageTitle = (
   return t(locale, "profile.metadata.title", { pageTitle });
 };
 
+/**
+ * The user page's title, description and card. `about` is the About the
+ * page shows; with none, the description is the generic line. Where the
+ * page shows no picture of 6529.io's (`sitePicture` false), the card is
+ * the site's generic one, never 6529.io's picture.
+ */
 export const getMetadataForUserPage = (
   profile: ApiIdentity,
   path?: string,
-  publicBio?: string | null
+  about?: string | null,
+  { sitePicture = true }: { readonly sitePicture?: boolean } = {}
 ): PageSSRMetadata => {
   const display = profile.handle ?? formatAddress(profile.display);
   const imageIdentity =
@@ -45,8 +56,16 @@ export const getMetadataForUserPage = (
     profile.primary_wallet ??
     profile.display;
   const description =
-    toMetadataExcerpt(publicBio) ??
+    toMetadataExcerpt(about) ??
     t(DEFAULT_LOCALE, "profile.metadata.description", { display });
+  if (!sitePicture) {
+    return {
+      title: getUserPageTitle(profile, path),
+      description,
+      ogImage: DEFAULT_OG_IMAGE_PATH,
+      twitterCard: DEFAULT_TWITTER_CARD,
+    };
+  }
   return getLargeSocialCardMetadata({
     title: getUserPageTitle(profile, path),
     ogImage: `/api/og-metadata/profiles/${encodeURIComponent(imageIdentity)}`,

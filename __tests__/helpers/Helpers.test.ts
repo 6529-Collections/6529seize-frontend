@@ -128,6 +128,26 @@ describe("Helpers utility functions", () => {
     ).toBe("Artist building open culture. gm");
   });
 
+  test("getMetadataForUserPage uses the site's card where the page shows no 6529.io picture", () => {
+    const metadata = getMetadataForUserPage(
+      {
+        handle: "phoebeum",
+        normalised_handle: "phoebeum",
+        display: "phoebeum",
+      } as any,
+      undefined,
+      null,
+      { sitePicture: false }
+    );
+
+    expect(metadata).toEqual({
+      title: "phoebeum | 6529.io",
+      description: "Explore phoebeum's public identity and activity.",
+      ogImage: "/6529io.png",
+      twitterCard: "summary",
+    });
+  });
+
   test("getMetadataForUserPage appends formatted path to title", () => {
     const profile = {
       handle: "phoebeum",

@@ -6,6 +6,8 @@ import {
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
 import { walletsOf } from "@/lib/identity-page/wallets";
+import { apiUrl } from "@/services/api/api-endpoints";
+import { cache } from "react";
 import {
   readIdentityContent,
   readImportDoneHeight,
@@ -113,13 +115,13 @@ const SERVER_READS: ContentReads = {
  * over 1.2 s or anything fails: the browser then reads it after hydration.
  */
 export async function readServerIdentityContent(
-  profile: ApiIdentity
+  profile: ApiIdentity,
+  signal: AbortSignal = AbortSignal.timeout(SERVER_READ_MS)
 ): Promise<IdentityContent | null> {
   const wallets = walletsOf(profile);
   if (getChainGatewayUrl() === null || wallets.length === 0) {
     return null;
   }
-  const signal = AbortSignal.timeout(SERVER_READ_MS);
   try {
     const identity = await identities.read(wallets.join(" "), () =>
       readChainIdentityOf(wallets, signal)
@@ -127,6 +129,53 @@ export async function readServerIdentityContent(
     return identity === null
       ? null
       : await readIdentityContent(identity, signal, SERVER_READS);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * readServerIdentityContent once per request for an identity, so the
+ * page's header and its metadata share one read.
+ */
+export const readPageIdentityContent = cache(
+  (profile: ApiIdentity): Promise<IdentityContent | null> =>
+    readServerIdentityContent(profile)
+);
+
+/** A 6529.io identity and its profile document, as the server read them. */
+export interface ServerIdentityContent {
+  readonly profile: ApiIdentity;
+  readonly content: IdentityContent | null;
+}
+
+/**
+ * The same read for a page that has only the identity's name, such as the
+ * link card: the identity first, then its document, both inside the one
+ * 1.2 s limit and with the same kept reads. Null when this build reads no
+ * chain or anything fails, and the caller shows 6529.io's values.
+ */
+export async function readServerIdentityContentOf(
+  identity: string,
+  headers: Readonly<Record<string, string>>
+): Promise<ServerIdentityContent | null> {
+  if (getChainGatewayUrl() === null) {
+    return null;
+  }
+  const signal = AbortSignal.timeout(SERVER_READ_MS);
+  try {
+    const response = await fetch(
+      apiUrl(`/api/identities/${encodeURIComponent(identity)}`),
+      { headers, redirect: "error", cache: "no-store", signal }
+    );
+    if (!response.ok) {
+      return null;
+    }
+    const profile = (await response.json()) as ApiIdentity;
+    return {
+      profile,
+      content: await readServerIdentityContent(profile, signal),
+    };
   } catch {
     return null;
   }

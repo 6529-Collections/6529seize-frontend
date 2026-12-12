@@ -11,6 +11,7 @@ import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityC
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { EMPTY_BLOCK_LIST } from "@/lib/identity-content/blockList";
 import { contentCidOf } from "@/lib/identity-content/contentCid";
+import { drawnContentOf } from "@/lib/identity-content/headerContent";
 import {
   readBlockedCids,
   readContentImage,
@@ -316,5 +317,83 @@ describe("headerContentOf", () => {
     );
     await waitFor(() => expect(result.current.about).toBe(SIGNED.about));
     expect(result.current.website).toBe("https://northlight.example");
+  });
+});
+
+describe("drawnContentOf", () => {
+  const SITE_ABOUT = "Collecting since 2021.";
+  const profile = (values: Partial<ApiIdentity> = {}): ApiIdentity => ({
+    ...apiIdentity("northlight"),
+    banner1: "#111111",
+    banner2: "#222222",
+    pfp: "https://pictures.example/northlight.webp",
+    ...values,
+  });
+  const BARE = { pfp: null, banner1: null, banner2: null };
+
+  it("shows 6529.io's values where there is no document", () => {
+    expect(drawnContentOf(profile(), SITE_ABOUT, null)).toEqual({
+      about: SITE_ABOUT,
+      sitePicture: true,
+      banner: { kind: "site" },
+    });
+  });
+
+  it("shows a signed document's About and colours, and no 6529.io picture", () => {
+    expect(
+      drawnContentOf(profile(), SITE_ABOUT, { ...SIGNED, picture: PICTURE })
+    ).toEqual({
+      about: SIGNED.about,
+      sitePicture: false,
+      banner: { kind: "document", colors: ["#1f3a8a", "#0f766e"] },
+    });
+  });
+
+  it("shows nothing of 6529.io's for a signed document that leaves all out", () => {
+    expect(drawnContentOf(profile(), SITE_ABOUT, CLEARED)).toEqual({
+      about: null,
+      sitePicture: false,
+      banner: { kind: "default" },
+    });
+  });
+
+  it("keeps 6529.io's picture and banner where a signed document names them in a form not read", () => {
+    expect(
+      drawnContentOf(profile(), SITE_ABOUT, {
+        ...CLEARED,
+        sitePicture: true,
+        siteBanner: true,
+      })
+    ).toEqual({ about: null, sitePicture: true, banner: { kind: "site" } });
+  });
+
+  it("draws no colours for a banner the document gives only as an image", () => {
+    expect(
+      drawnContentOf(profile(), SITE_ABOUT, {
+        ...SIGNED,
+        bannerImage: BANNER,
+        bannerColors: null,
+      }).banner
+    ).toEqual({ kind: "document", colors: null });
+  });
+
+  it("keeps 6529.io's values over the import's own document", () => {
+    expect(
+      drawnContentOf(profile(), SITE_ABOUT, { ...IMPORTED, picture: PICTURE })
+    ).toEqual({
+      about: SITE_ABOUT,
+      sitePicture: true,
+      banner: { kind: "site" },
+    });
+  });
+
+  it("fills from the import's document only what 6529.io lacks", () => {
+    expect(
+      drawnContentOf(profile(BARE), null, { ...IMPORTED, picture: PICTURE })
+    ).toEqual({
+      about: IMPORTED.about,
+      sitePicture: false,
+      banner: { kind: "document", colors: ["#1f3a8a", "#0f766e"] },
+    });
   });
 });

@@ -11,7 +11,7 @@ import UserPageHeader, {
   getUserPageHeaderState,
 } from "@/components/user/user-page-header/UserPageHeader";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { readServerIdentityContent } from "@/lib/identity-content/serverContent";
+import { readPageIdentityContent } from "@/lib/identity-content/serverContent";
 
 jest.mock("@/helpers/server.app.helpers", () => ({
   getAppCommonHeaders: jest.fn(async () => ({})),
@@ -24,7 +24,7 @@ jest.mock("@/lib/profile-cms/runtime/routes", () => ({
   getCmsPublicPath: () => "/alice/index.html",
 }));
 jest.mock("@/lib/identity-content/serverContent", () => ({
-  readServerIdentityContent: jest.fn(async () => null),
+  readPageIdentityContent: jest.fn(async () => null),
 }));
 const mockHeaderClientProps = jest.fn();
 jest.mock(
@@ -143,11 +143,11 @@ describe("profile header refresh snapshots", () => {
       siteBanner: false,
       imported: false,
     };
-    jest.mocked(readServerIdentityContent).mockResolvedValueOnce(document);
+    jest.mocked(readPageIdentityContent).mockResolvedValueOnce(document);
     await expect(renderHeader()).resolves.toEqual(
       expect.objectContaining({ initialDocument: document })
     );
-    expect(readServerIdentityContent).toHaveBeenCalledWith(
+    expect(readPageIdentityContent).toHaveBeenCalledWith(
       expect.objectContaining({ id: "alice-id" })
     );
   });

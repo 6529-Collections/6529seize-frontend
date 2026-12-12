@@ -22,7 +22,7 @@ import UserPageHeaderClient from "./UserPageHeaderClient";
 import { getRandomColor } from "@/helpers/Helpers";
 import { getProfileCmsPrimarySite } from "@/lib/profile-cms/runtime/fetcher";
 import { getCmsPublicPath } from "@/lib/profile-cms/runtime/routes";
-import { readServerIdentityContent } from "@/lib/identity-content/serverContent";
+import { readPageIdentityContent } from "@/lib/identity-content/serverContent";
 
 async function fetchProfileEnabledLog(
   handleOrWallet: string,
@@ -165,7 +165,7 @@ export default async function UserPageHeader({
   const cmsHandle = profile.handle?.toLowerCase() ?? null;
   const [state, initialDocument] = await Promise.all([
     getUserPageHeaderState(normalizedHandle, profile.id, cmsHandle),
-    readServerIdentityContent(profile),
+    readPageIdentityContent(profile),
   ]);
   const defaultBanner1 = getRandomColor();
   const defaultBanner2 = getRandomColor();

@@ -16,8 +16,14 @@ import {
   type ContentReads,
   type IdentityContent,
 } from "@/lib/identity-content/profileContent";
-import { readServerIdentityContent } from "@/lib/identity-content/serverContent";
+import {
+  readServerIdentityContent,
+  readServerIdentityContentOf,
+} from "@/lib/identity-content/serverContent";
 
+jest.mock("@/services/api/api-endpoints", () => ({
+  apiUrl: (path: string) => `https://api.example${path}`,
+}));
 jest.mock("@/lib/chain-identity/config", () => ({
   getChainGatewayUrl: jest.fn(() => "https://gateway.example"),
 }));
@@ -222,5 +228,49 @@ describe("readServerIdentityContent", () => {
     now += 2000;
     await reads.importDoneHeight();
     expect(readImportDoneHeight).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("readServerIdentityContentOf", () => {
+  const realFetch = globalThis.fetch;
+  const answer = (body: unknown, ok = true) =>
+    jest.fn(async () => ({ ok, json: async () => body }));
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  it("reads the named identity, then its document, inside the one limit", async () => {
+    const profile = profileOf(20);
+    globalThis.fetch = answer(profile) as unknown as typeof fetch;
+    await expect(
+      readServerIdentityContentOf("north light", { "x-6529-auth": "key" })
+    ).resolves.toEqual({ profile, content: CONTENT });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "https://api.example/api/identities/north%20light",
+      {
+        headers: { "x-6529-auth": "key" },
+        redirect: "error",
+        cache: "no-store",
+        signal: expect.any(AbortSignal),
+      }
+    );
+    const fetchSignal = jest.mocked(globalThis.fetch).mock.calls[0]?.[1]
+      ?.signal;
+    expect(jest.mocked(readChainIdentityOf).mock.calls[0]?.[1]).toBe(
+      fetchSignal
+    );
+  });
+
+  it("gives nothing when the identity can't be read, or without a gateway", async () => {
+    globalThis.fetch = answer({}, false) as unknown as typeof fetch;
+    await expect(readServerIdentityContentOf("north", {})).resolves.toBeNull();
+    globalThis.fetch = jest.fn(async () => {
+      throw new Error("The API is busy.");
+    });
+    await expect(readServerIdentityContentOf("north", {})).resolves.toBeNull();
+    jest.mocked(getChainGatewayUrl).mockReturnValueOnce(null);
+    globalThis.fetch = answer(profileOf(21)) as unknown as typeof fetch;
+    await expect(readServerIdentityContentOf("north", {})).resolves.toBeNull();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });
