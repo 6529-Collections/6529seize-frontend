@@ -39,6 +39,7 @@ import type { ChainDecision, ChainEntry } from "./gateway";
 import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 import {
+  assertGatewayReady,
   identityOfWallet,
   runChainWrite,
   walletSigning,
@@ -251,6 +252,11 @@ export async function writeChainEntry(
       "An entry can't carry a poll on the 6529 Network yet."
     );
   }
+  // A drop the composer had the wallet sign is already signed: a hold
+  // here says nothing was sent.
+  await assertGatewayReady(signal, {
+    signed: Boolean(input.request.signature),
+  });
   const author = await identityOfWallet(wallet, signal);
   const decision = await resolveEntryDecision(
     {
@@ -329,6 +335,7 @@ export async function writeChainWithdrawal(
   signal?: AbortSignal
 ): Promise<void> {
   input.onStage?.("preparing");
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
   if (lower(entry.author) !== lower(author.principalId)) {
@@ -348,7 +355,7 @@ export async function writeChainWithdrawal(
   if ((await getCheckedDecision(entry.decisionId, signal)).due) {
     throw new ChainOperationError(
       "rejected",
-      "This decision is counting its result. Try again in a few minutes."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
   }
   await sendWalletWrite(
@@ -543,6 +550,11 @@ export async function writeChainEntryEdit(
       "An entry can't carry a poll on the 6529 Network yet."
     );
   }
+  // A drop the composer had the wallet sign is already signed: a hold
+  // here says nothing was sent.
+  await assertGatewayReady(signal, {
+    signed: Boolean(input.request.signature),
+  });
   const author = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
   assertOpenedOn(entry, input.openedOn);
