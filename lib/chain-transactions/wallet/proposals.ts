@@ -18,6 +18,7 @@ import {
 } from "./policyRules";
 import type { RuleNode } from "./policyRules";
 import type {
+  ProposalClosed,
   ProposalKind,
   ProposalRead,
   ProposalRow,
@@ -63,6 +64,16 @@ function memberIndexOf(proposal: ProposalRead, wallet: string): number {
 
 const closedKey = (row: ProposalRow): MessageKey =>
   `transactions.do.approve.closed.${row.closed ?? "other"}` as MessageKey;
+
+/**
+ * Why a proposal takes no more answers at `nowMs`: as read, or "expired"
+ * once its end has passed since; null while it takes them.
+ */
+export const proposalClosedAt = (
+  row: ProposalRow,
+  nowMs: number
+): ProposalClosed | null =>
+  row.closed ?? (row.expiresMs <= nowMs ? "expired" : null);
 
 function refused(op: string, name: string): Say | null {
   const key = refusalKey(op, { name });
@@ -137,7 +148,7 @@ export function proposalAnswerProblem(
   if (keys.some((key) => held.some((member) => member.keys.includes(key)))) {
     return "KEY_IN_USE";
   }
-  if (proposal.closed !== null || proposal.expiresMs <= nowMs) {
+  if (proposalClosedAt(proposal, nowMs) !== null) {
     return "CLOSED";
   }
   if (act === PROPOSAL_ACT.APPROVE && changesRules(kind) && self < 0) {
@@ -174,11 +185,8 @@ export function proposalAnswerGuard(input: ProposalAnswerInput): Say | null {
     return null;
   }
   if (problem === "CLOSED") {
-    const expired =
-      input.proposal.closed === null
-        ? { ...input.proposal, closed: "expired" as const }
-        : input.proposal;
-    return { tone: "bad", key: closedKey(expired) };
+    const closed = proposalClosedAt(input.proposal, input.nowMs) ?? "other";
+    return { tone: "bad", key: closedKey({ ...input.proposal, closed }) };
   }
   const key = ANSWER_KEYS[problem];
   return key === undefined
@@ -194,8 +202,7 @@ export function proposalExecuteProblem(
   nowMs: number
 ): "CLOSED" | "NOT_YET" | null {
   if (
-    proposal.closed !== null ||
-    proposal.expiresMs <= nowMs ||
+    proposalClosedAt(proposal, nowMs) !== null ||
     proposal.execute === "closed"
   ) {
     return "CLOSED";
@@ -207,11 +214,8 @@ export function proposalExecuteProblem(
 export function proposalExecuteSay(proposal: ProposalRead, nowMs: number): Say {
   const problem = proposalExecuteProblem(proposal, nowMs);
   if (problem === "CLOSED") {
-    const row =
-      proposal.closed === null
-        ? { ...proposal, closed: "expired" as const }
-        : proposal;
-    return { tone: "bad", key: closedKey(row) };
+    const closed = proposalClosedAt(proposal, nowMs) ?? "other";
+    return { tone: "bad", key: closedKey({ ...proposal, closed }) };
   }
   if (problem === "NOT_YET") {
     return { tone: "bad", key: "transactions.do.execute.notYet" };
@@ -288,8 +292,7 @@ export function proposalCreateProblem(
     const mine = creator.toLowerCase();
     const open = input.proposals.some(
       (row) =>
-        row.closed === null &&
-        row.expiresMs > nowMs &&
+        proposalClosedAt(row, nowMs) === null &&
         changesRules(row.pair.kind) &&
         row.creator === mine
     );

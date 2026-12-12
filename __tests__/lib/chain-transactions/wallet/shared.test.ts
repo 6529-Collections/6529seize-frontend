@@ -168,7 +168,15 @@ const ROW_1 = {
   status: "ended",
   takesApprovals: false,
   closedWhy: "ended",
-  action: { opType: "0x0901", amount: "1" },
+  action: {
+    opType: "0x0901",
+    assetId: `0x${"01".repeat(32)}`,
+    amount: "25000000000000000000",
+    recipientKind: 1,
+    recipient: `0x${"00".repeat(12)}${WHO.R.slice(2)}`,
+    to: { kind: "address", address: WHO.R },
+    memo: `0x${"00".repeat(32)}`,
+  },
   creator: { member: true },
   ruleVersion: 12,
   createdMs: String(T - 9 * DAY),
@@ -193,6 +201,7 @@ describe("a shared wallet's proposals, as read", () => {
         queuedMs: 0,
         memberApprovals: 1,
         actionHash: `0x${"ac".repeat(32)}`,
+        payment: null,
       },
       {
         proposalId: `0x${"d1".repeat(32)}`,
@@ -206,12 +215,38 @@ describe("a shared wallet's proposals, as read", () => {
         queuedMs: 0,
         memberApprovals: 2,
         actionHash: null,
+        payment: {
+          assetId: `0x${"01".repeat(32)}`,
+          amount: 25_000_000_000_000_000_000n,
+          to: WHO.R,
+        },
       },
     ]);
     expect(proposalListOf([ROW_2, { ...ROW_1, memberApprovals: "2" }])).toBe(
       null
     );
     expect(proposalListOf([{ ...ROW_2, actionHash: null }])).toBeNull();
+  });
+
+  it("reads a payment's recipient by its kind, and no payment that doesn't read", () => {
+    const paid = (action: unknown) =>
+      proposalListOf([{ ...ROW_1, action }])?.[0]?.payment;
+    const account = `0x${"ac".repeat(32)}`;
+    expect(paid({ ...ROW_1.action, to: { kind: "account", account } })).toEqual(
+      expect.objectContaining({ to: account })
+    );
+    expect(
+      paid({ ...ROW_1.action, to: { kind: "other", code: 9 } })?.to
+    ).toBeNull();
+    for (const broken of [
+      null,
+      { ...ROW_1.action, amount: 1 },
+      { amount: "1" },
+    ]) {
+      expect(paid(broken)).toBeNull();
+    }
+    const ruleChange = proposalListOf([{ ...ROW_2, action: ROW_1.action }]);
+    expect(ruleChange?.[0]?.payment).toBeNull();
   });
 
   it("reads a proposal with its members' answers, and none of an earlier form", () => {
@@ -262,6 +297,7 @@ function proposal(more: Partial<ProposalRead> = {}): ProposalRead {
     queuedMs: 0,
     memberApprovals: 1,
     actionHash: `0x${"ac".repeat(32)}`,
+    payment: null,
     members: [
       {
         address: WHO.P,

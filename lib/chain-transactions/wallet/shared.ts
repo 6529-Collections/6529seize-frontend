@@ -282,6 +282,37 @@ export interface ProposalRow {
   readonly memberApprovals: number;
   /** The hash of its action; null before rule version 15's forms. */
   readonly actionHash: string | null;
+  /**
+   * A payment's asset, amount and recipient, as a picker shows them; null
+   * for another action, or a payment whose action doesn't read, since
+   * nothing is judged from it.
+   */
+  readonly payment: ProposalPayment | null;
+}
+
+export interface ProposalPayment {
+  readonly assetId: string;
+  readonly amount: bigint;
+  /** A wallet's address, or an identity's or shared wallet's id; null for another kind. */
+  readonly to: string | null;
+}
+
+function paymentOf(value: unknown): ProposalPayment | null {
+  if (!isRecord(value) || !isRecord(value["to"])) {
+    return null;
+  }
+  const assetId = word(value["assetId"]);
+  const amount = big(value["amount"]);
+  const to = value["to"];
+  const recipient =
+    to["kind"] === "address"
+      ? address(to["address"])
+      : to["kind"] === "account"
+        ? word(to["account"])
+        : null;
+  return assetId === null || amount === null
+    ? null
+    : { assetId, amount, to: recipient };
 }
 
 function pairOf(value: unknown): ProposalRow["pair"] | null {
@@ -342,6 +373,7 @@ export function proposalRowOf(value: unknown): ProposalRow | null {
     queuedMs,
     memberApprovals: value["memberApprovals"],
     actionHash,
+    payment: pair.kind === "payment" ? paymentOf(value["action"]) : null,
   };
 }
 
