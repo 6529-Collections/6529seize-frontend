@@ -86,12 +86,24 @@ it("lists the wallet's delegations and revokes one from the wallet's account", a
   ).toBeInTheDocument();
 });
 
-it("registers a delegation for the whole identity by default, never expiring", async () => {
+/** 00:00 UTC `days` days from today, in Unix seconds. */
+const daysAheadSeconds = (days: number): number => {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  return today.getTime() / 1000 + days * 86_400;
+};
+
+/** The same day as the form's date field writes it. */
+const dateField = (days: number): string =>
+  new Date(daysAheadSeconds(days) * 1000).toISOString().slice(0, 10);
+
+it("registers a delegation for the whole identity by default, ending a year from today", async () => {
   render(<ChainDelegations />);
   await screen.findByText("For your identity (every wallet in it)");
   fireEvent.change(screen.getByLabelText("Delegate wallet"), {
     target: { value: DELEGATE },
   });
+  expect(screen.getByLabelText("Expiry date")).toHaveValue(dateField(365));
   fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
   await waitFor(() => expect(draftOperation).toHaveBeenCalled());
   expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
@@ -101,7 +113,7 @@ it("registers a delegation for the whole identity by default, never expiring", a
       delegate: DELEGATE,
       useCase: 1,
       allTokens: 1,
-      expiry: "0",
+      expiry: String(daysAheadSeconds(365)),
     },
   });
   expect(
@@ -109,6 +121,77 @@ it("registers a delegation for the whole identity by default, never expiring", a
       "Fee: at most 0.000001 $fake6529, from your identity's balance."
     )
   ).toBeInTheDocument();
+});
+
+it.each([
+  ["no end date", ""],
+  ["a past date", "2020-01-01"],
+  ["a date more than 366 days ahead", dateField(367)],
+])(
+  "stops %s before anything is signed, for a use case other than the primary address",
+  async (_case, date) => {
+    render(<ChainDelegations />);
+    await screen.findByText("For your identity (every wallet in it)");
+    // Only the primary address may have no end: no "Never" here.
+    expect(screen.queryByLabelText("Never")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+      target: { value: DELEGATE },
+    });
+    fireEvent.change(screen.getByLabelText("Expiry date"), {
+      target: { value: date },
+    });
+    expect(screen.getByLabelText("Expiry date")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+    expect(
+      screen.getByText(
+        /^Pick an end date from .+ to .+\. The 6529 Network refuses any other, and would still charge the fee\.$/
+      )
+    ).toBeInTheDocument();
+    const register = screen.getByRole("button", {
+      name: "Register delegation",
+    });
+    expect(register).toBeDisabled();
+    fireEvent.click(register);
+    expect(draftOperation).not.toHaveBeenCalled();
+  }
+);
+
+it("says the 366-day limit beside a date it takes", async () => {
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Expiry date"), {
+    target: { value: dateField(366) },
+  });
+  expect(screen.getByLabelText("Expiry date")).toHaveAttribute(
+    "aria-invalid",
+    "false"
+  );
+  expect(
+    screen.getByText(
+      /^A delegation lasts up to 366 days\. Pick an end date from .+ to .+\.$/
+    )
+  ).toBeInTheDocument();
+});
+
+it("lets a primary address have no end", async () => {
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  expect(screen.getByLabelText("Never")).toBeChecked();
+  expect(screen.queryByLabelText("Expiry date")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: DELEGATE },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
+  await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+  expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+    opType: "DELEGATION_SET",
+    body: { useCase: 997, expiry: "0" },
+  });
 });
 
 it("says a failed read, never 'no delegations', and offers no form until it reads", async () => {
