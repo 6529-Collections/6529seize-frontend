@@ -81,8 +81,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       return amount === null ||
         to === null ||
         body.int("recipientKind") !== RECIPIENT_ADDRESS ||
-        currency === null ||
-        body.word("assetId") !== currency.toLowerCase()
+        body.word("assetId") !== currency?.toLowerCase()
         ? null
         : {
             variant: "to",
