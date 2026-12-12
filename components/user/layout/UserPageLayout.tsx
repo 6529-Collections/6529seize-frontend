@@ -1,5 +1,5 @@
 import IdentityMoveNotice from "@/components/identity-move/IdentityMoveNotice";
-import IdentityComingSoon from "@/components/user/identity-page/IdentityComingSoonLazy";
+import IdentityComingSoon from "@/components/user/identity-page/IdentityComingSoon";
 import IdentityNeedsYou from "@/components/user/identity-page/IdentityNeedsYouLazy";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { Suspense, type ReactNode } from "react";
