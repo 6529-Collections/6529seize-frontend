@@ -54,16 +54,16 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
 
 /**
  * The chain date's width, the same for the line and its placeholder, so the
- * item keeps its width whatever the date. The line's digits are tabular, all
- * one width, so only the month changes the line's width, and September is
- * the widest month. The width is for "On the chain since September 28,
- * 2026" in the header's 13px Montserrat: a 1440px render measured the
- * "November 13, 2026" line at 18.97em with the font's usual digits.
- * September is about 0.3em wider than November in this font, and tabular
- * digits add about 1em at most, so about 20.3em. Rounded up, 21em. A
- * narrower month leaves a little space after the date.
+ * item keeps its width whatever the date. The line's digits are tabular,
+ * 0.7em each, so only the month changes the line's width. Measured in a
+ * render of the page, in the header's 13px Montserrat, the widest date is
+ * "On the chain since September 10, 2026" at 20.18em, and every two-digit
+ * September day and every year to 2030 is as wide. 20.5em keeps about 4px
+ * over it, for fonts that draw a little wider on other systems. A narrower
+ * month leaves a little space after the date: about 8.5px after a
+ * two-digit November date.
  */
-const DATE_WIDTH = "tw-min-w-[21em] tw-max-w-full";
+const DATE_WIDTH = "tw-min-w-[20.5em] tw-max-w-full";
 
 /**
  * "On the chain since {date}", once the chain says when: an item of the

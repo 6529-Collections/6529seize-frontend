@@ -148,7 +148,7 @@ describe("ChainSinceLine", () => {
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
     const line = screen.getByText("On the chain since November 13, 2026");
-    expect(line).toHaveClass("tw-tabular-nums", "tw-min-w-[21em]");
+    expect(line).toHaveClass("tw-tabular-nums", "tw-min-w-[20.5em]");
     expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
       "On the chain since November 13, 2026"
     );
@@ -158,7 +158,7 @@ describe("ChainSinceLine", () => {
     const held = render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     const bar = held.container.querySelector(`${PLACEHOLDER} p > span`);
     // One shared width: the date never makes the item wider or narrower.
-    expect(bar).toHaveClass("tw-min-w-[21em]");
+    expect(bar).toHaveClass("tw-min-w-[20.5em]");
   });
 
   it("leaves the line out when no time is known", () => {
