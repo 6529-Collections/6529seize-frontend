@@ -1,5 +1,7 @@
 import { sha256, stringToBytes, type Hex } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import { docBytes as writtenBytes } from "@/lib/chain-waves/docs";
+import { editWaveDocument } from "@/lib/chain-waves/waveDocument";
 import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import {
   readWavePolicyChange,
@@ -258,6 +260,71 @@ describe("a wave settings change on the browser wallet page", () => {
     await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
       kind: "changes",
       changes: [{ field: "repliesOpen", before: null, after: false }],
+    });
+  });
+
+  it.each([
+    [
+      "links",
+      { links_disabled: true },
+      { field: "linksDisabled", before: false, after: true },
+    ],
+    [
+      "slow mode",
+      { slow_mode_cooldown_ms: 5000 },
+      { field: "slowMode", before: null, after: 5000 },
+    ],
+    [
+      "reply",
+      { replies: { open: true } },
+      { field: "repliesOpen", before: null, after: true },
+    ],
+  ])(
+    "shows a %s setting added to a document without chat",
+    async (_name, chat, change) => {
+      const { chat: _chat, ...before } = CURRENT;
+      const beforeBytes = docBytes(before);
+      const next = docBytes({ ...before, chat });
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "changes",
+        changes: [change],
+      });
+    }
+  );
+
+  it("shows the website's own edit of a document without chat", async () => {
+    const { chat: _chat, ...before } = CURRENT;
+    const beforeBytes = docBytes(before);
+    const edited = editWaveDocument(before, { repliesCollapsed: true });
+    if (edited === null) throw new Error("the edit changed nothing");
+    const next = writtenBytes(edited);
+    gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+      [cidOf(beforeBytes)]: beforeBytes,
+      [cidOf(next)]: next,
+    });
+    await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+      kind: "changes",
+      changes: [{ field: "repliesCollapsed", before: null, after: true }],
+    });
+  });
+
+  it("refuses a chat added with anything besides its settings", async () => {
+    const { chat: _chat, ...before } = CURRENT;
+    const beforeBytes = docBytes(before);
+    const next = docBytes({
+      ...before,
+      chat: { enabled: true, links_disabled: true },
+    });
+    gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+      [cidOf(beforeBytes)]: beforeBytes,
+      [cidOf(next)]: next,
+    });
+    await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+      kind: "other",
     });
   });
 
