@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type Ref,
 } from "react";
 import isEqual from "lodash/isEqual";
@@ -371,6 +372,27 @@ export default function CreateWave({
       : null,
   };
 
+  let footerNote: ReactNode = null;
+  if (chainInDesktop) {
+    // From the first step, so nothing is filled in for nothing.
+    footerNote = (
+      <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-400">
+        {t(locale, "chainIdentity.waves.create.inDesktop")}
+      </p>
+    );
+  } else if (
+    creationOnChain &&
+    (step === CreateWaveStep.REVIEW || isQuickChatOverview)
+  ) {
+    footerNote = (
+      <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
+        {chainStage === null
+          ? t(locale, "chainIdentity.waves.create.onChainNote")
+          : chainWaveCreateStageWords(locale, chainStage)}
+      </output>
+    );
+  }
+
   return (
     // The bottom safe-area region is inside the viewport (viewport-fit=cover)
     // and iOS Safari's floating bottom chrome overlays it; without this
@@ -416,21 +438,7 @@ export default function CreateWave({
           }
           setStep={setStep}
           onComplete={onComplete}
-          footerNote={
-            chainInDesktop ? (
-              // From the first step, so nothing is filled in for nothing.
-              <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-400">
-                {t(locale, "chainIdentity.waves.create.inDesktop")}
-              </p>
-            ) : creationOnChain &&
-              (step === CreateWaveStep.REVIEW || isQuickChatOverview) ? (
-              <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
-                {chainStage === null
-                  ? t(locale, "chainIdentity.waves.create.onChainNote")
-                  : chainWaveCreateStageWords(locale, chainStage)}
-              </output>
-            ) : null
-          }
+          footerNote={footerNote}
         >
           {isQuickChatOverview ? (
             <CreateWaveQuickChatHeader {...contentProps} />
