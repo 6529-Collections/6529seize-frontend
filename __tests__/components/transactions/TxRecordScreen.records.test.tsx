@@ -491,36 +491,41 @@ describe("a record from the chain alone", () => {
       }
     });
 
-    it("for another transaction opened on the same screen", async () => {
+    it("for a transaction opened again on the same screen while another's count is kept", async () => {
       jest.useFakeTimers({ advanceTimers: true });
       try {
-        const next: Hex = `0x${"8d".repeat(32)}`;
-        let firstPending = true;
+        const other: Hex = `0x${"8d".repeat(32)}`;
+        let waiting = true;
         readTx.mockImplementation(async (txId: Hex) =>
-          txId === TX_ID && firstPending ? chainRead("pending", 0x0103) : bare
+          txId === TX_ID && waiting ? chainRead("pending", 0x0103) : bare
         );
+        const readsOf = (txId: Hex) =>
+          readTx.mock.calls.filter(([read]) => read === txId).length;
         const client = newClient();
-        const view = render(screenFor(TX_ID, client));
-        // The first waits for its block over several reads, then comes
-        // without its details.
+        // The other first: two reads without its details.
+        const view = render(screenFor(other, client));
+        await tick();
+        expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
+        expect(readsOf(other)).toBe(2);
+
+        // Then this one waits for its block over several reads and comes
+        // without its details, so its count is the one kept.
+        view.rerender(screenFor(TX_ID, client));
         for (let i = 0; i < 8; i += 1) {
           await tick();
         }
-        firstPending = false;
+        waiting = false;
         await tick();
         expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
 
-        view.rerender(screenFor(next, client));
-        const readsOfNext = () =>
-          readTx.mock.calls.filter(([txId]) => txId === next).length;
-        await act(async () => {
-          await jest.advanceTimersByTimeAsync(0);
-        });
-        expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
+        // Back to the other, whose last read is still at hand: it reads
+        // again until six in a row lacked its details, counting that one.
+        view.rerender(screenFor(other, client));
+        expect(screen.getByText(ON_THEIR_WAY)).toBeInTheDocument();
         for (let i = 0; i < 8; i += 1) {
           await tick();
         }
-        expect(readsOfNext()).toBe(6);
+        expect(readsOf(other)).toBe(2 + 5);
         expect(await screen.findByText(DIDNT_ARRIVE)).toBeInTheDocument();
       } finally {
         jest.useRealTimers();
