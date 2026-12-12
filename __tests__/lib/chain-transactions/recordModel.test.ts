@@ -514,8 +514,26 @@ describe("the record's details", () => {
     expect(details(m)).toEqual({
       Covers: "REP in any category and NIC",
       "Ends on": "Wed, Dec 30, 2026",
-      Recipients: "1",
+      Recipients: `<${BOB}>`,
     });
+    const two = model(
+      source("PTDH_GRANT", {
+        scope: {
+          flags: 2,
+          categories: [],
+          repWaves: [],
+          waves: [],
+          decisions: [],
+        },
+        endDay: 20_817,
+        grantees: [
+          { kind: 1, id: BOB },
+          { kind: 2, id: addressWord(OTHER_WALLET) },
+        ],
+        amounts: ["5000", "100"],
+      })
+    );
+    expect(details(two)).toMatchObject({ Recipients: "2" });
   });
 
   it("names a permission's kinds of transaction by their labels", () => {
@@ -537,6 +555,29 @@ describe("the record's details", () => {
     expect(details(m)).toEqual({
       "Given to": "An app or device",
       "Kinds of transaction": "Identity details and Rating",
+      Ends: "No end date",
+    });
+  });
+
+  it("says once whom a permission was given to", () => {
+    const m = model(
+      source("CAPABILITY_GRANT", {
+        granteeKind: 2,
+        grantee: BOB,
+        granteeKeyType: 0,
+        granteePublicKey: "0x",
+        ops: [0x0701],
+        flags: 0,
+        scopes: [],
+        budgets: [],
+        notBefore: "0",
+        expiresAt: "0",
+        acceptMode: 2,
+      })
+    );
+    expect(details(m)).toEqual({
+      "Given to": `<${BOB}>`,
+      "Kinds of transaction": "Rating",
       Ends: "No end date",
     });
   });
@@ -569,6 +610,16 @@ describe("where a record's values come from", () => {
       principal: ALICE,
       variantCase: null,
     });
+  });
+
+  it("reads the type as a number or a 0x string, from the read or its row", () => {
+    const opType = (tx: Record<string, unknown>) => readSource(tx)?.opType;
+    expect(opType({ status: "final", opType: 0x0701 })).toBe(0x0701);
+    expect(opType({ status: "final", opType: "0x0701" })).toBe(0x0701);
+    expect(
+      opType({ status: "final", row: { opType: 257, name: "IDENTITY_CREATE" } })
+    ).toBe(257);
+    expect(opType({ status: "final" })).toBeNull();
   });
 
   it("reads a variant body's case from the row, in either form", () => {

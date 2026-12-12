@@ -283,6 +283,20 @@ export function coversText(
     : new Intl.ListFormat(locale, { type: "conjunction" }).format(parts);
 }
 
+/** The one grantee of a grant to one, by its account; null for more. */
+function soleGrantee(value: unknown): RecordPart | null {
+  const list: unknown = value;
+  if (!Array.isArray(list) || list.length !== 1) {
+    return null;
+  }
+  const only: unknown = (list as readonly unknown[])[0];
+  const id =
+    typeof only === "object" && only !== null && "id" in only ? only.id : null;
+  return typeof id === "string" && /^0x[0-9a-fA-F]{64}$/.test(id)
+    ? { account: accountOfWord(id.toLowerCase()) }
+    : null;
+}
+
 /** PtdhGrantee: an identity by its id, or a wallet as its address word. */
 function granteesOf(body: BodyReader): RecordPart[] | null {
   const list = body.list("grantees");
@@ -630,7 +644,11 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
         label: key("PTDH_GRANT", "fields.scope"),
         format: (value, ctx) => coversText(ctx.locale, value),
       },
-      grantees: { show: "count", label: key("PTDH_GRANT", "fields.grantees") },
+      grantees: {
+        show: "count",
+        label: key("PTDH_GRANT", "fields.grantees"),
+        format: (value) => soleGrantee(value),
+      },
       amounts: { show: "hidden" },
     },
   },
@@ -658,12 +676,14 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
     variants: ["key", "identity"],
     says: capabilityGrantSays,
     fields: {
+      // "Given to" once: an identity by its handle, else an app or device.
       granteeKind: {
         show: "enum",
         words: {
           "1": "transactions.records.words.appOrDevice",
           "2": "transactions.records.words.identity",
         },
+        when: (body) => body.int("granteeKind") !== GRANTEE_IDENTITY,
       },
       grantee: {
         show: "account",

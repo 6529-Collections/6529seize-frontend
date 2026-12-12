@@ -214,8 +214,10 @@ export function readSource(tx: unknown): RecordSource | null {
   if (!isRecord(tx)) {
     return null;
   }
-  const opType = intOf(tx["opType"]);
   const row = isRecord(tx["row"]) ? tx["row"] : null;
+  // A number, as GET /v1/ops gives it, or a 0x string; the row's where
+  // the read has none.
+  const opType = intOf(tx["opType"] ?? row?.["opType"]);
   const name = [row?.["name"], row?.["opName"], tx["opName"]].find(
     (v): v is string =>
       typeof v === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(v)

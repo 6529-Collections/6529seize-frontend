@@ -182,7 +182,7 @@ export function chainOpRead(input: {
       id: input.txId,
       kind: "op",
       name: input.name,
-      opType: `0x${input.opType.toString(16).padStart(4, "0")}`,
+      opType: input.opType,
       opVersion: 1,
       variant: null,
       op: input.op,
