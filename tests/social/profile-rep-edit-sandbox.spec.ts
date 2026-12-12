@@ -1902,6 +1902,11 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
       await expect(tag.getByRole("link")).toHaveCount(0);
       for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
+        // The tap lands where the avatar is drawn. After the resize it can
+        // sit off screen or under the app's bottom bar, so center it first.
+        await avatar.evaluate((element) =>
+          element.scrollIntoView({ behavior: "instant", block: "center" })
+        );
         const touchAvatar = await avatar.boundingBox();
         expect(touchAvatar).not.toBeNull();
         await page.touchscreen.tap(touchAvatar!.x + 12, touchAvatar!.y + 12);
