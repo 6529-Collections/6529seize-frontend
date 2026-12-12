@@ -1,10 +1,6 @@
 import type { Page, Route } from "@playwright/test";
-import { type Hex, sha256 } from "viem";
+import { type Hex, hexToBytes, sha256 } from "viem";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
-import {
-  PROFILE_DOC_KEYS,
-  prepareProfileDoc,
-} from "@/lib/chain-identity/profileDoc";
 import {
   keyAuthAtKey,
   keyAuthKey,
@@ -74,28 +70,25 @@ const chainIdentity = (
  * zero length). Its fields are the ones this sandbox gives northlight
  * elsewhere: the About and website 6529.io shows, its classification, and
  * the banner colors the validator app shows. It has no name or picture.
+ *
+ * Its bytes are written out, so this file loads without the app's
+ * environment, as Playwright's runner does; a Jest test writes the same
+ * document with the page's own writer and compares.
  */
+const NORTH_DETAILS_BYTES = `0x${[
+  "00000012363532392e50726f66696c65446f632e76316e0f3a9c3a9c3a9c3a9c",
+  "3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c00000001000000000000",
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "00050000000762616e6e65723100000007233166336138610000000762616e6e",
+  "65723200000007233066373636650000000362696f00000039436f6c6c656374",
+  "696e672073696e636520323032312e204d6f73746c79204d656d65732c20736f",
+  "6d652067656e65726174697665206172742e0000000e636c6173736966696361",
+  "74696f6e0000000950534555444f4e594d00000007776562736974650000001a",
+  "68747470733a2f2f6e6f7274686c696768742e6578616d706c6500000000",
+].join("")}` as Hex;
+
 export const NORTH_DETAILS = (() => {
-  const { unsigned } = prepareProfileDoc(
-    {
-      principal: north.principalId as Hex,
-      version: 1,
-      prev: "0x",
-      fields: new Map([
-        [PROFILE_DOC_KEYS.classification, "PSEUDONYM"],
-        [
-          PROFILE_DOC_KEYS.bio,
-          "Collecting since 2021. Mostly Memes, some generative art.",
-        ],
-        [PROFILE_DOC_KEYS.website, "https://northlight.example"],
-        [PROFILE_DOC_KEYS.banner1, "#1f3a8a"],
-        [PROFILE_DOC_KEYS.banner2, "#0f766e"],
-      ]),
-    },
-    `0x${"00".repeat(32)}`
-  );
-  const bytes = new Uint8Array(unsigned.length + 4);
-  bytes.set(unsigned);
+  const bytes = hexToBytes(NORTH_DETAILS_BYTES);
   const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
   return {
     bytes,
