@@ -7,6 +7,7 @@ import {
   http,
   HttpRequestError,
   isHex,
+  shouldThrow,
   type CcipRequestParameters,
   type Chain,
   type Hex,
@@ -14,6 +15,7 @@ import {
   type HttpTransport,
   type HttpTransportConfig,
   type PublicClient,
+  type Transport,
 } from "viem";
 
 const CCIP_GATEWAY_TIMEOUT_MS = 4_000;
@@ -35,7 +37,46 @@ type ServerPublicClientOptions<chain extends Chain> = {
   readonly multicallBatch?: boolean;
   /** Further RPC URLs tried in turn when the first fails or rate-limits. */
   readonly fallbackRpcUrls?: readonly string[];
+  /**
+   * Shared by the clients of one job, such as one registry load. Once a
+   * request to the first URL fails with an error the fallback moves past,
+   * `failed` is set, and every later request through a client that shares it
+   * skips that URL. Used only with `fallbackRpcUrls`.
+   */
+  readonly firstRpcUrlState?: FirstRpcUrlState;
 };
+
+export type FirstRpcUrlState = { failed: boolean };
+
+/**
+ * The first transport of a fallback, made to refuse at once after it has
+ * failed: the fallback then goes straight to the next URL instead of waiting
+ * for a URL that hangs on every request. A revert or a rejection, which the
+ * fallback throws instead of moving on, does not count as a failure.
+ */
+function skippedAfterFailure(
+  transport: HttpTransport,
+  state: FirstRpcUrlState
+): Transport {
+  return (parameters) => {
+    const inner = transport(parameters);
+    const request = (async (args, options) => {
+      if (state.failed) {
+        throw new HttpRequestError({
+          url: inner.value?.url ?? "",
+          details: "Skipped: this RPC URL failed earlier in the same job.",
+        });
+      }
+      try {
+        return await inner.request(args, options);
+      } catch (error) {
+        if (error instanceof Error && !shouldThrow(error)) state.failed = true;
+        throw error;
+      }
+    }) as typeof inner.request;
+    return { ...inner, request };
+  };
+}
 
 function toGatewayError(url: string, error: unknown): HttpRequestError {
   if (error instanceof HttpRequestError) {
@@ -145,6 +186,7 @@ export function createServerPublicClient<const chain extends Chain>({
   onFetchRequest,
   multicallBatch = false,
   fallbackRpcUrls = [],
+  firstRpcUrlState,
 }: ServerPublicClientOptions<chain>): PublicClient<HttpTransport | FallbackTransport, chain> {
   const httpOf = (url: string | undefined, retries: number) =>
     http(url, {
@@ -157,10 +199,18 @@ export function createServerPublicClient<const chain extends Chain>({
   const transport =
     fallbackRpcUrls.length === 0
       ? httpOf(rpcUrl, retryCount)
-      : fallback([rpcUrl, ...fallbackRpcUrls].map((url) => httpOf(url, 0)), {
-          retryCount,
-          ...(retryDelay === undefined ? {} : { retryDelay }),
-        });
+      : fallback(
+          [rpcUrl, ...fallbackRpcUrls].map(
+            (url, index): Transport =>
+              index === 0 && firstRpcUrlState !== undefined
+                ? skippedAfterFailure(httpOf(url, 0), firstRpcUrlState)
+                : httpOf(url, 0)
+          ),
+          {
+            retryCount,
+            ...(retryDelay === undefined ? {} : { retryDelay }),
+          }
+        );
   return createPublicClient({
     chain,
     ccipRead: { request: requestCcipGateway },

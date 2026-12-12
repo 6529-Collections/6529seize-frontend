@@ -247,8 +247,43 @@ describe("getOnchainMuseum", () => {
       ...clientOptions,
       rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
       fallbackRpcUrls: [ONCHAIN_MUSEUM_NETWORK.rpcUrl],
+      firstRpcUrlState: { failed: false },
     });
     expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("shares one switch for 6529's RPC across a load's reads, and gives the next load a fresh one", async () => {
+    const { getOnchainMuseum, RegistryTrustError, read, build, createClient } =
+      await freshLoader();
+    read
+      .mockRejectedValueOnce(new RegistryTrustError("code"))
+      .mockResolvedValue({ blockNumber: 1 } as unknown as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    expect(read).toHaveBeenCalledTimes(2);
+    const switchOf = (call: number) => {
+      const factory = read.mock.calls[call]?.[0];
+      if (typeof factory !== "function") throw new Error("factory_not_passed");
+      factory(clientOptions);
+      const options = createClient.mock.lastCall?.[0] as {
+        firstRpcUrlState?: { failed: boolean };
+      };
+      return options.firstRpcUrlState;
+    };
+    const first = switchOf(0);
+    expect(first).toEqual({ failed: false });
+    // The second read after a trust error sees what the first read set.
+    expect(switchOf(1)).toBe(first);
+
+    // The next load asks 6529's RPC again, whatever the last load found.
+    first!.failed = true;
+    now += 11 * MINUTE;
+    await getOnchainMuseum();
+    await settle();
+    expect(read).toHaveBeenCalledTimes(3);
+    const next = switchOf(2);
+    expect(next).toEqual({ failed: false });
+    expect(next).not.toBe(first);
   });
 
   it("reads the whole load through the public endpoint when 6529's RPC does not give its finalized block", async () => {
