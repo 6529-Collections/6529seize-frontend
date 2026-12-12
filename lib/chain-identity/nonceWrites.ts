@@ -41,11 +41,10 @@ type Whereabouts = "block" | "held" | "gone";
  */
 async function whereabouts(
   txId: Hex,
-  signal?: AbortSignal,
-  reads = 2
+  signal?: AbortSignal
 ): Promise<Whereabouts> {
   try {
-    for (let read = 0; read < reads; read += 1) {
+    for (let read = 0; read < 2; read += 1) {
       const status = await chainGateway.getTx(txId, signal);
       if (status !== null) {
         return status.status === "pending" ? "held" : "block";
@@ -60,7 +59,8 @@ async function whereabouts(
 /**
  * `whereabouts` for a write this browser sent. When the gateway took it
  * less than 5 s ago and the reads find it nowhere, it waits until those 5 s
- * are over and reads once more. That read decides.
+ * are over and reads it again, a 404 twice as above. Those reads decide.
+ * The wait is 5 s at most, also when the clock moved back since the write.
  */
 async function sentWhereabouts(
   sent: { readonly txId: Hex; readonly sentAt: number | null },
@@ -73,8 +73,8 @@ async function sentWhereabouts(
   if (where !== "gone" || wait <= 0) {
     return where;
   }
-  await pause(wait, signal);
-  return whereabouts(sent.txId, signal, 1);
+  await pause(Math.min(wait, SEEN_WITHIN_MS), signal);
+  return whereabouts(sent.txId, signal);
 }
 
 /**
@@ -88,8 +88,8 @@ async function sentWhereabouts(
  * - With no gap, the draft takes the nonce after the highest.
  * - When the gateway knows none of them, the record is dropped and the
  *   gateway picks.
- * A write the gateway took less than 5 s ago is read once more when those
- * 5 s are over before it counts as gone (`sentWhereabouts`).
+ * A write the gateway took less than 5 s ago is read again when those 5 s
+ * are over before it counts as gone (`sentWhereabouts`).
  */
 export async function nextNonce(
   request: ChainDraftRequest,
