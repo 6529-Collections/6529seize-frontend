@@ -1,5 +1,5 @@
 {
-  "sha256": "af57cd2329ac6fd08f1db7a77dc6750314054757fb4e8a48c536c185b2d9062d",
+  "sha256": "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655",
   "canonical": {
     "delegation": {
       "collections": [
@@ -39,6 +39,7 @@
       "DelegationSet": 0,
       "IdentityJoin": 1,
       "IdentityRemove": 0,
+      "PolicyCancel": 0,
       "WavePolicyReplace": 0
     },
     "operations": {
@@ -873,6 +874,94 @@
           {
             "name": "wallet",
             "type": "address"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "PolicyCancel": {
+        "PolicyCancel": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PolicyCancelBody"
+          }
+        ],
+        "PolicyCancelBody": [
+          {
+            "name": "kind",
+            "type": "uint8"
+          },
+          {
+            "name": "proposalId",
+            "type": "bytes32"
           }
         ],
         "TxHeader": [

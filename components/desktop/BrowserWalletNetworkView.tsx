@@ -8,7 +8,12 @@ import {
   SUPPORTED_COLLECTIONS,
 } from "@/components/delegation/delegation-constants";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
+import {
+  formatDate,
+  formatDecimalString,
+  formatList,
+  formatUtcDate,
+} from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
@@ -101,6 +106,7 @@ const AFTER_KEYS = {
   "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
   WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
+  PolicyCancel: "browserConnector.network.after.PolicyCancel",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -121,12 +127,13 @@ const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 
 /**
  * How many name lines a signature can show: its identity, the rated
- * identity or wave, the entry, the decision and a transfer's recipient.
+ * identity or wave, the entry, the decision, a transfer's recipient and the
+ * waiting change a cancel names.
  */
 const expectedNameLines = (network: NetworkSignature): number =>
   (network.principal === null ? 0 : 1) +
   (network.recipient === null ? 0 : 1) +
-  ["target", "entry", "decision", "wave"].filter(
+  ["target", "entry", "decision", "wave", "change"].filter(
     (key) => key in network.summary
   ).length;
 
@@ -269,7 +276,41 @@ function nameLines(
   add("browserConnector.network.names.decision", names.decisionWave);
   add("browserConnector.network.names.recipient", names.recipient);
   add("browserConnector.network.names.settingsWave", names.wave);
+  if (names.change !== null) {
+    lines.push({
+      key: "change",
+      node: waitingChangeLine(locale, names.change),
+    });
+  }
   return lines;
+}
+
+const WAITING_CHANGE_KEYS = {
+  join: "browserConnector.network.names.waitingJoin",
+  remove: "browserConnector.network.names.waitingRemove",
+  firstPolicy: "browserConnector.network.names.waitingFirstPolicy",
+  other: "browserConnector.network.names.waitingOther",
+} as const;
+
+/** A day in UTC, as a waiting change applies from 00:00 UTC on it. */
+const UTC_DAY: Intl.DateTimeFormatOptions = { dateStyle: "long" };
+
+/**
+ * The waiting change a cancel names, as the identity page lists it: what it
+ * does and the day it applies; or that the identity has no such change
+ * waiting, so a block would refuse the cancel and still charge its fee.
+ */
+function waitingChangeLine(
+  locale: Locale,
+  change: NonNullable<NetworkNames["change"]>
+): string {
+  if (change === "notWaiting") {
+    return t(locale, "browserConnector.network.names.waitingNone");
+  }
+  return t(locale, WAITING_CHANGE_KEYS[change.kind], {
+    wallet: change.wallet === null ? "" : getAddress(change.wallet),
+    date: formatUtcDate(locale, change.appliesFromMs, UTC_DAY),
+  });
 }
 
 /**

@@ -28,6 +28,7 @@ import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
 import { dripMessage } from "@/lib/chain-identity/drip";
 import {
   capabilityRevoke,
+  controlCancel,
   DELEGATION_SCOPE,
   delegationRevoke,
   delegationSet,
@@ -1250,6 +1251,71 @@ function waveSettingsRefusals(): NetworkVector[] {
   ];
 }
 
+/** A waiting change of the identity, by its id (`proposalId`). */
+const WAITING_CHANGE: Hex = `0x${"c4".repeat(32)}`;
+
+/**
+ * POLICY_CANCEL kind 4 as the identity page writes it (`controlCancel`):
+ * the wallet cancels one of its identity's waiting changes, on lane 0.
+ */
+const cancel = () => controlCancel(PRINCIPAL, wallet, WAITING_CHANGE);
+
+/** Cancels both sides accept. */
+function cancelAccepted(): NetworkVector[] {
+  return [typedVector("policy-cancel", signed(cancel()), ok("PolicyCancel"))];
+}
+
+/** Cancels each rule refuses. */
+function cancelRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(cancel(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    // Signing-rule changes, recoveries and shared-account proposals.
+    refusedBody("policy-cancel-kind-1", { kind: "1" }),
+    refusedBody("policy-cancel-kind-2", { kind: "2" }),
+    refusedBody("policy-cancel-kind-3", { kind: "3" }),
+    refusedBody("policy-cancel-zero-proposal", { proposalId: ZERO_WORD }),
+    typedVector(
+      "policy-cancel-no-identity",
+      signed(cancel(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "policy-cancel-join-lane-1",
+      signed(cancel(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "policy-cancel-safety-lane-8",
+      signed(cancel(), { nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "policy-cancel-other-wallet-key",
+      signed(cancel(), { keyId: walletWord(OTHER_WALLET) }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "policy-cancel-session-key",
+      signed(cancel(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "policy-cancel-extra-field",
+      signed(cancel(), {
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Delegations each rule refuses. */
 function delegationRefusals(): NetworkVector[] {
   const rule = refused("network-rule");
@@ -1536,6 +1602,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...joinAccepted(),
     ...delegationAccepted(),
     ...waveSettingsAccepted(),
+    ...cancelAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1766,6 +1833,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...delegationRefusals(),
     // Wave settings rules (the wave's own scope, a raw document CID, lane 0).
     ...waveSettingsRefusals(),
+    // Cancel rules (kind 4, a non-zero change, for an identity, lane 0).
+    ...cancelRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

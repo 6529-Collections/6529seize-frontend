@@ -80,6 +80,9 @@ your browser wallet too:
   mode, replies and **Admins can delete posts**), in 6529 Desktop 0.1.0-rc.6 and
   later, by the wave's controller or a member of its admin group on the 6529
   Network (the people 6529.io opens these settings for). See below.
+- Cancelling one of your identity's waiting changes (**Cancel** under
+  **Waiting changes** on your identity page), in 6529 Desktop 0.1.0-rc.6 and
+  later. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change, the browser page shows:
@@ -169,6 +172,19 @@ these settings for moved waves (the Configuration panel and the wave header)
 and the 6529.io mirror change that copies a change to a wave's document back
 to 6529.io. Without the first, the site sends no such request; without the
 second, 6529.io doesn't show the change.
+
+A cancel names the waiting change by its id. Where 6529 Network data has it,
+the page also says what that change does (a wallet joining or leaving your
+identity, with the wallet in full, or your identity's first signing rules) and
+the day it applies, after 00:00 UTC. If your identity has no waiting change
+with that id any more (it applied, didn't apply or was cancelled), the page
+says so: the network would refuse the cancel and still charge its fee. The
+page says that a cancelled change doesn't apply and can't be brought back. It
+signs only the cancel of a waiting change of your identity's wallets, with a
+change id, signed by this wallet's own key, on nonce lane 0. It refuses a
+cancel of anything else (signing-rule changes, recoveries and shared-account
+proposals), one for no identity or on another nonce lane, and one signed by a
+session key or any key other than the wallet's.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and group or decision settings are not sent this way: they show

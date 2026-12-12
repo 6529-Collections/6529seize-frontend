@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Hex } from "viem";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import type { NetworkWavePolicy } from "@/lib/desktop/wallet-network/checkValues";
 import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
@@ -10,9 +11,11 @@ import {
   readFeeCurrency,
   readIdentityName,
   readWalletIdentity,
+  readWaitingChange,
   readWaveName,
   readWavePolicyChange,
   type NetworkEntryName,
+  type NetworkWaitingChange,
   type WavePolicyCheck,
   type WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
@@ -28,6 +31,11 @@ export interface NetworkNames {
   readonly recipient: string | null;
   /** The wave whose settings a change replaces. */
   readonly wave: string | null;
+  /**
+   * The waiting change a cancel names, or "notWaiting" when the identity
+   * has no such change waiting.
+   */
+  readonly change: NetworkWaitingChange | "notWaiting" | null;
 }
 
 const NONE: NetworkNames = {
@@ -37,6 +45,7 @@ const NONE: NetworkNames = {
   entry: null,
   recipient: null,
   wave: null,
+  change: null,
 };
 
 /** Whether the rating's target is a wave (wave REP) rather than an identity. */
@@ -48,7 +57,9 @@ export const isWaveTarget = (network: NetworkSignature): boolean =>
 export const hasNameableIds = (network: NetworkSignature): boolean =>
   network.principal !== null ||
   network.recipient !== null ||
-  ["target", "decision", "entry", "wave"].some((key) => key in network.summary);
+  ["target", "decision", "entry", "wave", "change"].some(
+    (key) => key in network.summary
+  );
 
 async function readNames(
   network: NetworkSignature,
@@ -59,29 +70,38 @@ async function readNames(
   const decision = summary["decision"];
   const entry = summary["entry"];
   const wave = summary["wave"];
+  const change = summary["change"];
   const readTarget = (): Promise<string | null> => {
     if (target === undefined) return Promise.resolve(null);
     return isWaveTarget(network)
       ? readWaveName(target, signal)
       : readIdentityName(target as `0x${string}`, signal);
   };
-  const [identity, targetName, decisionWave, entryName, recipient, waveName] =
-    await Promise.all([
-      network.principal === null
-        ? Promise.resolve(null)
-        : readIdentityName(network.principal, signal),
-      readTarget(),
-      decision === undefined
-        ? Promise.resolve(null)
-        : readDecisionWaveName(decision, signal),
-      entry === undefined
-        ? Promise.resolve(null)
-        : readEntryName(entry, signal),
-      network.recipient === null
-        ? Promise.resolve(null)
-        : readIdentityName(network.recipient, signal),
-      wave === undefined ? Promise.resolve(null) : readWaveName(wave, signal),
-    ]);
+  const [
+    identity,
+    targetName,
+    decisionWave,
+    entryName,
+    recipient,
+    waveName,
+    waitingChange,
+  ] = await Promise.all([
+    network.principal === null
+      ? Promise.resolve(null)
+      : readIdentityName(network.principal, signal),
+    readTarget(),
+    decision === undefined
+      ? Promise.resolve(null)
+      : readDecisionWaveName(decision, signal),
+    entry === undefined ? Promise.resolve(null) : readEntryName(entry, signal),
+    network.recipient === null
+      ? Promise.resolve(null)
+      : readIdentityName(network.recipient, signal),
+    wave === undefined ? Promise.resolve(null) : readWaveName(wave, signal),
+    change === undefined || network.principal === null
+      ? Promise.resolve(null)
+      : readWaitingChange(network.principal, change as Hex, signal),
+  ]);
   return {
     identity,
     target: targetName,
@@ -89,6 +109,7 @@ async function readNames(
     entry: entryName,
     recipient,
     wave: waveName,
+    change: waitingChange,
   };
 }
 

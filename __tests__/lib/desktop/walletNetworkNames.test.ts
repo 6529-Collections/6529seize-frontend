@@ -2,6 +2,7 @@ import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   readFeeCurrency,
   readIdentityName,
+  readWaitingChange,
   readWaveName,
 } from "@/lib/desktop/wallet-network/names";
 
@@ -87,6 +88,72 @@ describe("6529 Network names for the browser wallet page", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe("the waiting change a cancel names", () => {
+    const CHANGE = `0x${"c4".repeat(32)}` as const;
+    const JOINING = `0x${"44".repeat(20)}`;
+    // Due at 2026-12-10 13:00 UTC: it applies from 2026-12-11 00:00 UTC.
+    const DUE_MS = Date.UTC(2026, 11, 10, 13);
+    const control = (pending: unknown) => ({
+      [`/v1/identities/${ID}/control`]: { data: { pending } },
+    });
+
+    it("reads it from the identity's control read at the head", async () => {
+      const fetchMock = answer(
+        control([
+          { changeId: `0x${"c5".repeat(32)}`, kind: "remove", dueMs: 1 },
+          {
+            changeId: CHANGE.toUpperCase().replace("0X", "0x"),
+            kind: "join",
+            wallet: JOINING.toUpperCase().replace("0X", "0x"),
+            dueMs: DUE_MS,
+          },
+        ])
+      );
+      await expect(
+        readWaitingChange(ID, CHANGE, new AbortController().signal)
+      ).resolves.toEqual({
+        kind: "join",
+        wallet: JOINING,
+        appliesFromMs: Date.UTC(2026, 11, 11),
+      });
+      expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+        `https://gateway.example/v1/identities/${ID}/control?at=head`
+      );
+    });
+
+    it("names a first policy or an unknown kind without a wallet", async () => {
+      answer(
+        control([
+          { changeId: CHANGE, kind: "something", wallet: JOINING, dueMs: 0 },
+        ])
+      );
+      await expect(
+        readWaitingChange(ID, CHANGE, new AbortController().signal)
+      ).resolves.toEqual({
+        kind: "other",
+        wallet: null,
+        appliesFromMs: 86_400_000,
+      });
+    });
+
+    it("says when the identity has no such change waiting", async () => {
+      answer(control([]));
+      await expect(
+        readWaitingChange(ID, CHANGE, new AbortController().signal)
+      ).resolves.toBe("notWaiting");
+    });
+
+    it("gives nothing for a malformed answer or a failed read", async () => {
+      const signal = new AbortController().signal;
+      answer(control([{ changeId: CHANGE, kind: "join", dueMs: DUE_MS }]));
+      await expect(readWaitingChange(ID, CHANGE, signal)).resolves.toBeNull();
+      answer(control([{ changeId: CHANGE, kind: "remove", dueMs: "soon" }]));
+      await expect(readWaitingChange(ID, CHANGE, signal)).resolves.toBeNull();
+      answer({});
+      await expect(readWaitingChange(ID, CHANGE, signal)).resolves.toBeNull();
+    });
   });
 
   it("has no fee token to read without a gateway", async () => {
