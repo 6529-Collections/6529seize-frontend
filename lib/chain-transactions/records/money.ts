@@ -120,8 +120,17 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       ),
       soloStop: soloStop("transactions.records.POLICY_SET.fields.soloStop"),
     },
+    refused: [
+      "SIGNER_THRESHOLD",
+      "KEY_NOT_BOUND",
+      "RECOVERY_PENDING",
+      "MEMBER_UNPROVEN",
+    ],
   },
-  POLICY_CANCEL: { group: "money" },
+  POLICY_CANCEL: {
+    group: "money",
+    refused: ["NOT_FOUND", "SIGNER_THRESHOLD", "KEY_NOT_BOUND"],
+  },
   RECOVERY_START: {
     group: "money",
     // opVersion 2: the rules the wallet has once the recovery applies, and

@@ -173,6 +173,8 @@
   "transactions.records.CAPABILITY_REVOKE.ask": "take back a permission it gave",
   "transactions.records.CAPABILITY_REVOKE.refused.NOT_FOUND": "There's no such permission.",
   "transactions.records.CAPABILITY_REVOKE.refused.NOT_AUTHORIZED_FOR_OBJECT": "Only the identity that gave a permission can take it back.",
+  "transactions.records.CAPABILITY_REVOKE.refused.SIGNER_THRESHOLD": "The signers don't meet the signing wallet's own rules for this. One of its members alone can take a permission back, or the members who sign its payments together.",
+  "transactions.records.CAPABILITY_REVOKE.refused.KEY_NOT_BOUND": "A wallet that signed isn't one of the signing wallet's members, or is a recovery contact, who can't sign this.",
   "transactions.records.NONCE_SKIP.label": "Waiting transactions cancelled",
   "transactions.records.NONCE_SKIP.did": "cancelled transactions that were waiting for a block",
   "transactions.records.NONCE_SKIP.ask": "cancel transactions that are waiting for a block",

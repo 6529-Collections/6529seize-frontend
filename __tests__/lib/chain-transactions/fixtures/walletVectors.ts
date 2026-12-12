@@ -12,7 +12,7 @@ import type { Hex } from "viem";
  *   bodyType and typeHash.
  * - `spec/vectors-passkeys.json` (sha256
  *   96030fb5a54a9d2668ac7552e8200411f33baf42d4f4209442fe438625e704d1):
- *   - `transactions.typeHashes`: WalletLock and PolicySet2;
+ *   - `transactions.typeHashes`: WalletLock, PolicySet2 and RecoveryStart2;
  *   - `policy.default`: its members and CE bytes, a Policy v2 whose
  *     members are P (an everyday wallet), B (a recovery wallet) and R (a
  *     recovery contact, kind 3);
@@ -23,6 +23,15 @@ import type { Hex } from "viem";
  *   - `lock`: every step, the lock record as `[who, confirmed, sinceMs,
  *     lapseAtMs]` (lapseAtMs 0 for a confirmed lock), the waiting members as
  *     `[who, untilMs]`, and a waiting recovery as `[2, appliesAtMs]`.
+ * - `spec/vectors-proposal-actions.json` (sha256
+ *   eae3b710a081b60996cb2a7f643b214b59fa0f37282945c036e5662860037ea7):
+ *   `types`' PolicyCancel, its encodeType and typeHash.
+ *
+ * `walletPolicyVectors.json` copies the wallet-rules groups of
+ * `spec/vectors-passkeys.json` as they are: the default and two-signer
+ * rules' bytes, `policy.limits`, `strengthening`, `recovery`, `soloStop`,
+ * `cancelWaits`' cases with principal zero, and `signers`' cases of a
+ * change of rules, a recovery, a cancel and a revoke.
  */
 
 export const P40_WALLET_OPS = {
@@ -45,6 +54,15 @@ export const PASSKEY_TYPE_HASHES = {
     "0x8a305bd429ae94e596c5f020c5f6339ce8e37dc9557f338b229ac2212aa882b4" as Hex,
   WalletLock:
     "0x3997c7bd38c6a24d55e458c8a99b9b210d4c5216e7d160a9ea0c813533feaa85" as Hex,
+  RecoveryStart2:
+    "0xab0c082502f9ed93213b13d29b89a76db7134e9ed77d3b3e7b192c9db81afb02" as Hex,
+} as const;
+
+export const POLICY_CANCEL_TYPE = {
+  encodeType:
+    "PolicyCancel(TxHeader header,PolicyCancelBody body)PolicyCancelBody(uint8 kind,bytes32 proposalId)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+  typeHash:
+    "0xe518cbaf3d5f9d1b7ddd162b8e1feb12eed0ea6eb62154c8563c63e477f823fc" as Hex,
 } as const;
 
 /** The vectors' three members, by their key addresses. */

@@ -86,6 +86,8 @@ const CHAIN_RESULTS = new Set([
   "KEY_NOT_BOUND",
   "SIGNER_THRESHOLD",
   "LOCK_REFUSED",
+  "RECOVERY_PENDING",
+  "MEMBER_UNPROVEN",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

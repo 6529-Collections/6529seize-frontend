@@ -221,7 +221,7 @@ export const lockWaitNote =
 const LOCK_REFUSALS: Readonly<Record<string, MessageKey>> = {
   SIGNER_THRESHOLD: "transactions.records.WALLET_LOCK.refused.SIGNER_THRESHOLD",
   KEY_NOT_BOUND: "transactions.records.WALLET_LOCK.refused.KEY_NOT_BOUND",
-  SIGNATURE_LIST: "transactions.do.lock.signedTwice",
+  SIGNATURE_LIST: "transactions.do.member.signedTwice",
   LOCK_REFUSED: "transactions.records.WALLET_LOCK.refused.LOCK_REFUSED",
 };
 

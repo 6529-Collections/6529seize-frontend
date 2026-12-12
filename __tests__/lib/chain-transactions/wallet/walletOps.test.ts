@@ -5,6 +5,7 @@ import {
   DEFAULT_POLICY,
   P40_WALLET_OPS,
   PASSKEY_TYPE_HASHES,
+  POLICY_CANCEL_TYPE,
   SIGN_UP_POLICY_SET,
   WHO,
 } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
@@ -19,10 +20,13 @@ import { encodeType, typeHash } from "@/lib/chain/codec/eip712";
 import { primaryStruct, TX_HEADER } from "@/lib/chain/codec/envelope";
 import { struct } from "@/lib/chain/codec/schema";
 import {
+  CANCEL_KIND,
   CAPABILITY_ACCEPT,
   CAPABILITY_REVOKE,
   LOCK_ACTION,
+  POLICY_CANCEL,
   POLICY_SET_2,
+  RECOVERY_START_2,
   WALLET_LOCK,
   WALLET_OP_LANES,
   type WalletOperation,
@@ -30,9 +34,10 @@ import {
 import { CHAIN_OPS } from "@/tests/support/chainOps";
 
 /**
- * The bodies of CAPABILITY_REVOKE, CAPABILITY_ACCEPT, WALLET_LOCK and
- * POLICY_SET at opVersion 2 are the validator's: the same types and type
- * hashes, the same CE bytes, and the same fields as GET /v1/ops lists.
+ * The bodies of CAPABILITY_REVOKE, CAPABILITY_ACCEPT, WALLET_LOCK,
+ * POLICY_SET and RECOVERY_START at opVersion 2, and POLICY_CANCEL are the
+ * validator's: the same types and type hashes, the same CE bytes, and the
+ * same fields as GET /v1/ops lists.
  */
 
 /** `<Op>(TxHeader header,<Op>Body body)` for a wallet operation. */
@@ -118,11 +123,46 @@ describe("a wallet's own operations", () => {
     );
   });
 
+  it("RECOVERY_START at opVersion 2 is the rules and who starts them", () => {
+    expect([RECOVERY_START_2.opType, RECOVERY_START_2.opVersion]).toEqual([
+      0x0106, 2,
+    ]);
+    expect(typeHash(primaryOf(RECOVERY_START_2))).toBe(
+      PASSKEY_TYPE_HASHES.RecoveryStart2
+    );
+    const policy = decodeCe(POLICY_SET_2.body, hexBytes(DEFAULT_POLICY.bytes));
+    const body = { ...policy, starters: 0b110 };
+    const bytes = encodeCe(RECOVERY_START_2.body, body);
+    expect(toHex(bytes)).toBe(`${DEFAULT_POLICY.bytes}0006`);
+    expect(decodeCe(RECOVERY_START_2.body, bytes)).toEqual(body);
+  });
+
+  it("POLICY_CANCEL is a kind and a proposal id", () => {
+    expect([POLICY_CANCEL.opType, POLICY_CANCEL.opVersion]).toEqual([
+      0x010b, 1,
+    ]);
+    expect(encodeType(primaryOf(POLICY_CANCEL))).toBe(
+      POLICY_CANCEL_TYPE.encodeType
+    );
+    expect(typeHash(primaryOf(POLICY_CANCEL))).toBe(
+      POLICY_CANCEL_TYPE.typeHash
+    );
+    const body = {
+      kind: CANCEL_KIND.RECOVERY,
+      proposalId: `0x${"00".repeat(32)}`,
+    } as const;
+    const bytes = encodeCe(POLICY_CANCEL.body, body);
+    expect(toHex(bytes)).toBe(`0x02${"00".repeat(32)}`);
+    expect(decodeCe(POLICY_CANCEL.body, bytes)).toEqual(body);
+  });
+
   it.each([
     ["CAPABILITY_REVOKE", CAPABILITY_REVOKE as WalletOperation],
     ["CAPABILITY_ACCEPT", CAPABILITY_ACCEPT as WalletOperation],
     ["WALLET_LOCK", WALLET_LOCK],
     ["POLICY_SET", POLICY_SET_2],
+    ["RECOVERY_START", RECOVERY_START_2],
+    ["POLICY_CANCEL", POLICY_CANCEL],
   ] as const)("%s has the fields the chain lists, in order", (name, op) => {
     const row = CHAIN_OPS.find(
       (r) => r.opType === op.opType && r.opVersion === op.opVersion
@@ -142,6 +182,12 @@ describe("a wallet's own operations", () => {
     expect(WALLET_OP_LANES.POLICY_SET).toEqual([0]);
     expect(WALLET_OP_LANES.CAPABILITY_REVOKE).toEqual([
       0, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
+    expect(WALLET_OP_LANES.RECOVERY_START).toEqual([
+      8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
+    expect(WALLET_OP_LANES.POLICY_CANCEL).toEqual([
+      2, 8, 9, 10, 11, 12, 13, 14, 15,
     ]);
   });
 });
