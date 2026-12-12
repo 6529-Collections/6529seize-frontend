@@ -3067,6 +3067,59 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     expect(browserReads).toEqual([]);
   });
 
+  test("keeps History's activity loading compact on wide screens", async ({
+    page,
+  }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 1280) < 1024,
+      "On a phone the Identity tab's check covers the activity loading state."
+    );
+    let releaseScripts: () => void = () => undefined;
+    const scriptsReady = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+    const browserLogReads: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (
+        request.method() === "GET" &&
+        url.pathname === "/api/profile-logs" &&
+        url.searchParams.get("profile") === PROFILE_HANDLE &&
+        url.searchParams.get("page") === "1" &&
+        url.searchParams.get("include_incoming") === "true"
+      ) {
+        browserLogReads.push(url.search);
+      }
+    });
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (new URL(route.request().url()).pathname.endsWith(".js")) {
+        await scriptsReady;
+      }
+      await route.continue();
+    });
+
+    const loading = page.getByRole("status", { name: "Loading activity log" });
+    try {
+      await page.goto(`/${PROFILE_HANDLE}/history`, { waitUntil: "commit" });
+      // The server draws the loading state before any script runs.
+      await expect(loading).toBeVisible();
+      const loadingBox = await loading.boundingBox();
+      expect(loadingBox).not.toBeNull();
+      expect(loadingBox!.height).toBeLessThan(300);
+      await expectNoHorizontalOverflow(page);
+      await captureSafeScreenshot(
+        page,
+        test.info(),
+        "history-activity-loading"
+      );
+    } finally {
+      releaseScripts();
+    }
+    // The first page came with the document, so the browser doesn't read it.
+    await expect(loading).toHaveCount(0);
+    expect(browserLogReads).toEqual([]);
+  });
+
   test("waits for identity guidance hydration before accepting activation", async ({
     page,
   }) => {
