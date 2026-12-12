@@ -386,7 +386,7 @@ describe("UserPageWallets when the holdings read stopped at its cap", () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No NFTs in the part of the 6529 chain read")
+      screen.getByText("No NFTs found in a partial check of the 6529 chain")
     ).toBeInTheDocument();
     // A full read still says it plainly.
     expect(screen.getByText("No NFTs on the 6529 chain")).toBeInTheDocument();

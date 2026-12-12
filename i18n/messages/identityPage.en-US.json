@@ -45,7 +45,7 @@
   "identityPage.wallets.nftsAtLeast.other": "At least {count} NFTs on the 6529 chain",
   "identityPage.wallets.fromWorksAtLeast.one": "from at least {count} work",
   "identityPage.wallets.fromWorksAtLeast.other": "from at least {count} works",
-  "identityPage.wallets.piecesNoneInPart": "No NFTs in the part of the 6529 chain read",
+  "identityPage.wallets.piecesNoneInPart": "No NFTs found in a partial check of the 6529 chain",
   "identityPage.wallets.runs.one": "Runs {count} validator",
   "identityPage.wallets.runs.other": "Runs {count} validators",
   "identityPage.wallets.dailyLimit": "Can send up to {amount} $fake6529 a day",
