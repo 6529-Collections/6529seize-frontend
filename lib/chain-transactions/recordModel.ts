@@ -105,8 +105,9 @@ function detailsOf(input: {
   const out: RecordDetail[] = [];
   for (const field of input.fields) {
     const spec = fieldSpec(field, own);
+    // A hidden field shows only through words of its own (`format`).
     const shown =
-      spec.show !== "hidden" &&
+      (spec.show !== "hidden" || spec.format !== undefined) &&
       spec.when?.(reader) !== false &&
       Object.hasOwn(body, field.name);
     const value = shown
