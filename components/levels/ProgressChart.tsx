@@ -20,7 +20,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-tdh";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 ChartJS.register(
   CategoryScale,
@@ -34,17 +34,25 @@ ChartJS.register(
 
 const X_TICK_STEP = 25;
 
+// The server has no window and renders as if motion were allowed. The
+// chart's markup is the same either way, so hydration still matches.
+function readPrefersReducedMotion(): boolean {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export default function ProgressChart() {
   const locale = useBrowserLocale();
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setPrefersReducedMotion(
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      );
-    }
-  }, []);
+  // Read before the first render, so Chart.js creates the chart with the
+  // right setting. Turning animation off while the draw-in runs leaves the
+  // curve's control points where the points were at that moment, so the
+  // line stays drawn far below its values until the next resize.
+  const [prefersReducedMotion] = useState(readPrefersReducedMotion);
 
   const data = {
     labels: LISTED_LEVEL_THRESHOLDS.map((l) => l.level),
