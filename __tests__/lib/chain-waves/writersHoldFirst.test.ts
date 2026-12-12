@@ -5,6 +5,11 @@ import {
   runOperation,
 } from "@/lib/chain-identity/operation";
 import {
+  archiveChainDecision,
+  pauseChainDecision,
+  resumeChainDecision,
+} from "@/lib/chain-waves/decisionAdminWriters";
+import {
   openChainDecision,
   writeChainDecision,
 } from "@/lib/chain-waves/decisionWriters";
@@ -13,6 +18,8 @@ import {
   writeChainEntryEdit,
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
+import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import { writeChainWaveSettings } from "@/lib/chain-waves/waveSettings";
 import {
   writeChainPollBallot,
   writeChainVote,
@@ -148,6 +155,52 @@ describe("each waves writer while the gateway catches up", () => {
         openChainDecision(config, WALLET, {
           decisionId: DECISION,
           scope: WAVE_UUID,
+        }),
+    ],
+    [
+      "a pause",
+      () =>
+        pauseChainDecision(config, WALLET, {
+          decisionId: DECISION,
+          scope: WAVE_UUID,
+        }),
+    ],
+    [
+      "a resume",
+      () =>
+        resumeChainDecision(config, WALLET, {
+          decisionId: DECISION,
+          scope: WAVE_UUID,
+        }),
+    ],
+    [
+      "an archive",
+      () =>
+        archiveChainDecision(config, WALLET, {
+          decisionId: DECISION,
+          scope: WAVE_UUID,
+        }),
+    ],
+    [
+      "a disqualification",
+      () =>
+        disqualifyChainEntry(config, WALLET, {
+          dropId: "drop-1",
+          reason: "Not the brief",
+        }),
+    ],
+    [
+      "a settings change",
+      () =>
+        writeChainWaveSettings(config, WALLET, {
+          waveId: WAVE_UUID,
+          edit: {} as never,
+          on6529io: {
+            legacyId: null,
+            readGroup: null,
+            postGroup: null,
+            adminGroup: null,
+          },
         }),
     ],
   ])(
