@@ -474,6 +474,8 @@
   "chainIdentity.waves.settle.more": "This result has {left} entries left to count. One count takes up to {count} of them, so it needs about {counts} counts. Each one is signed and pays its own fee.",
   "chainIdentity.waves.settle.progress": "{scored} of {total} entries counted so far.",
   "chainIdentity.waves.settle.disqualifyFirst": "This decision's next result is waiting to be counted, and the 6529 Network takes no disqualification until it is. Count it here, then disqualify the entry.",
+  "chainIdentity.waves.settle.disqualifyNow": "The result is counted. Disqualify the entry now.",
+  "chainIdentity.waves.settle.readFailed": "Where this decision's result stands couldn't be read from the 6529 Network, so it can't be counted from here yet. Try again.",
   "chainIdentity.waves.settle.waitSent": "Your count is waiting for a block. If no block takes it by {time}, it doesn't happen.",
   "chainIdentity.waves.settle.refused.NOT_FOUND": "This decision isn't on the 6529 Network.",
   "chainIdentity.waves.settle.refused.DECISION_NOT_OPEN": "This decision isn't open, so it has no result to count.",

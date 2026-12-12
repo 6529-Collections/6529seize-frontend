@@ -28,6 +28,10 @@ type ChainCountOutcome = "counted" | "sent" | "failed";
 export interface ChainResultCountState {
   /** Where the decision's next result stands at the head, once read. */
   readonly head: ChainSettlement | null;
+  /** The read of where the result stands failed, and nothing was read. */
+  readonly readFailed: boolean;
+  /** Reads where the result stands again. */
+  readonly reread: () => void;
   readonly stage: StepStage | null;
   /** Why the last count didn't go in; null when the wallet declined it. */
   readonly error: string | null;
@@ -86,7 +90,11 @@ export function useChainResultCount({
   const [note, setNote] = useState<string | null>(null);
   const [sentUntil, setSentUntil] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
-  useVisibleInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+  // The clock matters only while a sent count waits for a block.
+  useVisibleInterval(
+    () => setNow(Date.now()),
+    sentUntil === null ? null : CLOCK_TICK_MS
+  );
   const head = settlement.data ?? null;
   const waiting = sentUntil !== null && now < sentUntil;
 
@@ -147,6 +155,10 @@ export function useChainResultCount({
 
   return {
     head,
+    readFailed: head === null && settlement.isError,
+    reread: () => {
+      void settlement.refetch();
+    },
     stage,
     error,
     note,
