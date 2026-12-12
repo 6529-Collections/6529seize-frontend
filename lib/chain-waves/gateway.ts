@@ -22,6 +22,11 @@ export interface ChainDecision {
   readonly waveId: Hex;
   readonly configVersion: number;
   readonly status: "draft" | "published" | "ended" | "archived";
+  /**
+   * "settling" for a decision archived while a result was due, until that
+   * result is counted. Absent from gateways that don't say.
+   */
+  readonly phase?: "open" | "settling";
   readonly kind: "rank" | "approve";
   /** DecisionConfig by field name; 64-bit values as decimal strings. */
   readonly config: Readonly<Record<string, unknown>>;
@@ -122,6 +127,11 @@ interface ChainWaveRights {
   readonly active: boolean;
   readonly waveOpen: boolean;
   readonly isManager: boolean;
+  /**
+   * A manager, or the holder of a live MODERATOR grant in the wave: who
+   * may disqualify its entries. Absent from gateways that don't say.
+   */
+  readonly isModerator?: boolean;
 }
 
 /** A group on the 6529 Network: its id and current version. */
