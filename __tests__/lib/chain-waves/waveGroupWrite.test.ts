@@ -198,6 +198,22 @@ describe("writeChainWaveGroup", () => {
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
 
+  it("stops in 6529 Desktop before anything is read", async () => {
+    const refusal = await refusalOf(
+      writeChainWaveGroup(config, WALLET, {
+        waveId: LEGACY,
+        roles: ["read"],
+        groupId: NEW_GROUP,
+        on6529io: ON_6529IO,
+        inDesktop: true,
+      })
+    );
+    expect(refusal.code).toBe("inDesktop");
+    expect(chainGateway.getIdentityByWallet).not.toHaveBeenCalled();
+    expect(resolveWave).not.toHaveBeenCalled();
+    expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
   it("refuses someone who isn't a manager before the group is read", async () => {
     jest.mocked(isGroupMember).mockResolvedValue(false);
     expect((await refusalOf(write(["read"], NEW_GROUP))).code).toBe(

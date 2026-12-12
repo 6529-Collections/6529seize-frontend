@@ -85,6 +85,22 @@ interface WaveChainSettings {
 }
 
 /**
+ * Whether `config` signs through 6529 Desktop's wallet forwarding, which
+ * signs only what its page lists. Read from the signing config when a write
+ * runs, so the wave header pays no wallet hook for it.
+ */
+async function inDesktopWallet(config: Config): Promise<boolean> {
+  const [{ getAccount }, { DESKTOP_BROWSER_WALLET_CONNECTOR_ID }] =
+    await Promise.all([
+      import("wagmi/actions"),
+      import("@/wagmiConfig/desktopBrowserWalletConnector"),
+    ]);
+  return (
+    getAccount(config).connector?.id === DESKTOP_BROWSER_WALLET_CONNECTOR_ID
+  );
+}
+
+/**
  * A moved wave's settings on the 6529 Network: whether the connected wallet
  * may change them under the chain's rule, and the write that does. The
  * chain code loads only when a moved wave's settings are shown. `ask`
@@ -194,12 +210,13 @@ export function useWaveChainSettings(
 
   const saveGroup = useCallback(
     (roles: readonly ChainWaveGroupRole[], groupId: string | null) =>
-      guarded(({ writeChainWaveGroup }, { config, wallet }) =>
+      guarded(async ({ writeChainWaveGroup }, { config, wallet }) =>
         writeChainWaveGroup(config, wallet, {
           waveId: wave.id,
           roles,
           groupId,
           on6529io: waveOn6529io(wave),
+          inDesktop: await inDesktopWallet(config),
         })
       ),
     [guarded, wave]
@@ -215,22 +232,11 @@ export function useWaveChainSettings(
           "Connect your wallet to change this wave's settings on the 6529 Network."
         );
       }
-      const [
-        { writeChainGroupCreate },
-        { getAccount },
-        { DESKTOP_BROWSER_WALLET_CONNECTOR_ID },
-      ] = await Promise.all([
-        import("@/lib/chain-waves/groupWriters"),
-        import("wagmi/actions"),
-        import("@/wagmiConfig/desktopBrowserWalletConnector"),
-      ]);
-      // 6529 Desktop's wallet forwarding signs only what its page lists.
-      const inDesktop =
-        getAccount(config).connector?.id ===
-        DESKTOP_BROWSER_WALLET_CONNECTOR_ID;
+      const { writeChainGroupCreate } =
+        await import("@/lib/chain-waves/groupWriters");
       return writeChainGroupCreate(config, viewer as Hex, {
         payload,
-        inDesktop,
+        inDesktop: await inDesktopWallet(config),
       });
     },
     [config, viewer]

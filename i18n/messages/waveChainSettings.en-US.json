@@ -19,6 +19,7 @@
   "waves.chainSettings.refusal.inFlight": "Another change to this wave's settings is on its way. Wait for it to finish, then try again.",
   "waves.chainSettings.refusal.notController": "Only this wave's controller on the 6529 Network can change its admin group.",
   "waves.chainSettings.refusal.groupNotOnChain": "That group isn't on the 6529 Network, so a wave there can't use it. Make the group again here, or choose another.",
+  "waves.chainSettings.refusal.inDesktop": "6529 Desktop can't change a wave's groups on the 6529 Network yet, so nothing was signed. Open this wave on 6529.io in your web browser to change them.",
   "waves.chainSettings.refusal.noIdentity": "This wallet has no identity on the 6529 Network yet.",
   "waves.chainSettings.refusal.chainNotAuthorized": "The 6529 Network didn't take this change from you. You may not be one of this wave's managers there, or its admin group changed since this page read it. Reload and try again.",
   "waves.chainSettings.refusal.chainNoChange": "This doesn't change any of the wave's settings.",

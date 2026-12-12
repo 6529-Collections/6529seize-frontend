@@ -399,10 +399,22 @@ export async function writeChainWaveGroup(
     readonly roles: readonly ChainWaveGroupRole[];
     readonly groupId: string | null;
     readonly on6529io: WaveOn6529io;
+    /**
+     * Whether the wallet is 6529 Desktop's forwarding. Its page refuses a
+     * WAVE_POLICY_REPLACE whose groups aren't the wave's own, so the
+     * change stops here, before anything is read.
+     */
+    readonly inDesktop?: boolean | undefined;
     readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   },
   signal?: AbortSignal
 ): Promise<ChainWaveSettingsReceipt> {
+  if (input.inDesktop === true) {
+    throw new WaveSettingsRefusal(
+      "inDesktop",
+      "6529 Desktop can't change a wave's groups on the 6529 Network yet, so nothing was signed. Open this wave on 6529.io in your web browser to change them."
+    );
+  }
   input.onStage?.("preparing");
   const identity = await identityOfWallet(wallet, signal);
   const wave = hubOf(await resolveWave(input.waveId, signal));

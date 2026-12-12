@@ -24,6 +24,11 @@ jest.mock("wagmi", () => {
   const { createContext } = jest.requireActual("react");
   return { WagmiContext: createContext({ config: true }) };
 });
+const mockAccount: { connector?: { id: string } } = {};
+jest.mock("wagmi/actions", () => ({ getAccount: () => mockAccount }));
+jest.mock("@/wagmiConfig/desktopBrowserWalletConnector", () => ({
+  DESKTOP_BROWSER_WALLET_CONNECTOR_ID: "desktopBrowserWallet",
+}));
 jest.mock("@/lib/chain-waves/waveSettings", () => ({
   chainWaveManager: jest.fn(),
   writeChainWaveSettings: jest.fn(),
@@ -63,6 +68,7 @@ function setup(ask?: boolean, id = UUID, over: Partial<ApiWave> = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  delete mockAccount.connector;
   viewer.wallet = "0x1111111111111111111111111111111111111111";
 });
 
@@ -171,7 +177,25 @@ describe("useWaveChainSettings", () => {
           postGroup: null,
           adminGroup: "admins",
         },
+        inDesktop: false,
       })
+    );
+  });
+
+  it("tells the group writer when the wallet is 6529 Desktop's", async () => {
+    mockAccount.connector = { id: "desktopBrowserWallet" };
+    jest.mocked(chainWaveManager).mockResolvedValue(null as never);
+    jest.mocked(writeChainWaveGroup).mockResolvedValue({
+      changed: false,
+    } as never);
+    const { result } = setup();
+    await act(async () => {
+      await result.current.saveGroup(["read"], "garden");
+    });
+    expect(writeChainWaveGroup).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      expect.objectContaining({ inDesktop: true })
     );
   });
 

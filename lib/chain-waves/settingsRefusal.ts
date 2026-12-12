@@ -19,7 +19,8 @@ export type WaveSettingsRefusalCode =
   | "connectWallet"
   | "inFlight"
   | "notController"
-  | "groupNotOnChain";
+  | "groupNotOnChain"
+  | "inDesktop";
 
 export class WaveSettingsRefusal extends ChainOperationError {
   constructor(
