@@ -35,6 +35,9 @@ jest.mock("@/lib/chain-waves/signing", () => ({
   assertGatewayReady: jest.fn(),
 }));
 jest.mock("@/lib/chain-waves/waveCreateWriters", () => ({
+  // The real Desktop check: the hook asks it before anything else.
+  assertNotInDesktop: jest.requireActual("@/lib/chain-waves/waveCreateWriters")
+    .assertNotInDesktop,
   createChainWave: jest.fn(),
 }));
 jest.mock("@/services/api/common-api", () => ({
