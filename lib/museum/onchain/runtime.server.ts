@@ -80,10 +80,12 @@ let refusedFor = 0;
 let lastRefusedAt: number | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
+/** How long 6529's RPC has to give its finalized block before a load reads past it. */
+const SERVER_RPC_PROBE_TIMEOUT_MS = 5_000;
+
 /**
- * The server's registry reader: 6529's RPC first, and the public endpoint the
- * browser reads when 6529's fails. Every answer gets the same checks of
- * chain, code, interfaces and owner, whichever endpoint gave it.
+ * The server's registry reader while 6529's RPC answers: that RPC first, and
+ * the public endpoint the browser reads when a request to it fails.
  */
 const serverRegistryClient: RegistryClientFactory = (options) =>
   createServerPublicClient({
@@ -92,19 +94,49 @@ const serverRegistryClient: RegistryClientFactory = (options) =>
     fallbackRpcUrls: [options.rpcUrl],
   });
 
+/** The public endpoint alone, for a load that 6529's RPC did not answer. */
+const publicRegistryClient: RegistryClientFactory = (options) =>
+  createServerPublicClient(options);
+
+/**
+ * Picks the reader for one load. viem's fallback asks the first endpoint again
+ * on every request, so an RPC that hangs would cost a timeout per request, and
+ * a load makes too many requests to finish within `REFRESH_TIMEOUT_MS`. 6529's
+ * RPC must give its finalized block within five seconds, or the load reads
+ * through the public endpoint alone. Every answer gets the same checks of
+ * chain, code, interfaces and owner, whichever endpoint gave it.
+ */
+async function registryClientForLoad(): Promise<RegistryClientFactory> {
+  try {
+    await createServerPublicClient({
+      chain: ONCHAIN_MUSEUM_NETWORK.chain,
+      rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+      timeoutMs: SERVER_RPC_PROBE_TIMEOUT_MS,
+    }).getBlock({ blockTag: "finalized" });
+    return serverRegistryClient;
+  } catch {
+    // Logged without the error, whose message can carry the RPC URL.
+    console.error(
+      "[museum] 6529 RPC did not give its finalized block; reading through the public endpoint"
+    );
+    return publicRegistryClient;
+  }
+}
+
 /**
  * Reads the registry, and reads it once more when the first read throws
  * `RegistryTrustError`: one wrong answer from the RPC, such as empty code,
  * is not enough to take the pages offline. The second read's error, of any
- * kind, is the one thrown.
+ * kind, is the one thrown. Both reads go through the reader the load picked.
  */
 async function readRegistryTwiceOnTrustError(): Promise<RegistrySnapshot> {
+  const registryClient = await registryClientForLoad();
   try {
-    return await readRegistrySnapshot(serverRegistryClient);
+    return await readRegistrySnapshot(registryClient);
   } catch (error) {
     if (!(error instanceof RegistryTrustError)) throw error;
   }
-  return readRegistrySnapshot(serverRegistryClient);
+  return readRegistrySnapshot(registryClient);
 }
 
 /** Reads and builds one snapshot. It changes no module state. */
