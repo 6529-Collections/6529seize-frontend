@@ -1,0 +1,699 @@
+import { bytesToString, type Hex } from "viem";
+import type { Config } from "wagmi";
+import { objectId } from "@/lib/chain/codec/ids";
+import { WAVE_CREATE } from "@/lib/chain/codec/ops";
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
+import {
+  ChainOperationError,
+  runOperation,
+  verifyDraft,
+} from "@/lib/chain-identity/operation";
+import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import { docCid } from "@/lib/chain-waves/docs";
+import { wavesGateway } from "@/lib/chain-waves/gateway";
+import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
+import {
+  assertPlainDescription,
+  newWaveDocument,
+} from "@/lib/chain-waves/waveCreateDocument";
+import {
+  createdWaveId,
+  NO_GROUP,
+  waveCreate,
+} from "@/lib/chain-waves/waveCreateOps";
+import {
+  createChainWave,
+  forgetPendingWaves,
+  type ChainWaveCreateInput,
+} from "@/lib/chain-waves/waveCreateWriters";
+import { draftOf, VOTER, WALLET } from "./wavesDraftFixture";
+
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGatewayGet: jest.fn(),
+  chainGateway: {
+    getReadiness: jest.fn(async () => ({ ready: true })),
+    getIdentityByWallet: jest.fn(),
+    readTx: jest.fn(),
+    uploadDoc: jest.fn(),
+    getState: jest.fn(),
+  },
+}));
+jest.mock("@/lib/chain-waves/gateway", () => ({
+  wavesGateway: {
+    getWave: jest.fn(),
+    getWaveRights: jest.fn(),
+  },
+}));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  ...jest.requireActual("@/lib/chain-identity/operation"),
+  runOperation: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followInBlock: jest.fn(),
+}));
+jest.mock("@/lib/chain-identity/signers", () => ({
+  walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
+  sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
+}));
+
+const config = {} as Config;
+const NOW = 1_765_540_000_000;
+const TX: Hex = `0x${"c3".repeat(32)}`;
+const ZERO: Hex = `0x${"00".repeat(32)}`;
+const PARENT_UUID = "6f1d2b1e-6a0c-4f43-9e47-0d3f0b4c2a11";
+const PARENT_CHAIN: Hex = `0x${"22".repeat(32)}`;
+const OTHER: Hex = `0x${"23".repeat(32)}`;
+const CDN = "https://d3lqz0a4bldqgf.cloudfront.net";
+const VIEW_GROUP = "collectors-8XgTj4pyR2Vk1y3wHqM7bN";
+const CHAT_GROUP = "chatters-2Hd9xQe5vN7bLm4kRt8wYz";
+const ADMIN_GROUP = "admins-5Fq2wRt8yU3iO9pA1sD4fG";
+
+/**
+ * The documents 6529.io's backend mirror tests read
+ * (`SITE_WAVE_DOC_PLAIN` and `SITE_WAVE_DOC_FULL` in its
+ * waves-chain-mirror.objects.fixture.ts, there with its CLOUDFRONT_LINK).
+ * The writer must produce these same bytes.
+ */
+const SITE_WAVE_DOC_PLAIN =
+  '{"admin_drop_deletion_enabled":false,"chat":{"enabled":true,"links_disabled":false},' +
+  '"created_at":1765540000000,"description":[{"content":"A place to talk about the cards","media":[]}],' +
+  '"kind":"wave","name":"Card talk","v":1}\n';
+const SITE_WAVE_DOC_FULL =
+  '{"admin_drop_deletion_enabled":true,"chat":{"enabled":true,"links_disabled":true},' +
+  '"created_at":1765540000000,"description":[{"content":"The rules are below",' +
+  `"media":[{"mime_type":"image/png","url":"${CDN}/drops/rules.png"}]},` +
+  `{"media":[{"mime_type":"video/mp4","url":"${CDN}/drops/intro.mp4"}]}],` +
+  '"kind":"wave","metadata":{"wave_display.rules.custom":"Be kind"},"name":"Card talk",' +
+  `"parent_wave":"${PARENT_UUID}","picture":"${CDN}/waves/card-talk.png","v":1}\n`;
+
+const gateway = wavesGateway as jest.Mocked<typeof wavesGateway>;
+const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
+const uploadDoc = chainGateway.uploadDoc as jest.Mock;
+const groupRead = chainGatewayGet as jest.Mock;
+const run = runOperation as jest.Mock;
+const actor = { kind: "wallet", address: WALLET } as const;
+
+const inBlock = {
+  draft: {
+    txId: TX,
+    typedData: {
+      primaryType: "WaveCreate",
+      message: { header: { expiresAt: String(NOW + 600_000) } },
+    },
+  },
+  status: { status: "in_block" as const, height: 75_400 },
+};
+
+/** A group on the chain, by its chain id; `everyone` lets everyone in. */
+const chainGroup = (chainId: Hex, everyone = false) => ({
+  groupId: chainId,
+  version: 3,
+  definition: everyone
+    ? { predicateMode: "all_clauses", clauses: [] }
+    : { predicateMode: "all_clauses", clauses: [{ kind: "tdh" }] },
+});
+
+/** The gateway's groups: every one asked for is there, unless listed. */
+const groupsAre = (
+  missing: readonly string[] = [],
+  everyone: readonly string[] = []
+) =>
+  groupRead.mockImplementation(async (path: string) => {
+    const chainId = path.replace("/v1/groups/", "") as Hex;
+    const by6529io = [VIEW_GROUP, CHAT_GROUP, ADMIN_GROUP].find(
+      (id) => chainGroupIdOf(id) === chainId
+    );
+    if (by6529io !== undefined && missing.includes(by6529io)) return null;
+    return chainGroup(
+      chainId,
+      by6529io !== undefined && everyone.includes(by6529io)
+    );
+  });
+
+const parentWave = (overrides: Record<string, unknown> = {}) =>
+  ({
+    waveId: PARENT_CHAIN,
+    legacyId: null,
+    version: 2,
+    controller: VOTER,
+    status: "open",
+    policyVersion: 1,
+    ...overrides,
+  }) as never;
+
+const input = (
+  overrides: Partial<ChainWaveCreateInput> = {}
+): ChainWaveCreateInput => ({
+  name: "Card talk",
+  picture: null,
+  description: {
+    parts: [{ content: "A place to talk about the cards", media: [] }],
+  },
+  chatEnabled: true,
+  linksDisabled: false,
+  adminDropDeletionEnabled: false,
+  metadata: null,
+  parentWaveId: null,
+  groups: { read: null, post: null, admin: null },
+  ...overrides,
+});
+
+const stored = (): string =>
+  bytesToString(uploadDoc.mock.calls.at(-1)?.[0] as Uint8Array);
+
+let clock: jest.SpyInstance<number, []>;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  forgetPendingWaves();
+  clock = jest.spyOn(Date, "now").mockReturnValue(NOW);
+  identityByWallet.mockResolvedValue({ principalId: VOTER, wallets: [WALLET] });
+  uploadDoc.mockResolvedValue({});
+  groupsAre();
+  gateway.getWave.mockResolvedValue(parentWave());
+  gateway.getWaveRights.mockResolvedValue({
+    waveId: PARENT_CHAIN,
+    principalId: VOTER,
+    active: true,
+    waveOpen: true,
+    isManager: true,
+  });
+  run.mockReset();
+});
+
+afterEach(() => {
+  clock.mockRestore();
+});
+
+describe("WAVE_CREATE", () => {
+  const CID = docCid(new TextEncoder().encode(SITE_WAVE_DOC_PLAIN));
+  const READ: Hex = `0x${"a1".repeat(32)}`;
+
+  it("makes a chat wave the signer controls, following each group's current version", () => {
+    expect(
+      waveCreate(VOTER, actor, {
+        readGroup: { groupId: READ, version: 0 },
+        postGroup: NO_GROUP,
+        adminGroup: NO_GROUP,
+        metadataCid: CID,
+      })
+    ).toEqual({
+      primaryType: "WaveCreate",
+      request: {
+        opType: "WAVE_CREATE",
+        principal: VOTER,
+        keyType: 1,
+        signer: WALLET.toLowerCase(),
+        body: {
+          waveType: 1,
+          controller: null,
+          readGroup: { groupId: READ, version: 0 },
+          postGroup: { groupId: ZERO, version: 0 },
+          adminGroup: { groupId: ZERO, version: 0 },
+          metadataCid: CID,
+        },
+      },
+    });
+  });
+
+  it("names the body's fields as the pinned typed data does", () => {
+    const body = waveCreate(VOTER, actor, {
+      readGroup: NO_GROUP,
+      postGroup: NO_GROUP,
+      adminGroup: NO_GROUP,
+      metadataCid: CID,
+    }).request.body as Record<string, unknown>;
+    expect(Object.keys(body)).toEqual(
+      pinnedTypes("WaveCreate")?.["WaveCreateBody"]?.map((field) => field.name)
+    );
+  });
+
+  it("drafts a body whose digest under the pinned types is the chain codec's txId", () => {
+    const operation = waveCreate(VOTER, actor, {
+      readGroup: { groupId: READ, version: 0 },
+      postGroup: NO_GROUP,
+      adminGroup: NO_GROUP,
+      metadataCid: CID,
+    });
+    const group = (groupId: Hex) => ({ groupId, version: 0 });
+    const draft = draftOf(
+      WAVE_CREATE,
+      {},
+      {
+        waveType: 1,
+        controller: ZERO,
+        readGroup: group(READ),
+        postGroup: group(ZERO),
+        adminGroup: group(ZERO),
+        metadataCid: CID,
+      },
+      {
+        waveType: 1,
+        controller: ZERO,
+        readGroup: group(READ),
+        postGroup: group(ZERO),
+        adminGroup: group(ZERO),
+        metadataCid: CID,
+      }
+    );
+    expect(() =>
+      verifyDraft(draft, operation.request, operation.primaryType)
+    ).not.toThrow();
+  });
+
+  it("gives the wave the id the chain does: ObjectId(txId, 0, 0x0501)", () => {
+    expect(createdWaveId(TX)).toBe(objectId(TX, 0, 0x0501).toLowerCase());
+    expect(createdWaveId(TX)).not.toBe(objectId(TX, 0, 0x0601).toLowerCase());
+  });
+
+  it.each([
+    [
+      "a version pinned on no group",
+      { groupId: ZERO, version: 1 },
+      "readGroup pins a version of no group",
+    ],
+    [
+      "a group id that isn't 32 bytes",
+      { groupId: "0x1234" as Hex, version: 0 },
+      "readGroup is not a 32-byte id",
+    ],
+  ])("refuses %s", (_name, readGroup, message) => {
+    expect(() =>
+      waveCreate(VOTER, actor, {
+        readGroup,
+        postGroup: NO_GROUP,
+        adminGroup: NO_GROUP,
+        metadataCid: CID,
+      })
+    ).toThrow(message);
+  });
+
+  it("refuses a document id that isn't a raw sha2-256 CID", () => {
+    expect(() =>
+      waveCreate(VOTER, actor, {
+        readGroup: NO_GROUP,
+        postGroup: NO_GROUP,
+        adminGroup: NO_GROUP,
+        metadataCid: `0x0170${"ab".repeat(32)}`,
+      })
+    ).toThrow("metadataCid is not a raw sha2-256 CID");
+  });
+});
+
+describe("the new wave's document", () => {
+  const base = {
+    name: "Card talk",
+    picture: null,
+    description: [{ content: "A place to talk about the cards", media: [] }],
+    chatEnabled: true,
+    linksDisabled: false,
+    adminDropDeletionEnabled: false,
+    parentWave: null,
+    metadata: null,
+    createdAt: NOW,
+  };
+
+  it("writes the bytes 6529.io's mirror tests read, with every unset key left out", () => {
+    const document = newWaveDocument(base);
+    expect(bytesToString(document.bytes)).toBe(SITE_WAVE_DOC_PLAIN);
+    expect(document.cid).toBe(docCid(document.bytes));
+  });
+
+  it("writes a picture, a parent, media and display settings only when set", () => {
+    const document = newWaveDocument({
+      ...base,
+      name: "  Card talk ",
+      picture: `${CDN}/waves/card-talk.png`,
+      description: [
+        {
+          content: "The rules are below",
+          media: [{ url: `${CDN}/drops/rules.png`, mime_type: "image/png" }],
+        },
+        {
+          content: "  ",
+          media: [{ url: `${CDN}/drops/intro.mp4`, mime_type: "video/mp4" }],
+        },
+      ],
+      linksDisabled: true,
+      adminDropDeletionEnabled: true,
+      parentWave: PARENT_UUID,
+      metadata: { "wave_display.rules.custom": "Be kind" },
+    });
+    expect(bytesToString(document.bytes)).toBe(SITE_WAVE_DOC_FULL);
+  });
+
+  it("never writes null, replies, slow mode or a legacy id", () => {
+    const text = bytesToString(
+      newWaveDocument({ ...base, picture: "", parentWave: "", metadata: {} })
+        .bytes
+    );
+    expect(text).toBe(SITE_WAVE_DOC_PLAIN);
+    expect(text).not.toMatch(/null|replies|slow_mode|legacy_id|serial_no/);
+  });
+
+  it.each([
+    ["an empty name", "   "],
+    ["a name over 250 characters", "x".repeat(251)],
+  ])("refuses %s", (_name, name) => {
+    expect(() => newWaveDocument({ ...base, name })).toThrow(
+      "A wave's name has 1 to 250 characters."
+    );
+  });
+
+  it("refuses a document over 1 MiB", () => {
+    expect(() =>
+      newWaveDocument({
+        ...base,
+        description: [{ content: "x".repeat(1_048_576), media: [] }],
+      })
+    ).toThrow("This description is too long for the 6529 Network.");
+  });
+
+  it.each([
+    ["a title", { title: "Hello", parts: [{ content: "Hi" }] }],
+    ["a mention", { mentioned_users: [{}], parts: [{ content: "@[punk]" }] }],
+    ["a wave mention", { mentioned_waves: [{}], parts: [{ content: "Hi" }] }],
+    ["an NFT link", { referenced_nfts: [{}], parts: [{ content: "Hi" }] }],
+    ["drop metadata", { metadata: [{}], parts: [{ content: "Hi" }] }],
+    [
+      "a quoted post",
+      { parts: [{ content: "Hi", quoted_drop: { drop_id: "d" } }] },
+    ],
+    ["an attachment", { parts: [{ content: "Hi", attachments: [{}] }] }],
+    [
+      "an upload attachment",
+      { parts: [{ content: "Hi", uploaded_attachments: [{}] }] },
+    ],
+    ["a group mention", { parts: [{ content: "Hi", mentioned_groups: [{}] }] }],
+  ])("refuses a description with %s", (_name, description) => {
+    expect(() => assertPlainDescription(description)).toThrow(
+      "A new wave's description can hold text and media only."
+    );
+  });
+
+  it("takes a description of text and media", () => {
+    expect(() =>
+      assertPlainDescription({
+        title: null,
+        parts: [{ content: "Hi", quoted_drop: null, attachments: [] }],
+        mentioned_users: [],
+        referenced_nfts: [],
+        metadata: [],
+      })
+    ).not.toThrow();
+  });
+});
+
+describe("createChainWave", () => {
+  it("stores the document, then signs WAVE_CREATE with the wallet, with no groups", async () => {
+    run.mockResolvedValueOnce(inBlock);
+    const onStage = jest.fn();
+
+    const receipt = await createChainWave(config, WALLET, input({ onStage }));
+
+    expect(stored()).toBe(SITE_WAVE_DOC_PLAIN);
+    const cid = docCid(uploadDoc.mock.calls[0]?.[0] as Uint8Array);
+    const [request, primaryType] = run.mock.calls[0] ?? [];
+    expect(primaryType).toBe("WaveCreate");
+    expect(request).toMatchObject({
+      opType: "WAVE_CREATE",
+      principal: VOTER,
+      keyType: 1,
+      signer: WALLET.toLowerCase(),
+      body: {
+        waveType: 1,
+        controller: null,
+        readGroup: { groupId: ZERO, version: 0 },
+        postGroup: { groupId: ZERO, version: 0 },
+        adminGroup: { groupId: ZERO, version: 0 },
+        metadataCid: cid,
+      },
+    });
+    expect(receipt).toEqual({
+      waveId: createdWaveId(TX),
+      txId: TX,
+      metadataCid: cid,
+    });
+    expect(groupRead).not.toHaveBeenCalled();
+    expect(uploadDoc.mock.invocationCallOrder[0]).toBeLessThan(
+      run.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(onStage).toHaveBeenCalledWith("preparing");
+  });
+
+  it("uses groups already on the 6529 Network, each at its current version", async () => {
+    run.mockResolvedValueOnce(inBlock);
+    await createChainWave(
+      config,
+      WALLET,
+      input({
+        groups: { read: VIEW_GROUP, post: CHAT_GROUP, admin: ADMIN_GROUP },
+      })
+    );
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      body: {
+        readGroup: { groupId: chainGroupIdOf(VIEW_GROUP), version: 0 },
+        postGroup: { groupId: chainGroupIdOf(CHAT_GROUP), version: 0 },
+        adminGroup: { groupId: chainGroupIdOf(ADMIN_GROUP), version: 0 },
+      },
+    });
+  });
+
+  it("makes the admin group the post group while chat is off", async () => {
+    run.mockResolvedValueOnce(inBlock);
+    await createChainWave(
+      config,
+      WALLET,
+      input({
+        chatEnabled: false,
+        groups: { read: null, post: CHAT_GROUP, admin: ADMIN_GROUP },
+      })
+    );
+    const admin = { groupId: chainGroupIdOf(ADMIN_GROUP), version: 0 };
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      body: { postGroup: admin, adminGroup: admin },
+    });
+    expect(stored()).toContain('"chat":{"enabled":false');
+  });
+
+  it("makes a subwave of a top-level wave its signer manages, naming the parent's 6529.io id", async () => {
+    run.mockResolvedValueOnce(inBlock);
+    await createChainWave(
+      config,
+      WALLET,
+      input({ parentWaveId: PARENT_CHAIN, parentIsSubwave: false })
+    );
+    expect(gateway.getWaveRights).toHaveBeenCalledWith(
+      PARENT_CHAIN,
+      VOTER,
+      undefined
+    );
+    expect(JSON.parse(stored())).toMatchObject({ parent_wave: PARENT_CHAIN });
+  });
+
+  it.each([
+    [
+      "who can see",
+      { read: VIEW_GROUP, post: null, admin: null },
+      VIEW_GROUP,
+      "who can see this wave",
+    ],
+    [
+      "who can post",
+      { read: null, post: CHAT_GROUP, admin: null },
+      CHAT_GROUP,
+      "who can post in this wave",
+    ],
+    [
+      "who manages",
+      { read: null, post: null, admin: ADMIN_GROUP },
+      ADMIN_GROUP,
+      "who manages this wave",
+    ],
+  ])(
+    "refuses a group for %s that isn't on the 6529 Network, before anything is stored or signed",
+    async (_role, groups, missing, words) => {
+      groupsAre([missing]);
+      await expect(
+        createChainWave(config, WALLET, input({ groups }))
+      ).rejects.toThrow(
+        `The group for ${words} isn't on the 6529 Network yet, so a new wave can't use it.`
+      );
+      expect(uploadDoc).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses an admin group that lets everyone in, before anything is stored or signed", async () => {
+    groupsAre([], [ADMIN_GROUP]);
+    await expect(
+      createChainWave(
+        config,
+        WALLET,
+        input({ groups: { read: null, post: null, admin: ADMIN_GROUP } })
+      )
+    ).rejects.toThrow(
+      "That admin group lets everyone in, so it can't manage a wave."
+    );
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("takes a group of everyone to see or post", async () => {
+    groupsAre([], [VIEW_GROUP]);
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(
+        config,
+        WALLET,
+        input({ groups: { read: VIEW_GROUP, post: null, admin: null } })
+      )
+    ).resolves.toMatchObject({ txId: TX });
+  });
+
+  it("refuses a group the gateway answers for under another id", async () => {
+    groupRead.mockResolvedValue(chainGroup(OTHER));
+    const failure: unknown = await createChainWave(
+      config,
+      WALLET,
+      input({ groups: { read: VIEW_GROUP, post: null, admin: null } })
+    ).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ reason: "draft_mismatch" });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "isn't on the 6529 Network",
+      () => gateway.getWave.mockResolvedValue(null),
+      "This wave isn't on the 6529 Network, so a subwave can't be made in it here.",
+    ],
+    [
+      "is closed",
+      () => gateway.getWave.mockResolvedValue(parentWave({ status: "closed" })),
+      "This wave is closed, so it can't get a new subwave.",
+    ],
+    [
+      "the signer doesn't manage",
+      () =>
+        gateway.getWaveRights.mockResolvedValue({
+          waveId: PARENT_CHAIN,
+          principalId: VOTER,
+          active: true,
+          waveOpen: true,
+          isManager: false,
+        }),
+      "Only this wave's managers on the 6529 Network can add a subwave to it.",
+    ],
+    [
+      "has rights the gateway can't read",
+      () => gateway.getWaveRights.mockResolvedValue(null),
+      "The 6529 Network couldn't confirm that you manage this wave.",
+    ],
+  ])(
+    "refuses a subwave of a wave that %s, before anything is stored or signed",
+    async (_name, arrange, message) => {
+      arrange();
+      await expect(
+        createChainWave(
+          config,
+          WALLET,
+          input({ parentWaveId: PARENT_CHAIN, parentIsSubwave: false })
+        )
+      ).rejects.toThrow(message);
+      expect(uploadDoc).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses a subwave of a subwave before anything is read", async () => {
+    await expect(
+      createChainWave(
+        config,
+        WALLET,
+        input({ parentWaveId: PARENT_UUID, parentIsSubwave: true })
+      )
+    ).rejects.toThrow("A subwave can't have subwaves of its own.");
+    expect(identityByWallet).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "a mention",
+      input({
+        description: {
+          parts: [{ content: "Hi @[punk6529]", media: [] }],
+          mentioned_users: [{ mentioned_profile_id: "p" }],
+        },
+      }),
+      "A new wave's description can hold text and media only.",
+    ],
+    [
+      "a quoted post",
+      input({
+        description: {
+          parts: [{ content: "Hi", quoted_drop: { drop_id: "d" }, media: [] }],
+        },
+      }),
+      "A new wave's description can hold text and media only.",
+    ],
+    [
+      "an empty name",
+      input({ name: " " }),
+      "A wave's name has 1 to 250 characters.",
+    ],
+  ])("refuses %s before anything is read", async (_name, given, message) => {
+    await expect(createChainWave(config, WALLET, given)).rejects.toThrow(
+      message
+    );
+    expect(identityByWallet).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses in 6529 Desktop before anything is read or signed", async () => {
+    await expect(
+      createChainWave(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toThrow("Making a wave doesn't work in 6529 Desktop yet.");
+    expect(identityByWallet).not.toHaveBeenCalled();
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("reads a wave signed that no block held in time as pending, and refuses another until it can't land", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock.draft);
+        throw new ChainOperationError("timeout", "Stopped waiting.");
+      }
+    );
+    const failure: unknown = await createChainWave(
+      config,
+      WALLET,
+      input()
+    ).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ChainOperationError);
+    expect(failure).toMatchObject({ reason: "timeout" });
+    expect((failure as Error).message).toBe(
+      "Your new wave was sent to the 6529 Network but isn't in a block yet. Check your waves in a few minutes before you try again."
+    );
+
+    identityByWallet.mockClear();
+    await expect(createChainWave(config, WALLET, input())).rejects.toThrow(
+      "Your last new wave was sent to the 6529 Network but isn't in a block yet."
+    );
+    expect(identityByWallet).not.toHaveBeenCalled();
+
+    // Once its draft has expired it can't land, so another may go.
+    clock.mockReturnValue(NOW + 600_001);
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+  });
+});

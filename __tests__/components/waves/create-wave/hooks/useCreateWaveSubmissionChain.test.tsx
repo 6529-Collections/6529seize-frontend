@@ -1,0 +1,227 @@
+import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthContext } from "@/components/auth/Auth";
+import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { useCreateWaveSubmission } from "@/components/waves/create-wave/hooks/useCreateWaveSubmission";
+import { getAdminGroupId } from "@/components/waves/create-wave/services/waveGroupService";
+import { getWaveRoute } from "@/helpers/navigation.helpers";
+import { commonApiPost } from "@/services/api/common-api";
+import type { CreateWaveConfig } from "@/types/waves.types";
+
+const mockCreate = jest.fn();
+const mockSubmitGroup = jest.fn();
+const mockRouter = { push: jest.fn(), replace: jest.fn() };
+let mockOnChain = true;
+
+jest.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+jest.mock("@/hooks/useDeviceInfo", () => ({
+  __esModule: true,
+  default: () => ({ isApp: false }),
+}));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useWaveCreationOnChain: () => mockOnChain,
+}));
+jest.mock("@/hooks/groups/useGroupMutations", () => ({
+  useGroupMutations: () => ({ submit: mockSubmitGroup }),
+}));
+jest.mock("@/components/waves/hooks/useSubwaveAccessConfirmation", () => ({
+  useSubwaveAccessConfirmation: () => ({
+    confirmSubwaveAccess: async () => true,
+    isOpen: false,
+    onDecision: jest.fn(),
+  }),
+}));
+jest.mock("@/components/waves/create-wave/hooks/useChainWaveCreate", () => ({
+  useChainWaveCreate: () => ({ create: mockCreate, stage: null }),
+}));
+jest.mock("@/components/waves/create-wave/services/waveGroupService", () => ({
+  WaveAdminGroupError: class extends Error {},
+  getAdminGroupId: jest.fn(),
+}));
+jest.mock("@/services/api/common-api", () => ({
+  commonApiPost: jest.fn(),
+}));
+jest.mock("@/services/api/wave-group-validation-api", () => ({
+  validateWaveGroups: jest.fn(),
+}));
+
+const WAVE: string = `0x${"5e".repeat(32)}`;
+const drop = {
+  title: null,
+  parts: [{ content: "A place to talk about the cards", media: [] }],
+  referenced_nfts: [],
+  mentioned_users: [],
+  metadata: [],
+  signature: null,
+};
+const config = {
+  overview: { name: "Card talk", type: "CHAT", image: null },
+  groups: {
+    canView: null,
+    canDrop: null,
+    canVote: null,
+    canChat: null,
+    admin: null,
+  },
+  chat: { enabled: true },
+  drops: { adminCanDeleteDrops: false },
+  dates: {},
+  display: null,
+} as unknown as CreateWaveConfig;
+
+const setToast = jest.fn();
+const onSuccess = jest.fn();
+const site = {
+  waitAndInvalidateDrops: jest.fn(),
+  onWaveCreated: jest.fn(),
+  onGroupCreate: jest.fn(),
+};
+
+function render() {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <AuthContext.Provider
+      value={
+        {
+          requestAuth: async () => ({ success: true }),
+          setToast,
+          connectedProfile: { handle: "alice", primary_wallet: "0xabc" },
+        } as never
+      }
+    >
+      <ReactQueryWrapperContext.Provider value={site as never}>
+        {children}
+      </ReactQueryWrapperContext.Provider>
+    </AuthContext.Provider>
+  );
+  return renderHook(
+    () =>
+      useCreateWaveSubmission({
+        config,
+        descriptionRef: {
+          current: { getDropSnapshot: () => drop } as never,
+        },
+        onSuccess,
+        parentWaveId: null,
+      }),
+    { wrapper }
+  );
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockOnChain = true;
+});
+
+describe("Create Wave once new waves are made on the 6529 Network", () => {
+  it("makes the wave on the chain, never posts to 6529.io's create route or makes an admin group, then opens it", async () => {
+    mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: true });
+    const { result } = render();
+
+    await act(() => result.current.onComplete());
+
+    expect(mockCreate).toHaveBeenCalledWith({
+      config,
+      drop,
+      parentWaveId: null,
+    });
+    expect(commonApiPost).not.toHaveBeenCalled();
+    expect(getAdminGroupId).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalled();
+    expect(site.onWaveCreated).toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      getWaveRoute({ waveId: WAVE, isDirectMessage: false, isApp: false })
+    );
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "success", title: "Your wave is ready" })
+    );
+    expect(result.current.submitting).toBe(false);
+  });
+
+  it("says the wave is made but not copied yet, and opens it only from the toast", async () => {
+    mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: false });
+    const { result } = render();
+
+    await act(() => result.current.onComplete());
+
+    expect(onSuccess).toHaveBeenCalled();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    const toast = setToast.mock.calls.at(-1)?.[0];
+    expect(toast).toMatchObject({
+      type: "success",
+      message:
+        "Your wave is on the 6529 Network. It shows here once 6529.io has copied it, usually within a few minutes.",
+      action: { label: "Open it" },
+    });
+    act(() => toast.action.onClick());
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      getWaveRoute({ waveId: WAVE, isDirectMessage: false, isApp: false })
+    );
+  });
+
+  it("keeps the draft and says why when nothing was made", async () => {
+    mockCreate.mockResolvedValue({
+      kind: "failed",
+      message: "A subwave can't have subwaves of its own.",
+    });
+    const { result } = render();
+
+    await act(() => result.current.onComplete());
+
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't create this wave.",
+      description: "A subwave can't have subwaves of its own.",
+    });
+    expect(result.current.submitting).toBe(false);
+  });
+
+  it("says nothing when the wallet declined", async () => {
+    mockCreate.mockResolvedValue({ kind: "failed", message: null });
+    const { result } = render();
+    await act(() => result.current.onComplete());
+    expect(setToast).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps the draft and warns when the wave was sent but no block holds it yet", async () => {
+    mockCreate.mockResolvedValue({
+      kind: "pending",
+      message:
+        "Your new wave was sent to the 6529 Network but isn't in a block yet.",
+    });
+    const { result } = render();
+    await act(() => result.current.onComplete());
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith({
+      type: "warning",
+      message:
+        "Your new wave was sent to the 6529 Network but isn't in a block yet.",
+    });
+  });
+
+  it("makes no group inline: a new wave uses groups already on the 6529 Network", async () => {
+    const { result } = render();
+    await expect(
+      result.current.onInlineGroupCreate({} as never)
+    ).resolves.toBeNull();
+    expect(mockSubmitGroup).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      message:
+        "To use a new group, make the wave first, then set its groups in the wave's settings.",
+    });
+  });
+
+  it("keeps 6529.io's create route while new waves aren't made on the chain", async () => {
+    mockOnChain = false;
+    (getAdminGroupId as jest.Mock).mockResolvedValue(null);
+    const { result } = render();
+    await act(() => result.current.onComplete());
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(getAdminGroupId).toHaveBeenCalled();
+  });
+});

@@ -68,7 +68,8 @@ export type ChainWavesWrite =
   | "edit"
   | "decision"
   | "decisionAdmin"
-  | "settings";
+  | "settings"
+  | "waveCreate";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -103,7 +104,8 @@ const BY_WRITE: Readonly<
     STALE_VERSION:
       "This changed on the 6529 Network since you opened it. Reload the page.",
     DECISION_LIMIT: "This wave has as many decisions as it can hold.",
-    GROUP_NOT_FOUND: "A group this decision uses isn't on the 6529 Network yet.",
+    GROUP_NOT_FOUND:
+      "A group this decision uses isn't on the 6529 Network yet.",
     CATEGORY_NOT_FOUND:
       "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
     TARGET_INACTIVE:
@@ -134,6 +136,15 @@ const BY_WRITE: Readonly<
   // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
   // none of the votes' sentences applies to them.
   settings: {},
+  // WAVE_CREATE's checks: 0x2401 for a group the chain doesn't hold, 0x1004
+  // for an admin group that lets everyone in, and 0x100F for an identity
+  // that isn't active.
+  waveCreate: {
+    GROUP_NOT_FOUND: "A group this wave uses isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "That admin group lets everyone in, so it can't manage a wave.",
+    TARGET_INACTIVE: "Your identity isn't active on the 6529 Network.",
+  },
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",

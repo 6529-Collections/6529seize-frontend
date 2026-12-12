@@ -7,6 +7,7 @@ import { getCreateNewWaveBody } from "@/helpers/waves/create-wave.helpers";
 import { getCreateWaveDisplayMetadataRequests } from "@/helpers/waves/wave-metadata.helpers";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import { useWaveCreationOnChain } from "@/hooks/useWavesMovePhase";
 import { createWaveMetadata } from "@/services/api/waves-v2-api";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
@@ -18,9 +19,11 @@ import { hasPendingInlineImageUploadDrop } from "@/helpers/waves/inline-image-up
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import type { CreateWaveDescriptionHandles } from "../description/CreateWaveDescription";
 import { getCreateWaveDropRequest } from "../services/createWaveDropRequest";
 import { multiPartUpload } from "../services/multiPartUpload";
+import { useChainWaveCreate } from "./useChainWaveCreate";
 import {
   getAdminGroupId,
   WaveAdminGroupError,
@@ -110,6 +113,9 @@ export function useCreateWaveSubmission({
   const { waitAndInvalidateDrops, onWaveCreated, onGroupCreate } = useContext(
     ReactQueryWrapperContext
   );
+  // From the switch-on, new waves are made on the 6529 Network.
+  const onChain = useWaveCreationOnChain();
+  const chainCreate = useChainWaveCreate();
   const [submitting, setSubmitting] = useState(false);
   const submissionInProgressRef = useRef(false);
   const nativeHubRequest = useRef<ApiCreateWaveHubRequest | null>(null);
@@ -166,6 +172,14 @@ export function useCreateWaveSubmission({
   const onInlineGroupCreate = async (
     payload: ApiCreateGroup
   ): Promise<ApiGroupFull | null> => {
+    if (onChain) {
+      // A new wave can use only groups already on the 6529 Network.
+      setToast({
+        type: "error",
+        message: t(locale, "chainIdentity.waves.create.newGroupLater"),
+      });
+      return null;
+    }
     const result = await submitInlineGroup({
       payload,
       currentHandle: connectedProfile?.handle ?? null,
@@ -310,6 +324,63 @@ export function useCreateWaveSubmission({
     else router.push(destination);
   };
 
+  /**
+   * Makes the wave on the 6529 Network. No personal admin group is made:
+   * with none chosen, only the creator manages the wave. Once a block holds
+   * it the draft is cleared, and the page opens the wave when 6529.io lists
+   * it.
+   */
+  const completeOnChain = async (drop: CreateDropConfig): Promise<void> => {
+    const result = await chainCreate.create({
+      config,
+      drop,
+      parentWaveId: parentWaveId ?? null,
+    });
+    if (result.kind === "failed") {
+      if (result.message !== null) {
+        setToast({
+          type: "error",
+          title: t(locale, "competitions.waveCreationFailure"),
+          description: result.message,
+        });
+      }
+      finishSubmitting();
+      return;
+    }
+    if (result.kind === "pending") {
+      setToast({ type: "warning", message: result.message });
+      finishSubmitting();
+      return;
+    }
+    const destination = getWaveRoute({
+      waveId: result.waveId,
+      isDirectMessage: false,
+      isApp,
+    });
+    const open = () => {
+      if (isApp) router.replace(destination);
+      else router.push(destination);
+    };
+    void waitAndInvalidateDrops();
+    onWaveCreated();
+    onSuccess?.();
+    finishSubmitting();
+    if (!result.opened) {
+      setToast({
+        type: "success",
+        message: t(locale, "chainIdentity.waves.create.notCopiedYet"),
+        autoClose: false,
+        action: {
+          label: t(locale, "chainIdentity.waves.create.open"),
+          onClick: open,
+        },
+      });
+      return;
+    }
+    showWaveCreatedToast(result.waveId);
+    open();
+  };
+
   const prepareWaveSubmission = async (
     drop: CreateDropConfig,
     adminGroupId: string
@@ -382,6 +453,11 @@ export function useCreateWaveSubmission({
         return;
       }
 
+      if (onChain) {
+        await completeOnChain(drop);
+        return;
+      }
+
       const adminGroupId = await getAdminGroupId({
         adminGroupId: configuredAdminGroupId,
         primaryWallet: connectedProfile?.primary_wallet,
@@ -419,6 +495,8 @@ export function useCreateWaveSubmission({
 
   return {
     submitting,
+    onChain,
+    chainStage: chainCreate.stage,
     showDropError,
     onHaveDropToSubmitChange,
     onInlineGroupCreate,

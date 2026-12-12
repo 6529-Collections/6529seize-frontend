@@ -19,6 +19,7 @@ import {
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import { createChainWave } from "@/lib/chain-waves/waveCreateWriters";
 import { writeChainWaveSettings } from "@/lib/chain-waves/waveSettings";
 import {
   writeChainPollBallot,
@@ -201,6 +202,21 @@ describe("each waves writer while the gateway catches up", () => {
             postGroup: null,
             adminGroup: null,
           },
+        }),
+    ],
+    [
+      "a new subwave",
+      () =>
+        createChainWave(config, WALLET, {
+          name: "Card talk",
+          picture: null,
+          description: { parts: [{ content: "Hello", media: [] }] },
+          chatEnabled: true,
+          linksDisabled: false,
+          adminDropDeletionEnabled: false,
+          metadata: null,
+          parentWaveId: WAVE_UUID,
+          groups: { read: WAVE_UUID, post: WAVE_UUID, admin: WAVE_UUID },
         }),
     ],
   ])(

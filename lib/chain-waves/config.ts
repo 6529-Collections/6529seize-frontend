@@ -23,8 +23,8 @@ export function isChainWavesEnabled(): boolean {
 /**
  * The writes that go through the 6529 Network once waves have moved, each
  * opened by the change that sends it there: votes, poll ballots and wave REP;
- * entries and their withdrawal; and wave, group, role and decision settings
- * with pauses and moderation.
+ * entries and their withdrawal; wave, group, role and decision settings
+ * with pauses and moderation; and new waves and subwaves.
  */
 export type WavesChainWrite =
   | "votes"
@@ -32,7 +32,8 @@ export type WavesChainWrite =
   | "waveRep"
   | "entries"
   | "settings"
-  | "decisions";
+  | "decisions"
+  | "newWaves";
 
 /**
  * Whether a write is closed in `phase`: paused for the move, with no chain
