@@ -6,6 +6,10 @@ import Image from "next/image";
 import type { DropContentPresentation } from "@/components/waves/drops/dropContentPresentation";
 import { cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
 import { CICType } from "@/entities/IProfile";
+import {
+  getLevelBadgeSizeClasses,
+  ProfileLevelSize,
+} from "@/components/common/profile/ProfileLevel";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { WaveSmallLeaderboardItemContent } from "./WaveSmallLeaderboardItemContent";
@@ -151,7 +155,12 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
                         </span>
                       </UserProfileTooltipWrapper>
                       <div className="tw-relative">
-                        <div className="tw-flex tw-size-5 tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700">
+                        <div
+                          className={`tw-flex ${getLevelBadgeSizeClasses(
+                            drop.author.level,
+                            ProfileLevelSize.MEDIUM
+                          )} tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700`}
+                        >
                           <span className="tw-text-[10px] tw-text-iron-200">
                             {drop.author.level}
                           </span>
