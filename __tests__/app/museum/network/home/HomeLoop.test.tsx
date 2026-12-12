@@ -394,7 +394,7 @@ describe("HomeLoop", () => {
     expect(screen.getByText("Switched off")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read."
+        "Without 6529.io, the record is still in the registry on Ethereum and its image is still on IPFS, where any other site or program can read and check them."
       )
     ).toBeInTheDocument();
     expect(screen.getByText("A plain web page")).toBeInTheDocument();
@@ -583,14 +583,31 @@ describe("HomeLoop", () => {
     openRecordProof();
     fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
     expect(
-      await screen.findByText(/^The record's bytes match the digest/u)
+      await screen.findByText(
+        "The bytes from ipfs.example match the digest that 6529.io's server read for the record from the registry on Ethereum. This browser checked them and did not read the registry itself."
+      )
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Community purchase" }));
     expect(screen.getByRole("button", { name: "Proof" })).toHaveAttribute(
       "aria-expanded",
       "true"
     );
-    expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+    expect(screen.queryByText(/^The bytes from \S+ match/u)).toBeNull();
+  });
+
+  it("names the host whose bytes do not match the digest", async () => {
+    mockFetchCid = async () => ({ accepted: false, host: "ipfs.example" });
+    try {
+      openRecordProof();
+      fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
+      expect(
+        await screen.findByText(
+          "The bytes from ipfs.example do not match the digest that 6529.io's server read for the record from the registry on Ethereum. This browser checked them and did not read the registry itself."
+        )
+      ).toBeInTheDocument();
+    } finally {
+      mockFetchCid = async () => MATCHING;
+    }
   });
 
   it("lets no check still running answer for the next work", async () => {
@@ -616,7 +633,7 @@ describe("HomeLoop", () => {
       await act(async () => {
         release(MATCHING);
       });
-      expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+      expect(screen.queryByText(/^The bytes from \S+ match/u)).toBeNull();
     } finally {
       mockFetchCid = async () => MATCHING;
     }

@@ -6,11 +6,13 @@ import { getMuseumOnchainFixtureRoot } from "@/config/museumPublicationEnv.serve
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import { loadFixtureSource } from "./fixture.server";
 import { createCidFetcher } from "./ipfs";
+import { ONCHAIN_MUSEUM_NETWORK } from "./constants";
 import { buildOnchainMuseum, type OnchainMuseumSnapshot } from "./museum";
 import {
   readRegistrySnapshot,
   registryFreeze,
   RegistryTrustError,
+  type RegistryClientFactory,
   type RegistryFreeze,
   type RegistrySnapshot,
 } from "./registry";
@@ -18,9 +20,11 @@ import {
 const CURRENT_TTL_MS = 10 * 60 * 1000;
 const FAILURE_TTL_MS = 30 * 1000;
 /**
- * The longest one refresh may run before it counts as failed. A load sends
- * its RPC requests one after another: the block, the chain and code, the
- * head, the listing, then one Multicall per 60 subjects for their details.
+ * The longest one refresh may run before it counts as failed. A load first
+ * gives 6529's RPC up to 5 s to give its finalized block (see
+ * `registryClientForLoad`). It then sends its RPC requests one after
+ * another: the block, the chain and code, the head, the listing, then one
+ * Multicall per 60 subjects for their details.
  * While a release is open, it walks subjects back to the sealed releases:
  * one round per version walked back, for every subject at once, and
  * usually one round in all.
@@ -30,9 +34,10 @@ const FAILURE_TTL_MS = 30 * 1000;
  * one CID that no gateway serves up to 48 s (8 s at the resolver and 5 s at
  * each of up to eight fallbacks). Three minutes leaves room for both on top
  * of an ordinary load. A `Retry-After` header can stretch viem's backoff
- * without limit, and this bound caps that too. A stuck refresh is retried by
- * the first request thirty seconds after it times out, well inside the
- * ten-minute TTL.
+ * without limit, and viem's timeout covers a request only until its response
+ * headers, so a body that stalls has no limit of its own: this bound caps
+ * both. A stuck refresh is retried by the first request thirty seconds after
+ * it times out, well inside the ten-minute TTL.
  */
 const REFRESH_TIMEOUT_MS = 3 * 60 * 1000;
 const REFRESH_TIMEOUT_CODE = "registry_refresh_timeout";
@@ -78,19 +83,78 @@ let refusedFor = 0;
 let lastRefusedAt: number | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
+/** How long 6529's RPC has to give its finalized block before a load reads past it. */
+const SERVER_RPC_PROBE_TIMEOUT_MS = 5_000;
+
+/**
+ * The server's registry reader while 6529's RPC answers: that RPC first, and
+ * the public endpoint the browser reads when a request to it fails.
+ */
+const serverRegistryClient: RegistryClientFactory = (options) =>
+  createServerPublicClient({
+    ...options,
+    rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+    fallbackRpcUrls: [options.rpcUrl],
+  });
+
+/** The public endpoint alone, for a load that 6529's RPC did not answer. */
+const publicRegistryClient: RegistryClientFactory = (options) =>
+  createServerPublicClient(options);
+
+/**
+ * Picks the reader for one load. viem's fallback asks the first endpoint again
+ * on every request, so an RPC that hangs would cost a timeout per request, and
+ * a load makes too many requests to finish within `REFRESH_TIMEOUT_MS`. 6529's
+ * RPC must give its finalized block within five seconds, or the load reads
+ * through the public endpoint alone. Every answer gets the same checks of
+ * chain, code, interfaces and owner, whichever endpoint gave it.
+ */
+async function registryClientForLoad(): Promise<RegistryClientFactory> {
+  let timer: NodeJS.Timeout | undefined;
+  // viem's timeout covers a request only until its response headers, so the
+  // probe also races its own timer: a body that stalls cannot hold the load.
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error("server_rpc_probe_timeout"));
+    }, SERVER_RPC_PROBE_TIMEOUT_MS);
+    timer.unref();
+  });
+  try {
+    await Promise.race([
+      createServerPublicClient({
+        chain: ONCHAIN_MUSEUM_NETWORK.chain,
+        rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+        timeoutMs: SERVER_RPC_PROBE_TIMEOUT_MS,
+        retryCount: 0,
+      }).getBlock({ blockTag: "finalized" }),
+      limit,
+    ]);
+    return serverRegistryClient;
+  } catch {
+    // Logged without the error, whose message can carry the RPC URL.
+    console.error(
+      "[museum] 6529 RPC did not give its finalized block; reading through the public endpoint"
+    );
+    return publicRegistryClient;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Reads the registry, and reads it once more when the first read throws
  * `RegistryTrustError`: one wrong answer from the RPC, such as empty code,
  * is not enough to take the pages offline. The second read's error, of any
- * kind, is the one thrown.
+ * kind, is the one thrown. Both reads go through the reader the load picked.
  */
 async function readRegistryTwiceOnTrustError(): Promise<RegistrySnapshot> {
+  const registryClient = await registryClientForLoad();
   try {
-    return await readRegistrySnapshot(createServerPublicClient);
+    return await readRegistrySnapshot(registryClient);
   } catch (error) {
     if (!(error instanceof RegistryTrustError)) throw error;
   }
-  return readRegistrySnapshot(createServerPublicClient);
+  return readRegistrySnapshot(registryClient);
 }
 
 /** Reads and builds one snapshot. It changes no module state. */
@@ -200,8 +264,9 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     const errorCode = message.startsWith("registry_")
       ? (message.split(/\s/u)[0] ?? "registry_unavailable")
       : "registry_unavailable";
-    // Logged once per load, by code and duration only: an error's own message
-    // can carry an RPC or gateway URL.
+    // One line per failed load, by code and duration only: an error's own
+    // message can carry an RPC or gateway URL. A load whose probe failed has
+    // logged that on a line of its own as well.
     console.error(
       `[museum] registry snapshot refresh failed: ${errorCode} after ${Date.now() - startedAt} ms`
     );
