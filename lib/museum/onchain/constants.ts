@@ -1,5 +1,5 @@
 import type { Address, Hex } from "viem";
-import { sepolia } from "viem/chains";
+import { mainnet } from "viem/chains";
 
 /**
  * The network the registry runs on, and how the pages name it and link to
@@ -9,35 +9,38 @@ import { sepolia } from "viem/chains";
  */
 export const ONCHAIN_MUSEUM_NETWORK = {
   /** The viem chain the registry is read on; its ID is the chain ID checked. */
-  chain: sepolia,
-  rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+  chain: mainnet,
+  /**
+   * A public endpoint that answers browsers from any origin, so Verify reads
+   * the chain through the same endpoint as the server.
+   */
+  rpcUrl: "https://ethereum-rpc.publicnode.com",
   /** The block explorer for registry addresses, transactions and blocks. */
-  explorerUrl: "https://sepolia.etherscan.io",
+  explorerUrl: "https://etherscan.io",
   /** The explorer's name as the pages write it. */
-  explorerName: "Sepolia Etherscan",
+  explorerName: "Etherscan",
   /** The network's name as the pages write it. */
-  name: "Sepolia",
+  name: "Ethereum",
   /**
    * A test network: the pages say the registry is a test contract and name
    * the move to Ethereum mainnet. False hides those sentences.
    */
-  testnet: true as boolean,
+  testnet: false as boolean,
 } as const;
 
 /**
- * The Sepolia `ProvenanceRegistry` that holds the Museum catalog as 6529
- * provenance profile V1.2 records, deployed from contract release
- * `v1.0.0-beta.3`. It replaces the `v1.0.0-beta.1` registry
- * 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03, whose releases 1 to 3 stay on
- * chain as history.
+ * The Ethereum mainnet `ProvenanceRegistry` that holds the Museum catalog as
+ * 6529 provenance profile V1.3 records, deployed in block 26,609,074 from
+ * contract release `v1.0.0`. Its lineage starts here: it names no
+ * predecessor, and the Sepolia test registries are not part of it.
  */
 const ONCHAIN_MUSEUM_REGISTRY: Address =
-  "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
+  "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707";
 
 /**
- * keccak256 of the runtime code of `v1.0.0-beta.3`, as toolkit v0.5.3 pins
- * it. The registry has no immutables, so every deployment of a build shares
- * it.
+ * keccak256 of the runtime code of `v1.0.0`, the same bytes as
+ * `v1.0.0-beta.3`. The registry has no immutables, so every deployment of a
+ * build shares it.
  */
 const ONCHAIN_MUSEUM_CODE_HASH: Hex =
   "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958";
@@ -50,17 +53,16 @@ const ONCHAIN_MUSEUM_CODE_HASH: Hex =
  * the pages show the Museum as unavailable instead. The release check follows the registry
  * rather than a fixed count: at least `releases.min` releases, each sealed,
  * whose counts account for every version the subjects hold. Release 1 holds
- * the whole catalog (3,467 subjects at version 1); later releases add
- * subjects and versions. This is a test registry on Sepolia, not the
- * Museum's record on mainnet.
+ * the whole catalog, 3,676 records; later releases add subjects and versions.
  */
 export const ONCHAIN_MUSEUM_SOURCE = {
   chainId: ONCHAIN_MUSEUM_NETWORK.chain.id,
   rpcUrl: ONCHAIN_MUSEUM_NETWORK.rpcUrl,
   registry: ONCHAIN_MUSEUM_REGISTRY,
-  owner: "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68" as Address,
+  /** The Museum's Safe that owns the registry. */
+  owner: "0x10edE0205ce1b09271a269cD562722c513CB1e6F" as Address,
   build: {
-    tag: "v1.0.0-beta.3",
+    tag: "v1.0.0",
     runtimeCodeHash: ONCHAIN_MUSEUM_CODE_HASH,
     interfaceId: "0xbaf53c64" as Hex,
   },

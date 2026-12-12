@@ -543,7 +543,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       .click();
     await expect(
       tour.getByText(
-        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read.",
+        "Without 6529.io, the record is still in the registry on Ethereum, where any other site or program can read it. The record names the content identifier (CID) of its bytes and of its image on IPFS, so any copy of either can be checked against its CID.",
         { exact: true }
       )
     ).toBeVisible();

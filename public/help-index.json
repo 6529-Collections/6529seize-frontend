@@ -963,7 +963,7 @@
         "GIF"
       ],
       "facts": [
-        "The 6529 Network Museum is at /museum/network. It collects art chosen by the 6529 Network, and every page is computed from the verified records of the 6529 Provenance registry, an on-chain record of the Museum's works, artists, acquisitions, decisions and texts. Today the registry is a test deployment on the Sepolia test network.",
+        "The 6529 Network Museum is at /museum/network. It collects art chosen by the 6529 Network, and every page is computed from the verified records of the 6529 Provenance registry, an on-chain record of the Museum's works, artists, acquisitions, decisions and texts. The registry is a contract on Ethereum mainnet.",
         "The Museum menu has Collection, Artists, Acquisitions, Decisions, Essays and About, plus Search at /museum/network/search.",
         "Collection at /museum/network/collection lists every work and can be filtered by artist, series, acquisition, medium, date and works marked Coming. Each work has its own page at /museum/network/works/[work-id] with the image (zoom and full screen), artist, title, date, medium, edition, object number, credit line, label and extended entry, and links to its artist, series, acquisition and decision.",
         "A work's status is In the Collection, Coming or Proposed.",

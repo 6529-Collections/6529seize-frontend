@@ -8,6 +8,7 @@ import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { formatInteger, formatList } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
+import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import type { SignersReport } from "@/lib/museum/safeSigners";
 // Types only: the model's code stays on the server.
 import type { LoopStory, LoopTally } from "../loopModel";
@@ -568,6 +569,18 @@ function Door({
   );
 }
 
+/**
+ * The toolkit's own command, which checks the record's release from the chain
+ * and IPFS. The script reads the toolkit's own registry pin unless told
+ * otherwise, so the command names the chain, endpoint and registry these
+ * pages read.
+ */
+function verifyReleaseCommand(releaseId: number | null): string {
+  const { chainId, rpcUrl, registry } = ONCHAIN_MUSEUM_SOURCE;
+  const release = releaseId === null ? "" : ` RELEASE=${releaseId}`;
+  return `$ CHAIN_ID=${chainId} RPC_URL=${rpcUrl} REGISTRY=${registry}${release} node examples/verify-release.mjs`;
+}
+
 export function DoorsVisual({
   story,
   off,
@@ -576,12 +589,7 @@ export function DoorsVisual({
   off: boolean;
 }>) {
   const { record } = story;
-  // The toolkit's own command, which checks the record's release from the
-  // chain and IPFS.
-  const terminal =
-    record.releaseId === null
-      ? "$ node examples/verify-release.mjs"
-      : `$ RELEASE=${record.releaseId} node examples/verify-release.mjs`;
+  const terminal = verifyReleaseCommand(record.releaseId);
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-3">
       {/* Below the wide layout each row grows to fit its doors' text. */}
