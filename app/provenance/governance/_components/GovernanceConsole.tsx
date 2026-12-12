@@ -20,7 +20,7 @@ import {
 } from "@/lib/provenance-core/governance";
 import { provenanceRegistryAbi } from "@/lib/provenance-core/abi/provenanceRegistry";
 import { errorText } from "@/lib/provenance-governance/checks";
-import { presetFor } from "@/lib/provenance-site/networks";
+import { isTestChain, presetFor } from "@/lib/provenance-site/networks";
 import CallForm from "./CallForm";
 import ChainStatePanel from "./ChainStatePanel";
 import ProfileRegistrations from "./ProfileRegistrations";
@@ -255,6 +255,13 @@ function RegistryPicker({
             <span className="tw-text-sm tw-font-medium tw-text-iron-50">
               {p.name}
             </span>
+            {isTestChain(p.chainId) ? (
+              <span className="tw-text-xs tw-text-iron-300">
+                {tr("provenance.governance.registry.testPin", {
+                  network: presetFor(p.chainId)?.name ?? String(p.chainId),
+                })}
+              </span>
+            ) : null}
             <span className={MONO}>{p.registry}</span>
           </span>
         </label>

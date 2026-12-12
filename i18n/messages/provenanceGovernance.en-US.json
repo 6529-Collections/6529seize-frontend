@@ -7,6 +7,7 @@
   "provenance.governance.notice": "The page builds Safe transactions for the 6529 Network Museum's registry on Ethereum mainnet, its two Sepolia test registries, and a registry opened from a link, such as the deploy wizard's. The registry contract has not been audited. Records are not published here: the owner or an authorized publisher key publishes them.",
   "provenance.governance.registry.legend": "Registry",
   "provenance.governance.registry.owner": "Owned by Safe {safe}",
+  "provenance.governance.registry.testPin": "Test registry on {network}",
   "provenance.governance.state.heading": "On-chain state",
   "provenance.governance.state.loading": "Reading the registry and its Safe…",
   "provenance.governance.state.error": "Could not read the chain: {reason}. Signing stays blocked until the reads succeed.",

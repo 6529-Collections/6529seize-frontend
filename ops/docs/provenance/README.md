@@ -23,7 +23,7 @@ it, and the Network Museum's About page and footer link to it.
 The contract is release `v1.0.0`, the copied toolkit's pin. It has not been audited, and no audit
 is planned. The Museum's registry runs on Ethereum mainnet,
 `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`. 6529's test registries run on the Sepolia test
-network; the newer one was deployed from release `v1.0.0-beta.3`, which has the same code as
+network. The newest of them, deployed from release `v1.0.0-beta.3`, runs the same code as
 `v1.0.0`.
 
 ## Overview page
@@ -85,10 +85,13 @@ second person's recompute commands from its `docs/deploying.md`.
    release with this owner is there, nothing is sent and the last step checks it.
 5. **Contract code.** The page carries the tag's creation code,
    `lib/provenance-deploy/ProvenanceRegistry.creation.json`, built with Foundry 1.7.1 from a clean
-   clone of the tag. Tags `v1.0.0` and `v1.0.0-beta.3` give the same bytes, which deployed the
-   Museum's Sepolia test registry. It hashes the code in the browser and compares the result with the copied toolkit's snapshot of the tag. On a network with
-   real money the visitor confirms that a second person recomputed the init code hash and address
-   with the commands shown.
+   clone of the tag. Tags `v1.0.0` and `v1.0.0-beta.3` give the same bytes. They deployed the
+   Museum's registry on Ethereum mainnet: its record in the contract repository,
+   `deployments/mainnet-v1.0.0.json`, gives the same creation code hash, and CREATE2 with its Safe
+   and salt gives `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`. They also deployed the Museum's
+   Sepolia test registry. The page hashes the code in the browser and compares the result with the
+   copied toolkit's snapshot of the tag. On a network with real money the visitor confirms that a
+   second person recomputed the init code hash and address with the commands shown.
 6. **Deploy.** The page estimates gas, adds 10%, and checks the wallet's balance against the limit
    at the maximum fee. Before the wallet is asked, every check runs again on the newest block and
    the transaction data is rebuilt. The wallet signs; the page holds no key.
@@ -103,13 +106,14 @@ The next steps link to the explorer and to `/provenance/governance` for the new 
 
 `/provenance/governance` builds, checks, signs and proposes the owner Safe's governance
 transactions. It lists the toolkit's pins: the Museum's registry on Ethereum mainnet, selected
-when a link names none, and its two Sepolia test registries. It takes another registry from
-`?chain=&registry=&rpc=`. A pinned registry is read through the toolkit's endpoint for its chain. For a linked registry it reads `owner()` and uses it as the Safe. On a
-named network it reads through the page's own endpoint, whatever the link says. The checks before
-signing still require a known build, the Safe as owner and the signer as one of the Safe's owners.
-**Add the profile registrations** reads the canonicalizations, record types and schemas the Museum's
-mainnet registry holds and adds a call for each one the registry lacks. A registration held with other
-values is left out and named.
+when a link names none, and its two Sepolia test registries, each marked as a test registry. It
+takes another registry from `?chain=&registry=&rpc=`. A pinned registry is read through the
+toolkit's endpoint for its chain. For a linked registry it reads `owner()` and uses it as the Safe.
+On a named network it reads through the page's own endpoint, whatever the link says. The checks
+before signing still require a known build, the Safe as owner and the signer as one of the Safe's
+owners. **Add the profile registrations** reads the canonicalizations, record types and schemas
+the Museum's mainnet registry holds, through the toolkit's mainnet endpoint, and adds a call for
+each one the registry lacks. A registration held with other values is left out and named.
 
 ## Limits
 

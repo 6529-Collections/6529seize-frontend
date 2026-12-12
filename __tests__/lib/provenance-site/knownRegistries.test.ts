@@ -16,7 +16,9 @@ describe("known registries", () => {
   it("lists the Museum's registry, then every registry the toolkit pins or keeps, each once", () => {
     const toolkit = [...registryPins, ...legacyRegistries]
       .map((pin) => pin.registry.toLowerCase())
-      .filter((registry) => registry !== ONCHAIN_MUSEUM_SOURCE.registry.toLowerCase());
+      .filter(
+        (registry) => registry !== ONCHAIN_MUSEUM_SOURCE.registry.toLowerCase()
+      );
     expect(
       KNOWN_REGISTRIES.map((known) => known.registry.toLowerCase())
     ).toEqual([ONCHAIN_MUSEUM_SOURCE.registry.toLowerCase(), ...toolkit]);
@@ -44,6 +46,16 @@ describe("known registries", () => {
     expect(EN_US_MESSAGES[KNOWN_REGISTRIES[2]!.note]).toContain(
       "Frozen since 4 December 2026"
     );
+  });
+
+  it("names every Sepolia registry as a test registry", () => {
+    const sepolia = KNOWN_REGISTRIES.filter(
+      (known) => known.chainId === 11155111
+    );
+    expect(sepolia).toHaveLength(5);
+    for (const known of sepolia)
+      expect(EN_US_MESSAGES[known.name]).toMatch(/\btest\b/iu);
+    expect(EN_US_MESSAGES[KNOWN_REGISTRIES[0]!.name]).not.toMatch(/\btest\b/iu);
   });
 
   it("gives every registry a name and a note in the message catalog", () => {

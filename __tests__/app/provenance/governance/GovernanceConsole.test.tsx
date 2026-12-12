@@ -67,9 +67,7 @@ jest.mock("@/lib/provenance-core/config/builds", () => {
     ...actual,
     buildForCodeHash: (hash: string | undefined) =>
       hash === keccak256("0x6001")
-        ? actual.knownBuilds.find(
-            (b: { name: string }) => b.name === "v1.0.0"
-          )
+        ? actual.knownBuilds.find((b: { name: string }) => b.name === "v1.0.0")
         : undefined,
   };
 });
@@ -140,12 +138,32 @@ async function buildFreeze() {
 }
 
 describe("GovernanceConsole", () => {
-  it("reads the default registry, the Museum's on Ethereum mainnet, through the package's mainnet endpoint", async () => {
+  // The endpoint is mocked here; browserClient.test.ts checks the real one for each pinned chain.
+  it("reads the default registry, the Museum's on Ethereum mainnet, through the endpoint pinned for its chain", async () => {
     render(<GovernanceConsole />);
     await screen.findByText("Matches the pinned Safe");
     expect(registryPins[0]!.chainId).toBe(1);
     expect(makeClient).toHaveBeenCalledWith(1, "https://rpc.test/1");
     expect(makeClient).not.toHaveBeenCalledWith(11155111, expect.anything());
+  });
+
+  it("marks the listed registries on Sepolia as test registries, and the Museum's mainnet registry as none", async () => {
+    render(<GovernanceConsole />);
+    await screen.findByText("Matches the pinned Safe");
+    const radioOf = (name: string) =>
+      screen.getByRole("radio", {
+        name: new RegExp(name.replaceAll(/[().]/gu, String.raw`\$&`), "u"),
+      });
+    expect(registryPins.map((pin) => pin.chainId)).toEqual([
+      1, 11155111, 11155111,
+    ]);
+    expect(radioOf(registryPins[0]!.name)).not.toHaveAccessibleName(
+      /Test registry/u
+    );
+    for (const pin of registryPins.slice(1))
+      expect(radioOf(pin.name)).toHaveAccessibleName(
+        /Test registry on Sepolia/u
+      );
   });
 
   it("builds a freeze as its own high-impact SafeTx with its decoded call and warning", async () => {
