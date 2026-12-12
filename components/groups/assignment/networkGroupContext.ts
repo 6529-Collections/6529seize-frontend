@@ -5,9 +5,11 @@ import { CreateWaveInlineGroupRuleType } from "@/components/waves/create-wave/gr
  * True while the group being edited is for a wave on the 6529 Network. The
  * criteria editor then offers only what a group there can hold: TDH alone,
  * REP received, everyone's NIC, and listed people. Levels, NFTs,
- * collections, xTDH grants, xTDH, REP given, one person's NIC and hiding
- * the group stay off the page. The group writer still refuses each of them
- * with a sentence, as a guard.
+ * collections, xTDH grants, a TDH limit that counts more than TDH, REP
+ * given, one person's NIC and hiding the group stay off the page, unless
+ * the draft has one set (a group made on 6529.io may): then it shows with
+ * a line saying so, so it can be removed or changed. The group writer
+ * still refuses each of them with a sentence, as a guard.
  */
 export const NetworkGroupContext = createContext(false);
 

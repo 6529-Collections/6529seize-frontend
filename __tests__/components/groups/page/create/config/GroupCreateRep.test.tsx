@@ -163,4 +163,24 @@ describe("GroupCreateRep for a group on the 6529 Network", () => {
       direction: ApiGroupFilterDirection.Received,
     });
   });
+
+  it("shows the direction, with a line, for REP given loaded from 6529.io", () => {
+    const setRep = jest.fn();
+    const rep: ApiCreateGroupDescription["rep"] = {
+      user_identity: "u1",
+      category: "c1",
+      min: 1,
+      direction: ApiGroupFilterDirection.Sent,
+    } as any;
+    const { getByTestId, getByText } = renderOnNetwork(rep, setRep);
+    expect(getByTestId("direction")).toBeInTheDocument();
+    expect(
+      getByText(/On the 6529 Network a REP limit counts REP received\./)
+    ).toBeInTheDocument();
+    directionProps.setDirection(ApiGroupFilterDirection.Received);
+    expect(setRep).toHaveBeenCalledWith({
+      ...rep,
+      direction: ApiGroupFilterDirection.Received,
+    });
+  });
 });

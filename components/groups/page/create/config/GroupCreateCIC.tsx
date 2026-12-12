@@ -20,7 +20,10 @@ export default function GroupCreateCIC({
   readonly setCIC: (cic: ApiCreateGroupDescription["cic"]) => void;
 }) {
   // A group on the 6529 Network counts everyone's NIC, not one person's.
+  // A person loaded from 6529.io stays shown, so it can be removed.
   const networkGroup = useNetworkGroup();
+  const personSet = Boolean(cic.user_identity?.trim());
+  const showPerson = !networkGroup || personSet;
   const IDENTITY_LABEL: Record<ApiGroupFilterDirection, string> = {
     [ApiGroupFilterDirection.Received]: "From Identity",
     [ApiGroupFilterDirection.Sent]: "To Identity",
@@ -49,8 +52,14 @@ export default function GroupCreateCIC({
             />
           </div>
         )}
+        {networkGroup && personSet && (
+          <p className={`tw-mb-4 ${GROUP_CREATE_DESCRIPTION_STYLES}`}>
+            On the 6529 Network a NIC limit counts everyone&apos;s NIC. Remove
+            the person to save the group.
+          </p>
+        )}
         <div className="tw-flex tw-flex-col tw-gap-x-3 tw-gap-y-4 lg:tw-gap-y-5">
-          {!networkGroup && (
+          {showPerson && (
             <IdentitySearch
               size={IdentitySearchSize.SM}
               identity={cic.user_identity}

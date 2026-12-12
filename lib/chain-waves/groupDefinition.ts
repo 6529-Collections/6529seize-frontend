@@ -37,7 +37,7 @@ const refuse = (sentence: string): never => {
 };
 
 const XTDH =
-  "On the 6529 Network a group's TDH limit counts TDH alone, not xTDH. Choose TDH, then try again.";
+  "On the 6529 Network a group's TDH limit counts TDH alone. Choose Count TDH alone, then try again.";
 const LEVEL =
   "The 6529 Network can't hold a level limit in a group yet. Remove it, then try again.";
 const NFTS =

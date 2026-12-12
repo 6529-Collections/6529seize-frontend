@@ -113,4 +113,25 @@ describe("GroupCreateCIC for a group on the 6529 Network", () => {
     numericProps.setValue(5);
     expect(setCIC).toHaveBeenCalledWith({ ...cic, min: 5 });
   });
+
+  it("shows a person loaded from 6529.io, with a line, so it can be removed", () => {
+    const setCIC = jest.fn();
+    const cic = {
+      user_identity: "alice",
+      min: 1,
+      direction: ApiGroupFilterDirection.Received,
+    } as any;
+    const { getByTestId, getByText, queryByTestId } = render(
+      <NetworkGroupContext.Provider value={true}>
+        <GroupCreateCIC cic={cic} setCIC={setCIC} />
+      </NetworkGroupContext.Provider>
+    );
+    expect(getByTestId("identity")).toBeInTheDocument();
+    expect(queryByTestId("direction")).toBeNull();
+    expect(
+      getByText(/On the 6529 Network a NIC limit counts everyone's NIC\./)
+    ).toBeInTheDocument();
+    identityProps.setIdentity(null);
+    expect(setCIC).toHaveBeenCalledWith({ ...cic, user_identity: null });
+  });
 });

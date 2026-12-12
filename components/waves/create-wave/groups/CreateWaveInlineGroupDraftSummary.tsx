@@ -47,7 +47,13 @@ export default function CreateWaveInlineGroupDraftSummary({
     submitLabel = t(locale, "waves.create.groups.draft.saveChanges");
   }
   if (isCreating) {
-    submitLabel = t(locale, "waves.create.groups.draft.creating");
+    // Saving an edited group may change it in place, not create one.
+    submitLabel = t(
+      locale,
+      saveChangesLabel
+        ? "waves.create.groups.draft.saving"
+        : "waves.create.groups.draft.creating"
+    );
   }
 
   if (!showDraftActions) {

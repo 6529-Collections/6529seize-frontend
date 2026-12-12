@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
+import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
@@ -10,6 +11,7 @@ import { NetworkGroupContext } from "@/components/groups/assignment/networkGroup
 import type GroupMembersPreviewDialog from "@/components/groups/members/GroupMembersPreviewDialog";
 import type GroupMembersPreviewTrigger from "@/components/groups/members/GroupMembersPreviewTrigger";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
+import { groupDefinitionOf } from "@/lib/chain-waves/groupDefinition";
 
 type PreviewTriggerProps = React.ComponentProps<
   typeof GroupMembersPreviewTrigger
@@ -150,6 +152,44 @@ jest.mock(
           >
             set rep min
           </button>
+          <button
+            type="button"
+            onClick={() =>
+              props.onDraftChange({
+                ...props.draft,
+                group: {
+                  ...props.draft.group,
+                  rep: {
+                    ...props.draft.group.rep,
+                    min: (props.draft.group.rep.min ?? 0) + 1,
+                  },
+                },
+              })
+            }
+          >
+            raise rep min
+          </button>
+          {/* What a person does with the real controls: remove the level
+              limit, then press Count TDH alone. */}
+          <button
+            type="button"
+            onClick={() =>
+              props.onDraftChange({
+                ...props.draft,
+                group: {
+                  ...props.draft.group,
+                  level: { min: null, max: null },
+                  tdh: {
+                    ...props.draft.group.tdh,
+                    inclusion_strategy:
+                      "TDH" as ApiCreateGroup["group"]["tdh"]["inclusion_strategy"],
+                  },
+                },
+              })
+            }
+          >
+            fit the 6529 Network
+          </button>
         </div>
       );
     }
@@ -277,6 +317,10 @@ const savedGroup = {
 
 const CHANGE_IN_PLACE = /Change this group everywhere it's used/;
 const SAVE_AS_NEW = /Save as a new group/;
+const UNCHANGED =
+  "This group already is what you set, so there is nothing to change.";
+const CANT_HOLD =
+  "A group on the 6529 Network can't hold this yet. Remove it to save the group.";
 
 describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
   it("offers only the criteria a group there can hold, and no privacy control", () => {
@@ -293,6 +337,59 @@ describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
     expect(
       screen.queryByRole("switch", { name: "Hide criteria and members" })
     ).not.toBeInTheDocument();
+  });
+
+  it("shows what a group from 6529.io set that it can't hold, and saves once that is fixed", async () => {
+    const user = userEvent.setup();
+    const onCreateGroup = jest.fn().mockResolvedValue(createdGroup);
+    const fromSite = {
+      ...savedGroup,
+      group: {
+        ...savedGroup.group,
+        tdh: {
+          min: 1000,
+          max: null,
+          inclusion_strategy: ApiGroupTdhInclusionStrategy.Both,
+        },
+        level: { min: 5, max: null },
+      },
+    } as ApiGroupFull;
+    const { container } = renderDialogPanel({
+      selectedGroup: fromSite,
+      selectedGroupIncludedWallets: [],
+      selectedGroupExcludedWallets: [],
+      startMode: "criteria",
+      networkGroup: true,
+      onCreateGroup,
+    });
+
+    const criteria = () =>
+      Array.from(container.querySelectorAll("[data-criterion]"), (element) =>
+        element.getAttribute("data-criterion")
+      );
+    expect(criteria()).toEqual(["identities", "level", "tdh", "cic", "rep"]);
+
+    await user.click(container.querySelector('[data-criterion="level"]')!);
+    expect(screen.getByText(CANT_HOLD)).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "fit the 6529 Network" })
+    );
+    expect(screen.queryByText(CANT_HOLD)).not.toBeInTheDocument();
+    expect(criteria()).toEqual(["identities", "tdh", "cic", "rep"]);
+
+    await user.click(
+      screen.getByRole("button", { name: "Create and use new group" })
+    );
+    await waitFor(() => expect(onCreateGroup).toHaveBeenCalledTimes(1));
+    const [[payload]] = onCreateGroup.mock.calls as [[ApiCreateGroup]];
+    expect(() =>
+      groupDefinitionOf(payload.group, {
+        isPrivate: payload.is_private,
+        rater: null,
+        defHash: null,
+      })
+    ).not.toThrow();
   });
 
   it("offers every criterion and the privacy control elsewhere", () => {
@@ -355,7 +452,9 @@ describe("GroupAssignmentPanel changing a group in place", () => {
       screen.getByRole("radio", { name: CHANGE_IN_PLACE })
     ).not.toBeChecked();
     expect(
-      screen.getByText("Every wave that uses this group follows the change.")
+      screen.getByText(
+        "Every wave that uses this group follows the change, including waves other people run."
+      )
     ).toBeInTheDocument();
 
     await user.click(
@@ -367,12 +466,19 @@ describe("GroupAssignmentPanel changing a group in place", () => {
     expect(onReplaceGroup).not.toHaveBeenCalled();
   });
 
+  /** Raises the saved group's REP limit from 5 to 6: a change to save. */
+  const changeRep = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(document.querySelector('[data-criterion="rep"]')!);
+    await user.click(screen.getByRole("button", { name: "raise rep min" }));
+  };
+
   it("changes the group itself, and makes no new group, when picked", async () => {
     const user = userEvent.setup();
     const onReplaceGroup = jest.fn().mockResolvedValue(true);
     const { onChange, onCreateGroup } = renderSaved(onReplaceGroup);
 
     await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+    await changeRep(user);
     await user.click(
       screen.getByRole("button", { name: "Create and use new group" })
     );
@@ -381,7 +487,7 @@ describe("GroupAssignmentPanel changing a group in place", () => {
       expect(onReplaceGroup).toHaveBeenCalledWith(
         expect.objectContaining({
           group: expect.objectContaining({
-            rep: expect.objectContaining({ min: 5 }),
+            rep: expect.objectContaining({ min: 6 }),
           }),
         })
       )
@@ -390,19 +496,40 @@ describe("GroupAssignmentPanel changing a group in place", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("doesn't change the group to what it already is", async () => {
+    const user = userEvent.setup();
+    const onReplaceGroup = jest.fn().mockResolvedValue(true);
+    renderSaved(onReplaceGroup);
+
+    await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+
+    expect(screen.getByText(UNCHANGED)).toBeInTheDocument();
+    const save = screen.getByRole("button", {
+      name: "Create and use new group",
+    });
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(onReplaceGroup).not.toHaveBeenCalled();
+
+    await changeRep(user);
+    expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument();
+    expect(save).toBeEnabled();
+  });
+
   it("keeps the draft when the change doesn't go through", async () => {
     const user = userEvent.setup();
     const onReplaceGroup = jest.fn().mockResolvedValue(false);
     renderSaved(onReplaceGroup);
 
     await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+    await changeRep(user);
     await user.click(
       screen.getByRole("button", { name: "Create and use new group" })
     );
 
     await waitFor(() => expect(onReplaceGroup).toHaveBeenCalled());
     expect(screen.getByRole("radio", { name: CHANGE_IN_PLACE })).toBeChecked();
-    expect(screen.getAllByText(/REP at least 5/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REP at least 6/i).length).toBeGreaterThan(0);
     expect(
       screen.getByRole("button", { name: "Create and use new group" })
     ).toBeEnabled();

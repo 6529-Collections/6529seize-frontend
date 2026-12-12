@@ -395,22 +395,31 @@ function GroupAssignmentDraftFooter({
     isDraftValid,
     isSearchPanel,
     onCreateAndUse,
+    replaceUnchanged,
     saveMode,
     setDraft,
     setSaveMode,
     showDraftFooter,
   } = panelState;
+  const locale = useBrowserLocale();
   if (!showDraftFooter) {
     return null;
   }
 
   const saveModeControl =
     canReplaceGroup && isCriteriaReplacementActive && !isSearchPanel ? (
-      <GroupSaveModeControl
-        disabled={disabled || isCreating}
-        saveMode={saveMode}
-        onChange={setSaveMode}
-      />
+      <>
+        <GroupSaveModeControl
+          disabled={disabled || isCreating}
+          saveMode={saveMode}
+          onChange={setSaveMode}
+        />
+        {replaceUnchanged && (
+          <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-400">
+            {t(locale, "waves.create.groups.draft.replaceUnchanged")}
+          </p>
+        )}
+      </>
     ) : undefined;
 
   const privacyControl =

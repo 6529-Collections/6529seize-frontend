@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import React from "react";
 import GroupCreateTDH from "@/components/groups/page/create/config/GroupCreateTDH";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
@@ -61,5 +61,44 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
       max: null,
       inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
     });
+  });
+
+  it("says a loaded TDH + xTDH limit counts TDH alone there, and counts TDH alone only when asked", () => {
+    const setTDH = jest.fn();
+    const tdh = {
+      min: 1000,
+      max: null,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Both,
+    } as any;
+    const { getByRole, getByText } = render(
+      <NetworkGroupContext.Provider value={true}>
+        <GroupCreateTDH tdh={tdh} setTDH={setTDH} />
+      </NetworkGroupContext.Provider>
+    );
+    expect(
+      getByText("On the 6529 Network this limit counts TDH alone.")
+    ).toBeInTheDocument();
+    expect(setTDH).not.toHaveBeenCalled();
+    fireEvent.click(getByRole("button", { name: "Count TDH alone" }));
+    expect(setTDH).toHaveBeenCalledWith({
+      min: 1000,
+      max: null,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
+    });
+  });
+
+  it("says nothing more for a limit that counts TDH, or no limit", () => {
+    for (const tdh of [
+      { min: 1000, max: null, inclusion_strategy: "TDH" },
+      { min: null, max: null, inclusion_strategy: "BOTH" },
+    ]) {
+      const { queryByRole, unmount } = render(
+        <NetworkGroupContext.Provider value={true}>
+          <GroupCreateTDH tdh={tdh as any} setTDH={jest.fn()} />
+        </NetworkGroupContext.Provider>
+      );
+      expect(queryByRole("button", { name: "Count TDH alone" })).toBeNull();
+      unmount();
+    }
   });
 });

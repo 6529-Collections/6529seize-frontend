@@ -72,6 +72,10 @@ type GroupInlinePanelBaseProps = {
 /** Whether saving makes a new group or changes the selected one. */
 export type GroupSaveMode = "new" | "replace";
 
+/** A draft's criteria, members and privacy: what a change in place sets. */
+const formOf = (draft: ApiCreateGroup): string =>
+  JSON.stringify([draft.group, draft.is_private]);
+
 export type CreateWaveGroupInlinePanelProps = GroupInlinePanelBaseProps & {
   readonly onChange: (
     group: ApiGroupDetails | null
@@ -681,6 +685,14 @@ export function useCreateWaveGroupInlinePanel({
       };
     }
   );
+  // Changing the group in place to the form it opened with would store
+  // and sign a change that changes nothing, and on the 6529 Network pay
+  // its fee: saving stays off until something differs.
+  const [openedForm] = useState(() => formOf(builder.draft));
+  const replaceUnchanged =
+    saveMode === "replace" &&
+    onReplaceGroup !== undefined &&
+    formOf(builder.draft) === openedForm;
   const {
     canCreateDraft,
     canReplaceCriteria,
@@ -731,7 +743,7 @@ export function useCreateWaveGroupInlinePanel({
   } = useCreateWaveGroupInlinePanelController({
     allowGroupClear,
     builder,
-    canCreateDraft,
+    canCreateDraft: canCreateDraft && !replaceUnchanged,
     canResetDraft,
     defaultIncludedIdentity,
     onChange,
@@ -756,7 +768,7 @@ export function useCreateWaveGroupInlinePanel({
   return {
     addExcludedIdentity,
     addIdentity,
-    canCreateDraft,
+    canCreateDraft: canCreateDraft && !replaceUnchanged,
     canReplaceCriteria,
     canReplaceGroup: onReplaceGroup !== undefined,
     canResetDraft,
@@ -783,6 +795,7 @@ export function useCreateWaveGroupInlinePanel({
     removeIdentity,
     removeExcludedIdentity,
     returnToCriteria,
+    replaceUnchanged,
     saveMode,
     setDraft,
     setSaveMode,
