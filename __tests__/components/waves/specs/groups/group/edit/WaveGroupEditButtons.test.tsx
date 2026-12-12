@@ -642,6 +642,11 @@ describe("WaveGroupEditButtons", () => {
       expect(mockChain.createGroup.mock.invocationCallOrder[0]).toBeLessThan(
         mockChain.saveGroup.mock.invocationCallOrder[0]!
       );
+      // One toast, the wave's change saying how both went.
+      await waitFor(() => expect(auth.setToast).toHaveBeenCalledTimes(1));
+      expect(auth.setToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "success" })
+      );
       expect(mockSubmitInlineGroup).not.toHaveBeenCalled();
       expect(mutateAsync).not.toHaveBeenCalled();
     });

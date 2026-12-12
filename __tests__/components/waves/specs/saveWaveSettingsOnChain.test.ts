@@ -1,4 +1,7 @@
-import { saveWaveSettingsOnChain } from "@/components/waves/specs/saveWaveSettingsOnChain";
+import {
+  runChainSettingsWrite,
+  saveWaveSettingsOnChain,
+} from "@/components/waves/specs/saveWaveSettingsOnChain";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { WaveSettingsRefusal } from "@/lib/chain-waves/settingsRefusal";
 
@@ -52,6 +55,27 @@ describe("what a moved wave's settings save says when it goes through", () => {
     expect(sent).toBe(true);
     expect(setToast).toHaveBeenCalledTimes(1);
     expect(setToast).toHaveBeenCalledWith(toast);
+  });
+});
+
+describe("a quiet step", () => {
+  it("says nothing when it goes through, and still says a failure", async () => {
+    const setToast = jest.fn();
+    const ok = await runChainSettingsWrite(
+      () => Promise.resolve({ changed: true }),
+      { setToast, locale: "en-US", write: "group", quiet: true }
+    );
+    expect(ok).toBe(true);
+    expect(setToast).not.toHaveBeenCalled();
+
+    const failed = await runChainSettingsWrite(
+      () => Promise.reject(new Error("Request failed with status 500")),
+      { setToast, locale: "en-US", write: "group", quiet: true }
+    );
+    expect(failed).toBe(false);
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "error", title: FAILED })
+    );
   });
 });
 

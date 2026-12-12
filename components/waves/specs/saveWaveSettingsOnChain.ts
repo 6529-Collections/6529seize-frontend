@@ -52,14 +52,24 @@ export async function runChainSettingsWrite(
     setToast,
     locale,
     write = "settings",
+    quiet = false,
   }: {
     readonly setToast: (toast: AppToastInput) => void;
     readonly locale: SupportedLocale;
     readonly write?: "settings" | "group";
+    /**
+     * Says nothing when the write goes through, for a step that another
+     * write follows and reports on (a new group, then the wave's change).
+     * Failures are still said.
+     */
+    readonly quiet?: boolean;
   }
 ): Promise<boolean> {
   try {
     const receipt = await run();
+    if (quiet) {
+      return true;
+    }
     if (receipt.changed) {
       setToast({
         type: "success",

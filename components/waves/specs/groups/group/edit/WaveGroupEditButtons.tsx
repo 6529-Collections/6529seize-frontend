@@ -143,10 +143,10 @@ export default function WaveGroupEditButtons({
               await chain.createGroup(payload),
               payload
             );
-            // The wave's change follows, so this one says nothing yet.
-            return { changed: false };
+            return { changed: true };
           },
-          { setToast, locale, write: "group" }
+          // The wave's change follows and says how both went.
+          { setToast, locale, write: "group", quiet: true }
         );
       } finally {
         setChainMutating(false);
