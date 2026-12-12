@@ -1,9 +1,9 @@
 /**
  * 6529 AI's operations on the 6529 chain (module 0x10): the model list,
- * providers and their serving keys, and paid channels. Field order, CE
- * types and list maxima are copied from the validator's schema registry,
- * chain-tx `schema.rs` at release 0.31.12 (`ai_models.rs`, `ai_ops.rs`,
- * `ai_channels.rs`), and match GET /v1/ops at rule version 16.
+ * providers and their serving keys, and paid channels. Their codes, bodies
+ * and list maxima are the AI family file's (lib/chain/codec/families/ai.ts),
+ * copied there from the validator's schema registry; this file names them
+ * for 6529 AI's reads, checks and IDs.
  *
  * Each runs at opVersion 1, signed by a wallet for itself: principal zero,
  * never an identity. SERVING_GRANT's body is a CE variant, a uint16 case
@@ -14,187 +14,36 @@ import { keccak256, type Hex } from "viem";
 
 import { CeWriter, toHex } from "@/lib/chain/codec/ce";
 import { TX_HEADER } from "@/lib/chain/codec/envelope";
+import { AI_FAMILY } from "@/lib/chain/codec/families/ai";
 import { derivedId, objectId } from "@/lib/chain/codec/ids";
+import type { OperationSchema } from "@/lib/chain/codec/ops";
 import type { StructType, ValueOf } from "@/lib/chain/codec/schema";
-import {
-  address,
-  bytes,
-  bytes32,
-  cidBytes,
-  list,
-  struct,
-  u128,
-  u16,
-  u32,
-  u64,
-  u8,
-} from "@/lib/chain/codec/schema";
+import { struct, u16 } from "@/lib/chain/codec/schema";
 
-/** The operations' codes, `(module << 8) | index` (chain-tx `ops.rs`). */
-const AI_OP_CODES = {
-  MODEL_REGISTER: 0x1001,
-  MODEL_WITHDRAW: 0x1002,
-  PROVIDER_REGISTER: 0x1004,
-  PROVIDER_UPDATE: 0x1005,
-  SERVING_GRANT: 0x1009,
-  CHANNEL_OPEN: 0x1010,
-  CHANNEL_CLAIM: 0x1012,
-  CHANNEL_CLOSE_COOP: 0x1013,
-} as const;
+export { AI_LIST_MAX } from "@/lib/chain/codec/families/ai";
 
-export type AiOpName = keyof typeof AI_OP_CODES;
+/** The operations' names (chain-tx `ops.rs`). */
+export type AiOpName =
+  | "MODEL_REGISTER"
+  | "MODEL_WITHDRAW"
+  | "PROVIDER_REGISTER"
+  | "PROVIDER_UPDATE"
+  | "SERVING_GRANT"
+  | "CHANNEL_OPEN"
+  | "CHANNEL_CLAIM"
+  | "CHANNEL_CLOSE_COOP";
 
-/** The CE maxima step 1 holds each body to (`schema.rs`). */
-export const AI_LIST_MAX = {
-  /** A provider's contacts, each at most CONTACT_BYTES. */
-  CONTACTS: 3,
-  CONTACT_BYTES: 64,
-  /** A serving grant's keys, and its proofs of at most PROOF_BYTES. */
-  GRANT_KEYS: 60,
-  GRANT_PROOFS: 24,
-  PROOF_BYTES: 64,
-  /** A secp256k1 signature, the most a signature field holds. */
-  SIGNATURE: 65,
-  /** A model entry's reference to its proved build, and its proof kinds. */
-  AUDIT_REFS: 1,
-  PROOF_KINDS: 4,
-} as const;
+const FAMILY = AI_FAMILY.ops;
 
-// ------------------------------------------------- the model list (0x1001)
+// ------------------------------------------------------------- the bodies
 
-/** A model entry's reference to its proved build. Rule version 12 takes none. */
-const AUDIT_REF = struct("AuditRef", [
-  ["intFilesRoot", bytes32],
-  ["intSpecSha256", bytes32],
-  ["intrefBuild", bytes32],
-  ["commitScheme", u16],
-  ["proverConfigRoot", bytes32],
-  ["maxContext", u32],
-  ["decodeModes", u8],
-  ["proofKinds", list(u16, AI_LIST_MAX.PROOF_KINDS)],
-]);
-
-/** 0x1001: an entry for a model or an agent image, by its files and manifest. */
-export const MODEL_REGISTER_BODY = struct("ModelRegisterBody", [
-  ["kind", u8],
-  ["inputs", u8],
-  ["outputs", u16],
-  ["filesCid", cidBytes],
-  ["cidProfile", u8],
-  ["filesRoot", bytes32],
-  ["totalBytes", u64],
-  ["licenseId", u16],
-  ["licenseClass", u8],
-  ["conditions", u32],
-  ["engines", u16],
-  ["manifestCid", cidBytes],
-  ["manifestSha256", bytes32],
-  ["baseModelId", bytes32],
-  ["relation", u8],
-  ["auditRef", list(AUDIT_REF, AI_LIST_MAX.AUDIT_REFS)],
-]);
-
-/** 0x1002: the entry's last registrant withdraws it. */
-export const MODEL_WITHDRAW_BODY = struct("ModelWithdrawBody", [
-  ["modelId", bytes32],
-]);
-
-// ------------------------------------------------ providers (0x1004, 0x1005)
-
-const CONTACTS = list(bytes(AI_LIST_MAX.CONTACT_BYTES), AI_LIST_MAX.CONTACTS);
-
-/** 0x1004: the signing wallet's provider record, with no serving key. */
-const PROVIDER_REGISTER_BODY = struct("ProviderRegisterBody", [
-  ["offers", u8],
-  ["classes", u8],
-  ["docCid", cidBytes],
-  ["docHash", bytes32],
-  ["contact", CONTACTS],
-]);
-
-/** 0x1005: the record's fields replaced, with a pause or a resume. */
-export const PROVIDER_UPDATE_BODY = struct("ProviderUpdateBody", [
-  ["expectedVersion", u32],
-  ["offers", u8],
-  ["classes", u8],
-  ["docCid", cidBytes],
-  ["docHash", bytes32],
-  ["pause", u8],
-  ["contact", CONTACTS],
-]);
-
-// ------------------------------------------------- serving keys (0x1009)
-
-const GRANT_KEYS = list(bytes32, AI_LIST_MAX.GRANT_KEYS);
-const GRANT_PROOFS = list(
-  bytes(AI_LIST_MAX.PROOF_BYTES),
-  AI_LIST_MAX.GRANT_PROOFS
-);
-
-/**
- * 0x1009 case 1, the signed form: the provider wallet's signature over its
- * key list, which any account can post.
- */
-const SERVING_GRANT_POST_BODY = struct("ServingGrantPostBody", [
-  ["account", address],
-  ["authVersion", u64],
-  ["keys", GRANT_KEYS],
-  ["keyProofs", GRANT_PROOFS],
-  ["keyCount", u8],
-  ["postBefore", u64],
-  ["anchorEpoch", u64],
-  ["anchorMix", bytes32],
-  ["signature", bytes(AI_LIST_MAX.SIGNATURE)],
-]);
-
-/**
- * 0x1009 case 2, the own form: the provider's wallet signs the transaction
- * itself. `postBeforeSeconds` is `postBefore` in whole seconds, so a wallet
- * shows the end as a date.
- */
-export const SERVING_GRANT_OWN_BODY = struct("ServingGrantOwnBody", [
-  ["account", address],
-  ["authVersion", u64],
-  ["keys", GRANT_KEYS],
-  ["keyProofs", GRANT_PROOFS],
-  ["keyCount", u8],
-  ["postBefore", u64],
-  ["postBeforeSeconds", u64],
-]);
-
-/** SERVING_GRANT's cases, the uint16 its CE body starts with. */
-const SERVING_GRANT_CASE = { POST: 1, OWN: 2 } as const;
-
-// ------------------------------------------ paid channels (0x1010 to 0x1013)
-
-/** 0x1010: a buyer locks an amount for one provider until an end date. */
-export const CHANNEL_OPEN_BODY = struct("ChannelOpenBody", [
-  ["provider", bytes32],
-  ["amount", u128],
-  ["expiresAt", u64],
-  ["keyType", u8],
-  ["key", bytes32],
-]);
-
-/** 0x1012: the provider claims the newest voucher of one channel. */
-export const CHANNEL_CLAIM_BODY = struct("ChannelClaimBody", [
-  ["channelId", bytes32],
-  ["cumulative", u128],
-  ["increase", u128],
-  ["seq", u64],
-  ["lastReceipt", bytes32],
-  ["issuedAt", u64],
-  ["signature", bytes(AI_LIST_MAX.SIGNATURE)],
-]);
-
-/** 0x1013: a channel closed at a total both sides signed. */
-export const CHANNEL_CLOSE_COOP_BODY = struct("ChannelCloseCoopBody", [
-  ["channelId", bytes32],
-  ["finalPaid", u128],
-  ["payerSig", bytes(AI_LIST_MAX.SIGNATURE)],
-  ["providerSig", bytes(AI_LIST_MAX.SIGNATURE)],
-  ["validUntil", u64],
-]);
+export const MODEL_REGISTER_BODY = FAMILY.MODEL_REGISTER.codec.body;
+export const MODEL_WITHDRAW_BODY = FAMILY.MODEL_WITHDRAW.codec.body;
+export const PROVIDER_UPDATE_BODY = FAMILY.PROVIDER_UPDATE.codec.body;
+export const SERVING_GRANT_OWN_BODY = FAMILY.SERVING_GRANT_OWN.codec.body;
+export const CHANNEL_OPEN_BODY = FAMILY.CHANNEL_OPEN.codec.body;
+export const CHANNEL_CLAIM_BODY = FAMILY.CHANNEL_CLAIM.codec.body;
+export const CHANNEL_CLOSE_COOP_BODY = FAMILY.CHANNEL_CLOSE_COOP.codec.body;
 
 export type ModelRegisterBody = ValueOf<typeof MODEL_REGISTER_BODY>;
 export type ModelWithdrawBody = ValueOf<typeof MODEL_WITHDRAW_BODY>;
@@ -218,68 +67,56 @@ export interface AiOperation<B extends StructType = StructType> {
   readonly variantCase: number | null;
 }
 
+/** The family file's operation or form, as `name` here. */
 function aiOperation<const B extends StructType>(
   name: AiOpName,
-  primaryType: string,
-  body: B,
-  variantCase: number | null = null
+  codec: OperationSchema<B>
 ): AiOperation<B> {
   return {
     name,
-    opType: AI_OP_CODES[name],
+    opType: codec.opType,
     opVersion: 1,
-    primaryType,
-    body,
-    variantCase,
+    primaryType: codec.primaryType,
+    body: codec.body,
+    variantCase: codec.variantCase ?? null,
   };
 }
 
 export const MODEL_REGISTER = aiOperation(
   "MODEL_REGISTER",
-  "ModelRegister",
-  MODEL_REGISTER_BODY
+  FAMILY.MODEL_REGISTER.codec
 );
 export const MODEL_WITHDRAW = aiOperation(
   "MODEL_WITHDRAW",
-  "ModelWithdraw",
-  MODEL_WITHDRAW_BODY
+  FAMILY.MODEL_WITHDRAW.codec
 );
 export const PROVIDER_REGISTER = aiOperation(
   "PROVIDER_REGISTER",
-  "ProviderRegister",
-  PROVIDER_REGISTER_BODY
+  FAMILY.PROVIDER_REGISTER.codec
 );
 export const PROVIDER_UPDATE = aiOperation(
   "PROVIDER_UPDATE",
-  "ProviderUpdate",
-  PROVIDER_UPDATE_BODY
+  FAMILY.PROVIDER_UPDATE.codec
 );
 export const SERVING_GRANT_POST = aiOperation(
   "SERVING_GRANT",
-  "ServingGrantPost",
-  SERVING_GRANT_POST_BODY,
-  SERVING_GRANT_CASE.POST
+  FAMILY.SERVING_GRANT_POST.codec
 );
 export const SERVING_GRANT_OWN = aiOperation(
   "SERVING_GRANT",
-  "ServingGrantOwn",
-  SERVING_GRANT_OWN_BODY,
-  SERVING_GRANT_CASE.OWN
+  FAMILY.SERVING_GRANT_OWN.codec
 );
 export const CHANNEL_OPEN = aiOperation(
   "CHANNEL_OPEN",
-  "ChannelOpen",
-  CHANNEL_OPEN_BODY
+  FAMILY.CHANNEL_OPEN.codec
 );
 export const CHANNEL_CLAIM = aiOperation(
   "CHANNEL_CLAIM",
-  "ChannelClaim",
-  CHANNEL_CLAIM_BODY
+  FAMILY.CHANNEL_CLAIM.codec
 );
 export const CHANNEL_CLOSE_COOP = aiOperation(
   "CHANNEL_CLOSE_COOP",
-  "ChannelCloseCoop",
-  CHANNEL_CLOSE_COOP_BODY
+  FAMILY.CHANNEL_CLOSE_COOP.codec
 );
 
 /** Every operation and case here, by its primary type. */

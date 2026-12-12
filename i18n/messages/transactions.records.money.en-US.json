@@ -105,6 +105,7 @@
   "transactions.records.CHANNEL_OPEN.label": "AI payments",
   "transactions.records.CHANNEL_OPEN.did": "opened a paid channel",
   "transactions.records.CHANNEL_OPEN.ask": "open a paid channel",
+  "transactions.records.CHANNEL_OPEN.refused.FIELD_BOUND": "The amount is less than a paid channel must hold, or more than it can hold.",
   "transactions.records.CHANNEL_OPEN.refused.BAD_EXPIRY": "The channel's end date is too soon or too far off.",
   "transactions.records.CHANNEL_OPEN.refused.NOT_FOUND": "That wallet isn't a 6529 AI provider.",
   "transactions.records.CHANNEL_OPEN.refused.TARGET_INACTIVE": "That provider is paused, so it takes no new paid channels.",

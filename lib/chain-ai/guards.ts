@@ -1,5 +1,7 @@
 import type { Hex } from "viem";
 
+import { DRAFT_VALID_MS } from "@/lib/chain-identity/delegationTerm";
+
 import type {
   ChannelClaimBody,
   ChannelCloseCoopBody,
@@ -12,6 +14,7 @@ import type {
 import {
   wordOfAddress,
   type ChannelFacts,
+  type ChannelRules,
   type KeyOwnerFacts,
   type ModelFacts,
   type ProviderFacts,
@@ -220,9 +223,8 @@ interface ChannelLifetimes {
 
 /**
  * The values rule version 15 opened paid channels with, an hour and 90
- * days (chain-tx `rules.rs`). No read gives the chain's current values, so
- * a screen that passes these refuses what a later rule version allows, if
- * one changes them.
+ * days (chain-tx `rules.rs`), for a node that doesn't serve the channel
+ * rules yet. A later rule version that changes them shows in the read.
  */
 export const CHANNEL_LIFETIMES_AT_OPENING: ChannelLifetimes = {
   minMs: 3_600_000,
@@ -230,13 +232,76 @@ export const CHANNEL_LIFETIMES_AT_OPENING: ChannelLifetimes = {
 };
 
 /**
- * CHANNEL_OPEN, checks 1 to 7: the end date within the lifetimes, the
- * provider listed and taking requests, offering AI answers (bit 0 of its
- * offers), with serving keys, the payment key none of the provider's own,
- * and the payer's $fake6529 enough for the amount once the fee limit is
- * set aside. `keyOwner` is the read of a keyType 2 key's owner; `balance`
- * the signing wallet's $fake6529. A null `lifetimes` leaves check 1 to the
- * chain.
+ * What a CHANNEL_OPEN is checked against: the deposits and lifetimes the
+ * chain gives (reads.ts `readChannelRules`). With none (a node that doesn't
+ * serve them yet), the lifetimes channels opened with, and the deposits
+ * stay the chain's to check. A failed read leaves both to the chain.
+ */
+interface ChannelLimits {
+  readonly deposits: { readonly min: bigint; readonly max: bigint } | null;
+  readonly lifetimes: ChannelLifetimes | null;
+}
+
+export function channelLimitsOf(rules: Read<ChannelRules>): ChannelLimits {
+  if (rules === "unknown") {
+    return { deposits: null, lifetimes: null };
+  }
+  if (rules === null) {
+    return { deposits: null, lifetimes: CHANNEL_LIFETIMES_AT_OPENING };
+  }
+  return {
+    deposits: { min: rules.minDeposit, max: rules.maxDeposit },
+    lifetimes: { minMs: rules.minLifetimeMs, maxMs: rules.maxLifetimeMs },
+  };
+}
+
+/**
+ * The latest a CHANNEL_OPEN's block comes after the check: the end of its
+ * draft's window. The lifetimes count from that block's time, so an end
+ * date exactly the shortest lifetime from now is already too soon there.
+ */
+const OPENING_LATE_MS = DRAFT_VALID_MS;
+
+/**
+ * The most this computer's clock runs ahead of the chain's that the draft
+ * check allows (checkedDraft.ts): the longest lifetime is kept that far
+ * inside.
+ */
+const CLOCK_AHEAD_MS = 600_000;
+
+/**
+ * Step 6's deposits, then the handler's check 1, the end date within the
+ * lifetimes, with room for the opening block to come later.
+ */
+function channelTermsRefusal(
+  body: ChannelOpenBody,
+  limits: ChannelLimits,
+  now: number
+): AiRefusal | null {
+  const { deposits, lifetimes } = limits;
+  if (
+    deposits !== null &&
+    (body.amount < deposits.min || body.amount > deposits.max)
+  ) {
+    return refuse("FIELD_BOUND", "amount");
+  }
+  const end = Number(body.expiresAt);
+  return lifetimes !== null &&
+    (end < now + lifetimes.minMs + OPENING_LATE_MS ||
+      end > now + lifetimes.maxMs - CLOCK_AHEAD_MS)
+    ? refuse("BAD_EXPIRY", "expiresAt")
+    : null;
+}
+
+/**
+ * CHANNEL_OPEN: the amount within the deposits and the end date within the
+ * lifetimes (`channelLimitsOf` of the channel rules read), then the
+ * handler's checks 2 to 7: the provider listed and taking requests,
+ * offering AI answers (bit 0 of its offers), with serving keys, the
+ * payment key none of the provider's own, and the payer's $fake6529
+ * enough for the amount once the fee limit is set aside. `keyOwner` is the
+ * read of a keyType 2 key's owner; `balance` the signing wallet's
+ * $fake6529.
  */
 export function channelOpenRefusal(
   body: ChannelOpenBody,
@@ -246,16 +311,16 @@ export function channelOpenRefusal(
     readonly balance: Read<bigint>;
     readonly feeMost: bigint;
     readonly now: number;
-    readonly lifetimes: ChannelLifetimes | null;
+    readonly rules: Read<ChannelRules>;
   }
 ): AiRefusal | null {
-  const end = Number(body.expiresAt);
-  const life = reads.lifetimes;
-  if (
-    life !== null &&
-    (end < reads.now + life.minMs || end > reads.now + life.maxMs)
-  ) {
-    return refuse("BAD_EXPIRY", "expiresAt");
+  const terms = channelTermsRefusal(
+    body,
+    channelLimitsOf(reads.rules),
+    reads.now
+  );
+  if (terms !== null) {
+    return terms;
   }
   const provider = reads.provider;
   if (provider === "unknown") {

@@ -3,10 +3,12 @@
  */
 import type { Hex } from "viem";
 
+import { DRAFT_VALID_MS } from "@/lib/chain-identity/delegationTerm";
 import {
   CHANNEL_LIFETIMES_AT_OPENING,
   channelClaimRefusal,
   channelCloseRefusal,
+  channelLimitsOf,
   channelOpenRefusal,
   MAX_GRANT_AHEAD_MS,
   modelRegisterRefusal,
@@ -26,6 +28,7 @@ import type {
 } from "@/lib/chain-ai/ops";
 import type {
   ChannelFacts,
+  ChannelRules,
   KeyOwnerFacts,
   ModelFacts,
   ProviderFacts,
@@ -324,6 +327,15 @@ describe("CHANNEL_OPEN", () => {
     ...over,
   });
   const FEE = 100_000_000_000_000_000n;
+  const HOUR = 3_600_000;
+  /** Rule version 15's channel rules, as GET /v1/channel-rules gives them. */
+  const RULES: ChannelRules = {
+    minDeposit: 100_000_000_000_000_000n,
+    maxDeposit: 10_000_000_000_000_000_000n,
+    minLifetimeMs: HOUR,
+    maxLifetimeMs: 90 * 86_400_000,
+    graceMs: 86_400_000,
+  };
   const reads = (
     over: Partial<Parameters<typeof channelOpenRefusal>[1]> = {}
   ): Parameters<typeof channelOpenRefusal>[1] => ({
@@ -332,24 +344,81 @@ describe("CHANNEL_OPEN", () => {
     balance: 5_000_000_000_000_000_000n + FEE,
     feeMost: FEE,
     now: NOW,
-    lifetimes: CHANNEL_LIFETIMES_AT_OPENING,
+    rules: RULES,
     ...over,
   });
+  const BAD_EXPIRY = refused("BAD_EXPIRY", "expiresAt");
+  /**
+   * The earliest end date that still holds the shortest lifetime when the
+   * opening block comes, at most a draft's window after now.
+   */
+  const soonest = (minMs: number) => NOW + minMs + DRAFT_VALID_MS;
 
   it("takes a channel to a provider that answers AI requests", () => {
     expect(channelOpenRefusal(open(), reads())).toBeNull();
   });
 
-  it("refuses an end date outside the lifetimes, and leaves it to the chain without them", () => {
-    const soon = open({ expiresAt: BigInt(NOW + 3_599_999) });
-    expect(channelOpenRefusal(soon, reads())).toEqual(
-      refused("BAD_EXPIRY", "expiresAt")
+  it("checks against the channel rules read, or rule version 15's lifetimes from a node without it", () => {
+    expect(channelLimitsOf(RULES)).toEqual({
+      deposits: { min: RULES.minDeposit, max: RULES.maxDeposit },
+      lifetimes: { minMs: HOUR, maxMs: 90 * 86_400_000 },
+    });
+    expect(channelLimitsOf(null)).toEqual({
+      deposits: null,
+      lifetimes: CHANNEL_LIFETIMES_AT_OPENING,
+    });
+    expect(channelLimitsOf("unknown")).toEqual({
+      deposits: null,
+      lifetimes: null,
+    });
+  });
+
+  it("refuses an amount outside the deposits the chain gives, and leaves it to the chain without them", () => {
+    const rich = { balance: 20_000_000_000_000_000_000n };
+    for (const amount of [RULES.minDeposit - 1n, RULES.maxDeposit + 1n]) {
+      expect(channelOpenRefusal(open({ amount }), reads(rich))).toEqual(
+        refused("FIELD_BOUND", "amount")
+      );
+      expect(
+        channelOpenRefusal(open({ amount }), reads({ ...rich, rules: null }))
+      ).toBeNull();
+      expect(
+        channelOpenRefusal(
+          open({ amount }),
+          reads({ ...rich, rules: "unknown" })
+        )
+      ).toBeNull();
+    }
+    for (const amount of [RULES.minDeposit, RULES.maxDeposit]) {
+      expect(channelOpenRefusal(open({ amount }), reads(rich))).toBeNull();
+    }
+  });
+
+  it("refuses an end date the opening block could find outside the lifetimes", () => {
+    // The lifetimes count from the opening block's time, which comes after
+    // the send: an end date exactly the shortest lifetime from now is
+    // refused there.
+    const exact = open({ expiresAt: BigInt(NOW + HOUR) });
+    expect(channelOpenRefusal(exact, reads())).toEqual(BAD_EXPIRY);
+    const at = (ms: number) => open({ expiresAt: BigInt(ms) });
+    expect(channelOpenRefusal(at(soonest(HOUR) - 1), reads())).toEqual(
+      BAD_EXPIRY
     );
-    const far = open({ expiresAt: BigInt(NOW + 90 * 86_400_000 + 1) });
-    expect(channelOpenRefusal(far, reads())).toEqual(
-      refused("BAD_EXPIRY", "expiresAt")
+    expect(channelOpenRefusal(at(soonest(HOUR)), reads())).toBeNull();
+    const latest = NOW + 90 * 86_400_000 - 600_000;
+    expect(channelOpenRefusal(at(latest), reads())).toBeNull();
+    expect(channelOpenRefusal(at(latest + 1), reads())).toEqual(BAD_EXPIRY);
+  });
+
+  it("takes the lifetimes the read gives, rule version 15's from a node without it, and none on a failed read", () => {
+    const short = { ...RULES, minLifetimeMs: 600_000 };
+    const early = open({ expiresAt: BigInt(soonest(600_000)) });
+    expect(channelOpenRefusal(early, reads({ rules: short }))).toBeNull();
+    expect(channelOpenRefusal(early, reads())).toEqual(BAD_EXPIRY);
+    expect(channelOpenRefusal(early, reads({ rules: null }))).toEqual(
+      BAD_EXPIRY
     );
-    expect(channelOpenRefusal(far, reads({ lifetimes: null }))).toBeNull();
+    expect(channelOpenRefusal(early, reads({ rules: "unknown" }))).toBeNull();
   });
 
   it("refuses in the chain's order: none, paused, no AI answers, no keys", () => {

@@ -5,6 +5,7 @@ import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
   addressOfWord,
   readChannel,
+  readChannelRules,
   readKeyOwner,
   readModel,
   readProvider,
@@ -241,5 +242,57 @@ describe("6529 AI's reads", () => {
       channelRecord({ payer: CHANNEL_1 }) as never
     );
     await expect(readChannel(CHANNEL_1)).resolves.toBe("unknown");
+  });
+
+  /** GET /v1/channel-rules as the chain's API answers it at rule version 15. */
+  const rulesJson = (over: Record<string, unknown> = {}) => ({
+    minDeposit: "100000000000000000",
+    maxDeposit: "10000000000000000001",
+    minLifetimeMs: 3_600_000,
+    maxLifetimeMs: 7_776_000_000,
+    graceMs: 86_400_000,
+    ...over,
+  });
+
+  it("reads the paid channels' rules at the head, the deposits as whole numbers", async () => {
+    get.mockResolvedValue(rulesJson());
+    await expect(readChannelRules()).resolves.toEqual({
+      minDeposit: 100_000_000_000_000_000n,
+      maxDeposit: 10_000_000_000_000_000_001n,
+      minLifetimeMs: 3_600_000,
+      maxLifetimeMs: 7_776_000_000,
+      graceMs: 86_400_000,
+    });
+    expect(get).toHaveBeenCalledWith("/v1/channel-rules", {
+      signal: undefined,
+      query: { at: "head" },
+      nullOn404: true,
+    });
+  });
+
+  it("says none before the channels' rule version, or from a node without the read", async () => {
+    // The chain answers null; a node that doesn't serve it answers 404.
+    get.mockResolvedValueOnce(null);
+    await expect(readChannelRules()).resolves.toBeNull();
+  });
+
+  it.each([
+    ["a deposit as a number", { minDeposit: 1 }],
+    ["a deposit that isn't whole", { maxDeposit: "1.5" }],
+    [
+      "the least deposit above the most",
+      { minDeposit: "20000000000000000000" },
+    ],
+    ["a lifetime that isn't a number", { minLifetimeMs: "an hour" }],
+    ["the shortest lifetime above the longest", { minLifetimeMs: 8e9 }],
+    ["no grace", { graceMs: null }],
+  ])("takes channel rules with %s as unknown", async (_n, over) => {
+    get.mockResolvedValue(rulesJson(over));
+    await expect(readChannelRules()).resolves.toBe("unknown");
+  });
+
+  it("takes a channel rules read that failed as unknown", async () => {
+    get.mockRejectedValueOnce(new Error("offline"));
+    await expect(readChannelRules()).resolves.toBe("unknown");
   });
 });

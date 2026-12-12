@@ -7,8 +7,9 @@ import { channelStateKey } from "./ops";
 /**
  * The chain reads 6529 AI's screens check a change against before any
  * wallet signs it, each at the head and checked into a plain shape: a
- * wallet's provider record, a serving key's owner, a model entry and a
- * paid channel. Each answers null for one the chain holds none of, and
+ * wallet's provider record, a serving key's owner, a model entry, a paid
+ * channel and the paid channels' rules. Each answers null for one the
+ * chain holds none of, and
  * "unknown" when the read failed or gave something these checks can't read,
  * so a screen never takes a failed read for "none".
  */
@@ -315,10 +316,7 @@ export interface ChannelFacts {
   readonly settleAt: number;
 }
 
-function channelFacts(
-  channelId: string,
-  data: unknown
-): ChannelFacts | null {
+function channelFacts(channelId: string, data: unknown): ChannelFacts | null {
   const fields = isRecord(data) ? data["valueFields"] : null;
   if (
     !isRecord(fields) ||
@@ -383,3 +381,57 @@ export async function readChannel(
     return "unknown";
   }
 }
+
+// ------------------------------------------------------------ channel rules
+
+/**
+ * The paid channels' rules a CHANNEL_OPEN sent now meets (GET
+ * /v1/channel-rules): the least and the most a channel locks, in base
+ * units; the shortest and the longest time from the opening block's time
+ * to the end date; and the grace after the end date in which claims and
+ * closes still count. Read at the head, because the finalized block lags
+ * a change of rule version.
+ */
+export interface ChannelRules {
+  readonly minDeposit: bigint;
+  readonly maxDeposit: bigint;
+  readonly minLifetimeMs: number;
+  readonly maxLifetimeMs: number;
+  readonly graceMs: number;
+}
+
+function channelRules(data: unknown): ChannelRules | null {
+  if (!isRecord(data)) {
+    return null;
+  }
+  const deposit = (value: unknown) =>
+    typeof value === "string" ? whole(value) : null;
+  const minDeposit = deposit(data["minDeposit"]);
+  const maxDeposit = deposit(data["maxDeposit"]);
+  const minLifetimeMs = small(data["minLifetimeMs"]);
+  const maxLifetimeMs = small(data["maxLifetimeMs"]);
+  const graceMs = small(data["graceMs"]);
+  if (
+    minDeposit === null ||
+    maxDeposit === null ||
+    minLifetimeMs === null ||
+    maxLifetimeMs === null ||
+    graceMs === null ||
+    minDeposit > maxDeposit ||
+    minLifetimeMs > maxLifetimeMs
+  ) {
+    return null;
+  }
+  return { minDeposit, maxDeposit, minLifetimeMs, maxLifetimeMs, graceMs };
+}
+
+/**
+ * The channel rules at the head. None before rule version 15, and none
+ * from a node that doesn't serve the read yet (a 404): a screen then
+ * checks against the rules channels opened with (guards.ts
+ * `channelLimitsOf`).
+ */
+export const readChannelRules = (
+  signal?: AbortSignal
+): Promise<Read<ChannelRules>> =>
+  readOr("/v1/channel-rules", channelRules, signal);

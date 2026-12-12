@@ -36,16 +36,22 @@ import type { OpFamily, PinnedField } from "./types";
  */
 
 /** Step 1's CE maxima for these bodies (`schema.rs`). */
-const MAX = {
+export const AI_LIST_MAX = {
+  /** A provider's contacts, each at most CONTACT_BYTES. */
   CONTACTS: 3,
   CONTACT_BYTES: 64,
+  /** A serving grant's keys, and its proofs of at most PROOF_BYTES. */
   GRANT_KEYS: 60,
   GRANT_PROOFS: 24,
   PROOF_BYTES: 64,
+  /** A secp256k1 signature, the most a signature field holds. */
   SIGNATURE: 65,
+  /** A model entry's reference to its proved build, and its proof kinds. */
   AUDIT_REFS: 1,
   PROOF_KINDS: 4,
 } as const;
+
+const MAX = AI_LIST_MAX;
 
 /** A model entry's reference to its proved build. */
 const AUDIT_REF = struct("AuditRef", [

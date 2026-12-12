@@ -93,6 +93,7 @@ const CHAIN_RESULTS = new Set([
   "VOUCHER_EARLY",
   "OVER_DEPOSIT",
   "BAD_VOUCHER_SIG",
+  "FIELD_BOUND",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
