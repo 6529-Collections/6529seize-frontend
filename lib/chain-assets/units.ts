@@ -40,7 +40,7 @@ export function tokenAmountText(units: bigint, decimals: number): string {
 }
 
 /** What parseTokenAmount gives: base units, or the problem in words. */
-export type ParsedTokenAmount =
+type ParsedTokenAmount =
   | { readonly units: bigint }
   | {
       readonly problem: MessageKey;

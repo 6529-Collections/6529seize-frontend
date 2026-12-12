@@ -14,7 +14,7 @@ import { tokenAmountText } from "./units";
  * of its ID too.
  */
 
-export interface TokenPick {
+interface TokenPick {
   readonly assetId: Hex;
   readonly symbol: string;
   readonly decimals: number;

@@ -119,7 +119,7 @@ export interface TokenCreateInput {
 }
 
 /** ASSET_CREATE's body fields the form gives, in base units. */
-export interface TokenCreateFields {
+interface TokenCreateFields {
   readonly symbol: string;
   readonly decimals: number;
   readonly cap: bigint;
@@ -127,7 +127,7 @@ export interface TokenCreateFields {
   readonly initialSupply: bigint;
 }
 
-export type TokenCreateCheck =
+type TokenCreateCheck =
   | { readonly ok: true; readonly fields: TokenCreateFields }
   | {
       readonly ok: false;

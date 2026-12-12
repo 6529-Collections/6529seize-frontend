@@ -69,7 +69,7 @@ export interface TokenFacts {
 }
 
 /** The asset read's data, checked; null for an answer that doesn't fit. */
-export function tokenFactsOf(data: unknown): TokenFacts | null {
+function tokenFactsOf(data: unknown): TokenFacts | null {
   if (!isRecord(data) || !isWord(data["assetId"])) {
     return null;
   }
@@ -170,7 +170,7 @@ export interface HeldTokens {
 }
 
 /** The by-wallet read's rows, checked; null when any row doesn't fit. */
-export function heldTokensOf(
+function heldTokensOf(
   data: unknown,
   limit = HELD_PAGE
 ): HeldTokens | null {
@@ -252,7 +252,7 @@ export async function readHeldAmount(
  * $fake6529, from GET /v1/ops: null where the chain doesn't make tokens,
  * "unknown" for an answer that doesn't fit.
  */
-export function tokenCreateFeeOf(data: unknown): bigint | "unknown" | null {
+function tokenCreateFeeOf(data: unknown): bigint | "unknown" | null {
   if (!isRecord(data) || !("assetCreateFee" in data)) {
     return "unknown";
   }
@@ -273,7 +273,7 @@ export async function readTokenCreateFee(
 }
 
 /** An identity as the token screens need it. */
-export interface IssuerFacts {
+interface IssuerFacts {
   readonly wallets: readonly Hex[];
   /**
    * The identities whose tokens it issues: itself, and each identity
@@ -283,7 +283,7 @@ export interface IssuerFacts {
 }
 
 /** The identity read's data, checked; null for an answer that doesn't fit. */
-export function issuerFactsOf(data: unknown): IssuerFacts | null {
+function issuerFactsOf(data: unknown): IssuerFacts | null {
   if (!isRecord(data) || !isWord(data["principalId"])) {
     return null;
   }
@@ -337,7 +337,7 @@ export const controls = (
   actsFor.some((p) => lower(p) === token.controller);
 
 /** The tokens an identity can issue more of, as one read finds them. */
-export interface IssuableTokens {
+interface IssuableTokens {
   readonly tokens: readonly TokenFacts[];
   /** True when a wallet's page was full or more than `most` were held. */
   readonly partial: boolean;
