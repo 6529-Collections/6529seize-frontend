@@ -44,28 +44,33 @@ function useIdentityOf(account: Hex, open: boolean) {
 }
 
 /**
- * An account: an identity by its @handle, linked to its page; a wallet by
- * its short address, and in the details with its identity's handle.
+ * An account: an identity by its @handle, linked to its page (plain text
+ * inside another link); a wallet by its short address, and in the details
+ * with its identity's handle.
  */
 function Account({
   locale,
   account,
   open,
   long = false,
+  links = true,
 }: {
   readonly locale: SupportedLocale;
   readonly account: Hex;
   readonly open: boolean;
   readonly long?: boolean;
+  readonly links?: boolean;
 }) {
   const identity = useIdentityOf(account, open);
   const handle = identity.data?.handle ?? null;
   const wallet = ADDRESS.test(account);
   if (!wallet && handle !== null) {
-    return (
+    return links ? (
       <Link href={`/${encodeURIComponent(handle)}`} className={TX_LINK}>
         @{handle}
       </Link>
+    ) : (
+      <>@{handle}</>
     );
   }
   const short = (
@@ -88,24 +93,35 @@ function Account({
   );
 }
 
-/** One part of a sentence or detail, in words. */
+/**
+ * One part of a sentence or detail, in words. `links` false names
+ * identities without links, for a part shown inside a link of its own.
+ */
 export function Part({
   locale,
   part,
   open,
   long = false,
+  links = true,
 }: {
   readonly locale: SupportedLocale;
   readonly part: RecordPart;
   readonly open: boolean;
   readonly long?: boolean;
+  readonly links?: boolean;
 }): ReactNode {
   if (typeof part === "string") {
     return part;
   }
   if ("account" in part) {
     return (
-      <Account locale={locale} account={part.account} open={open} long={long} />
+      <Account
+        locale={locale}
+        account={part.account}
+        open={open}
+        long={long}
+        links={links}
+      />
     );
   }
   const values = part.values ?? {};
@@ -117,7 +133,13 @@ export function Part({
         Object.fromEntries(
           Object.entries(values).map(([name, value]) => [
             name,
-            <Part key={name} locale={locale} part={value} open={open} />,
+            <Part
+              key={name}
+              locale={locale}
+              part={value}
+              open={open}
+              links={links}
+            />,
           ])
         )
       ).map((p, i) => (
@@ -173,25 +195,35 @@ export function RecordSentence({
   );
 }
 
-/** "Sent by validators": a transaction no one signs on a screen. */
-export function ByValidators({ locale }: { readonly locale: SupportedLocale }) {
+/**
+ * "Sent by validators": a transaction no one signs on a screen; or, for
+ * one any wallet may send, "Usually sent by validators' software".
+ */
+export function ByValidators({
+  locale,
+  usually = false,
+}: {
+  readonly locale: SupportedLocale;
+  readonly usually?: boolean;
+}) {
   return (
     <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-text-sm tw-text-iron-300">
       <span
         className="tw-rounded-full tw-border tw-border-solid tw-border-white/10 tw-px-2.5 tw-py-0.5 tw-text-xs tw-font-semibold tw-text-iron-200"
-        data-by-validators=""
+        data-by-validators={usually ? "usually" : "only"}
       >
-        {t(locale, "transactions.records.byValidators")}
+        {t(
+          locale,
+          usually
+            ? "transactions.records.usuallyValidators"
+            : "transactions.records.byValidators"
+        )}
       </span>
-      {t(locale, "transactions.records.byValidatorsNote")}
+      {!usually && t(locale, "transactions.records.byValidatorsNote")}
     </p>
   );
 }
 
-/**
- * What it was signed with: the signer, the identity it acted for, each
- * value of its body, and the fee limit where this browser kept it.
- */
 /**
  * Where the node gave the transaction's row without what was signed: still
  * reading it again, or read again without it.
@@ -230,6 +262,12 @@ function LateBody({
   );
 }
 
+/**
+ * What it was signed with: the signer, the identity it acted for, each
+ * value of its body, and the fee limit where this browser kept it. Says
+ * so where the values are this browser's own copy. Nothing where none of
+ * that is known.
+ */
 export function RecordDetails({
   locale,
   model,
@@ -238,6 +276,7 @@ export function RecordDetails({
   open,
   late = null,
   onRetry,
+  kept = false,
 }: {
   readonly locale: SupportedLocale;
   readonly model: RecordModel;
@@ -247,11 +286,21 @@ export function RecordDetails({
   readonly open: boolean;
   readonly late?: BodyLate;
   readonly onRetry?: () => void;
+  /** Whether the values shown are what this browser kept when it signed. */
+  readonly kept?: boolean;
 }) {
   const signer = source?.signer ?? null;
   const principal = source?.principal ?? null;
   const known =
-    signer !== null || principal !== null || model.details.length > 0;
+    signer !== null ||
+    principal !== null ||
+    model.details.length > 0 ||
+    feeMost !== null;
+  const badge = model.byValidators || model.usuallyValidators;
+  const waiting = late !== null && onRetry !== undefined;
+  if (!known && !badge && !waiting) {
+    return null;
+  }
   return (
     <section
       className={`${TX_CARD} tw-flex tw-flex-col tw-gap-3`}
@@ -264,7 +313,7 @@ export function RecordDetails({
       >
         {t(locale, "transactions.records.head")}
       </h2>
-      {model.byValidators && <ByValidators locale={locale} />}
+      {badge && <ByValidators locale={locale} usually={!model.byValidators} />}
       {known && (
         <dl className="tw-m-0">
           {signer !== null && (
@@ -297,19 +346,12 @@ export function RecordDetails({
           )}
         </dl>
       )}
-      {late !== null && onRetry !== undefined && (
-        <LateBody locale={locale} late={late} onRetry={onRetry} />
+      {waiting && <LateBody locale={locale} late={late} onRetry={onRetry} />}
+      {kept && !waiting && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400" data-signed="kept">
+          {t(locale, "transactions.records.kept")}
+        </p>
       )}
-      {late === null &&
-        (source?.body ?? null) === null &&
-        !model.byValidators && (
-          <p
-            className="tw-m-0 tw-text-sm tw-text-iron-400"
-            data-signed="elsewhere"
-          >
-            {t(locale, "transactions.records.elsewhere")}
-          </p>
-        )}
     </section>
   );
 }

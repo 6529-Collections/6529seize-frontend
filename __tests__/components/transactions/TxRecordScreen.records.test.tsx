@@ -173,6 +173,10 @@ describe("a record this browser kept", () => {
     expect(facts.getByText("+500")).toBeInTheDocument();
     expect(facts.getByText("At most 0.00225 $fake6529")).toBeInTheDocument();
     expect(facts.queryByText(/priorVersion|Prior/)).not.toBeInTheDocument();
+    // The node gave no row, so the values are this browser's own copy.
+    expect(
+      facts.getByText("This browser kept what it was signed with.")
+    ).toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: "@brightmoss" })) {
       expect(link).toHaveAttribute("href", "/brightmoss");
     }
@@ -227,7 +231,7 @@ describe("a record this browser kept", () => {
 });
 
 describe("a record from the chain alone", () => {
-  it("says its kind, and where what it was signed with shows", async () => {
+  it("says its kind, and nothing of what it was signed with", async () => {
     readTx.mockResolvedValue(chainRead("final", 0x0103));
     renderRecord();
 
@@ -238,11 +242,19 @@ describe("a record from the chain alone", () => {
         "Handle"
       )
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "What it was signed with shows in the browser that signed it."
-      )
-    ).toBeInTheDocument();
+    // No row and nothing kept here: no section, and no word of a browser.
+    expect(document.querySelector("[data-what]")).toBeNull();
+    expect(screen.queryByText(/browser/)).not.toBeInTheDocument();
+  });
+
+  it("says this browser kept the values only where it kept them", async () => {
+    keepOpRecord({ ...KEPT, txId: `0x${"9d".repeat(32)}` });
+    readTx.mockResolvedValue(chainRead("final", 0x0701));
+    renderRecord();
+
+    await screen.findByText("It's final.");
+    expect(sentence()?.textContent).toBe("Someone gave a rating.");
+    expect(screen.queryByText(/browser/)).not.toBeInTheDocument();
   });
 
   it("reads who and what from the chain's row where the node gives it", async () => {
@@ -264,11 +276,7 @@ describe("a record from the chain alone", () => {
       "@brightmoss changed its handle from @brightmoss to @brightmoss2."
     );
     expect(screen.getByText("Handle before")).toBeInTheDocument();
-    expect(
-      screen.queryByText(
-        "What it was signed with shows in the browser that signed it."
-      )
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/browser/)).not.toBeInTheDocument();
   });
 
   it("reads again while a busy node gives the row without what was signed", async () => {
@@ -372,17 +380,107 @@ describe("a record from the chain alone", () => {
   });
 
   it("says a record only validators send is sent by validators", async () => {
-    readTx.mockResolvedValue(chainRead("final", 0x0d02));
+    readTx.mockResolvedValue(chainRead("final", 0x0c01));
     renderRecord();
 
     expect(await screen.findByText("Sent by validators")).toBeInTheDocument();
-    expect(sentence()?.textContent).toBe(
-      "A validator proved a piece of Ethereum data."
+    expect(sentence()?.textContent).toBe("A validator joined the validators.");
+    expect(screen.queryByText(/browser/)).not.toBeInTheDocument();
+  });
+
+  it("says validators' software usually sends an Ethereum proof, and names the wallet that did", async () => {
+    readTx.mockResolvedValue(
+      chainRead("final", 0x0d02, {
+        row: {
+          name: "EXTERNAL_INPUT_SUBMIT",
+          opVersion: 1,
+          op: { trie: 1, number: "21000000" },
+          signer: { keyType: 1, address: WALLET },
+          principal: null,
+        },
+      })
     );
+    renderRecord();
+
     expect(
-      screen.queryByText(
-        "What it was signed with shows in the browser that signed it."
-      )
-    ).not.toBeInTheDocument();
+      await screen.findByText("Usually sent by validators' software")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Only validators/)).not.toBeInTheDocument();
+    expect(sentence()?.textContent).toBe(
+      "0xc3c3c3…c3c3c3 proved a piece of Ethereum data."
+    );
+    expect(sentence()?.textContent).not.toMatch(/A validator/);
+  });
+
+  it.each([
+    [
+      "values of the wrong shape",
+      {
+        handle: { nested: 1 },
+        expectedCurrent: "9".repeat(79),
+      },
+    ],
+    ["a body that is a list", ["brightmoss2"]],
+    ["a body that is text", "brightmoss2"],
+  ])("shows a row with %s without breaking or a raw key", async (_, op) => {
+    readTx.mockResolvedValue(
+      chainRead("final", 0x0103, {
+        row: {
+          name: "HANDLE_CLAIM",
+          opVersion: 1,
+          op,
+          signer: null,
+          principal: 7,
+          variant: 3,
+        },
+      })
+    );
+    renderRecord();
+
+    await screen.findByText("It's final.");
+    expect(sentence()?.textContent).toBe("Someone claimed a handle.");
+    const main = document.body.textContent ?? "";
+    expect(main).not.toMatch(/transactions\.|undefined|NaN|\[object/);
+  });
+
+  it("follows a failed transaction until its block is final", async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      keepOpRecord(KEPT);
+      const failed = (final: boolean): ChainTxRead =>
+        ({
+          ...chainRead("failed", 0x0701, {
+            result: {
+              code: "0x2702",
+              name: "OVER_RATING_BUDGET",
+              detail: 0,
+              feePaid: "410000000000000",
+            },
+          }),
+          heights: { ...HEIGHTS, finalizedHeight: final ? 59_000 : 58_990 },
+        }) as ChainTxRead;
+      readTx
+        .mockResolvedValueOnce(failed(false))
+        .mockResolvedValue(failed(true));
+      renderRecord();
+
+      expect(
+        await screen.findByText("That becomes final in about 10 minutes.")
+      ).toBeInTheDocument();
+      expect(readTx).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+      expect(readTx).toHaveBeenCalledTimes(2);
+      expect(
+        screen.queryByText("That becomes final in about 10 minutes.")
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(readTx).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

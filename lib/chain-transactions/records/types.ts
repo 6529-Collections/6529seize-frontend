@@ -47,7 +47,13 @@ export interface RecordSay {
  * - hidden: a version the chain checks, a proof or a hash; never shown;
  * - account: a wallet, or an identity or shared wallet by its handle;
  * - id: an ID, short, with the whole one on hover;
- * - amount: $fake6529, from its 18 places; units: a whole count;
+ * - amount: $fake6529, from its 18 places; units: a token's whole
+ *   count, "1,250 units";
+ * - money: an amount of the asset the body names (`asset`): $fake6529
+ *   where that is the network's currency, else a whole count of units;
+ *   hidden where the body names none;
+ * - asset: the asset an amount is in, by its ID; hidden where it is the
+ *   currency, as the amount then says $fake6529;
  * - number and signed: a figure;
  * - timeMs and timeS: a UTC date and time; day: a UTC day number's date;
  * - text and handle: words as signed ("@handle" for a handle);
@@ -62,6 +68,8 @@ export type FieldShow =
   | "account"
   | "id"
   | "amount"
+  | "money"
+  | "asset"
   | "units"
   | "number"
   | "signed"
@@ -90,6 +98,8 @@ export interface FieldSpec {
   readonly format?: (value: unknown, ctx: SayContext) => RecordPart | null;
   /** Shown only where the body says so (a token ID only for one token). */
   readonly when?: (body: BodyReader) => boolean;
+  /** For `money`: the field that names its asset; assetId or payAsset by default. */
+  readonly asset?: string;
 }
 
 /** What a type's words read from the body, each value checked. */
@@ -109,6 +119,8 @@ export interface BodyReader {
 
 export interface SayContext {
   readonly locale: SupportedLocale;
+  /** The network's currency asset (GET /v1/ops), where known. */
+  readonly currency?: Hex | null;
 }
 
 export interface OpWords {
@@ -130,6 +142,11 @@ export interface OpWords {
   readonly refused?: readonly string[];
   /** Sent only by validators or the network, never from a person's screen. */
   readonly byValidators?: boolean;
+  /**
+   * Usually sent by validators' software, though any wallet may send it:
+   * the record says so, and names its signer as for any other.
+   */
+  readonly usuallyValidators?: boolean;
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

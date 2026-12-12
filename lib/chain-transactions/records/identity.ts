@@ -7,6 +7,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
 import {
+  amountText,
   dayText,
   endsAt,
   figureText,
@@ -16,6 +17,7 @@ import {
 } from "./format";
 import {
   accountOfWord,
+  bodyReader,
   type BodyReader,
   type FieldSpec,
   type OpWords,
@@ -283,11 +285,21 @@ export function coversText(
     : new Intl.ListFormat(locale, { type: "conjunction" }).format(parts);
 }
 
-/** The one grantee of a grant to one, by its account; null for more. */
-function soleGrantee(value: unknown): RecordPart | null {
+/**
+ * A grant's recipients: the one by its account, or how many there are.
+ */
+function granteesPart(
+  value: unknown,
+  locale: SupportedLocale
+): RecordPart | null {
   const list: unknown = value;
-  if (!Array.isArray(list) || list.length !== 1) {
+  if (!Array.isArray(list) || list.length === 0) {
     return null;
+  }
+  if (list.length > 1) {
+    return words("transactions.records.words.recipients", {
+      count: figureText(locale, BigInt(list.length)),
+    });
   }
   const only: unknown = (list as readonly unknown[])[0];
   const id =
@@ -386,8 +398,12 @@ function ptdhRevokeSays(body: BodyReader, ctx: SayContext): RecordSay | null {
     : null;
 }
 
+/** PTDH_END_SET: a new end day, or 0 for none. */
 function ptdhEndSays(body: BodyReader, ctx: SayContext): RecordSay | null {
   const end = body.int("endDay");
+  if (end === 0n) {
+    return say("none", {});
+  }
   return end !== null && end > 0n
     ? say("day", { day: dayText(ctx.locale, end) })
     : null;
@@ -399,30 +415,101 @@ function ptdhEndSays(body: BodyReader, ctx: SayContext): RecordSay | null {
 const GRANTEE_KEY = 1n;
 const GRANTEE_IDENTITY = 2n;
 
+/**
+ * CAPABILITY_GRANT: who may sign which kinds of transaction until when.
+ * The chain takes a grant only with at least one kind and an end, so a
+ * body without them has the plain sentence.
+ */
 function capabilityGrantSays(
   body: BodyReader,
   ctx: SayContext
 ): RecordSay | null {
   const kind = body.int("granteeKind");
   const ops = body.list("ops")?.length ?? 0;
-  let what = words("transactions.records.words.anyKinds");
-  if (ops > 0) {
-    what = words(
-      ops === 1
-        ? "transactions.records.words.kinds.one"
-        : "transactions.records.words.kinds",
-      { count: figureText(ctx.locale, BigInt(ops)) }
-    );
-  }
   const ends = body.int("expiresAt");
-  const until = untilPart(
-    ends !== null && isMs(ends) ? msText(ctx.locale, ends) : null
+  if (ops === 0 || ends === null || !isMs(ends)) {
+    return null;
+  }
+  const what = words(
+    ops === 1
+      ? "transactions.records.words.kinds.one"
+      : "transactions.records.words.kinds",
+    { count: figureText(ctx.locale, BigInt(ops)) }
   );
+  const until = untilPart(msText(ctx.locale, ends));
   if (kind === GRANTEE_KEY) {
     return say("key", { what, until });
   }
   const grantee = kind === GRANTEE_IDENTITY ? account(body, "grantee") : null;
   return grantee === null ? null : say("identity", { grantee, what, until });
+}
+
+/** CAPABILITY_GRANT's budget kinds (identityOps): REP, NIC, fees. */
+const BUDGET_REP = 1n;
+const BUDGET_NIC = 2n;
+const BUDGET_FEE = 4n;
+/** RATING_SET's own bound on a rater's budget: a REP or NIC limit at it is none. */
+const RATING_BOUND = 1n << 59n;
+
+/**
+ * A grant's spending limits in words: "Up to 0.50 $fake6529 in fees and
+ * 100 REP". Fees in the currency, REP and NIC below RATING_SET's own
+ * bound; null where none of its limits is one of those.
+ */
+function budgetsPart(value: unknown, ctx: SayContext): RecordPart | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const currency = ctx.currency?.toLowerCase() ?? null;
+  const out: string[] = [];
+  for (const item of value as readonly unknown[]) {
+    const b = bodyReader(item);
+    const kind = b.int("kind");
+    const limit = b.int("limit");
+    if (kind === null || limit === null) {
+      continue;
+    }
+    if (
+      kind === BUDGET_FEE &&
+      currency !== null &&
+      b.word("assetId") === currency
+    ) {
+      out.push(
+        t(ctx.locale, "transactions.records.words.feeBudget", {
+          amount: amountText(ctx.locale, limit),
+        })
+      );
+    } else if (
+      (kind === BUDGET_REP || kind === BUDGET_NIC) &&
+      limit < RATING_BOUND
+    ) {
+      out.push(
+        `${figureText(ctx.locale, limit)} ${MATTER[kind.toString()] ?? ""}`
+      );
+    }
+  }
+  return out.length === 0
+    ? null
+    : words("transactions.records.words.upTo", {
+        limits: new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(
+          out
+        ),
+      });
+}
+
+/** NONCE_SKIP's key: a wallet by its address, else a key by its short ID. */
+function skippedKey(value: unknown): RecordPart | null {
+  if (typeof value !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(value)) {
+    return null;
+  }
+  const word = value.toLowerCase();
+  const id = accountOfWord(word);
+  if (id.length === 42) {
+    return { account: id };
+  }
+  return words("transactions.records.words.key", {
+    id: `${word.slice(0, 8)}…${word.slice(-6)}`,
+  });
 }
 
 // ------------------------------------------------------------- statements
@@ -647,7 +734,7 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
       grantees: {
         show: "count",
         label: key("PTDH_GRANT", "fields.grantees"),
-        format: (value) => soleGrantee(value),
+        format: (value, ctx) => granteesPart(value, ctx.locale),
       },
       amounts: { show: "hidden" },
     },
@@ -662,7 +749,7 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
   },
   PTDH_END_SET: {
     group: "identity",
-    variants: ["day"],
+    variants: ["day", "none"],
     says: ptdhEndSays,
   },
   PTDH_RATE: {
@@ -692,7 +779,7 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
       granteeKeyType: { show: "hidden" },
       flags: { show: "hidden" },
       scopes: { show: "hidden" },
-      budgets: { show: "hidden" },
+      budgets: { show: "hidden", format: budgetsPart },
       acceptMode: { show: "hidden" },
       notBefore: {
         show: "timeMs",
@@ -700,10 +787,7 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
       },
       expiresAt: {
         show: "timeMs",
-        format: (value) =>
-          decimalOf(value) === 0n
-            ? words("transactions.records.words.noEnd")
-            : null,
+        when: (body) => isMs(body.int("expiresAt") ?? 0n),
       },
     },
   },
@@ -711,7 +795,11 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
   NONCE_SKIP: {
     group: "identity",
     fields: {
-      keyId: { show: "account", label: key("NONCE_SKIP", "fields.keyId") },
+      keyId: {
+        show: "hidden",
+        label: key("NONCE_SKIP", "fields.keyId"),
+        format: skippedKey,
+      },
     },
   },
   // Not on the Transactions page's list; a block can still hold them.

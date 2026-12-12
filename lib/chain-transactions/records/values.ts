@@ -19,6 +19,7 @@ import { recordKey, wordsFor } from ".";
 import {
   accountOfWord,
   isZeroWord,
+  type BodyReader,
   type FieldShow,
   type FieldSpec,
   type RecordPart,
@@ -39,6 +40,56 @@ interface ValueContext {
   readonly locale: SupportedLocale;
   readonly schemas: readonly OpSchema[];
   readonly spec: FieldSpec;
+  /** The whole body, for a value whose meaning another field gives. */
+  readonly body: BodyReader;
+  /** The network's currency asset, where known. */
+  readonly currency: Hex | null;
+}
+
+/** The fields that may name an amount's asset, in the order tried. */
+const ASSET_FIELDS = ["assetId", "payAsset"];
+
+/**
+ * Whether an amount is in the currency: true, false for another asset,
+ * null where the body names no asset or the currency isn't known.
+ */
+function inCurrency(ctx: ValueContext): boolean | null {
+  const names = ctx.spec.asset === undefined ? ASSET_FIELDS : [ctx.spec.asset];
+  const asset = names.map((n) => ctx.body.word(n)).find((w) => w !== null);
+  if (asset === undefined || ctx.currency === null) {
+    return null;
+  }
+  return asset === ctx.currency.toLowerCase();
+}
+
+/** An amount in the asset its body names: $fake6529, or units of another. */
+function moneyValue(value: unknown, ctx: ValueContext): DetailValue | null {
+  const n = intOf(value);
+  const currency = n === null ? null : inCurrency(ctx);
+  if (n === null || currency === null) {
+    return null;
+  }
+  return part(
+    currency
+      ? t(ctx.locale, "transactions.amount", {
+          amount: amountText(ctx.locale, n),
+        })
+      : t(ctx.locale, "transactions.records.words.units", {
+          count: figureText(ctx.locale, n),
+        })
+  );
+}
+
+/** The asset an amount is in: left out for the currency, else its ID. */
+function assetValue(value: unknown, ctx: ValueContext): DetailValue | null {
+  if (
+    typeof value === "string" &&
+    ctx.currency !== null &&
+    value.toLowerCase() === ctx.currency.toLowerCase()
+  ) {
+    return null;
+  }
+  return idValue(value);
 }
 
 const NONE: RecordPart = { words: "transactions.records.words.none" };
@@ -165,7 +216,13 @@ const SHOWS: Readonly<
   amount: figure((n, locale) =>
     t(locale, "transactions.amount", { amount: amountText(locale, n) })
   ),
-  units: figure((n, locale) => figureText(locale, n)),
+  money: moneyValue,
+  asset: assetValue,
+  units: figure((n, locale) =>
+    t(locale, "transactions.records.words.units", {
+      count: figureText(locale, n),
+    })
+  ),
   number: figure((n, locale) => figureText(locale, n)),
   signed: figure((n, locale) => `${n > 0n ? "+" : ""}${figureText(locale, n)}`),
   timeMs: figure((n, locale) => (isMs(n) ? msText(locale, n) : NONE)),
@@ -185,15 +242,18 @@ const SHOWS: Readonly<
 };
 
 /** One value as its field's spec says; null to leave the row out. */
-export function detailValue(
-  spec: FieldSpec,
-  value: unknown,
-  locale: SupportedLocale,
-  schemas: readonly OpSchema[]
-): DetailValue | null {
-  const own = spec.format?.(value, { locale }) ?? null;
+export function detailValue(input: {
+  readonly spec: FieldSpec;
+  readonly value: unknown;
+  readonly locale: SupportedLocale;
+  readonly schemas: readonly OpSchema[];
+  readonly body: BodyReader;
+  readonly currency: Hex | null;
+}): DetailValue | null {
+  const { spec, value, locale, currency } = input;
+  const own = spec.format?.(value, { locale, currency }) ?? null;
   if (own !== null) {
     return { kind: "part", part: own };
   }
-  return SHOWS[spec.show](value, { locale, schemas, spec });
+  return SHOWS[spec.show](value, { ...input, spec });
 }

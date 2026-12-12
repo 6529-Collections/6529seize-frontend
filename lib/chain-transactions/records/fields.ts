@@ -125,7 +125,23 @@ const BY_NAME: Readonly<Record<string, FieldShow>> = {
   manifestCid: "document",
   ops: "ops",
   opType: "ops",
+  assetId: "asset",
+  payAsset: "asset",
+  // Small figures that are counts, not codes: shown as they are.
+  decimals: "number",
+  maxChoices: "number",
+  optionCount: "number",
+  maxEntries: "number",
+  maxCredits: "number",
+  delayDays: "number",
+  classCount: "number",
 };
+
+/**
+ * A small whole number with no words of its own is a code (a kind, a
+ * mode, a role) whose bare figure says nothing, so it stays out.
+ */
+const CODE = /^uint(8|16)$/;
 
 const STRUCT = /^[A-Z]/;
 
@@ -154,7 +170,10 @@ function byType(type: string): FieldShow {
     return "id";
   }
   if (type === "uint128") {
-    return "amount";
+    return "money";
+  }
+  if (CODE.test(type)) {
+    return "hidden";
   }
   if (type.startsWith("int")) {
     return "signed";

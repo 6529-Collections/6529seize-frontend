@@ -26,6 +26,7 @@ import {
 } from "@/lib/chain-transactions/recordModel";
 import {
   chainTxFacts,
+  failedIsFinal,
   isSettled,
   refusalWords,
   stateWords,
@@ -109,8 +110,11 @@ function viewOf(
   return txStateOf(read, record.expiresAt, now);
 }
 
-const settledView = (view: View | null): boolean =>
-  view === "notFound" || (view !== null && isSettled(view));
+const settledView = (
+  view: View | null,
+  read: ChainTxRead | undefined
+): boolean =>
+  view === "notFound" || (view !== null && isSettled(view, read ?? null));
 
 function Steps({
   locale,
@@ -253,6 +257,11 @@ function ChainState({
         className="!tw-mt-0"
         say={opKey === undefined ? state : { ...state, key: opKey }}
       />
+      {view === "failed" && !failedIsFinal(read ?? null) && (
+        <p className="tw-m-0 tw-text-xs tw-text-iron-400" data-final="soon">
+          {t(locale, "transactions.state.failedFinalSoon")}
+        </p>
+      )}
       {failedWords !== null && <SayLine locale={locale} say={failedWords} />}
       {refusalText !== null && (
         <p
@@ -324,9 +333,11 @@ function ChainPart({
         )}
         {chain.feePaid !== null && (
           <TxFact label={t(locale, "transactions.record.feePaid")}>
-            {t(locale, "transactions.amount", {
-              amount: formatFake6529(locale, chain.feePaid, true),
-            })}
+            {chain.feePaid === 0n
+              ? t(locale, "transactions.records.words.none")
+              : t(locale, "transactions.amount", {
+                  amount: formatFake6529(locale, chain.feePaid, true),
+                })}
           </TxFact>
         )}
         <TxFact label={t(locale, "transactions.record.id")}>
@@ -533,7 +544,8 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
     enabled: open && kept !== undefined && kept?.replaced !== true,
     refetchInterval: (query) => {
       const settled =
-        kept !== undefined && settledView(viewOf(kept, query.state.data, now));
+        kept !== undefined &&
+        settledView(viewOf(kept, query.state.data, now), query.state.data);
       const rereading =
         rowLacksBody(query.state.data?.tx ?? null) &&
         query.state.dataUpdateCount < BODY_READS;
@@ -543,10 +555,15 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
   const view = kept === undefined ? null : viewOf(kept, read.data, now);
   const reads = client.getQueryState(txKey("tx", id))?.dataUpdateCount ?? 0;
   const facts = chainTxFacts(read.data);
-  const source = mergeSources(
-    readSource(read.data?.tx ?? null),
-    opRecord === undefined || opRecord === null ? null : keptSource(opRecord)
-  );
+  const fromChain = readSource(read.data?.tx ?? null);
+  const fromBrowser =
+    opRecord === undefined || opRecord === null ? null : keptSource(opRecord);
+  const source = mergeSources(fromChain, fromBrowser);
+  // The values shown are this browser's copy where the chain gave none.
+  const keptBody =
+    fromBrowser?.body !== undefined &&
+    fromBrowser.body !== null &&
+    (fromChain?.body ?? null) === null;
   // A transfer or claim keeps its own record; any other type, or one the
   // chain's read says what it was signed with, has the shared one.
   const shared =
@@ -568,6 +585,7 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
         result: resultOf(read.data),
         schemas: ops.data?.schemas ?? [],
         locale,
+        currency: ops.data?.currencyAsset ?? null,
       })
     : null;
   const toHandle = useHandleOf(record?.to, open);
@@ -617,6 +635,7 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
           open={open}
           late={bodyLate(read.data, source, reads)}
           onRetry={() => void read.refetch()}
+          kept={keptBody}
         />
       </div>
     );

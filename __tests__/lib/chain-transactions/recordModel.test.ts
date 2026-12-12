@@ -31,6 +31,8 @@ const BOB: Hex = `0x${"b2".repeat(32)}`;
 const WALLET: Hex = `0x${"c3".repeat(20)}`;
 const OTHER_WALLET: Hex = `0x${"d4".repeat(20)}`;
 const ZERO: Hex = `0x${"00".repeat(32)}`;
+const CURRENCY: Hex = `0x${"cc".repeat(32)}`;
+const TOKEN: Hex = `0x${"7e".repeat(32)}`;
 const addressWord = (a: Hex): Hex => `0x${"00".repeat(12)}${a.slice(2)}`;
 
 /** Accounts as "<0x…>", phrases in en-US words. */
@@ -75,6 +77,7 @@ const model = (
     result,
     schemas: SCHEMAS,
     locale: "en-US",
+    currency: CURRENCY,
   });
 
 const said = (m: RecordModel): string =>
@@ -358,10 +361,26 @@ describe("the identity group's sentences", () => {
         scopes: [],
         budgets: [],
         notBefore: "0",
-        expiresAt: "0",
+        expiresAt: "1798761600000",
         acceptMode: 2,
       },
-      `let <${BOB}> sign one kind of transaction for it, with no end date`,
+      `let <${BOB}> sign one kind of transaction for it, until Jan 1, 2027, 12:00 AM UTC`,
+    ],
+    [
+      "PTDH_END_SET",
+      { grantId: BOB, endDay: 0 },
+      "removed proxy TDH's end date",
+    ],
+    [
+      "BALANCE_TRANSFER",
+      {
+        assetId: CURRENCY,
+        amount: "25000000000000000000",
+        recipientKind: 2,
+        recipient: addressWord(OTHER_WALLET),
+        memo: ZERO,
+      },
+      `sent 25.00 $fake6529 to <${OTHER_WALLET}>`,
     ],
     [
       "CAPABILITY_REVOKE",
@@ -375,6 +394,58 @@ describe("the identity group's sentences", () => {
     ],
   ] as const)("%s: %s", (op, body, words) => {
     expect(sentence(op, body as Record<string, unknown>)).toBe(words);
+  });
+
+  it("gives a permission the chain refuses its plain sentence", () => {
+    const grant = {
+      granteeKind: 1,
+      grantee: addressWord(OTHER_WALLET),
+      granteeKeyType: 2,
+      granteePublicKey: "0x",
+      ops: [0x0701],
+      flags: 0,
+      scopes: [],
+      budgets: [],
+      notBefore: "0",
+      expiresAt: "1798761600000",
+      acceptMode: 1,
+    };
+    // The chain takes a grant only with a kind of transaction and an end.
+    for (const body of [
+      { ...grant, ops: [] },
+      { ...grant, expiresAt: "0" },
+    ]) {
+      const m = model(source("CAPABILITY_GRANT", body));
+      expect(said(m)).toBe("gave a permission to act for it");
+      expect(Object.values(details(m))).not.toContain("No end date");
+    }
+  });
+
+  it("says a token's transfer plainly, never as $fake6529", () => {
+    const body = {
+      assetId: TOKEN,
+      amount: "1250",
+      recipientKind: 2,
+      recipient: addressWord(OTHER_WALLET),
+      memo: ZERO,
+    };
+    const m = model(source("BALANCE_TRANSFER", body));
+    expect(said(m)).toBe("made a transfer");
+    expect(details(m)).toEqual({
+      Token: TOKEN,
+      Amount: "1,250 units",
+      To: `<${OTHER_WALLET}>`,
+    });
+    expect(JSON.stringify(details(m))).not.toContain("$fake6529");
+    // Without the currency read it can't tell, so it names no amount.
+    const unread = recordModel({
+      source: source("BALANCE_TRANSFER", { ...body, assetId: CURRENCY }),
+      state: "final",
+      schemas: SCHEMAS,
+      locale: "en-US",
+    });
+    expect(said(unread)).toBe("made a transfer");
+    expect(JSON.stringify(details(unread))).not.toContain("$fake6529");
   });
 
   it("keeps the plain sentence where the body can't be read", () => {
@@ -438,10 +509,15 @@ describe("the record's state and who did it", () => {
     );
   });
 
-  it("marks the records only validators send", () => {
-    expect(model(source("EXTERNAL_INPUT_SUBMIT", null)).byValidators).toBe(
-      true
-    );
+  it("marks the records only validators send, and those they usually send", () => {
+    expect(model(source("VALIDATOR_ENROLL", null)).byValidators).toBe(true);
+    const external = model(source("EXTERNAL_INPUT_SUBMIT", null));
+    expect(external.byValidators).toBe(false);
+    expect(external.usuallyValidators).toBe(true);
+    // Any wallet may send it, so the one that signed is who did it.
+    expect(
+      model(source("EXTERNAL_INPUT_SUBMIT", null, { principal: null })).who
+    ).toEqual({ account: WALLET });
     expect(model(source("HANDLE_CLAIM", null)).byValidators).toBe(false);
   });
 });
@@ -515,7 +591,7 @@ describe("the record's details", () => {
     expect(details(m)).toEqual({
       Covers: "REP in any category and NIC",
       "Ends on": "Wed, Dec 30, 2026",
-      Recipients: `<${BOB}>`,
+      "Given to": `<${BOB}>`,
     });
     const two = model(
       source("PTDH_GRANT", {
@@ -534,7 +610,7 @@ describe("the record's details", () => {
         amounts: ["5000", "100"],
       })
     );
-    expect(details(two)).toMatchObject({ Recipients: "2" });
+    expect(details(two)).toMatchObject({ "Given to": "2 recipients" });
   });
 
   it("names a permission's kinds of transaction by their labels", () => {
@@ -547,16 +623,21 @@ describe("the record's details", () => {
         ops: [0x0102, 0x0701],
         flags: 0,
         scopes: [],
-        budgets: [],
+        budgets: [
+          { kind: 1, assetId: ZERO, limit: (1n << 59n).toString() },
+          { kind: 2, assetId: ZERO, limit: "300" },
+          { kind: 4, assetId: CURRENCY, limit: "500000000000000000" },
+        ],
         notBefore: "0",
-        expiresAt: "0",
+        expiresAt: "1798761600000",
         acceptMode: 1,
       })
     );
     expect(details(m)).toEqual({
       "Given to": "An app or device",
       "Kinds of transaction": "Identity details and Rating",
-      Ends: "No end date",
+      "Spending limits": "Up to 300 NIC and 0.50 $fake6529 in fees",
+      Ends: "Jan 1, 2027, 12:00 AM UTC",
     });
   });
 
@@ -572,20 +653,106 @@ describe("the record's details", () => {
         scopes: [],
         budgets: [],
         notBefore: "0",
-        expiresAt: "0",
+        expiresAt: "1798761600000",
         acceptMode: 2,
       })
     );
     expect(details(m)).toEqual({
       "Given to": `<${BOB}>`,
       "Kinds of transaction": "Rating",
-      Ends: "No end date",
+      Ends: "Jan 1, 2027, 12:00 AM UTC",
     });
     expect(m.details.map((d) => d.name)).toEqual([
       "grantee",
       "ops",
       "expiresAt",
     ]);
+  });
+});
+
+describe("the values of other groups' records", () => {
+  it("shows no bare code for a small number without words", () => {
+    const m = model(source("WALLET_LOCK", { action: 1 }, { principal: null }));
+    expect(m.details).toEqual([]);
+  });
+
+  it("shows an escrow's amounts in its asset, under its own labels", () => {
+    const body = {
+      template: 1,
+      assetId: CURRENCY,
+      target: "12500000000000000000",
+      initialAmount: "2000000000000000000",
+      controllerKind: 1,
+      controller: BOB,
+      decisionId: ZERO,
+      resultTime: "0",
+      deadline: "1798761600000",
+      refundTo: OTHER_WALLET,
+      payouts: [],
+    };
+    const m = model(source("ESCROW_CREATE", body));
+    expect(details(m)).toMatchObject({
+      "Target amount": "12.50 $fake6529",
+      "Starting amount": "2.00 $fake6529",
+    });
+    expect(Object.keys(details(m))).not.toContain("Token");
+    expect(Object.keys(details(m))).not.toContain("Rated");
+    expect(Object.keys(details(m))).not.toContain("Kind of escrow");
+    const token = model(source("ESCROW_CREATE", { ...body, assetId: TOKEN }));
+    expect(details(token)).toMatchObject({
+      Token: TOKEN,
+      "Target amount": "12,500,000,000,000,000,000 units",
+    });
+    expect(JSON.stringify(details(token))).not.toContain("$fake6529");
+  });
+
+  it("prices an order in the asset it is paid in, and hides an unpriced limit", () => {
+    const order = model(
+      source("ORDER_CREATE", {
+        side: 1,
+        workId: BOB,
+        classIndex: 0,
+        serial: "3",
+        quantity: "1",
+        unitPrice: "40000000000000000000",
+        endUnitPrice: "40000000000000000000",
+        payAsset: TOKEN,
+        startMs: "0",
+        expiresMs: "1798761600000",
+        taker: ZERO,
+        makerFee: {},
+        bind: ZERO,
+        minKeep: "0",
+      })
+    );
+    expect(details(order)).toMatchObject({
+      "Price each": "40,000,000,000,000,000,000 units",
+      "Paid in": TOKEN,
+    });
+    expect(JSON.stringify(details(order))).not.toContain("$fake6529");
+    expect(Object.keys(details(order))).not.toContain("Side");
+    const fill = model(source("ORDER_FILL", { limit: "5000000000000000000" }));
+    expect(Object.keys(details(fill))).not.toContain("Price limit");
+  });
+
+  it("names a skipped key as a wallet only for an address", () => {
+    const wallet = model(
+      source("NONCE_SKIP", {
+        keyId: addressWord(WALLET),
+        lane: 0,
+        newNext: "9",
+      })
+    );
+    expect(details(wallet)).toEqual({ "Cancelled for": `<${WALLET}>` });
+    const key = model(
+      source("NONCE_SKIP", {
+        keyId: `0x${"5e".repeat(32)}`,
+        lane: 0,
+        newNext: "9",
+      })
+    );
+    expect(details(key)).toEqual({ "Cancelled for": "A key, 0x5e5e5e…5e5e5e" });
+    expect(JSON.stringify(key.details)).not.toContain('"account"');
   });
 });
 

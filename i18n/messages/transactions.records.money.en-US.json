@@ -36,6 +36,7 @@
   "transactions.records.ESCROW_CREATE.label": "Escrow",
   "transactions.records.ESCROW_CREATE.did": "set up an escrow",
   "transactions.records.ESCROW_CREATE.ask": "set up an escrow",
+  "transactions.records.ESCROW_CREATE.fields.target": "Target amount",
   "transactions.records.ESCROW_FUND.label": "Escrow",
   "transactions.records.ESCROW_FUND.did": "added to an escrow",
   "transactions.records.ESCROW_FUND.ask": "add to an escrow",

@@ -3,6 +3,7 @@
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { Hex } from "viem";
 
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
@@ -96,16 +97,22 @@ function Row({
   );
 }
 
-/** A kept transaction of any other type: its label and what it asks. */
+/**
+ * A kept transaction of any other type: its label, and who asked to do
+ * what. It sits inside the line's link, so it names identities without
+ * links of their own.
+ */
 function OpLine({
   locale,
   record,
   schemas,
+  currency,
   open,
 }: {
   readonly locale: SupportedLocale;
   readonly record: OpRecord;
   readonly schemas: readonly OpSchema[];
+  readonly currency: Hex | null;
   readonly open: boolean;
 }) {
   const model = recordModel({
@@ -120,6 +127,7 @@ function OpLine({
     state: null,
     schemas,
     locale,
+    currency,
   });
   return (
     <Part
@@ -128,10 +136,19 @@ function OpLine({
         words: "transactions.recent.op",
         values: {
           label: { words: model.label },
-          what: { words: model.what.key, values: model.what.values },
+          sentence: {
+            words: "transactions.records.sentence.asked",
+            values: {
+              who: model.who ?? {
+                words: "transactions.records.sentence.someone",
+              },
+              what: { words: model.what.key, values: model.what.values },
+            },
+          },
         },
       }}
       open={open}
+      links={false}
     />
   );
 }
@@ -151,12 +168,14 @@ function Recent({
   records,
   opRecords,
   schemas,
+  currency,
   open,
 }: {
   readonly locale: SupportedLocale;
   readonly records: readonly TxRecord[];
   readonly opRecords: readonly OpRecord[];
   readonly schemas: readonly OpSchema[];
+  readonly currency: Hex | null;
   readonly open: boolean;
 }) {
   const all: readonly (TxRecord | OpRecord)[] = [...records, ...opRecords]
@@ -182,6 +201,7 @@ function Recent({
                   locale={locale}
                   record={r}
                   schemas={schemas}
+                  currency={currency}
                   open={open}
                 />
               ) : (
@@ -277,6 +297,7 @@ export default function TransactionsPage() {
         records={records ?? []}
         opRecords={opRecords ?? []}
         schemas={ops.data.schemas}
+        currency={ops.data.currencyAsset}
         open={open}
       />
       <p className="tw-mb-6 tw-mt-0 tw-text-sm tw-leading-6 tw-text-iron-300">
