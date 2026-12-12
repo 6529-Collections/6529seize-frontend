@@ -180,18 +180,19 @@ that change does (a wallet joining your identity or being removed from it,
 with the wallet in full, or your identity's first signing rules) and the day
 it applies, after 00:00 UTC. It offers Sign only while the change still waits
 and the cancel ends at least one minute before the change applies, the limit
-the identity page drafts a cancel with: a block from 00:00 UTC that day
-applies the change before its transactions, so a cancel still valid then
-could be refused with its fee charged. If your identity has no such change
-waiting any more (it applied, didn't apply or was cancelled), if the cancel
-stays valid too close to when the change applies, or if the read fails, the
-page says so and offers nothing to sign (with **Check again** after a failed
-read, and **Continue on 6529.io**). The page says that a cancelled change
-doesn't apply and can't be brought back. It signs only the cancel of a waiting
-change of your identity's wallets, with a change id, signed by this wallet's
-own key, on nonce lane 0. It refuses a cancel of anything else (signing-rule
-changes, recoveries and shared-account proposals), one for no identity or on
-another nonce lane, and one signed by a session key or any key other than the
+the identity page drafts a cancel with. A block from 00:00 UTC that day
+applies the change before its transactions; if it includes a cancel that is
+still valid, the network refuses the cancel and charges its fee. If your
+identity has no such change waiting any more (it applied, didn't apply or was
+cancelled), if the cancel stays valid too close to when the change applies, or
+if the read fails, the page says so and offers nothing to sign (with **Check
+again** after a failed read, and **Continue on 6529.io**). The page says that
+a cancelled change doesn't apply and can't be brought back. It signs only the
+cancel of a waiting change of your identity's wallets, with a change id,
+signed by this wallet's own key, in the same nonce sequence as your identity's
+other changes. It refuses a cancel of anything else (signing-rule changes,
+recoveries and shared-account proposals), one for no identity or in another
+nonce sequence, and one signed by a session key or any key other than the
 wallet's.
 
 Ship order for the cancel: each 6529 Desktop release bundles a pinned copy of
