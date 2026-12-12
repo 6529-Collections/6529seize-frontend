@@ -52,7 +52,7 @@ const held = {
   resultTime: null,
   deadline: String(NOW + 10 * DAY),
   refundTo: FUNDER,
-  endRuns: [],
+  endRuns: 0,
   payouts: [{ rank: 0, payee: PAYEE, amount: ((3n * UNIT) / 2n).toString() }],
   result: null,
 };
@@ -139,6 +139,11 @@ describe("GET /v1/escrows/{escrowId}", () => {
     expect(await readEscrow(ESCROW)).toBeNull();
   });
 
+  it("is unknown when the answer is another escrow's", async () => {
+    get.mockResolvedValueOnce({ ...held, escrowId: `0x${"e6".repeat(32)}` });
+    expect(await readEscrow(ESCROW)).toBe("unknown");
+  });
+
   it.each([
     ["a status it can't name", { ...held, status: "paused" }],
     ["a template it can't name", { ...held, template: "auction" }],
@@ -170,11 +175,28 @@ describe("GET /v1/escrows/for/{address}", () => {
     decisionId: null,
   };
 
-  it("reads the list's first page, leaving out rows it can't read", async () => {
-    get.mockResolvedValueOnce({
+  /** One page of the list, in API mode's list envelope. */
+  const page = (escrows: readonly unknown[], next: string | null = null) => ({
+    read: { height: 10 },
+    data: {
       address: FUNDER.toLowerCase(),
       identity: IDENTITY,
-      escrows: [
+      escrows,
+      complete: true,
+      asOf: { height: 10 },
+    },
+    next,
+  });
+  const path = `/v1/escrows/for/${FUNDER.toLowerCase()}`;
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...row,
+      escrowId: `0x${i.toString(16).padStart(64, "0")}`,
+    }));
+
+  it("reads the list, leaving out rows it can't read", async () => {
+    get.mockResolvedValueOnce(
+      page([
         row,
         { ...row, status: "paused" },
         {
@@ -184,19 +206,15 @@ describe("GET /v1/escrows/for/{address}", () => {
           resultTime: String(NOW),
           decisionId: DECISION,
         },
-      ],
-      complete: true,
-      asOf: { height: 10 },
-    });
-    const list = await readEscrowsFor(FUNDER);
-    expect(get).toHaveBeenCalledWith(
-      `/v1/escrows/for/${FUNDER.toLowerCase()}`,
-      {
-        signal: undefined,
-        query: { at: "head", limit: 100 },
-        nullOn404: true,
-      }
+      ])
     );
+    const list = await readEscrowsFor(FUNDER);
+    expect(get).toHaveBeenCalledWith(path, {
+      signal: undefined,
+      query: { at: "head", limit: 100 },
+      nullOn404: true,
+      bare: true,
+    });
     expect(list).toEqual({
       identity: IDENTITY,
       skipped: 1,
@@ -224,24 +242,70 @@ describe("GET /v1/escrows/for/{address}", () => {
     });
   });
 
+  it("follows the list from page to page, a page that lists none included", async () => {
+    // A page walks the wallet's transactions of every kind, so the newest
+    // hundred can hold no escrow and the list still go on.
+    get
+      .mockResolvedValueOnce(page([], "0xc1"))
+      .mockResolvedValueOnce(page([row], "0xc2"))
+      .mockResolvedValueOnce(page([]));
+    const list = await readEscrowsFor(FUNDER);
+    expect(get.mock.calls.map(([, o]) => o.query)).toEqual([
+      { at: "head", limit: 100 },
+      { at: "head", limit: 100, after: "0xc1" },
+      { at: "head", limit: 100, after: "0xc2" },
+    ]);
+    expect(list).toMatchObject({
+      complete: true,
+      escrows: [{ escrowId: ESCROW }],
+    });
+  });
+
+  it("stops at 100 rows or 10 pages, and says the list may be missing some", async () => {
+    get
+      .mockResolvedValueOnce(page(rows(60), "0xc1"))
+      .mockResolvedValueOnce(page(rows(60), "0xc2"));
+    const full = await readEscrowsFor(FUNDER);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(full).toMatchObject({ complete: false });
+    expect(full !== "unknown" && full?.escrows.length).toBe(100);
+
+    get.mockReset().mockResolvedValue(page([], "0xc1"));
+    expect(await readEscrowsFor(FUNDER)).toMatchObject({
+      complete: false,
+      escrows: [],
+    });
+    expect(get).toHaveBeenCalledTimes(10);
+
+    // The last page, at 100 rows exactly, leaves nothing out.
+    get.mockReset().mockResolvedValueOnce(page(rows(100)));
+    expect(await readEscrowsFor(FUNDER)).toMatchObject({ complete: true });
+  });
+
   it("says when the node's index may be missing some", async () => {
     get.mockResolvedValueOnce({
-      address: FUNDER,
-      identity: null,
-      escrows: [],
-      complete: false,
+      ...page([]),
+      data: { ...page([]).data, identity: null, complete: false },
     });
     expect(await readEscrowsFor(FUNDER)).toMatchObject({ complete: false });
   });
 
-  it("is unknown for another wallet's list", async () => {
+  it("is unknown for another wallet's list, or a later page it can't read", async () => {
     get.mockResolvedValueOnce({
-      address: PAYEE,
-      identity: null,
-      escrows: [row],
-      complete: true,
+      ...page([row]),
+      data: { ...page([row]).data, address: PAYEE },
     });
     expect(await readEscrowsFor(FUNDER)).toBe("unknown");
+
+    get
+      .mockResolvedValueOnce(page([row], "0xc1"))
+      .mockResolvedValueOnce({ data: { escrows: "none" }, next: null });
+    expect(await readEscrowsFor(FUNDER)).toBe("unknown");
+  });
+
+  it("is null when the node doesn't serve the list", async () => {
+    get.mockResolvedValueOnce(null);
+    expect(await readEscrowsFor(FUNDER)).toBeNull();
   });
 });
 
@@ -300,25 +364,44 @@ describe("GET /v1/sponsors", () => {
     expect(await readSponsorship(ALLOWANCE)).toBeNull();
   });
 
-  it("is unknown for an amount it can't read", async () => {
+  it("is unknown for an amount it can't read, or another sponsorship", async () => {
     get.mockResolvedValueOnce({ ...allowance, left: "-1" });
+    expect(await readSponsorship(ALLOWANCE)).toBe("unknown");
+    get.mockResolvedValueOnce({
+      ...allowance,
+      allowanceId: `0x${"b2".repeat(32)}`,
+    });
     expect(await readSponsorship(ALLOWANCE)).toBe("unknown");
   });
 
-  it("reads a wallet's sponsorships, every one its own", async () => {
-    get.mockResolvedValueOnce({
+  /** One page of a wallet's sponsorships, in API mode's list envelope. */
+  const page = (
+    allowances: readonly unknown[],
+    next: string | null = null
+  ) => ({
+    read: { height: 10 },
+    data: {
       sponsor: FUNDER.toLowerCase(),
-      allowances: [allowance],
+      allowances,
       complete: true,
       asOf: { height: 10 },
-    });
+    },
+    next,
+  });
+
+  it("reads a wallet's sponsorships page after page, every one its own", async () => {
+    get
+      .mockResolvedValueOnce(page([], "0xc1"))
+      .mockResolvedValueOnce(page([allowance]));
     const list = await readSponsorships(FUNDER);
-    expect(get).toHaveBeenCalledWith(
+    expect(get).toHaveBeenNthCalledWith(
+      2,
       `/v1/sponsors/by-sponsor/${FUNDER.toLowerCase()}`,
       {
         signal: undefined,
-        query: { at: "head", limit: 100 },
+        query: { at: "head", limit: 100, after: "0xc1" },
         nullOn404: true,
+        bare: true,
       }
     );
     expect(list).toMatchObject({
@@ -327,12 +410,17 @@ describe("GET /v1/sponsors", () => {
     });
   });
 
-  it("is unknown when a listed one is another wallet's", async () => {
-    get.mockResolvedValueOnce({
-      sponsor: FUNDER,
-      allowances: [{ ...allowance, sponsor: PAYEE }],
-      complete: true,
+  it("says the list may be missing some once it stops at 10 pages", async () => {
+    get.mockResolvedValue(page([], "0xc1"));
+    expect(await readSponsorships(FUNDER)).toEqual({
+      sponsorships: [],
+      complete: false,
     });
+    expect(get).toHaveBeenCalledTimes(10);
+  });
+
+  it("is unknown when a listed one is another wallet's", async () => {
+    get.mockResolvedValueOnce(page([{ ...allowance, sponsor: PAYEE }]));
     expect(await readSponsorships(FUNDER)).toBe("unknown");
   });
 });

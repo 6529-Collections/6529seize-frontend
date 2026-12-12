@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import { formatDecimalString, formatUtcDateTime } from "@/i18n/format";
+import "@/i18n/namespaces/transactions";
 import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 

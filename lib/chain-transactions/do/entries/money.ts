@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import { getBrowserLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   ESCROW_ACTION_OP,

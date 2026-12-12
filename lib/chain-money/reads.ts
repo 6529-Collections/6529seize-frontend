@@ -16,7 +16,7 @@ import { chainGatewayGet } from "@/lib/chain-identity/gateway";
  */
 
 const HEAD = { at: "head" } as const;
-/** The most rows one list page reads, the routes' own most. */
+/** The most transactions one list page walks, the routes' own most. */
 const LIST_PAGE_MOST = 100;
 
 type Json = Readonly<Record<string, unknown>>;
@@ -44,6 +44,81 @@ function wholeOf(value: unknown): number | null {
       ? Number(value)
       : value;
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+// ------------------------------------------------------------ wallet lists
+
+/**
+ * The most pages a wallet list reads. A page walks up to LIST_PAGE_MOST of
+ * the wallet's transactions of every kind, and its identity's, and lists
+ * the escrows or sponsorships among them, so a page can list none and the
+ * list still go on.
+ */
+const LIST_PAGES_MOST = 10;
+/** The most rows a wallet list keeps. */
+const LIST_ROWS_MOST = 100;
+
+/** How many rows a list page's data holds under `key`; null if it can't say. */
+const rowsIn = (data: unknown, key: string): number | null => {
+  const rows = isRecord(data) ? data[key] : null;
+  return Array.isArray(rows) ? rows.length : null;
+};
+
+/** A list envelope's cursor for the page after it; null on the last page. */
+const nextOf = (answer: unknown): string | null => {
+  const next = isRecord(answer) ? answer["next"] : null;
+  return typeof next === "string" && next !== "" ? next : null;
+};
+
+/** A wallet list's pages, and whether the list goes on past them. */
+interface ListPages {
+  readonly pages: readonly unknown[];
+  readonly cut: boolean;
+}
+
+/**
+ * A wallet list's pages, newest first, in API mode's list envelope: each
+ * page's `data`, the next read from the page before's `next` cursor
+ * (`after`), until the list ends, its pages hold LIST_ROWS_MOST rows,
+ * LIST_PAGES_MOST pages are read, or `rows` can't count a page's rows.
+ * Null when the gateway doesn't serve the list.
+ */
+async function readPages(
+  path: string,
+  rows: (data: unknown) => number | null,
+  signal?: AbortSignal
+): Promise<ListPages | null> {
+  const pages: unknown[] = [];
+  let listed = 0;
+  let after: string | null = null;
+  do {
+    const answer = await chainGatewayGet<unknown>(path, {
+      signal,
+      query: {
+        ...HEAD,
+        limit: LIST_PAGE_MOST,
+        ...(after === null ? {} : { after }),
+      },
+      nullOn404: true,
+      bare: true,
+    });
+    if (answer === null) {
+      return pages.length === 0 ? null : { pages, cut: true };
+    }
+    const data = isRecord(answer) ? answer["data"] : null;
+    pages.push(data);
+    const count = rows(data);
+    if (count === null) {
+      return { pages, cut: false };
+    }
+    listed += count;
+    after = nextOf(answer);
+  } while (
+    after !== null &&
+    listed < LIST_ROWS_MOST &&
+    pages.length < LIST_PAGES_MOST
+  );
+  return { pages, cut: after !== null };
 }
 
 // ---------------------------------------------------------------- escrow
@@ -218,7 +293,8 @@ export function escrowFacts(data: unknown): EscrowFacts | null {
 
 /**
  * One escrow at the head; null when there is none (ended and deleted, or
- * never set up); "unknown" when the answer isn't one this page can read.
+ * never set up); "unknown" when the answer isn't one this page can read,
+ * or is another escrow's.
  */
 export async function readEscrow(
   escrowId: Hex,
@@ -231,7 +307,8 @@ export async function readEscrow(
   if (data === null) {
     return null;
   }
-  return escrowFacts(data) ?? "unknown";
+  const facts = escrowFacts(data);
+  return facts?.escrowId === hexOf(escrowId) ? facts : "unknown";
 }
 
 /** A wallet's part in an escrow, as the list names it. */
@@ -299,14 +376,18 @@ function escrowRow(value: unknown): EscrowRow | null {
   };
 }
 
-/** `GET /v1/escrows/for/{address}`, its first page, checked. */
+/** `GET /v1/escrows/for/{address}`, page after page, checked. */
 export interface EscrowList {
   /** The identity the wallet is in at the read, or null. */
   readonly identity: Hex | null;
   readonly escrows: readonly EscrowRow[];
   /** Rows this page can't read (a status it doesn't know yet), left out. */
   readonly skipped: number;
-  /** False when the node's index may not hold every escrow of the wallet. */
+  /**
+   * False when some of the wallet's escrows may be missing: the node's
+   * index doesn't reach back far enough, or the list goes on past the
+   * pages read (readPages).
+   */
   readonly complete: boolean;
 }
 
@@ -330,22 +411,40 @@ function escrowList(data: unknown, wallet: string): EscrowList | null {
   };
 }
 
+/** A wallet's escrow list from its pages, at most LIST_ROWS_MOST rows. */
+function joinedEscrows(lists: readonly EscrowList[], cut: boolean): EscrowList {
+  const escrows = lists.flatMap((list) => list.escrows);
+  return {
+    identity: lists[0]?.identity ?? null,
+    escrows: escrows.slice(0, LIST_ROWS_MOST),
+    skipped: lists.reduce((n, list) => n + list.skipped, 0),
+    complete:
+      !cut &&
+      escrows.length <= LIST_ROWS_MOST &&
+      lists.every((list) => list.complete),
+  };
+}
+
 /**
- * The escrows `wallet` or its identity is a party to, newest first: the
- * list's first page. Null when the gateway doesn't serve the list.
+ * The escrows `wallet` or its identity is a party to, newest first, page
+ * after page (readPages). Null when the gateway doesn't serve the list.
  */
 export async function readEscrowsFor(
   wallet: string,
   signal?: AbortSignal
 ): Promise<EscrowList | "unknown" | null> {
-  const data = await chainGatewayGet<unknown>(
+  const read = await readPages(
     `/v1/escrows/for/${hexOf(wallet)}`,
-    { signal, query: { ...HEAD, limit: LIST_PAGE_MOST }, nullOn404: true }
+    (data) => rowsIn(data, "escrows"),
+    signal
   );
-  if (data === null) {
+  if (read === null) {
     return null;
   }
-  return escrowList(data, wallet) ?? "unknown";
+  const lists = read.pages.map((data) => escrowList(data, wallet));
+  return lists.every((list): list is EscrowList => list !== null)
+    ? joinedEscrows(lists, read.cut)
+    : "unknown";
 }
 
 // ---------------------------------------------------------- fee sponsors
@@ -475,7 +574,10 @@ function sponsorshipOf(data: unknown): Sponsorship | null {
   };
 }
 
-/** One sponsorship at the head; null once it is gone (ended or never set). */
+/**
+ * One sponsorship at the head; null once it is gone (ended or never set);
+ * "unknown" when the answer can't be read, or is another sponsorship's.
+ */
 export async function readSponsorship(
   allowanceId: Hex,
   signal?: AbortSignal
@@ -487,13 +589,20 @@ export async function readSponsorship(
   if (data === null) {
     return null;
   }
-  return sponsorshipOf(data) ?? "unknown";
+  const sponsorship = sponsorshipOf(data);
+  return sponsorship?.allowanceId === hexOf(allowanceId)
+    ? sponsorship
+    : "unknown";
 }
 
 /** `GET /v1/sponsors/by-sponsor/{address}`, its first page, checked. */
 export interface SponsorshipList {
   readonly sponsorships: readonly Sponsorship[];
-  /** False when the node's index may not hold every one the wallet set. */
+  /**
+   * False when some the wallet set may be missing: the node's index
+   * doesn't reach back far enough, or the list goes on past the pages read
+   * (readPages).
+   */
   readonly complete: boolean;
 }
 
@@ -524,19 +633,32 @@ function sponsorshipList(
 }
 
 /**
- * The sponsorships `sponsor` set that still stand, newest first: the
- * list's first page. Null when the gateway doesn't serve the list.
+ * The sponsorships `sponsor` set that still stand, newest first, page
+ * after page (readPages), at most LIST_ROWS_MOST. Null when the gateway
+ * doesn't serve the list.
  */
 export async function readSponsorships(
   sponsor: string,
   signal?: AbortSignal
 ): Promise<SponsorshipList | "unknown" | null> {
-  const data = await chainGatewayGet<unknown>(
+  const read = await readPages(
     `/v1/sponsors/by-sponsor/${hexOf(sponsor)}`,
-    { signal, query: { ...HEAD, limit: LIST_PAGE_MOST }, nullOn404: true }
+    (data) => rowsIn(data, "allowances"),
+    signal
   );
-  if (data === null) {
+  if (read === null) {
     return null;
   }
-  return sponsorshipList(data, sponsor) ?? "unknown";
+  const lists = read.pages.map((data) => sponsorshipList(data, sponsor));
+  if (!lists.every((list): list is SponsorshipList => list !== null)) {
+    return "unknown";
+  }
+  const sponsorships = lists.flatMap((list) => list.sponsorships);
+  return {
+    sponsorships: sponsorships.slice(0, LIST_ROWS_MOST),
+    complete:
+      !read.cut &&
+      sponsorships.length <= LIST_ROWS_MOST &&
+      lists.every((list) => list.complete),
+  };
 }
