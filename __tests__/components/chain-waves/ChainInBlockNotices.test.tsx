@@ -157,6 +157,33 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names a settings change, and words its refusal as settings do", async () => {
+    const notice = await inBlockNotice(
+      "en-US",
+      record("failed", {
+        primaryType: "WavePolicyReplace",
+        resultName: "NOT_AUTHORIZED_FOR_OBJECT",
+      }),
+      "waiting",
+      BEFORE
+    );
+    expect(notice).toMatchObject({
+      type: "error",
+      title: "Your settings change: Failed",
+    });
+    expect(String(notice?.description)).toContain(
+      "The 6529 Network didn't take this change from you."
+    );
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("final", { primaryType: "WavePolicyReplace" }),
+        "waiting",
+        BEFORE
+      )
+    ).toEqual({ type: "success", title: "Your settings change: Done" });
+  });
+
   it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {
     // A REP or NIC rating shares RatingSet with wave REP; it names itself.
     const named = { primaryType: "RatingSet", write: null } as const;

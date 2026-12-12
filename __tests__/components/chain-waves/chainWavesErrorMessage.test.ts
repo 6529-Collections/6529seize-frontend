@@ -257,6 +257,35 @@ describe("chainWavesErrorMessage", () => {
     );
   });
 
+  it("takes a caller's own words for a refusal it names, and the shared ones for the rest", () => {
+    const own = (name: string) =>
+      name === "NOT_FOUND" ? "Own words." : undefined;
+    expect(
+      chainWavesErrorMessage("en-US", refused("NOT_FOUND"), "settings", own)
+    ).toBe(`${CHARGED} Own words.`);
+    expect(
+      chainWavesErrorMessage("en-US", refused("OVER_CREDIT"), "settings", own)
+    ).toBe(`${CHARGED} You don't have enough voting credit for this vote.`);
+    expect(
+      chainWriteFailure(
+        "en-US",
+        refused("NOT_FOUND"),
+        "Please try again.",
+        "settings",
+        own
+      )
+    ).toBe(`${CHARGED} Own words.`);
+    // Not asked for an error that names no refusal.
+    const never = jest.fn();
+    chainWavesErrorMessage(
+      "en-US",
+      new Error("Request failed with status 500"),
+      "settings",
+      never
+    );
+    expect(never).not.toHaveBeenCalled();
+  });
+
   it("is null when the wallet prompt was declined", () => {
     expect(
       chainWavesErrorMessage(
