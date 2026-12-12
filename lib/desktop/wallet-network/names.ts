@@ -73,10 +73,21 @@ const handle = (value: unknown): string | null => {
 };
 
 /**
- * Control, format (bidi, zero-width) and line-separator characters: a name
- * with them could reorder or hide text next to it, so they are removed.
+ * Control, format (bidi, zero-width), other ignorable and line-separator
+ * characters: a name with them could reorder or hide text next to it, so
+ * two names that differ only in them look the same.
  */
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+const INVISIBLE =
+  /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+/**
+ * The invisible characters a shown name loses: all of them but the ones
+ * emoji are made of, the zero-width joiner (U+200D) and the text and emoji
+ * presentation selectors (U+FE0E, U+FE0F). Those reorder nothing, and
+ * without them "\ud83d\udc69\u200d\ud83c\udf3e" would show as two emoji and "\u2764\ufe0f" in another form
+ * than 6529.io shows.
+ */
+const HIDDEN =
+  /(?![\u200d\ufe0e\ufe0f])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
 /**
  * Bidirectional controls (marks, embeddings, overrides, isolates): a new
  * name with any is refused, since it can make the name read differently
@@ -480,11 +491,19 @@ function withoutSettings(doc: Json): Json {
 }
 
 /**
- * A name as the page shows and compares it: hidden and ignorable characters
- * removed, runs of spaces (no-break spaces too) read as one, never cut.
+ * A name as the page shows it: hidden characters removed (emoji keep their
+ * joiners and presentation selectors), runs of spaces (no-break spaces too)
+ * read as one, never cut.
  */
 const shownName = (value: string): string =>
   value.replace(HIDDEN, "").replace(/\s+/gu, " ").trim();
+
+/**
+ * A name as the page compares it: every invisible character removed too,
+ * so a rename that only adds or drops one reads as no change.
+ */
+const comparedName = (value: string): string =>
+  shownName(value.replace(INVISIBLE, ""));
 
 /**
  * The settings a new document changes, in the page's order, or null when
@@ -504,10 +523,11 @@ function settingChanges(
   const add = <T>(
     raw: readonly [unknown, unknown],
     shown: readonly [T, T],
-    change: (from: T, to: T) => WaveSettingChange
+    change: (from: T, to: T) => WaveSettingChange,
+    compared: readonly [T, T] = shown
   ) => {
     if (raw[0] === raw[1]) return;
-    if (shown[0] === shown[1]) {
+    if (compared[0] === compared[1]) {
       unshowable.push(raw[1]);
       return;
     }
@@ -516,7 +536,8 @@ function settingChanges(
   add(
     [before.name, after.name],
     [shownName(before.name), shownName(after.name)],
-    (from, to) => ({ field: "name", before: from, after: to })
+    (from, to) => ({ field: "name", before: from, after: to }),
+    [comparedName(before.name), comparedName(after.name)]
   );
   for (const field of ["adminDropDeletion", "linksDisabled"] as const) {
     add(
