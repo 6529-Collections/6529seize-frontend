@@ -343,8 +343,8 @@ only once 6529.io's API takes messages naming such polls (its
   many answers, and hidden or shown. The page then sends `POLL_CREATE` with
   a commitment to that document, the number of choices, the most a ballot
   can pick, the closing time, a minimum TDH of 1 and the TDH day in force.
-  The composer reads `Getting your poll
-  ready.`, `Waiting for your wallet.`, then `Sending to the 6529 Network.`
+  The composer reads `Getting your poll ready.`,
+  `Waiting for your wallet.`, then `Sending to the 6529 Network.`
 - Before the message's media is uploaded, the page refuses a poll sent
   from 6529 Desktop, and choices or a closing time outside the network's
   bounds, with a line saying so. In 6529 Desktop the poll button says it
