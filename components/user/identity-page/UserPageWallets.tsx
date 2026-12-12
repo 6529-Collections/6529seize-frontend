@@ -26,9 +26,9 @@ import type { ChainIdentityControl } from "@/lib/chain-identity/gateway";
 import type {
   ChainIdentityRead,
   IdentityControlRead,
-  WalletHoldings,
   WalletRules,
 } from "@/lib/identity-page/chainReads";
+import type { WalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { formatMoney } from "@/lib/identity-page/formatMoney";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";

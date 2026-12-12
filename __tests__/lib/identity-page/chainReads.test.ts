@@ -7,10 +7,10 @@ import {
   readIdentityValidators,
   readMade,
   readWaitingApprovals,
-  readWalletHoldings,
-  unitsToDecimal,
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
+import { unitsToDecimal } from "@/lib/identity-page/chainValues";
+import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { gatewayAnswer } from "../../../tests/support/identityPageGateway";
 import { validatorAuthKey } from "@/lib/identity-page/validatorKeys";
 import fixture from "../../../tests/support/identityPageFixture.json";

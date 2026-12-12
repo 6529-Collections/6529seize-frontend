@@ -2,9 +2,9 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type {
   ChainIdentityRead,
   IdentityControlRead,
-  WalletHoldings,
   readIdentityValidators,
 } from "@/lib/identity-page/chainReads";
+import type { WalletHoldings } from "@/lib/identity-page/walletHoldings";
 import fixture from "../../../../tests/support/identityPageFixture.json";
 
 /** Made-up identities for the identity page's tests; they belong to no one. */
