@@ -64,13 +64,15 @@ jest.mock(
       walletDetails,
       walletBadge,
       walletOpenDetails,
+      countLabel,
     }: {
       profile: { wallets: { wallet: string }[] };
       walletDetails?: (wallet: string) => React.ReactNode;
       walletBadge?: (wallet: string) => React.ReactNode;
       walletOpenDetails?: (wallet: string) => React.ReactNode;
+      countLabel?: React.ReactNode;
     }) => (
-      <ul>
+      <ul data-count-label={countLabel ?? ""}>
         {profile.wallets.map(({ wallet }) => (
           <li key={wallet} data-wallet={wallet}>
             <span data-badge="">{walletBadge?.(wallet)}</span>
@@ -192,6 +194,33 @@ describe("UserPageWallets", () => {
     expect(document.querySelector("[data-validator-mark]")).toBeNull();
     // Someone else's page shows no daily limits.
     expect(screen.queryByText(/a day$/)).not.toBeInTheDocument();
+  });
+
+  it("rounds the total and each balance down to two decimals", () => {
+    signedInAs(null);
+    jest.mocked(useWalletHoldings).mockReturnValue(
+      settled([
+        { ...NORTH_HOLDINGS[0]!, balance: "0" },
+        { ...NORTH_HOLDINGS[1]!, balance: "5680732.244074909294585999" },
+        { ...NORTH_HOLDINGS[2]!, balance: "0.009" },
+      ]) as never
+    );
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    // The exact sum is 5,680,732.253074909294585999: summed first, then
+    // rounded down.
+    expect(
+      document.querySelector("[data-wallets-total]")
+    ).toHaveTextContent(/^5,680,732\.25 \$fake6529$/);
+    expect(screen.getByText("5,680,732.24")).toBeInTheDocument();
+    expect(screen.getAllByText("0.00")).toHaveLength(2);
+    expect(screen.queryByText(/\.\d{3}/)).not.toBeInTheDocument();
+  });
+
+  it("counts the wallets it lists, with no consolidation limit", () => {
+    signedInAs(null);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    const list = document.querySelector("[data-count-label]");
+    expect(list).toHaveAttribute("data-count-label", "3 wallets");
   });
 
   it("signed in with one of your wallets: Add a wallet, Leave this identity, and each wallet's rules read-only", () => {

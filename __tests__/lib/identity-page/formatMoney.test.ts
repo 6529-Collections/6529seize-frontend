@@ -8,7 +8,12 @@ describe("formatMoney", () => {
     expect(formatMoney("en-US", "0")).toBe("0.00");
   });
 
-  it("keeps digits past the second", () => {
-    expect(formatMoney("en-US", "0.125")).toBe("0.125");
+  it("rounds down to two decimals, never up", () => {
+    expect(formatMoney("en-US", "0.125")).toBe("0.12");
+    expect(formatMoney("en-US", "0.999")).toBe("0.99");
+    expect(formatMoney("en-US", "5680732.244074909294585999")).toBe(
+      "5,680,732.24"
+    );
+    expect(formatMoney("en-US", "0.000000000000000001")).toBe("0.00");
   });
 });

@@ -394,4 +394,23 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
     fireEvent.click(screen.getByRole("button", { name: "toggle-0x1" }));
     expect(screen.getByTestId("state-0x1")).toHaveTextContent("closed");
   });
+
+  it.each([
+    ["loaded", { maxWallets: 4, ungatedMaxWallets: 3 }],
+    ["not loaded", null],
+  ] as const)(
+    "shows a given count in place of the limit, with the limits %s",
+    (_state, limits) => {
+      mockLimits = limits;
+      mockIsOwner = false;
+      render(
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={profile}
+          countLabel="2 wallets"
+        />
+      );
+      expect(screen.getByText("2 wallets")).toBeInTheDocument();
+      expect(screen.queryByText(/addresses$/)).not.toBeInTheDocument();
+    }
+  );
 });
