@@ -133,6 +133,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   },
   RECOVERY_START: {
     group: "money",
+    refused: ["SIGNER_THRESHOLD", "KEY_NOT_BOUND", "MEMBER_UNPROVEN"],
     // opVersion 2: the rules the wallet has once the recovery applies, and
     // who started it. The recovery's own wait is the rules in force's.
     fields: {

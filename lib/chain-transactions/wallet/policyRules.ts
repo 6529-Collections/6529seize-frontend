@@ -123,6 +123,16 @@ export function meetsMinimal(
   return true;
 }
 
+/** Whether a MEMBER node of a class's rule names member `index`. */
+export const names = (
+  nodes: readonly RuleNode[],
+  ruleClass: number,
+  index: number
+): boolean =>
+  runOf(nodes, ruleClass).some(
+    (node) => node.op === NODE.MEMBER && firstByte(node.arg) === index
+  );
+
 /** The class that stops a waiting change: STOP when there is that rule, else POLICY. */
 export const stopClass = (nodes: readonly RuleNode[]): number =>
   runOf(nodes, RULE_CLASS.STOP).length > 0
