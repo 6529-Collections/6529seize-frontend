@@ -207,8 +207,10 @@ function goneText(locale: SupportedLocale, error: unknown): string | null {
  * change comes due, the list is read again every 15 seconds for up to 10
  * minutes, until no listed change is past due. In 6529 Desktop with a
  * browser wallet, the cancel goes to the browser wallet page like the
- * identity's other changes; a 6529 Desktop build without POLICY_CANCEL in
- * its table shows Continue in your browser instead.
+ * identity's other changes. Each 6529 Desktop release bundles a pinned copy
+ * of this website whose signature table matches its own (its release check
+ * refuses any other), so a release from before 0.1.0-rc.6 runs its own
+ * copy of this list, which doesn't offer Cancel in 6529 Desktop.
  */
 export default function ChainWaitingChanges({
   wallet,

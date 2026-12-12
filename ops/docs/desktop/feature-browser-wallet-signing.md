@@ -194,6 +194,17 @@ changes, recoveries and shared-account proposals), one for no identity or on
 another nonce lane, and one signed by a session key or any key other than the
 wallet's.
 
+Ship order for the cancel: each 6529 Desktop release bundles a pinned copy of
+this website, and its release check refuses a bundle whose table of 6529
+Network signatures differs from the app's own. Released 6529 Desktop builds
+keep their own table whatever 6529.io serves, so 6529.io can ship this table
+before 6529 Desktop 0.1.0-rc.6. The order: this change merges; then the 6529
+Desktop change that forwards the cancel and a moved wave's settings change;
+then 0.1.0-rc.6 is built with the website pinned at a commit that has both;
+then 6529.io deploys at any time. If 0.1.0-rc.6 ships without the cancel, the
+lines here and in the help that say the cancel goes to the browser page from
+0.1.0-rc.6 come out.
+
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and group or decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
