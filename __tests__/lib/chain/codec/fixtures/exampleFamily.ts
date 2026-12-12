@@ -1,6 +1,13 @@
 import type { OpFamily } from "@/lib/chain/codec/families/types";
 import { familyOperation } from "@/lib/chain/codec/ops";
-import { bytes32, list, struct, u16, u64 } from "@/lib/chain/codec/schema";
+import {
+  bytes32,
+  list,
+  struct,
+  u128,
+  u16,
+  u64,
+} from "@/lib/chain/codec/schema";
 import type { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import type { draftProblems } from "@/lib/chain-transactions/checkedDraft";
 import type { quote } from "@/lib/chain-transactions/flow";
@@ -117,6 +124,42 @@ export const EXAMPLE_FAMILY = {
   },
 } as const satisfies OpFamily;
 
+/**
+ * A made-up family that restates what the page signs already: Send's
+ * operation in the everyday lanes, its body pinned with a field renamed,
+ * and two nested structs the page pins, a capability's Scope and a proxy
+ * TDH grant's GrantScope, each with a field more. The page's own entries
+ * must hold, and the family check refuses it.
+ */
+export const CLASHING_FAMILY = {
+  ops: {
+    BALANCE_TRANSFER: {
+      codec: familyOperation(
+        "BALANCE_TRANSFER",
+        0x0901,
+        "BalanceTransfer",
+        struct("BalanceTransferBody", [["amountPaid", u128]])
+      ),
+      pinned: [["amountPaid", "uint128"]],
+    },
+  },
+  nested: {
+    Scope: [
+      ["objectKind", "uint16"],
+      ["objectId", "bytes32"],
+      ["extra", "uint8"],
+    ],
+    GrantScope: [
+      ["flags", "uint8"],
+      ["categories", "bytes32[]"],
+      ["repWaves", "bytes32[]"],
+      ["waves", "bytes32[]"],
+      ["decisions", "bytes32[]"],
+      ["extra", "uint8"],
+    ],
+  },
+} as const satisfies OpFamily;
+
 const fields = (pins: readonly (readonly [string, string])[]) =>
   pins.map(([name, type]) => ({ name, type }));
 
@@ -189,14 +232,17 @@ export interface WithExample {
 
 /**
  * Runs `run` with SIGNED_OPS, the pinned types, the draft check and the
- * draft request loaded afresh, the made-up family in place of the money
- * family's file.
+ * draft request loaded afresh, a made-up family (`family`, EXAMPLE_FAMILY
+ * unless given) in place of the money family's file.
  */
-export function withExampleFamily<T>(run: (loaded: WithExample) => T): T {
+export function withExampleFamily<T>(
+  run: (loaded: WithExample) => T,
+  family: OpFamily = EXAMPLE_FAMILY
+): T {
   const MONEY = "@/lib/chain/codec/families/money";
   let out: { readonly value: T } | null = null;
   jest.isolateModules(() => {
-    jest.doMock(MONEY, () => ({ MONEY_FAMILY: EXAMPLE_FAMILY }));
+    jest.doMock(MONEY, () => ({ MONEY_FAMILY: family }));
     out = {
       value: run({
         SIGNED_OPS: (

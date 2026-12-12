@@ -1304,12 +1304,14 @@ describe("every operation the page signs", () => {
     // app knows the wallet's own rules (rulesProblem); this page doesn't
     // read them, so it keeps a removal to the everyday lanes.
     const everyday = [0, 1, 4, 5, 6, 7];
+    // A family's fixture lanes come first, so none of them stands in for
+    // the lanes of an operation the page signed before the family files.
     const special: Partial<Record<SignedOpName, readonly number[]>> = {
+      ...FAMILY_FIXTURES.lanes,
       BALANCE_TRANSFER: [0, 3],
       PENDING_CLAIM: [0],
       IDENTITY_CREATE: [0],
       NONCE_SKIP: [...Array(16).keys()],
-      ...FAMILY_FIXTURES.lanes,
     };
     for (const [name, op] of ops) {
       expect([name, op.lanes]).toEqual([name, special[name] ?? everyday]);

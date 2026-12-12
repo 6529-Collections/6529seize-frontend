@@ -6,15 +6,16 @@ import type { OpFamily } from "@/lib/chain/codec/families/types";
 import {
   familyOperation,
   HANDLE_RELEASE,
-  LaterOpType,
-  OpType,
   type OperationSchema,
 } from "@/lib/chain/codec/ops";
-import { struct } from "@/lib/chain/codec/schema";
+import { bytes32, optional, struct, u64 } from "@/lib/chain/codec/schema";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
+import { CHAIN_OPS } from "@/tests/support/chainOps";
 
 import {
+  CLASHING_FAMILY,
   EXAMPLE_BATCH,
   EXAMPLE_CHOICE_ONE,
   EXAMPLE_FAMILY,
@@ -29,21 +30,63 @@ import {
  * files add the same operation or nested struct, none takes one the page
  * already signs, an operation is named as its key (a variant body's form
  * by its operation's name and "_") and keeps the code the chain's code
- * list gives its name, no two entries are the same form, and what a file
- * adds reaches SIGNED_OPS and the pinned types.
+ * list gives its name, no two entries are the same form or share a
+ * primary type, a field left out is an optional one, a nested struct takes
+ * a name of its own, and what a file adds reaches SIGNED_OPS and the
+ * pinned types, never in place of the page's own.
  */
 
-const CODES: Readonly<Record<string, number>> = { ...OpType, ...LaterOpType };
+/** Each operation's code, as GET /v1/ops lists it at rule version 16. */
+const CODES: Readonly<Record<string, number>> = Object.fromEntries(
+  CHAIN_OPS.filter((op) => op.listed).map((op) => [op.name, op.opType])
+);
 const hex = (code: number) => `0x${code.toString(16).padStart(4, "0")}`;
+
+/** EIP-712's own types, which no nested struct's name may take. */
+const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;
+
+/**
+ * Every type the page pins of itself and of no family file: each type of
+ * every operation and case GET /v1/ops lists, read with no family loaded.
+ */
+function ownTypes(): ReadonlySet<string> {
+  const FAMILY_INDEX = "@/lib/chain/codec/families";
+  let out: ReadonlySet<string> = new Set();
+  jest.isolateModules(() => {
+    jest.doMock(FAMILY_INDEX, () => ({
+      FAMILIES: {},
+      FAMILY_OPS: {},
+      FAMILY_BODIES: {},
+      FAMILY_NESTED: {},
+    }));
+    const own = (
+      require("@/lib/chain-identity/typedDataTypes") as {
+        pinnedTypes: typeof pinnedTypes;
+      }
+    ).pinnedTypes;
+    const primaries = opSchemasOf(CHAIN_OPS.filter((op) => op.listed)).flatMap(
+      (s) => [s.primaryType, ...s.cases.map((c) => c.primaryType)]
+    );
+    out = new Set(
+      primaries.flatMap((p) => (p === null ? [] : Object.keys(own(p) ?? {})))
+    );
+  });
+  jest.dontMock(FAMILY_INDEX);
+  return out;
+}
+
+const OWN_TYPES = ownTypes();
 
 function familyProblems(
   families: Readonly<Record<string, OpFamily>>,
-  signed: Readonly<Record<string, { readonly codec: OperationSchema }>>
+  signed: Readonly<Record<string, { readonly codec: OperationSchema }>>,
+  own: ReadonlySet<string> = OWN_TYPES
 ): string[] {
   const problems: string[] = [];
   const opFile = new Map<string, string>();
   const nestedFile = new Map<string, string>();
   const formOf = new Map<string, string>();
+  const primaryOf = new Map<string, string>();
   for (const [file, family] of Object.entries(families)) {
     for (const [name, op] of Object.entries(family.ops)) {
       const other = opFile.get(name);
@@ -80,6 +123,23 @@ function familyProblems(
           problems.push(`${name}: code ${hex(code)} is ${otherName}'s`);
         }
       }
+      const primary = codec.primaryType;
+      if (own.has(primary) || own.has(`${primary}Body`)) {
+        problems.push(`${name}: its type ${primary} is the page's own`);
+      }
+      const typeOf = primaryOf.get(primary);
+      if (typeOf !== undefined && typeOf !== name) {
+        problems.push(`${name}: its type ${primary} is also ${typeOf}'s`);
+      }
+      primaryOf.set(primary, name);
+      const fields = new Map(codec.body.fields);
+      for (const field of op.optional ?? []) {
+        if (fields.get(field)?.kind !== "optional") {
+          problems.push(
+            `${name}: ${field} isn't an optional field of its body`
+          );
+        }
+      }
     }
     for (const type of Object.keys(family.nested ?? {})) {
       const other = nestedFile.get(type);
@@ -87,6 +147,20 @@ function familyProblems(
         problems.push(`${type}: nested in ${other} and ${file}`);
       }
       nestedFile.set(type, file);
+    }
+  }
+  // No nested struct takes an operation's type or its body's (`<Op>Body`),
+  // under which pinnedTypes finds that operation's own pinned body.
+  for (const type of nestedFile.keys()) {
+    if (ATOMIC.test(type)) {
+      problems.push(`${type}: an EIP-712 type's own name`);
+    } else if (own.has(type)) {
+      problems.push(`${type}: the page pins it already`);
+    } else if (
+      primaryOf.has(type) ||
+      primaryOf.has(type.replace(/Body$/, ""))
+    ) {
+      problems.push(`${type}: an operation's own type`);
     }
   }
   return problems;
@@ -101,8 +175,8 @@ describe("the family files", () => {
   });
 
   it("are refused for each of those mistakes", () => {
-    const op = (name: string, code: number) =>
-      familyOperation(name, code, "Example", struct("ExampleBody", []));
+    const op = (name: string, code: number, primary = `Example${name}`) =>
+      familyOperation(name, code, primary, struct(`${primary}Body`, []));
     const twice = op("EXAMPLE_TWICE", 0x09fd);
     const ownRelease = op("HANDLE_RELEASE", 0x0130);
     const misnamed = op("EXAMPLE_OTHER", 0x09fc);
@@ -121,6 +195,17 @@ describe("the family files", () => {
     const oneAgain = choice(1, "ExampleChoiceAgain");
     const three = choice(3, "ExampleChoiceThree");
     const four = choice(4, "ExampleChoiceFour");
+    const restated = op("EXAMPLE_RESTATED", 0x09f8, "HandleRelease");
+    const typeTwice = op("EXAMPLE_TYPE_TWICE", 0x09f7, "ExampleChoiceOne");
+    const leftOut = familyOperation(
+      "EXAMPLE_LEFT_OUT",
+      0x09f6,
+      "ExampleLeftOut",
+      struct("ExampleLeftOutBody", [
+        ["amount", u64],
+        ["memo", optional(bytes32)],
+      ])
+    );
     const entry = (codec: OperationSchema) => ({ codec, pinned: [] });
     const families: Readonly<Record<string, OpFamily>> = {
       money: {
@@ -147,6 +232,17 @@ describe("the family files", () => {
           EXAMPLE_CHOICE_BOTH: { ...entry(four), pair: [0x09fe, 1] },
         },
       },
+      votes: {
+        ops: {
+          EXAMPLE_RESTATED: entry(restated),
+          EXAMPLE_TYPE_TWICE: entry(typeTwice),
+          EXAMPLE_LEFT_OUT: {
+            ...entry(leftOut),
+            optional: ["memo", "amount", "nope"],
+          },
+        },
+        nested: { uint8: [], GrantScope: [], ExampleChoiceOneBody: [] },
+      },
     };
     const signed = {
       EXAMPLE_TWICE: { codec: twice },
@@ -158,6 +254,9 @@ describe("the family files", () => {
       EXAMPLE_CHOICE_AGAIN: { codec: oneAgain },
       OTHER_CHOICE: { codec: three },
       EXAMPLE_CHOICE_BOTH: { codec: four },
+      EXAMPLE_RESTATED: { codec: restated },
+      EXAMPLE_TYPE_TWICE: { codec: typeTwice },
+      EXAMPLE_LEFT_OUT: { codec: leftOut },
     };
     expect(familyProblems(families, signed)).toEqual([
       "HANDLE_RELEASE: SIGNED_OPS has another entry for it",
@@ -170,7 +269,36 @@ describe("the family files", () => {
       "EXAMPLE_CHOICE_AGAIN: the same form as EXAMPLE_CHOICE_ONE",
       "OTHER_CHOICE: its codec is named EXAMPLE_CHOICE",
       "EXAMPLE_CHOICE_BOTH: both a case and an action",
+      "EXAMPLE_RESTATED: its type HandleRelease is the page's own",
+      "EXAMPLE_TYPE_TWICE: its type ExampleChoiceOne is also EXAMPLE_CHOICE_ONE's",
+      "EXAMPLE_LEFT_OUT: amount isn't an optional field of its body",
+      "EXAMPLE_LEFT_OUT: nope isn't an optional field of its body",
+      "uint8: an EIP-712 type's own name",
+      "GrantScope: the page pins it already",
+      "ExampleChoiceOneBody: an operation's own type",
     ]);
+  });
+
+  it("never replace what the page signs already, however a file restates it", () => {
+    expect(familyProblems({ money: CLASHING_FAMILY }, SIGNED_OPS)).toEqual([
+      "BALANCE_TRANSFER: SIGNED_OPS has another entry for it",
+      "BALANCE_TRANSFER: its type BalanceTransfer is the page's own",
+      "Scope: the page pins it already",
+      "GrantScope: the page pins it already",
+    ]);
+    withExampleFamily(({ SIGNED_OPS: signed, pinnedTypes: pins }) => {
+      expect(signed["BALANCE_TRANSFER"]).toEqual(SIGNED_OPS.BALANCE_TRANSFER);
+      for (const primary of [
+        "BalanceTransfer",
+        "CapabilityGrant",
+        "PtdhGrant",
+      ]) {
+        expect([primary, pins(primary)]).toEqual([
+          primary,
+          pinnedTypes(primary),
+        ]);
+      }
+    }, CLASHING_FAMILY);
   });
 
   it("pin each nested struct as their file does", () => {

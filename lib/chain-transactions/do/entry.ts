@@ -19,7 +19,10 @@ import type { SignedOpName } from "../signedOps";
 export interface DoEntry<R = unknown> {
   /** The operation it signs (signedOps.ts). */
   readonly op: SignedOpName;
-  /** Its address, /transactions/do/{slug}: lowercase words joined by "-". */
+  /**
+   * Its address, /transactions/do/{slug}: lowercase words joined by "-".
+   * A row of its operation in rows.ts opens it (`screen`).
+   */
   readonly slug: string;
   /** Whom it acts for: the person's identity, or the wallet itself. */
   readonly actor: "identity" | "wallet";
