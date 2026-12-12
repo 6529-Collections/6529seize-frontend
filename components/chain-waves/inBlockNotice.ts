@@ -14,7 +14,11 @@ import {
   inBlockWords,
   type InBlockWrite,
 } from "@/lib/chain-waves/inBlockWords";
-import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
+import {
+  chainWavesErrorMessage,
+  type ChainWavesWrite,
+} from "./chainWavesErrorMessage";
+import { settingsRefusalWords } from "./settingsRefusalWords";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
@@ -28,6 +32,26 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   SubmissionEdit: "edit",
   DecisionCreate: "decision",
   DecisionOpen: "decision",
+  WavePauseSet: "pause",
+  WavePauseRemove: "decisionChange",
+  DecisionArchive: "decisionChange",
+  WavePolicyReplace: "settings",
+  ModerationDecide: "disqualify",
+};
+
+/** The refusal sentences a write's failure takes. */
+const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
+  vote: "vote",
+  ballot: "ballot",
+  rating: "rating",
+  entry: "entry",
+  withdrawal: "withdrawal",
+  edit: "edit",
+  decision: "decision",
+  pause: "decisionAdmin",
+  decisionChange: "decisionAdmin",
+  settings: "settings",
+  disqualify: "disqualify",
 };
 
 /**
@@ -110,7 +134,8 @@ export function inBlockNotice(
 /**
  * The notice for a write a final block refused, which keeps the refusal:
  * its fee was charged. An identity change gives the reason in identity
- * words, a wave write in its own.
+ * words, a wave write in its own; a settings change in the settings
+ * messages, as the save's toast does.
  */
 function failedNotice(
   locale: SupportedLocale,
@@ -124,9 +149,12 @@ function failedNotice(
     "The 6529 Network refused this change.",
     record.resultName
   );
+  const reasons = write === null ? "vote" : REASONS_OF[write];
+  const ownWords =
+    write === "settings" ? settingsRefusalWords(locale) : undefined;
   const reason = identity
     ? chainFailureText(locale, refusal)
-    : chainWavesErrorMessage(locale, refusal, write ?? "vote");
+    : chainWavesErrorMessage(locale, refusal, reasons, ownWords);
   return {
     type: "error",
     title,

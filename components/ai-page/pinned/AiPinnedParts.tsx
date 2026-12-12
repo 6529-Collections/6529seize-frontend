@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { formatNumber } from "@/i18n/format";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+
 import { fill } from "./AiPinnedGate";
 import type { AiPinnedRow, AiPinnedText } from "./AiPinnedView";
 
@@ -79,3 +82,25 @@ export function Fact({
 
 export const LINK =
   "tw-break-words tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-2 hover:tw-text-primary-200";
+
+const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+
+/** A file's size in the page's words. */
+export function formatBytes(
+  bytes: number,
+  sizes: AiPinnedText["sizes"]
+): string {
+  if (bytes >= 1_000_000_000) {
+    return fill(sizes.gb, {
+      size: formatNumber(DEFAULT_LOCALE, bytes / 1_000_000_000, ONE_DECIMAL),
+    });
+  }
+  if (bytes >= 1_000_000) {
+    return fill(sizes.mb, {
+      size: formatNumber(DEFAULT_LOCALE, bytes / 1_000_000, ONE_DECIMAL),
+    });
+  }
+  return fill(sizes.kb, {
+    size: formatNumber(DEFAULT_LOCALE, Math.max(1, Math.round(bytes / 1000))),
+  });
+}

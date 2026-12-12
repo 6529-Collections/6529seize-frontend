@@ -7,8 +7,8 @@ import {
 import { expectAxeClean } from "../support/a11yAssertions";
 import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
 
-// The unlinked provenance governance page reads the Sepolia test registry and
-// its Safe from the browser. Without a wallet it builds and decodes SafeTxs;
+// The unlinked provenance governance page reads the Museum's mainnet registry
+// and its Safe from the browser. Without a wallet it builds and decodes SafeTxs;
 // signing and proposing need a wallet and are covered by Jest with mocks.
 const PATH = "/provenance/governance";
 const MOBILE_PROJECT = "web-mobile-chromium";

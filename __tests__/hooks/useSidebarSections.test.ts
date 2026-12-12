@@ -126,6 +126,7 @@ describe("useSidebarSections", () => {
       { name: "TDH", href: "/network/tdh" },
       { name: "xTDH Overview", href: "/network/xtdh" },
       { name: "xTDH Allocations Dashboard", href: "/xtdh" },
+      { name: "Proxy TDH", href: "/network/proxy-tdh" },
       { name: "Wave Score", href: "/network/wave-score" },
       {
         name: "REP Categories",
@@ -149,6 +150,7 @@ describe("useSidebarSections", () => {
         name: "Wallet Consolidation",
         href: "/network/tdh/consolidation",
       },
+      { name: "6529 Approvals", href: "/network/approvals" },
     ]);
     expect(aboutSection?.subsections[3]?.items).toEqual([
       { name: "Safe Collecting", href: "/safe-collecting" },

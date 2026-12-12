@@ -14,9 +14,15 @@
 import { HttpFile } from '../http/http';
 
 export class ApiArtworkDocumentationCreateWork {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'profile_id': string;
     'profile_version': number;
     'program_id'?: string;
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of a drop entered in a competition.
+    */
     'source_drop_id'?: string;
     'start_mode': ApiArtworkDocumentationCreateWorkStartModeEnum;
 

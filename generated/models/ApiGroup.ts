@@ -16,6 +16,10 @@ import { HttpFile } from '../http/http';
 
 export class ApiGroup {
     'id'?: string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain, and always null for a hidden group (is_hidden), whose id is withheld too.
+    */
+    'chain_id': string | null;
     'name'?: string;
     'author'?: ApiProfileMin;
     'created_at'?: number;
@@ -30,6 +34,12 @@ export class ApiGroup {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

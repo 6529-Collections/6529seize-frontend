@@ -1,8 +1,9 @@
 /**
  * The EIP-712 types of the operations this site signs, pinned here from the
- * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16) so the
- * digest a wallet or session key signs never depends on types the gateway
- * sends. A draft whose txId is not the digest under these types is refused.
+ * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16 and
+ * P65) so the digest a wallet or session key signs never depends on types
+ * the gateway sends. A draft whose txId is not the digest under these types
+ * is refused.
  */
 
 type Field = readonly [name: string, type: string];
@@ -301,9 +302,78 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["recipient", "bytes32"],
     ["memo", "bytes32"],
   ],
+  // P61 1.10: an address claims the transfers held for it (Transactions).
+  PendingClaim: [["pendingIds", "bytes32[]"]],
   // Rule version 7 (P61 1.15 and 1.16): groups, waves, decisions, entries,
   // votes and polls (lib/chain-waves); and rule version 17's entry edit.
   ...WAVES_BODIES,
+  // Rule version 10 (P65, proxy TDH): a grant and its end (lib/chain-ptdh).
+  PtdhGrant: [
+    ["scope", "GrantScope"],
+    ["endDay", "uint32"],
+    ["grantees", "PtdhGrantee[]"],
+    ["amounts", "uint64[]"],
+  ],
+  PtdhRevoke: [["grantIds", "bytes32[]"]],
+  // The Transactions page's other screens (lib/chain-transactions): a
+  // handle given up, statements, a wallet leaving, merges, delegation
+  // managers, a nonce skip, and a proxy TDH grant's end and ratings.
+  HandleRelease: [["expectedCurrent", "string"]],
+  ProfileStatementSet: [
+    ["slot", "uint8"],
+    ["expectedVersion", "uint32"],
+    ["type", "uint16"],
+    ["contentHash", "bytes32"],
+  ],
+  ProfileStatementRemove: [
+    ["slot", "uint8"],
+    ["expectedVersion", "uint32"],
+  ],
+  IdentityExit: [["from", "bytes32"]],
+  IdentityMerge: [
+    ["from", "bytes32"],
+    ["keepHandle", "uint8"],
+    ["maxUnits", "uint16"],
+  ],
+  IdentityMergeStep: [
+    ["into", "bytes32"],
+    ["maxUnits", "uint16"],
+  ],
+  DelegationManagerSet: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+    ["expiry", "uint64"],
+  ],
+  DelegationManagerRevoke: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+  ],
+  DelegationRenounce: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+  ],
+  NonceSkip: [
+    ["keyId", "bytes32"],
+    ["lane", "uint32"],
+    ["newNext", "uint64"],
+  ],
+  PtdhEndSet: [
+    ["grantId", "bytes32"],
+    ["endDay", "uint32"],
+  ],
+  PtdhRate: [
+    ["matter", "uint8"],
+    ["targetKind", "uint8"],
+    ["target", "bytes32"],
+    ["category", "bytes32"],
+    ["categoryName", "string"],
+    ["value", "int64"],
+    ["priorVersion", "uint64"],
+    ["grantId", "bytes32"],
+  ],
 };
 
 const NESTED: Readonly<Record<string, readonly Field[]>> = {
@@ -317,6 +387,17 @@ const NESTED: Readonly<Record<string, readonly Field[]>> = {
     ["limit", "uint128"],
   ],
   ...WAVES_NESTED,
+  GrantScope: [
+    ["flags", "uint8"],
+    ["categories", "bytes32[]"],
+    ["repWaves", "bytes32[]"],
+    ["waves", "bytes32[]"],
+    ["decisions", "bytes32[]"],
+  ],
+  PtdhGrantee: [
+    ["kind", "uint8"],
+    ["id", "bytes32"],
+  ],
 };
 
 export type PinnedTypes = Record<string, { name: string; type: string }[]>;

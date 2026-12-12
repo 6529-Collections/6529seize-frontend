@@ -68,7 +68,17 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getHandle: jest.fn(),
     getDoc: jest.fn(),
     getWalletMembership: jest.fn(async () => ({ principalId: null })),
-    getIdentityControl: jest.fn(async () => null),
+    // A chain from before the identity control rule: no policy in force,
+    // and the wallets' standing decides nothing.
+    getIdentityControl: jest.fn(async () =>
+      jest
+        .requireActual("../../lib/chain-identity/controlFixture")
+        .controlRead({
+          controlRule: false,
+          decides: false,
+          policyInForce: false,
+        })
+    ),
   },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({

@@ -300,6 +300,7 @@ export type ProfileActivityLog =
 
 export interface CommunityMemberMinimal {
   readonly profile_id: string | null;
+  readonly chain_id?: string | null;
   readonly handle: string | null;
   readonly normalised_handle: string | null;
   readonly primary_wallet: string | null;

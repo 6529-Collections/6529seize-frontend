@@ -15,6 +15,10 @@ import { HttpFile } from '../http/http';
 
 export class ApiCommunityMemberMinimal {
     'profile_id': string | null;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'handle': string | null;
     'normalised_handle': string | null;
     'primary_wallet': string | null;
@@ -33,6 +37,12 @@ export class ApiCommunityMemberMinimal {
         {
             "name": "profile_id",
             "baseName": "profile_id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

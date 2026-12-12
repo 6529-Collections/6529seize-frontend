@@ -146,6 +146,7 @@ function createFullGroup(
 ): ApiGroupFull {
   return {
     id,
+    chain_id: null,
     name: id,
     group: {
       tdh: {

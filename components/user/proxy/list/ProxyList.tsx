@@ -88,7 +88,7 @@ export default function ProxyList({
         proxyType
       ) && (
         <div>
-          <p className="tw-m-0 tw-mb-5 tw-mt-8 tw-text-xl tw-font-semibold tw-text-iron-100">
+          <p className="tw-m-0 tw-mb-5 tw-mt-8 tw-text-base tw-font-semibold tw-text-iron-100">
             {t(locale, "user.proxy.received")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-7">
@@ -116,7 +116,7 @@ export default function ProxyList({
         proxyType
       ) && (
         <div>
-          <p className="tw-m-0 tw-mb-5 tw-mt-12 tw-text-xl tw-font-semibold tw-text-iron-100">
+          <p className="tw-m-0 tw-mb-5 tw-mt-12 tw-text-base tw-font-semibold tw-text-iron-100">
             {t(locale, "user.proxy.granted")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-7">

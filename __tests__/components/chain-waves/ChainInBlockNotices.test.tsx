@@ -157,6 +157,71 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names a settings change, and words its refusal as settings do", async () => {
+    const notice = await inBlockNotice(
+      "en-US",
+      record("failed", {
+        primaryType: "WavePolicyReplace",
+        resultName: "NOT_AUTHORIZED_FOR_OBJECT",
+      }),
+      "waiting",
+      BEFORE
+    );
+    expect(notice).toMatchObject({
+      type: "error",
+      title: "Your settings change: Failed",
+    });
+    expect(String(notice?.description)).toContain(
+      "The 6529 Network didn't take this change from you."
+    );
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("final", { primaryType: "WavePolicyReplace" }),
+        "waiting",
+        BEFORE
+      )
+    ).toEqual({ type: "success", title: "Your settings change: Done" });
+  });
+
+  it("names a disqualification, and gives its refusals in its own words", async () => {
+    const disqualify = { primaryType: "ModerationDecide" } as const;
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", disqualify),
+        "in_block",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your disqualification: Waiting for a block" });
+    const notActive = await inBlockNotice(
+      "en-US",
+      record("failed", { ...disqualify, resultName: "ENTRY_NOT_ACTIVE" }),
+      "in_block",
+      AFTER
+    );
+    expect(notActive).toMatchObject({
+      type: "error",
+      title: "Your disqualification: Failed",
+    });
+    expect(String(notActive?.description)).toContain(
+      "This entry is no longer in the running, so it can't be disqualified."
+    );
+    expect(String(notActive?.description)).not.toContain("takes votes");
+    const notModerator = await inBlockNotice(
+      "en-US",
+      record("failed", {
+        ...disqualify,
+        resultName: "NOT_AUTHORIZED_FOR_OBJECT",
+      }),
+      "in_block",
+      AFTER
+    );
+    expect(String(notModerator?.description)).toContain(
+      "Only a wave manager or moderator can disqualify an entry here."
+    );
+  });
+
   it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {
     // A REP or NIC rating shares RatingSet with wave REP; it names itself.
     const named = { primaryType: "RatingSet", write: null } as const;
@@ -208,5 +273,54 @@ describe("what the sender is told as a write a block took moves on", () => {
         AFTER
       )
     ).toMatchObject({ title: "Your change" });
+  });
+});
+
+describe("a decision's pause, resume or archive", () => {
+  const CHARGED =
+    "The change didn't go through, and its fee was still charged.";
+
+  it("names a pause, and words a final refusal in the decision admin sentences", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("failed", {
+          primaryType: "WavePauseSet",
+          resultName: "PAUSE_LIMIT",
+        }),
+        "in_block",
+        AFTER
+      )
+    ).toEqual({
+      type: "error",
+      title: "Your pause: Failed",
+      description: `${CHARGED} This decision has as many pauses as the 6529 Network allows.`,
+    });
+  });
+
+  it("names a resume or an archive as a decision change", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("failed", {
+          primaryType: "DecisionArchive",
+          resultName: "DESIGNATED",
+        }),
+        "in_block",
+        AFTER
+      )
+    ).toEqual({
+      type: "error",
+      title: "Your decision change: Failed",
+      description: `${CHARGED} This decision is the wave's designated decision, so it can't be archived.`,
+    });
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", { primaryType: "WavePauseRemove" }),
+        "in_block",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your decision change: Waiting for a block" });
   });
 });

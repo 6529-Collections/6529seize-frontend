@@ -30,7 +30,7 @@ export class ApiCreateNewWave {
     */
     'picture': string | null;
     /**
-    * Optional top-level parent wave id when creating a subwave.
+    * Optional top-level parent wave id when creating a subwave. In a request, also takes the chain id (0x + 64 hex digits) of the wave.
     */
     'parent_wave_id'?: string | null;
     'description_drop': ApiCreateWaveDropRequest;

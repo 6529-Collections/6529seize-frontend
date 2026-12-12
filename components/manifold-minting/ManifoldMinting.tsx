@@ -57,6 +57,7 @@ import type { Abi, Chain } from "viem";
 import WalletConnectBalance from "@/components/wallet-connect-balance/WalletConnectBalance";
 import ManifoldMemesMintingPhases from "./ManifoldMintingPhases";
 import { getDateTimeString } from "./ManifoldMinting.utils";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 interface Props {
   title: string;
@@ -187,6 +188,7 @@ function ArtistInfoStrip({
       winner_main_stage_drop_ids: profile.winner_main_stage_drop_ids,
       artist_of_prevote_cards: profile.artist_of_prevote_cards,
       is_wave_creator: profile.is_wave_creator,
+      ...pickValidatorSince(profile),
       classification: profile.classification,
       sub_classification: profile.sub_classification,
     };

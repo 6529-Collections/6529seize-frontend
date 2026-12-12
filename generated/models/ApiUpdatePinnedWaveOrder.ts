@@ -15,11 +15,11 @@ import { HttpFile } from '../http/http';
 
 export class ApiUpdatePinnedWaveOrder {
     /**
-    * The ordered wave IDs last read by the client.
+    * The ordered wave IDs last read by the client. In a request, also takes the chain id (0x + 64 hex digits) of the wave.
     */
     'previous_wave_ids': Array<string>;
     /**
-    * The same IDs in the requested order.
+    * The same IDs in the requested order. In a request, also takes the chain id (0x + 64 hex digits) of the wave.
     */
     'wave_ids': Array<string>;
 

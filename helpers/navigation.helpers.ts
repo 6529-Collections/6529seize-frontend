@@ -304,19 +304,16 @@ export const getWaveRoute = ({
   return `${base}?${query}`;
 };
 
-export const getWaveRouteWithSearchParams = ({
-  waveId,
-  searchParams,
-  isDirectMessage,
-}: {
-  waveId: string;
-  searchParams: RouteSearchParams;
-  isDirectMessage: boolean;
-}): string => {
+/** Appends a page's search params to `path`, leaving out `omittedKeys`. */
+export const withRouteSearchParams = (
+  path: string,
+  searchParams: RouteSearchParams,
+  omittedKeys: readonly string[] = []
+): string => {
   const params = new URLSearchParams();
 
   for (const [key, value] of Object.entries(searchParams)) {
-    if (key === "wave" || value === undefined) {
+    if (omittedKeys.includes(key) || value === undefined) {
       continue;
     }
 
@@ -330,11 +327,50 @@ export const getWaveRouteWithSearchParams = ({
     params.set(key, value);
   }
 
+  const queryString = params.toString();
+  return queryString ? `${path}?${queryString}` : path;
+};
+
+export const getWaveRouteWithSearchParams = ({
+  waveId,
+  searchParams,
+  isDirectMessage,
+}: {
+  waveId: string;
+  searchParams: RouteSearchParams;
+  isDirectMessage: boolean;
+}): string => {
   const path = isDirectMessage
     ? getMessagePathRoute(waveId)
     : getWavePathRoute(waveId);
-  const queryString = params.toString();
-  return queryString ? `${path}?${queryString}` : path;
+  return withRouteSearchParams(path, searchParams, ["wave"]);
+};
+
+/**
+ * The route a loaded wave belongs on, or null when the request is already
+ * there. A link can name the wave by its chain id instead of its own id, or
+ * open a DM under `/waves` or a wave under `/messages`. Pages redirect before
+ * they seed the query cache, which is keyed by the wave's own id.
+ */
+export const getWaveRedirectRoute = ({
+  requestedWaveId,
+  waveId,
+  isDirectMessage,
+  routeContext,
+  searchParams,
+}: {
+  readonly requestedWaveId: string;
+  readonly waveId: string;
+  readonly isDirectMessage: boolean;
+  readonly routeContext: "waves" | "messages";
+  readonly searchParams: RouteSearchParams;
+}): string | null => {
+  const isOnRoute =
+    waveId === requestedWaveId &&
+    isDirectMessage === (routeContext === "messages");
+  return isOnRoute
+    ? null
+    : getWaveRouteWithSearchParams({ waveId, searchParams, isDirectMessage });
 };
 
 export const getWaveHomeRoute = ({

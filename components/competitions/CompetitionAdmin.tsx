@@ -18,9 +18,16 @@ import {
 } from "@/helpers/competition.helpers";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import {
+  useChainWavesActive,
+  useWavesWritesPaused,
+} from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
+import ChainDecisionAdmin from "./ChainDecisionAdmin";
 import CompetitionAppearance from "./CompetitionAppearance";
+import CompetitionArchiveFields, {
+  confirmationTitle,
+} from "./CompetitionArchiveFields";
 import CompetitionPauseHistory from "./CompetitionPauseHistory";
 import {
   COMPETITION_BUTTON,
@@ -44,21 +51,36 @@ function getLifecycleActions(
   }
 }
 
-function confirmationTitle(title: string): string {
-  return title.replace(/\r\n?/g, "\n");
-}
-
-export default function CompetitionAdmin({
-  paused = null,
-  onEdit,
-  archiveOnly = false,
-  renderActions,
-}: {
+interface CompetitionAdminProps {
   readonly paused?: boolean | null;
   readonly onEdit?: () => void;
   readonly archiveOnly?: boolean;
   readonly renderActions?: (actions: ReactNode) => ReactNode;
-}) {
+}
+
+/**
+ * A decision's pause history, appearance and admin actions. In a wave that
+ * moved to the 6529 Network they come from the chain and go to it
+ * (ChainDecisionAdmin.tsx); elsewhere from 6529.io's API.
+ */
+export default function CompetitionAdmin(props: CompetitionAdminProps) {
+  const chainActive = useChainWavesActive();
+  return chainActive ? (
+    <ChainDecisionAdmin
+      archiveOnly={props.archiveOnly}
+      renderActions={props.renderActions}
+    />
+  ) : (
+    <SiteCompetitionAdmin {...props} />
+  );
+}
+
+function SiteCompetitionAdmin({
+  paused = null,
+  onEdit,
+  archiveOnly = false,
+  renderActions,
+}: CompetitionAdminProps) {
   const { competition } = useCompetition();
   const { requestAuth } = useAuth();
   const locale = useBrowserLocale();
@@ -289,43 +311,13 @@ export default function CompetitionAdmin({
           }}
         >
           {action === "archive" && (
-            <div className="tw-mt-5">
-              <p className="tw-mb-3 tw-font-semibold tw-text-red">
-                {t(locale, "competitions.archiveIrreversible")}
-              </p>
-              <label
-                className="tw-mb-2 tw-block tw-text-sm tw-font-medium tw-text-iron-200"
-                htmlFor="competition-archive-name"
-              >
-                {t(locale, "competitions.archiveConfirmationName")}
-              </label>
-              <p
-                id="competition-archive-name-help"
-                className="tw-mb-3 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300"
-              >
-                {t(locale, "competitions.archiveNameHelp")}
-              </p>
-              <p
-                id="competition-archive-exact-name"
-                className="tw-mb-3 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-font-semibold tw-text-iron-100"
-              >
-                {actionTitle}
-              </p>
-              <textarea
-                id="competition-archive-name"
-                ref={retainArchiveField}
-                className={`${COMPETITION_INPUT} tw-min-h-11 tw-resize-y`}
-                rows={1}
-                value={actionInput}
-                required
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                disabled={busy}
-                aria-describedby="competition-archive-name-help competition-archive-exact-name"
-                onChange={(event) => setActionInput(event.target.value)}
-              />
-            </div>
+            <CompetitionArchiveFields
+              title={actionTitle}
+              value={actionInput}
+              disabled={busy}
+              fieldRef={retainArchiveField}
+              onChange={setActionInput}
+            />
           )}
           {action === "pause" && (
             <div className="tw-mt-5">

@@ -38,6 +38,9 @@ export class ApiCreateWaveHubRequest {
     * Allow wave administrators to delete drops.
     */
     'admin_drop_deletion_enabled'?: boolean;
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the wave.
+    */
     'parent_wave_id'?: string | null;
 
     static readonly discriminator: string | undefined = undefined;
