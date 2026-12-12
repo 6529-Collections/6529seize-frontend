@@ -258,7 +258,7 @@ describe("the nonce a draft asks for", () => {
     expect(askedNonces()).toEqual([undefined, "8", "7", "9"]);
   });
 
-  it("reads a write the gateway took moments ago once more, 5 s after it was taken, before it counts as lost", async () => {
+  it("reads a write the gateway took moments ago again, 5 s after it was taken, before it counts as lost", async () => {
     const wallet = walletOf("g");
     gatewayAt(7n);
     txs("pending");
@@ -271,7 +271,48 @@ describe("the nonce a draft asks for", () => {
     const readsOfB = gateway["getTx"]!.mock.calls.filter(
       ([txId]) => txId === drafted[1]!.txId
     );
-    expect(readsOfB).toHaveLength(3);
+    // Two reads at once, and two once those 5 s are over.
+    expect(readsOfB).toHaveLength(4);
+    expect(askedNonces()).toEqual([undefined, "8", "8"]);
+  });
+
+  it("counts the write as held when one read after those 5 s still misses it and the next finds it", async () => {
+    const wallet = walletOf("o");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    // The first three reads of B reach backends it hasn't reached yet.
+    const held = { status: "pending", final: false, height: 12 };
+    let readsOfB = 0;
+    gateway["getTx"]!.mockImplementation(async (txId: Hex) => {
+      if (txId !== drafted[1]!.txId) {
+        return held;
+      }
+      readsOfB += 1;
+      return readsOfB <= 3 ? null : held;
+    });
+    jest.setSystemTime(NOW + 1_000);
+    await settle(draftNext(wallet));
+    expect(readsOfB).toBe(4);
+    expect(askedNonces()).toEqual([undefined, "8", "9"]);
+  });
+
+  it("waits at most 5 s to read the write again when the clock moved back since it was taken", async () => {
+    const wallet = walletOf("p");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    txs("pending", null);
+    // The clock moved back a minute after B was taken.
+    jest.setSystemTime(NOW - 60_000);
+    let done = false;
+    void draftNext(wallet).then(() => {
+      done = true;
+    });
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(done).toBe(true);
     expect(askedNonces()).toEqual([undefined, "8", "8"]);
   });
 
