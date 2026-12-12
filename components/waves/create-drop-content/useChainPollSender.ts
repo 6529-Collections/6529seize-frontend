@@ -347,9 +347,9 @@ export function useChainPollSender({
         }
       } catch (error) {
         if (!(error instanceof ChainPollPendingError)) {
-          const toast = failureToast(locale, error, sent);
-          if (toast) {
-            setToast(toast);
+          const failure = failureToast(locale, error, sent);
+          if (failure) {
+            setToast(failure);
           }
           return false;
         }
