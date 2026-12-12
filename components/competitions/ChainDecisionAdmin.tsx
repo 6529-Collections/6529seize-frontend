@@ -218,6 +218,24 @@ export default function ChainDecisionAdmin({
     }
   };
 
+  // Why Pause or Resume waits; a result waiting to be counted offers the
+  // count, which anyone can send.
+  let pauseWaitLine: ReactNode = null;
+  if (chain.pauseWait?.kind === "counting" && chain.decisionId !== null) {
+    pauseWaitLine = (
+      <ChainResultCount
+        decisionId={chain.decisionId}
+        onCounted={chain.refetch}
+      />
+    );
+  } else if (chain.pauseWait !== null) {
+    pauseWaitLine = (
+      <p className="tw-m-0 tw-max-w-xs tw-text-xs tw-leading-5 tw-text-iron-400">
+        {waitLine(chain.pauseWait)}
+      </p>
+    );
+  }
+
   const content = (
     <>
       {!archiveOnly && (
@@ -230,19 +248,7 @@ export default function ChainDecisionAdmin({
           }}
           action={
             pauseCommand === null ? (
-              chain.pauseWait?.kind === "counting" &&
-              chain.decisionId !== null ? (
-                <ChainResultCount
-                  decisionId={chain.decisionId}
-                  onCounted={chain.refetch}
-                />
-              ) : (
-                chain.pauseWait !== null && (
-                  <p className="tw-m-0 tw-max-w-xs tw-text-xs tw-leading-5 tw-text-iron-400">
-                    {waitLine(chain.pauseWait)}
-                  </p>
-                )
-              )
+              pauseWaitLine
             ) : (
               <button
                 type="button"
