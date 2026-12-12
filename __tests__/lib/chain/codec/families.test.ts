@@ -45,13 +45,18 @@ const hex = (code: number) => `0x${code.toString(16).padStart(4, "0")}`;
 /** EIP-712's own types, which no nested struct's name may take. */
 const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;
 
-/**
- * Every type the page pins of itself and of no family file: each type of
- * every operation and case GET /v1/ops lists, read with no family loaded.
- */
-function ownTypes(): ReadonlySet<string> {
+/** What the page pins of itself and of no family file. */
+interface OwnPins {
+  /** Every type of each operation and case GET /v1/ops lists. */
+  readonly types: ReadonlySet<string>;
+  /** Its pinned types for a primary type; null for one it pins no body of. */
+  readonly pinned: typeof pinnedTypes;
+}
+
+/** The page's own pins, read with no family file loaded. */
+function ownPins(): OwnPins {
   const FAMILY_INDEX = "@/lib/chain/codec/families";
-  let out: ReadonlySet<string> = new Set();
+  let out: OwnPins = { types: new Set(), pinned: () => null };
   jest.isolateModules(() => {
     jest.doMock(FAMILY_INDEX, () => ({
       FAMILIES: {},
@@ -67,21 +72,33 @@ function ownTypes(): ReadonlySet<string> {
     const primaries = opSchemasOf(CHAIN_OPS.filter((op) => op.listed)).flatMap(
       (s) => [s.primaryType, ...s.cases.map((c) => c.primaryType)]
     );
-    out = new Set(
-      primaries.flatMap((p) => (p === null ? [] : Object.keys(own(p) ?? {})))
-    );
+    out = {
+      types: new Set(
+        primaries.flatMap((p) => (p === null ? [] : Object.keys(own(p) ?? {})))
+      ),
+      pinned: own,
+    };
   });
   jest.dontMock(FAMILY_INDEX);
   return out;
 }
 
-const OWN_TYPES = ownTypes();
+const OWN_PINS = ownPins();
 
 function familyProblems(
   families: Readonly<Record<string, OpFamily>>,
   signed: Readonly<Record<string, { readonly codec: OperationSchema }>>,
-  own: ReadonlySet<string> = OWN_TYPES
+  own: OwnPins = OWN_PINS
 ): string[] {
+  /**
+   * Whether the page pins `type` itself: as a type of an operation the
+   * chain lists, or as a primary type or `<Op>Body` of a body it pins,
+   * listed or not (BODIES).
+   */
+  const pagePins = (type: string): boolean =>
+    own.types.has(type) ||
+    own.pinned(type) !== null ||
+    own.pinned(type.replace(/Body$/, "")) !== null;
   const problems: string[] = [];
   const opFile = new Map<string, string>();
   const nestedFile = new Map<string, string>();
@@ -124,7 +141,7 @@ function familyProblems(
         }
       }
       const primary = codec.primaryType;
-      if (own.has(primary) || own.has(`${primary}Body`)) {
+      if (pagePins(primary) || pagePins(`${primary}Body`)) {
         problems.push(`${name}: its type ${primary} is the page's own`);
       }
       const typeOf = primaryOf.get(primary);
@@ -154,7 +171,7 @@ function familyProblems(
   for (const type of nestedFile.keys()) {
     if (ATOMIC.test(type)) {
       problems.push(`${type}: an EIP-712 type's own name`);
-    } else if (own.has(type)) {
+    } else if (pagePins(type)) {
       problems.push(`${type}: the page pins it already`);
     } else if (
       primaryOf.has(type) ||
@@ -196,6 +213,8 @@ describe("the family files", () => {
     const three = choice(3, "ExampleChoiceThree");
     const four = choice(4, "ExampleChoiceFour");
     const restated = op("EXAMPLE_RESTATED", 0x09f8, "HandleRelease");
+    // A body the page pins that the chain's rule version 16 list leaves out.
+    const later = op("EXAMPLE_LATER", 0x09f5, "SubmissionEdit");
     const typeTwice = op("EXAMPLE_TYPE_TWICE", 0x09f7, "ExampleChoiceOne");
     const leftOut = familyOperation(
       "EXAMPLE_LEFT_OUT",
@@ -235,13 +254,20 @@ describe("the family files", () => {
       votes: {
         ops: {
           EXAMPLE_RESTATED: entry(restated),
+          EXAMPLE_LATER: entry(later),
           EXAMPLE_TYPE_TWICE: entry(typeTwice),
           EXAMPLE_LEFT_OUT: {
             ...entry(leftOut),
             optional: ["memo", "amount", "nope"],
           },
         },
-        nested: { uint8: [], GrantScope: [], ExampleChoiceOneBody: [] },
+        nested: {
+          uint8: [],
+          GrantScope: [],
+          ExampleChoiceOneBody: [],
+          TxHeader: [],
+          SubmissionEditBody: [],
+        },
       },
     };
     const signed = {
@@ -255,6 +281,7 @@ describe("the family files", () => {
       OTHER_CHOICE: { codec: three },
       EXAMPLE_CHOICE_BOTH: { codec: four },
       EXAMPLE_RESTATED: { codec: restated },
+      EXAMPLE_LATER: { codec: later },
       EXAMPLE_TYPE_TWICE: { codec: typeTwice },
       EXAMPLE_LEFT_OUT: { codec: leftOut },
     };
@@ -270,12 +297,15 @@ describe("the family files", () => {
       "OTHER_CHOICE: its codec is named EXAMPLE_CHOICE",
       "EXAMPLE_CHOICE_BOTH: both a case and an action",
       "EXAMPLE_RESTATED: its type HandleRelease is the page's own",
+      "EXAMPLE_LATER: its type SubmissionEdit is the page's own",
       "EXAMPLE_TYPE_TWICE: its type ExampleChoiceOne is also EXAMPLE_CHOICE_ONE's",
       "EXAMPLE_LEFT_OUT: amount isn't an optional field of its body",
       "EXAMPLE_LEFT_OUT: nope isn't an optional field of its body",
       "uint8: an EIP-712 type's own name",
       "GrantScope: the page pins it already",
       "ExampleChoiceOneBody: an operation's own type",
+      "TxHeader: the page pins it already",
+      "SubmissionEditBody: the page pins it already",
     ]);
   });
 
