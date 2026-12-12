@@ -98,6 +98,7 @@ describe("engine deps", () => {
       WsMessageType.E2EE_DEVICE_ADDED,
       WsMessageType.E2EE_DEVICE_REVOKED,
       WsMessageType.E2EE_ROSTER_CHANGED,
+      WsMessageType.E2EE_PQ_CHANGED,
     ]);
     handlers.get(WsMessageType.E2EE_GROUP_EVENT)?.({ group: "0x1", seq: 4 });
     expect(listener).toHaveBeenCalledWith({

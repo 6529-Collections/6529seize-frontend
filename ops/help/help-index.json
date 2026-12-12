@@ -4263,6 +4263,58 @@
       ]
     },
     {
+      "id": "messages.encrypted-device-approval",
+      "kind": "workflow",
+      "environments": ["local", "staging"],
+      "title": "Post-quantum device approval for encrypted chats",
+      "aliases": [
+        "post-quantum protection",
+        "turn on post-quantum protection",
+        "approve this device",
+        "approve a new device",
+        "approval code",
+        "a new device wants to join your chats",
+        "waiting for approval",
+        "use your recovery code instead",
+        "security key changed",
+        "turned on post-quantum protection after the cutoff",
+        "new device can't join this chat"
+      ],
+      "keywords": [
+        "post-quantum",
+        "quantum",
+        "device approval",
+        "approval code",
+        "recovery code",
+        "cutoff",
+        "security key",
+        "encrypted",
+        "devices",
+        "SLH-DSA"
+      ],
+      "facts": [
+        "Post-quantum protection is a per-profile setting for encrypted chats. Once it is on, your devices and your chat partners trust a new device of yours only when one of your devices, or your recovery code, has approved it with a post-quantum signature (SLH-DSA-SHAKE-128s, FIPS 205). It appears only where the 6529.io API supports device approval; there is no control to turn it off.",
+        "Turn it on with Turn on on the Post-quantum protection card in Preferences > Devices & security, or on the encrypted inbox reminder Protect your chats against future attacks on wallet keys (Remind me in 7 days, then 30). It needs encrypted backup: enter your recovery code, or set up backup first and use its new code. Then Confirm your devices (this device stays checked; unchecked devices are revoked once this device is approved), select These are all mine, sign once with this device's own wallet (with another wallet connected, the first step names this device's wallet and waits until you connect it), and wait while Re-authorizing your devices counts each kept device, about 2 seconds per device on a computer. A declined signature changes nothing.",
+        "A device set up after that stays out of every chat until it is approved. Its encrypted inbox shows Approve this device with a 12-character code (XXXX-XXXX-XXXX). On a device you already have, the encrypted inbox and the device's row in Devices & security show A new device wants to join your chats with its name, kind and age; type the code and select Approve, which takes a few seconds. A device that can't approve says to approve from another device or with the recovery code on the new device.",
+        "Use your recovery code instead, on the new device, approves it with the recovery code you had when you turned protection on. Replacing the backup's recovery code later does not change that key, so keep the earlier code.",
+        "A device that waits for approval can't revoke an approved device: Devices & security says so in place of Revoke, and 6529.io refuses it too.",
+        "6529.io can set a cutoff date, which the card and the inbox reminder then show; the reminder never hides past the day before it. From the cutoff, none of the devices of a person without post-quantum protection can be added to an encrypted chat: their devices stay out of chats created from then on and their new devices can't join. Turning it on after the cutoff still works, but each chat partner, existing partners included, accepts it once on each of their devices; so does protection set up again.",
+        "Chat partners see Waiting for name to approve their new device on one of their other devices while it waits; name's security key changed, name turned on post-quantum protection after the cutoff, or name turned on post-quantum protection with a wallet this device hasn't seen for them, with Accept it only if you have checked with them, Accept and Ignore, in every chat with them, under the member list, and in New message or Add people when you pick them; and after the cutoff, name hasn't turned on post-quantum protection, so their new device can't join this chat."
+      ],
+      "canonical_path": "/preferences?tab=security",
+      "link_label": "Devices & security",
+      "related_paths": ["/messages/encrypted"],
+      "tags": ["messages", "encryption", "security", "devices"],
+      "source_refs": [
+        "ops/docs/encrypted-messages.md",
+        "components/e2ee/pq/E2eePqCard.tsx",
+        "components/e2ee/pq/E2eePqEnrolDialog.tsx",
+        "components/e2ee/pq/E2eePqWaitingPanel.tsx",
+        "components/e2ee/pq/E2eePqPendingDevicesBanner.tsx",
+        "components/e2ee/conversation/E2eeUntrustedDeviceBanners.tsx"
+      ]
+    },
+    {
       "id": "messages.unencrypted-dm-deletion",
       "kind": "workflow",
       "title": "Unencrypted direct messages: export, move and the 1 December 2026 deletion",

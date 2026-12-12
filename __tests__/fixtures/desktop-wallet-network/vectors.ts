@@ -12,6 +12,11 @@
  * decision's settle lane, a 10-minute window); `NETWORK_SETTLE_LANE_VECTORS`
  * pins the settle lane.
  *
+ * The post-quantum enrolment of encrypted chats (`PqEnrolment`, D258(b) F9)
+ * shares the 6529 Network's domain name under the pre-genesis salt; its
+ * vectors check that both sides accept exactly that schema and still refuse
+ * everything else in the name.
+ *
  * The wallet is a public development account (Hardhat/Anvil account 1).
  */
 
@@ -53,6 +58,12 @@ import {
   voteSet,
   waveRatingSet,
 } from "@/lib/chain-waves/ops";
+import {
+  buildEnrolmentTypedData,
+  deviceSetHash,
+  PQ_DOMAIN,
+  ZERO32,
+} from "@/lib/e2ee/pq/records";
 
 /** Public development account (Hardhat/Anvil account 1), the signer. */
 export const NETWORK_VECTOR_WALLET =
@@ -146,6 +157,7 @@ export type NetworkVectorExpectation =
         | "network-rule"
         | "wrong-wallet"
         | "settle-signer"
+        | "statement-mismatch"
         | "unhashable-typed-data";
     };
 
@@ -1199,6 +1211,122 @@ function delegationRefusals(): NetworkVector[] {
   ];
 }
 
+/** keccak256 of the shared PQ vectors' root and first approval key. */
+const PQ_ROOT_KEY_HASH: Hex =
+  "0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3";
+const PQ_CONTROL_KEY_HASH: Hex =
+  "0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0";
+
+type PqMessage = Record<string, unknown>;
+
+/**
+ * A `PqEnrolment` request for the vector wallet (D258(b)), with `change`
+ * applied to the message, domain or types as signed.
+ */
+function pqEnrolment(
+  change: {
+    readonly message?: (message: PqMessage) => PqMessage;
+    readonly domain?: (domain: Body) => Body;
+    readonly types?: (
+      fields: readonly { name: string; type: string }[]
+    ) => readonly { name: string; type: string }[];
+  } = {}
+): Built {
+  const typed = buildEnrolmentTypedData({
+    wallet: NETWORK_VECTOR_WALLET,
+    profile: "6529-pq-test-profile-0001",
+    key_type: 8,
+    root_key_hash: PQ_ROOT_KEY_HASH,
+    control_key_hash: PQ_CONTROL_KEY_HASH,
+    previous_root_key_hash: ZERO32,
+    device_set: deviceSetHash([`0x${"d1".repeat(32)}`, `0x${"d2".repeat(32)}`]),
+    nonce: `0x${"4e".repeat(32)}`,
+    issued_at: NETWORK_VECTOR_NOW / 1000,
+  });
+  const fields = typed.types.PqEnrolment;
+  return serialize({
+    domain: change.domain ? change.domain(typed.domain) : typed.domain,
+    types: { PqEnrolment: change.types ? change.types(fields) : fields },
+    primaryType: typed.primaryType,
+    message: change.message ? change.message(typed.message) : typed.message,
+  });
+}
+
+/** `PqEnrolment` variants each side refuses, and an operation under its salt. */
+function pqEnrolmentRefusals(): NetworkVector[] {
+  return [
+    typedVector(
+      "pq-enrolment-other-wallet",
+      pqEnrolment({
+        message: (message) => ({ ...message, wallet: OTHER_WALLET }),
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "pq-enrolment-statement",
+      pqEnrolment({
+        message: (message) => ({
+          ...message,
+          statement: `${String(message["statement"])} `,
+        }),
+      }),
+      refused("statement-mismatch")
+    ),
+    typedVector(
+      "pq-enrolment-key-type",
+      pqEnrolment({ message: (message) => ({ ...message, keyType: 7 }) }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "pq-enrolment-same-keys",
+      pqEnrolment({
+        message: (message) => ({
+          ...message,
+          controlKeyHash: message["rootKeyHash"],
+        }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "pq-enrolment-previous-root",
+      pqEnrolment({
+        message: (message) => ({
+          ...message,
+          previousRootKeyHash: PQ_CONTROL_KEY_HASH,
+        }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "pq-enrolment-network-salt",
+      pqEnrolment({
+        domain: (domain) => ({ ...domain, salt: NETWORK_VECTOR_ID }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "pq-enrolment-chain-id",
+      pqEnrolment({ domain: (domain) => ({ ...domain, chainId: 1 }) }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "pq-enrolment-extra-field",
+      pqEnrolment({
+        types: (fields) => [...fields, { name: "note", type: "string" }],
+        message: (message) => ({ ...message, note: "hidden" }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "pre-genesis-salt-operation",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        networkId: PQ_DOMAIN.salt,
+      }),
+      refused("unknown-typed-data")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -1390,6 +1518,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       params: [stringToHex(drip), NETWORK_VECTOR_WALLET],
       expect: ok("networkDrip"),
     },
+    typedVector("pq-enrolment", pqEnrolment(), ok("pqEnrolment")),
     // Refused on both sides.
     typedVector(
       "other-network",
@@ -1629,5 +1758,6 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       ],
       expect: refused("unknown-message"),
     },
+    ...pqEnrolmentRefusals(),
   ];
 }

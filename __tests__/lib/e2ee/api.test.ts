@@ -172,6 +172,49 @@ describe("E2EE REST client (contract 4.2)", () => {
     );
   });
 
+  it("maps the post-quantum device approval routes (D258(b))", async () => {
+    const api = createE2eeApiClient(ACCOUNT);
+    const signal = new AbortController().signal;
+    const body = { x: 1 };
+    await api.announcePqApprovalKey(KEY, body as never);
+    await api.createPqEnrolment(body as never);
+    await api.createPqGrant(body as never);
+    await api.getProfilePq("p 1", signal);
+    expect(
+      postMock.mock.calls.map(([arg]) => [arg.endpoint, arg.body])
+    ).toEqual([
+      [`e2ee/devices/${KEY}/pq-key`, body],
+      ["e2ee/pq/enrolments", body],
+      ["e2ee/pq/grants", body],
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "e2ee/profiles/p%201/pq",
+        errorMode: "structured",
+        signal,
+      })
+    );
+  });
+
+  it("sends a KeyPackage claim as given: pq_aware is the engine's call (D258(b) F8, v1.3 11.2)", async () => {
+    const claim = { targets: [{ profile_id: "p1" }], claimer_device_key: KEY };
+    await createE2eeApiClient(ACCOUNT).claimKeyPackages(claim);
+    expect(postMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        endpoint: "e2ee/key-packages/claim",
+        body: claim,
+      })
+    );
+    const aware = { ...claim, pq_aware: true };
+    await createE2eeApiClient(ACCOUNT).claimKeyPackages(aware);
+    expect(postMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        endpoint: "e2ee/key-packages/claim",
+        body: aware,
+      })
+    );
+  });
+
   it("turns structured errors into typed E2eeApiErrors", async () => {
     postMock.mockRejectedValueOnce(
       structuredError(409, {

@@ -38,6 +38,7 @@ export function buildE2eeApiClient({
       post(`e2ee/devices/${enc(deviceKey)}/revoke`, body),
     uploadKeyPackages: (deviceKey, body) =>
       post(`e2ee/devices/${enc(deviceKey)}/key-packages`, body),
+    // `pq_aware` (D258(b) F8) is the engine's call (engine/claims.ts).
     claimKeyPackages: (body) => post(`e2ee/key-packages/claim`, body),
     checkEligibility: (body) => post(`e2ee/eligibility`, body),
     createGroup: (body) => post(`e2ee/groups`, body),
@@ -98,5 +99,11 @@ export function buildE2eeApiClient({
         signal
       ),
     report: (body) => post(`e2ee/reports`, body),
+    announcePqApprovalKey: (deviceKey, body) =>
+      post(`e2ee/devices/${enc(deviceKey)}/pq-key`, body),
+    createPqEnrolment: (body) => post(`e2ee/pq/enrolments`, body),
+    createPqGrant: (body) => post(`e2ee/pq/grants`, body),
+    getProfilePq: (profileId, signal) =>
+      get(`e2ee/profiles/${enc(profileId)}/pq`, undefined, signal),
   };
 }

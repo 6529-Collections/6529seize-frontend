@@ -1,5 +1,12 @@
 import type { E2eeApiClient } from "../../../lib/e2ee/api";
 
+/** SLH-DSA-SHAKE-128s verification (lib/e2ee/pq/validity.ts SlhDsaVerify). */
+export type FakePqVerify = (
+  publicKey: Uint8Array,
+  message: Uint8Array,
+  signature: Uint8Array
+) => Promise<boolean>;
+
 export interface FakeResponse {
   status: number;
   body: any;
@@ -106,6 +113,22 @@ export interface FakeDeliveryService {
     deviceKey: string,
     signed: { grant: unknown; wallet_signature: string }
   ): Promise<{ device_key: string; grant_id: string }>;
+  /**
+   * false: a server from before device approval (no pq fields on
+   * GET e2ee/me, 404 on the pq routes, approvals ignored).
+   */
+  setPqEnabled(enabled: boolean): void;
+  /** D258(b): the cutoff (ms), or null for none. */
+  setPqCutoff(cutoffAt: number | null): void;
+  /** E2EE_PQ_WALLET_RESET: true lets a wallet enrolment replace the current one. */
+  setPqWalletReset(enabled: boolean): void;
+  /** Checks grant signatures; without one only their length is checked. */
+  setPqVerify(verify: FakePqVerify | null): void;
+  /**
+   * true: a claim body with a field the server does not know is refused
+   * (400), as the backend's Joi schema does (`pq_aware` only with pq on).
+   */
+  setStrictClaimFields(strict: boolean): void;
 }
 
 export function createFakeDeliveryService(options?: {
@@ -115,6 +138,16 @@ export function createFakeDeliveryService(options?: {
   v1GrantsAccepted?: boolean;
   /** false: an API from before replace_one_time, which refuses it (400). */
   replaceOneTime?: boolean;
+  /** false: a server from before device approval (on by default). */
+  pqEnabled?: boolean;
+  /** D258(b): the cutoff (ms); none by default. */
+  pqCutoffAt?: number | null;
+  /** E2EE_PQ_WALLET_RESET on (off by default). */
+  pqWalletReset?: boolean;
+  /** Checks grant signatures; without one only their length is checked. */
+  pqVerify?: FakePqVerify;
+  /** Refuses unknown claim fields (400), as the backend's Joi schema does. */
+  strictClaimFields?: boolean;
 }): FakeDeliveryService;
 export function createFakeApiClient(
   ds: FakeDeliveryService,
