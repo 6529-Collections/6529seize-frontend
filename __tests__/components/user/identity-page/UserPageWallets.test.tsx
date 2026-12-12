@@ -466,6 +466,32 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(screen.queryByTestId("join-requests")).not.toBeInTheDocument();
   });
 
+  it("says your identity isn't on the chain yet and shows the requests to join, signed in with its wallet the chain has in no identity", () => {
+    jest.mocked(useChainIdentityOf).mockReturnValue(settled(null) as never);
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.primary } as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.getByTestId("join-requests")).toBeInTheDocument();
+    expect(mockJoins).toMatchObject({ wallet: north.primary });
+    expect(
+      screen.getByText(
+        "northlight isn't on the 6529 Network yet. Create it there with this wallet."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Create it on the 6529 Network" })
+    ).toHaveAttribute("href", "/network/identity");
+    for (const name of [
+      "Add a wallet",
+      "Leave this identity",
+      "Add a wallet or leave this identity",
+    ]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    }
+  });
+
   it("reads nothing for fees or joins on someone else's identity", () => {
     signedInAs("quietharbor");
     render(<UserPageWallets profile={apiIdentity("northlight")} />);

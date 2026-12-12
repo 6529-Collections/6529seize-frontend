@@ -53,6 +53,8 @@ import { useOwnChainTools } from "./useOwnChainTools";
 import WalletShortcuts from "./WalletShortcuts";
 
 const MANAGE_HREF = "/network/identity#chain-identity-wallets";
+/** Where a wallet in no identity on the chain makes one: the create page. */
+const CREATE_HREF = "/network/identity";
 
 /**
  * "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL". A count
@@ -236,7 +238,10 @@ function policyGateOf(read: {
  * Add a wallet and Leave this identity: /network/identity's own flows.
  * Signed in with one of the identity's wallets, they are here; signed in
  * with another wallet, a line says which wallet to use, and the requests
- * for that wallet to join an identity show under it.
+ * for that wallet to join an identity show under it. A wallet the chain
+ * has in no identity is in none here, though 6529.io lists it; where the
+ * identity isn't on the chain yet, the line says so and links to where it
+ * is made.
  */
 function ManageWallets({
   name,
@@ -296,7 +301,8 @@ function ManageWallets({
     );
   }
   const signedIn = address?.toLowerCase() ?? null;
-  const inIdentity = !!signedIn && wallets.includes(signedIn);
+  const inIdentity =
+    joiner === null && !!signedIn && wallets.includes(signedIn);
   if (inIdentity) {
     return (
       <div
@@ -309,19 +315,25 @@ function ManageWallets({
       </div>
     );
   }
+  // The identity isn't on the chain yet, and neither is this wallet.
+  const notOnChain = identity === null && joiner !== null;
   return (
     <>
       <div
         className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
       >
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "identityPage.wallets.manageConnect", { name })}
+          {notOnChain
+            ? t(locale, "identityPage.wallets.notOnChain", { name })
+            : t(locale, "identityPage.wallets.manageConnect", { name })}
         </p>
         <Link
-          href={MANAGE_HREF}
+          href={notOnChain ? CREATE_HREF : MANAGE_HREF}
           className="desktop-hover:hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
         >
-          {t(locale, "identityPage.wallets.manageLink")}
+          {notOnChain
+            ? t(locale, "identityPage.wallets.createLink")
+            : t(locale, "identityPage.wallets.manageLink")}
         </Link>
       </div>
       {joiner ? (

@@ -71,6 +71,8 @@
   "identityPage.wallets.manageHeading": "Add or remove wallets",
   "identityPage.wallets.manageConnect": "Connect one of {name}'s wallets to add a wallet or leave this identity.",
   "identityPage.wallets.manageLink": "Add a wallet or leave this identity",
+  "identityPage.wallets.notOnChain": "{name} isn't on the 6529 Network yet. Create it there with this wallet.",
+  "identityPage.wallets.createLink": "Create it on the 6529 Network",
   "identityPage.wallets.feeBalances": "Balances for fees",
   "identityPage.control.heading": "Control",
   "identityPage.control.merged": "Merged",
