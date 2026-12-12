@@ -80,7 +80,8 @@ export function submissionWithdraw(body: Json): BodyResult {
  * SUBMISSION_CREATE's, and the same rules hold: the entry is named, the
  * version is 1 or more, the manifest is a non-zero commitment and the
  * content is a CID. The chain checks the author, the entry's status and the
- * 15 minutes.
+ * 15 minutes at its handler, with the fee charged, which is why the
+ * website caps the header's expiresAt at the window's end.
  */
 export function submissionEdit(body: Json): BodyResult {
   const entry = word(body["entryId"]);
