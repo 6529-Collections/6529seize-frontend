@@ -60,11 +60,16 @@ const same = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length &&
   [...a].sort().join("\n") === [...b].sort().join("\n");
 
+// The gateway's answer is read without a schema: a list may be missing, or
+// not a list at all.
+const isList = <T>(items: readonly T[] | undefined): items is readonly T[] =>
+  Array.isArray(items);
+
 function keysOf<T>(
   items: readonly T[] | undefined,
   keyOf: (item: T) => string | null
 ): string[] | null {
-  if (!Array.isArray(items)) return null;
+  if (!isList(items)) return null;
   const keys: string[] = [];
   for (const item of items) {
     const key = keyOf(item);

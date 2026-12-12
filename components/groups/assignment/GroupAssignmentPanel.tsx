@@ -436,21 +436,21 @@ function GroupAssignmentDraftFooter({
       }
     />
   );
-  // Only shown on the 6529 Network while the draft hides: say why, and
-  // leave turning it off to the person.
-  const privacyControl =
-    showPrivacyControl && isCriteriaReplacementActive && !isSearchPanel ? (
-      networkGroup ? (
-        <div className="tw-flex tw-flex-col tw-gap-1">
-          {privacySwitch}
-          <p className="tw-mb-0 tw-mt-0 tw-max-w-xs tw-text-sm tw-text-iron-400">
-            {t(locale, "waves.create.groups.draft.networkHidden")}
-          </p>
-        </div>
-      ) : (
-        privacySwitch
-      )
-    ) : undefined;
+  let privacyControl: ReactNode;
+  if (showPrivacyControl && isCriteriaReplacementActive && !isSearchPanel) {
+    // Only shown on the 6529 Network while the draft hides: say why, and
+    // leave turning it off to the person.
+    privacyControl = networkGroup ? (
+      <div className="tw-flex tw-flex-col tw-gap-1">
+        {privacySwitch}
+        <p className="tw-mb-0 tw-mt-0 tw-max-w-xs tw-text-sm tw-text-iron-400">
+          {t(locale, "waves.create.groups.draft.networkHidden")}
+        </p>
+      </div>
+    ) : (
+      privacySwitch
+    );
+  }
 
   return (
     <CreateWaveInlineGroupDraftSummary
