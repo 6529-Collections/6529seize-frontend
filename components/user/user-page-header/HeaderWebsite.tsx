@@ -15,7 +15,10 @@ export function getWebsiteStatement(
   );
 }
 
-/** The longest website label the header shows, in characters. */
+/**
+ * The longest website label the header shows, in characters.
+ * @api Tests read it.
+ */
 export const WEBSITE_LABEL_MAX = 60;
 
 function shortLabel(label: string): string {

@@ -59,7 +59,7 @@ export interface IdentityContent {
 }
 
 /** 6529.io's About editor takes at most 500 characters; a document's About shows as much. */
-export const ABOUT_SHOWN_MAX = 500;
+const ABOUT_SHOWN_MAX = 500;
 
 function shownAbout(bio: string | null): string | null {
   if (bio === null) return null;
@@ -228,7 +228,7 @@ export async function readBlockedCids(
  * when 6529 doesn't show it; or "missing", when it couldn't be read or
  * failed a check, and the page keeps 6529.io's own image.
  */
-export type ContentImage =
+type ContentImage =
   | { readonly kind: "shown"; readonly blob: Blob }
   | { readonly kind: "blocked" }
   | { readonly kind: "missing" };

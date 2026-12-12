@@ -24,7 +24,6 @@ import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
 import { readsChain, useChainIdentityOf } from "./useIdentityChain";
 
 export {
-  headerContentOf,
   type BannerContent,
   type ContentImageView,
   type HeaderContent,
@@ -64,6 +63,7 @@ function useContentImage(
  * `initial` is the document as the server read it for the page, so the
  * server's HTML and the first render in the browser agree, and nothing
  * moves after hydration. The browser's own read replaces it once done.
+ * @api Tests read it.
  */
 export function useIdentityContent(
   profile: ApiIdentity,

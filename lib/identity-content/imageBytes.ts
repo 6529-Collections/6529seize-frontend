@@ -5,18 +5,7 @@
  */
 export const IMAGE_MAX_BYTES = 1_048_576;
 
-export type ContentImageType =
-  | "image/png"
-  | "image/jpeg"
-  | "image/webp"
-  | "image/gif";
-
-export const CONTENT_IMAGE_TYPES: readonly ContentImageType[] = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-];
+type ContentImageType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 

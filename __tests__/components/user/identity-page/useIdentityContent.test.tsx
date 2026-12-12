@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import {
-  headerContentOf,
   useHeaderContent,
   useIdentityContent,
   type SiteValues,
@@ -11,7 +10,10 @@ import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityC
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { EMPTY_BLOCK_LIST } from "@/lib/identity-content/blockList";
 import { contentCidOf } from "@/lib/identity-content/contentCid";
-import { drawnContentOf } from "@/lib/identity-content/headerContent";
+import {
+  drawnContentOf,
+  headerContentOf,
+} from "@/lib/identity-content/headerContent";
 import {
   readBlockedCids,
   readContentImage,

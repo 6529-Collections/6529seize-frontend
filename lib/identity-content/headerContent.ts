@@ -179,7 +179,7 @@ export function headerContentOf(
  * the default colours, or the document's colours. Those are null where
  * the document names only a banner image, which such a copy doesn't draw.
  */
-export type DrawnBanner =
+type DrawnBanner =
   | { readonly kind: "site" }
   | { readonly kind: "default" }
   | {
@@ -192,7 +192,7 @@ export type DrawnBanner =
  * card. It draws no image from the document, so where the header's
  * picture would come from the document, the copy shows no picture.
  */
-export interface DrawnContent {
+interface DrawnContent {
   /** The About shown, or null for none. */
   readonly about: string | null;
   /** Whether the picture shown is 6529.io's. */
