@@ -15,7 +15,6 @@ import type { CicStatement } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { amIUser } from "@/helpers/Helpers";
 import { PROFILE_PREFERENCES_HREF } from "@/helpers/preferences-navigation";
-import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
@@ -35,11 +34,9 @@ import UserPageHeaderBanner from "./banner/UserPageHeaderBanner";
 import UserPageHeaderName from "./name/UserPageHeaderName";
 import UserPageHeaderPfp from "./pfp/UserPageHeaderPfp";
 import UserPageHeaderPfpWrapper from "./pfp/UserPageHeaderPfpWrapper";
-import {
-  useHeaderContent,
-  type HeaderContent,
-} from "../identity-page/useIdentityContent";
+import type { HeaderContent } from "../identity-page/useIdentityContent";
 import type { IdentityContent } from "@/lib/identity-content/profileContent";
+import { useHeaderDocument } from "./useHeaderDocument";
 import UserPageHeaderStats from "./stats/UserPageHeaderStats";
 import UserPageHeaderSubscriptionStatus from "./UserPageHeaderSubscriptionStatus";
 import UserPageHeaderEditProfile from "./UserPageHeaderEditProfile";
@@ -52,7 +49,7 @@ import ProfileHeaderRelationshipActions, {
 import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
 import { ChainSinceLine } from "../identity-page/IdentityHeaderChain";
 import HeaderRingSlot from "./HeaderRingSlot";
-import HeaderWebsite, { getWebsiteStatement } from "./HeaderWebsite";
+import HeaderWebsite from "./HeaderWebsite";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
   PROFILE_MOBILE_ACTION_CLASS,
@@ -77,24 +74,11 @@ type Props = {
 
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
 const PROFILE_MOBILE_ONLY_CLASS = "lg:tw-hidden";
-const ABOUT_STATEMENT_TYPE: CicStatement["statement_type"] = STATEMENT_TYPE.BIO;
 
 type WebsiteAction = Readonly<{
   href: string;
   handle: string;
 }>;
-
-function getAboutStatement(
-  statements: CicStatement[] | null | undefined
-): CicStatement | null {
-  return (
-    statements?.find(
-      (statement) =>
-        statement.statement_type === ABOUT_STATEMENT_TYPE &&
-        statement.statement_group === STATEMENT_GROUP.GENERAL
-    ) ?? null
-  );
-}
 
 function ProfilePreferencesButton({
   iconOnly = false,
@@ -547,25 +531,10 @@ export default function UserPageHeaderClient({
       initialFollowersCount,
     });
 
-  const aboutStatement = useMemo(
-    () => getAboutStatement(statements),
-    [statements]
-  );
-
-  const websiteStatement = useMemo(
-    () => getWebsiteStatement(statements),
-    [statements]
-  );
-  // The identity's profile document on the 6529 chain: one the holder signed
-  // shows whole; useHeaderContent says where 6529.io's own values show.
-  const documentContent = useHeaderContent(
+  const { aboutStatement, documentContent } = useHeaderDocument(
     profile,
-    {
-      defaultBanner1,
-      defaultBanner2,
-      hasAbout: aboutStatement !== null,
-      website: websiteStatement?.statement_value ?? null,
-    },
+    statements,
+    { defaultBanner1, defaultBanner2 },
     initialDocument
   );
   const { banner1Color, banner2Color } = documentContent;
