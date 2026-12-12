@@ -1,5 +1,10 @@
 import type { Page, Route } from "@playwright/test";
+import { type Hex, sha256 } from "viem";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
+import {
+  PROFILE_DOC_KEYS,
+  prepareProfileDoc,
+} from "@/lib/chain-identity/profileDoc";
 import {
   keyAuthAtKey,
   keyAuthKey,
@@ -63,6 +68,42 @@ const chainIdentity = (
   ...extra,
 });
 
+/**
+ * northlight's details document, as the import writes one: version 1, at
+ * the identity's creation height, unsigned (its signature is the 4-byte
+ * zero length). Its fields are the ones this sandbox gives northlight
+ * elsewhere: the About and website 6529.io shows, its classification, and
+ * the banner colors the validator app shows. It has no name or picture.
+ */
+export const NORTH_DETAILS = (() => {
+  const { unsigned } = prepareProfileDoc(
+    {
+      principal: north.principalId as Hex,
+      version: 1,
+      prev: "0x",
+      fields: new Map([
+        [PROFILE_DOC_KEYS.classification, "PSEUDONYM"],
+        [
+          PROFILE_DOC_KEYS.bio,
+          "Collecting since 2021. Mostly Memes, some generative art.",
+        ],
+        [PROFILE_DOC_KEYS.website, "https://northlight.example"],
+        [PROFILE_DOC_KEYS.banner1, "#1f3a8a"],
+        [PROFILE_DOC_KEYS.banner2, "#0f766e"],
+      ]),
+    },
+    `0x${"00".repeat(32)}`
+  );
+  const bytes = new Uint8Array(unsigned.length + 4);
+  bytes.set(unsigned);
+  const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
+  return {
+    bytes,
+    cid,
+    profile: { docCid: cid, version: 1, updatedHeight: north.createdHeight },
+  };
+})();
+
 const NORTHLIGHT = chainIdentity(
   north.principalId,
   north.handle,
@@ -70,6 +111,7 @@ const NORTHLIGHT = chainIdentity(
   {
     createdHeight: north.createdHeight,
     createdMs: north.createdMs,
+    profile: NORTH_DETAILS.profile,
     hasPolicy: true,
     validatorSeat: { account: north.validatorWallet, setHeight: 1810 },
     seatDefault: { account: north.validatorWallet },
@@ -761,6 +803,17 @@ export async function routeIdentityPageGateway(
         : { read: READ, data },
     });
   });
+  // The document store: northlight's details document, by its CID. A
+  // route added later answers first, so this one takes that path alone.
+  await page.route(
+    `${fixture.gateway}/v1/docs/${NORTH_DETAILS.cid}`,
+    async (route: Route) => {
+      await route.fulfill({
+        headers: { ...CORS, "content-type": "application/octet-stream" },
+        body: Buffer.from(NORTH_DETAILS.bytes),
+      });
+    }
+  );
 }
 
 export const IDENTITY_PAGE_FIXTURE = fixture;
