@@ -19,10 +19,14 @@ import {
 } from "@/lib/chain-waves/pollWriters";
 
 let mockActive = true;
+let mockWriteCheck: "known" | "checking" | "unavailable" = "known";
 const mockSetToast = jest.fn();
 
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useChainPollsActive: () => mockActive,
+}));
+jest.mock("@/components/waves-move/WavesMoveScope", () => ({
+  useWavesMoveWriteCheck: () => mockWriteCheck,
 }));
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -102,6 +106,7 @@ const render = (queueDrop: jest.Mock = jest.fn(() => true)) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockActive = true;
+  mockWriteCheck = "known";
   write.mockReset();
 });
 
@@ -317,6 +322,37 @@ describe("useChainPollSender", () => {
     expect(queueDrop).toHaveBeenCalledTimes(1);
     expect(hook.result.current.stage).toBeNull();
   });
+
+  it.each([
+    [
+      "checking",
+      "This site is still checking whether this wave moved to the 6529 Network, so nothing was sent. Try again in a moment.",
+    ],
+    [
+      "unavailable",
+      "This site couldn't check whether this wave moved to the 6529 Network, so nothing was sent. Reload the page and try again.",
+    ],
+  ] as const)(
+    "refuses while the wave's part in the move is %s, before anything is read or signed",
+    (check, sentence) => {
+      mockWriteCheck = check;
+      const { queueDrop, hook } = render();
+
+      let sent: false | Promise<boolean> | undefined;
+      act(() => {
+        sent = hook.result.current.send?.(bodyOf());
+      });
+
+      expect(sent).toBe(false);
+      expect(write).not.toHaveBeenCalled();
+      expect(queueDrop).not.toHaveBeenCalled();
+      expect(mockSetToast).toHaveBeenCalledWith({
+        type: "error",
+        message: sentence,
+      });
+      expect(hook.result.current.stage).toBeNull();
+    }
+  );
 
   it("says its own first line while the poll is made", () => {
     expect(CHAIN_POLL_PREPARING).toBe("Getting your poll ready.");

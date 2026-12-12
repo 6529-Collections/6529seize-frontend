@@ -5,6 +5,7 @@ import { useCallback, useContext, useRef, useState } from "react";
 import { WagmiContext } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useChainSigner } from "@/components/chain-identity/useChainSigner";
+import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import {
@@ -30,6 +31,7 @@ import {
   writeChainPollCreate,
   type ChainPollReceipt,
 } from "@/lib/chain-waves/pollWriters";
+import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
 import type { DropMutationBody } from "./drop-submission.types";
 
 /** The composer's first line while a poll is made. */
@@ -137,7 +139,8 @@ interface ChainPollSender {
    * message naming it through 6529.io's send queue; null unless new polls
    * go to the 6529 Network here. Answers true once the message is queued,
    * false when the poll wasn't made (the draft stays). Refuses a second
-   * poll while one is on its way.
+   * poll while one is on its way, and any poll while the page hasn't
+   * confirmed the wave's part in the move.
    */
   readonly send: ((body: DropMutationBody) => false | Promise<boolean>) | null;
 }
@@ -155,6 +158,7 @@ export function useChainPollSender({
   readonly queueDrop: (body: DropMutationBody) => boolean;
 }): ChainPollSender {
   const active = useChainPollsActive();
+  const writeCheck = useWavesMoveWriteCheck();
   const config = useContext(WagmiContext);
   const signer = useChainSigner();
   const inDesktop = useIsDesktopBrowserWallet();
@@ -243,6 +247,15 @@ export function useChainPollSender({
 
   const send = useCallback(
     (body: DropMutationBody): false | Promise<boolean> => {
+      // As every chain writer: nothing is read or signed on a guess about
+      // where the wave's writes go.
+      if (writeCheck !== "known") {
+        setToast({
+          type: "error",
+          message: wavesMoveWriteRefusal(locale, writeCheck).message,
+        });
+        return false;
+      }
       if (inFlightRef.current) {
         setToast({ message: POLL_IN_FLIGHT, type: "error" });
         return false;
@@ -254,7 +267,7 @@ export function useChainPollSender({
         setStage(null);
       });
     },
-    [run, setToast]
+    [locale, run, setToast, writeCheck]
   );
 
   return { stage, send: active ? send : null };
