@@ -130,5 +130,8 @@
   "browserConnector.network.names.waitingRemove": "The change: {wallet} is removed from your identity on {date}, after 00:00 UTC",
   "browserConnector.network.names.waitingFirstPolicy": "The change: your identity's first signing rules apply on {date}, after 00:00 UTC",
   "browserConnector.network.names.waitingOther": "The change: a change to your identity's wallets applies on {date}, after 00:00 UTC",
-  "browserConnector.network.names.waitingNone": "Your identity has no waiting change with this id now: it applied, didn't apply or was cancelled. A block would refuse this cancel and still charge its fee."
+  "browserConnector.network.cancelChecking": "Checking that this change is still waiting on the 6529 Network…",
+  "browserConnector.network.cancelNotWaiting": "Your identity has no such change waiting now: it applied, didn't apply or was cancelled. The 6529 Network would refuse this cancel and still charge its fee, so this page offers nothing to sign. Nothing was signed.",
+  "browserConnector.network.cancelLate": "This cancel stays valid too close to when its change applies, on {date} from 00:00 UTC. The 6529 Network could apply the change first, then refuse the cancel and still charge its fee, so this page offers nothing to sign. Start the cancel again on your identity page. Nothing was signed.",
+  "browserConnector.network.cancelUnavailable": "This page couldn't read your identity's waiting changes on the 6529 Network, so it can't say which change this cancel stops and offers nothing to sign yet. Nothing was signed."
 }

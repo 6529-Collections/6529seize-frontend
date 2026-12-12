@@ -1,5 +1,7 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import { cancelEndsMs } from "@/lib/chain-identity/controlChanges";
 import {
+  cancelEndsInTime,
   readFeeCurrency,
   readIdentityName,
   readWaitingChange,
@@ -129,6 +131,7 @@ describe("6529 Network names for the browser wallet page", () => {
         kind: "join",
         wallet: JOINING,
         appliesFromMs: Date.UTC(2026, 11, 11),
+        cancelEndsMs: Date.UTC(2026, 11, 10, 23, 59),
       });
       expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
         `https://gateway.example/v1/identities/${ID}/control?at=head`
@@ -147,7 +150,31 @@ describe("6529 Network names for the browser wallet page", () => {
         kind: "other",
         wallet: null,
         appliesFromMs: 86_400_000,
+        cancelEndsMs: 86_340_000,
       });
+    });
+
+    it("ends a cancel where the identity page does: a minute before the change applies", async () => {
+      answer(
+        control([
+          { changeId: CHANGE, kind: "join", wallet: JOINING, dueMs: DUE_MS },
+        ])
+      );
+      const change = await readWaitingChange(
+        ID,
+        CHANGE,
+        new AbortController().signal
+      );
+      if (change === null || change === "notWaiting") throw new Error("read");
+      expect(change.cancelEndsMs).toBe(cancelEndsMs(DUE_MS));
+      const ends = BigInt(change.cancelEndsMs);
+      expect(cancelEndsInTime(change, ends - 3_600_000n)).toBe(true);
+      expect(cancelEndsInTime(change, ends)).toBe(true);
+      expect(cancelEndsInTime(change, ends + 1n)).toBe(false);
+      expect(cancelEndsInTime(change, BigInt(change.appliesFromMs))).toBe(
+        false
+      );
+      expect(cancelEndsInTime(change, null)).toBe(false);
     });
 
     it("says when the identity has no such change waiting", async () => {
