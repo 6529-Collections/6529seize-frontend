@@ -280,6 +280,11 @@ describe("errors that aren't the 6529 Network's", () => {
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
       "The change was sent but isn't final yet. Check again in a few minutes."
     );
+    // A write that waits only for a block says so, not "final".
+    const notInBlock = new ChainOperationError("timeout", "x", "NOT_IN_BLOCK");
+    expect(chainFailureText(L, notInBlock)).toBe(
+      "The change was sent but isn't in a block yet. Check again in a few minutes."
+    );
   });
 
   it("says the fee when it is above what this browser's key signs on its own", () => {
@@ -288,6 +293,18 @@ describe("errors that aren't the 6529 Network's", () => {
     });
     expect(chainFailureText(L, aboveCap)).toBe(
       "Nothing changed. The fee, at most 0.412501 $fake6529, is more than this browser's key signs on its own. Sign this change with your wallet."
+    );
+  });
+
+  it("asks for a reload when part of the page's code didn't load", () => {
+    const notLoaded = Object.assign(new Error("Loading chunk 812 failed."), {
+      name: "ChunkLoadError",
+    });
+    expect(chainErrorMessage(L, notLoaded)).toBe(
+      "Part of this page didn't load. Reload the page and try again."
+    );
+    expect(chainRatingFailureText(L, notLoaded)).toBe(
+      "Nothing changed. Part of this page didn't load. Reload the page and try again."
     );
   });
 });

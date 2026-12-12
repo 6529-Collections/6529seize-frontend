@@ -65,6 +65,9 @@ everyone, signed in or not. It sits beside the validator because both are
 because the `/ai` pages are. It uses the same styling as the other rows, is
 active on every `/ai` page, and is under `Pages` in page search.
 
+Where the build has the Transactions page, `Transactions` follows `6529 AI`
+and links to `/transactions`. It is active on every `/transactions` page.
+
 ## Location in the Site
 
 - Web routes rendered with `WebLayout` or `SmallScreenLayout` (non-app).
@@ -160,8 +163,8 @@ active on every `/ai` page, and is under `Pages` in page search.
   `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
-  `/network/nerd`, `/network/tdh/historic-boosts`, and
-  `/network/tdh/consolidation` (`Wallet Consolidation`).
+  `/network/nerd`, `/network/tdh/historic-boosts`,
+  `/network/tdh/consolidation` (`Wallet Consolidation`), and `/network/approvals`.
 - Open `About > About 6529 > 6529 Apps` for the combined 6529 Mobile and 6529
   Desktop download page at `/about/6529-apps`.
 - Open `Drop Forge` from its standalone row after `About` when the current

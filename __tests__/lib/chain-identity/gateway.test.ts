@@ -1,5 +1,10 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  chainGatewayGet,
+  ChainGatewayError,
+  DEFAULT_TIMEOUT_MS,
+} from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -77,6 +82,24 @@ describe("gateway requests", () => {
     await expect(chainGateway.getIdentityByWallet(WALLET)).resolves.toBeNull();
   });
 
+  it("reads a route's 404 as nothing when asked to, and as a refusal when not", async () => {
+    // As the chain answers a wallet with no rules of its own.
+    const notFound = answer(404, {
+      read: { at: "head", height: 2410 },
+      error: { code: "no_rules", message: "this wallet has no rules" },
+    });
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`, {
+        nullOn404: true,
+      })
+    ).resolves.toBeNull();
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`)
+    ).rejects.toMatchObject({ status: 404, code: "no_rules" });
+  });
+
   it("reads an identity's control at the head, and 404 as none", async () => {
     const principal = `0x${"AB".repeat(32)}` as const;
     const control = { principalId: principal.toLowerCase(), decides: true };
@@ -144,6 +167,117 @@ describe("gateway requests", () => {
   it("names an unreachable gateway as status 0", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     await expect(chainGateway.getOps()).rejects.toMatchObject({ status: 0 });
+  });
+
+  it("still reads a body that isn't JSON as no data", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected token");
+      },
+    });
+    await expect(chainGatewayGet("/v1/ops")).resolves.toBeUndefined();
+  });
+});
+
+describe("a body that stalls after the headers", () => {
+  // fetch resolves at the headers; the body read then fails only when the
+  // request's signal aborts, as a real stalled body does.
+  const stalledBody =
+    (status: number) => (_url: string, init: { signal: AbortSignal }) =>
+      Promise.resolve({
+        ok: status >= 200 && status < 300,
+        status,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            const cut = () => reject(new Error("The body read was aborted."));
+            if (init.signal.aborted) {
+              cut();
+            }
+            init.signal.addEventListener("abort", cut, { once: true });
+          }),
+      });
+
+  afterEach(() => jest.useRealTimers());
+
+  it("is no answer once the deadline passes", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody(200));
+    const read = chainGateway.getOps();
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+    await outcome;
+  });
+
+  it("is no answer once the caller aborts", async () => {
+    fetchMock.mockImplementation(stalledBody(200));
+    const caller = new AbortController();
+    const read = chainGatewayGet("/v1/ops", { signal: caller.signal });
+    await Promise.resolve();
+    caller.abort();
+    await expect(read).rejects.toMatchObject({ status: 0, code: "network" });
+  });
+
+  it("is no answer for a 404 whose body is the answer", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody(404));
+    const read = chainGateway.readTx(`0x${"34".repeat(32)}`);
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+    await outcome;
+  });
+
+  describe("a submit the gateway took (200)", () => {
+    it("still counts as taken when the caller aborts", async () => {
+      fetchMock.mockImplementation(stalledBody(200));
+      const caller = new AbortController();
+      const sent = chainGateway.submit("0x01", [], caller.signal);
+      await Promise.resolve();
+      caller.abort();
+      await expect(sent).resolves.toBeUndefined();
+    });
+
+    it("still counts as taken when the deadline passes", async () => {
+      jest.useFakeTimers();
+      fetchMock.mockImplementation(stalledBody(200));
+      const sent = chainGateway.submit("0x01", []);
+      const outcome = expect(sent).resolves.toBeUndefined();
+      await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+      await outcome;
+    });
+  });
+
+  describe("a refusal", () => {
+    it("is still that refusal when the caller aborts", async () => {
+      fetchMock.mockImplementation(stalledBody(422));
+      const caller = new AbortController();
+      const sent = chainGateway.submit("0x01", [], caller.signal);
+      await Promise.resolve();
+      caller.abort();
+      await expect(sent).rejects.toMatchObject({
+        status: 422,
+        code: "http_422",
+      });
+    });
+
+    it("is still that refusal when the deadline passes", async () => {
+      jest.useFakeTimers();
+      fetchMock.mockImplementation(stalledBody(503));
+      const read = chainGateway.getOps();
+      const outcome = expect(read).rejects.toMatchObject({
+        status: 503,
+        code: "http_503",
+      });
+      await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+      await outcome;
+    });
   });
 });
 

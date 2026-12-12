@@ -155,9 +155,9 @@ describe("UserPageHeaderName", () => {
   // The label formats an instant without a zone, so it shows the month in the
   // viewer's zone. 2024-01-01T00:00Z is still December 31 in Los Angeles.
   it.each([
-    ["UTC", "Profile enabled: January 2024"],
-    ["America/Los_Angeles", "Profile enabled: December 2023"],
-    ["Pacific/Auckland", "Profile enabled: January 2024"],
+    ["UTC", "On 6529.io since January 2024"],
+    ["America/Los_Angeles", "On 6529.io since December 2023"],
+    ["Pacific/Auckland", "On 6529.io since January 2024"],
   ])("renders the message-backed profile-enabled date in %s", (zone, label) => {
     const restoreTimeZone = mockDefaultTimeZone(zone);
     try {
@@ -167,5 +167,111 @@ describe("UserPageHeaderName", () => {
     } finally {
       restoreTimeZone();
     }
+  });
+
+  describe("validator since", () => {
+    const VALIDATOR_SINCE = Date.UTC(2026, 10, 13);
+
+    it("shows the validator date after the profile-enabled date", () => {
+      renderComponent(
+        { handle: "Alice", validator_since: VALIDATOR_SINCE },
+        "0x123",
+        "2024-01-01T00:00:00.000Z"
+      );
+
+      const enabled = screen.getByText(/^On 6529\.io since /);
+      const validator = screen.getByText("Validator since November 13, 2026");
+      expect(
+        enabled.compareDocumentPosition(validator) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      // The same dot separates it from the item before.
+      expect(
+        validator.parentElement?.querySelector('span[aria-hidden="true"]')
+      ).toHaveClass("tw-rounded-full");
+    });
+
+    it("shows the line once, after the 6529.io date and the chain date", () => {
+      render(
+        <UserPageHeaderName
+          profile={
+            {
+              ...baseProfile,
+              handle: "Alice",
+              // A different day from the chain date, so the two lines can't
+              // pass for each other.
+              validator_since: Date.UTC(2026, 10, 20),
+            } as ApiIdentity
+          }
+          canEdit={false}
+          mainAddress="0x123"
+          level={0}
+          profileEnabledAt="2024-01-01T00:00:00.000Z"
+          metaAccessory={<p>On the chain since November 13, 2026</p>}
+        />
+      );
+
+      expect(screen.getAllByText(/Validator since/)).toHaveLength(1);
+      const site = screen.getByText(/^On 6529\.io since /);
+      const validator = screen.getByText("Validator since November 20, 2026");
+      const chain = screen.getByText("On the chain since November 13, 2026");
+      // The two "On … since" dates sit together; the role follows them.
+      expect(
+        site.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        chain.compareDocumentPosition(validator) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it("shows the validator date when there is no profile-enabled date", () => {
+      renderComponent({ handle: "Alice", validator_since: VALIDATOR_SINCE });
+
+      expect(
+        screen.getByText("Validator since November 13, 2026")
+      ).toBeInTheDocument();
+    });
+
+    it("shows nothing for an identity that is not a validator", () => {
+      renderComponent({ handle: "Alice" }, "0x123", "2024-01-01T00:00:00.000Z");
+
+      expect(screen.queryByText(/Validator since/)).not.toBeInTheDocument();
+    });
+
+    it("leaves the line out of the title-only variant", () => {
+      render(
+        <UserPageHeaderName
+          profile={{ ...baseProfile, validator_since: VALIDATOR_SINCE }}
+          canEdit={false}
+          mainAddress="0xabc"
+          level={0}
+          profileEnabledAt={null}
+          variant="title"
+        />
+      );
+
+      expect(screen.queryByText(/Validator since/)).not.toBeInTheDocument();
+    });
+
+    // The date is the UTC day the API names: November 13 for every viewer.
+    it.each(["UTC", "America/Los_Angeles", "Pacific/Auckland"])(
+      "prints the UTC day in %s",
+      (zone) => {
+        const restoreTimeZone = mockDefaultTimeZone(zone);
+        try {
+          renderComponent({
+            handle: "Alice",
+            validator_since: VALIDATOR_SINCE,
+          });
+
+          expect(
+            screen.getByText("Validator since November 13, 2026")
+          ).toBeInTheDocument();
+        } finally {
+          restoreTimeZone();
+        }
+      }
+    );
   });
 });

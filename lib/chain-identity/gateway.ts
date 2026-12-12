@@ -144,6 +144,11 @@ export interface ChainDraftRequest {
   readonly expiresAt?: number;
   /** The header's nonceLane (0 to 15); 0 when absent. */
   readonly nonceLane?: number;
+  /**
+   * The header's nonce, decimal. Absent, the node takes its head's next
+   * nonce in the namespace, which doesn't count what its pool holds.
+   */
+  readonly nonce?: string;
 }
 
 export interface ChainSignatureEntry {
@@ -353,6 +358,11 @@ interface RequestOptions {
   readonly nullOn404?: boolean | undefined;
   /** A 404 answers its whole body (with `bare`), not an error. */
   readonly bodyOn404?: boolean | undefined;
+  /**
+   * A 2xx says the gateway took the request, so a body cut off after it
+   * reads as no data, not as no answer.
+   */
+  readonly takenOnOk?: boolean | undefined;
   /** The doc store and the drip answer without the node's envelope. */
   readonly bare?: boolean | undefined;
 }
@@ -411,40 +421,58 @@ async function request<T>(
   if (type !== null) {
     headers["Content-Type"] = type;
   }
-  const timeout = withTimeout(options.signal);
-  let response: Response;
-  try {
-    response = await fetch(urlOf(path, options), {
-      method,
-      headers,
-      body,
-      credentials: "omit",
-      cache: "no-store",
-      signal: timeout.signal,
-    });
-  } catch {
-    throw new ChainGatewayError(
+  const noAnswer = () =>
+    new ChainGatewayError(
       0,
       "network",
       "The 6529 Network gateway did not answer."
     );
+  // fetch resolves at the headers, so the deadline and the caller's abort
+  // stay on until the body is read too.
+  const timeout = withTimeout(options.signal);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(urlOf(path, options), {
+        method,
+        headers,
+        body,
+        credentials: "omit",
+        cache: "no-store",
+        signal: timeout.signal,
+      });
+    } catch {
+      throw noAnswer();
+    }
+    if (response.status === 404 && options.nullOn404 === true) {
+      return null as T;
+    }
+    // A body cut off by the deadline or the abort is no answer only when
+    // the answer is in the body. Otherwise the status answers: a refusal
+    // stays a refusal, and a 2xx with `takenOnOk` was taken. A body that
+    // isn't JSON reads as null.
+    const answerInBody = response.ok
+      ? options.takenOnOk !== true
+      : response.status === 404 && options.bodyOn404 === true;
+    const parsed: unknown = await response.json().catch(() => {
+      if (answerInBody && timeout.signal.aborted) {
+        throw noAnswer();
+      }
+      return null;
+    });
+    if (response.status === 404 && options.bodyOn404 === true) {
+      return parsed as T;
+    }
+    if (!response.ok) {
+      throw refusalOf(response.status, parsed);
+    }
+    if (options.bare === true) {
+      return parsed as T;
+    }
+    return (parsed as Envelope<T> | null)?.data as T;
   } finally {
     timeout.done();
   }
-  if (response.status === 404 && options.nullOn404 === true) {
-    return null as T;
-  }
-  const parsed: unknown = await response.json().catch(() => null);
-  if (response.status === 404 && options.bodyOn404 === true) {
-    return parsed as T;
-  }
-  if (!response.ok) {
-    throw refusalOf(response.status, parsed);
-  }
-  if (options.bare === true) {
-    return parsed as T;
-  }
-  return (parsed as Envelope<T> | null)?.data as T;
 }
 
 const lower = (value: string): string => value.toLowerCase();
@@ -599,15 +627,18 @@ export const chainGateway = {
   draft: (draft: ChainDraftRequest, signal?: AbortSignal) =>
     request<ChainDraft>("POST", "/v1/draft", { json: draft, signal }),
 
+  // Once a 2xx arrives the gateway has the change, so a body cut off after
+  // it is undefined, not "did not answer". submitAndAwait follows the
+  // change by its draft's txId either way.
   submit: (
     unsigned: Hex,
     signatures: readonly ChainSignatureEntry[],
     signal?: AbortSignal
   ) =>
-    request<{ readonly txId: Hex; readonly accepted: boolean }>(
+    request<{ readonly txId: Hex; readonly accepted: boolean } | undefined>(
       "POST",
       "/v1/submit",
-      { json: { unsigned, signatures }, signal }
+      { json: { unsigned, signatures }, signal, takenOnOk: true }
     ),
 
   uploadDoc: (bytes: Uint8Array, cidHex: Hex, signal?: AbortSignal) =>

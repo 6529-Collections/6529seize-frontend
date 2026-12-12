@@ -52,6 +52,14 @@
         "production": "/punk6529/collected"
       }
     },
+    "/[user]/control": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/control",
+        "production": "/punk6529/control"
+      }
+    },
     "/[user]/curations": {
       "classification": "fixture",
       "family": "profile",
@@ -74,6 +82,14 @@
       "fixture": {
         "staging": "/punk6529/groups",
         "production": "/punk6529/groups"
+      }
+    },
+    "/[user]/history": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/history",
+        "production": "/punk6529/history"
       }
     },
     "/[user]/identity": {
@@ -106,6 +122,22 @@
       "fixture": {
         "staging": "/punk6529/subscriptions",
         "production": "/punk6529/subscriptions"
+      }
+    },
+    "/[user]/validators": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/validators",
+        "production": "/punk6529/validators"
+      }
+    },
+    "/[user]/wallets": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/wallets",
+        "production": "/punk6529/wallets"
       }
     },
     "/[user]/waves": {
@@ -1738,6 +1770,10 @@
       "classification": "crawlable",
       "family": "network"
     },
+    "/network/approvals": {
+      "classification": "crawlable",
+      "family": "network"
+    },
     "/network/definitions": {
       "classification": "crawlable",
       "family": "network"
@@ -2211,6 +2247,26 @@
     "/xtdh": {
       "classification": "crawlable",
       "family": "info"
+    },
+    "/transactions": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/[txId]": {
+      "classification": "exempt",
+      "exemptReason": "A transaction's record on the 6529 Network transactions page, behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it reads a record this browser kept when it signed."
+    },
+    "/transactions/ask": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/claim": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/send": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     }
   }
 }

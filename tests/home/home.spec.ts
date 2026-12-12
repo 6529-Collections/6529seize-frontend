@@ -2272,6 +2272,15 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
       .getByLabel("Primary sidebar", { exact: true })
       .locator("[data-sidebar-account]");
     await expect(share).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    // Builds with the Transactions page have one more row in the sidebar.
+    // Give that row its full height, so the other rows keep the geometry
+    // this test was written for: 46px before Update, less after it.
+    const transactionsRows = await navigation
+      .getByRole("link", { name: "Transactions", exact: true })
+      .count();
+    const fullRowsHeight = 600 + 46 * transactionsRows;
+    const shortHeight = 460 + 42 * transactionsRows;
+    await page.setViewportSize({ width: 1440, height: fullRowsHeight });
     await expect(account).toHaveAttribute("data-sidebar-account", "signed-out");
     await expect(
       page
@@ -2303,7 +2312,7 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
     );
     expect(await account.boundingBox()).toEqual(accountBeforeUpdate);
 
-    await page.setViewportSize({ width: 1440, height: 460 });
+    await page.setViewportSize({ width: 1440, height: shortHeight });
     await expect(about).toHaveCSS("height", "42px");
     await expect(update).toBeInViewport({ ratio: 1 });
     await expect(
@@ -2312,7 +2321,7 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
     await about.focus();
     await expect(about).toBeInViewport({ ratio: 1 });
 
-    await page.setViewportSize({ width: 1440, height: 600 });
+    await page.setViewportSize({ width: 1440, height: fullRowsHeight });
     // A full document navigation restarts the provider. SSR sidebar visibility
     // is not evidence that its new version poll has completed.
     const nextVersionResponse = page.waitForResponse("**/api/version", {

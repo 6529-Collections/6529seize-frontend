@@ -35,8 +35,11 @@ export default function ChainActionStatus({
   readonly state: ChainActionState;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
-  /** What the change does that the person should know before signing. */
-  readonly note?: string | undefined;
+  /**
+   * What the change does that the person should know before signing; a
+   * list is shown as short paragraphs, in order.
+   */
+  readonly note?: string | readonly string[] | undefined;
   /**
    * The fee line when an identity other than this wallet's pays it; used
    * only while that identity is the payer.
@@ -67,7 +70,7 @@ function ChainActionStatusContent({
   readonly state: ChainActionState;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
-  readonly note?: string | undefined;
+  readonly note?: string | readonly string[] | undefined;
   readonly feeText?: ((amount: string) => string) | undefined;
 }) {
   const locale = useBrowserLocale();
@@ -94,11 +97,16 @@ function ChainActionStatusContent({
     return (
       <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <div className="tw-min-w-0 tw-space-y-1">
-          {note && (
-            <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-              {note}
-            </p>
-          )}
+          {(typeof note === "string" ? [note] : (note ?? []))
+            .filter((part) => part !== "")
+            .map((part) => (
+              <p
+                key={part}
+                className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100"
+              >
+                {part}
+              </p>
+            ))}
           <p className="tw-m-0 tw-text-sm tw-text-iron-200">{fee}</p>
         </div>
         <div className="tw-flex tw-shrink-0 tw-gap-2">

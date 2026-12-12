@@ -1,3 +1,4 @@
+import { isChunkLoadError } from "@/components/providers/walletChunkRecovery";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -59,6 +60,7 @@ const KNOWN_NAMES = new Set([
   "NONCE",
   "NONCE_WINDOW",
   "NOT_DELEGATOR",
+  "NOT_IN_BLOCK",
   "NOT_IN_IDENTITY",
   "NOT_SENIOR",
   "NOT_SIGNED_IN",
@@ -246,6 +248,12 @@ export function chainErrorMessage(
   }
   if (error instanceof ChainOperationError) {
     return siteRefusalMessage(locale, error);
+  }
+  // A write loads parts of its code with its first use. After a deploy since
+  // the page opened, or with the network down, such a part doesn't load, and
+  // only a fresh page load fetches it again.
+  if (isChunkLoadError(error)) {
+    return t(locale, "chainIdentity.error.pageNotLoaded");
   }
   return t(locale, "chainIdentity.error.generic");
 }

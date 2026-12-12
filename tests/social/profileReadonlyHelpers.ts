@@ -17,7 +17,7 @@ export async function gotoReady(page: Page, path: string) {
 
 function getProfileSections(page: Page) {
   return page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
 }
 

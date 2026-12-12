@@ -408,6 +408,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
           id: grantId,
           grantor: {
             id: "thumbnail-grantor",
+            chain_id: null,
             handle: PROFILE_HANDLE,
             primary_address: "0x0000000000000000000000000000000000000001",
             pfp: null,
@@ -3025,12 +3026,17 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     });
 
     const loading = page.getByRole("status", { name: "Loading activity log" });
+    // On a phone the REP card shows its activity on the Identity tab; wider,
+    // the Activity Log is on the History tab.
+    const phone = (page.viewportSize()?.width ?? 1280) < 1024;
     try {
       await page.goto(`/${PROFILE_HANDLE}`, { waitUntil: "commit" });
-      await expect(loading).toBeVisible();
-      const loadingBox = await loading.boundingBox();
-      expect(loadingBox).not.toBeNull();
-      expect(loadingBox!.height).toBeLessThan(300);
+      if (phone) {
+        await expect(loading).toBeVisible();
+        const loadingBox = await loading.boundingBox();
+        expect(loadingBox).not.toBeNull();
+        expect(loadingBox!.height).toBeLessThan(300);
+      }
       const stats = page.getByRole("link", {
         name: new RegExp(`View ${PROFILE_HANDLE}'s collected TDH:`),
       });
@@ -3044,12 +3050,14 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       expect(numericStyles.family).toContain("Montserrat");
       expect(numericStyles.variant).toBe("normal");
       await expectNoHorizontalOverflow(page);
-      await loading.scrollIntoViewIfNeeded();
-      await captureSafeScreenshot(
-        page,
-        test.info(),
-        "profile-activity-loading"
-      );
+      if (phone) {
+        await loading.scrollIntoViewIfNeeded();
+        await captureSafeScreenshot(
+          page,
+          test.info(),
+          "profile-activity-loading"
+        );
+      }
     } finally {
       releaseScripts();
     }
@@ -3057,6 +3065,77 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await expect(rep.getByText(/^[\d,]+ raters?$/).first()).toBeVisible();
     await expect(loading).toHaveCount(0);
     expect(browserReads).toEqual([]);
+  });
+
+  test("keeps History's activity loading compact on wide screens", async ({
+    page,
+  }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 1280) < 1024,
+      "On a phone the Identity tab's check covers the activity loading state."
+    );
+    let releaseScripts: () => void = () => undefined;
+    const scriptsReady = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+    const browserLogReads: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (
+        request.method() === "GET" &&
+        url.pathname === "/api/profile-logs" &&
+        url.searchParams.get("profile") === PROFILE_HANDLE &&
+        url.searchParams.get("page") === "1" &&
+        url.searchParams.get("include_incoming") === "true"
+      ) {
+        browserLogReads.push(url.search);
+      }
+    });
+    // The server draws the log's loading state, and the first page arrives
+    // with the document. With scripts held, that page is in by the time
+    // the page hydrates, so a client that drew rows where the server drew
+    // the loading state would show here as a hydration mismatch.
+    const hydrationErrors: string[] = [];
+    const isHydrationError = (text: string) =>
+      /hydrat|#418|#423|#425|did not match/i.test(text);
+    page.on("console", (message) => {
+      if (message.type() === "error" && isHydrationError(message.text())) {
+        hydrationErrors.push(message.text().slice(0, 500));
+      }
+    });
+    page.on("pageerror", (error) => {
+      if (isHydrationError(error.message)) {
+        hydrationErrors.push(error.message.slice(0, 500));
+      }
+    });
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (new URL(route.request().url()).pathname.endsWith(".js")) {
+        await scriptsReady;
+      }
+      await route.continue();
+    });
+
+    const loading = page.getByRole("status", { name: "Loading activity log" });
+    try {
+      await page.goto(`/${PROFILE_HANDLE}/history`, { waitUntil: "commit" });
+      // The server draws the loading state before any script runs.
+      await expect(loading).toBeVisible();
+      const loadingBox = await loading.boundingBox();
+      expect(loadingBox).not.toBeNull();
+      expect(loadingBox!.height).toBeLessThan(300);
+      await expectNoHorizontalOverflow(page);
+      await captureSafeScreenshot(
+        page,
+        test.info(),
+        "history-activity-loading"
+      );
+    } finally {
+      releaseScripts();
+    }
+    // The first page came with the document, so the browser doesn't read it.
+    await expect(loading).toHaveCount(0);
+    expect(browserLogReads).toEqual([]);
+    expect(hydrationErrors).toEqual([]);
   });
 
   test("waits for identity guidance hydration before accepting activation", async ({
@@ -3129,48 +3208,21 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
           .getByText(/^[0-9,]+ statements?$/)
       ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     }
-    await expect(
-      page.getByRole("link", { name: "Wallet Checker" })
-    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    await expect(
-      page.getByRole("link", { name: "Wallet Checker" })
-    ).toHaveAttribute(
-      "href",
-      /^\/safe-collecting\/wallet-checker\?address=0x[0-9a-fA-F]{40}$/
-    );
-    await expect(
-      page.getByRole("link", { name: "Add another wallet" })
-    ).toHaveCount(0);
-    const walletCount = page.getByText(/^\d of 4 addresses$/).first();
-    await expect(walletCount).toBeVisible();
-    await expect
-      .poll(() =>
-        walletCount.evaluate((counter) => {
-          const row = counter.parentElement;
-          if (!row) return Number.POSITIVE_INFINITY;
-          return Math.abs(
-            row.getBoundingClientRect().right -
-              counter.getBoundingClientRect().right
-          );
-        })
-      )
-      .toBeLessThanOrEqual(2);
-    await expectNoHorizontalOverflow(page);
-    const walletHeading = page.getByRole("heading", {
-      name: `${PROFILE_HANDLE}'s Wallet`,
-      level: 3,
-    });
     const statementsHeading = page.getByRole("heading", {
       name: /ID Statements$/,
       level: 3,
     });
-    await expect(walletHeading).toBeVisible();
-    await expect(statementsHeading).toBeVisible();
-    const walletBox = await walletHeading.boundingBox();
-    const statementsBox = await statementsHeading.boundingBox();
-    expect(walletBox).not.toBeNull();
-    expect(statementsBox).not.toBeNull();
-    expect(walletBox!.y).toBeLessThan(statementsBox!.y);
+    await expect(statementsHeading).toBeVisible({
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+    await expectNoHorizontalOverflow(page);
+    // The wallets card is on the Wallets tab.
+    await expect(
+      page.getByRole("heading", {
+        name: `${PROFILE_HANDLE}'s Wallet`,
+        level: 3,
+      })
+    ).toHaveCount(0);
     await expect(
       page.getByText("Consolidated Addresses", { exact: true })
     ).toHaveCount(0);
@@ -3247,7 +3299,9 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       .getByRole("button", { name: "About identity statements", exact: true })
       .click();
     await expect(guidance).toBeVisible();
-    await walletHeading.click();
+    // A press outside closes it. The heading is level with the button, clear
+    // of the guidance above or below it.
+    await statementsHeading.click();
     await expect(guidance).toBeHidden();
     await expect(guidance).toHaveCount(0);
 
@@ -3256,7 +3310,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       exact: true,
     });
     for (const interaction of ["focus", "click"] as const) {
-      await walletHeading.click();
+      await statementsHeading.click();
       if (interaction === "focus") {
         await helpButton.focus();
       } else {
@@ -3267,6 +3321,50 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(helpButton).toHaveAttribute("aria-expanded", "false");
       await expect(guidance).toHaveCount(0);
     }
+  });
+
+  test("renders the wallets card on the Wallets tab read-only", async ({
+    page,
+  }) => {
+    await gotoReady(page, `/${PROFILE_HANDLE}/wallets`);
+
+    await expectUrlState(
+      page,
+      (url) => url.pathname === `/${PROFILE_HANDLE}/wallets`
+    );
+    await expectProfileShell(page, "Wallets");
+    const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
+    await expect(walletChecker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(walletChecker).toHaveAttribute(
+      "href",
+      /^\/safe-collecting\/wallet-checker\?address=0x[0-9a-fA-F]{40}$/
+    );
+    await expect(
+      page.getByRole("link", { name: "Add another wallet" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Each wallet", level: 3 })
+    ).toBeVisible();
+    // The list counts the wallets it lists; 6529.io's consolidation limit
+    // doesn't apply to an identity on the 6529 chain.
+    const walletCount = page
+      .getByRole("heading", { name: "Each wallet", level: 3 })
+      .locator("xpath=..")
+      .getByText(/^\d+ wallets?$/);
+    await expect(walletCount).toBeVisible();
+    await expect
+      .poll(() =>
+        walletCount.evaluate((counter) => {
+          const row = counter.parentElement;
+          if (!row) return Number.POSITIVE_INFINITY;
+          return Math.abs(
+            row.getBoundingClientRect().right -
+              counter.getBoundingClientRect().right
+          );
+        })
+      )
+      .toBeLessThanOrEqual(2);
+    await expectNoHorizontalOverflow(page);
   });
 
   for (const tab of PROFILE_TAB_PATHS) {

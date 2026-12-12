@@ -1,4 +1,6 @@
 import IdentityMoveNotice from "@/components/identity-move/IdentityMoveNotice";
+import IdentityComingSoon from "@/components/user/identity-page/IdentityComingSoon";
+import IdentityNeedsYou from "@/components/user/identity-page/IdentityNeedsYouLazy";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { Suspense, type ReactNode } from "react";
 import UserPageHeader from "../user-page-header/UserPageHeader";
@@ -51,10 +53,12 @@ export default function UserPageLayout({
           </Suspense>
           <div className="tw-mx-auto tw-px-4 sm:tw-px-6 md:tw-px-8">
             <IdentityMoveNotice className="tw-mb-4" />
+            <IdentityNeedsYou profile={initialProfile} />
             <Suspense fallback={<UserPageTabsFallback />}>
               <UserPageTabs initialProfile={initialProfile} />
             </Suspense>
             <div className="tw-mt-6 lg:tw-mt-8">{children}</div>
+            <IdentityComingSoon />
           </div>
         </div>
       </main>

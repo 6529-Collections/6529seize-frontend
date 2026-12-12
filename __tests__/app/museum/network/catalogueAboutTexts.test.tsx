@@ -416,10 +416,15 @@ describe("About page", () => {
     expect(linksIn(sectionOf("Check it yourself"))).toEqual([
       ["Verify on the home page", "/museum/network#museum-home-provenance"],
       [
-        "The registry contract on Sepolia Etherscan",
-        `https://sepolia.etherscan.io/address/${REGISTRY}`,
+        "The registry contract on Etherscan",
+        `https://etherscan.io/address/${REGISTRY}`,
       ],
     ]);
+    // The registry is on Ethereum mainnet: no test-network sentence.
+    expect(sectionOf("Kept on the network")).not.toHaveTextContent(
+      "test network"
+    );
+    expect(document.body).not.toHaveTextContent("Sepolia");
 
     // Two or more titles of one kind are a list of their own, one per line.
     const policiesLine = within(sectionOf("How the Museum works"))

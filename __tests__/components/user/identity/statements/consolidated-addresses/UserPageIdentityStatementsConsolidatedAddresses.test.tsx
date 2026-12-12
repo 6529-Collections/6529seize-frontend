@@ -394,4 +394,47 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
     fireEvent.click(screen.getByRole("button", { name: "toggle-0x1" }));
     expect(screen.getByTestId("state-0x1")).toHaveTextContent("closed");
   });
+
+  it.each([
+    ["loaded", { maxWallets: 4, ungatedMaxWallets: 3 }],
+    ["not loaded", null],
+  ] as const)(
+    "shows a given count in place of the limit, with the limits %s",
+    (_state, limits) => {
+      mockLimits = limits;
+      mockIsOwner = false;
+      render(
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={profile}
+          countLabel="2 wallets"
+        />
+      );
+      expect(screen.getByText("2 wallets")).toBeInTheDocument();
+      expect(screen.queryByText(/addresses$/)).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ["loaded", { maxWallets: 4, ungatedMaxWallets: 3 }, "2 of 4 addresses"],
+    ["not loaded", null, null],
+  ] as const)(
+    "takes a null count as none given, with the limits %s",
+    (_state, limits, expected) => {
+      mockLimits = limits;
+      mockIsOwner = false;
+      const { container } = render(
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={profile}
+          countLabel={null}
+        />
+      );
+      const count = container.querySelector("[data-wallet-count]");
+      if (expected === null) {
+        // No limit to count against: no label, never "2 of  addresses".
+        expect(count).toBeNull();
+      } else {
+        expect(count).toHaveTextContent(expected);
+      }
+    }
+  );
 });

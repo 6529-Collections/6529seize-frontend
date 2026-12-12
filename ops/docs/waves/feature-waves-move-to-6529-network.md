@@ -315,6 +315,19 @@ a wave that moved:
   again can't help. Other errors that name the 6529 Network show
   as written, never as a connection problem.
 
+## Links by Chain ID
+
+A wave on the 6529 Network has a chain id: `0x` and 64 hex digits. A wave
+made on the 6529 Network uses its chain id as its wave id. For a wave that
+moved from 6529.io, `/waves/{chainId}`, `/messages/{chainId}` and its decision
+pages (`/waves/{chainId}/decisions`, with or without a decision) redirect to
+the same page under the wave id, with the same query string. A direct message
+goes to `/messages/{waveId}`, any other wave to `/waves/{waveId}`.
+
+The redirect needs 6529.io's API to return the wave for its chain id. When it
+doesn't, for example for a members-only wave the viewer can't read, the page
+stays at the chain id.
+
 ## Changing the Dates
 
 The instants are baked into each build. Postponing means changing both

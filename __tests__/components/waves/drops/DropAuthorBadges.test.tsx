@@ -30,6 +30,12 @@ type CurationWaveBadgeProps = {
   readonly wavePfp?: string | null;
 };
 
+type ValidatorBadgeProps = {
+  readonly validatorSince: number;
+  readonly tooltipId?: string;
+  readonly size?: "default" | "compact";
+};
+
 type ArtistPreviewModalProps = {
   readonly isOpen: boolean;
   readonly onClose: () => void;
@@ -114,6 +120,21 @@ jest.mock("@/components/waves/drops/CurationWaveBadge", () => ({
   ),
 }));
 
+jest.mock("@/components/waves/drops/ValidatorBadge", () => ({
+  ValidatorBadge: ({
+    validatorSince,
+    tooltipId,
+    size,
+  }: ValidatorBadgeProps) => (
+    <span
+      data-testid="validator-badge"
+      data-validator-since={validatorSince}
+      data-size={size ?? ""}
+      {...(tooltipId === undefined ? {} : { "data-tooltip-id": tooltipId })}
+    />
+  ),
+}));
+
 jest.mock("@/components/waves/drops/ArtistPreviewModal", () => ({
   ArtistPreviewModal: ({
     isOpen,
@@ -179,6 +200,8 @@ const baseProfile = {
   artist_of_prevote_cards: [],
   is_wave_creator: false,
 } satisfies ComponentProps<typeof DropAuthorBadges>["profile"];
+
+const VALIDATOR_SINCE = Date.UTC(2026, 10, 13);
 
 const competitionWave = {
   id: "wave-1",
@@ -485,5 +508,101 @@ describe("DropAuthorBadges", () => {
       "data-user-primary-address",
       "0xwallet"
     );
+  });
+
+  it("renders the validator badge on its own from validator_since", () => {
+    render(
+      <DropAuthorBadges
+        profile={{ ...baseProfile, validator_since: VALIDATOR_SINCE }}
+        tooltipIdPrefix="custom-badges"
+        size="compact"
+      />
+    );
+
+    const badge = screen.getByTestId("validator-badge");
+    expect(badge).toHaveAttribute(
+      "data-validator-since",
+      String(VALIDATOR_SINCE)
+    );
+    expect(badge).toHaveAttribute("data-tooltip-id", "custom-badges-validator");
+    expect(badge).toHaveAttribute("data-size", "compact");
+    expect(screen.queryByTestId("artist-activity-badge")).toBeNull();
+    expect(screen.queryByTestId("profile-wave-badge")).toBeNull();
+  });
+
+  it("reads validator_since from V2 count-only badges", () => {
+    render(
+      <DropAuthorBadges
+        profile={{
+          ...baseProfile,
+          badges: {
+            artist_of_main_stage_submissions: 0,
+            artist_of_memes: 0,
+            validator_since: VALIDATOR_SINCE,
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId("validator-badge")).toHaveAttribute(
+      "data-validator-since",
+      String(VALIDATOR_SINCE)
+    );
+  });
+
+  it("places the validator badge after the artist badge and before the profile wave badge", () => {
+    render(
+      <DropAuthorBadges
+        profile={{
+          ...baseProfile,
+          active_main_stage_submission_ids: ["s1"],
+          profile_wave_id: "profile-wave-1",
+          validator_since: VALIDATOR_SINCE,
+        }}
+      />
+    );
+
+    const artist = screen.getByTestId("artist-activity-badge");
+    const validator = screen.getByTestId("validator-badge");
+    const profileWave = screen.getByTestId("profile-wave-badge");
+    expect(artist.parentElement).toBe(validator.parentElement);
+    expect(validator.parentElement).toBe(profileWave.parentElement);
+    expect(
+      Array.from(validator.parentElement?.children ?? []).map((element) =>
+        element.getAttribute("data-testid")
+      )
+    ).toEqual([
+      "artist-activity-badge",
+      "validator-badge",
+      "profile-wave-badge",
+    ]);
+  });
+
+  it.each([
+    ["absent", {}],
+    ["null", { validator_since: null }],
+    ["not a time", { validator_since: Number.NaN }],
+  ])("shows no validator badge when validator_since is %s", (_case, field) => {
+    const { container } = render(
+      <DropAuthorBadges profile={{ ...baseProfile, ...field }} />
+    );
+
+    expect(container.firstChild).toBeNull();
+    expect(screen.queryByTestId("validator-badge")).toBeNull();
+  });
+
+  it("shows no validator badge for an anonymous author", () => {
+    const { container } = render(
+      <DropAuthorBadges
+        profile={{
+          ...baseProfile,
+          is_anonymous: true,
+          validator_since: VALIDATOR_SINCE,
+        }}
+      />
+    );
+
+    expect(container.firstChild).toBeNull();
+    expect(screen.queryByTestId("validator-badge")).toBeNull();
   });
 });
