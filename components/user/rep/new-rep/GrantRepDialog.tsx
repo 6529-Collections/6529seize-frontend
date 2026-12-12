@@ -4,10 +4,14 @@ import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { RateMatter } from "@/types/enums";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import dynamic from "next/dynamic";
 import UserPageRateWrapper from "../../utils/rate/UserPageRateWrapper";
-import UserPageRepNewRep from "./UserPageRepNewRep";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+
+// The grant form loads when the dialog first opens: it brings the chain
+// rating writer, which a page that only shows an identity doesn't need.
+const UserPageRepNewRep = dynamic(() => import("./UserPageRepNewRep"));
 
 export default function GrantRepDialog({
   profile,

@@ -8,6 +8,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import clsx from "clsx";
+import dynamic from "next/dynamic";
 import {
   useContext,
   useCallback,
@@ -22,12 +23,16 @@ import {
 import type { SupportedLocale } from "@/i18n/locales";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
-import RepCategoryDetails from "./RepCategoryDetails";
 import RepCategoryPill from "./RepCategoryPill";
 import {
   canShowPersonalRepContribution,
   type RepDirection,
 } from "./UserPageRep.helpers";
+
+// A category's details load when it first opens: saving a contribution
+// brings the chain rating writer, which a page that only shows an identity
+// doesn't need.
+const RepCategoryDetails = dynamic(() => import("./RepCategoryDetails"));
 
 type CategoryLayout = {
   readonly key: string;
