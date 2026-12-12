@@ -1,7 +1,8 @@
 /**
  * Body rules of the identity operations: creating an identity, claiming a
  * handle, saving identity details, REP and NIC ratings, session-key grants
- * and their revocation, a wallet leaving and the first signature of a join.
+ * and their revocation, a wallet leaving, the first signature of a join and
+ * the cancel of a waiting change.
  */
 
 import type { Address, Hex } from "viem";
@@ -222,4 +223,28 @@ export function identityJoin(body: Json, wallet: Address): BodyResult {
     summary: { wallet: joining },
     joining,
   };
+}
+
+/**
+ * POLICY_CANCEL's kind for a waiting change of the identity control rule
+ * (`CANCEL_CONTROL` in `identityOps.ts`).
+ */
+const CANCEL_CONTROL = 4n;
+
+/**
+ * POLICY_CANCEL (0x010B) kind 4 as the identity page writes it
+ * (`controlCancel`): one of the identity's wallets cancels a change that
+ * waits under the identity control rule (a wallet joining, another wallet's
+ * removal, or the identity's first signing rules), named by its non-zero
+ * id. Never kinds 1 to 3 (signing-rule changes, recoveries and
+ * shared-account proposals). The 6529 Network decides whether the change
+ * still waits and who may cancel it; the id is a derived hash, so the
+ * page reads the identity's waiting changes to say which one it is.
+ */
+export function policyCancel(body: Json): BodyResult {
+  const change = word(body["proposalId"]);
+  if (uint(body["kind"], 8) !== CANCEL_CONTROL || isZeroWord(change)) {
+    return fail();
+  }
+  return { title: "PolicyCancel", summary: { change } };
 }

@@ -123,5 +123,12 @@
   "browserConnector.network.wave.unavailable": "This page couldn't check this change against the wave on the 6529 Network, so it offers nothing to sign yet. Nothing was signed.",
   "browserConnector.network.wave.slowModeHours": "{hours} h between posts",
   "browserConnector.network.wave.slowModeMinutes": "{minutes} min between posts",
-  "browserConnector.network.wave.notSet": "Not set in the wave's document (6529.io keeps its own)"
+  "browserConnector.network.wave.notSet": "Not set in the wave's document (6529.io keeps its own)",
+  "browserConnector.network.title.PolicyCancel": "Cancel your identity's waiting change {change}.",
+  "browserConnector.network.after.PolicyCancel": "A cancelled change doesn't apply, and it can't be brought back. To make the change after all, start it again on your identity page.",
+  "browserConnector.network.names.waitingJoin": "The change: {wallet} joins your identity on {date}, after 00:00 UTC",
+  "browserConnector.network.names.waitingRemove": "The change: {wallet} is removed from your identity on {date}, after 00:00 UTC",
+  "browserConnector.network.names.waitingFirstPolicy": "The change: your identity's first signing rules apply on {date}, after 00:00 UTC",
+  "browserConnector.network.names.waitingOther": "The change: a change to your identity's wallets applies on {date}, after 00:00 UTC",
+  "browserConnector.network.names.waitingNone": "Your identity has no waiting change with this id now: it applied, didn't apply or was cancelled. A block would refuse this cancel and still charge its fee."
 }

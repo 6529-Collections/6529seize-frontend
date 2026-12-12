@@ -1,12 +1,12 @@
 /**
- * Names for the ids a 6529 Network signature carries (identities, waves and
- * entries), read from the public 6529 Network gateway (at its head, as the
- * gateway client reads) and the 6529 API, for the browser wallet page. They
- * help the user recognise what they sign; they are not part of the
- * signature, and the page says so. Handles must have the handle format and
- * wave names (free text from the wave's creator) are cut short. Plain
- * fetches with a timeout, so the page's checks load no chain client code;
- * any failure is simply no name.
+ * Names for the ids a 6529 Network signature carries (identities, waves,
+ * entries and the waiting change a cancel names), read from the public 6529
+ * Network gateway (at its head, as the gateway client reads) and the 6529
+ * API, for the browser wallet page. They help the user recognise what they
+ * sign; they are not part of the signature, and the page says so. Handles
+ * must have the handle format and wave names (free text from the wave's
+ * creator) are cut short. Plain fetches with a timeout, so the page's checks
+ * load no chain client code; any failure is simply no name.
  */
 
 import { sha256, type Hex } from "viem";
@@ -186,6 +186,63 @@ export async function readWalletIdentity(
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);
   }
+}
+
+/** A change the identity control rule holds, as a cancel names it. */
+export interface NetworkWaitingChange {
+  readonly kind: "join" | "remove" | "firstPolicy" | "other";
+  /** The wallet joining or removed (lower case); null for the others. */
+  readonly wallet: Hex | null;
+  /**
+   * When it applies (Unix ms): 00:00 UTC the day after it is due, as
+   * `appliesFromMs` in `controlChanges.ts` counts it.
+   */
+  readonly appliesFromMs: number;
+}
+
+const DAY_MS = 86_400_000;
+const WAITING_KINDS = new Set(["join", "remove", "firstPolicy"]);
+
+/**
+ * The identity's waiting change `changeId`, from its control read at the
+ * head: the change; "notWaiting" when the read lists none with that id (it
+ * applied, didn't apply or was cancelled); null when that can't be read.
+ */
+export async function readWaitingChange(
+  principal: Hex,
+  changeId: Hex,
+  signal: AbortSignal
+): Promise<NetworkWaitingChange | "notWaiting" | null> {
+  const base = getChainGatewayUrl();
+  if (base === null || !ID.test(principal) || !ID.test(changeId)) return null;
+  const body = await getJson(
+    `${base}/v1/identities/${principal}/control?at=head`,
+    signal
+  );
+  const pending =
+    body !== null && isRecord(body["data"]) ? body["data"]["pending"] : null;
+  if (!Array.isArray(pending)) return null;
+  const change: unknown = pending.find(
+    (item) =>
+      isRecord(item) && text(item["changeId"])?.toLowerCase() === changeId
+  );
+  if (!isRecord(change)) return "notWaiting";
+  const dueMs = change["dueMs"];
+  const wallet = text(change["wallet"])?.toLowerCase() ?? null;
+  if (typeof dueMs !== "number" || !Number.isSafeInteger(dueMs) || dueMs < 0) {
+    return null;
+  }
+  const kind = text(change["kind"]) ?? "";
+  const known = WAITING_KINDS.has(kind) ? kind : "other";
+  const named = known === "join" || known === "remove";
+  if (named && (wallet === null || !/^0x[0-9a-f]{40}$/.test(wallet))) {
+    return null;
+  }
+  return {
+    kind: known as NetworkWaitingChange["kind"],
+    wallet: named ? (wallet as Hex) : null,
+    appliesFromMs: (Math.floor(dueMs / DAY_MS) + 1) * DAY_MS,
+  };
 }
 
 /** The token the 6529 Network charges fees in now (`/v1/ops`). */

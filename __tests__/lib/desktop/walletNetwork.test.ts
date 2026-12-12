@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { sha256 } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   buildNetworkVectors,
@@ -16,6 +17,7 @@ import {
   SUB_DELEGATION_USE_CASE,
   SUPPORTED_COLLECTIONS,
 } from "@/components/delegation/delegation-constants";
+import { controlCancel } from "@/lib/chain-identity/identityOps";
 import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
@@ -33,6 +35,7 @@ import {
   networkOperationTypes,
   walletNetworkHash,
 } from "@/lib/desktop/wallet-network/table";
+import { canonicalJson } from "@/lib/desktop/wallet-transactions/hash";
 import { describeWalletRequest } from "@/lib/desktop/walletRequestDescribe";
 
 jest.mock("@/config/env", () => {
@@ -361,6 +364,57 @@ describe("6529 Network signatures", () => {
     }
   });
 
+  it("describes the cancel of a waiting change: kind 4, the change, for the identity, on lane 0", () => {
+    const described = describeVector(vector("policy-cancel"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "PolicyCancel",
+      title: "PolicyCancel",
+      summary: { change: `0x${"c4".repeat(32)}` },
+      principal: `0x${"11".repeat(32)}`,
+      recipient: null,
+      wave: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ PolicyCancel: 0 });
+    // Only kind 4, only a change with an id, only for an identity.
+    for (const name of [
+      "policy-cancel-kind-1",
+      "policy-cancel-kind-2",
+      "policy-cancel-kind-3",
+      "policy-cancel-zero-proposal",
+      "policy-cancel-no-identity",
+      "policy-cancel-join-lane-1",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("refuses a cancel whose change id is zero, which the identity page never drafts", () => {
+    const zero = vector("policy-cancel-zero-proposal");
+    const body = (
+      JSON.parse(zero.params[1]) as {
+        message: { body: Record<string, string> };
+      }
+    ).message.body;
+    expect(body).toEqual({ kind: "4", proposalId: `0x${"00".repeat(32)}` });
+    expect(describeVector(zero)).toEqual({
+      ok: false,
+      refusal: "network-rule",
+    });
+    expect(() =>
+      controlCancel(
+        `0x${"11".repeat(32)}`,
+        NETWORK_VECTOR_WALLET,
+        `0x${"00".repeat(32)}`
+      )
+    ).toThrow(RangeError);
+  });
+
   it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
     const described = describeVector(vector("delegation-set-wallet-one-token"));
     if (!described.ok || described.value.kind !== "network") {
@@ -500,7 +554,8 @@ describe("6529 Network table", () => {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
     }
     // Forwarded from rc.6: the transfer, leaving, a join's first signature,
-    // delegations and a moved wave's settings, each with its pinned types.
+    // delegations, a moved wave's settings and the cancel of a waiting
+    // change, each with its pinned types.
     for (const operation of [
       "BalanceTransfer",
       "IdentityRemove",
@@ -508,6 +563,7 @@ describe("6529 Network table", () => {
       "DelegationSet",
       "DelegationRevoke",
       "WavePolicyReplace",
+      "PolicyCancel",
     ]) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
       expect(networkOperationTypes(operation)).not.toBeNull();
@@ -526,6 +582,29 @@ describe("6529 Network table", () => {
       canonical: JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)),
     };
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
+  });
+
+  it("hashes as 6529 Desktop's table, and differently without PolicyCancel", () => {
+    // The hash 6529 Desktop reports as networkSignatures for this table.
+    expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
+      "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
+    );
+    const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
+      operations: Record<string, unknown>;
+      opLanes: Record<string, number>;
+    };
+    expect(table.opLanes["PolicyCancel"]).toBe(0);
+    expect(Object.keys(table.operations)).toContain("PolicyCancel");
+    delete table.operations["PolicyCancel"];
+    delete table.opLanes["PolicyCancel"];
+    const without = sha256(
+      new TextEncoder().encode(canonicalJson(table))
+    ).slice(2);
+    expect(without).not.toBe(walletNetworkHash(NETWORK_VECTOR_ID));
+    // Without it, the table is the one before: WavePolicyReplace its last.
+    expect(without).toBe(
+      "af57cd2329ac6fd08f1db7a77dc6750314054757fb4e8a48c536c185b2d9062d"
+    );
   });
 
   it("is signed only by a 6529 Desktop with the same table and network", () => {

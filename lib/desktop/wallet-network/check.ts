@@ -9,9 +9,10 @@
  *
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
- * leaving and joining), `checkWaves.ts` (votes, polls, entries, settles),
- * `checkTransfer.ts` and `checkDelegation.ts`. `checkValues.ts` holds the
- * value readers and types they share.
+ * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
+ * polls, entries, settles, wave settings), `checkTransfer.ts` and
+ * `checkDelegation.ts`. `checkValues.ts` holds the value readers and types
+ * they share.
  */
 
 import type { Address, Hex } from "viem";
@@ -40,6 +41,7 @@ import {
   identityCreate,
   identityJoin,
   identityRemove,
+  policyCancel,
   profileReplace,
   ratingSet,
 } from "./checkIdentity";
@@ -221,6 +223,8 @@ function readBody(
       return delegationRevoke(body, header, wallet);
     case "WavePolicyReplace":
       return wavePolicyReplace(body);
+    case "PolicyCancel":
+      return policyCancel(body);
   }
 }
 

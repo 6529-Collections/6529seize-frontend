@@ -147,7 +147,8 @@ export type NetworkTitle =
   | "DelegationSet.identity"
   | "DelegationSet.wallet"
   | "DelegationRevoke"
-  | "WavePolicyReplace";
+  | "WavePolicyReplace"
+  | "PolicyCancel";
 
 export interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
