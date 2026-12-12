@@ -848,6 +848,29 @@ describe("writeChainPollBallot", () => {
     });
   });
 
+  it("reads the ballot again, then drafts and signs once more, when another device took the nonce asked for", async () => {
+    gateway.getTdhDayWallet.mockImplementation(async (_day, wallet) =>
+      wallet === OTHER_WALLET
+        ? ({ wallet, cid: CID, identityTdh: "9", walletCount: 2 } as never)
+        : null
+    );
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("PollBallotSet") as never)
+    );
+    // The other device changed this ballot: the second read has its version.
+    gateway.findPollBallot
+      .mockResolvedValueOnce({ cid: CID, selection: 1, version: 3 } as never)
+      .mockResolvedValueOnce({ cid: CID, selection: 4, version: 4 } as never);
+    await writeChainPollBallot(config, WALLET, {
+      pollId: DROP_UUID,
+      optionNumbers: [2],
+    });
+    expect(gateway.findPollBallot).toHaveBeenCalledTimes(2);
+    expect(
+      run.mock.calls.map(([request]) => request.body.priorVersion)
+    ).toEqual([3, 4]);
+  });
+
   it("keys a ballot of a cluster above 16 wallets by the wallet's own cid", async () => {
     gateway.getTdhDayWallet.mockImplementation(async (_day, wallet) =>
       wallet === WALLET
@@ -1037,6 +1060,34 @@ describe("writeChainWaveRating", () => {
         priorVersion: "41",
       },
     });
+  });
+
+  it("reads the rating again, then drafts and signs once more, when another device took the nonce asked for", async () => {
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("RatingSet") as never)
+    );
+    const ratedAt = (updatedHeight: number) => [
+      {
+        rater: VOTER,
+        target: DROP_WAVE,
+        category: { id: repCategoryId("Quality"), name: "Quality" },
+        value: 5,
+        updatedHeight,
+      },
+    ];
+    // The other device changed this rating: the second read has its version.
+    gateway.getWaveRatingsByRater
+      .mockResolvedValueOnce(ratedAt(41) as never)
+      .mockResolvedValueOnce(ratedAt(44) as never);
+    await writeChainWaveRating(config, WALLET, {
+      waveId: DROP_UUID,
+      category: "quality",
+      value: 12n,
+    });
+    expect(gateway.getWaveRatingsByRater).toHaveBeenCalledTimes(2);
+    expect(
+      run.mock.calls.map(([request]) => request.body.priorVersion)
+    ).toEqual(["41", "44"]);
   });
 
   it("starts a new category at version 0", async () => {

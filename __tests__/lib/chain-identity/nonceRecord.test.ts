@@ -141,6 +141,12 @@ async function settle<T>(promise: Promise<T>): Promise<T> {
   return settled.value;
 }
 
+/**
+ * Moves the clock past the 30 s in which a write the gateway took counts as
+ * held, whatever a read says.
+ */
+const pastFirstReads = () => jest.setSystemTime(Date.now() + 30_000);
+
 const stored = () =>
   JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Record<
     string,
@@ -176,7 +182,7 @@ describe("the nonce a draft asks for", () => {
     expect(second.typedData.message["header"]).toMatchObject({ nonce: "8" });
     // The record is shared with this browser's other tabs.
     expect(stored()[namespace(wallet)]).toEqual([
-      { nonce: "7", txId: drafted[0]!.txId, expiresAt: EXPIRES },
+      { nonce: "7", txId: drafted[0]!.txId, expiresAt: EXPIRES, sentAt: NOW },
     ]);
   });
 
@@ -213,6 +219,7 @@ describe("the nonce a draft asks for", () => {
     txs("pending");
     await send(wallet);
     await send(wallet);
+    pastFirstReads();
     // A left the pool unlanded; B waits behind it at 8.
     txs(null, "pending");
     await draftNext(wallet);
@@ -225,6 +232,7 @@ describe("the nonce a draft asks for", () => {
     txs("pending");
     await send(wallet);
     await send(wallet);
+    pastFirstReads();
     // B never arrived, while A is still held.
     txs("pending", null);
     await draftNext(wallet);
@@ -237,10 +245,25 @@ describe("the nonce a draft asks for", () => {
     txs("pending");
     await send(wallet);
     await send(wallet);
+    pastFirstReads();
     txs(null, "pending", "pending");
     await send(wallet);
     await draftNext(wallet);
     expect(askedNonces()).toEqual([undefined, "8", "7", "9"]);
+  });
+
+  it("counts a write the gateway took less than 30 s ago as held, though a read finds it nowhere", async () => {
+    const wallet = walletOf("g");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    // B reached one backend, and the reads reach another.
+    txs("pending", null);
+    await draftNext(wallet);
+    pastFirstReads();
+    await draftNext(wallet);
+    expect(askedNonces()).toEqual([undefined, "8", "9", "8"]);
   });
 
   it("reads a 404 once more before it counts the write as lost", async () => {
@@ -248,6 +271,7 @@ describe("the nonce a draft asks for", () => {
     gatewayAt(7n);
     txs("in_block");
     await send(wallet);
+    pastFirstReads();
     // The first read reaches a backend gossip hasn't reached yet.
     gateway["getTx"]!.mockResolvedValueOnce(null);
     await draftNext(wallet);
@@ -260,6 +284,7 @@ describe("the nonce a draft asks for", () => {
     txs("pending");
     await send(wallet);
     await send(wallet);
+    pastFirstReads();
     txs(null, null);
     await draftNext(wallet);
     await draftNext(wallet);
@@ -484,6 +509,37 @@ describe("writes in one namespace", () => {
     expect(gateway["draft"]).toHaveBeenCalledTimes(2);
   });
 
+  it("end a turn a minute after it starts, so the writes queued behind a stuck one still go one at a time", async () => {
+    const wallet = walletOf("e");
+    gatewayAt(7n);
+    // The stuck write and the second both take nonce 7: the first was
+    // never sent.
+    txs("in_block", "in_block", "in_block");
+    const stuck = {
+      keyType: 1 as const,
+      sign: () => new Promise<Hex>(() => undefined),
+    };
+    const inTwoSeconds = () => ({
+      keyType: 1 as const,
+      sign: () =>
+        new Promise<Hex>((resolve) => setTimeout(() => resolve(SIG), 2_000)),
+    });
+    void write(wallet, stuck);
+    const second = write(wallet, inTwoSeconds());
+    const third = write(wallet, inTwoSeconds());
+    await jest.advanceTimersByTimeAsync(60_000);
+    // The stuck write's minute is over: the second goes, the third waits.
+    expect(gateway["draft"]).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(2_000);
+    await expect(second).resolves.toMatchObject({ status: IN_BLOCK });
+    await jest.advanceTimersByTimeAsync(2_000);
+    await expect(third).resolves.toMatchObject({ status: IN_BLOCK });
+    expect(askedNonces()).toEqual([undefined, undefined, "8"]);
+    expect(gateway["submit"]!.mock.invocationCallOrder[0]).toBeLessThan(
+      gateway["draft"]!.mock.invocationCallOrder[2]!
+    );
+  });
+
   it("take the browser's lock for the namespace across its tabs until the submit answers", async () => {
     const wallet = walletOf("d");
     const held: string[] = [];
@@ -522,5 +578,63 @@ describe("writes in one namespace", () => {
     } finally {
       Reflect.deleteProperty(navigator, "locks");
     }
+  });
+});
+
+describe("a write signed after a later write took its nonce", () => {
+  it("isn't submitted, and the page says another change went first", async () => {
+    const wallet = walletOf("h");
+    gatewayAt(7n);
+    txs("in_block", "in_block");
+    // The gateway picks 7 for the first draft.
+    const late = await draftNext(wallet);
+    // While its wallet prompt is open, a second write takes nonce 7.
+    jest.setSystemTime(NOW + 1_000);
+    gatewayAt(7n, EXPIRES + 1_000);
+    await write(wallet);
+    const failure = await submitSigned(late, [
+      { role: 0, keyType: 1, sig: SIG },
+    ]).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ChainNonceGoneError);
+    expect(chainErrorMessage("en-US", failure)).toBe(NONCE_SENTENCE);
+    expect(gateway["submit"]).toHaveBeenCalledTimes(1);
+    // The write that took nonce 7 stays the record.
+    expect(stored()[namespace(wallet)]).toEqual([
+      expect.objectContaining({ nonce: "7", txId: drafted[1]!.txId }),
+    ]);
+  });
+
+  it("is drafted once more, after that write, by a writer that reads again", async () => {
+    const wallet = walletOf("i");
+    gatewayAt(7n);
+    txs("in_block", "in_block", "in_block");
+    let runs = 0;
+    const sent = await withNonceRedraft(async () => {
+      runs += 1;
+      const draft = await draftNext(wallet);
+      if (runs === 1) {
+        jest.setSystemTime(NOW + 1_000);
+        gatewayAt(7n, EXPIRES + 1_000);
+        await write(wallet);
+      }
+      await submitSigned(draft, [{ role: 0, keyType: 1, sig: SIG }]);
+      return draft;
+    });
+    expect(askedNonces()).toEqual([undefined, undefined, "8"]);
+    expect(sent.typedData.message["header"]).toMatchObject({ nonce: "8" });
+    expect(gateway["submit"]).toHaveBeenCalledTimes(2);
+  });
+
+  it("is submitted when it fills a gap a write left before it was drafted", async () => {
+    const wallet = walletOf("j");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    pastFirstReads();
+    txs(null, "pending", "pending");
+    await send(wallet);
+    expect(askedNonces()).toEqual([undefined, "8", "7"]);
+    expect(gateway["submit"]).toHaveBeenCalledTimes(3);
   });
 });

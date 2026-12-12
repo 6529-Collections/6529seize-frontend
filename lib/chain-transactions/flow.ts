@@ -6,7 +6,11 @@ import {
   type ChainDraft,
   type ChainDraftRequest,
 } from "@/lib/chain-identity/gateway";
-import { draftAskingNonce, submitSigned } from "@/lib/chain-identity/operation";
+import {
+  draftAskingNonce,
+  keepDraftFacts,
+  submitSigned,
+} from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 
 import {
@@ -132,11 +136,14 @@ export async function draftChecked(
     draft,
     signal
   );
-  return checkedDraft(
+  const checked = checkedDraft(
     made,
     asked.nonce === undefined ? ask : { ...ask, nonce: asked.nonce },
     ctx
   );
+  // The wallet signs the checked copy, and the submit checks its nonce.
+  keepDraftFacts(made, checked.draft);
+  return checked;
 }
 
 /**

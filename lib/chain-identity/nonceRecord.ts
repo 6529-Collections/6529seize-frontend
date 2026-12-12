@@ -29,17 +29,22 @@ const DECIMAL = /^\d+$/;
 /** The most nonces kept per namespace: the pool's window (nonceWindow). */
 const KEPT = 16;
 
-/** A sent transaction's nonce, its txId and the end of its window. */
+/**
+ * A sent transaction's nonce, its txId, the end of its window, and when the
+ * gateway took it: null when the submit got no answer.
+ */
 interface SentNonce {
   readonly nonce: bigint;
   readonly txId: Hex;
   readonly expiresAt: number;
+  readonly sentAt: number | null;
 }
 
 interface StoredNonce {
   readonly nonce: string;
   readonly txId: Hex;
   readonly expiresAt: number;
+  readonly sentAt?: number;
 }
 
 type Records = Readonly<Record<string, readonly StoredNonce[]>>;
@@ -59,7 +64,8 @@ const isStoredNonce = (value: unknown): value is StoredNonce =>
   typeof value["nonce"] === "string" &&
   DECIMAL.test(value["nonce"]) &&
   typeof value["txId"] === "string" &&
-  typeof value["expiresAt"] === "number";
+  typeof value["expiresAt"] === "number" &&
+  (value["sentAt"] === undefined || typeof value["sentAt"] === "number");
 
 const namespaceKey = (principal: string, keyId: string, lane: string): string =>
   `${principal.toLowerCase()}:${keyId.toLowerCase()}:${lane}`;
@@ -189,17 +195,22 @@ export function sentIn(
   if (key === null) {
     return [];
   }
-  return (live(load(), nowMs)[key] ?? [])
-    .sort(highestFirst)
-    .map((sent) => ({ ...sent, nonce: BigInt(sent.nonce) }));
+  return (live(load(), nowMs)[key] ?? []).sort(highestFirst).map((sent) => ({
+    nonce: BigInt(sent.nonce),
+    txId: sent.txId,
+    expiresAt: sent.expiresAt,
+    sentAt: sent.sentAt ?? null,
+  }));
 }
 
 /**
- * Keeps a sent draft's nonce for the next draft in its namespace. A sent
- * draft with a nonce already kept takes its place.
+ * Keeps a sent draft's nonce for the next draft in its namespace, with the
+ * time the gateway took it when `taken`. A sent draft with a nonce already
+ * kept takes its place.
  */
 export function rememberSent(
   draft: ChainDraft,
+  taken: boolean,
   nowMs: number = Date.now()
 ): void {
   const sent = draftNonce(draft);
@@ -210,8 +221,32 @@ export function rememberSent(
   const others = (records[sent.key] ?? []).filter(
     (kept) => kept.nonce !== sent.sent.nonce
   );
-  records[sent.key] = [sent.sent, ...others].sort(highestFirst).slice(0, KEPT);
+  const kept = taken ? { ...sent.sent, sentAt: nowMs } : sent.sent;
+  records[sent.key] = [kept, ...others].sort(highestFirst).slice(0, KEPT);
   save(records);
+}
+
+/**
+ * Whether the gateway took another write with the draft's nonce from this
+ * browser after `sinceMs`, the time the draft was asked for. The draft
+ * would then contest that nonce: neither would go in.
+ */
+export function takenAfter(
+  draft: ChainDraft,
+  sinceMs: number,
+  nowMs: number = Date.now()
+): boolean {
+  const mine = draftNonce(draft);
+  if (mine === null) {
+    return false;
+  }
+  return (live(load(), nowMs)[mine.key] ?? []).some(
+    (sent) =>
+      sent.nonce === mine.sent.nonce &&
+      sent.txId.toLowerCase() !== draft.txId.toLowerCase() &&
+      sent.sentAt !== undefined &&
+      sent.sentAt > sinceMs
+  );
 }
 
 /**

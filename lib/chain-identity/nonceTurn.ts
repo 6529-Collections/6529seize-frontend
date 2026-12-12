@@ -8,17 +8,24 @@ import { namespaceOf } from "./nonceRecord";
  * the signature and the submit, never the wait for a block. Where the
  * browser has Web Locks, its other tabs take the same turns.
  *
- * A write waits at most a minute for the one before it, then goes ahead as
- * it would without turns, so a wallet prompt left open doesn't hold the
- * next write for good.
+ * A turn ends a minute after the write got it at the latest, so a wallet
+ * prompt left open doesn't hold the next write for good. The writes queued
+ * behind it still go one at a time.
  *
- * useChainAction drafts at its prepare step and submits at confirm, and the
- * Transactions page drafts and signs at Sign: both wait on the person in
- * between, and take no turn.
+ * Some writes wait on the person between their draft and their submit, and
+ * take no turn: useChainAction drafts at its prepare step and submits at
+ * confirm, the Transactions page drafts and signs at Sign, and the profile
+ * document writer (profileDocWriter.ts) can ask the wallet to sign the
+ * document and then the draft. They still ask for the nonce and keep it,
+ * and a draft whose nonce a later write took isn't submitted
+ * (`submitSigned` in operation.ts).
  */
 
-/** How long a write waits for the turn before it. */
-const TURN_WAIT_MS = 60_000;
+/** The longest one write holds its namespace's turn. */
+const TURN_MS = 60_000;
+
+/** The longest a write waits for its turn: a guard, should a turn never end. */
+const WAIT_CAP_MS = 5 * 60_000;
 
 /** The end of the last turn asked for in each namespace in this tab. */
 const lastTurn = new Map<string, Promise<void>>();
@@ -81,17 +88,23 @@ export async function inNonceTurn<T>(
   const mine = new Promise<void>((resolve) => {
     endTurn = resolve;
   });
+  let grant: () => void = () => undefined;
+  const granted = new Promise<void>((resolve) => {
+    grant = resolve;
+  });
+  // The turn lasts until the write's submit answers, or a minute.
+  const turn = granted.then(() => atMost(mine, TURN_MS));
   const before = lastTurn.get(key) ?? Promise.resolve();
-  const tail = Promise.all([before, mine]).then(() => undefined);
-  lastTurn.set(key, tail);
-  const deadline = Date.now() + TURN_WAIT_MS;
+  lastTurn.set(key, turn);
   try {
-    await atMost(before, TURN_WAIT_MS);
-    await acrossTabs(`6529.chainNonce.${key}`, mine, deadline - Date.now());
+    await atMost(before, WAIT_CAP_MS);
+    await acrossTabs(`6529.chainNonce.${key}`, turn, WAIT_CAP_MS);
+    grant();
     return await write(endTurn);
   } finally {
+    grant();
     endTurn();
-    if (lastTurn.get(key) === tail) {
+    if (lastTurn.get(key) === turn) {
       lastTurn.delete(key);
     }
   }
