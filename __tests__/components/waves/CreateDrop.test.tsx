@@ -2146,7 +2146,8 @@ describe("CreateDrop", () => {
     it("keeps new polls paused until they open there", async () => {
       const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
       wavesMove.useWavesWritesPaused.mockImplementation(
-        (kind?: string) => kind === undefined
+        // Every write but entries: new polls too.
+        (kind?: string) => kind === undefined || kind === "newPolls"
       );
       const setToast = jest.fn();
       try {
@@ -2170,7 +2171,8 @@ describe("CreateDrop", () => {
     it("sends an entry after the switch-on while new polls stay paused", async () => {
       const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
       wavesMove.useWavesWritesPaused.mockImplementation(
-        (kind?: string) => kind === undefined
+        // Every write but entries: new polls too.
+        (kind?: string) => kind === undefined || kind === "newPolls"
       );
       const setToast = jest.fn();
       try {
