@@ -121,7 +121,8 @@ describe("waves page via createUserTabPage", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({ handle: "dave", walletAddress: "0xabc" }),
       "waves",
-      null
+      null,
+      { sitePicture: true }
     );
     expect(getAppMetadata).toHaveBeenCalled();
     expect(meta).toEqual(

@@ -113,7 +113,8 @@ describe("user index page via createUserTabPage", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({ handle: "dave" }),
       null,
-      null
+      null,
+      { sitePicture: true }
     );
     expect(getAppMetadata).toHaveBeenCalled();
   });
@@ -182,7 +183,8 @@ describe("proxy page via createUserTabPage", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({ handle: "dave" }),
       "proxy",
-      null
+      null,
+      { sitePicture: true }
     );
     expect(getAppMetadata).toHaveBeenCalled();
   });
