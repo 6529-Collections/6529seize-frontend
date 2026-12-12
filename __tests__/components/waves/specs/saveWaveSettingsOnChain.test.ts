@@ -1,0 +1,79 @@
+import { saveWaveSettingsOnChain } from "@/components/waves/specs/saveWaveSettingsOnChain";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { WaveSettingsRefusal } from "@/lib/chain-waves/settingsRefusal";
+
+// The no-identity error isn't exported; a stand-in marks it.
+jest.mock("@/lib/chain-waves/signing", () => ({
+  isNoChainIdentity: (error: unknown) =>
+    error instanceof Error && error.message === "no identity (test)",
+}));
+
+const FAILED = "Couldn't save this setting on the 6529 Network.";
+const CHARGED = "The change didn't go through, and its fee was still charged.";
+
+/** The toast a save that throws `error` shows; the editor stays open. */
+async function toastOf(error: unknown) {
+  const setToast = jest.fn();
+  const sent = await saveWaveSettingsOnChain(
+    { admin_drop_deletion_enabled: true },
+    { save: jest.fn().mockRejectedValue(error), setToast, locale: "en-US" }
+  );
+  expect(sent).toBe(false);
+  expect(setToast).toHaveBeenCalledTimes(1);
+  return setToast.mock.calls[0][0];
+}
+
+describe("what a moved wave's settings save says when it is refused", () => {
+  it.each([
+    [
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "The 6529 Network didn't take this change from you. You may not be one of this wave's managers there, or its admin group changed since this page read it. Reload and try again.",
+    ],
+    ["NO_CHANGE", "This doesn't change any of the wave's settings."],
+    ["NOT_FOUND", "This wave isn't on the 6529 Network."],
+    [
+      "STALE_VERSION",
+      "This wave's settings changed on the 6529 Network since this page read them. Reload and try again.",
+    ],
+    ["WAVE_CLOSED", "This wave is closed."],
+  ])(
+    "words the 6529 Network's %s in the settings messages",
+    async (name, words) => {
+      const before = await toastOf(
+        new ChainOperationError("rejected", `refused: ${name}`, name)
+      );
+      expect(before).toMatchObject({
+        type: "error",
+        title: FAILED,
+        description: words,
+      });
+      // From a block, the fee was charged.
+      const inBlock = await toastOf(
+        new ChainOperationError("failed", `refused: ${name}`, name)
+      );
+      expect(inBlock.description).toBe(`${CHARGED} ${words}`);
+    }
+  );
+
+  it("says a name's length limits", async () => {
+    const toast = await toastOf(
+      new WaveSettingsRefusal("nameLength", "English for logs", {
+        min: "1",
+        max: "250",
+      })
+    );
+    expect(toast.description).toBe("A wave's name has 1 to 250 characters.");
+  });
+
+  it("says a wallet has no identity on the 6529 Network", async () => {
+    const toast = await toastOf(new Error("no identity (test)"));
+    expect(toast.description).toBe(
+      "This wallet has no identity on the 6529 Network yet."
+    );
+  });
+
+  it("says the save failed for an error from neither", async () => {
+    const toast = await toastOf(new Error("Request failed with status 500"));
+    expect(toast).toMatchObject({ title: FAILED, description: FAILED });
+  });
+});

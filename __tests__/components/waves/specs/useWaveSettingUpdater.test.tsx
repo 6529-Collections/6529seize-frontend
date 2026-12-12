@@ -13,6 +13,16 @@ jest.mock("@/services/api/wave-hub-api", () => ({
   updateWaveHub: jest.fn().mockResolvedValue({}),
 }));
 
+const chainSettings = {
+  onChain: false,
+  canSign: false,
+  manager: "none" as const,
+  save: jest.fn(),
+};
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => chainSettings,
+}));
+
 const auth = createMockAuthContext({
   requestAuth: jest.fn().mockResolvedValue({ success: true }),
 });
@@ -31,7 +41,11 @@ const Wrapper = ({ children }: { children: ReactNode }) => {
   );
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  chainSettings.onChain = false;
+  chainSettings.canSign = false;
+});
 
 it("sends only the changed chat setting, without competition fields", async () => {
   const wave = createMockApiWave({
@@ -159,4 +173,191 @@ it("closes an unchanged admin post deletion edit without sending a patch", () =>
   expect(updateWaveHub).not.toHaveBeenCalled();
   expect(auth.requestAuth).not.toHaveBeenCalled();
   expect(close).toHaveBeenCalled();
+});
+
+describe("in a wave that moved to the 6529 Network", () => {
+  beforeEach(() => {
+    chainSettings.onChain = true;
+    chainSettings.canSign = true;
+    chainSettings.save.mockResolvedValue({
+      changed: true,
+      txId: "0x01",
+      metadataCid: "0x02",
+    });
+  });
+
+  it("keeps the editors closed while acting as a proxy, even for a wallet that manages the wave", () => {
+    const proxyAuth = createMockAuthContext({
+      activeProfileProxy: { id: "proxy-1" } as never,
+    });
+    const ProxyWrapper = ({ children }: { children: ReactNode }) => (
+      <AuthContext.Provider value={proxyAuth}>{children}</AuthContext.Provider>
+    );
+    const wave = createMockApiWave({ author });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: ProxyWrapper,
+    });
+    expect(result.current.canEdit).toBe(false);
+    expect(result.current.canEditChatStatus).toBe(false);
+  });
+
+  it("opens the editors only for whoever the chain lets sign", () => {
+    const wave = createMockApiWave({
+      author: {
+        id: "someone-else",
+        handle: "someone-else",
+      } as ApiWave["author"],
+    });
+    const { result, rerender } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    expect(result.current.canEdit).toBe(true);
+    // Chat on or off changes the post group, not sent there yet.
+    expect(result.current.canEditChatStatus).toBe(false);
+    chainSettings.canSign = false;
+    rerender();
+    expect(result.current.canEdit).toBe(false);
+  });
+
+  it("sends admin post deletion as a document edit, not a 6529.io patch", async () => {
+    const wave = createMockApiWave({
+      author,
+      wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    const close = jest.fn();
+    act(() => result.current.saveAdminDropDeletion(close, true));
+    await waitFor(() => expect(close).toHaveBeenCalled());
+    expect(chainSettings.save).toHaveBeenCalledWith(
+      expect.objectContaining({ adminDropDeletionEnabled: true })
+    );
+    expect(updateWaveHub).not.toHaveBeenCalled();
+    expect(auth.requestAuth).not.toHaveBeenCalled();
+    expect(onWaveCreated).toHaveBeenCalled();
+    expect(auth.setToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "success" })
+    );
+  });
+
+  it("sends chat links and slow mode as a document edit", async () => {
+    const wave = createMockApiWave({
+      author,
+      chat: {
+        scope: { group: null },
+        enabled: true,
+        links_disabled: false,
+        slow_mode_cooldown_ms: 5000,
+      } as ApiWave["chat"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    act(() =>
+      result.current.saveChatUpdate(jest.fn(), (chat) => ({
+        ...chat,
+        links_disabled: true,
+        slow_mode_cooldown_ms: null,
+      }))
+    );
+    await waitFor(() => expect(chainSettings.save).toHaveBeenCalled());
+    expect(chainSettings.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        linksDisabled: true,
+        slowModeCooldownMs: null,
+      })
+    );
+  });
+
+  it("refuses chat on or off without asking the wallet", async () => {
+    const wave = createMockApiWave({
+      author,
+      chat: { scope: { group: null }, enabled: true } as ApiWave["chat"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    const close = jest.fn();
+    act(() =>
+      result.current.saveChatUpdate(close, (chat) => ({
+        ...chat,
+        enabled: false,
+      }))
+    );
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "error" })
+      )
+    );
+    expect(chainSettings.save).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("words this site's refusal through the settings messages", async () => {
+    chainSettings.save.mockRejectedValueOnce(
+      Object.assign(new Error("English for logs"), {
+        name: "WaveSettingsRefusal",
+        code: "mismatch",
+        values: {},
+      })
+    );
+    const wave = createMockApiWave({
+      author,
+      wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    act(() => result.current.saveAdminDropDeletion(jest.fn(), true));
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "error",
+          description: expect.stringMatching(/doesn't match 6529.io's/),
+        })
+      )
+    );
+    expect(auth.setToast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ description: "English for logs" })
+    );
+  });
+
+  it("says a change that isn't in a block yet may still land", async () => {
+    chainSettings.save.mockRejectedValueOnce(
+      Object.assign(new Error("raw"), { name: "ChainEntryPendingError" })
+    );
+    const wave = createMockApiWave({
+      author,
+      wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    act(() => result.current.saveAdminDropDeletion(jest.fn(), true));
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith({
+        type: "info",
+        message: expect.stringMatching(/isn't in a block yet/),
+      })
+    );
+  });
+
+  it("says nothing when the wallet prompt is declined", async () => {
+    chainSettings.save.mockRejectedValueOnce(
+      Object.assign(new Error("User rejected the request."), { code: 4001 })
+    );
+    const wave = createMockApiWave({
+      author,
+      wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    const close = jest.fn();
+    act(() => result.current.saveAdminDropDeletion(close, true));
+    await waitFor(() => expect(result.current.mutating).toBe(false));
+    expect(auth.setToast).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
 });
