@@ -206,7 +206,10 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   members (this site doesn't read admin roles, so someone holding only that
   role finds them closed). 6529.io's own admin list doesn't decide it in a
   moved wave. Someone 6529.io lists as an admin whom the network doesn't let
-  sign sees, under Access: On the 6529 Network, this wave's managers can change its settings: its controller, anyone holding its admin role, and the members of its admin group unless that group admits everyone. This site opens the editors for the controller and the admin group's members.
+  sign sees a line about it under Access. The line lists these managers and
+  says this site opens the editors for the controller and the admin group's
+  members. If the network can't confirm who the managers are, the line says
+  so and asks them to try again later.
 - Before any prompt the page reads the wave and its document on the network,
   checks the document against the wave's CID, and checks both against
   6529.io's own wave: for a wave imported from 6529.io, the document must be
