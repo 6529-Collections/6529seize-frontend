@@ -51,15 +51,18 @@ import {
   signAndSubmit,
 } from "@/lib/chain-transactions/flow";
 import { CHAIN_OPS, type ChainOpCase } from "@/tests/support/chainOps";
+import { FAMILY_OPS } from "@/lib/chain/codec/families";
+import type { FamilyOp } from "@/lib/chain/codec/families/types";
 import {
   MERGE_VECTORS,
-  NONCE_SKIP_E6,
+  OP_EXAMPLES,
   OP_TYPE_VECTORS,
 } from "./fixtures/signedOpVectors";
 import { FAMILY_FIXTURES } from "./fixtures/families";
 import {
   EXAMPLE_BATCH_ROW,
   EXAMPLE_CHOICE_ROW,
+  EXAMPLE_FAMILY,
   EXAMPLE_PROPOSE_ROW,
   withExampleFamily,
   type WithExample,
@@ -1227,6 +1230,33 @@ const pinnedBody = (name: SignedOpName) => {
   return pinnedTypes(primary)?.[`${primary}Body`];
 };
 
+/**
+ * The kinds of operation among `ops` that no whole transaction in
+ * `examples` (their names) is of: a form by its case, a form by the action
+ * it carries, an operation at a later version than 1. The first of each a
+ * family file adds brings the validator's example, so its bytes and txId
+ * are held to the validator's (FamilyFixtures.examples).
+ */
+function missingExamples(
+  ops: Readonly<Record<string, FamilyOp>>,
+  examples: readonly string[]
+): string[] {
+  const kinds: readonly (readonly [string, (op: FamilyOp) => boolean])[] = [
+    ["a form by its case", (op) => op.codec.variantCase !== undefined],
+    ["a form by the action it carries", (op) => op.pair !== undefined],
+    ["an operation at a later version", (op) => op.codec.opVersion > 1],
+  ];
+  const named = new Set(examples);
+  const entries = Object.entries(ops);
+  return kinds
+    .filter(
+      ([, is]) =>
+        entries.some(([, op]) => is(op)) &&
+        !entries.some(([name, op]) => is(op) && named.has(name))
+    )
+    .map(([kind]) => kind);
+}
+
 describe("every operation the page signs", () => {
   const ops = Object.entries(SIGNED_OPS) as [
     SignedOpName,
@@ -1281,11 +1311,22 @@ describe("every operation the page signs", () => {
     "%s: has the validator's type and type hash",
     (name, vector) => {
       const { codec } = SIGNED_OPS[name as SignedOpName];
-      const pinned = pinnedBody(name as SignedOpName) ?? [];
+      const primary = codec.primaryType;
+      const types = pinnedTypes(primary) ?? {};
+      // The pinned body's struct, then every struct it nests, by name, as
+      // EIP-712's encodeType writes a type and the types it uses.
+      const body = `${primary}Body`;
+      const nested = Object.keys(types)
+        .filter((type) => ![primary, "TxHeader", body].includes(type))
+        .sort();
+      const written = [body, ...nested]
+        .map(
+          (type) =>
+            `${type}(${(types[type] ?? []).map((f) => `${f.type} ${f.name}`).join(",")})`
+        )
+        .join("");
       expect(encodeType(codec.body)).toBe(vector.bodyType);
-      expect(
-        `${codec.primaryType}Body(${pinned.map((f) => `${f.type} ${f.name}`).join(",")})`
-      ).toBe(vector.bodyType);
+      expect(written).toBe(vector.bodyType);
       expect(vector.typeHash ?? vector.bodyTypeHash).toBeDefined();
       if (vector.typeHash !== undefined) {
         expect(typeHash(primaryStruct(codec))).toBe(vector.typeHash);
@@ -1318,26 +1359,42 @@ describe("every operation the page signs", () => {
     }
   });
 
-  it("encodes example E6, a nonce skip, to the validator's bytes and txId", () => {
-    const e6 = NONCE_SKIP_E6;
-    const tx = {
-      networkId: e6.networkId,
-      header: txHeader({
-        principal: e6.principal,
-        keyId: word(e6.wallet),
-        nonce: e6.nonce,
-        notBefore: e6.notBefore,
-        expiresAt: e6.expiresAt,
-        maxWork: e6.maxWork,
-      }),
-      op: SIGNED_OPS.NONCE_SKIP.codec,
-      body: e6.body,
-    } as Parameters<typeof txIdOf>[0];
+  it.each(Object.entries({ ...FAMILY_FIXTURES.examples, ...OP_EXAMPLES }))(
+    "%s: writes the validator's whole transaction, its bytes and txId",
+    (name, example) => {
+      const { codec } = SIGNED_OPS[name as SignedOpName];
+      const tx = {
+        networkId: example.networkId,
+        header: txHeader(example.header),
+        op: codec,
+        body: example.body,
+      } as Parameters<typeof txIdOf>[0];
+      if (example.ceBody !== undefined) {
+        expect(toHex(encodeCe(codec.body, example.body as never))).toBe(
+          example.ceBody
+        );
+      }
+      expect(toHex(encodeUnsignedTx(tx))).toBe(example.unsigned);
+      expect(txIdOf(tx)).toBe(example.txId);
+    }
+  );
+
+  it("bring a validator example for the first form by case, the first by action and the first later version", () => {
     expect(
-      toHex(encodeCe(SIGNED_OPS.NONCE_SKIP.codec.body, e6.body as never))
-    ).toBe(e6.ceBody);
-    expect(toHex(encodeUnsignedTx(tx))).toBe(e6.unsigned);
-    expect(txIdOf(tx)).toBe(e6.txId);
+      missingExamples(FAMILY_OPS, Object.keys(FAMILY_FIXTURES.examples))
+    ).toEqual([]);
+    const made = EXAMPLE_FAMILY.ops;
+    expect(missingExamples(made, ["EXAMPLE_PAYMENT"])).toEqual([
+      "a form by its case",
+      "a form by the action it carries",
+      "an operation at a later version",
+    ]);
+    expect(
+      missingExamples(made, ["EXAMPLE_CHOICE_TWO", "EXAMPLE_BATCH"])
+    ).toEqual(["a form by the action it carries"]);
+    expect(
+      missingExamples(made, ["EXAMPLE_CHOICE_ONE", "EXAMPLE_PROPOSE_PAYMENT"])
+    ).toEqual([]);
   });
 
   it.each(["IDENTITY_MERGE", "IDENTITY_MERGE_STEP"] as const)(

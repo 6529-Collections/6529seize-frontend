@@ -1,5 +1,8 @@
 import type { Hex } from "viem";
 
+import type { TxHeader } from "@/lib/chain/codec/envelope";
+import { PTDH_BODY_TYPES } from "@/__tests__/lib/chain-ptdh/fixtures/ptdhVectors";
+
 /**
  * Type and transaction vectors for the operations the Transactions page
  * signs, copied from the 6529 validator's reference vectors
@@ -32,16 +35,20 @@ import type { Hex } from "viem";
  *   `ptdhSigners.types` and `.typeHashes` of PtdhEndSetBody and
  *   PtdhRateBody, the hash of the body's own type.
  *
- * PTDH_GRANT and PTDH_REVOKE are checked against the same
+ * PTDH_GRANT's and PTDH_REVOKE's body types come from the same
  * `vectors-ptdh.json`, through its copy
- * `__tests__/lib/chain-ptdh/fixtures/ptdhVectors.ts`, by
- * `__tests__/lib/chain/codec-ptdh.test.ts`. IDENTITY_JOIN,
- * IDENTITY_REMOVE, DELEGATION_SET, DELEGATION_REVOKE and PENDING_CLAIM
- * have no type vector there; their bodies are held to the chain's own
- * `GET /v1/ops` copy instead.
+ * `__tests__/lib/chain-ptdh/fixtures/ptdhVectors.ts` (`ptdhSigners.types`
+ * and `.typeHashes`); PTDH_GRANT's nests GrantScope and PtdhGrantee[].
+ * IDENTITY_JOIN, IDENTITY_REMOVE, DELEGATION_SET, DELEGATION_REVOKE and
+ * PENDING_CLAIM have no type vector there; their bodies are held to the
+ * chain's own `GET /v1/ops` copy instead.
  */
 
-/** An operation's body type, and the hash of its primary type or its body's. */
+/**
+ * An operation's body type, as EIP-712's encodeType writes it (the body's
+ * struct, then each struct it nests, by name), and the hash of its primary
+ * type or its body's.
+ */
 export interface TypeVector {
   readonly bodyType: string;
   readonly typeHash?: Hex;
@@ -143,30 +150,61 @@ export const OP_TYPE_VECTORS: Readonly<Record<string, TypeVector>> = {
     bodyTypeHash:
       "0xac756ebaa9fe8fb18b9930fbad338e1cf37137a8da6202e03a6d97100a366027",
   },
+  PTDH_GRANT: {
+    bodyType: PTDH_BODY_TYPES.PtdhGrantBody.encodeType,
+    bodyTypeHash: PTDH_BODY_TYPES.PtdhGrantBody.typeHash,
+  },
+  PTDH_REVOKE: {
+    bodyType: PTDH_BODY_TYPES.PtdhRevokeBody.encodeType,
+    bodyTypeHash: PTDH_BODY_TYPES.PtdhRevokeBody.typeHash,
+  },
 };
 
-/** Example E6: a wallet skips its session key's lane 0 to 100. */
-export const NONCE_SKIP_E6 = {
-  networkId:
-    "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
-  principal:
-    "0x21724a4e681f9f33c84ff9d9cd000c8da3e5cb8c788be52a1d8c39ecef5b626d",
-  wallet: "0x1111111111111111111111111111111111111111",
-  nonce: 2n,
-  notBefore: 1_800_000_000_000n,
-  expiresAt: 1_800_003_600_000n,
-  maxWork: 40_000n,
-  body: {
-    keyId: "0x2a5dd5dcdeb155ddb00d6e9ec5392e2bf843cf1835930f78213e977c2ccfe03e",
-    lane: 0,
-    newNext: 100n,
+/**
+ * One transaction whole, as the validator writes it: the network, the
+ * header's fields that aren't zero (envelope.ts `txHeader` fills the
+ * rest), the body, and the bytes and txId the page must write for them.
+ */
+export interface TxExample {
+  readonly networkId: Hex;
+  readonly header: Partial<TxHeader>;
+  readonly body: Readonly<Record<string, unknown>>;
+  /** The body's CE bytes, where the file gives them. */
+  readonly ceBody?: Hex;
+  /** The SignedTx bytes up to and including the body (P40 §13). */
+  readonly unsigned: Hex;
+  readonly txId: Hex;
+}
+
+/** The validator's whole transactions for operations the page signs. */
+export const OP_EXAMPLES: Readonly<Record<string, TxExample>> = {
+  // Example E6: a wallet skips its session key's lane 0 to 100.
+  NONCE_SKIP: {
+    networkId:
+      "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+    header: {
+      principal:
+        "0x21724a4e681f9f33c84ff9d9cd000c8da3e5cb8c788be52a1d8c39ecef5b626d",
+      keyId:
+        "0x0000000000000000000000001111111111111111111111111111111111111111",
+      nonce: 2n,
+      notBefore: 1_800_000_000_000n,
+      expiresAt: 1_800_003_600_000n,
+      maxWork: 40_000n,
+    },
+    body: {
+      keyId:
+        "0x2a5dd5dcdeb155ddb00d6e9ec5392e2bf843cf1835930f78213e977c2ccfe03e",
+      lane: 0,
+      newNext: 100n,
+    },
+    ceBody:
+      "0x2a5dd5dcdeb155ddb00d6e9ec5392e2bf843cf1835930f78213e977c2ccfe03e000000000000000000000064",
+    unsigned:
+      "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000121724a4e681f9f33c84ff9d9cd000c8da3e5cb8c788be52a1d8c39ecef5b626d01000000000000000000000000111111111111111111111111111111111111111100000000000000000000000002000001a3185c5000000001a318933e80000000000000000000000000000000000000000000000000009c4000000000000000000000000000000000020100012a5dd5dcdeb155ddb00d6e9ec5392e2bf843cf1835930f78213e977c2ccfe03e000000000000000000000064",
+    txId: "0x235f87ad30ef7e1461edc2ef097e896c58e2625629daf23954a7e62a777c6fdb",
   },
-  ceBody:
-    "0x2a5dd5dcdeb155ddb00d6e9ec5392e2bf843cf1835930f78213e977c2ccfe03e000000000000000000000064",
-  unsigned:
-    "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000121724a4e681f9f33c84ff9d9cd000c8da3e5cb8c788be52a1d8c39ecef5b626d01000000000000000000000000111111111111111111111111111111111111111100000000000000000000000002000001a3185c5000000001a318933e80000000000000000000000000000000000000000000000000009c4000000000000000000000000000000000020100012a5dd5dcdeb155ddb00d6e9ec5392e2bf843cf1835930f78213e977c2ccfe03e000000000000000000000064",
-  txId: "0x235f87ad30ef7e1461edc2ef097e896c58e2625629daf23954a7e62a777c6fdb",
-} as const;
+};
 
 /** The header both merge examples share, but for principal, signer and work. */
 const MERGE_HEADER = {

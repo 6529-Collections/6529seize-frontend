@@ -25,9 +25,10 @@ const ALL: readonly FamilyFixtures[] = [
   VOTES_PRIVATE_GROUPS_FIXTURES,
 ];
 
-/** Every family's asks, lanes and vectors, for checkedDraft.test.ts. */
+/** Every family's asks, lanes, vectors and examples, for checkedDraft.test.ts. */
 export const FAMILY_FIXTURES: FamilyFixtures = {
   asks: ALL.flatMap((f) => f.asks),
   lanes: Object.fromEntries(ALL.flatMap((f) => Object.entries(f.lanes))),
   vectors: Object.fromEntries(ALL.flatMap((f) => Object.entries(f.vectors))),
+  examples: Object.fromEntries(ALL.flatMap((f) => Object.entries(f.examples))),
 };
