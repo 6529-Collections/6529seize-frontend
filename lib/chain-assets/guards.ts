@@ -30,6 +30,10 @@ const bad = (
 ): Say =>
   values === undefined ? { tone: "bad", key } : { tone: "bad", key, values };
 
+/** Whether `text` writes zero: zeros, with at most one point among them. */
+const isZeroText = (text: string): boolean =>
+  /^[0.]+$/.test(text) && text.includes("0") && text.split(".").length <= 2;
+
 /** What is left to issue under a token's cap. */
 export const roomOf = (token: TokenFacts): bigint =>
   token.cap > token.issued ? token.cap - token.issued : 0n;
@@ -189,7 +193,7 @@ export function checkTokenCreate(input: TokenCreateInput): TokenCreateCheck {
     initial = null;
     const typed = input.initial.trim();
     const parsed = parseTokenAmount(typed, decimals);
-    if (typed === "" || /^0+(?:\.0*)?$|^\.0+$/.test(typed)) {
+    if (typed === "" || isZeroText(typed)) {
       initial = 0n;
     } else if ("problem" in parsed) {
       problems.initial = bad(parsed.problem, parsed.values);

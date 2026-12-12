@@ -285,6 +285,19 @@ describe("making a token", () => {
     });
   });
 
+  it("makes none now for nothing or zero typed, however zero is written", () => {
+    for (const initial of ["", "0", "000", "0.", "0.00", ".0", " 0 "]) {
+      expect(
+        checkTokenCreate(input({ supply: "capped", initial }))
+      ).toMatchObject({ ok: true, fields: { initialSupply: 0n } });
+    }
+    for (const initial of [".", "0.0.0", "0.001"]) {
+      expect(
+        checkTokenCreate(input({ supply: "capped", initial }))
+      ).toMatchObject({ ok: false });
+    }
+  });
+
   it("ignores what is typed for now with a fixed supply", () => {
     expect(problemsOf({ supply: "fixed", initial: "x" })).toEqual({});
   });
