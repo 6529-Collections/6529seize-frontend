@@ -1,5 +1,5 @@
 {
-  "sha256": "7ed792cf3f5d15bdc34643d51fc807178387d864edef8115131ca5a0fccc2b6a",
+  "sha256": "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655",
   "canonical": {
     "delegation": {
       "collections": [
@@ -38,7 +38,9 @@
       "DelegationRevoke": 0,
       "DelegationSet": 0,
       "IdentityJoin": 1,
-      "IdentityRemove": 0
+      "IdentityRemove": 0,
+      "PolicyCancel": 0,
+      "WavePolicyReplace": 0
     },
     "operations": {
       "BalanceTransfer": {
@@ -941,6 +943,94 @@
           }
         ]
       },
+      "PolicyCancel": {
+        "PolicyCancel": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PolicyCancelBody"
+          }
+        ],
+        "PolicyCancelBody": [
+          {
+            "name": "kind",
+            "type": "uint8"
+          },
+          {
+            "name": "proposalId",
+            "type": "bytes32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
       "PollBallotSet": {
         "PollBallotSet": [
           {
@@ -1626,6 +1716,246 @@
           {
             "name": "budgetScope",
             "type": "uint8"
+          }
+        ]
+      },
+      "WavePolicyReplace": {
+        "DecisionConfig": [
+          {
+            "name": "kind",
+            "type": "uint8"
+          },
+          {
+            "name": "creditSource",
+            "type": "uint8"
+          },
+          {
+            "name": "creditParam",
+            "type": "bytes32"
+          },
+          {
+            "name": "creditor",
+            "type": "bytes32"
+          },
+          {
+            "name": "creditScope",
+            "type": "uint8"
+          },
+          {
+            "name": "creditMode",
+            "type": "uint8"
+          },
+          {
+            "name": "minVote",
+            "type": "int64"
+          },
+          {
+            "name": "maxVote",
+            "type": "int64"
+          },
+          {
+            "name": "perEntryCap",
+            "type": "uint64"
+          },
+          {
+            "name": "participationStart",
+            "type": "uint64"
+          },
+          {
+            "name": "participationEnd",
+            "type": "uint64"
+          },
+          {
+            "name": "votingStart",
+            "type": "uint64"
+          },
+          {
+            "name": "votingEnd",
+            "type": "uint64"
+          },
+          {
+            "name": "firstResult",
+            "type": "uint64"
+          },
+          {
+            "name": "gaps",
+            "type": "uint64[]"
+          },
+          {
+            "name": "rolling",
+            "type": "bool"
+          },
+          {
+            "name": "scheduleEnd",
+            "type": "uint64"
+          },
+          {
+            "name": "timeLock",
+            "type": "uint64"
+          },
+          {
+            "name": "winnersPerResult",
+            "type": "uint8"
+          },
+          {
+            "name": "maxEntriesPerAuthor",
+            "type": "uint8"
+          },
+          {
+            "name": "outcomeTemplateHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "ballots",
+            "type": "uint8"
+          },
+          {
+            "name": "threshold",
+            "type": "int64"
+          },
+          {
+            "name": "holdMs",
+            "type": "uint64"
+          },
+          {
+            "name": "maxWinners",
+            "type": "uint32"
+          }
+        ],
+        "GroupRef": [
+          {
+            "name": "groupId",
+            "type": "bytes32"
+          },
+          {
+            "name": "version",
+            "type": "uint32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ],
+        "WavePolicyReplace": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "WavePolicyReplaceBody"
+          }
+        ],
+        "WavePolicyReplaceBody": [
+          {
+            "name": "waveId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedConfigVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "newController",
+            "type": "bytes32"
+          },
+          {
+            "name": "readGroup",
+            "type": "GroupRef"
+          },
+          {
+            "name": "postGroup",
+            "type": "GroupRef"
+          },
+          {
+            "name": "adminGroup",
+            "type": "GroupRef"
+          },
+          {
+            "name": "submitGroup",
+            "type": "GroupRef"
+          },
+          {
+            "name": "voteGroup",
+            "type": "GroupRef"
+          },
+          {
+            "name": "metadataCid",
+            "type": "bytes"
+          },
+          {
+            "name": "decision",
+            "type": "DecisionConfig"
           }
         ]
       }

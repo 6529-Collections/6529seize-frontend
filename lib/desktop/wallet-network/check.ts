@@ -9,9 +9,10 @@
  *
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
- * leaving and joining), `checkWaves.ts` (votes, polls, entries, settles),
- * `checkTransfer.ts` and `checkDelegation.ts`. `checkValues.ts` holds the
- * value readers and types they share.
+ * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
+ * polls, entries, settles, wave settings), `checkTransfer.ts` and
+ * `checkDelegation.ts`. `checkValues.ts` holds the value readers and types
+ * they share.
  */
 
 import type { Address, Hex } from "viem";
@@ -29,6 +30,7 @@ import {
   type NetworkHeader,
   type NetworkTitle,
   type NetworkDelegation,
+  type NetworkWavePolicy,
   type Summary,
 } from "./checkValues";
 import { delegationRevoke, delegationSet } from "./checkDelegation";
@@ -39,6 +41,7 @@ import {
   identityCreate,
   identityJoin,
   identityRemove,
+  policyCancel,
   profileReplace,
   ratingSet,
 } from "./checkIdentity";
@@ -49,6 +52,7 @@ import {
   submissionCreate,
   submissionWithdraw,
   voteSet,
+  wavePolicyReplace,
 } from "./checkWaves";
 import {
   NETWORK_LIMITS,
@@ -217,6 +221,10 @@ function readBody(
       return delegationSet(body, header, wallet, nowMs);
     case "DelegationRevoke":
       return delegationRevoke(body, header, wallet);
+    case "WavePolicyReplace":
+      return wavePolicyReplace(body);
+    case "PolicyCancel":
+      return policyCancel(body);
   }
 }
 
@@ -242,6 +250,8 @@ export interface NetworkSignature {
   readonly joining: Hex | null;
   /** A delegation's set or revoke; null for every other change. */
   readonly delegation: NetworkDelegation | null;
+  /** A wave settings change; null for every other change. */
+  readonly wave: NetworkWavePolicy | null;
 }
 
 type NetworkCheck =
@@ -287,6 +297,7 @@ export function checkNetworkMessage(
           recipient: null,
           joining: null,
           delegation: null,
+          wave: null,
         },
       };
     }
@@ -334,6 +345,7 @@ export function checkNetworkMessage(
         recipient: read.recipient ?? null,
         joining: read.joining ?? null,
         delegation: read.delegation ?? null,
+        wave: read.wave ?? null,
       },
     };
   } catch {

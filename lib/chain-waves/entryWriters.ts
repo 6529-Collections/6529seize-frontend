@@ -145,9 +145,9 @@ const stagedPrompt =
 /**
  * Signs and sends one wallet write, reporting its stage, and waits until a
  * block holds it. A wait that ends after the signature reads as pending,
- * not as a failure: the write is out. Decisions use it too. `onSigned`
- * hears the transaction and its expiresAt (ms, null when its draft gives
- * none) once the wallet signs, before it is sent.
+ * not as a failure: the write is out. Decisions and wave settings use it
+ * too. `onSigned` hears the transaction and its expiresAt (ms, null when its
+ * draft gives none) once the wallet signs, before it is sent.
  */
 export async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
