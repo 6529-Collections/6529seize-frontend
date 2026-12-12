@@ -10,8 +10,8 @@ import "@/i18n/namespaces/e2ee-pq";
 import type { E2eeEngine, E2eePqState } from "@/lib/e2ee/types";
 import { useE2eeNow } from "../useE2eeNow";
 import { E2eePqApproveForm } from "./E2eePqApproveForm";
-import { E2eePqUnavailable } from "./E2eePqUnavailable";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
+import { E2eePqFirstReview } from "./E2eePqFirstReview";
 import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import { E2eePqOwnKeyChange } from "./E2eePqOwnKeyChange";
 import { E2eePqThisDeviceApproval } from "./E2eePqThisDeviceApproval";
@@ -176,7 +176,7 @@ function CardStatus({ view }: { readonly view: E2eePqView }) {
 
 /**
  * Post-quantum protection on Devices & security (D258(b)), after encrypted
- * backup, whose recovery code it uses: off with Turn on (and the cutoff
+ * backup, whose recovery code it uses: off with a request (and the cutoff
  * when there is one), on with any re-authorization still running, this
  * device's code while it waits for approval or for its key to be finished,
  * the profile's own new key to accept, other devices to finish setting up,
@@ -184,14 +184,11 @@ function CardStatus({ view }: { readonly view: E2eePqView }) {
  */
 export function E2eePqCard() {
   const view = useE2eePq();
-  if (view?.pq.enrolmentUnavailable && !view.pq.enrolled) {
-    return <E2eePqUnavailable />;
-  }
-  if (!view || (!view.pq.enrolled && view.pq.enrolmentEnabled !== true)) {
-    return null;
-  }
-  // Unmount the opt-in state when the capability disappears.
-  return <PqCardContent view={view} />;
+  return view ? (
+    <E2eePqFirstReview view={view}>
+      <PqCardContent view={view} />
+    </E2eePqFirstReview>
+  ) : null;
 }
 
 function PqCardContent({ view }: { readonly view: E2eePqView }) {

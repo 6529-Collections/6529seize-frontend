@@ -57,7 +57,6 @@ import { PollActions } from "./polls";
 import { refreshPqProfile, runPqBackground } from "./pq";
 import { PqActions } from "./pq-actions";
 import { previewReport, sendReport } from "./report";
-import { renameEngineDevice } from "./rename";
 import { queueImported, queueMessage, queueTargeted } from "./send";
 import {
   createContext,
@@ -759,22 +758,17 @@ class E2eeEngineImpl implements E2eeEngineExt {
   ignoreDevice = (deviceKey: string) => this.devices.ignore(deviceKey);
   revokeDevice = (deviceKey: string) => this.devices.revoke(deviceKey);
 
-  async renameThisDevice(label: string): Promise<void> {
-    const device = this.ctx.device;
-    if (!device) throw new E2eeError("E2EE_NOT_READY");
-    await this.renameDevice(device.deviceKey, label);
-  }
-
-  async renameDevice(deviceKey: string, label: string): Promise<void> {
-    await renameEngineDevice(this.ctx, deviceKey, label);
-    // The list (and every other open device of the profile, on its next
-    // sync) shows the new name.
-    await this.refreshMe();
-  }
+  renameThisDevice = (label: string) => this.devices.renameThisDevice(label);
+  renameDevice = (deviceKey: string, label: string) =>
+    this.devices.renameDevice(deviceKey, label);
 
   // -- post-quantum device approval (D258(b)) ---------------------------------
 
   getPqState = () => this.pq.state();
+  refreshPqFirstEnrolment = () => this.pq.refreshFirst();
+  actOnPqFirstEnrolment = (
+    input: Parameters<E2eeEngineExt["actOnPqFirstEnrolment"]>[0]
+  ) => this.pq.decideFirst(input);
   enrolPq = (input: Parameters<E2eeEngineExt["enrolPq"]>[0]) =>
     this.pq.enrol(input);
   approveOwnDevice = (code: string) => this.pq.approveOwnDevice(code);

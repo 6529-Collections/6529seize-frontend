@@ -13,8 +13,8 @@ import { formatE2eeDate } from "../e2eeFormat";
 import { nextNudgeSnoozeMs, useNudgeSnoozeState } from "../nudgeSnoozeStorage";
 import { useE2eeNow } from "../useE2eeNow";
 import { formatPqCutoff } from "./e2eePqFormat";
-import { E2eePqUnavailable } from "./E2eePqUnavailable";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
+import { E2eePqFirstReview } from "./E2eePqFirstReview";
 import { E2eePqKeyConflictWarning } from "./E2eePqKeyConflictWarning";
 import { pqNudgeStorage } from "./pqNudgeStorage";
 import { type E2eePqView, isPqWaiting, useE2eePq } from "./useE2eePq";
@@ -33,7 +33,7 @@ function snoozeLimit(cutoffAt: number | null): number {
  * The encrypted inbox's reminder to turn on post-quantum protection
  * (D258(b)) while this profile hasn't. "Remind me" hides it for 7 days,
  * then 30, never past the day before the cutoff once the server names one,
- * and Turn on opens the enrolment here.
+ * and the first request opens here.
  */
 export function E2eePqNudgeBanner({
   className = "",
@@ -42,29 +42,25 @@ export function E2eePqNudgeBanner({
 }) {
   const { profileId } = useE2ee();
   const view = useE2eePq();
-  if (profileId && view?.pq.enrolmentUnavailable && !view.pq.enrolled) {
-    return <E2eePqUnavailable />;
-  }
-  if (
-    !profileId ||
-    !view ||
-    (!view.pq.enrolled && view.pq.enrolmentEnabled !== true)
-  ) {
-    return null;
-  }
-  if (
+  if (!profileId || !view) return null;
+  const conflict =
     view.pq.thisDevice.keyConflict &&
     !isPqWaiting(view) &&
-    !view.pq.ownKeyChange
-  ) {
-    return (
-      <div className={className}>
-        <E2eePqKeyConflictWarning />
-      </div>
-    );
-  }
+    !view.pq.ownKeyChange;
   return (
-    <PqNudgeContent className={className} profileId={profileId} view={view} />
+    <E2eePqFirstReview view={view}>
+      {conflict ? (
+        <div className={className}>
+          <E2eePqKeyConflictWarning />
+        </div>
+      ) : (
+        <PqNudgeContent
+          className={className}
+          profileId={profileId}
+          view={view}
+        />
+      )}
+    </E2eePqFirstReview>
   );
 }
 
@@ -90,8 +86,7 @@ function PqNudgeContent({
     />
   ) : null;
   if (view.pq.enrolled) {
-    // An enrolment that just finished keeps its dialog to its done step.
-    return dialog;
+    return null;
   }
   const limit = snoozeLimit(view.pq.cutoffAt);
   if (Math.min(nudge.snoozedUntil, limit) > now) {

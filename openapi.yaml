@@ -13006,39 +13006,153 @@ paths:
           description: Another approval key is announced (E2EE_PQ_CONFLICT)
         "429":
           description: Rate limited (E2EE_RATE_LIMITED)
+  /e2ee/pq/first-enrolment:
+    get:
+      tags:
+        - Encrypted Messages
+      summary: Read a first enrolment notice
+      description: >-
+        Private inbox for this identity. First enrolment requires a signed
+        request with expected_backup_id and primary wallet intent, a verified
+        independent receipt and a separate confirmation at least 48 hours
+        later. No pending state is an active enrolment. Cancellation remains
+        available when first enrolment is paused. Times are Unix milliseconds.
+      operationId: getE2eePqFirstEnrolment
+      parameters:
+        - name: device_key
+          in: query
+          required: false
+          description: Exclude this requesting device from independent proof before signing.
+          schema:
+            type: string
+            pattern: "^0x[0-9a-f]{64}$"
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleGetE2eePqFirstEnrolment
+      responses:
+        "200":
+          description: Current private first enrolment state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eePqFirstState"
+        "400":
+          description: Invalid request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Encrypted messages unavailable
+        "409":
+          description: Request cannot be made or is no longer applicable
+        "429":
+          description: Rate limited
+    post:
+      tags:
+        - Encrypted Messages
+      summary: Request first enrolment without activating it
+      description: >-
+        Private inbox for this identity. First enrolment requires a signed
+        request with expected_backup_id and primary wallet intent, a verified
+        independent receipt and a separate confirmation at least 48 hours
+        later. No pending state is an active enrolment. Cancellation remains
+        available when first enrolment is paused. Times are Unix milliseconds.
+      operationId: requestE2eePqFirstEnrolment
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleRequestE2eePqFirstEnrolment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiE2eePqFirstRequest"
+      responses:
+        "200":
+          description: Current private first enrolment state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eePqFirstState"
+        "400":
+          description: Invalid request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Encrypted messages unavailable
+        "409":
+          description: Request cannot be made or is no longer applicable
+        "429":
+          description: Rate limited
+  /e2ee/pq/first-enrolment/actions:
+    post:
+      tags:
+        - Encrypted Messages
+      summary: Acknowledge, confirm or cancel a first enrolment request
+      description: >-
+        Private inbox for this identity. First enrolment requires a signed
+        request with expected_backup_id and primary wallet intent, a verified
+        independent receipt and a separate confirmation at least 48 hours
+        later. No pending state is an active enrolment. Cancellation remains
+        available when first enrolment is paused. Times are Unix milliseconds.
+      operationId: actOnE2eePqFirstEnrolment
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleActOnE2eePqFirstEnrolment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiE2eePqFirstAction"
+      responses:
+        "200":
+          description: Current private first enrolment state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eePqFirstState"
+        "400":
+          description: Invalid request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Encrypted messages unavailable
+        "409":
+          description: Request cannot be made or is no longer applicable
+        "429":
+          description: Rate limited
   /e2ee/pq/enrolments:
     post:
       tags:
         - Encrypted Messages
-      summary: Enrol the caller's profile in post-quantum device approval
+      summary: Retry an existing post-quantum enrolment
       description: >-
-        Verifies the wallet-signed PqEnrolment (EIP-712 under the "6529 Network"
-        domain, EOA or EIP-1271 on Ethereum mainnet; D258(b) 2.1). The wallet
-        must belong to the caller's profile and `profile` must be the caller's
-        profile id; issued_at within the last 24 hours and at most 600 s ahead;
-        key_type 8; root and control key hashes nonzero and different;
-        previous_root_key_hash zero; a nonce never used before; device_keys 1 to
-        10 active devices of the caller hashing to device_set, one of which
-        announced the approval key whose hash is control_key_hash. First
-        enrolments and wallet resets require pq_enrolment_enabled to be true on
-        the server. While off, both return 409 E2EE_PQ_CONFLICT
-        (enrolment_disabled), even without expected_backup_id. Existing
-        enrolments and exact retries are unaffected. New enrolments require an
-        active encrypted backup (400 E2EE_BAD_PQ_ENROLMENT, reason
-        backup_required). If expected_backup_id is supplied, a missing or
-        changed active generation instead returns 409 E2EE_PQ_CONFLICT
-        (backup_changed). An exact retry returns the current enrolment even if
-        the backup has since changed. A superseded retry returns 409
-        E2EE_PQ_CONFLICT (enrolled). Supplying expected_backup_id makes this
-        request create-only. A different enrolment then returns 409
-        E2EE_PQ_CONFLICT (enrolled) even when resets are enabled. With enrolment
-        enabled, a second enrolment without expected_backup_id returns 409
-        E2EE_PQ_CONFLICT (enrolled) unless E2EE_PQ_WALLET_RESET is on; then it
-        is a reset, refused (409 reset_blocked) while a device approved under
-        the current enrolment was seen in the last 7 days, or a device that was
-        approved when revoked was revoked in the last 7 days. Requires a
-        profile; proxies are rejected; 404 E2EE_DISABLED while the feature flag
-        is off.
+        This legacy route cannot create, replace or confirm an enrolment.
+        First enrolment requires the versioned pending request flow.
       operationId: e2eeCreatePqEnrolment
       security:
         - bearerAuth: []
@@ -42395,11 +42509,160 @@ components:
           description: The caller's current post-quantum enrolment id, or null
         pq_enrolment_enabled:
           type: boolean
-          description: >-
-            Whether this server permits new post-quantum enrolments. Wallet
-            resets also require the separate reset policy to allow them. Missing
-            or false never disables protection or recovery for an already
-            enrolled profile.
+          description: Always false. Legacy direct enrolment is disabled.
+        pq_first_enrolment_version:
+          type: integer
+          description: Version 1 supports signed notice, delay and confirmation.
+        pq_first_enrolment_enabled:
+          type: boolean
+          description: Only true with version 1 permits a new request.
+        pq_first_enrolment_pending:
+          type: boolean
+          description: A private request awaits a decision. Refresh the signed notice inbox even during a pause. This is never proof of activation.
+    ApiE2eePqFirstRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - version
+        - proposal
+        - device_key
+        - signature
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1
+        proposal:
+          $ref: "#/components/schemas/ApiE2eePqEnrolmentRequest"
+        device_key:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        signature:
+          type: string
+          minLength: 1
+          maxLength: 8194
+    ApiE2eePqFirstAction:
+      type: object
+      additionalProperties: false
+      required:
+        - version
+        - request_id
+        - action
+        - actor
+        - challenge
+        - signature
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1
+        request_id:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        action:
+          type: string
+          pattern: "^(acknowledge|confirm|cancel)$"
+        actor:
+          type: string
+          pattern: "^0x([0-9a-f]{40}|[0-9a-f]{64})$"
+        challenge:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        signature:
+          type: string
+          minLength: 1
+          maxLength: 8194
+    ApiE2eePqFirstNotice:
+      type: object
+      required:
+        - request_id
+        - device_key
+        - root_key_hash
+        - primary_wallet
+        - expected_backup_id
+        - status
+        - created_at
+        - expires_at
+        - confirm_after
+        - acknowledged_by
+        - challenge
+        - confirm_challenge
+        - eligible_actors
+        - cancel_actors
+      properties:
+        request_id:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        device_key:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        root_key_hash:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        primary_wallet:
+          type: string
+        expected_backup_id:
+          type: string
+        status:
+          type: string
+          pattern: "^(pending|waiting|ready|cancelled|frozen|expired|activated)$"
+        created_at:
+          type: integer
+          format: int64
+        expires_at:
+          type: integer
+          format: int64
+        confirm_after:
+          type: integer
+          format: int64
+          nullable: true
+        acknowledged_by:
+          type: string
+          nullable: true
+        challenge:
+          type: string
+          pattern: "^0x[0-9a-f]{64}$"
+        confirm_challenge:
+          type: string
+          nullable: true
+        eligible_actors:
+          type: array
+          items:
+            type: string
+        cancel_actors:
+          type: array
+          items:
+            type: string
+    ApiE2eePqFirstState:
+      type: object
+      required:
+        - version
+        - profile_id
+        - enabled
+        - primary_wallet
+        - has_independent_proof
+        - request
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1
+        profile_id:
+          type: string
+        enabled:
+          type: boolean
+        primary_wallet:
+          type: string
+          nullable: true
+        has_independent_proof:
+          type: boolean
+        request:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiE2eePqFirstNotice"
     ApiE2eeNotifyHint:
       type: object
       required:

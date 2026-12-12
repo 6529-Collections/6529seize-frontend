@@ -11,6 +11,7 @@
  * refusals; cached records without signatures; and E2EE_PQ_CHANGED reads
  * at most once a minute per person.
  */
+import { seedLegacyRecord } from "./support/legacyPqRecord";
 import { E2eeApiError } from "@/lib/e2ee/api-errors";
 import type { ApiE2eePqEnrolment } from "@/lib/e2ee/api-types";
 import { RetryableError } from "@/lib/e2ee/engine/errors";
@@ -299,7 +300,7 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       // From here Dave can't read Alice's record: his copy goes out of date.
       const api = dave.primary.options.api;
       api.getProfilePq = () => Promise.reject(new Error("unavailable"));
-      await alice.primary.engine.enrolPq({
+      await seedLegacyRecord(world, alice.primary, {
         recoverySecret: SECRET,
         keepDeviceKeys: [keyOf(a2)],
       });
@@ -449,15 +450,14 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       async (_field, forge) => {
         const world = await createWorld();
         const { a1, a2 } = await aliceAndBob(world);
-        const api = a1.options.api;
-        const create = api.createPqEnrolment.bind(api);
+        const create = world.ds.importLegacyPqRecord.bind(world.ds);
         let forged: ApiE2eePqEnrolment | null = null;
-        api.createPqEnrolment = async (body) => {
-          forged = forge(await create(body));
+        world.ds.importLegacyPqRecord = async (profile, body) => {
+          forged = forge(await create(profile, body));
           return forged;
         };
         await expect(
-          a1.engine.enrolPq({
+          seedLegacyRecord(world, a1, {
             recoverySecret: SECRET,
             keepDeviceKeys: [keyOf(a2)],
           })
@@ -593,7 +593,7 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       await settle(world);
       const a1 = alice.primary;
       const [a1Key, a2Key] = [keyOf(a1), keyOf(a2)];
-      const { enrolmentId: id } = await a1.engine.enrolPq({
+      const { enrolmentId: id } = await seedLegacyRecord(world, a1, {
         recoverySecret: SECRET,
         keepDeviceKeys: [a2Key],
       });
@@ -679,7 +679,7 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
         times: 1,
       });
       await expect(
-        a1.engine.enrolPq({
+        seedLegacyRecord(world, a1, {
           recoverySecret: SECRET,
           keepDeviceKeys: [keyOf(a2)],
         })
@@ -712,11 +712,11 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
         }
         return create(body);
       };
-      const result = await a1.engine.enrolPq({
+      const result = await seedLegacyRecord(world, a1, {
         recoverySecret: SECRET,
         keepDeviceKeys: [a2Key, a3Key],
       });
-      expect(result).toMatchObject({ refused: 1, revoked: 0 });
+      expect(result.refused).toBe(1);
       expect(grantsOf(world, result.enrolmentId, a2Key)).toEqual([]);
       expect(grantsOf(world, result.enrolmentId, a3Key)).toHaveLength(1);
       await settle(world);
@@ -734,28 +734,26 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       const keys = siblings.map(keyOf);
       // The connection drops after A1's grant and one sibling's.
       let cut = false;
-      const { enrolmentId: id } = await a1.engine
-        .enrolPq({
-          recoverySecret: SECRET,
-          keepDeviceKeys: keys,
-          onProgress: (step) => {
-            if (step.done === 2 && !cut) {
-              cut = true;
-              world.ds.addFault({
-                method: "POST",
-                path: /^e2ee\/pq\/grants$/,
-                status: 503,
-                times: -1,
-              });
-            }
-          },
-        })
-        .then(
-          () => {
-            throw new Error("expected the cut");
-          },
-          () => ({ enrolmentId: ctxOf(a1).pq.server?.enrolmentId ?? "" })
-        );
+      const { enrolmentId: id } = await seedLegacyRecord(world, a1, {
+        recoverySecret: SECRET,
+        keepDeviceKeys: keys,
+        onProgress: (step) => {
+          if (step.done === 2 && !cut) {
+            cut = true;
+            world.ds.addFault({
+              method: "POST",
+              path: /^e2ee\/pq\/grants$/,
+              status: 503,
+              times: -1,
+            });
+          }
+        },
+      }).then(
+        () => {
+          throw new Error("expected the cut");
+        },
+        () => ({ enrolmentId: ctxOf(a1).pq.server?.enrolmentId ?? "" })
+      );
       // Everything settles while the connection is still down.
       await settle(world);
       world.ds.clearFaults();

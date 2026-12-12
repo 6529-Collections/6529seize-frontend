@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { seedLegacyRecord } from "./support/legacyPqRecord";
 import { refreshMe } from "@/lib/e2ee/engine/enroll";
 import { pqVerdict } from "@/lib/e2ee/engine/pq-pins";
 import { deviceTrust } from "@/lib/e2ee/engine/trust";
@@ -31,7 +32,7 @@ it("requires a code before an announced sibling can approve any other device", a
   const { a1, a2 } = await aliceAndBob(world);
   const key = keyOf(a2);
   expect(deviceRecord(world, key).approval_public_key).not.toBeNull();
-  const { enrolmentId } = await a1.engine.enrolPq({
+  const { enrolmentId } = await seedLegacyRecord(world, a1, {
     recoverySecret: SECRET,
     keepDeviceKeys: [key],
   });
@@ -60,7 +61,7 @@ it("surfaces a previously listed key that the kept device no longer owns", async
     enroll: false,
   });
   await settle(world);
-  const { enrolmentId } = await a1.engine.enrolPq({
+  const { enrolmentId } = await seedLegacyRecord(world, a1, {
     recoverySecret: SECRET,
     keepDeviceKeys: [key],
   });
@@ -99,7 +100,7 @@ it.each(["withdrawn", "postponed"])(
     await expect(
       deviceTrust(ctx, deviceRecord(world, keyOf(phone)))
     ).resolves.toBe("pq-not-enrolled");
-    const { enrolmentId } = await carol.primary.engine.enrolPq({
+    const { enrolmentId } = await seedLegacyRecord(world, carol.primary, {
       recoverySecret: SECRET,
       keepDeviceKeys: [keyOf(phone)],
     });

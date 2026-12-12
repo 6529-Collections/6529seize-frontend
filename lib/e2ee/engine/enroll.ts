@@ -1,3 +1,4 @@
+import { readFirstState } from "./pq-first";
 import { asE2eeApiError } from "../api-errors";
 import type { ApiE2eeDevice, ApiE2eeMe } from "../api-types";
 import { digestBytes, revokeDigest } from "../digests";
@@ -658,9 +659,8 @@ async function readMeForRefresh(ctx: EngineContext): Promise<ApiE2eeMe> {
   try {
     const me = await getOwnMe(ctx);
     if (ctx.pq.enrolmentRead === read) {
-      ctx.pq.enrolmentEnabled = me.pq_enrolment_enabled === true;
-      ctx.pq.enrolmentUnavailable = false;
       await notePqServer(ctx, me);
+      await readFirstState(ctx, me, read);
     } else if (typeof me.pq_cutoff_at === "number") {
       // An older reply can tighten a deadline, never reopen enrolment.
       await rememberPqServer(ctx, me.pq_cutoff_at);

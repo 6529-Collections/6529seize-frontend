@@ -553,6 +553,10 @@ export * from '../models/ApiE2eePqDeviceSummary';
 export * from '../models/ApiE2eePqEnrolment';
 export * from '../models/ApiE2eePqEnrolmentFields';
 export * from '../models/ApiE2eePqEnrolmentRequest';
+export * from '../models/ApiE2eePqFirstAction';
+export * from '../models/ApiE2eePqFirstNotice';
+export * from '../models/ApiE2eePqFirstRequest';
+export * from '../models/ApiE2eePqFirstState';
 export * from '../models/ApiE2eePqGrant';
 export * from '../models/ApiE2eePqGrantFields';
 export * from '../models/ApiE2eePqGrantRequest';
@@ -1730,6 +1734,10 @@ import { ApiE2eePqDeviceSummary } from '../models/ApiE2eePqDeviceSummary';
 import { ApiE2eePqEnrolment            , ApiE2eePqEnrolmentVerifiedViaEnum     } from '../models/ApiE2eePqEnrolment';
 import { ApiE2eePqEnrolmentFields } from '../models/ApiE2eePqEnrolmentFields';
 import { ApiE2eePqEnrolmentRequest } from '../models/ApiE2eePqEnrolmentRequest';
+import { ApiE2eePqFirstAction } from '../models/ApiE2eePqFirstAction';
+import { ApiE2eePqFirstNotice } from '../models/ApiE2eePqFirstNotice';
+import { ApiE2eePqFirstRequest } from '../models/ApiE2eePqFirstRequest';
+import { ApiE2eePqFirstState } from '../models/ApiE2eePqFirstState';
 import { ApiE2eePqGrant } from '../models/ApiE2eePqGrant';
 import { ApiE2eePqGrantFields } from '../models/ApiE2eePqGrantFields';
 import { ApiE2eePqGrantRequest } from '../models/ApiE2eePqGrantRequest';
@@ -3246,6 +3254,10 @@ let typeMap: {[index: string]: any} = {
     "ApiE2eePqEnrolment": ApiE2eePqEnrolment,
     "ApiE2eePqEnrolmentFields": ApiE2eePqEnrolmentFields,
     "ApiE2eePqEnrolmentRequest": ApiE2eePqEnrolmentRequest,
+    "ApiE2eePqFirstAction": ApiE2eePqFirstAction,
+    "ApiE2eePqFirstNotice": ApiE2eePqFirstNotice,
+    "ApiE2eePqFirstRequest": ApiE2eePqFirstRequest,
+    "ApiE2eePqFirstState": ApiE2eePqFirstState,
     "ApiE2eePqGrant": ApiE2eePqGrant,
     "ApiE2eePqGrantFields": ApiE2eePqGrantFields,
     "ApiE2eePqGrantRequest": ApiE2eePqGrantRequest,

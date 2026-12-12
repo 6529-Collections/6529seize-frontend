@@ -2,6 +2,7 @@ import type { E2eeApiClient } from "../api";
 import { asE2eeApiError } from "../api-errors";
 import type {
   ApiE2eePqEnrolment,
+  ApiE2eePqFirstState,
   ApiE2eePqGrant,
   ApiE2eePqProfile,
 } from "../api-types";
@@ -179,11 +180,13 @@ enrolment"). */
   server: PqServerFields | null | undefined = undefined;
   /** Only the latest /me request can open first enrolment. Never persisted. */
   enrolmentRead = 0;
+  firstEnrolment: ApiE2eePqFirstState | null = null;
   enrolmentEnabled = false;
   enrolmentUnavailable = false;
 
   closeEnrolment(): void {
     this.enrolmentRead += 1;
+    this.firstEnrolment = null;
     this.enrolmentUnavailable ||= this.enrolmentEnabled;
     this.enrolmentEnabled = false;
   }

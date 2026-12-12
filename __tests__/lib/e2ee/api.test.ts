@@ -172,6 +172,34 @@ describe("E2EE REST client (contract 4.2)", () => {
     );
   });
 
+  it("keeps the private first-enrolment inbox and its actions separate from active records", async () => {
+    const api = createE2eeApiClient(ACCOUNT);
+    const endpoint = "e2ee/pq/first-enrolment";
+    await api.getPqFirstEnrolment(KEY);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint,
+        params: { device_key: KEY },
+        errorMode: "structured",
+        cache: "no-store",
+      })
+    );
+    const request = { version: 1, device_key: KEY };
+    const decision = { version: 1, action: "cancel" };
+    await api.requestPqFirstEnrolment(request as never);
+    await api.actOnPqFirstEnrolment(decision as never);
+    expect(
+      postMock.mock.calls.map(([arg]) => [
+        arg.endpoint,
+        arg.body,
+        arg.errorMode,
+      ])
+    ).toEqual([
+      [endpoint, request, "structured"],
+      [endpoint + "/actions", decision, "structured"],
+    ]);
+  });
+
   it("maps the post-quantum device approval routes (D258(b))", async () => {
     const api = createE2eeApiClient(ACCOUNT);
     const signal = new AbortController().signal;

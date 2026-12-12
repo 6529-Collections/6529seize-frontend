@@ -29,6 +29,9 @@ import type {
   ApiE2eeMe,
   ApiE2eePqEnrolment,
   ApiE2eePqEnrolmentRequest,
+  ApiE2eePqFirstAction,
+  ApiE2eePqFirstRequest,
+  ApiE2eePqFirstState,
   ApiE2eePqGrant,
   ApiE2eePqGrantRequest,
   ApiE2eePqKeyRequest,
@@ -130,7 +133,14 @@ export interface E2eeApiClient {
     deviceKey: string,
     body: ApiE2eePqKeyRequest
   ): Promise<ApiE2eeDevice>;
-  /** D258(b) 2.1: the wallet-signed enrolment of the caller's profile. */
+  getPqFirstEnrolment(deviceKey?: string): Promise<ApiE2eePqFirstState>;
+  requestPqFirstEnrolment(
+    body: ApiE2eePqFirstRequest
+  ): Promise<ApiE2eePqFirstState>;
+  actOnPqFirstEnrolment(
+    body: ApiE2eePqFirstAction
+  ): Promise<ApiE2eePqFirstState>;
+  /** Legacy route. Never creates or confirms an enrolment. */
   createPqEnrolment(
     body: ApiE2eePqEnrolmentRequest
   ): Promise<ApiE2eePqEnrolment>;

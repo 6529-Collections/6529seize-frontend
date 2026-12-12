@@ -140,7 +140,10 @@ function Details({
           {description.statement}
         </p>
       )}
-      <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
+      <details
+        open={description.schema.startsWith("pq")}
+        className="tw-rounded-lg tw-bg-iron-900 tw-p-3"
+      >
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}
         </summary>

@@ -1,6 +1,7 @@
 import type { EngineContext } from "./context";
 import { submitRevocation } from "./enroll";
 import { E2eeError } from "./errors";
+import { renameEngineDevice } from "./rename";
 import { pqMayRevoke } from "./pq-pins";
 import {
   approveDevice,
@@ -32,6 +33,19 @@ export class DeviceActions {
     private readonly ctx: EngineContext,
     private readonly hooks: DeviceActionHooks
   ) {}
+
+  async renameThisDevice(label: string): Promise<void> {
+    const device = this.ctx.device;
+    if (!device) throw new E2eeError("E2EE_NOT_READY");
+    await this.renameDevice(device.deviceKey, label);
+  }
+
+  async renameDevice(deviceKey: string, label: string): Promise<void> {
+    await renameEngineDevice(this.ctx, deviceKey, label);
+    // The list (and every other open device of the profile, on its next
+    // sync) shows the new name.
+    await this.hooks.refreshMe();
+  }
 
   /**
    * "Add device": trusts the wallet for its owner and approves the device,

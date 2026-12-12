@@ -1,4 +1,10 @@
-import type { E2eePqEnrolResult, E2eePqProgress, E2eePqState } from "../types";
+import { decideFirst } from "./pq-first";
+import type {
+  E2eePqFirstDecision,
+  E2eePqEnrolResult,
+  E2eePqProgress,
+  E2eePqState,
+} from "../types";
 import type { EngineContext } from "./context";
 import { E2eeError } from "./errors";
 import {
@@ -39,20 +45,26 @@ export class PqActions {
 
   async enrol(input: {
     readonly recoverySecret: Uint8Array;
-    readonly expectedBackupId?: string | undefined;
-    readonly onStored?: ((id: string) => void) | undefined;
+    readonly expectedBackupId: string;
     readonly keepDeviceKeys: readonly string[];
     readonly confirmedDeviceKeys?: readonly string[] | undefined;
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
     readonly signal?: AbortSignal | undefined;
   }): Promise<E2eePqEnrolResult> {
     this.hooks.requireReady();
-    const result = await enrolPq(this.ctx, input, {
-      revokeDevice: (deviceKey) => this.hooks.revokeDevice(deviceKey),
+    return enrolPq(this.ctx, input, {
       refreshMe: () => this.hooks.refreshMe(),
     });
-    await this.afterOwnApproval();
-    return result;
+  }
+
+  async refreshFirst(): Promise<void> {
+    this.hooks.requireReady();
+    await this.hooks.refreshMe();
+  }
+
+  async decideFirst(input: E2eePqFirstDecision): Promise<void> {
+    this.hooks.requireReady();
+    await decideFirst(this.ctx, input, () => this.hooks.refreshMe());
   }
 
   async approveOwnDevice(code: string): Promise<string> {

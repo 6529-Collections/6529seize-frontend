@@ -19,13 +19,17 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const first = { recoverySecret: SECRET, keepDeviceKeys: [] };
+const first = {
+  expectedBackupId: "0x00000000000000000000000000000001",
+  recoverySecret: SECRET,
+  keepDeviceKeys: [],
+};
 
 it.each([false, undefined, null, "true", 1])(
   "requires a fresh true before prompting the wallet, got %p",
   async (flag) => {
     const world = await createWorld();
-    const { a1 } = await aliceAndBob(world);
+    const { a1 } = await aliceAndBob(world, true);
     const prompts = a1.signCalls;
     expect(a1.engine.getPqState().enrolmentEnabled).toBe(true);
     world.ds.state.pqEnrolmentEnabled = flag;
@@ -46,7 +50,7 @@ it.each([false, undefined, null, "true", 1])(
 
 it("closes after a failed read and opens only on a new affirmative read", async () => {
   const world = await createWorld();
-  const { a1, a2 } = await aliceAndBob(world);
+  const { a1, a2 } = await aliceAndBob(world, true);
   const ctx = ctxOf(a1);
   jest.spyOn(ctx.api, "getMe").mockRejectedValueOnce(new Error("offline"));
   await expect(refreshMe(ctx)).rejects.toThrow("offline");
@@ -55,40 +59,18 @@ it("closes after a failed read and opens only on a new affirmative read", async 
   await refreshMe(ctx);
   expect(a1.engine.getPqState().enrolmentUnavailable).toBe(false);
   expect(a1.engine.getPqState().enrolmentEnabled).toBe(true);
+  world.ds.state.pqActiveBackups.set("alice", first.expectedBackupId);
   await a1.engine.enrolPq({ ...first, keepDeviceKeys: [keyOf(a2)] });
   await settle(world);
-  expect(a1.engine.getPqState().enrolled).toBe(true);
-});
-
-it("reports one failed getMe while the first wallet prompt is open", async () => {
-  const world = await createWorld();
-  const { a1 } = await aliceAndBob(world);
-  const ctx = ctxOf(a1);
-  const signal = new AbortController();
-  const sign = a1.options.signTypedData;
-  jest
-    .spyOn(a1.options, "signTypedData")
-    .mockImplementationOnce(async (data) => {
-      jest.spyOn(ctx.api, "getMe").mockRejectedValueOnce(new Error("offline"));
-      await expect(refreshMe(ctx)).rejects.toThrow("offline");
-      expect(a1.engine.getPqState()).toMatchObject({
-        enrolmentEnabled: false,
-        enrolmentUnavailable: true,
-      });
-      signal.abort();
-      return sign(data);
-    });
-  await expect(
-    a1.engine.enrolPq({ ...first, signal: signal.signal })
-  ).rejects.toMatchObject({ code: "E2EE_SIGNATURE_REJECTED" });
-  expect(
-    world.ds.state.requests.some((r) => r.path === "e2ee/pq/enrolments")
-  ).toBe(false);
+  expect(a1.engine.getPqState().enrolled).toBe(false);
+  expect(a1.engine.getPqState().firstEnrolment?.request?.status).toBe(
+    "pending"
+  );
 });
 
 it("ignores an older positive answer after a newer off response", async () => {
   const world = await createWorld();
-  const { a1 } = await aliceAndBob(world);
+  const { a1 } = await aliceAndBob(world, true);
   const ctx = ctxOf(a1);
   const answer = await ctx.api.getMe();
   const pending = Promise.withResolvers<typeof answer>();
@@ -105,7 +87,7 @@ it("ignores an older positive answer after a newer off response", async () => {
 
 it("closes on a refusal during wallet signing and leaves other devices alone", async () => {
   const world = await createWorld();
-  const { a1, a2 } = await aliceAndBob(world);
+  const { a1, a2 } = await aliceAndBob(world, true);
   const sign = a1.options.signTypedData;
   jest
     .spyOn(a1.options, "signTypedData")
@@ -114,13 +96,9 @@ it("closes on a refusal during wallet signing and leaves other devices alone", a
       world.ds.state.pqEnrolmentEnabled = false;
       return signature;
     });
-  const onStored = jest.fn();
-  await expect(a1.engine.enrolPq({ ...first, onStored })).rejects.toMatchObject(
-    {
-      code: "E2EE_PQ_UNAVAILABLE",
-    }
-  );
-  expect(onStored).not.toHaveBeenCalled();
+  await expect(a1.engine.enrolPq(first)).rejects.toMatchObject({
+    code: "E2EE_PQ_UNAVAILABLE",
+  });
   expect(a1.engine.getPqState()).toMatchObject({
     enrolled: false,
     enrolmentEnabled: false,
@@ -135,11 +113,13 @@ it("keeps a profile enrolled elsewhere protected and allows recovery while off",
   world.ds.state.pqEnrolmentEnabled = false;
   await refreshMe(ctxOf(a1));
   await refreshMe(ctxOf(a2));
-  // An omitted backup id cannot request a wallet reset while the gate is off.
+  // An omitted backup id must not allow a stale client to replace a root.
   world.ds.setPqWalletReset(true);
   const prompts = a1.signCalls;
-  await expect(a1.engine.enrolPq(first)).rejects.toMatchObject({
-    code: "E2EE_PQ_UNAVAILABLE",
+  const stale = { ...first } as Partial<typeof first>;
+  delete stale.expectedBackupId;
+  await expect(a1.engine.enrolPq(stale as typeof first)).rejects.toMatchObject({
+    code: "E2EE_PQ_ALREADY_ENROLLED",
   });
   expect(a1.signCalls).toBe(prompts);
   const phone = await addSyncDevice(world, alice);

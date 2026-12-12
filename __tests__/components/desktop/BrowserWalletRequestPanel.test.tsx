@@ -17,6 +17,7 @@ import {
   deviceSetHash,
   ZERO32,
 } from "@/lib/e2ee/pq/records";
+import { buildFirstIntent } from "@/lib/e2ee/pq/first-enrolment";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { buildDropSignatureMessage } from "@/services/wallet-signatures/structured-wallet-signatures";
 import {
@@ -517,7 +518,7 @@ describe("BrowserWalletRequestPanel", () => {
     await waitFor(() => expect(assign).toHaveBeenCalled());
   });
 
-  it("explains the proposal once before signing", async () => {
+  it("explains the proposal before signing without repeating the explainer on the request", async () => {
     const root = "0x" + "ab".repeat(32);
     const deviceKey = "0x" + "cd".repeat(32);
     const nonce = "0x" + "4f".repeat(32);
@@ -531,6 +532,17 @@ describe("BrowserWalletRequestPanel", () => {
       device_set: deviceSetHash([deviceKey]),
       nonce,
       issued_at: Math.floor(Date.now() / 1000),
+    });
+    const request = buildFirstIntent({
+      action: "request",
+      profile: "alice",
+      primaryWallet: ADDRESS,
+      actor: ADDRESS,
+      deviceKey,
+      rootKeyHash: root,
+      requestId: "0x" + "12".repeat(32),
+      backupId: "0x" + "ef".repeat(16),
+      challenge: nonce,
     });
     const hashFor = (typedData: unknown) =>
       fragmentFor(
@@ -548,7 +560,9 @@ describe("BrowserWalletRequestPanel", () => {
           },
         })
       );
-    render(<BrowserWalletRequestPanel hash={await hashFor(proposal)} />);
+    const { unmount } = render(
+      <BrowserWalletRequestPanel hash={await hashFor(proposal)} />
+    );
     expect(
       await screen.findByText(
         "Turn on post-quantum protection for the encrypted chats of alice."
@@ -559,6 +573,19 @@ describe("BrowserWalletRequestPanel", () => {
         "You're approving the keys this device uses for encrypted chats. They're designed to protect your messages against future quantum computers. After this, a new device can join your chats only when one of your devices or your recovery code approves it. Only approve a device you recognize."
       )
     ).toBeVisible();
+    expect(signTypedDataAsync).not.toHaveBeenCalled();
+    unmount();
+    render(<BrowserWalletRequestPanel hash={await hashFor(request)} />);
+    expect(
+      await screen.findByText(
+        "Request chat protection for identity alice. This starts a review."
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/You're approving the keys this device uses/u)
+    ).toBeNull();
+    expect(screen.getByText(deviceKey)).toBeVisible();
+    expect(screen.getByText(root)).toBeVisible();
     expect(signTypedDataAsync).not.toHaveBeenCalled();
   });
 

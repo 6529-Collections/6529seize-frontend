@@ -62,25 +62,19 @@ describe("the reminder to turn on post-quantum protection", () => {
       act(() => engine.update({ pq: pqState({ enrolmentEnabled: false }) }));
       expect(container).toBeEmptyDOMElement();
       act(() => engine.update({ pq: pqState({ enrolmentEnabled: true }) }));
-      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Request protection" })
+      );
       expect(screen.getByRole("dialog")).toBeVisible();
 
       // A stale dialog must disappear and stay closed on a later refresh.
       act(() => engine.update({ pq: pqState({ enrolmentEnabled: false }) }));
       expect(container).toBeEmptyDOMElement();
-      act(() =>
-        engine.update({
-          pq: pqState({ enrolmentEnabled: false, enrolmentUnavailable: true }),
-        })
-      );
-      expect(
-        screen.getByText(
-          "Turning this on isn't available right now. Try again later."
-        )
-      ).toBeVisible();
       expect(screen.queryByRole("dialog")).toBeNull();
       act(() => engine.update({ pq: pqState({ enrolmentEnabled: true }) }));
-      expect(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Request protection" })
+      ).toBeVisible();
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(engine.enrolPq).not.toHaveBeenCalled();
     }
@@ -94,12 +88,16 @@ describe("the reminder to turn on post-quantum protection", () => {
     (_label, Entry) => {
       const engine = createFakeE2eeEngine({ pq: pqState() });
       renderWith(engine, <Entry />);
-      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Request protection" })
+      );
       act(() =>
         engine.update({ pq: pqState({ thisDevice: { keyConflict: true } }) })
       );
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Request protection" })
+      ).toBeNull();
       expect(screen.getByRole("alert")).toHaveTextContent(
         "The approval key listed for this device doesn’t match"
       );
@@ -129,9 +127,9 @@ describe("the reminder to turn on post-quantum protection", () => {
         name: "Choose which devices can join your encrypted chats",
       })
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request protection" }));
     expect(
-      screen.getByRole("heading", { name: "Turn on post-quantum protection" })
+      screen.getByRole("heading", { name: "Request post-quantum protection" })
     ).toBeVisible();
   });
 
@@ -186,7 +184,9 @@ describe("the reminder to turn on post-quantum protection", () => {
       createFakeE2eeEngine({ pq: pqState({ cutoffAt: NOW + DAY / 2 }) }),
       <E2eePqNudgeBanner />
     );
-    expect(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Request protection" })
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Remind me/u })).toBeNull();
   });
 
@@ -199,7 +199,9 @@ describe("the reminder to turn on post-quantum protection", () => {
       createFakeE2eeEngine({ pq: pqState({ cutoffAt: NOW + DAY / 2 }) }),
       <E2eePqNudgeBanner />
     );
-    expect(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Request protection" })
+    ).toBeVisible();
   });
 });
 
@@ -207,7 +209,7 @@ describe("the post-quantum protection card", () => {
   it("keeps approval and recovery when a sibling enrolled while opt-in is closed", () => {
     const engine = createFakeE2eeEngine({ pq: pqState() });
     renderWith(engine, <E2eePqCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request protection" }));
     act(() => {
       engine.update({
         pq: pqState({
@@ -218,7 +220,9 @@ describe("the post-quantum protection card", () => {
       });
     });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Request protection" })
+    ).toBeNull();
     expect(
       screen.getByRole("status", { name: "Approval code" })
     ).toHaveTextContent("7K2M-QX9D-4HTR");
@@ -234,9 +238,9 @@ describe("the post-quantum protection card", () => {
       name: "Post-quantum protection",
     });
     expect(card).toHaveTextContent("Off");
-    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request protection" }));
     expect(
-      screen.getByRole("heading", { name: "Turn on post-quantum protection" })
+      screen.getByRole("heading", { name: "Request post-quantum protection" })
     ).toBeVisible();
   });
 
@@ -256,7 +260,9 @@ describe("the post-quantum protection card", () => {
     });
     expect(card).toHaveTextContent("On");
     expect(screen.getByText("Approving your devices (1 of 3)")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Request protection" })
+    ).toBeNull();
   });
 
   it("shows this device's code while it waits for approval", () => {

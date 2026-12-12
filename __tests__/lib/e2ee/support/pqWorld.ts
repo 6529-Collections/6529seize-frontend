@@ -1,3 +1,4 @@
+import { seedLegacyRecord } from "./legacyPqRecord";
 import type { ApiE2eeDevice } from "@/lib/e2ee/api-types";
 import type { EngineContext } from "@/lib/e2ee/engine/context";
 import type { E2eeEngineExt } from "@/lib/e2ee/types";
@@ -66,7 +67,7 @@ export async function addSyncDevice(
  * Alice (laptop A1, phone A2, both syncing reads) and Bob in a DM, settled,
  * with every approval key announced.
  */
-export async function aliceAndBob(world: World) {
+export async function aliceAndBob(world: World, priorDevices = false) {
   world.ds.setPqVerify(fakePqVerify);
   const alice = await addUser(world, "alice", { readSync: true });
   const a2 = await addSyncDevice(world, alice);
@@ -78,7 +79,7 @@ export async function aliceAndBob(world: World) {
   });
   await settle(world);
   // Past the self-group claim budget's warm-up (self-group-budget.ts).
-  world.clock.advance(96 * 60_000);
+  world.clock.advance(priorDevices ? 2 * DAY + 1000 : 96 * 60_000);
   await settle(world);
   return { alice, a1: alice.primary, a2, bob, g };
 }
@@ -86,7 +87,7 @@ export async function aliceAndBob(world: World) {
 /** Alice enrols on A1 keeping A2; everything settles. */
 export async function enrolled(world: World) {
   const setup = await aliceAndBob(world);
-  const { enrolmentId: id } = await setup.a1.engine.enrolPq({
+  const { enrolmentId: id } = await seedLegacyRecord(world, setup.a1, {
     recoverySecret: SECRET,
     keepDeviceKeys: [keyOf(setup.a2)],
   });

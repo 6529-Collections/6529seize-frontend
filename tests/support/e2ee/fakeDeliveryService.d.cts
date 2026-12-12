@@ -27,6 +27,10 @@ export interface FakeLogItemContext {
 }
 
 export interface FakeDeliveryService {
+  importLegacyPqRecord(
+    profileId: string,
+    body: Parameters<E2eeApiClient["createPqEnrolment"]>[0]
+  ): ReturnType<E2eeApiClient["createPqEnrolment"]>;
   handle(
     method: string,
     path: string,
@@ -142,6 +146,7 @@ export function createFakeDeliveryService(options?: {
   replaceOneTime?: boolean;
   /** false: a server from before device approval (on by default). */
   pqEnabled?: boolean;
+  legacyPqApi?: boolean;
   /** D258(b): the cutoff (ms); none by default. */
   pqCutoffAt?: number | null;
   /** E2EE_PQ_WALLET_RESET on (off by default). */

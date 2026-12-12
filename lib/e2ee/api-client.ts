@@ -101,6 +101,11 @@ export function buildE2eeApiClient({
     report: (body) => post(`e2ee/reports`, body),
     announcePqApprovalKey: (deviceKey, body) =>
       post(`e2ee/devices/${enc(deviceKey)}/pq-key`, body),
+    getPqFirstEnrolment: (key) =>
+      get("e2ee/pq/first-enrolment", key ? { device_key: key } : undefined),
+    requestPqFirstEnrolment: (body) => post("e2ee/pq/first-enrolment", body),
+    actOnPqFirstEnrolment: (body) =>
+      post("e2ee/pq/first-enrolment/actions", body),
     createPqEnrolment: (body) => post(`e2ee/pq/enrolments`, body),
     createPqGrant: (body) => post(`e2ee/pq/grants`, body),
     getProfilePq: (profileId, signal) =>

@@ -12,14 +12,14 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.pill.off": "Off",
   "e2ee.pq.pill.waiting": "Waiting for approval",
   "e2ee.pq.card.off":
-    "Even if someone can forge your wallet signature, they can’t use it alone to add a device to your encrypted chats. To turn this on, use your recovery code and sign once in your wallet.",
+    "Start with your recovery code and two signatures from your primary wallet. Another device or wallet must confirm the request after a 48-hour wait.",
   "e2ee.pq.card.on":
     "A new device joins your chats only when one of your devices, or your recovery code, approves it.",
   "e2ee.pq.cutoff":
     "From {date}, until you turn this on, none of your devices can be added to an encrypted chat: the devices you have now stay out of chats created from then on, and new devices can’t join any chat.",
   "e2ee.pq.cutoffPassed":
     "Since {date}, until you turn this on, none of your devices can be added to an encrypted chat: the devices you have stay out of chats created since then, and new devices can’t join any chat.",
-  "e2ee.pq.action.turnOn": "Turn on",
+  "e2ee.pq.action.turnOn": "Request protection",
   "e2ee.pq.reauthorizing": "Approving your devices ({done} of {total})",
   "e2ee.pq.signingWaits":
     "This browser can’t sign approvals in the background, so some wait for you. Each takes about 2 seconds, and the page pauses while it signs.",
@@ -31,13 +31,13 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.ownKey.title": "Check your post-quantum protection",
   "e2ee.pq.nudge.title": "Choose which devices can join your encrypted chats",
   "e2ee.pq.nudge.body":
-    "Turn on post-quantum protection so a wallet signature alone can’t add a device. You’ll approve new devices with a device you trust or your recovery code.",
+    "Request post-quantum protection so a wallet signature alone can’t add a device. You’ll need a different device or wallet to confirm after 48 hours.",
   "e2ee.pq.nudge.snoozeUntil": "Remind me on {date}",
-  "e2ee.pq.enrol.title": "Turn on post-quantum protection",
+  "e2ee.pq.enrol.title": "Request post-quantum protection",
   "e2ee.pq.enrol.why.protect":
     "Even if someone can forge your wallet signature, that alone won’t let them add a device to your encrypted chats.",
   "e2ee.pq.enrol.why.approve":
-    "After this, a new device joins your chats only when one of your devices, or your recovery code, approves it.",
+    "Your primary wallet signs twice. A different device or wallet signs for the notice, then confirms the request at least 48 hours later. Nothing turns on automatically.",
   "e2ee.pq.enrol.why.backupOff":
     "It needs encrypted backup, so you set that up first and keep its recovery code.",
   "e2ee.pq.enrol.why.backupUnknown":
@@ -47,39 +47,79 @@ export const E2EE_PQ_MESSAGES = {
     "Use the recovery code of your encrypted backup. It stays on this device.",
   "e2ee.pq.enrol.devices.title": "Confirm your devices",
   "e2ee.pq.enrol.devices.body":
-    "Keep a device checked only if it’s yours. Unchecked devices are revoked when you finish.",
-  "e2ee.pq.enrol.devices.revoking.one":
-    "{count} device is revoked when you finish.",
-  "e2ee.pq.enrol.devices.revoking.other":
-    "{count} devices are revoked when you finish.",
+    "Check only devices you recognize. This request won’t approve or remove any devices.",
   "e2ee.pq.enrol.devices.review": "Review updated list",
-  "e2ee.pq.enrol.devices.confirm": "These are all mine",
-  "e2ee.pq.enrol.devices.tooMany":
-    "Keep at most 10 devices. Uncheck the ones you don’t use; they’re revoked.",
-  "e2ee.pq.enrol.sign.title": "Sign in your wallet",
+  "e2ee.pq.enrol.devices.confirm": "Sign request in wallet",
+  "e2ee.pq.enrol.devices.tooMany": "Choose up to 10 devices for this request.",
+  "e2ee.pq.enrol.sign.title": "Sign the request in your wallet",
   "e2ee.pq.enrol.sign.body":
-    "Your wallet asks for one signature to turn on post-quantum protection.",
+    "First sign the proposed keys. Then sign the request for this device. Neither signature turns on protection.",
   "e2ee.pq.enrol.sign.slow":
     "Your wallet hasn’t answered yet. Check it, or cancel and try again.",
-  "e2ee.pq.enrol.progress.title": "Approving your devices",
-  "e2ee.pq.enrol.progress.body":
-    "Each device takes about 2 seconds. You can close this; the rest finishes in the background.",
-  "e2ee.pq.enrol.done.title": "Post-quantum protection is on",
-  "e2ee.pq.enrol.done.body":
-    "A new device now joins your chats only when one of your devices, or your recovery code, approves it.",
-  "e2ee.pq.enrol.done.keepCode":
-    "Keep your recovery code. It approves a new device when you have no other device.",
-  "e2ee.pq.enrol.done.revoked.one": "Revoked {count} device.",
-  "e2ee.pq.enrol.done.revoked.other": "Revoked {count} devices.",
-  "e2ee.pq.enrol.done.partial":
-    "Approvals are still running in the background. Check Devices & security for any device you unchecked.",
-  "e2ee.pq.enrol.done.refused.one":
-    "6529.io refused the approval of {count} device. It joins your chats once one of your devices approves its code.",
-  "e2ee.pq.enrol.done.refused.other":
-    "6529.io refused the approval of {count} devices. Each joins your chats once one of your devices approves its code.",
-  "e2ee.pq.enrol.done.selfRefused":
-    "6529.io refused this device’s own approval, so it can’t approve your other devices yet. Approve it with your recovery code.",
-  "e2ee.pq.enrol.done.action": "Done",
+  "browserConnector.wallet.schema.pqFirstRequest":
+    "Request chat protection for identity {profile}. This starts a review.",
+  "browserConnector.wallet.schema.pqFirstAcknowledge":
+    "Sign for the chat protection notice for identity {profile}. This starts the 48-hour wait.",
+  "browserConnector.wallet.schema.pqFirstConfirm":
+    "Confirm the request to turn on chat protection for identity {profile}.",
+  "browserConnector.wallet.schema.pqFirstCancel":
+    "Cancel the chat protection request for identity {profile}.",
+  "e2ee.pq.first.beforeWallet":
+    "You're approving the keys this device uses for encrypted chats. They're designed to protect your messages against future quantum computers. After this, a new device can join your chats only when one of your devices or your recovery code approves it. Only approve a device you recognize.",
+  "e2ee.pq.first.history":
+    "Your primary wallet must stay the same for 48 hours before you make a request. Your other device must have been registered for at least 48 hours. To use another wallet, we need to verify that the wallets linked to your identity stayed the same for at least 48 hours. Try again once that's true.",
+  "e2ee.pq.first.contract":
+    "A contract wallet can cancel a request, but it can't acknowledge or confirm one. If your primary wallet is a contract wallet, use another device.",
+  "e2ee.pq.first.noProof":
+    "You need another device or wallet you already used with this identity to confirm it's you. We can't turn on chat protection yet. Your existing chats stay as they are.",
+  "e2ee.pq.first.waiting":
+    "Check your other devices for a notice. After 48 hours, confirm this request from a different device or wallet you already used. If you didn't ask for this, cancel the request.",
+  "e2ee.pq.first.noDelivery":
+    "We couldn't deliver the security notice. Nothing has changed.",
+  "e2ee.pq.first.primary":
+    "Connect your primary wallet {wallet} to request protection.",
+  "e2ee.pq.first.title": "Chat protection request",
+  "e2ee.pq.first.pending": "Waiting for a signed receipt",
+  "e2ee.pq.first.received": "Notice received",
+  "e2ee.pq.first.ready": "Ready for confirmation",
+  "e2ee.pq.first.receiptHelp":
+    "Sign for the notice only if you made this request. This starts the 48-hour wait. It doesn’t turn on protection.",
+  "e2ee.pq.first.eligibility":
+    "Use another device registered at least 48 hours before the request, or another wallet whose links to this identity stayed the same for at least 48 hours before the request. Signing in again with the same wallet doesn't count.",
+  "e2ee.pq.first.receivedHelp":
+    "The 48-hour wait starts when you sign for the notice. Use the same device or wallet to confirm after the wait. Protection stays off until you confirm.",
+  "e2ee.pq.first.review":
+    "Compare the request, device and key with those on the device that started the request.",
+  "e2ee.pq.first.checked": "I made this request and the details match.",
+  "e2ee.pq.first.cancelled": "Request cancelled. Chat protection is still off.",
+  "e2ee.pq.first.expired": "Request expired. Start a new request to try again.",
+  "e2ee.pq.first.frozen":
+    "This request is frozen. Review your wallets and backup before starting a new request.",
+  "e2ee.pq.first.checking":
+    "Checking whether chat protection is on. Refresh to check again.",
+  "e2ee.pq.first.paused":
+    "New approvals are paused. You can still cancel this request.",
+  "e2ee.pq.first.failed":
+    "Couldn’t verify the result. Refresh the request before trying again.",
+  "e2ee.pq.first.refresh": "Refresh request",
+  "e2ee.pq.first.ackDevice": "Sign for notice on this device",
+  "e2ee.pq.first.ackWallet": "Sign for notice with this wallet",
+  "e2ee.pq.first.confirmDevice": "Confirm on this device",
+  "e2ee.pq.first.confirmWallet": "Confirm with this wallet",
+  "e2ee.pq.first.cancelDevice": "Cancel request on this device",
+  "e2ee.pq.first.cancelWallet": "Cancel request with this wallet",
+  "e2ee.pq.first.identity": "Identity",
+  "e2ee.pq.first.request": "Request ID",
+  "e2ee.pq.first.device": "Requesting device",
+  "e2ee.pq.first.wallet": "Primary wallet",
+  "e2ee.pq.first.root": "Protection key fingerprint",
+  "e2ee.pq.first.backup": "Backup ID",
+  "e2ee.pq.first.receipt": "Receipt signed by",
+  "e2ee.pq.first.created": "Requested",
+  "e2ee.pq.first.expires": "Expires",
+  "e2ee.pq.first.confirmAfter": "Earliest confirmation",
+  "e2ee.pq.first.yourWallet": "Connected wallet",
+  "e2ee.pq.first.yourDevice": "This device",
   "e2ee.pq.waiting.title": "Approve this device",
   "e2ee.pq.waiting.body":
     "This device joins your encrypted chats once one of your other devices approves it.",
@@ -158,10 +198,6 @@ export const E2EE_PQ_MESSAGES = {
     "You declined the signature in your wallet. Nothing changed.",
   "e2ee.pq.error.walletCancelled":
     "You cancelled the wallet signature. Nothing changed, even if your wallet answers later.",
-  "e2ee.pq.first.beforeWallet":
-    "You're approving the keys this device uses for encrypted chats. They're designed to protect your messages against future quantum computers. After this, a new device can join your chats only when one of your devices or your recovery code approves it. Only approve a device you recognize.",
-  "e2ee.pq.error.unavailableNow":
-    "Turning this on isn't available right now. Try again later.",
   "e2ee.pq.error.badResponse":
     "6529.io’s answer didn’t match what your wallet signed, so this device didn’t accept it.",
   "e2ee.pq.error.keyChanged":
@@ -172,12 +208,14 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.error.backupChanged":
     "Your encrypted backup changed. Enter the current recovery code.",
   "e2ee.pq.error.alreadyOn":
-    "Post-quantum protection is already on for your profile.",
+    "Post-quantum protection is already on for your identity.",
   "e2ee.pq.error.notReady":
     "This device isn’t ready yet. Wait a moment and try again.",
   "e2ee.pq.error.otherWallet":
     "Connect {wallet}, the wallet this device was set up with, then try again.",
   "e2ee.pq.error.refused": "6529.io refused the request. Try again.",
+  "e2ee.pq.error.unavailableNow":
+    "Turning this on isn't available right now. Try again later.",
   "e2ee.pq.error.unavailable":
     "Post-quantum protection isn’t available right now.",
   "e2ee.pq.error.generic":

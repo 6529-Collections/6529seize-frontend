@@ -1,3 +1,4 @@
+import type { ApiE2eePqFirstAction, ApiE2eePqFirstState } from "./api-types";
 import type { LookupReads } from "./lookup-reads";
 import type { HistoryPageOptions } from "./history-order";
 import type { E2eeApiClient } from "./api";
@@ -147,13 +148,16 @@ export interface E2eePqKeyChange {
   enrolmentId: string;
 }
 
-/** What `enrolPq` did once the profile's enrolment was stored. */
+/** A request never establishes a root or authorizes devices. */
 export interface E2eePqEnrolResult {
-  enrolmentId: string;
-  /** Devices revoked at the end: unchecked ones and expired ones. */
-  revoked: number;
-  /** Kept devices whose approval 6529.io refused (they stay unapproved). */
-  refused: number;
+  pending: true;
+  requestId: string;
+}
+
+export interface E2eePqFirstDecision {
+  requestId: string;
+  action: ApiE2eePqFirstAction["action"];
+  actor: string;
 }
 
 /**
@@ -167,6 +171,9 @@ export interface E2eePqState {
   enrolmentEnabled: boolean;
   /** A previously available opt-in closed on a failed read or server refusal. */
   enrolmentUnavailable?: boolean;
+  firstEnrolment?: ApiE2eePqFirstState | null;
+  firstDeviceKey?: string;
+  firstWallet?: string;
   /** The profile has turned on post-quantum protection. */
   enrolled: boolean;
   /** Its current enrolment id, or null. */
@@ -560,22 +567,12 @@ export interface E2eeEngine {
   // post-quantum device approval (D258(b)); subscribe() notifies changes
   /** Snapshot of this profile's post-quantum approval state. */
   getPqState(): E2eePqState;
-  /**
-   * Turns on post-quantum protection: derives the root key from the
-   * backup's recovery secret, asks the wallet to sign the enrolment of this
-   * device and `keepDeviceKeys` (one prompt), approves this device and then
-   * each other kept device, and finally revokes this profile's other active
-   * devices. Needs this device's announced approval key. E2EE_PQ_SELF_REFUSED
-   * when the enrolment is stored but 6529.io refused this device's own
-   * approval. Aborting `signal` before the wallet answers discards a late
-   * signature (E2EE_SIGNATURE_REJECTED; nothing is sent).
-   */
+  refreshPqFirstEnrolment(): Promise<void>;
+  actOnPqFirstEnrolment(input: E2eePqFirstDecision): Promise<void>;
+  /** Request only. Wallet signs the exact proposal and the request intent. */
   enrolPq(input: {
     recoverySecret: Uint8Array;
-    /** First enrolment only, against the backup that the code opened. */
-    expectedBackupId?: string;
-    /** The server returned exactly the enrolment this device signed. */
-    onStored?: (id: string) => void;
+    expectedBackupId: string;
     keepDeviceKeys: string[];
     /** Active list shown at confirmation, including unchecked devices. */
     confirmedDeviceKeys?: string[];

@@ -11,6 +11,7 @@
  * fakePqSigner.ts) stands in everywhere but in the last case, which uses
  * the real one.
  */
+import { seedLegacyRecord } from "./support/legacyPqRecord";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
@@ -126,7 +127,7 @@ describe("E2EE engine: post-quantum device approval", () => {
 
     const prompts = a1.signCalls;
     const progress: E2eePqProgress[] = [];
-    const { enrolmentId: id } = await a1.engine.enrolPq({
+    const { enrolmentId: id } = await seedLegacyRecord(world, a1, {
       recoverySecret: SECRET,
       keepDeviceKeys: [a2Key],
       onProgress: (step) => progress.push(step),
@@ -361,14 +362,14 @@ describe("E2EE engine: post-quantum device approval", () => {
     const a5 = await addDevice(world, alice);
     await settle(world);
     const a5Key = keyOf(a5);
-    const { enrolmentId: second, revoked } = await a5.engine.enrolPq({
+    const { enrolmentId: second } = await seedLegacyRecord(world, a5, {
       recoverySecret: OTHER_SECRET,
       keepDeviceKeys: [a2Key],
     });
+    await a5.engine.revokeDevice(a1Key);
     await settle(world);
     expect(second).not.toBe(first);
     expect(deviceRecord(world, a1Key).revoked_at).not.toBeNull();
-    expect(revoked).toBe(1);
     expect(a5.engine.getPqState().thisDevice.approved).toBe(true);
 
     // Bob: a key that differs from the pin waits for his accept.
@@ -514,6 +515,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     });
     await expect(
       alice.primary.engine.enrolPq({
+        expectedBackupId: "0x00000000000000000000000000000001",
         recoverySecret: SECRET,
         keepDeviceKeys: [],
       })
@@ -531,7 +533,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     // The connection drops after this device's own grant.
     let cut = false;
     await expect(
-      a1.engine.enrolPq({
+      seedLegacyRecord(world, a1, {
         recoverySecret: SECRET,
         keepDeviceKeys: [a2Key],
         onProgress: (step) => {
@@ -586,7 +588,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     const x = await startDevice(world, "alice", other);
     await settle(world);
     const xKey = keyOf(x);
-    const { enrolmentId: id } = await x.engine.enrolPq({
+    const { enrolmentId: id } = await seedLegacyRecord(world, x, {
       recoverySecret: OTHER_SECRET,
       keepDeviceKeys: [keyOf(a1), keyOf(a2)],
     });
@@ -637,6 +639,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     const before = pqRequests(world).length;
     await expect(
       laptop.engine.enrolPq({
+        expectedBackupId: "0x00000000000000000000000000000001",
         recoverySecret: SECRET,
         keepDeviceKeys: [keyOf(a2)],
       })
@@ -662,7 +665,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     const x = await startDevice(world, "alice", other);
     await settle(world);
     const xKey = keyOf(x);
-    const { enrolmentId: id } = await x.engine.enrolPq({
+    const { enrolmentId: id } = await seedLegacyRecord(world, x, {
       recoverySecret: OTHER_SECRET,
       keepDeviceKeys: [keyOf(a1), keyOf(a2)],
     });
@@ -700,7 +703,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     const x = await startDevice(world, "alice", other);
     await settle(world);
     const xKey = keyOf(x);
-    const { enrolmentId: id } = await x.engine.enrolPq({
+    const { enrolmentId: id } = await seedLegacyRecord(world, x, {
       recoverySecret: OTHER_SECRET,
       keepDeviceKeys: [keyOf(a1), keyOf(a2)],
     });
@@ -753,7 +756,7 @@ describe("E2EE engine: post-quantum device approval", () => {
     });
     await settle(world);
     // One SLH-DSA signature: this device's own grant.
-    await alice.primary.engine.enrolPq({
+    await seedLegacyRecord(world, alice.primary, {
       recoverySecret: SECRET,
       keepDeviceKeys: [],
     });

@@ -8,6 +8,7 @@
  * (no post-quantum answer in this run so far, or a record read that
  * failed) in a group's maintenance and in a new chat.
  */
+import { seedLegacyRecord } from "./support/legacyPqRecord";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import type { ClaimedPackage } from "@/lib/e2ee/engine/claims";
@@ -72,7 +73,7 @@ describe("E2EE engine: post-quantum device approval, contract v1.6", () => {
     expect(leafKeys(bob.primary.engine, g)).toContain(laptopKey);
 
     // She turns protection on from the laptop, with its own wallet.
-    const { enrolmentId: id } = await laptop.engine.enrolPq({
+    const { enrolmentId: id } = await seedLegacyRecord(world, laptop, {
       recoverySecret: OTHER_SECRET,
       keepDeviceKeys: [keyOf(a1), keyOf(a2)],
     });

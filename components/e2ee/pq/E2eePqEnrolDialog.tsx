@@ -10,54 +10,43 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  BackupProgressBar,
-  BackupSetupDialog,
-} from "@/components/e2ee/backup/BackupSetupDialog";
+import { BackupSetupDialog } from "@/components/e2ee/backup/BackupSetupDialog";
 import { getBackupErrorKey } from "@/components/e2ee/backup/e2eeBackupErrors";
 import { RecoveryCodeField } from "@/components/e2ee/backup/RecoveryCodeField";
 import Button from "@/components/utils/button/Button";
+import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { isDesktopApp } from "@/helpers/desktop-shell";
 import {
   isBrowserWalletProfile,
   subscribeBrowserWalletProfiles,
 } from "@/services/desktop/desktopBrowserWallet";
-import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
 import "@/i18n/namespaces/e2ee-pq";
 import type { PreparedBackup } from "@/lib/e2ee/backup";
 import { PQ_MAX_ENROLMENT_DEVICES } from "@/lib/e2ee/pq/records";
-import type { E2eeEngine, E2eePqProgress } from "@/lib/e2ee/types";
+import type { E2eeEngine } from "@/lib/e2ee/types";
 import { getE2eeErrorCode } from "../e2eeErrors";
-import { formatE2eeWallet, tCount } from "../e2eeFormat";
+import { formatE2eeWallet } from "../e2eeFormat";
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { useE2eeNow } from "../useE2eeNow";
 import { getPqEnrolError } from "./e2eePqErrors";
 import { E2eePqDeviceChoices } from "./E2eePqDeviceChoices";
+import { canPropose } from "./pqFirstReview";
 import { useE2eePqState } from "./useE2eePq";
-import { observePqState, isStaleOptIn } from "./observePqState";
+import { observePqState } from "./observePqState";
 import { usePqDeviceChoices } from "./usePqDeviceChoices";
 
-type Step =
-  | "why"
-  | "code"
-  | "backup"
-  | "devices"
-  | "sign"
-  | "progress"
-  | "done";
+type Step = "why" | "code" | "backup" | "devices" | "sign";
 
 const STEP_NUMBER: Partial<Record<Step, number>> = {
   why: 1,
   code: 2,
   devices: 3,
   sign: 4,
-  progress: 4,
 };
 const STEP_COUNT = 4;
 
@@ -66,8 +55,6 @@ const TITLES: Record<Exclude<Step, "backup">, MessageKey> = {
   code: "e2ee.pq.enrol.code.title",
   devices: "e2ee.pq.enrol.devices.title",
   sign: "e2ee.pq.enrol.sign.title",
-  progress: "e2ee.pq.enrol.progress.title",
-  done: "e2ee.pq.enrol.done.title",
 };
 
 const TEXT_CLASS = "tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300";
@@ -75,24 +62,6 @@ const NOTE_CLASS =
   "tw-m-0 tw-rounded-lg tw-bg-amber-500/10 tw-p-3 tw-text-sm tw-leading-6 tw-text-amber-100";
 /** After this long without the wallet's answer, the sign step offers Cancel. */
 const WALLET_PATIENCE_MS = 60_000;
-
-interface Outcome {
-  /** Devices revoked at the end: unchecked ones and expired ones. */
-  readonly revoked: number;
-  /** Kept devices whose approval 6529.io refused. */
-  readonly refused: number;
-  /** Enrolled, but the call failed after that (re-authorizing, revoking). */
-  readonly partial: boolean;
-  /** Enrolled, but 6529.io refused this device's own approval. */
-  readonly selfRefused: boolean;
-}
-
-const NO_OUTCOME: Outcome = {
-  revoked: 0,
-  refused: 0,
-  partial: false,
-  selfRefused: false,
-};
 
 /** Overwrites and forgets the held recovery secret. */
 type UnlockedBackup = { secret: Uint8Array; backupId: string };
@@ -110,90 +79,15 @@ function ErrorLine({ text }: { readonly text: string | null }) {
   ) : null;
 }
 
-function DoneBody({
-  locale,
-  outcome,
-}: {
-  readonly locale: SupportedLocale;
-  readonly outcome: Outcome;
-}) {
-  return (
-    <div className="tw-flex tw-flex-col tw-gap-2">
-      <p className={TEXT_CLASS}>{t(locale, "e2ee.pq.enrol.done.body")}</p>
-      <p className={TEXT_CLASS}>{t(locale, "e2ee.pq.enrol.done.keepCode")}</p>
-      {outcome.revoked > 0 ? (
-        <p className={TEXT_CLASS}>
-          {tCount(
-            locale,
-            {
-              one: "e2ee.pq.enrol.done.revoked.one",
-              other: "e2ee.pq.enrol.done.revoked.other",
-            },
-            outcome.revoked
-          )}
-        </p>
-      ) : null}
-      {outcome.refused > 0 ? (
-        <p className={NOTE_CLASS}>
-          {tCount(
-            locale,
-            {
-              one: "e2ee.pq.enrol.done.refused.one",
-              other: "e2ee.pq.enrol.done.refused.other",
-            },
-            outcome.refused
-          )}
-        </p>
-      ) : null}
-      {outcome.selfRefused ? (
-        <p className={NOTE_CLASS}>
-          {t(locale, "e2ee.pq.enrol.done.selfRefused")}
-        </p>
-      ) : null}
-      {outcome.partial ? (
-        <p className={NOTE_CLASS}>{t(locale, "e2ee.pq.enrol.done.partial")}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function ProgressBody({
-  locale,
-  progress,
-}: {
-  readonly locale: SupportedLocale;
-  readonly progress: E2eePqProgress | null;
-}) {
-  const label = progress
-    ? t(locale, "e2ee.pq.reauthorizing", {
-        done: formatInteger(locale, progress.done),
-        total: formatInteger(locale, progress.total),
-      })
-    : t(locale, "e2ee.pq.enrol.progress.title");
-  return (
-    <div className="tw-flex tw-flex-col tw-gap-3">
-      <BackupProgressBar
-        locale={locale}
-        percent={
-          progress && progress.total > 0 ? progress.done / progress.total : null
-        }
-        label={label}
-      />
-      <p className={TEXT_CLASS}>{t(locale, "e2ee.pq.enrol.progress.body")}</p>
-    </div>
-  );
-}
-
 interface StepContent {
   readonly body: ReactNode;
   readonly footer: ReactNode;
 }
 
 /**
- * Turning on post-quantum protection (D258(b), contract F2): why, the
- * recovery code (or encrypted backup set up first, which makes one), the
- * device list to confirm, one wallet signature, then the re-authorization
- * of the kept devices. The recovery secret stays in memory only while the
+ * The primary wallet signs a proposal and a request for this device.
+ * A request never activates protection. Another signer must confirm later.
+ * The recovery secret stays in memory only while the
  * dialog needs it, is never shown, and is wiped when the dialog is done.
  * A wallet that has not answered after a minute can be given up on: the
  * engine then discards its late signature.
@@ -209,21 +103,21 @@ export function E2eePqEnrolDialog({
   const formId = useId();
   const tooManyId = useId();
   const now = useE2eeNow();
-  const { devices } = useE2ee();
+  const { devices, profileId } = useE2ee();
   const { manager, snapshot } = useE2eeBackup();
   // Turning protection on signs with this device's own wallet: with another
   // one connected, say which one before the recovery code is typed.
   const pq = useE2eePqState(engine);
+  const forwarding = useSyncExternalStore(
+    subscribeBrowserWalletProfiles,
+    () => isDesktopApp() && isBrowserWalletProfile(pq?.firstWallet),
+    () => false
+  );
   const walletToConnect = pq?.thisDevice.walletToConnect ?? null;
   const thisWallet =
     walletToConnect ??
     devices.find((device) => device.isThisDevice)?.wallet ??
     null;
-  const forwarding = useSyncExternalStore(
-    subscribeBrowserWalletProfiles,
-    () => isDesktopApp() && isBrowserWalletProfile(thisWallet),
-    () => false
-  );
   const secretRef = useRef<UnlockedBackup | null>(null);
   const closed = useRef(false);
   // Read again after asynchronous work, including a close during unlock.
@@ -234,31 +128,15 @@ export function E2eePqEnrolDialog({
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
   const selection = usePqDeviceChoices(devices, now);
-  const [progress, setProgress] = useState<E2eePqProgress | null>(null);
-  const [outcome, setOutcome] = useState<Outcome>(NO_OUTCOME);
   const [walletSlow, setWalletSlow] = useState(false);
   const flowRef = useRef<AbortController | null>(null);
-  const [acceptedId, setAcceptedId] = useState<string | null>(null);
-  const stale = isStaleOptIn(pq, acceptedId, errorKey, step === "sign");
+  const stale = !pq || !canPropose(pq, profileId);
 
-  // End a stale attempt when the engine publishes a new snapshot. During
-  // signing the server may publish our own enrolment before onStored.
+  // The engine publishes a pending request before the wallet call resolves.
+  // Close on that notice or on a failed capability refresh.
   const onEngineChange = useEffectEvent(
     (current: ReturnType<E2eeEngine["getPqState"]>) => {
-      if (
-        closed.current ||
-        !isStaleOptIn(current, acceptedId, errorKey, step === "sign")
-      ) {
-        return;
-      }
-      if (
-        flowRef.current &&
-        current.enrolled &&
-        current.enrolmentEnabled &&
-        !current.thisDevice.keyConflict
-      ) {
-        return;
-      }
+      if (closed.current || canPropose(current, profileId)) return;
       closed.current = true;
       flowRef.current?.abort();
       wipeSecret(secretRef);
@@ -303,7 +181,7 @@ export function E2eePqEnrolDialog({
   const phase = snapshot?.phase ?? null;
   const backupOn = phase === "on" || phase === "available";
   const backupOff = phase === "off" && manager !== null;
-  const { choices, kept, revoking } = selection;
+  const { choices, kept } = selection;
   // 6529.io's device limit counts recent devices only, so there can be more.
   const tooMany = kept.size > PQ_MAX_ENROLMENT_DEVICES;
 
@@ -392,26 +270,13 @@ export function E2eePqEnrolDialog({
     setStep("devices");
   };
 
-  const handleEnrolFailure = (error: unknown, storedId: string | null) => {
+  const handleEnrolFailure = (error: unknown) => {
     const errorCode = getE2eeErrorCode(error);
-    // An in-flight read may have seen another enrolment while signing.
-    if (
-      errorCode === "E2EE_PQ_UNAVAILABLE" ||
-      (storedId === null &&
-        errorCode !== "E2EE_PQ_BAD_RESPONSE" &&
-        engine.getPqState().enrolled)
-    ) {
+    // The service can close first enrolment while the wallet is open.
+    if (errorCode === "E2EE_PQ_UNAVAILABLE") {
       closed.current = true;
       wipeSecret(secretRef);
       onClose();
-      return;
-    }
-    // Another device's enrolment is never our partial success.
-    if (storedId !== null && engine.getPqState().enrolmentId === storedId) {
-      wipeSecret(secretRef);
-      const selfRefused = errorCode === "E2EE_PQ_SELF_REFUSED";
-      setOutcome({ ...NO_OUTCOME, partial: !selfRefused, selfRefused });
-      setStep("done");
       return;
     }
     const failure = getPqEnrolError(error);
@@ -435,45 +300,28 @@ export function E2eePqEnrolDialog({
     const flow = new AbortController();
     flowRef.current = flow;
     setErrorKey(null);
-    setProgress(null);
     setStep("sign");
     // The engine gets its own copy: closing the dialog wipes this one.
     const recoverySecret = new Uint8Array(secret.secret);
-    let storedId: string | null = null;
     try {
-      const result = await engine.enrolPq({
+      await engine.enrolPq({
         recoverySecret,
         expectedBackupId: secret.backupId,
-        onStored: (id) => {
-          storedId = id;
-          setAcceptedId(id);
-        },
         keepDeviceKeys: [...kept],
         confirmedDeviceKeys: selection.confirmedDeviceKeys,
         signal: flow.signal,
-        onProgress: (next) => {
-          if (!flow.signal.aborted) {
-            setProgress(next);
-            setStep("progress");
-          }
-        },
       });
-      if (flow.signal.aborted) {
-        return;
+      if (!flow.signal.aborted && !isClosed()) {
+        wipeSecret(secretRef);
+        closed.current = true;
+        onClose();
       }
-      wipeSecret(secretRef);
-      setOutcome({
-        ...NO_OUTCOME,
-        revoked: result.revoked,
-        refused: result.refused,
-      });
-      setStep("done");
     } catch (error) {
       // Given up on: the cancel already said what happened.
       if (flow.signal.aborted) {
         return;
       }
-      handleEnrolFailure(error, storedId);
+      handleEnrolFailure(error);
     } finally {
       recoverySecret.fill(0);
       if (flowRef.current === flow) {
@@ -612,7 +460,6 @@ export function E2eePqEnrolDialog({
               {t(locale, "e2ee.pq.first.beforeWallet")}
             </p>
           )}
-          {/* Mounted throughout, so the cap and the count are announced. */}
           <div role="status" className="tw-flex tw-flex-col tw-gap-3">
             {selection.changed ? (
               <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
@@ -633,18 +480,6 @@ export function E2eePqEnrolDialog({
                 {t(locale, "e2ee.pq.enrol.devices.tooMany")}
               </p>
             ) : null}
-            {revoking > 0 ? (
-              <p className="tw-m-0 tw-text-sm tw-text-amber-200">
-                {tCount(
-                  locale,
-                  {
-                    one: "e2ee.pq.enrol.devices.revoking.one",
-                    other: "e2ee.pq.enrol.devices.revoking.other",
-                  },
-                  revoking
-                )}
-              </p>
-            ) : null}
           </div>
           <ErrorLine text={error} />
         </div>
@@ -657,7 +492,7 @@ export function E2eePqEnrolDialog({
           <Button
             variant="action"
             size="md"
-            disabled={selection.changed || tooMany || pq?.enrolled === true}
+            disabled={selection.changed || tooMany || kept.size === 0}
             onClick={() => void enrol()}
           >
             {t(locale, "e2ee.pq.enrol.devices.confirm")}
@@ -683,22 +518,6 @@ export function E2eePqEnrolDialog({
           {t(locale, "e2ee.action.cancel")}
         </Button>
       ) : null,
-    }),
-    progress: () => ({
-      body: <ProgressBody locale={locale} progress={progress} />,
-      footer: (
-        <Button variant="secondary" size="md" onClick={close}>
-          {t(locale, "e2ee.action.close")}
-        </Button>
-      ),
-    }),
-    done: () => ({
-      body: <DoneBody locale={locale} outcome={outcome} />,
-      footer: (
-        <Button variant="action" size="md" onClick={close}>
-          {t(locale, "e2ee.pq.enrol.done.action")}
-        </Button>
-      ),
     }),
   };
   const shown: Exclude<Step, "backup"> = step === "backup" ? "why" : step;

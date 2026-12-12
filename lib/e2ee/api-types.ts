@@ -130,8 +130,11 @@ export interface ApiE2eeMe {
   pq_cutoff_at?: number | null;
   /** D258(b): this profile's current enrolment id, or null. */
   pq_enrolment_id?: string | null;
-  /** Only an explicit true permits a first enrolment. */
+  /** Legacy clients may never initiate first enrolment. */
   pq_enrolment_enabled?: boolean;
+  pq_first_enrolment_version?: number;
+  pq_first_enrolment_enabled?: boolean;
+  pq_first_enrolment_pending?: boolean;
 }
 
 export interface ApiE2eeClaimTarget {
@@ -362,6 +365,55 @@ export interface ApiE2eePqEnrolmentFields {
   device_set: string;
   nonce: string;
   issued_at: number;
+}
+
+export interface ApiE2eePqFirstRequest {
+  version: 1;
+  proposal: ApiE2eePqEnrolmentRequest & { expected_backup_id: string };
+  device_key: string;
+  signature: string;
+}
+
+export interface ApiE2eePqFirstAction {
+  version: 1;
+  request_id: string;
+  action: "acknowledge" | "confirm" | "cancel";
+  actor: string;
+  challenge: string;
+  signature: string;
+}
+
+export interface ApiE2eePqFirstNotice {
+  request_id: string;
+  device_key: string;
+  root_key_hash: string;
+  primary_wallet: string;
+  expected_backup_id: string;
+  status:
+    | "pending"
+    | "waiting"
+    | "ready"
+    | "cancelled"
+    | "frozen"
+    | "expired"
+    | "activated";
+  created_at: number;
+  expires_at: number;
+  confirm_after: number | null;
+  acknowledged_by: string | null;
+  challenge: string;
+  confirm_challenge: string | null;
+  eligible_actors: string[];
+  cancel_actors: string[];
+}
+
+export interface ApiE2eePqFirstState {
+  version: 1;
+  profile_id: string;
+  enabled: boolean;
+  primary_wallet: string | null;
+  has_independent_proof: boolean;
+  request: ApiE2eePqFirstNotice | null;
 }
 
 /** POST /e2ee/pq/enrolments. */

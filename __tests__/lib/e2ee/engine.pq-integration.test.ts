@@ -40,7 +40,7 @@ const ACTIVE_BACKUP = "0x00000000000000000000000000000001";
 
 it("rejects a backup swap during wallet signing without revoking a sibling", async () => {
   const world = await createWorld();
-  const { a1, a2 } = await aliceAndBob(world);
+  const { a1, a2 } = await aliceAndBob(world, true);
   world.ds.state.pqActiveBackups.set("alice", ACTIVE_BACKUP);
   const sign = a1.options.signTypedData;
   jest
@@ -50,31 +50,26 @@ it("rejects a backup swap during wallet signing without revoking a sibling", asy
       world.ds.state.pqActiveBackups.delete("alice");
       return signature;
     });
-  const onStored = jest.fn();
   await expect(
     a1.engine.enrolPq({
       recoverySecret: SECRET,
       expectedBackupId: ACTIVE_BACKUP,
       keepDeviceKeys: [],
-      onStored,
     })
   ).rejects.toMatchObject({
     code: "E2EE_PQ_CONFLICT",
     reason: "backup_changed",
   });
-  expect(onStored).not.toHaveBeenCalled();
   expect(deviceRecord(world, keyOf(a2)).revoked_at).toBeNull();
   expect((await a1.options.api.getProfilePq("alice")).enrolment).toBeNull();
 });
 
-it("keeps the first root when a second enrolment wins during the wallet prompt", async () => {
+it("keeps the first pending proposal when requests race during the wallet prompt", async () => {
   const world = await createWorld();
-  const { a1, a2 } = await aliceAndBob(world);
+  const { a1, a2 } = await aliceAndBob(world, true);
   world.ds.state.pqActiveBackups.set("alice", ACTIVE_BACKUP);
   world.ds.setPqWalletReset(true);
   const sign = a1.options.signTypedData;
-  const onStored = jest.fn();
-  const otherStored = jest.fn();
   jest
     .spyOn(a1.options, "signTypedData")
     .mockImplementationOnce(async (data) => {
@@ -82,7 +77,6 @@ it("keeps the first root when a second enrolment wins during the wallet prompt",
         recoverySecret: SECRET,
         expectedBackupId: ACTIVE_BACKUP,
         keepDeviceKeys: [keyOf(a1)],
-        onStored: otherStored,
       });
       return sign(data);
     });
@@ -90,27 +84,27 @@ it("keeps the first root when a second enrolment wins during the wallet prompt",
     recoverySecret: SECRET,
     expectedBackupId: ACTIVE_BACKUP,
     keepDeviceKeys: [],
-    onStored,
   };
   await expect(a1.engine.enrolPq(input)).rejects.toMatchObject({
     code: "E2EE_PQ_ALREADY_ENROLLED",
   });
-  expect(onStored).not.toHaveBeenCalled();
   const first = await a1.options.api.getProfilePq("alice");
-  expect(first.enrolment).not.toBeNull();
-  expect(otherStored).toHaveBeenCalledWith(first.enrolment?.id);
+  expect(first.enrolment).toBeNull();
+  expect((await a1.options.api.getPqFirstEnrolment()).request?.device_key).toBe(
+    keyOf(a2)
+  );
   expect(first.previous_enrolments).toEqual([]);
   expect(deviceRecord(world, keyOf(a2)).revoked_at).toBeNull();
   const requests = a1.signCalls;
   await expect(a1.engine.enrolPq(input)).rejects.toMatchObject({
-    code: "E2EE_PQ_ALREADY_ENROLLED",
+    code: "E2EE_PQ_UNAVAILABLE",
   });
   expect(a1.signCalls).toBe(requests);
 });
 
 it("keeps an unchecked sibling when the signed grant cannot be confirmed", async () => {
   const world = await createWorld();
-  const { a1, a2 } = await aliceAndBob(world);
+  const { a1, a2 } = await aliceAndBob(world, true);
   world.ds.state.pqActiveBackups.set("alice", ACTIVE_BACKUP);
   const api = a1.options.api;
   const read = api.getProfilePq;
@@ -124,7 +118,8 @@ it("keeps an unchecked sibling when the signed grant cannot be confirmed", async
       expectedBackupId: ACTIVE_BACKUP,
       keepDeviceKeys: [],
     })
-  ).rejects.toMatchObject({ code: "E2EE_PQ_CANNOT_APPROVE" });
+  ).resolves.toMatchObject({ pending: true });
+  expect(a1.engine.getPqState().enrolled).toBe(false);
   expect(deviceRecord(world, keyOf(a2)).revoked_at).toBeNull();
 });
 
@@ -192,7 +187,7 @@ it("retries a key-change notice after the pin reached disk but delivery failed",
 
 it("does not sign or revoke a device the user never reviewed", async () => {
   const world = await createWorld();
-  const { a1, a2, alice } = await aliceAndBob(world);
+  const { a1, a2, alice } = await aliceAndBob(world, true);
   const reviewed = [keyOf(a1), keyOf(a2)];
   const added = await addSyncDevice(world, alice);
   await settle(world);
@@ -200,6 +195,7 @@ it("does not sign or revoke a device the user never reviewed", async () => {
   await expect(
     a1.engine.enrolPq({
       recoverySecret: SECRET,
+      expectedBackupId: ACTIVE_BACKUP,
       keepDeviceKeys: reviewed,
       confirmedDeviceKeys: reviewed,
     })

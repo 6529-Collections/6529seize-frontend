@@ -410,6 +410,7 @@ const PQ_PROFILE_ROUTE = /^e2ee\/profiles\/([^/]+)\/pq$/;
 const PQ_ROUTES = new Set([
   PQ_KEY_ROUTE,
   PQ_ENROLMENT_ROUTE,
+  /^e2ee\/pq\/first-enrolment(?:\/actions)?$/,
   PQ_GRANT_ROUTE,
   PQ_PROFILE_ROUTE,
 ]);
@@ -1084,6 +1085,23 @@ function createFakeDeliveryService(options = {}) {
       profileId,
       body
     );
+    if (!options.legacyPqApi) {
+      if (s.pqEnrolmentEnabled !== true) pqConflict("enrolment_disabled");
+      if (s.pqEnrolments.has(profileId)) pqConflict("enrolled");
+      pqConflict("first_enrolment_required");
+    }
+    return storePqEnrolment(profileId, body, {
+      fields,
+      signature,
+      enrolmentId,
+    });
+  }
+
+  function storePqEnrolment(
+    profileId,
+    body,
+    { fields, signature, enrolmentId }
+  ) {
     const existing = [...s.pqEnrolments.values()].find(
       (record) => record.id === enrolmentId
     );
@@ -1113,6 +1131,7 @@ function createFakeDeliveryService(options = {}) {
       a < b ? -1 : Number(a > b)
     );
     requirePqEnrolmentDevices(profileId, fields, deviceKeys);
+    const current = s.pqEnrolments.get(profileId) || null;
     const resetOf = current ? supersede(profileId, current) : null;
     const record = {
       id: enrolmentId,
@@ -1144,6 +1163,17 @@ function createFakeDeliveryService(options = {}) {
     emitPqChanged(profileId);
     return record;
   }
+
+  const firstInbox = require("./fakeFirstInbox.cjs").fakeFirstInbox({
+    s,
+    now,
+    domain: PQ_DOMAIN,
+    conflict: pqConflict,
+    verify: verifyPqEnrolment,
+    verifyDevice: verifyEd25519,
+    active: activeDevicesOf,
+    save: storePqEnrolment,
+  });
 
   const invalidGrant = (reason) => fail(400, "E2EE_BAD_PQ_GRANT", { reason });
 
@@ -1459,7 +1489,14 @@ function createFakeDeliveryService(options = {}) {
       ...(s.pqEnabled
         ? {
             pq_cutoff_at: s.pqCutoffAt,
-            pq_enrolment_enabled: s.pqEnrolmentEnabled,
+            ...(options.legacyPqApi
+              ? { pq_enrolment_enabled: s.pqEnrolmentEnabled }
+              : {
+                  pq_enrolment_enabled: false,
+                  pq_first_enrolment_enabled: s.pqEnrolmentEnabled,
+                  pq_first_enrolment_version: 1,
+                  pq_first_enrolment_pending: firstInbox.pending(profileId),
+                }),
             pq_enrolment_id: s.pqEnrolments.get(profileId)?.id ?? null,
           }
         : {}),
@@ -2389,6 +2426,21 @@ function createFakeDeliveryService(options = {}) {
       PQ_KEY_ROUTE,
       (c, [key]) => announcePqKey(c.profileId, key, c.body),
     ],
+    [
+      "GET",
+      /^e2ee\/pq\/first-enrolment$/,
+      (c) => firstInbox.read(c.profileId, c.query?.device_key),
+    ],
+    [
+      "POST",
+      /^e2ee\/pq\/first-enrolment$/,
+      (c) => firstInbox.request(c.profileId, c.body),
+    ],
+    [
+      "POST",
+      /^e2ee\/pq\/first-enrolment\/actions$/,
+      (c) => firstInbox.act(c.profileId, c.body),
+    ],
     ["POST", PQ_ENROLMENT_ROUTE, (c) => createPqEnrolment(c.profileId, c.body)],
     ["POST", PQ_GRANT_ROUTE, (c) => createPqGrant(c.profileId, c.body)],
     [
@@ -2494,6 +2546,14 @@ function createFakeDeliveryService(options = {}) {
   return {
     handle,
     state: s,
+    // Only used to import historical signed rows in the in-process tests.
+    async importLegacyPqRecord(profileId, body) {
+      return storePqEnrolment(
+        profileId,
+        body,
+        await verifyPqEnrolment(profileId, body)
+      );
+    },
     /** dmPolicy: "EVERYONE" | "PEOPLE_I_FOLLOW" | "NOBODY" | "GROUP_MEMBERS". */
     setDmPolicy(profileId, value) {
       s.dmPolicy.set(profileId, value);
@@ -2523,6 +2583,7 @@ function createFakeDeliveryService(options = {}) {
     /** Restricts which wallets may sign grants for a profile (2.2 step 4). */
     setWallets(profileId, wallets) {
       s.wallets.set(profileId, new Set(wallets.map(lower)));
+      firstInbox.membershipChanged(profileId);
     },
     /** NC8: what session-login stores for a combined sign-in grant. */
     storeLoginGrant({ message, signature, wallet }) {
@@ -2765,6 +2826,12 @@ function createFakeApiClient(ds, profileId) {
     report: (body) => call("POST", "e2ee/reports", body),
     announcePqApprovalKey: (key, body) =>
       call("POST", `e2ee/devices/${enc(key)}/pq-key`, body),
+    getPqFirstEnrolment: (key) =>
+      call("GET", "e2ee/pq/first-enrolment", undefined, { device_key: key }),
+    requestPqFirstEnrolment: (body) =>
+      call("POST", "e2ee/pq/first-enrolment", body),
+    actOnPqFirstEnrolment: (body) =>
+      call("POST", "e2ee/pq/first-enrolment/actions", body),
     createPqEnrolment: (body) => call("POST", "e2ee/pq/enrolments", body),
     createPqGrant: (body) => call("POST", "e2ee/pq/grants", body),
     getProfilePq: (pid) => call("GET", `e2ee/profiles/${enc(pid)}/pq`),

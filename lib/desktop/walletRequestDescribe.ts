@@ -30,6 +30,10 @@ import {
   renderGrantStatement,
 } from "@/lib/e2ee/grant";
 import {
+  PQ_FIRST_INTENT_PRIMARY_TYPE,
+  PQ_FIRST_INTENT_TYPES,
+} from "@/lib/e2ee/pq/first-enrolment";
+import {
   PQ_DOMAIN,
   PQ_ENROLMENT_PRIMARY_TYPE,
   PQ_ENROLMENT_TYPES,
@@ -89,6 +93,10 @@ import {
 export type WalletTypedDataKind =
   | "encryptedMessagesGrant"
   | "pqEnrolment"
+  | "pqFirstRequest"
+  | "pqFirstAcknowledge"
+  | "pqFirstConfirm"
+  | "pqFirstCancel"
   | "signedMessagesGrant"
   | "memesSubmission"
   | "profileSitePublish";
@@ -162,6 +170,7 @@ type DescribedWalletRequest =
   | { readonly ok: false; readonly refusal: WalletRequestRefusal };
 
 /** Typed data that is not exactly a schema this page signs. */
+const WRONG_WALLET: WalletRequestRefusal = "wrong-wallet";
 const UNKNOWN_TYPED_DATA: WalletRequestRefusal = "unknown-typed-data";
 
 const refuse = (refusal: WalletRequestRefusal): DescribedWalletRequest => ({
@@ -289,7 +298,7 @@ function describeEncryptedMessagesGrant(
   address: Address
 ): DescribedWalletRequest {
   const { message } = typedData;
-  if (!sameAddress(message["wallet"], address)) return refuse("wrong-wallet");
+  if (!sameAddress(message["wallet"], address)) return refuse(WRONG_WALLET);
   if (message["origin"] !== DESKTOP_GRANT_ORIGIN) return refuse("wrong-origin");
   const statement = message["statement"];
   const deviceKey = message["deviceKey"];
@@ -310,7 +319,7 @@ function describeSignedMessagesGrant(
   address: Address
 ): DescribedWalletRequest {
   const { message } = typedData;
-  if (!sameAddress(message["wallet"], address)) return refuse("wrong-wallet");
+  if (!sameAddress(message["wallet"], address)) return refuse(WRONG_WALLET);
   if (message["origin"] !== DESKTOP_GRANT_ORIGIN) return refuse("wrong-origin");
   // The wallet's JSON carries the uint64 times as decimal strings; the
   // grant reader takes numbers and checks the statement against the fields.
@@ -364,7 +373,7 @@ function describePqEnrolment(
   nowMs: number
 ): DescribedWalletRequest {
   const { message } = typedData;
-  if (!sameAddress(message["wallet"], address)) return refuse("wrong-wallet");
+  if (!sameAddress(message["wallet"], address)) return refuse(WRONG_WALLET);
   if (message["statement"] !== PQ_STATEMENT) {
     return refuse("statement-mismatch");
   }
@@ -396,6 +405,60 @@ function describePqEnrolment(
   });
 }
 
+const firstActionSchema = (action: unknown): WalletTypedDataKind | null => {
+  switch (action) {
+    case "request":
+      return "pqFirstRequest";
+    case "acknowledge":
+      return "pqFirstAcknowledge";
+    case "confirm":
+      return "pqFirstConfirm";
+    case "cancel":
+      return "pqFirstCancel";
+    default:
+      return null;
+  }
+};
+
+/** The browser signs for its own wallet only. Device receipts never go
+ * through wallet forwarding, and only the primary can start a request. */
+function describeFirstIntent(
+  message: Json,
+  address: Address
+): DescribedWalletRequest {
+  const actor = message["actor"];
+  const primary = message["primaryWallet"];
+  const profile = message["profile"];
+  const action = message["action"];
+  const backup = message["backupId"];
+  const schema = firstActionSchema(action);
+  if (actor !== address.toLowerCase()) return refuse(WRONG_WALLET);
+  if (
+    !schema ||
+    Object.keys(message).length !==
+      PQ_FIRST_INTENT_TYPES.PqFirstEnrolmentIntent.length ||
+    typeof profile !== "string" ||
+    !/^[A-Za-z0-9_-]+$/u.test(profile) ||
+    typeof primary !== "string" ||
+    !/^0x[0-9a-f]{40}$/u.test(primary) ||
+    typeof backup !== "string" ||
+    !/^0x[0-9a-f]{32}$/u.test(backup) ||
+    [actor, primary, backup].some((value) => /^0x0+$/u.test(value))
+  )
+    return refuse(UNKNOWN_TYPED_DATA);
+  if (action !== "cancel" && (action === "request") !== (primary === actor)) {
+    return refuse(WRONG_WALLET);
+  }
+  if (
+    !["requestId", "deviceKey", "rootKeyHash", "challenge"].every((field) =>
+      isNonzeroBytes32(message[field])
+    )
+  ) {
+    return refuse(UNKNOWN_TYPED_DATA);
+  }
+  return typed(schema, message, null, { profile });
+}
+
 function describeMemesSubmission(
   typedData: TypedData,
   address: Address,
@@ -407,7 +470,7 @@ function describeMemesSubmission(
     !isRecord(verification) ||
     !sameAddress(verification["Wallet"], address)
   ) {
-    return refuse("wrong-wallet");
+    return refuse(WRONG_WALLET);
   }
   if (verification["Origin"] !== pageOrigin) return refuse("wrong-origin");
   return typed("memesSubmission", message, asText(message["Notice"]) || null, {
@@ -474,14 +537,12 @@ function describeNetwork(
   };
 }
 
-function describeTypedData(
+function describeNetworkOrPq(
   typedData: TypedData,
-  request: WalletRequest,
-  pageOrigin: string,
+  address: Address,
   nowMs: number
 ): DescribedWalletRequest {
-  const { primaryType, domain } = typedData;
-  const { address } = request;
+  const { primaryType } = typedData;
   // Under the 6529 Network's name but the pre-genesis salt: checked before
   // the network table, which refuses everything else in that name.
   if (
@@ -490,8 +551,24 @@ function describeTypedData(
   ) {
     return describePqEnrolment(typedData, address, nowMs);
   }
+  if (primaryType === PQ_FIRST_INTENT_PRIMARY_TYPE) {
+    return hasSchema(typedData, PQ_DOMAIN, PQ_FIRST_INTENT_TYPES)
+      ? describeFirstIntent(typedData.message, address)
+      : refuse(UNKNOWN_TYPED_DATA);
+  }
+  return describeNetwork(typedData, address, nowMs);
+}
+
+function describeTypedData(
+  typedData: TypedData,
+  request: WalletRequest,
+  pageOrigin: string,
+  nowMs: number
+): DescribedWalletRequest {
+  const { primaryType, domain } = typedData;
+  const { address } = request;
   if (domain["name"] === NETWORK_DOMAIN_NAME) {
-    return describeNetwork(typedData, address, nowMs);
+    return describeNetworkOrPq(typedData, address, nowMs);
   }
   if (
     primaryType === GRANT_PRIMARY_TYPE &&

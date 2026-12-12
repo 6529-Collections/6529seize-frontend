@@ -280,6 +280,7 @@ describe("fake delivery service: post-quantum device approval", () => {
   beforeEach(async () => {
     clock = vectors.enrolment.fields.issued_at * 1000 + 5_000;
     ds = createFakeDeliveryService({
+      legacyPqApi: true,
       now: () => clock,
       pqVerify: slhDsaVerifierOf(signer),
     });

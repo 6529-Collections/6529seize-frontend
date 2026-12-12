@@ -18,7 +18,7 @@ function enrolmentDevices(
 }
 
 /**
- * Snapshot every device that will be kept or revoked, including expired
+ * Snapshot the active device list for the request, including expired
  * devices. A change requires another review. Only devices listed when
  * the step first opened default to kept.
  */
@@ -64,6 +64,5 @@ export function usePqDeviceChoices(
     review,
     toggle,
     confirmedDeviceKeys: [...reviewed.keys()],
-    revoking: active.length - kept.size,
   };
 }

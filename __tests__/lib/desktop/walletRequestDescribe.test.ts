@@ -8,6 +8,7 @@ import {
   appGrantTimes,
 } from "@/lib/device-signing/app-grant";
 import { buildGrant, buildGrantTypedData } from "@/lib/e2ee/grant";
+import { buildFirstIntent } from "@/lib/e2ee/pq/first-enrolment";
 import {
   buildEnrolmentTypedData,
   deviceSetHash,
@@ -705,6 +706,83 @@ describe("describeWalletRequest: refusals", () => {
     expect(
       describeWalletRequest({ ...sepolia, chainId: 1 } as WalletRequest, ORIGIN)
     ).toEqual({ ok: false, refusal: "unknown-typed-data" });
+  });
+});
+
+describe("first chat protection request from Desktop", () => {
+  const payload = (action: "request" | "acknowledge" | "confirm" | "cancel") =>
+    buildFirstIntent({
+      action,
+      profile: "identity-1",
+      requestId: "0x" + "77".repeat(32),
+      deviceKey: DEVICE_KEY,
+      rootKeyHash: MLS_KEY,
+      backupId: "0x" + "ef".repeat(16),
+      actor: ADDRESS,
+      primaryWallet: action === "request" ? ADDRESS : OTHER,
+      challenge: "0x" + "88".repeat(32),
+    });
+
+  it.each([
+    ["request", "pqFirstRequest"],
+    ["acknowledge", "pqFirstAcknowledge"],
+    ["confirm", "pqFirstConfirm"],
+    ["cancel", "pqFirstCancel"],
+  ] as const)(
+    "shows the exact %s operation and every signed field",
+    async (action, schema) => {
+      const typedData = payload(action);
+      const result = describeWalletRequest(
+        await typedRequest(typedData),
+        ORIGIN
+      );
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          kind: "typedData",
+          schema,
+          statement: null,
+          summary: { profile: "identity-1" },
+          details: Object.entries(typedData.message).map(([label, value]) => ({
+            label,
+            value,
+          })),
+        },
+      });
+    }
+  );
+
+  it.each([
+    ["actor", OTHER],
+    ["primaryWallet", ADDRESS],
+    ["action", "approve"],
+    ["requestId", ZERO32],
+    ["challenge", ZERO32],
+    ["backupId", "0x" + "00".repeat(16)],
+    ["rootKeyHash", ZERO32],
+    ["deviceKey", ZERO32],
+    ["profile", ""],
+    ["extra", "extra"],
+  ])("rejects a mismatched %s", async (key, value) => {
+    const request = await tamper(payload("confirm"), (json) => {
+      json.message[key] = value;
+    });
+    expect(describeWalletRequest(request, ORIGIN).ok).toBe(false);
+  });
+
+  it("refuses a non-primary request, altered domain or type", async () => {
+    const badWallet = await tamper(payload("request"), (json) => {
+      json.message.primaryWallet = OTHER;
+    });
+    const badDomain = await tamper(payload("cancel"), (json) => {
+      json.domain.salt = ZERO32;
+    });
+    const badType = await tamper(payload("acknowledge"), (json) => {
+      json.types.PqFirstEnrolmentIntent.reverse();
+    });
+    for (const request of [badWallet, badDomain, badType]) {
+      expect(describeWalletRequest(request, ORIGIN).ok).toBe(false);
+    }
   });
 });
 

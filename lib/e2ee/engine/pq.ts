@@ -8,7 +8,6 @@ import {
   announcementDigest,
   buildEnrolmentFields,
   buildEnrolmentTypedData,
-  enrolmentId as enrolmentIdOf,
   matchApprovalCode,
   PQ_MAX_ENROLMENT_DEVICES,
   pqPublicKeyOf,
@@ -18,15 +17,10 @@ import {
 } from "../pq/records";
 import type { E2eePqEnrolResult, E2eePqProgress } from "../types";
 import { requireDevice, requireMls, type EngineContext } from "./context";
-import {
-  E2EE_SIGNATURE_REJECTED,
-  E2eeError,
-  isE2eeSignatureRejection,
-} from "./errors";
+import { E2EE_SIGNATURE_REJECTED, E2eeError } from "./errors";
 import { recordPqKeyChangeNotices } from "./notices";
 import {
   applyPinRules,
-  approvedNow,
   ignorePqKeyChange,
   lower,
   pinEnrolment,
@@ -37,7 +31,6 @@ import {
   backgroundSigning,
   namesNoKey,
   postGrant,
-  pqRequestError,
   registeredSuites,
   renewApprovals,
   resumeReauthorization,
@@ -46,6 +39,11 @@ import {
   suitesOf,
   withOwnSeed,
 } from "./pq-signing";
+import {
+  signWithWallet,
+  requireFirstRequest,
+  sendFirstRequest,
+} from "./pq-first";
 import { pqStateOf, walletToConnect } from "./pq-snapshot";
 import type { PqEvaluation } from "./pq-state";
 
@@ -75,8 +73,6 @@ export { pqStateOf };
 
 /** Hooks the enrolment needs from the engine. */
 interface PqEnrolHooks {
-  /** The engine's revoke path (signed revocation, list refresh, maintenance). */
-  readonly revokeDevice: (deviceKey: string) => Promise<void>;
   /** GET /e2ee/me and what follows it. */
   readonly refreshMe: () => Promise<void>;
 }
@@ -294,30 +290,13 @@ function throwIfCancelled(signal: AbortSignal | undefined): void {
   }
 }
 
-async function signWithWallet(
-  ctx: EngineContext,
-  typedData: ReturnType<typeof buildEnrolmentTypedData>
-): Promise<string> {
-  try {
-    return lower(await ctx.options.signTypedData(typedData));
-  } catch (error) {
-    throw new E2eeError(
-      isE2eeSignatureRejection(error)
-        ? E2EE_SIGNATURE_REJECTED
-        : "E2EE_SIGNATURE_FAILED",
-      undefined,
-      { cause: error }
-    );
-  }
-}
-
 /** The kept set: active own devices, this one always included, at most 10. */
 function keptDevices(
   ctx: EngineContext,
   deviceKey: string,
   keepDeviceKeys: readonly string[],
   confirmed: ReadonlySet<string>
-): { keep: string[]; revoke: string[] } {
+): string[] {
   const active = ctx.ownDevices
     .filter((device) => device.revoked_at === null)
     .map((device) => lower(device.device_key));
@@ -336,29 +315,20 @@ function keptDevices(
   if ([...keep].some((key) => !active.includes(key))) {
     throw new E2eeError("E2EE_INVALID_INPUT", "keepDeviceKeys");
   }
-  return {
-    keep: [...keep],
-    revoke: active.filter((key) => !keep.has(key)),
-  };
+  return [...keep];
 }
 
 function checkEnrolmentAllowed(
   ctx: EngineContext,
-  expectedBackupId: string | undefined
+  expectedBackupId: string
 ): void {
   const device = requireDevice(ctx);
-  // The dialog only creates a first enrolment. Never offer a wallet reset
-  // when another device has already established this profile's root.
   if (
-    expectedBackupId !== undefined &&
-    (ctx.pq.server?.enrolmentId ||
-      device.trust?.pqPins?.[ctx.profileId] ||
-      device.trust?.pqSeen?.[ctx.profileId])
+    ctx.pq.server?.enrolmentId ||
+    device.trust?.pqPins?.[ctx.profileId] ||
+    device.trust?.pqSeen?.[ctx.profileId]
   ) {
     throw new E2eeError("E2EE_PQ_ALREADY_ENROLLED");
-  }
-  if (!ctx.pq.enrolmentEnabled) {
-    throw new E2eeError("E2EE_PQ_UNAVAILABLE");
   }
   // Contract v1.6: the enrolment is signed by this device's own wallet, the
   // one its grant carries (contacts who saw this device pinned it; others
@@ -367,21 +337,17 @@ function checkEnrolmentAllowed(
   if (walletToConnect(ctx) !== null) {
     throw new E2eeError("E2EE_PQ_OTHER_WALLET");
   }
+  requireFirstRequest(ctx);
+  if (!expectedBackupId)
+    throw new E2eeError("E2EE_INVALID_INPUT", "expectedBackupId");
 }
 
-/**
- * F2: turns on post-quantum protection for this profile (see
- * E2eeEngine.enrolPq), signed by this device's own wallet. The enrolling
- * device pins its own enrolment once the server's answer is the record the
- * wallet signed. The devices not kept are revoked at the end, after the
- * approvals.
- */
+/** Request a first enrolment. Only a later independent decision can publish it. */
 export async function enrolPq(
   ctx: EngineContext,
   input: {
     readonly recoverySecret: Uint8Array;
-    readonly expectedBackupId?: string | undefined;
-    readonly onStored?: ((id: string) => void) | undefined;
+    readonly expectedBackupId: string;
     readonly keepDeviceKeys: readonly string[];
     readonly confirmedDeviceKeys?: readonly string[] | undefined;
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
@@ -408,16 +374,9 @@ export async function enrolPq(
   if (control === null) {
     throw new E2eeError("E2EE_PQ_NO_APPROVAL_KEY");
   }
-  const { keep, revoke } = keptDevices(
-    ctx,
-    deviceKey,
-    input.keepDeviceKeys,
-    confirmed
-  );
+  const keep = keptDevices(ctx, deviceKey, input.keepDeviceKeys, confirmed);
   throwIfCancelled(input.signal);
   ctx.pq.enrolling = true;
-  let id: string;
-  let refused: number;
   try {
     const rootKeyHash = await withRootSeed(
       ctx,
@@ -437,77 +396,20 @@ export async function enrolPq(
       buildEnrolmentTypedData(fields)
     );
     throwIfCancelled(input.signal);
-    let enrolment: ApiE2eePqEnrolment;
-    try {
-      enrolment = await ctx.api.createPqEnrolment({
-        ...(input.expectedBackupId === undefined
-          ? {}
-          : { expected_backup_id: input.expectedBackupId }),
+    return await sendFirstRequest(
+      ctx,
+      {
+        expected_backup_id: input.expectedBackupId,
         enrolment: fields,
         device_keys: deviceKeys,
         wallet_signature: walletSignature,
-      });
-    } catch (error) {
-      const apiError = asE2eeApiError(error);
-      if (
-        apiError?.code === "E2EE_PQ_CONFLICT" &&
-        apiError.reason === "enrolment_disabled"
-      ) {
-        ctx.pq.closeEnrolment();
-        touch(ctx);
-        throw new E2eeError("E2EE_PQ_UNAVAILABLE", undefined, { cause: error });
-      }
-      throw pqRequestError(error);
-    }
-    // Pinned only as signed: the server's record must be this enrolment.
-    if (
-      lower(enrolment.id) !== enrolmentIdOf(fields) ||
-      lower(enrolment.root_key_hash) !== rootKeyHash
-    ) {
-      throw new E2eeError("E2EE_PQ_BAD_RESPONSE");
-    }
-    await pinEnrolment(ctx, ctx.profileId, enrolment);
-    // Ignore a /me response that predates this accepted enrolment.
-    ctx.pq.enrolmentRead += 1;
-    ctx.pq.server = {
-      cutoffAt: ctx.pq.server?.cutoffAt ?? null,
-      enrolmentId: lower(enrolment.id),
-    };
-    ctx.pq.invalidate(ctx.profileId);
-    id = lower(enrolment.id);
-    input.onStored?.(id);
-    // This device's own grant first: it binds the control key (v1.2).
-    ({ refused } = await resumeReauthorization(ctx, {
-      background: false,
-      onProgress: input.onProgress,
-    }));
+      },
+      deviceKey,
+      input.signal
+    );
   } finally {
     ctx.pq.enrolling = false;
-    ctx.pq.invalidate(ctx.profileId);
-    await refreshPqProfile(ctx, ctx.profileId);
   }
-  // The devices left out of the confirmed set (and expired ones) go once
-  // this device is approved under the enrolment: nothing is revoked when
-  // the wallet prompt is declined, and after a reset an unapproved device
-  // could not revoke one approved under the old enrolment (v1.2 section
-  // 10.4).
-  let revoked = 0;
-  for (const target of revoke) {
-    // Re-authorization can stop early if a concurrent request changes the
-    // record. A skipped grant must never authorize removing another device.
-    const own = await ctx.pq.evaluate(ctx.profileId, 0);
-    if (
-      !pqAvailable(ctx) ||
-      own.enrolment?.id !== id ||
-      !approvedNow(verdictOf(ctx, own, deviceKey)) ||
-      signerRole(ctx, own) !== "bound"
-    ) {
-      throw new E2eeError("E2EE_PQ_CANNOT_APPROVE");
-    }
-    await hooks.revokeDevice(target);
-    revoked += 1;
-  }
-  return { enrolmentId: id, revoked, refused };
 }
 
 /** The profile's own record, read now, with this device's verdict on it. */

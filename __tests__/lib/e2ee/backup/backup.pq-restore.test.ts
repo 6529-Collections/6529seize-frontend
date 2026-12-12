@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { seedLegacyRecord } from "../support/legacyPqRecord";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { E2eeBackupManager } from "@/lib/e2ee/backup/manager";
@@ -39,7 +40,7 @@ it("restores the rotated backup after restart without changing the device-approv
   expect(await original.confirmBackup(first)).toBe(true);
   const opened = await original.unlockRecoverySecret(first.code);
   world.ds.state.pqActiveBackups.set("alice", opened.backupId);
-  const { enrolmentId } = await a1.engine.enrolPq({
+  const { enrolmentId } = await seedLegacyRecord(world, a1, {
     expectedBackupId: opened.backupId,
     recoverySecret: opened.secret,
     keepDeviceKeys: [keyOf(a2)],

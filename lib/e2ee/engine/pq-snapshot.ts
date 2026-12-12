@@ -113,7 +113,10 @@ function computePqState(ctx: EngineContext): E2eePqState {
   const accepts = needsAccept(ctx);
   return {
     available: true,
-    enrolmentEnabled: ctx.pq.enrolmentEnabled,
+    enrolmentEnabled: enrolmentId === null && ctx.pq.enrolmentEnabled,
+    firstEnrolment: enrolmentId === null ? ctx.pq.firstEnrolment : null,
+    firstWallet: lower(ctx.options.wallet),
+    ...(deviceKey === null ? {} : { firstDeviceKey: deviceKey }),
     enrolmentUnavailable: enrolmentId === null && ctx.pq.enrolmentUnavailable,
     enrolled: enrolmentId !== null,
     enrolmentId,
