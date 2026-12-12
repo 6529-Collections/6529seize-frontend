@@ -76,6 +76,13 @@ your browser wallet too:
   imported ones. A delegation to this wallet itself, such as a primary address
   naming this wallet, shows **Continue in your browser**.
 
+- A moved wave's settings that live in its document (its name, chat links, slow
+  mode, replies and **Admins can delete posts**), in 6529 Desktop 0.1.0-rc.6 and
+  later, by the wave's controller or a member of its admin group on the 6529
+  Network (the people 6529.io opens these settings for). See below.
+- Cancelling one of your identity's waiting changes (**Cancel** under
+  **Waiting changes** on your identity page), in 6529 Desktop 0.1.0-rc.6 and
+  later. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change, the browser page shows:
@@ -140,8 +147,67 @@ wallet's own account to an identity, on nonce lane 0, with no memo. It refuses a
 transfer of another token, to an address, from your identity's account, above
 10,000 $fake6529, or on another nonce lane.
 
-Other transfers, the added wallet's own signature, and wave, group or decision
-settings are not sent this way: they show
+A moved wave's settings change names the wave (with its name where 6529 Network
+data has one). Before it offers to sign, the page reads the wave on the 6529
+Network: it must be open, with the version and the three groups (view, chat,
+admin) the change signs; and it reads the wave's current document and the new
+one, each checked against its content id. The new document must be in the
+form 6529.io writes (canonical JSON), with each setting of the type 6529.io
+writes: the name 1 to 250 characters, the switches true or false, slow mode a
+whole number of milliseconds from one second (1,000 ms). It then lists what
+changes, each from its old value to its new one: the name (in full, emoji
+included), links in chat, slow mode, who can reply, where replies show, and
+**Admins can delete posts**. A reply setting the current document doesn't hold
+shows as not set (6529.io then keeps its own).
+While it checks, Sign is not offered. If the change doesn't match the wave (it
+isn't open, or its version or groups differ), if the new document changes
+anything else, holds a setting of another type, or changes something that
+would look the same before and after (such as a hidden character in the name),
+or if the check fails, the page says so and offers nothing to sign (with
+**Check again** after a failed check, and **Continue on 6529.io**). The page
+signs only a change at the wave's own scope: no decision, no new controller,
+and a new document under a raw content id, on nonce lane 0.
+
+Ship order: this part goes out with or after the website change that writes
+these settings for moved waves (the Configuration panel and the wave header)
+and the 6529.io mirror change that copies a change to a wave's document back
+to 6529.io. Without the first, the site sends no such request; without the
+second, 6529.io doesn't show the change.
+
+A cancel names the waiting change by its id. Before it offers to sign, the
+page reads your identity's waiting changes on the 6529 Network and says what
+that change does (a wallet joining your identity or being removed from it,
+with the wallet in full, or your identity's first signing rules) and the day
+it applies, after 00:00 UTC. It offers Sign only while the change still waits
+and the cancel ends at least one minute before the change applies, the limit
+the identity page drafts a cancel with. A block from 00:00 UTC that day
+applies the change before its transactions; if it includes a cancel that is
+still valid, the network refuses the cancel and charges its fee. If your
+identity has no such change waiting any more (it applied, didn't apply or was
+cancelled), if the cancel stays valid too close to when the change applies, or
+if the read fails, the page says so and offers nothing to sign (with **Check
+again** after a failed read, and **Continue on 6529.io**). The page says that
+a cancelled change doesn't apply and can't be brought back. It signs only the
+cancel of a waiting change of your identity's wallets, with a change id,
+signed by this wallet's own key, in the same nonce sequence as your identity's
+other changes. It refuses a cancel of anything else (signing-rule changes,
+recoveries and shared-account proposals), one for no identity or in another
+nonce sequence, and one signed by a session key or any key other than the
+wallet's.
+
+Ship order for the cancel: each 6529 Desktop release bundles a pinned copy of
+this website, and its release check refuses a bundle whose table of 6529
+Network signatures differs from the app's own. Released 6529 Desktop builds
+keep their own table whatever 6529.io serves, so 6529.io can ship this table
+before 6529 Desktop 0.1.0-rc.6. The order: this change merges; then the 6529
+Desktop change that forwards the cancel and a moved wave's settings change;
+then 0.1.0-rc.6 is built with the website pinned at a commit that has both;
+then 6529.io deploys at any time. If 0.1.0-rc.6 ships without the cancel, the
+lines here and in the help that say the cancel goes to the browser page from
+0.1.0-rc.6 come out.
+
+Other transfers, the added wallet's own signature, a wave's groups or
+controller, and group or decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
 browser** for all of them.

@@ -12,6 +12,7 @@ import {
   NETWORK_VECTOR_WALLET,
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
 import BrowserWalletRequestPanel from "@/components/desktop/BrowserWalletRequestPanel";
+import * as networkNames from "@/lib/desktop/wallet-network/names";
 import {
   buildWalletRequestFragment,
   WALLET_REQUEST_TTL_MS,
@@ -1035,6 +1036,76 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     });
   });
 
+  describe("a wave settings change", () => {
+    it("shows what the new document changes, then signs it", async () => {
+      jest.spyOn(networkNames, "readWavePolicyChange").mockResolvedValue({
+        kind: "changes",
+        changes: [
+          { field: "adminDropDeletion", before: false, after: true },
+          { field: "slowMode", before: null, after: 30_000 },
+        ],
+      });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Change the settings of the wave 0x0505…0505 on the 6529 Network."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Admins can delete posts:/)
+      ).toBeInTheDocument();
+      expect(screen.getByText("30 s between posts")).toBeInTheDocument();
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "WavePolicyReplace" })
+      );
+    });
+
+    it.each([
+      ["stale", /doesn't match the wave on the 6529 Network/],
+      ["other", /can't show everything this change does/],
+    ] as const)(
+      "offers nothing to sign when the check says %s",
+      async (kind, line) => {
+        jest
+          .spyOn(networkNames, "readWavePolicyChange")
+          .mockResolvedValue({ kind });
+        render(
+          <BrowserWalletRequestPanel
+            hash={await fragmentFor("wave-policy-replace")}
+          />
+        );
+        expect(await screen.findByText(line)).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Sign in wallet" })
+        ).not.toBeInTheDocument();
+        expect(signTypedDataAsync).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the change against the wave on the 6529 Network", async () => {
+      // The vector's document isn't in the store: nothing to sign yet.
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        await screen.findByText(/couldn't check this change against the wave/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("shows a wallet leaving its identity, in full, then signs it", async () => {
     render(
       <BrowserWalletRequestPanel hash={await fragmentFor("identity-remove")} />
@@ -1054,6 +1125,143 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(signTypedDataAsync).toHaveBeenCalledWith(
       expect.objectContaining({ primaryType: "IdentityRemove" })
     );
+  });
+
+  describe("the cancel of a waiting change", () => {
+    const JOINING = `0x${"44".repeat(20)}` as const;
+    /** A join that applies from `appliesFromMs`; its cancel ends a minute before. */
+    const waiting = (appliesFromMs: number) => ({
+      kind: "join" as const,
+      wallet: JOINING,
+      appliesFromMs,
+      cancelEndsMs: appliesFromMs - 60_000,
+    });
+    // The vector's cancel stays valid until 2027-01-15 09:00 UTC.
+    const IN_TIME = Date.UTC(2027, 0, 16);
+    const TOO_CLOSE = Date.UTC(2027, 0, 15);
+
+    it("says what it cancels and that it can't be brought back, then signs it", async () => {
+      const read = jest
+        .spyOn(networkNames, "readWaitingChange")
+        .mockResolvedValue(waiting(IN_TIME));
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      expect(
+        await screen.findByText(
+          "Cancel your identity's waiting change 0xc4c4…c4c4."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "The change: 0x4444444444444444444444444444444444444444 joins your identity on January 16, 2027, after 00:00 UTC"
+        )
+      ).toBeInTheDocument();
+      expect(read).toHaveBeenCalledWith(
+        `0x${"11".repeat(32)}`,
+        `0x${"c4".repeat(32)}`,
+        expect.anything()
+      );
+      expect(screen.getByText(/can't be brought back/)).toBeInTheDocument();
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "PolicyCancel" })
+      );
+    });
+
+    it.each([
+      [
+        "no such change waits",
+        "notWaiting" as const,
+        /no such change waiting now.*would refuse this cancel and still charge its fee/,
+      ],
+      [
+        "the cancel stays valid too close to when the change applies",
+        waiting(TOO_CLOSE),
+        /stays valid too close to when its change applies, on January 15, 2027 from 00:00 UTC/,
+      ],
+      [
+        "the change can't be read",
+        null,
+        /couldn't read your identity's waiting changes/,
+      ],
+    ])("offers nothing to sign when %s", async (_case, change, line) => {
+      jest.spyOn(networkNames, "readWaitingChange").mockResolvedValue(change);
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      const notice = await screen.findByText(line);
+      expect(notice.closest('[role="alert"]')).not.toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("keeps Sign off while it reads the change", async () => {
+      jest
+        .spyOn(networkNames, "readWaitingChange")
+        .mockReturnValue(new Promise(() => undefined));
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      expect(
+        await screen.findByText(/Checking that this change is still waiting/)
+      ).toBeInTheDocument();
+      // The fee token is confirmed: only the change's read holds Sign back.
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Checking which token the 6529 Network charges/)
+        ).not.toBeInTheDocument()
+      );
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).toBeDisabled();
+    });
+
+    it("reads the change again on Check again, then signs once it waits", async () => {
+      const read = jest
+        .spyOn(networkNames, "readWaitingChange")
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce(waiting(IN_TIME));
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      expect(
+        await screen.findByText(/couldn't read your identity's waiting changes/)
+      ).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Check again" })
+      );
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      expect(read).toHaveBeenCalledTimes(2);
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "PolicyCancel" })
+      );
+    });
+
+    it("refuses a cancel with no change id and says nothing was signed", async () => {
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("policy-cancel-zero-proposal")}
+        />
+      );
+      expect(
+        await screen.findByText(/nothing was signed/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
   });
 
   it("shows the wallet a join adds in full and signs only once the user confirms", async () => {
