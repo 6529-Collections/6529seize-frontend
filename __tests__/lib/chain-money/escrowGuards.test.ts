@@ -130,19 +130,23 @@ describe("a held payment being funded", () => {
 
   it("takes no more than it still needs, nor more than the wallet holds", () => {
     const e = held();
-    expect(fundOpen(e, funder, NOW, CURRENCY, 6n)).toEqual({
+    expect(fundOpen(e, funder, NOW, CURRENCY, { amount: 6n })).toEqual({
       ok: true,
       principal: null,
     });
-    expect(fundOpen(e, funder, NOW, CURRENCY, 7n)).toEqual({
+    expect(fundOpen(e, funder, NOW, CURRENCY, { amount: 7n })).toEqual({
       ok: false,
       refused: "OVERBOOKED",
     });
-    expect(fundOpen(e, funder, NOW, CURRENCY, 6n, 5n)).toEqual({
+    expect(
+      fundOpen(e, funder, NOW, CURRENCY, { amount: 6n, balance: 5n })
+    ).toEqual({
       ok: false,
       refused: "INSUFFICIENT_BALANCE",
     });
-    expect(fundOpen(e, funder, NOW, CURRENCY, 6n, 6n).ok).toBe(true);
+    expect(
+      fundOpen(e, funder, NOW, CURRENCY, { amount: 6n, balance: 6n }).ok
+    ).toBe(true);
   });
 });
 

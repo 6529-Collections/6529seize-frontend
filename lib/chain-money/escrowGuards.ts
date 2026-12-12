@@ -92,19 +92,26 @@ function controlOf(
     : null;
 }
 
+/** The amount typed for ESCROW_FUND, and the wallet's balance once read. */
+interface FundAmount {
+  /** 0 when not yet typed. */
+  readonly amount?: bigint;
+  /** Null or left out while unread. */
+  readonly balance?: bigint | null;
+}
+
 /**
- * ESCROW_FUND by `who` of `amount` (0 when not yet typed): only the funder,
- * before the deadline, and no more than the escrow still needs; with
- * `balance` read, no more than the wallet holds. A funded escrow (its
- * status active) takes no more, so any amount is more than it needs.
+ * ESCROW_FUND by `who` of `amount`: only the funder, before the deadline,
+ * and no more than the escrow still needs; with `balance` read, no more
+ * than the wallet holds. A funded escrow (its status active) takes no
+ * more, so any amount is more than it needs.
  */
 export function fundOpen(
   e: EscrowFacts,
   who: EscrowAsker,
   now: number,
   currency: Hex,
-  amount = 0n,
-  balance: bigint | null = null
+  { amount = 0n, balance = null }: FundAmount = {}
 ): EscrowOpen {
   if (!same(e.assetId, currency)) {
     return no("ESCROW_ASSET_RETIRED");

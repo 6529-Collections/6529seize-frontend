@@ -514,7 +514,7 @@ function sponsorshipList(
     return null;
   }
   const rows = data["allowances"].map(sponsorshipOf);
-  if (rows.some((row) => row === null || row.sponsor !== hexOf(sponsor))) {
+  if (rows.some((row) => row?.sponsor !== hexOf(sponsor))) {
     return null;
   }
   return {

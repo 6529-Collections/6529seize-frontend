@@ -46,8 +46,8 @@ export const MONEY_BOUNDS: MoneyBounds = {
   maxSponsorMs: 365 * DAY_MS,
 };
 
-const ZERO_WORD = `0x${"0".repeat(64)}` as Hex;
-const ZERO_ADDRESS = `0x${"0".repeat(40)}` as Hex;
+const ZERO_WORD: Hex = `0x${"0".repeat(64)}`;
+const ZERO_ADDRESS: Hex = `0x${"0".repeat(40)}`;
 /** An address word's first 12 bytes, all zero. */
 const ADDRESS_WORD = `0x${"0".repeat(24)}`;
 const ADDRESS = /^0x[0-9a-f]{40}$/;
@@ -55,6 +55,13 @@ const WORD = /^0x[0-9a-f]{64}$/;
 const lower = (value: string): Hex => value.toLowerCase() as Hex;
 const wordOf = (wallet: Hex): Hex =>
   `0x${"0".repeat(24)}${lower(wallet).slice(2)}`;
+/** Code-unit order, as the chain sorts lower-case hex. */
+const byText = (a: string, b: string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
 
 // ---------------------------------------------------------------- escrow
 
@@ -135,6 +142,45 @@ const problem = (p: EscrowCreateProblem, item = 0): EscrowCheck => ({
   item,
 });
 
+/**
+ * What tells a payout apart from the others: a held payment's payee, a
+ * prize's place. Null when that field is out of range.
+ */
+function payoutKey(
+  kind: EscrowInput["kind"],
+  payout: EscrowInput["payouts"][number]
+): string | null {
+  if (kind === "held") {
+    const key = lower((payout as HeldEscrowInput["payouts"][number]).payee);
+    return ADDRESS.test(key) && key !== ZERO_ADDRESS ? key : null;
+  }
+  const { rank } = payout as PrizeEscrowInput["payouts"][number];
+  return Number.isInteger(rank) && rank >= 1 && rank <= ESCROW_PAYOUTS_MAX
+    ? String(rank)
+    : null;
+}
+
+/** What one payout can't be, given the keys of those before it in `seen`. */
+function itemProblem(
+  kind: EscrowInput["kind"],
+  payout: EscrowInput["payouts"][number],
+  seen: Set<string>
+): EscrowCreateProblem | null {
+  const held = kind === "held";
+  if (payout.amount < 1n) {
+    return "PAYOUT_ZERO";
+  }
+  const key = payoutKey(kind, payout);
+  if (key === null) {
+    return held ? "PAYEE_MISSING" : "PLACE_RANGE";
+  }
+  if (seen.has(key)) {
+    return held ? "PAYEE_TWICE" : "PLACE_TWICE";
+  }
+  seen.add(key);
+  return null;
+}
+
 function payoutProblem(input: EscrowInput): EscrowCheck | null {
   if (input.payouts.length === 0) {
     return problem("NO_PAYOUTS");
@@ -144,34 +190,52 @@ function payoutProblem(input: EscrowInput): EscrowCheck | null {
   }
   const seen = new Set<string>();
   for (const [i, payout] of input.payouts.entries()) {
-    const item = i + 1;
-    if (payout.amount < 1n) {
-      return problem("PAYOUT_ZERO", item);
+    const found = itemProblem(input.kind, payout, seen);
+    if (found !== null) {
+      return problem(found, i + 1);
     }
-    let key: string;
-    if (input.kind === "held") {
-      const payee = (payout as HeldEscrowInput["payouts"][number]).payee;
-      key = lower(payee);
-      if (!ADDRESS.test(key) || key === ZERO_ADDRESS) {
-        return problem("PAYEE_MISSING", item);
-      }
-    } else {
-      const { rank } = payout as PrizeEscrowInput["payouts"][number];
-      key = String(rank);
-      if (!Number.isInteger(rank) || rank < 1 || rank > ESCROW_PAYOUTS_MAX) {
-        return problem("PLACE_RANGE", item);
-      }
-    }
-    if (seen.has(key)) {
-      return problem(
-        input.kind === "held" ? "PAYEE_TWICE" : "PLACE_TWICE",
-        item
-      );
-    }
-    seen.add(key);
   }
   const sum = input.payouts.reduce((total, p) => total + p.amount, 0n);
   return sum === input.target ? null : problem("PAYOUTS_NOT_TARGET");
+}
+
+/** A held payment's controller, or a prize's decision and result time. */
+function payerProblem(input: EscrowInput): EscrowCreateProblem | null {
+  if (input.kind === "held") {
+    const account = lower(input.controller.account);
+    const ok =
+      input.controller.kind === "wallet"
+        ? ADDRESS.test(account) && account !== ZERO_ADDRESS
+        : WORD.test(account) && account !== ZERO_WORD;
+    return ok ? null : "CONTROLLER_MISSING";
+  }
+  const decision = lower(input.decisionId);
+  const ok =
+    WORD.test(decision) &&
+    decision !== ZERO_WORD &&
+    Number.isSafeInteger(input.resultTime) &&
+    input.resultTime > 0;
+  return ok ? null : "DECISION_MISSING";
+}
+
+function deadlineProblem(
+  input: EscrowInput,
+  notBefore: number,
+  bounds: MoneyBounds
+): EscrowCreateProblem | null {
+  if (input.deadline <= notBefore) {
+    return "DEADLINE_PAST";
+  }
+  if (input.deadline - notBefore > bounds.maxEscrowMs) {
+    return "DEADLINE_TOO_FAR";
+  }
+  if (
+    input.kind === "prize" &&
+    input.deadline - input.resultTime < bounds.settleMarginMs
+  ) {
+    return "DEADLINE_BEFORE_SETTLING";
+  }
+  return null;
 }
 
 /**
@@ -191,35 +255,10 @@ export function escrowCreateProblem(
   if (input.initialAmount > input.target) {
     return problem("INITIAL_OVER_TARGET");
   }
-  if (input.kind === "held") {
-    const account = lower(input.controller.account);
-    const ok =
-      input.controller.kind === "wallet"
-        ? ADDRESS.test(account) && account !== ZERO_ADDRESS
-        : WORD.test(account) && account !== ZERO_WORD;
-    if (!ok) {
-      return problem("CONTROLLER_MISSING");
-    }
-  } else {
-    const decision = lower(input.decisionId);
-    if (!WORD.test(decision) || decision === ZERO_WORD) {
-      return problem("DECISION_MISSING");
-    }
-    if (!Number.isSafeInteger(input.resultTime) || input.resultTime <= 0) {
-      return problem("DECISION_MISSING");
-    }
-  }
-  if (input.deadline <= ctx.notBefore) {
-    return problem("DEADLINE_PAST");
-  }
-  if (input.deadline - ctx.notBefore > bounds.maxEscrowMs) {
-    return problem("DEADLINE_TOO_FAR");
-  }
-  if (
-    input.kind === "prize" &&
-    input.deadline - input.resultTime < bounds.settleMarginMs
-  ) {
-    return problem("DEADLINE_BEFORE_SETTLING");
+  const first =
+    payerProblem(input) ?? deadlineProblem(input, ctx.notBefore, bounds);
+  if (first !== null) {
+    return problem(first);
   }
   if (input.refundTo !== null && lower(input.refundTo) === lower(ctx.signer)) {
     return problem("REFUND_TO_SIGNER");
@@ -258,7 +297,7 @@ export function escrowCreateBody(
       resultTime: 0n,
       payouts: input.payouts
         .map((p) => ({ rank: 0, payee: lower(p.payee), amount: p.amount }))
-        .sort((a, b) => (a.payee < b.payee ? -1 : a.payee > b.payee ? 1 : 0)),
+        .sort((a, b) => byText(a.payee, b.payee)),
     };
   }
   return {
@@ -298,25 +337,20 @@ type SponsorSetProblem =
   | "ENDS_TOO_FAR";
 
 /**
- * The first thing the chain would refuse in sponsorship `body`, or null.
- * `running` is every operation code the chain runs now (GET /v1/ops). The
- * sponsor's balance and each identity it names are the screen's reads.
+ * Each beneficiary in turn, as the chain reads them: a known kind and a
+ * value, a wallet one an address other than the sponsor's own.
  */
-export function sponsorSetProblem(
+function beneficiaryProblem(
   body: FeeSponsorSetBody,
-  ctx: CreateContext & { readonly running: ReadonlySet<number> }
+  signer: Hex
 ): SponsorSetProblem | null {
-  const bounds = ctx.bounds ?? MONEY_BOUNDS;
-  const most = bounds.maxAmount;
   if (body.beneficiaries.length === 0) {
     return "NO_BENEFICIARIES";
   }
   if (body.beneficiaries.length > SPONSOR_LIST_MAX.BENEFICIARIES) {
     return "TOO_MANY_BENEFICIARIES";
   }
-  // Each in turn, as the chain reads them: a known kind and a value, a
-  // wallet one an address other than the sponsor's own.
-  const self = wordOf(ctx.signer);
+  const self = wordOf(signer);
   for (const m of body.beneficiaries) {
     const value = lower(m.value);
     const known =
@@ -329,15 +363,29 @@ export function sponsorSetProblem(
       return "BENEFICIARY_SELF";
     }
   }
+  return null;
+}
+
+function opsProblem(
+  body: FeeSponsorSetBody,
+  running: ReadonlySet<number>
+): SponsorSetProblem | null {
   if (body.ops.length === 0) {
     return "NO_OPS";
   }
   if (body.ops.length > SPONSOR_LIST_MAX.OPS) {
     return "TOO_MANY_OPS";
   }
-  if (body.ops.some((c) => NOT_SPONSORED.has(c) || !ctx.running.has(c))) {
+  if (body.ops.some((c) => NOT_SPONSORED.has(c) || !running.has(c))) {
     return "OP_NOT_SPONSORED";
   }
+  return null;
+}
+
+function capProblem(
+  body: FeeSponsorSetBody,
+  most: bigint
+): SponsorSetProblem | null {
   if (body.perActionCap < 1n || body.perActionCap > most) {
     return "PER_ACTION_RANGE";
   }
@@ -353,7 +401,11 @@ export function sponsorSetProblem(
   if (body.perBeneficiaryDayFailCap > most) {
     return "DAY_FAIL_RANGE";
   }
-  // A failure cap exactly when it pays for failed transactions too.
+  return null;
+}
+
+/** A failure cap exactly when it pays for failed transactions too. */
+function flagsProblem(body: FeeSponsorSetBody): SponsorSetProblem | null {
   const failures = (body.flags & SPONSOR_FLAGS.FAILURES) !== 0;
   const failCap = body.perBeneficiaryDayFailCap > 0n;
   if (failures && !failCap) {
@@ -371,6 +423,27 @@ export function sponsorSetProblem(
     body.perBeneficiaryDayCap === 0n
   ) {
     return "TIPS_NEED_DAY_CAP";
+  }
+  return null;
+}
+
+/**
+ * The first thing the chain would refuse in sponsorship `body`, or null.
+ * `running` is every operation code the chain runs now (GET /v1/ops). The
+ * sponsor's balance and each identity it names are the screen's reads.
+ */
+export function sponsorSetProblem(
+  body: FeeSponsorSetBody,
+  ctx: CreateContext & { readonly running: ReadonlySet<number> }
+): SponsorSetProblem | null {
+  const bounds = ctx.bounds ?? MONEY_BOUNDS;
+  const first =
+    beneficiaryProblem(body, ctx.signer) ??
+    opsProblem(body, ctx.running) ??
+    capProblem(body, bounds.maxAmount) ??
+    flagsProblem(body);
+  if (first !== null) {
+    return first;
   }
   const ends = Number(body.expiresAt);
   if (ends <= ctx.notBefore) {
