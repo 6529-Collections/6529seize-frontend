@@ -1,6 +1,8 @@
 import type { Hex } from "viem";
 import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import { digestOf, verifyDraft } from "@/lib/chain-identity/operation";
+import { sortSetEntries } from "@/lib/chain/codec/ce";
+import { bytes32, i64, struct, u8 } from "@/lib/chain/codec/schema";
 import {
   addressWord,
   groupCreate,
@@ -188,6 +190,71 @@ describe("GROUP_CREATE", () => {
       [2, ALICE],
       [2, BOB],
     ]);
+  });
+
+  it("orders each set as the codec's sortSetEntries orders P40's Clause and Member", () => {
+    // P40 5.1: Member(uint8 kind,bytes32 value) and
+    // Clause(uint8 metric,bytes32 category,bytes32 rater,int64 min,int64 max).
+    const Member = struct("Member", [
+      ["kind", u8],
+      ["value", bytes32],
+    ] as const);
+    const Clause = struct("Clause", [
+      ["metric", u8],
+      ["category", bytes32],
+      ["rater", bytes32],
+      ["min", i64],
+      ["max", i64],
+    ] as const);
+    const OTHER: Hex = `0x${"0c".repeat(32)}`;
+    const clauses = [
+      [GroupMetric.REP, CATEGORY, RATER, 3n, 9n],
+      [GroupMetric.NIC, ZERO, ZERO, -2n, NO_BOUND],
+      [GroupMetric.REP, OTHER, ZERO, -7n, -1n],
+      [GroupMetric.TDH, ZERO, ZERO, 1000n, NO_BOUND],
+      [GroupMetric.REP, CATEGORY, ZERO, -5n, 5n],
+      [GroupMetric.REP, CATEGORY, ZERO, -5n, -4n],
+      [GroupMetric.REP, CATEGORY, ZERO, 0n, NO_BOUND],
+      [GroupMetric.NIC, ZERO, ZERO, -9n, NO_BOUND],
+    ].map(([metric, category, rater, min, max]) => ({
+      metric: metric as GroupMetric,
+      category: category as Hex,
+      rater: rater as Hex,
+      min: min as bigint,
+      max: max as bigint,
+    }));
+    const includes = [
+      { kind: GroupMemberKind.ADDRESS, value: BOB },
+      { kind: GroupMemberKind.PRINCIPAL, value: OTHER },
+      { kind: GroupMemberKind.ADDRESS, value: ALICE },
+      { kind: GroupMemberKind.PRINCIPAL, value: RATER },
+    ];
+    const { request } = groupCreate(
+      PRINCIPAL,
+      ACTOR,
+      definition({ clauses, includes })
+    );
+    const body = request.body as {
+      clauses: {
+        metric: number;
+        category: Hex;
+        rater: Hex;
+        min: string;
+        max: string;
+      }[];
+      includes: { kind: number; value: Hex }[];
+    };
+    const signed = body.clauses.map((c) => ({
+      ...c,
+      min: BigInt(c.min),
+      max: BigInt(c.max),
+    }));
+    expect(signed).toEqual(sortSetEntries(Clause, [...signed].reverse()));
+    expect(body.includes).toEqual(
+      sortSetEntries(Member, [...body.includes].reverse())
+    );
+    expect(signed).toHaveLength(clauses.length);
+    expect(body.includes).toHaveLength(includes.length);
   });
 
   it.each([
