@@ -67,6 +67,12 @@ export interface CheckedDraft {
   readonly txId: Hex;
 }
 
+/**
+ * The refusal of an operation the chain opens at a later rule version than
+ * the one it runs now (signedOps.ts `fromRule`).
+ */
+export const NOT_YET_PROBLEM = "the chain doesn't take this kind of change yet";
+
 /** The EIP-712 primary type of the operation `ask` asks for. */
 const primaryOf = (ask: DraftAsk): string =>
   SIGNED_OPS[ask.opType].codec.primaryType;
@@ -180,6 +186,8 @@ function caseKeyOf(op: (typeof SIGNED_OPS)[SignedOpName]): string | null {
  * by the same primary type, with the body this site pins field by field.
  * For a form of a variant body, the chain must list that form among the
  * operation's cases; an operation with one body must be listed with one.
+ * One the chain opens at a later rule version than it runs is refused
+ * first, whatever the list says.
  */
 function listingProblems(
   ask: DraftAsk,
@@ -187,6 +195,9 @@ function listingProblems(
   ctx: DraftCheckContext
 ): string[] {
   const op = SIGNED_OPS[ask.opType];
+  if (op.fromRule !== undefined && ctx.ruleVersion < op.fromRule) {
+    return [NOT_YET_PROBLEM];
+  }
   const { codec } = op;
   const listed = schemaFor(ctx.schemas, codec.opType, ask.opVersion);
   if (listed?.opVersion !== ask.opVersion) {

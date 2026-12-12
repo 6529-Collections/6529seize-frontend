@@ -7,6 +7,9 @@ import { whole } from "./typedValues";
 /**
  * The asks the page refuses before any draft (`askProblems`), and the
  * error it throws for one before its draft request (`refuseBeforeDraft`).
+ *
+ * Part of the draft check: only lib/chain-transactions/ imports it; a
+ * screen imports checkedDraft or flow.
  */
 
 /**

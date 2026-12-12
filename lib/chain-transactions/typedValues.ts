@@ -4,6 +4,9 @@ import type { PinnedTypes } from "@/lib/chain-identity/typedDataTypes";
  * EIP-712 values as a draft's check reads them (checkedDraft.ts): whole
  * numbers, exact keys and fields, each value as it compares, and each as
  * the node writes it.
+ *
+ * Part of the draft check: only lib/chain-transactions/ imports it; a
+ * screen imports checkedDraft or flow.
  */
 
 export type Fields = readonly {

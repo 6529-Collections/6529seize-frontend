@@ -161,6 +161,17 @@ export const CLASHING_FAMILY = {
 const fields = (pins: readonly (readonly [string, string])[]) =>
   pins.map(([name, type]) => ({ name, type }));
 
+/** EXAMPLE_PAYMENT as GET /v1/ops would list it, for `opSchemasOf`. */
+export const EXAMPLE_PAYMENT_ROW = {
+  opType: 0x09fe,
+  opVersion: 1,
+  name: "EXAMPLE_PAYMENT",
+  primaryType: "ExamplePayment",
+  body: fields(PAYMENT_PINS),
+  variant: null,
+  listed: true,
+};
+
 /** EXAMPLE_BATCH as GET /v1/ops would list it, for `opSchemasOf`. */
 export const EXAMPLE_BATCH_ROW = {
   opType: 0x09fb,

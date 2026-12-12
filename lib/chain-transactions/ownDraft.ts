@@ -19,13 +19,17 @@ import { type Fields, lower, nodeValue } from "./typedValues";
  * The page's own copy of a draft (checkedDraft.ts): its typed data, built
  * from the ask and the node's header, and its bytes, which the page
  * encodes itself.
+ *
+ * Part of the draft check: only lib/chain-transactions/ imports it; a
+ * screen imports checkedDraft or flow.
  */
 
-export const DOMAIN_FIELDS: Fields = [
-  { name: "name", type: "string" },
-  { name: "version", type: "string" },
-  { name: "salt", type: "bytes32" },
-];
+/** The domain's fields, frozen: the check compares the node's with these. */
+export const DOMAIN_FIELDS: Fields = Object.freeze([
+  Object.freeze({ name: "name", type: "string" }),
+  Object.freeze({ name: "version", type: "string" }),
+  Object.freeze({ name: "salt", type: "bytes32" }),
+]);
 
 /** A typed-data value as the codec takes it: wide integers as bigint. */
 function ceValue(type: CeType, value: unknown): unknown {

@@ -109,11 +109,11 @@ describe("the rows the chain runs", () => {
     const groups = offeredGroups(facts?.names ?? new Set(), true);
     expect(groups.map((g) => g.id)).not.toContain("other");
     expect(ops(groups)).toEqual(facts?.names);
+    // Besides the rows of operations the chain opens after rule version 16.
     expect(
-      CHAIN_OPS.filter((op) => !op.listed).map((op) => [
-        op.name,
-        op.primaryType,
-      ])
+      CHAIN_OPS.filter((op) => !op.listed && op.opensAt === undefined).map(
+        (op) => [op.name, op.primaryType]
+      )
     ).toEqual([
       ["VALIDATOR_ENROLL", null],
       ["VALIDATOR_CONFIGURE", null],

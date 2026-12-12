@@ -36,6 +36,13 @@ export interface FamilyOp {
    */
   readonly pair?: readonly [opType: number, opVersion: number];
   /**
+   * The rule version the chain opens it at, for one it runs only from a
+   * later rule version than its first; left out otherwise. The draft check
+   * refuses it while the chain's rule version is below this, whatever
+   * GET /v1/ops lists.
+   */
+  readonly fromRule?: number;
+  /**
    * The nonce lanes it may wait in, as the 6529 validator app gives them
    * (wallet-api.js LANES and lanesOf); the everyday lanes when left out.
    */

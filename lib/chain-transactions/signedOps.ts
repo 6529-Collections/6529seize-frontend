@@ -34,12 +34,14 @@ import type { FamilyOp } from "@/lib/chain/codec/families/types";
  * in; and the body fields a page may leave out, which are sent as zero.
  * A form of a variant body that the action it carries picks also names
  * that action's opType and opVersion (families/types.ts `FamilyOp.pair`).
+ * One the chain opens at a later rule version names it (`FamilyOp.fromRule`).
  */
 interface SignedOp {
   readonly codec: OperationSchema;
   readonly lanes: readonly number[];
   readonly optional: readonly string[];
   readonly pair?: readonly [opType: number, opVersion: number];
+  readonly fromRule?: number;
 }
 
 /** The lanes every other change waits in: 0, 1 and 4 to 7, never 2 or 3. */
@@ -61,6 +63,7 @@ const fromFamilies = <const T extends Readonly<Record<string, FamilyOp>>>(
       {
         ...signed(op.codec, op.lanes, op.optional),
         ...(op.pair === undefined ? {} : { pair: op.pair }),
+        ...(op.fromRule === undefined ? {} : { fromRule: op.fromRule }),
       },
     ])
   ) as { readonly [K in keyof T]: SignedOp };

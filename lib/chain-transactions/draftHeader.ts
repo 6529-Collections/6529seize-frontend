@@ -10,6 +10,9 @@ import { lower, whole } from "./typedValues";
  * A draft's header as checked (checkedDraft.ts): who signs, for whom and
  * who pays, its place in line, its fee and work limits, and its time
  * window and the clocks.
+ *
+ * Part of the draft check: only lib/chain-transactions/ imports it; a
+ * screen imports checkedDraft or flow.
  */
 
 export const ZERO32: Hex = `0x${"00".repeat(32)}`;

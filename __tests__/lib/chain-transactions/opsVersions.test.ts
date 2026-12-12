@@ -205,9 +205,11 @@ const settle = async (): Promise<void> => {
 
 describe("every version of every operation the chain serves", () => {
   it("is in the test list, which keeps the rest marked as not served", () => {
-    const listed = CHAIN_OPS.filter((op) => !NOT_SERVED.has(op.name)).map(
-      (op) => `${op.name}@${op.opVersion}`
-    );
+    // A row of an operation the chain opens after rule version 16 is marked
+    // so itself (`opensAt`).
+    const listed = CHAIN_OPS.filter(
+      (op) => !NOT_SERVED.has(op.name) && op.opensAt === undefined
+    ).map((op) => `${op.name}@${op.opVersion}`);
     expect(new Set(listed).size).toBe(listed.length);
     expect([...listed].sort()).toEqual([...SERVED].sort());
     const servedNames = new Set(SERVED.map((pair) => pair.split("@")[0]));

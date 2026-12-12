@@ -6,6 +6,9 @@ import type { SignedOpName } from "./signedOps";
 /**
  * What a draft is checked against (checkedDraft.ts): what the page asks
  * the node to draft, and the chain's figures and the page's own.
+ *
+ * Part of the draft check: only lib/chain-transactions/ imports it; a
+ * screen imports checkedDraft or flow.
  */
 
 /** What the page asks the node to draft. */
