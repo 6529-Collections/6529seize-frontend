@@ -53,7 +53,10 @@ export function countsNeeded(
   locale: SupportedLocale,
   head: ChainSettlement | null
 ): string | null {
-  if (head === null || head.perRequest === null || !needsMoreThanOne(head)) {
+  if (head === null) {
+    return null;
+  }
+  if (head.perRequest === null || !needsMoreThanOne(head)) {
     return null;
   }
   const left = entriesLeft(head);
