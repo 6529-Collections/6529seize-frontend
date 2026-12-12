@@ -363,10 +363,10 @@ only once 6529.io's API takes messages naming such polls (its
   queue without the poll, with two metadata rows naming it: `chain_poll`
   (the poll's id) and `chain_poll_document` (the document's CID). 6529.io
   shows the poll on the message once its block is final and the document's
-  author wrote the message. No live update says so: a toast says it shows
-  on the message the next time the wave loads, and the wave's Polls tab
-  loads again a little after the block is final, and once more 150
-  seconds later. The message shows no poll until then. The composer keeps
+  author wrote the message. No live update says so. A toast says it shows
+  on the message the next time the wave loads. The wave's Polls tab loads
+  again about 75 seconds after the block is final, and again at 150
+  seconds. The message shows no poll until then. The composer keeps
   the draft and its reply until the poll is made. A poll sent that no
   block holds in time still posts its message. The poll shows on it if a
   block takes it later.

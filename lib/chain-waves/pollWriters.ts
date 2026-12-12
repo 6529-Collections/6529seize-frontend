@@ -80,7 +80,7 @@ const DAY_MS = 86_400_000;
 const TDH_UPDATE_MARGIN_MS = 5 * 60_000;
 
 /**
- * Whether the next TDH day may apply before a poll drafted now lands. A
+ * Whether the next TDH day can apply before a poll drafted now lands. A
  * poll names the day in force, and a block that runs it under the next
  * day refuses it (STALE_VERSION) and still takes its fee. Day N + 1 can
  * apply in any block from the start of its UTC day (TDH_DAILY_APPLY,
