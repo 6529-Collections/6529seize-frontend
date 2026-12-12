@@ -176,6 +176,9 @@ describe("a wave settings change on the browser wallet page", () => {
     ["a doubled space", "Garden  Wave"],
     ["a word joiner", "Garden\u2060 Wave"],
     ["a soft hyphen", "Gar\u00adden Wave"],
+    // Kept in a shown name, but on their own they show nothing.
+    ["a zero-width joiner", "Garden\u200d Wave"],
+    ["a presentation selector", "Garden Wave\ufe0f"],
   ])(
     "refuses a rename that would look the same, with %s",
     async (_label, name) => {
@@ -191,15 +194,19 @@ describe("a wave settings change on the browser wallet page", () => {
     ).resolves.toEqual({ kind: "other" });
   });
 
-  it("shows a new name with an emoji that uses a zero-width joiner", async () => {
-    const name = "Garden Wave 👩\u200d🌾";
-    await expect(answerFor(docBytes({ ...CURRENT, name }))).resolves.toEqual({
-      kind: "changes",
-      changes: [
-        { field: "name", before: "Garden Wave", after: "Garden Wave 👩🌾" },
-      ],
-    });
-  });
+  it.each([
+    ["a zero-width joiner", "Garden Wave 👩\u200d🌾"],
+    ["an emoji presentation selector", "Garden Wave ❤\ufe0f"],
+  ])(
+    "shows a new name with an emoji that uses %s, as 6529.io shows it",
+    async (_label, name) => {
+      // The name shown is the name signed: the joiner or selector stays.
+      await expect(answerFor(docBytes({ ...CURRENT, name }))).resolves.toEqual({
+        kind: "changes",
+        changes: [{ field: "name", before: "Garden Wave", after: name }],
+      });
+    }
+  );
 
   it("doesn't describe a document with a __proto__ key", async () => {
     // Canonical, and JSON.parse keeps the key as the document's own.

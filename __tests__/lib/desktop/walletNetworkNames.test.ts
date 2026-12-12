@@ -64,6 +64,18 @@ describe("6529 Network names for the browser wallet page", () => {
     expect(name).toBe(`${"W".repeat(80)}…`);
   });
 
+  it("keeps the joiners and selectors emoji use, and drops other hidden characters", async () => {
+    answer({
+      [`/v1/waves/${WAVE}`]: { data: { legacyId: UUID } },
+      [`/api/waves/${UUID}`]: {
+        name: "\u202eGarden\u200b 👩\u200d🌾 ❤\ufe0f",
+      },
+    });
+    await expect(
+      readWaveName(WAVE, new AbortController().signal)
+    ).resolves.toBe("Garden 👩\u200d🌾 ❤\ufe0f");
+  });
+
   it("gives no name when a lookup fails", async () => {
     answer({});
     await expect(
