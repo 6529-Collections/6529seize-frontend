@@ -1162,7 +1162,10 @@ test.describe("the page's first HTML", () => {
         await route.abort("blockedbyclient");
       });
       await routeIdentityPageApi(page, baseURL);
+      // The checks read the HTML and the DOM, so they don't wait for the
+      // page's stylesheets, which a dev server builds on first request.
       const response = await page.goto(`/${north.handle}`, {
+        waitUntil: "domcontentloaded",
         timeout: 240_000,
       });
       const html = (await response?.text()) ?? "";
@@ -1242,6 +1245,8 @@ test.describe("the page's first HTML", () => {
         "summary_large_image"
       );
       expect(botHead).not.toContain(SITE_VALUES.about);
+      // The picture does need the stylesheets.
+      await page.waitForLoadState("load", { timeout: 240_000 });
       await page.screenshot({
         path: path.join(RENDER_DIR, "server-document-1440-first.png"),
         animations: "disabled",
