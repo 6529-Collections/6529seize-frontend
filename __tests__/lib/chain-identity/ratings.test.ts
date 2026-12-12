@@ -12,8 +12,8 @@ import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import {
   readRatingAllowance,
   withinAllowance,
-  writeChainRating,
 } from "@/lib/chain-identity/ratings";
+import { writeChainRating } from "@/lib/chain-identity/ratingWriter";
 import { usableSessionKey } from "@/lib/chain-identity/session";
 import {
   followRefusedNotFinal,

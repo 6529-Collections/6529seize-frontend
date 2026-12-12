@@ -4,12 +4,13 @@ import type {
 } from "@/lib/chain-identity/gateway";
 
 /**
- * What a write needs of this browser's nonces loads with the first write.
- * The profile pages carry the rating button, and with it ratings.ts,
- * operation.ts and the rating writer hook, which only read until someone
- * rates. Each test loads modules in a registry of its own. The watched
- * modules below are the real ones, and say when they load. Nothing here
- * imports a module that could load them outside a test's own registry.
+ * What a write needs of this browser's nonces loads with the first write,
+ * and the rating writer with the first rating. The profile pages carry the
+ * rating button, and with it ratings.ts, operation.ts and the rating writer
+ * hook, which only read until someone rates. Each test loads modules in a
+ * registry of its own. The watched modules below are the real ones, and
+ * say when they load. Nothing here imports a module that could load them
+ * outside a test's own registry.
  */
 
 /** The watched modules loaded so far, by file name. */
@@ -27,6 +28,10 @@ jest.mock("@/lib/chain-identity/nonceWrites", () => {
   mockLoaded.add("nonceWrites");
   return jest.requireActual("@/lib/chain-identity/nonceWrites");
 });
+jest.mock("@/lib/chain-identity/ratingWriter", () => {
+  mockLoaded.add("ratingWriter");
+  return jest.requireActual("@/lib/chain-identity/ratingWriter");
+});
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 
 const NONCE_MODULES = ["nonceRecord", "nonceTurn", "nonceWrites"];
@@ -41,7 +46,7 @@ const REQUEST = {
 beforeEach(() => mockLoaded.clear());
 
 describe("the modules a write needs of this browser's nonces", () => {
-  it("don't load with the rating pages' modules", async () => {
+  it("don't load with the rating pages' modules, nor does the rating writer", async () => {
     await jest.isolateModulesAsync(async () => {
       await import("@/lib/chain-identity/operation");
       await import("@/lib/chain-identity/ratings");
