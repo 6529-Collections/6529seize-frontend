@@ -467,6 +467,9 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   "labels.rep": "Rep",
   "labels.followers.one": "Follower",
   "labels.followers.other": "Followers",
+  "raters.one": "from {count} rater",
+  "raters.other": "from {count} raters",
+  rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
   "links.xtdh": "View {handle}'s xTDH: {value}",
@@ -1204,17 +1207,21 @@ const USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES = objectMessages(
 );
 
 const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
-  navigationLabel: "Profile sections",
-  loading: "Loading profile section…",
-  scrollLeft: "Scroll profile sections left",
-  scrollRight: "Scroll profile sections right",
+  navigationLabel: "Identity sections",
+  loading: "Loading identity section…",
+  scrollLeft: "Scroll identity sections left",
+  scrollRight: "Scroll identity sections right",
   identity: "Identity",
   brain: "Brain",
   curation: "Curation",
+  wallets: "Wallets",
+  validators: "Validators",
   collected: "Collected",
   xtdh: "xTDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
+  control: "Control",
+  history: "History",
   "badges.beta": "Beta",
 } as const);
 
@@ -1442,7 +1449,6 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "classification.edit": "Edit {name}'s classification",
   "dm.createFailed.title": "Couldn't create this direct message.",
   "dm.createFailed.description": PLEASE_TRY_AGAIN,
-  "name.profileEnabled": "Profile enabled: {date}",
   "name.validatorSince": "Validator since {date}",
   "pfp.alt": "{name}'s profile picture",
   "pfp.edit": "Edit {name}'s profile picture",

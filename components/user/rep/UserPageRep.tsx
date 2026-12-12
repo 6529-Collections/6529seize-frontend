@@ -35,7 +35,6 @@ import UserPageIdentityHeaderCICRate from "../identity/header/cic-rate/UserPageI
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
 
-import UserPageCombinedActivityLog from "./UserPageCombinedActivityLog";
 import type { RepDirection } from "./UserPageRep.helpers";
 import { getCanEditNic } from "./UserPageRep.helpers";
 import UserPageRepHeader from "./header/UserPageRepHeader";
@@ -265,11 +264,6 @@ export default function UserPageRep({
                 isFetchingNextPage={activeIsFetchingNextPage}
               />
             </section>
-            <div className="tw-mt-6 lg:tw-mt-8">
-              <UserPageCombinedActivityLog
-                initialActivityLogParams={initialActivityLogParams}
-              />
-            </div>
           </div>
 
           <div className="tw-min-w-0 tw-self-start">

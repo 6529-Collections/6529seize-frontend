@@ -16,19 +16,29 @@ import {
 } from "../user-page-header.messages";
 import { toValidatorSince } from "@/helpers/validator-badge.helpers";
 import type { ReactNode } from "react";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 
-function ProfileHeaderMetaItem({
+/** One item of the header's meta row, after its dot. */
+export function ProfileHeaderMetaItem({
   children,
   suppressHydrationWarning = false,
+  hiddenFromScreenReaders = false,
 }: {
   readonly children: ReactNode;
   readonly suppressHydrationWarning?: boolean;
+  /** For an item that only holds a place, with nothing to read. */
+  readonly hiddenFromScreenReaders?: boolean;
 }) {
   return (
     // The row wraps items onto new lines. An item wider than a narrow phone
     // (a long "Validator since" date at 320px) shrinks and wraps its own text,
     // and the dot stays level with its first line.
-    <div className="tw-flex tw-min-w-0 tw-items-start tw-gap-2">
+    <div
+      className="tw-flex tw-min-w-0 tw-items-start tw-gap-2"
+      aria-hidden={hiddenFromScreenReaders || undefined}
+    >
       <span
         aria-hidden="true"
         className="tw-mt-1.5 tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
@@ -51,6 +61,7 @@ export default function UserPageHeaderName({
   profileEnabledAt,
   variant = "full",
   titleAccessory,
+  metaAccessory,
 }: {
   readonly profile: ApiIdentity;
   readonly canEdit: boolean;
@@ -59,6 +70,12 @@ export default function UserPageHeaderName({
   readonly profileEnabledAt: string | null;
   readonly variant?: "full" | "title" | "meta";
   readonly titleAccessory?: ReactNode;
+  /**
+   * The identity's date on the 6529 chain, as a meta item: after the 6529.io
+   * date and before "Validator since", so the two "On … since" dates sit
+   * together and the role follows them.
+   */
+  readonly metaAccessory?: ReactNode;
 }) {
   const displayName = getUserProfileHeaderDisplayName(profile, mainAddress);
   const profileEnabledLabel = profileEnabledAt
@@ -122,12 +139,12 @@ export default function UserPageHeaderName({
           </UserPageClassificationWrapper>
           {profileEnabledLabel && (
             <ProfileHeaderMetaItem suppressHydrationWarning>
-              {getUserProfileHeaderMessage(
-                "user.profileHeader.name.profileEnabled",
-                { date: profileEnabledLabel }
-              )}
+              {t(DEFAULT_LOCALE, "identityPage.header.onSiteSince", {
+                date: profileEnabledLabel,
+              })}
             </ProfileHeaderMetaItem>
           )}
+          {metaAccessory}
           {validatorSinceLabel && (
             <ProfileHeaderMetaItem>
               {getUserProfileHeaderMessage(

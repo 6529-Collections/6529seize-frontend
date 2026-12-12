@@ -82,6 +82,24 @@ describe("gateway requests", () => {
     await expect(chainGateway.getIdentityByWallet(WALLET)).resolves.toBeNull();
   });
 
+  it("reads a route's 404 as nothing when asked to, and as a refusal when not", async () => {
+    // As the chain answers a wallet with no rules of its own.
+    const notFound = answer(404, {
+      read: { at: "head", height: 2410 },
+      error: { code: "no_rules", message: "this wallet has no rules" },
+    });
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`, {
+        nullOn404: true,
+      })
+    ).resolves.toBeNull();
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`)
+    ).rejects.toMatchObject({ status: 404, code: "no_rules" });
+  });
+
   it("reads an identity's control at the head, and 404 as none", async () => {
     const principal = `0x${"AB".repeat(32)}` as const;
     const control = { principalId: principal.toLowerCase(), decides: true };

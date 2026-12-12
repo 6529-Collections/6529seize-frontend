@@ -3026,12 +3026,17 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     });
 
     const loading = page.getByRole("status", { name: "Loading activity log" });
+    // On a phone the REP card shows its activity on the Identity tab; wider,
+    // the Activity Log is on the History tab.
+    const phone = (page.viewportSize()?.width ?? 1280) < 1024;
     try {
       await page.goto(`/${PROFILE_HANDLE}`, { waitUntil: "commit" });
-      await expect(loading).toBeVisible();
-      const loadingBox = await loading.boundingBox();
-      expect(loadingBox).not.toBeNull();
-      expect(loadingBox!.height).toBeLessThan(300);
+      if (phone) {
+        await expect(loading).toBeVisible();
+        const loadingBox = await loading.boundingBox();
+        expect(loadingBox).not.toBeNull();
+        expect(loadingBox!.height).toBeLessThan(300);
+      }
       const stats = page.getByRole("link", {
         name: new RegExp(`View ${PROFILE_HANDLE}'s collected TDH:`),
       });
@@ -3045,12 +3050,14 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       expect(numericStyles.family).toContain("Montserrat");
       expect(numericStyles.variant).toBe("normal");
       await expectNoHorizontalOverflow(page);
-      await loading.scrollIntoViewIfNeeded();
-      await captureSafeScreenshot(
-        page,
-        test.info(),
-        "profile-activity-loading"
-      );
+      if (phone) {
+        await loading.scrollIntoViewIfNeeded();
+        await captureSafeScreenshot(
+          page,
+          test.info(),
+          "profile-activity-loading"
+        );
+      }
     } finally {
       releaseScripts();
     }
@@ -3130,48 +3137,21 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
           .getByText(/^[0-9,]+ statements?$/)
       ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     }
-    await expect(
-      page.getByRole("link", { name: "Wallet Checker" })
-    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    await expect(
-      page.getByRole("link", { name: "Wallet Checker" })
-    ).toHaveAttribute(
-      "href",
-      /^\/safe-collecting\/wallet-checker\?address=0x[0-9a-fA-F]{40}$/
-    );
-    await expect(
-      page.getByRole("link", { name: "Add another wallet" })
-    ).toHaveCount(0);
-    const walletCount = page.getByText(/^\d of 4 addresses$/).first();
-    await expect(walletCount).toBeVisible();
-    await expect
-      .poll(() =>
-        walletCount.evaluate((counter) => {
-          const row = counter.parentElement;
-          if (!row) return Number.POSITIVE_INFINITY;
-          return Math.abs(
-            row.getBoundingClientRect().right -
-              counter.getBoundingClientRect().right
-          );
-        })
-      )
-      .toBeLessThanOrEqual(2);
-    await expectNoHorizontalOverflow(page);
-    const walletHeading = page.getByRole("heading", {
-      name: `${PROFILE_HANDLE}'s Wallet`,
-      level: 3,
-    });
     const statementsHeading = page.getByRole("heading", {
       name: /ID Statements$/,
       level: 3,
     });
-    await expect(walletHeading).toBeVisible();
-    await expect(statementsHeading).toBeVisible();
-    const walletBox = await walletHeading.boundingBox();
-    const statementsBox = await statementsHeading.boundingBox();
-    expect(walletBox).not.toBeNull();
-    expect(statementsBox).not.toBeNull();
-    expect(walletBox!.y).toBeLessThan(statementsBox!.y);
+    await expect(statementsHeading).toBeVisible({
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+    await expectNoHorizontalOverflow(page);
+    // The wallets card is on the Wallets tab.
+    await expect(
+      page.getByRole("heading", {
+        name: `${PROFILE_HANDLE}'s Wallet`,
+        level: 3,
+      })
+    ).toHaveCount(0);
     await expect(
       page.getByText("Consolidated Addresses", { exact: true })
     ).toHaveCount(0);
@@ -3248,7 +3228,9 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       .getByRole("button", { name: "About identity statements", exact: true })
       .click();
     await expect(guidance).toBeVisible();
-    await walletHeading.click();
+    // A press outside closes it. The heading is level with the button, clear
+    // of the guidance above or below it.
+    await statementsHeading.click();
     await expect(guidance).toBeHidden();
     await expect(guidance).toHaveCount(0);
 
@@ -3257,7 +3239,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       exact: true,
     });
     for (const interaction of ["focus", "click"] as const) {
-      await walletHeading.click();
+      await statementsHeading.click();
       if (interaction === "focus") {
         await helpButton.focus();
       } else {
@@ -3268,6 +3250,45 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(helpButton).toHaveAttribute("aria-expanded", "false");
       await expect(guidance).toHaveCount(0);
     }
+  });
+
+  test("renders the wallets card on the Wallets tab read-only", async ({
+    page,
+  }) => {
+    await gotoReady(page, `/${PROFILE_HANDLE}/wallets`);
+
+    await expectUrlState(
+      page,
+      (url) => url.pathname === `/${PROFILE_HANDLE}/wallets`
+    );
+    await expectProfileShell(page, "Wallets");
+    const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
+    await expect(walletChecker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(walletChecker).toHaveAttribute(
+      "href",
+      /^\/safe-collecting\/wallet-checker\?address=0x[0-9a-fA-F]{40}$/
+    );
+    await expect(
+      page.getByRole("link", { name: "Add another wallet" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Each wallet", level: 3 })
+    ).toBeVisible();
+    const walletCount = page.getByText(/^\d of 4 addresses$/).first();
+    await expect(walletCount).toBeVisible();
+    await expect
+      .poll(() =>
+        walletCount.evaluate((counter) => {
+          const row = counter.parentElement;
+          if (!row) return Number.POSITIVE_INFINITY;
+          return Math.abs(
+            row.getBoundingClientRect().right -
+              counter.getBoundingClientRect().right
+          );
+        })
+      )
+      .toBeLessThanOrEqual(2);
+    await expectNoHorizontalOverflow(page);
   });
 
   for (const tab of PROFILE_TAB_PATHS) {

@@ -473,7 +473,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         ).toHaveCount(0);
         expect(subscriptionReads).toEqual([]);
         await page
-          .getByRole("navigation", { name: "Profile sections", exact: true })
+          .getByRole("navigation", { name: "Identity sections", exact: true })
           .screenshot({
             path: testInfo.outputPath(
               `${phase}-ios-gate-${owner ? "owner" : "visitor"}.png`

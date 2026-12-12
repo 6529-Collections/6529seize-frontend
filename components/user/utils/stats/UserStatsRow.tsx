@@ -3,6 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { tRich } from "@/i18n/messages";
+import type { WeekdayDateNames } from "@/lib/identity-page/weekdayDate";
 import styles from "./UserStatsRow.module.css";
 import {
   formatUserStatsRowInteger,
@@ -30,6 +32,101 @@ interface UserStatsRowProps {
   readonly rateClassName?: string | undefined;
   readonly onFollowersClick?: (() => void) | undefined;
   readonly locale?: SupportedLocale | undefined;
+  /** False leaves the xTDH figure out. */
+  readonly showXtdh?: boolean | undefined;
+  /** How many identities rate NIC and Rep, shown under each figure. */
+  readonly raters?: StatRaters | undefined;
+  /**
+   * The last counted TDH day, as "Thu 10 Dec": with it, TDH's change
+   * shows under the figure as "+61,420 on Thu 10 Dec".
+   */
+  readonly tdhDay?: string | null | undefined;
+  /**
+   * The words a TDH day can be written with. Given, TDH's change sits under
+   * the figure from the start, before the day is known, and an unseen copy
+   * holds room for the widest day, so the row keeps its place when the day
+   * comes.
+   */
+  readonly tdhDayNames?: WeekdayDateNames | undefined;
+}
+
+/**
+ * Words drawn from a data attribute: they take their room on screen but
+ * are not the page's text, so nothing that reads the page as text sees
+ * them. The site's global styles place every ::before absolutely; this one
+ * stays in the line, so its words take their room.
+ */
+function RoomWord({
+  word,
+  className = "",
+}: {
+  readonly word: string;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <span
+      className={`[&::before]:tw-static [&::before]:[content:attr(data-word)] ${className}`}
+      data-word={word}
+    />
+  );
+}
+
+/** One cell, as wide as the widest of the words stacked in it. */
+function Widest({ words }: { readonly words: readonly string[] }) {
+  return (
+    <span className="tw-inline-grid">
+      {words.map((word) => (
+        <RoomWord
+          key={word}
+          word={word}
+          className="tw-col-start-1 tw-row-start-1"
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * "+61,420 on Wed 28 Sep" as wide as any day makes it: every weekday
+ * stacked in one cell and every month in another, so each takes the room
+ * of its widest word, with a two-digit day between them.
+ */
+function TdhDayRoom({
+  rate,
+  names,
+  locale,
+}: {
+  readonly rate: string;
+  readonly names: WeekdayDateNames;
+  readonly locale: SupportedLocale;
+}) {
+  const parts = tRich(locale, "user.statsRow.rateOnDay", {
+    rate,
+    day: (
+      <span key="day">
+        <Widest words={names.weekdays} />
+        <RoomWord word={` ${names.day} `} />
+        <Widest words={names.months} />
+      </span>
+    ),
+  });
+  return parts.map((part, i) =>
+    typeof part === "string" ? <RoomWord key={i} word={part} /> : part
+  );
+}
+
+export interface StatRaters {
+  readonly nic: number | null;
+  readonly rep: number | null;
+}
+
+function ratersOf(
+  id: string,
+  raters: StatRaters | undefined
+): number | null | undefined {
+  if (id === "nic") return raters?.nic;
+  if (id === "rep") return raters?.rep;
+  return undefined;
 }
 
 export default function UserStatsRow({
@@ -47,6 +144,10 @@ export default function UserStatsRow({
   rateClassName,
   onFollowersClick,
   locale = DEFAULT_LOCALE,
+  showXtdh = true,
+  raters,
+  tdhDay,
+  tdhDayNames,
 }: UserStatsRowProps) {
   const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
@@ -79,11 +180,17 @@ export default function UserStatsRow({
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
+  const shownStats = showXtdh
+    ? stats
+    : stats.filter((stat) => stat.id !== "xtdh");
 
   return (
     <div className={`@container ${className}`}>
-      <div className={compact ? styles["compact"] : styles["regular"]}>
-        {stats.map(({ id, path, amount, rate }) => {
+      <div
+        className={compact ? styles["compact"] : styles["regular"]}
+        style={raters ? { alignItems: "baseline" } : undefined}
+      >
+        {shownStats.map(({ id, path, amount, rate }) => {
           const value = formatUserStatsRowStatFloor(amount, locale);
           const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
           const rateValue = showRate
@@ -97,7 +204,10 @@ export default function UserStatsRow({
             locale
           );
 
-          return (
+          const raterCount = ratersOf(id, raters);
+          const rateUnder =
+            id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
+          const link = (
             <Link
               key={id}
               href={`${profileHref}${path}`}
@@ -106,15 +216,84 @@ export default function UserStatsRow({
             >
               <span className={styles["value"]}>{value}</span>{" "}
               <span className={styles["label"]}>
-                {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+                {getUserStatsRowMessage(
+                  `user.statsRow.labels.${id}`,
+                  {},
+                  locale
+                )}
               </span>
-              {showRate && (
+              {showRate && !rateUnder && (
                 <>
                   {" "}
                   <span className={rateClasses}>+{rateValue}</span>
                 </>
               )}
             </Link>
+          );
+          if (rateUnder) {
+            const change = tdhDay
+              ? getUserStatsRowMessage(
+                  "user.statsRow.rateOnDay",
+                  { rate: rateValue, day: tdhDay },
+                  locale
+                )
+              : `+${rateValue}`;
+            return (
+              <span
+                key={id}
+                className="tw-inline-flex tw-flex-col"
+                data-tdh-day=""
+              >
+                {link}
+                {tdhDayNames ? (
+                  // The change and the day's room in one cell, the room
+                  // unseen and drawn from data attributes, so it isn't
+                  // the page's text; tabular digits make any two-digit day
+                  // as wide as the room's.
+                  <span className="tw-grid">
+                    <span
+                      className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                    >
+                      {change}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                      data-tdh-day-room=""
+                    >
+                      <TdhDayRoom
+                        rate={rateValue}
+                        names={tdhDayNames}
+                        locale={locale}
+                      />
+                    </span>
+                  </span>
+                ) : (
+                  <span className={rateClasses}>{change}</span>
+                )}
+              </span>
+            );
+          }
+          if (typeof raterCount !== "number") {
+            return link;
+          }
+          return (
+            <span
+              key={id}
+              className="tw-inline-flex tw-flex-col"
+              data-raters={id}
+            >
+              {link}
+              <span className="tw-text-xs tw-text-iron-500">
+                {getUserStatsRowMessage(
+                  raterCount === 1
+                    ? "user.statsRow.raters.one"
+                    : "user.statsRow.raters.other",
+                  { count: formatUserStatsRowInteger(raterCount, locale) },
+                  locale
+                )}
+              </span>
+            </span>
           );
         })}
 

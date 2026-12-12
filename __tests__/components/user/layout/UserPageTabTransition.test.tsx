@@ -42,7 +42,7 @@ describe("UserPageTabTransition", () => {
       </UserPageTabTransition>
     );
     expect(screen.getByRole("status")).toBe(status);
-    expect(status).toHaveTextContent("Loading profile section");
+    expect(status).toHaveTextContent("Loading identity section");
     expect(status.closest('[aria-busy="true"]')).toBeNull();
     expect(action.parentElement).toHaveAttribute("inert");
 

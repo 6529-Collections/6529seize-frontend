@@ -18,8 +18,7 @@ export default function UserPageIdentityHeader({
           Network Identity Check (NIC)
         </h2>
         <p className="tw-m-0 tw-text-[15px] tw-font-normal tw-leading-[22.75px] tw-text-iron-300">
-          Does the network believe this profile accurately represents its
-          identity?
+          Does the network believe this identity is who it says it is?
         </p>
       </div>
       <UserPageIdentityHeaderCIC
