@@ -28,6 +28,9 @@ import {
 } from "./ownSections";
 import { useOwnChainTools } from "./useOwnChainTools";
 
+/** A toggle whose section is open shows selected, as a chosen filter does. */
+const OPEN_VARIANT = "filterSelected";
+
 /** The sections a link can name on the Identity tab. */
 const SECTIONS = [
   DETAILS_SECTION,
@@ -88,7 +91,7 @@ export default function IdentityOwnTools({
       >
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <Button
-            variant="secondary"
+            variant={detailsOpen ? OPEN_VARIANT : "secondary"}
             size="sm"
             aria-expanded={detailsOpen}
             aria-controls={detailsOpen ? DETAILS_SECTION : undefined}
@@ -97,7 +100,7 @@ export default function IdentityOwnTools({
             {t(locale, "identityPage.own.editDetails")}
           </Button>
           <Button
-            variant="secondary"
+            variant={handleOpen ? OPEN_VARIANT : "secondary"}
             size="sm"
             aria-expanded={handleOpen}
             aria-controls={handleOpen ? HANDLE_SECTION : undefined}

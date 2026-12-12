@@ -5,6 +5,7 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
 import IdentityOwnTools from "@/components/user/identity-page/IdentityOwnTools";
 import IdentityOwnToolsLazy from "@/components/user/identity-page/IdentityOwnToolsLazy";
+import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import {
   HANDLE_SECTION,
   openOwnSection,
@@ -129,6 +130,22 @@ describe("IdentityOwnTools on the Identity tab", () => {
     });
     fireEvent.click(button);
     expect(screen.queryByTestId("details")).not.toBeInTheDocument();
+  });
+
+  it("shows an open toggle selected, as a chosen filter is, and a closed one as before", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    const details = screen.getByRole("button", { name: "Edit your details" });
+    const handle = screen.getByRole("button", { name: "Change your handle" });
+    const closed = details.className;
+    expect(handle.className).toBe(closed);
+    fireEvent.click(details);
+    expect(details.className).toBe(
+      getButtonClasses({ variant: "filterSelected", size: "sm" })
+    );
+    expect(details.className).not.toBe(closed);
+    expect(handle.className).toBe(closed);
+    fireEvent.click(details);
+    expect(details.className).toBe(closed);
   });
 
   it("opens the handle with the identity's handle and its claim", () => {
