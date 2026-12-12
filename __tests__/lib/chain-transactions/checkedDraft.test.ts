@@ -1210,12 +1210,19 @@ describe("nothing of the node's stands in for what the page can't build", () => 
 
   it("refuses when the page has no pinned types for its copy", () => {
     const draft = nodeDraft(release);
+    // The check reads the pinned types in draftProblems first, as many times
+    // as it does there; the read after those is for the copy it keeps.
     const realPinned = typedDataTypes.pinnedTypes;
-    jest
-      .spyOn(typedDataTypes, "pinnedTypes")
-      .mockImplementationOnce(realPinned)
-      .mockImplementationOnce(() => null);
+    const spy = jest.spyOn(typedDataTypes, "pinnedTypes");
+    expect(draftProblems(draft, release, ctx)).toEqual([]);
+    const reads = spy.mock.calls.length;
+    expect(reads).toBeGreaterThan(0);
+    spy.mockClear();
+    spy.mockImplementation((primary) =>
+      spy.mock.calls.length <= reads ? realPinned(primary) : null
+    );
     const thrown = thrownBy(() => checkedDraft(draft, release, ctx));
+    expect(spy).toHaveBeenCalledTimes(reads + 1);
     expect(thrown).toBeInstanceOf(ChainOperationError);
     expect((thrown as ChainOperationError).values).toMatchObject({
       detail: "it isn't a draft",
