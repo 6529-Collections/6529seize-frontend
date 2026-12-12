@@ -10,6 +10,7 @@ import {
   RECIPIENT_KIND,
 } from "@/lib/chain/codec/ops";
 import { recordKey, wordsFor } from "@/lib/chain-transactions/records";
+import { endsAt, isMs } from "@/lib/chain-transactions/records/format";
 
 import { CANCEL_CONTROL, DELEGATION_SCOPE, RATING_MATTER } from "./identityOps";
 
@@ -17,13 +18,28 @@ import { CANCEL_CONTROL, DELEGATION_SCOPE, RATING_MATTER } from "./identityOps";
  * What the codes in a signed message mean, for the check before signing:
  * each from the definition the site's code already has for it (the codec's
  * names, the operations this site builds, the records' words). A code with
- * no meaning here shows as its value alone.
+ * no meaning here shows as its value alone. Amounts and times read the
+ * same way: a fee budget in $fake6529, a time as its date.
  */
 
-/** A code's meaning: words of this check or a record's, or a shown name. */
-export type Meaning = { readonly key: MessageKey } | { readonly text: string };
+/**
+ * A value's meaning: words of this check or a record's, a shown name, an
+ * exact amount of $fake6529 in base units, or a time in ms (shown as its
+ * UTC date and time).
+ */
+export type Meaning =
+  | { readonly key: MessageKey }
+  | { readonly text: string }
+  | { readonly fake6529: bigint }
+  | { readonly ms: bigint };
 
 type Words = (code: bigint) => readonly Meaning[];
+
+/** What a value reads as, given the other values of its struct. */
+type Reading = (
+  value: unknown,
+  within: Readonly<Record<string, unknown>>
+) => readonly Meaning[];
 
 const NONE: readonly Meaning[] = [];
 
@@ -84,6 +100,9 @@ const IDENTITY: MessageKey = "chainSignCheck.code.identity";
 const WALLET: MessageKey = "chainSignCheck.code.wallet";
 const WAVE: MessageKey = "chainSignCheck.code.wave";
 
+/** sessionKeyGrant's budget kinds, as the records read them. */
+const BUDGET_KIND = { REP: 1, NIC: 2, FEE: 4 } as const;
+
 const ALL_TOKENS = named(
   // DELEGATION_SET and DELEGATION_REVOKE write 1 for every token and 0 for
   // one (identityOps `delegationKey`); the records show it as yes or no.
@@ -122,16 +141,11 @@ const CODES: Readonly<Record<string, Words>> = {
     { NONE: 1 },
     { NONE: "chainSignCheck.code.noAcceptance" }
   ),
-  // sessionKeyGrant's budget kinds, as the records read them: REP, NIC and
-  // fees.
-  "BudgetLimit.kind": named(
-    { REP: 1, NIC: 2, FEE: 4 },
-    {
-      REP: "chainSignCheck.code.rep",
-      NIC: "chainSignCheck.code.nic",
-      FEE: "chainSignCheck.code.fees",
-    }
-  ),
+  "BudgetLimit.kind": named(BUDGET_KIND, {
+    REP: "chainSignCheck.code.rep",
+    NIC: "chainSignCheck.code.nic",
+    FEE: "chainSignCheck.code.fees",
+  }),
   "Scope.objectKind": named(ObjectKind, {
     PRINCIPAL: IDENTITY,
     ADDRESS: WALLET,
@@ -175,19 +189,91 @@ const CODES: Readonly<Record<string, Words>> = {
   }),
 };
 
-/** The fields whose codes this check gives meanings, as `Struct.field`. */
-export const CODED_FIELDS: readonly string[] = Object.keys(CODES);
+/**
+ * RATING_SET's own bound on what a rater gives (identityOps' RATING_BUDGET,
+ * 2^59). The records read a REP or NIC limit at it as no limit.
+ */
+const RATING_BOUND = 1n << 59n;
+
+const ZERO_WORD = /^0x0{64}$/;
+const NONE_WORD: readonly Meaning[] = [{ key: "chainSignCheck.code.none" }];
+
+/** A time in ms as its date, where the records write it as one. */
+const at = (ms: bigint): readonly Meaning[] => (isMs(ms) ? [{ ms }] : NONE);
+
+const BUDGET_FEE = BigInt(BUDGET_KIND.FEE);
+const RATED = [BigInt(BUDGET_KIND.REP), BigInt(BUDGET_KIND.NIC)];
 
 /**
- * What a value of `struct`'s `field` means: nothing for a field that isn't
- * a code, or a code with no meaning here.
+ * By struct and field, as CODES: values that read as an amount, a date or
+ * a word, some by the other values in their struct.
+ */
+const READINGS: Readonly<Record<string, Reading>> = {
+  // A fee budget is what the key may spend on fees, and fees are paid in
+  // $fake6529: its exact amount. A REP or NIC budget at RATING_SET's own
+  // bound limits nothing.
+  "BudgetLimit.limit": (value, within) => {
+    if (typeof value !== "bigint") {
+      return NONE;
+    }
+    const kind = within["kind"];
+    if (kind === BUDGET_FEE) {
+      return [{ fake6529: value }];
+    }
+    return RATED.includes(kind as bigint) && value >= RATING_BOUND
+      ? [{ key: "chainSignCheck.code.noLimit" }]
+      : NONE;
+  },
+  // sessionKeyGrant's REP and NIC budgets name no token: the zero word.
+  "BudgetLimit.assetId": (value) =>
+    typeof value === "string" && ZERO_WORD.test(value) ? NONE_WORD : NONE,
+  // sessionKeyGrant sets no option.
+  "CapabilityGrantBody.flags": (value) => (value === 0n ? NONE_WORD : NONE),
+  // A grant's times are in ms; one that starts at 0 holds at once.
+  "CapabilityGrantBody.notBefore": (value) => {
+    if (typeof value !== "bigint") {
+      return NONE;
+    }
+    return value === 0n ? [{ key: "chainSignCheck.code.atOnce" }] : at(value);
+  },
+  "CapabilityGrantBody.expiresAt": (value) =>
+    typeof value === "bigint" ? at(value) : NONE,
+  // A delegation's end is in seconds; 0, or the delegation contract's
+  // "never", is no end (the records' `endsAt`).
+  "DelegationSetBody.expiry": (value) => {
+    if (typeof value !== "bigint") {
+      return NONE;
+    }
+    return endsAt(value)
+      ? [{ ms: value * 1000n }]
+      : [{ key: "chainSignCheck.code.noEnd" }];
+  },
+};
+
+/** The fields whose values this check gives meanings, as `Struct.field`. */
+export const CODED_FIELDS: readonly string[] = [
+  ...Object.keys(CODES),
+  ...Object.keys(READINGS),
+];
+
+/**
+ * What a value of `struct`'s `field` means, given the other values in
+ * `within` (its struct): nothing for a field this check doesn't read, or a
+ * value with no meaning here.
  */
 export function codeMeaning(
   struct: string,
   field: string,
-  value: unknown
+  value: unknown,
+  within: Readonly<Record<string, unknown>> = {}
 ): readonly Meaning[] {
   const name = `${struct}.${field}`;
-  const words = Object.hasOwn(CODES, name) ? CODES[name] : undefined;
-  return words !== undefined && typeof value === "bigint" ? words(value) : NONE;
+  if (Object.hasOwn(CODES, name)) {
+    const words = CODES[name];
+    return words !== undefined && typeof value === "bigint"
+      ? words(value)
+      : NONE;
+  }
+  const reading = Object.hasOwn(READINGS, name) ? READINGS[name] : undefined;
+  return reading === undefined ? NONE : reading(value, within);
 }

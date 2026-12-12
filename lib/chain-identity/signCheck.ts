@@ -44,6 +44,16 @@ export interface WalletLine {
 
 type Signed = ReturnType<typeof typedDataForSigning>;
 
+/** How one field of the signed message shows (walletLines). */
+type FieldShape =
+  | { readonly kind: "line"; readonly values: WalletLine["values"] }
+  | { readonly kind: "struct"; readonly struct: string }
+  | {
+      readonly kind: "items";
+      readonly struct: string;
+      readonly items: readonly unknown[];
+    };
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -113,9 +123,7 @@ export function draftSource(draft: ChainDraft): RecordSource | null {
     opVersion: null,
     body: jsonOf(body) as Readonly<Record<string, unknown>>,
     signer:
-      walletSigns && ADDRESS_WORD.test(keyId)
-        ? (`0x${keyId.slice(26)}` as Hex)
-        : null,
+      walletSigns && ADDRESS_WORD.test(keyId) ? `0x${keyId.slice(26)}` : null,
     principal:
       WORD.test(principal) && !ZERO_WORD.test(principal)
         ? (principal as Hex)
@@ -161,6 +169,7 @@ export function walletLines(draft: ChainDraft): WalletLine[] {
   const lines: WalletLine[] = [];
   const valueOf = (
     struct: string,
+    within: Readonly<Record<string, unknown>>,
     field: { readonly name: string },
     type: string,
     value: unknown
@@ -168,7 +177,45 @@ export function walletLines(draft: ChainDraft): WalletLine[] {
     const text = scalarText(type, value);
     return text === null
       ? null
-      : { text, meaning: codeMeaning(struct, field.name, value) };
+      : { text, meaning: codeMeaning(struct, field.name, value, within) };
+  };
+  /**
+   * How a field shows: one line (a plain value, a list it can't read, an
+   * empty list or a list of plain values), a struct's fields, or a list of
+   * structs item by item.
+   */
+  const shapeOf = (
+    struct: string,
+    within: Readonly<Record<string, unknown>>,
+    field: { readonly name: string; readonly type: string }
+  ): FieldShape => {
+    const item = within[field.name];
+    if (!field.type.endsWith("[]")) {
+      if (types[field.type] !== undefined) {
+        return { kind: "struct", struct: field.type };
+      }
+      const one = valueOf(struct, within, field, field.type, item);
+      return { kind: "line", values: one === null ? null : [one] };
+    }
+    const itemType = field.type.slice(0, -2);
+    if (!Array.isArray(item)) {
+      return { kind: "line", values: null };
+    }
+    if (types[itemType] !== undefined) {
+      return item.length === 0
+        ? { kind: "line", values: [] }
+        : { kind: "items", struct: itemType, items: item };
+    }
+    const values = item.map((entry) =>
+      valueOf(struct, within, field, itemType, entry)
+    );
+    const written = values.filter(
+      (entry): entry is WalletValue => entry !== null
+    );
+    return {
+      kind: "line",
+      values: written.length === values.length ? written : null,
+    };
   };
   const walk = (
     struct: string,
@@ -177,38 +224,17 @@ export function walletLines(draft: ChainDraft): WalletLine[] {
   ) => {
     const record = isRecord(value) ? value : {};
     for (const field of types[struct] ?? []) {
-      const item = record[field.name];
       const here = [...path, { name: field.name }];
-      if (field.type.endsWith("[]")) {
-        const itemType = field.type.slice(0, -2);
-        if (!Array.isArray(item)) {
-          lines.push({ path: here, values: null });
-        } else if (types[itemType] === undefined) {
-          const values = item.map((entry) =>
-            valueOf(struct, field, itemType, entry)
-          );
-          const written = values.filter(
-            (entry): entry is WalletValue => entry !== null
-          );
-          lines.push({
-            path: here,
-            values: written.length === values.length ? written : null,
-          });
-        } else if (item.length === 0) {
-          lines.push({ path: here, values: [] });
-        } else {
-          item.forEach((entry, index) =>
-            walk(itemType, entry, [...path, { name: field.name, index }])
-          );
-        }
-        continue;
+      const shape = shapeOf(struct, record, field);
+      if (shape.kind === "line") {
+        lines.push({ path: here, values: shape.values });
+      } else if (shape.kind === "struct") {
+        walk(shape.struct, record[field.name], here);
+      } else {
+        shape.items.forEach((entry, index) =>
+          walk(shape.struct, entry, [...path, { name: field.name, index }])
+        );
       }
-      if (types[field.type] !== undefined) {
-        walk(field.type, item, here);
-        continue;
-      }
-      const one = valueOf(struct, field, field.type, item);
-      lines.push({ path: here, values: one === null ? null : [one] });
     }
   };
   walk(`${signed.primaryType}Body`, signed.message["body"], []);

@@ -10,14 +10,21 @@ import {
   useChainAction,
   type ChainActionState,
 } from "@/components/chain-identity/useChainAction";
+import { formatUtcDateTime } from "@/i18n/format";
 import { chainGateway, type ChainDraft } from "@/lib/chain-identity/gateway";
+import {
+  delegationSet,
+  sessionKeyGrant,
+} from "@/lib/chain-identity/identityOps";
 import { sessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { opOfPrimaryType } from "@/lib/chain-identity/signCheck";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { wordsFor } from "@/lib/chain-transactions/records";
 import {
   CATEGORY_ID,
+  RATER,
   TARGET,
+  WALLET,
   ratingDraft,
 } from "@/__tests__/lib/chain-identity/chainDraftFixture";
 
@@ -35,8 +42,10 @@ const HEAD = "Before you sign";
 const FEE_SOURCE =
   "The 6529 Network sets this fee limit. You pay only what the change uses, up to this limit. You agree to it when you sign.";
 
+// The wallet shows its own values too (the fee limit is among them), so the
+// line says these appear among them, in this order.
 const ORDER =
-  "Your wallet shows these same values in the same order, under its own names.";
+  "Your wallet also shows technical values that aren't listed here. The values below appear among them, in this order, under the wallet's own names.";
 /** The fixture's fee limit: 2,250,000 of $fake6529's 10^18 units. */
 const FEE_LINE = "Fee limit: 2250000 (0.00000000000225 $fake6529 at most)";
 
@@ -87,7 +96,7 @@ it("says what its record will say, and each value the wallet will show under a p
   render(<ChainSignCheck draft={ratingDraft()} keyType={1} />);
   const check = screen.getByRole("region", { name: HEAD });
   expect(
-    within(check).getByText("Once you sign, its record will read:")
+    within(check).getByText("Once you sign, its record reads:")
   ).toBeInTheDocument();
   expect(check.querySelector("[data-sentence]")).toHaveAttribute(
     "data-sentence",
@@ -95,7 +104,7 @@ it("says what its record will say, and each value the wallet will show under a p
   );
   expect(sentence(check)).toMatch(/ asked to rate .+\.$/);
   expect(
-    within(check).getByText("Your wallet will ask you to sign a message.")
+    within(check).getByText("Your wallet asks you to sign a message.")
   ).toBeInTheDocument();
   // The line that says how to match them sits right above the list.
   const order = within(check).getByText(ORDER);
@@ -208,6 +217,7 @@ it("shows each item of a list, and a list of plain values on one line", () => {
     />
   );
   // A code shows its value, then its meaning; one with none, its value.
+  // A fee budget reads in $fake6529, a time as its date.
   expect(lines(screen.getByRole("region", { name: HEAD }))).toEqual([
     FEE_LINE,
     "Kind given to: 1 (an app or device)",
@@ -215,22 +225,145 @@ it("shows each item of a list, and a list of plain values on one line", () => {
     "Key type: 2 (a browser key)",
     "Public key: 0x04ab",
     "Kinds of transaction: 258 (Identity details), 1793 (Rating), 65535",
-    "Options: 0",
+    "Options: 0 (none)",
     "Limited to: none",
     "Spending limits 1 › Kind: 1 (REP)",
     `Spending limits 1 › Token: ${ASSET}`,
     "Spending limits 1 › Limit: 1000",
     "Spending limits 2 › Kind: 4 (fees)",
     `Spending limits 2 › Token: ${OTHER}`,
-    "Spending limits 2 › Limit: 2000",
+    "Spending limits 2 › Limit: 2000 (0.000000000000002 $fake6529)",
     "Spending limits 3 › Kind: 3",
     `Spending limits 3 › Token: ${OTHER}`,
     "Spending limits 3 › Limit: 3000",
-    "Starts: 0",
-    "Ends: 1764003600000",
-    "Accepted by: 1 (needs no acceptance)",
+    "Starts: 0 (at once)",
+    `Ends: 1764003600000 (${formatUtcDateTime("en-US", 1_764_003_600_000)})`,
+    "Acceptance: 1 (not needed)",
   ]);
 });
+
+it("reads a browser key's grant as the site writes it: budgets, times and acceptance", () => {
+  const ASSET: Hex = `0x${"33".repeat(32)}`;
+  const ZERO = `0x${"00".repeat(32)}`;
+  const grant = sessionKeyGrant(RATER, WALLET, {
+    keyId: TARGET,
+    publicKeyHex: "0x04ab",
+    currencyAsset: ASSET,
+    feeBudget: 50_000_000_000_000_000n,
+    expiresAtMs: 1_766_000_000_000,
+  });
+  render(
+    <ChainSignCheck
+      draft={draftOf(
+        "CapabilityGrant",
+        grant.request.body as Record<string, unknown>
+      )}
+      keyType={1}
+    />
+  );
+  const shown = lines(screen.getByRole("region", { name: HEAD }));
+  // REP and NIC up to RATING_SET's own bound, which limits nothing; no
+  // token for them; the fee budget exactly, in $fake6529.
+  expect(shown.slice(7)).toEqual([
+    "Limited to: none",
+    "Spending limits 1 › Kind: 1 (REP)",
+    `Spending limits 1 › Token: ${ZERO} (none)`,
+    "Spending limits 1 › Limit: 576460752303423488 (no limit)",
+    "Spending limits 2 › Kind: 2 (NIC)",
+    `Spending limits 2 › Token: ${ZERO} (none)`,
+    "Spending limits 2 › Limit: 576460752303423488 (no limit)",
+    "Spending limits 3 › Kind: 4 (fees)",
+    `Spending limits 3 › Token: ${ASSET}`,
+    "Spending limits 3 › Limit: 50000000000000000 (0.05 $fake6529)",
+    "Starts: 0 (at once)",
+    `Ends: 1766000000000 (${formatUtcDateTime("en-US", 1_766_000_000_000)})`,
+    "Acceptance: 1 (not needed)",
+  ]);
+  expect(shown[6]).toBe("Options: 0 (none)");
+  // The date as the record's sentence writes it.
+  expect(shown.at(-2)?.replace(/\s/g, " ")).toBe(
+    "Ends: 1766000000000 (Dec 17, 2025, 7:33 PM UTC)"
+  );
+});
+
+it.each([
+  [50_000_000_000_000_000n, "0.05"],
+  [1n, "0.000000000000000001"],
+  [1_234n * 10n ** 18n + 5n, "1,234.000000000000000005"],
+])(
+  "shows a fee budget as the wallet's digits, then exactly that in $fake6529 (%s)",
+  (raw, amount) => {
+    render(
+      <ChainSignCheck
+        draft={draftOf("CapabilityGrant", {
+          granteeKind: 1,
+          grantee: TARGET,
+          granteeKeyType: 2,
+          granteePublicKey: "0x04ab",
+          ops: [1793],
+          flags: 0,
+          scopes: [],
+          budgets: [
+            { kind: 4, assetId: `0x${"33".repeat(32)}`, limit: raw.toString() },
+          ],
+          notBefore: "0",
+          expiresAt: "1764003600000",
+          acceptMode: 1,
+        })}
+        keyType={1}
+      />
+    );
+    const line = lines(screen.getByRole("region", { name: HEAD })).find(
+      (item) => item?.startsWith("Spending limits 1 › Limit:")
+    );
+    expect(line).toBe(
+      `Spending limits 1 › Limit: ${raw.toString()} (${amount} $fake6529)`
+    );
+    // Read back through the unit the amount fields use: the signed digits.
+    const shown = /\((.+) \$fake6529\)$/.exec(line ?? "")?.[1];
+    expect(parseFake6529((shown ?? "").replaceAll(",", ""))).toBe(raw);
+  }
+);
+
+it.each([
+  [1_767_225_600n, `(${formatUtcDateTime("en-US", 1_767_225_600_000)})`],
+  [0n, "(no end date)"],
+  // The delegation contract's "never": 1 Jan 4000.
+  [64_060_588_800n, "(no end date)"],
+])(
+  "shows a delegation's end in seconds as its date, or no end (%s)",
+  (expiry, meaning) => {
+    const delegation = delegationSet(
+      RATER,
+      WALLET,
+      {
+        collection: "0x3333333333333333333333333333333333333333",
+        delegate: "0x2222222222222222222222222222222222222222",
+        useCase: 999,
+        tokenId: null,
+      },
+      expiry
+    );
+    render(
+      <ChainSignCheck
+        draft={draftOf(
+          "DelegationSet",
+          delegation.request.body as Record<string, unknown>
+        )}
+        keyType={1}
+      />
+    );
+    expect(lines(screen.getByRole("region", { name: HEAD }))).toEqual([
+      FEE_LINE,
+      "Collection: 0x3333333333333333333333333333333333333333",
+      "Delegate: 0x2222222222222222222222222222222222222222",
+      "Use: 999 (Consolidation)",
+      "All tokens: 1 (yes)",
+      `Token: 0x${"00".repeat(32)}`,
+      `Ends: ${expiry.toString()} ${meaning}`,
+    ]);
+  }
+);
 
 it("gives every value a line: one it can't write, an integer past 2^53, an address as checksummed", () => {
   const { unmount } = render(
@@ -326,7 +459,7 @@ it("says there is no wallet prompt, and the key's fee cap, when this browser's k
   render(<ChainSignCheck draft={draft} keyType={2} />);
   const check = screen.getByRole("region", { name: "Before you confirm" });
   expect(
-    within(check).getByText("Once you confirm, its record will read:")
+    within(check).getByText("Once you confirm, its record reads:")
   ).toBeInTheDocument();
   expect(within(check).getByText("No wallet prompt")).toBeInTheDocument();
   expect(

@@ -37,12 +37,24 @@ const WALLET: Hex = "0x1111111111111111111111111111111111111111";
 const DELEGATE: Hex = "0x2222222222222222222222222222222222222222";
 const COLLECTION: Hex = "0x3333333333333333333333333333333333333333";
 
-/** The keys of a meaning; a shown name as its text. */
+/** The keys of a meaning; a shown name, an amount or a time as itself. */
 const keys = (meaning: readonly Meaning[]) =>
-  meaning.map((part) => ("key" in part ? part.key : `text:${part.text}`));
+  meaning.map((part) => {
+    if ("key" in part) {
+      return part.key;
+    }
+    if ("text" in part) {
+      return `text:${part.text}`;
+    }
+    return "fake6529" in part ? `fake6529:${part.fake6529}` : `ms:${part.ms}`;
+  });
 
-const mean = (struct: string, field: string, code: number | bigint) =>
-  keys(codeMeaning(struct, field, BigInt(code)));
+const mean = (
+  struct: string,
+  field: string,
+  code: number | bigint,
+  within: Readonly<Record<string, unknown>> = {}
+) => keys(codeMeaning(struct, field, BigInt(code), within));
 
 /** A body value the builders write, as the signed message carries it. */
 const codeIn = (
@@ -205,6 +217,42 @@ it("reads a browser key's grant as sessionKeyGrant writes it", () => {
     ["transactions.records.PROFILE_REPLACE.label"],
     ["transactions.records.RATING_SET.label"],
   ]);
+  // REP and NIC name no token and go up to RATING_SET's own bound, which
+  // limits nothing; the fee budget reads exactly, in $fake6529. In the
+  // signed message a budget's kind is an integer.
+  const budgets = (
+    grant.request.body as {
+      readonly budgets: readonly {
+        readonly kind: number;
+        readonly assetId: string;
+        readonly limit: string;
+      }[];
+    }
+  ).budgets;
+  expect(
+    budgets.map((b) => {
+      const within = { kind: BigInt(b.kind) };
+      return [
+        keys(codeMeaning("BudgetLimit", "assetId", b.assetId, within)),
+        mean("BudgetLimit", "limit", BigInt(b.limit), within),
+      ];
+    })
+  ).toEqual([
+    [["chainSignCheck.code.none"], ["chainSignCheck.code.noLimit"]],
+    [["chainSignCheck.code.none"], ["chainSignCheck.code.noLimit"]],
+    [[], ["fake6529:1000"]],
+  ]);
+  expect(BigInt(budgets[0]?.limit ?? 0)).toBe(1n << 59n);
+  // No option; it holds at once, until its end as a date.
+  expect(mean("CapabilityGrantBody", "flags", codeIn(grant, "flags"))).toEqual([
+    "chainSignCheck.code.none",
+  ]);
+  expect(
+    mean("CapabilityGrantBody", "notBefore", codeIn(grant, "notBefore"))
+  ).toEqual(["chainSignCheck.code.atOnce"]);
+  expect(
+    mean("CapabilityGrantBody", "expiresAt", codeIn(grant, "expiresAt"))
+  ).toEqual(["ms:1764003600000"]);
   // The records' grantee kinds: 1 an app or device, 2 an identity.
   expect(wordsFor("CAPABILITY_GRANT")?.fields?.["granteeKind"]?.words).toEqual({
     "1": "transactions.records.words.appOrDevice",
@@ -245,6 +293,28 @@ it("reads delegations, a cancel and a transfer as the site writes them", () => {
   ).toEqual(["chainSignCheck.code.no"]);
   expect(mean("DelegationSetBody", "useCase", codeIn(all, "useCase"))).toEqual([
     "text:Consolidation",
+  ]);
+  // Its end is in seconds: a date, or no end for 0 and for the delegation
+  // contract's "never" (1 Jan 4000) and past it.
+  expect(mean("DelegationSetBody", "expiry", codeIn(all, "expiry"))).toEqual([
+    "chainSignCheck.code.noEnd",
+  ]);
+  const ends = delegationSet(
+    PRINCIPAL,
+    WALLET,
+    { ...delegation, tokenId: null },
+    1_767_225_600n
+  );
+  expect(mean("DelegationSetBody", "expiry", codeIn(ends, "expiry"))).toEqual([
+    "ms:1767225600000",
+  ]);
+  for (const never of [64_060_588_800n, 64_060_588_801n]) {
+    expect(mean("DelegationSetBody", "expiry", never)).toEqual([
+      "chainSignCheck.code.noEnd",
+    ]);
+  }
+  expect(mean("DelegationSetBody", "expiry", 64_060_588_799n)).toEqual([
+    "ms:64060588799000",
   ]);
   const revoke = delegationRevoke(PRINCIPAL, WALLET, {
     ...delegation,
@@ -289,4 +359,32 @@ it("gives no meaning to a code no definition names, or to a field that isn't a c
   expect(mean("RatingSetBody", "value", 1)).toEqual([]);
   expect(mean("CapabilityGrantBody", "ops", 0xffff)).toEqual([]);
   expect(codeMeaning("RatingSetBody", "matter", 1)).toEqual([]);
+});
+
+it("reads an amount, a time or a zero only where the site writes one", () => {
+  const bound = 1n << 59n;
+  // A budget of another kind, or none named, reads as its digits; a REP
+  // budget below the bound is a real limit.
+  expect(mean("BudgetLimit", "limit", 5, { kind: 3n })).toEqual([]);
+  expect(mean("BudgetLimit", "limit", 5)).toEqual([]);
+  expect(mean("BudgetLimit", "limit", bound - 1n, { kind: 1n })).toEqual([]);
+  expect(mean("BudgetLimit", "limit", bound, { kind: 2n })).toEqual([
+    "chainSignCheck.code.noLimit",
+  ]);
+  expect(mean("BudgetLimit", "limit", bound, { kind: 4n })).toEqual([
+    `fake6529:${bound}`,
+  ]);
+  expect(codeMeaning("BudgetLimit", "assetId", `0x${"33".repeat(32)}`)).toEqual(
+    []
+  );
+  expect(codeMeaning("BudgetLimit", "limit", "1000", { kind: 4n })).toEqual([]);
+  // No date for 0 or past what the records write as one.
+  expect(mean("CapabilityGrantBody", "expiresAt", 0)).toEqual([]);
+  expect(
+    mean("CapabilityGrantBody", "notBefore", 253_402_300_800_000n)
+  ).toEqual([]);
+  expect(mean("CapabilityGrantBody", "notBefore", 1_764_003_600_000n)).toEqual([
+    "ms:1764003600000",
+  ]);
+  expect(codeMeaning("CapabilityGrantBody", "notBefore", "0")).toEqual([]);
 });
