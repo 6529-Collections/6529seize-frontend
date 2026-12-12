@@ -154,10 +154,11 @@ admin) the change signs; and it reads the wave's current document and the new
 one, each checked against its content id. The new document must be in the
 form 6529.io writes (canonical JSON), with each setting of the type 6529.io
 writes: the name 1 to 250 characters, the switches true or false, slow mode a
-whole number of milliseconds. It then lists what changes, each from its old
-value to its new one: the name (in full), links in chat, slow mode, who can
-reply, where replies show, and **Admins can delete posts**. A reply setting the
-current document doesn't hold shows as not set (6529.io then keeps its own).
+whole number of milliseconds from one second (1,000 ms). It then lists what
+changes, each from its old value to its new one: the name (in full, emoji
+included), links in chat, slow mode, who can reply, where replies show, and
+**Admins can delete posts**. A reply setting the current document doesn't hold
+shows as not set (6529.io then keeps its own).
 While it checks, Sign is not offered. If the change doesn't match the wave (it
 isn't open, or its version or groups differ), if the new document changes
 anything else, holds a setting of another type, or changes something that
