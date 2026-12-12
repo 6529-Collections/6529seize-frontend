@@ -261,6 +261,50 @@ describe("a wave settings change on the browser wallet page", () => {
     });
   });
 
+  it.each([
+    [
+      "links",
+      { links_disabled: true },
+      { field: "linksDisabled", before: false, after: true },
+    ],
+    [
+      "slow mode",
+      { slow_mode_cooldown_ms: 5000 },
+      { field: "slowMode", before: null, after: 5000 },
+    ],
+  ])(
+    "shows a %s setting added to a document without chat",
+    async (_name, chat, change) => {
+      const { chat: _chat, ...before } = CURRENT;
+      const beforeBytes = docBytes(before);
+      const next = docBytes({ ...before, chat });
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "changes",
+        changes: [change],
+      });
+    }
+  );
+
+  it("refuses a chat added with anything besides its settings", async () => {
+    const { chat: _chat, ...before } = CURRENT;
+    const beforeBytes = docBytes(before);
+    const next = docBytes({
+      ...before,
+      chat: { enabled: true, links_disabled: true },
+    });
+    gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+      [cidOf(beforeBytes)]: beforeBytes,
+      [cidOf(next)]: next,
+    });
+    await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+      kind: "other",
+    });
+  });
+
   it("refuses a change to anything else in the document", async () => {
     const next = docBytes({ ...CURRENT, picture: "https://example.com/p.png" });
     gateway(chainWave(), {

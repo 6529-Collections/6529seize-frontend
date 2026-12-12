@@ -496,21 +496,32 @@ function settingsOf(doc: Json): WaveSettings | null {
 
 /** A document without the settings the website changes there. */
 function withoutSettings(doc: Json): Json {
-  const { name: _name, admin_drop_deletion_enabled: _admin, ...rest } = doc;
-  if (!isRecord(doc["chat"])) return rest;
+  const {
+    name: _name,
+    admin_drop_deletion_enabled: _admin,
+    chat: docChat,
+    ...rest
+  } = doc;
+  if (docChat === undefined) return rest;
+  if (!isRecord(docChat)) return { ...rest, chat: docChat };
   const {
     links_disabled: _links,
     slow_mode_cooldown_ms: _slow,
     replies,
-    ...chat
-  } = doc["chat"];
-  if (!isRecord(replies)) return { ...rest, chat };
-  const { open: _open, collapsed: _collapsed, ...otherReplies } = replies;
-  // A `replies` holding only the two settings compares as none at all, so
-  // adding a reply setting to a document without one reads as that change.
-  return Object.keys(otherReplies).length === 0
-    ? { ...rest, chat }
-    : { ...rest, chat: { ...chat, replies: otherReplies } };
+    ...otherChat
+  } = docChat;
+  let chat: Json = otherChat;
+  if (isRecord(replies)) {
+    const { open: _open, collapsed: _collapsed, ...otherReplies } = replies;
+    // A `replies` holding only the two settings compares as none at all, so
+    // adding a reply setting to a document without one reads as that change.
+    if (Object.keys(otherReplies).length > 0) {
+      chat = { ...otherChat, replies: otherReplies };
+    }
+  }
+  // Likewise a `chat` holding only settings compares as none at all, so
+  // adding a chat setting to a document without `chat` reads as that change.
+  return Object.keys(chat).length === 0 ? rest : { ...rest, chat };
 }
 
 /**
