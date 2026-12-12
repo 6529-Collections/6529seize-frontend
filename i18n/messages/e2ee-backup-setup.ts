@@ -14,7 +14,8 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
   "e2ee.signOutBackup.elsewhere":
     "Your encrypted backup is from another device and doesn’t include this browser. Messages that are only on this device may be lost if you remove them.",
   "e2ee.backup.pill.unfinished": "Didn’t finish",
-  "e2ee.backup.status.keepOpen": "Keep 6529 open in this tab until it finishes.",
+  "e2ee.backup.status.keepOpen":
+    "Keep 6529 open in this tab until it finishes.",
   "e2ee.backup.counts.chats.one": "{count} chat",
   "e2ee.backup.counts.chats.other": "{count} chats",
   "e2ee.backup.counts.messages.one": "{count} message",
@@ -53,7 +54,9 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
     "Next you’ll get a 56-character recovery code. Have a password manager or a pen ready.",
   "e2ee.backup.setup.replace.title": "Replace your recovery code",
   "e2ee.backup.setup.replace.body":
-    "You’ll get a new code, and 6529 makes a new backup from this browser. When it finishes uploading, your old code stops working.",
+    "Your new code opens the new backup from this browser. If you turned on chat protection, keep the code you used then. It can still approve devices.",
+  "e2ee.backup.setup.replace.keepCode":
+    "Save the new code separately. If you use chat protection, keep the code you used to turn it on. You’ll need that earlier code to approve a new device if you lose your other devices.",
   "e2ee.backup.setup.replace.loss":
     "Messages that are in your backup but not on this browser won’t be in the new backup.",
   "e2ee.backup.setup.save.body":
@@ -149,7 +152,7 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
     "Restore finished. This device already had every message in the backup.",
   "e2ee.backup.turnOff.title": "Turn off backup?",
   "e2ee.backup.turnOff.body":
-    "This deletes your encrypted backup from 6529 and your recovery code stops working. Messages on your devices stay. If this browser clears its data later, those messages can’t be restored.",
+    "This deletes your encrypted backup from 6529. Messages on your devices stay. If this browser clears its data later, those messages can’t be restored. If you use chat protection, keep the code you used to turn it on. It can still approve devices.",
   "e2ee.backup.error.codeFormat":
     "That doesn’t look like a recovery code. Check for typos and try again.",
   "e2ee.backup.error.wrongCode": "That recovery code doesn’t open this backup.",

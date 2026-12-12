@@ -5,3 +5,5 @@ generated/**/*.ts text eol=lf
 generated/**/*.tsx text eol=lf
 __tests__/fixtures/museum-onchain-profile/payloads/** -text
 __tests__/fixtures/museum-onchain-profile/texts/** -text
+# Named by the SHA-256 of their bytes (scripts/build-pq-wasm.cjs): never converted.
+public/e2ee/*.js -text

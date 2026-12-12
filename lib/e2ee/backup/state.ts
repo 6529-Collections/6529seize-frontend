@@ -102,17 +102,6 @@ const DB_NAME = E2EE_BACKUP_DB_NAME;
 const DB_VERSION = 1;
 const STORE = "state";
 
-function promisify<T>(req: IDBRequest<T>): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    req.onsuccess = () => {
-      resolve(req.result);
-    };
-    req.onerror = () => {
-      reject(req.error ?? new Error("IndexedDB request failed"));
-    };
-  });
-}
-
 function openDb(
   factory: IDBFactory,
   onClosed: () => void
@@ -173,7 +162,15 @@ class IndexedDbBackupStateStore implements BackupStateStore {
     fn: (store: IDBObjectStore) => IDBRequest<T>
   ): Promise<T> {
     const db = await this.open();
-    return promisify(fn(db.transaction(STORE, mode).objectStore(STORE)));
+    // A successful request can still be followed by a transaction abort.
+    // Report a saved restore point only after IndexedDB commits it.
+    const tx = db.transaction(STORE, mode);
+    const request = fn(tx.objectStore(STORE));
+    return new Promise<T>((resolve, reject) => {
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () =>
+        reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    });
   }
 
   async get(profileId: string): Promise<BackupLocalState | null> {

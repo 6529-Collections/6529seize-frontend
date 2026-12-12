@@ -6,10 +6,12 @@ Encrypted messages are end-to-end encrypted direct messages and group chats.
 Only the people in a chat can read it: messages are encrypted on the sender's
 device and decrypted on each member's device. 6529.io delivers the encrypted
 data and orders group changes, but it cannot read messages, group names or the
-member list inside a chat. It does say which profile a device belongs to, so
-members' devices add a person's new device on their own only when a wallet
-already trusted for that person signed it and the signature checks out on
-their device (see [Device trust](#device-trust)).
+member list inside a chat. It does say which profile a device belongs to.
+Members' devices therefore add a person's new device on their own only when a
+wallet already trusted for that person signed it and the signature checks out
+on their device (see [Device trust](#device-trust)). Once that person has turned
+on chat protection, one of their devices has to approve it instead
+(see [Post-quantum device approval](#post-quantum-device-approval)).
 
 Chats use the MLS protocol (RFC 9420) through a WebAssembly build of OpenMLS
 that runs in the browser or app. Keys are agreed with a hybrid post-quantum
@@ -508,6 +510,11 @@ appear.
   line opens **Chat info** with the [safety code](#safety-code) to compare in
   person. Devices that join with a new chat or a new member get no line of
   their own.
+- When this device learns that a member turned on chat protection,
+  each active chat with them shows **{name} turned on chat protection**.
+  If their keys change, the chat shows **{name}’s chat protection changed**.
+  The time is when they enrolled. Check the change with them
+  before you accept it. Reading the line does not approve a device.
 
 ### Browsing saved history
 
@@ -585,6 +592,11 @@ It names who added the device and whose it is:
 Trust on first use cannot catch a wrong device that is already there the first
 time your device sees someone. Compare safety codes and check the wallets in
 **Chat info** when that matters.
+
+For a person who has turned on chat protection, wallets no longer
+decide: a device of theirs is added only once one of their devices, or their
+recovery code, approved it (see
+[Post-quantum device approval](#post-quantum-device-approval)).
 
 ### Banners
 
@@ -748,6 +760,7 @@ restore it on a new device.
   Closing the dialog before step 3 turns nothing on and discards the code.
   **Replace recovery code** uses the same steps, starting with **Replace your
   recovery code**.
+
 - What is backed up: messages you have on this device (text, edits,
   deletions, reactions, notices), the chat names and members needed to show
   them, references to attachments with their keys, and the pins saved on
@@ -786,6 +799,7 @@ restore it on a new device.
 
   **Set up backup** in any of them opens Devices & security and starts the
   steps (or **Restore messages** when a backup exists).
+
 - 6529 stores only encrypted data. It cannot read your messages, contact
   list or chat names, and cannot recover your recovery code. It can see that
   you have a backup, its size and when it changes.
@@ -810,22 +824,246 @@ restore it on a new device.
   fresh full copy and removes the overlapping pieces; a restore attempted in
   between also stops without importing anything.
 - **Replace recovery code** shows a new code and uploads a fresh copy of
-  your history from this browser. Your old code stops working once the new
-  backup finishes uploading, and messages that are in the backup but not on
-  this browser aren't in the new one. When you revoke a device after the
+  your history from this browser. Once the upload finishes, the old code
+  can't open that new backup. Keep the code you used to turn on chat
+  protection. That code can still approve devices. Messages missing from
+  this browser stay out of the new backup. When you revoke a device after the
   backup was set up, the section shows **Replace your recovery code**: if that
   device ever restored the backup, it may still hold its key. One device is
   named; several (for example after a clean-up) are counted in one warning,
   with one **Replace recovery code** action.
 - **Turn off backup…** is in the section's **More backup options** menu.
-  After confirmation it deletes the encrypted backup from 6529. Your recovery
-  code stops working; messages on your devices stay, but can't be restored if
-  this browser clears its data later.
+  After confirmation it deletes the encrypted backup from 6529. Messages stay
+  on your devices, but you can't restore them if this browser clears its data.
+  Turning off backup leaves post-quantum device approval and its code in place.
 - Attachments themselves are not copied into the backup. A restored
   attachment downloads only after this device has been added back to the
   chat, and only while the encrypted file is still stored (one year).
 - Only one recovery method exists today (the recovery code). Passkeys and
   other methods may come later.
+
+## Post-quantum device approval
+
+A device joins your encrypted chats on a wallet signature. Whoever can forge
+one, for example with a quantum computer that breaks wallet keys (secp256k1),
+can add their own device to every chat you are in. Chat protection
+closes that gap for your identity. Once it is on, a new device of yours needs
+an approval from one of your devices, or from your recovery code. That
+approval is a post-quantum signature (SLH-DSA-SHAKE-128s, FIPS 205), and your
+other devices and your chat partners trust the new device only with it.
+6529.io keeps the approvals, and every device checks them itself before it
+adds a device to a chat. You can turn on protection when 6529.io opens
+enrolment. If enrolment pauses, protected identities keep their approval,
+recovery and device removal options. Your contacts still see key changes.
+
+Two kinds of key sign the approvals. The root key is derived from the 32-byte
+secret behind your encrypted backup's recovery code; it is never stored and
+exists only while you type the code. Each device also makes its own approval
+key and keeps it in the browser, encrypted like its message keys. 6529.io
+receives only the public halves and their hashes.
+
+### Turning it on
+
+In **Devices & security** or the encrypted inbox, select **Request
+protection**. Before you start, 6529.io must be able to verify that your
+primary wallet has stayed the same for at least 48 hours. This applies
+even when you plan to confirm on a different device.
+
+You need one other way to confirm.
+
+- Use another device registered for encrypted chats at least 48 hours
+  before the request.
+- Or use a different wallet if 6529.io can verify that the wallets linked
+  to your identity stayed the same for at least 48 hours before the
+  request. Removing and adding a wallet starts this period again.
+  A gap in the record also restarts it.
+
+A contract wallet can cancel a request, but it can't acknowledge or
+confirm one. If your primary wallet is a contract wallet, use another
+device. Signing in again with your primary wallet doesn't count.
+
+1. Enter your recovery code. If you don't have a backup yet, follow
+   [Encrypted backup](#encrypted-backup) first. Your device checks the code
+   locally. Keep this code even if you later replace your backup.
+2. In **Confirm your devices**, check only devices you recognize. If the
+   list changes, review it again. New arrivals start unchecked.
+3. Select **Sign request in wallet**. Your primary wallet signs the proposed
+   keys, then signs a request for the same device, key and backup. The
+   request leaves protection off. It doesn't publish a new key to your
+   contacts, approve other devices or revoke unchecked devices.
+   Your existing devices and wallets get a notice when the request starts
+   and when someone signs for it. Your chat partners don't get that notice.
+4. On the device you used, look for **You started this request on this
+   device**. This device saves the request ID when 6529.io accepts the
+   request. If you didn't start it, cancel it. A device that can't verify
+   a request made in its name shows a warning instead of a code. Select
+   **Refresh request** to check again. You can still cancel if you're eligible.
+5. Open the encrypted inbox or **Devices & security** and check the request.
+   Choose the instructions for the device you're using.
+
+   - **On the starting device with another eligible wallet**, check that
+     this is the request you made and the wallet you want to use. You can
+     sign for the notice here. There's no second screen to compare.
+   - **On another device**, check the name of the requesting device and
+     when you added it. The notice tells you if it isn't in your device
+     list. If this device started an earlier request, you can still use
+     it to review a new one started elsewhere.
+     Use the primary wallet on the starting device to see the
+     reference code. Compare all 12 digits with that screen. Matching
+     codes on two other devices don't prove you made the request.
+     If you don't recognize the device or can't match the codes, cancel.
+
+   Expand **Details** to see the full request ID, device key, protection
+   key fingerprint, backup ID and wallets.
+6. If the request is yours and the checks pass, check the box and sign for
+   the notice. This starts a separate 48-hour wait. More than 48 hours
+   must remain before the request expires when you sign for it.
+7. After 48 hours, use **Refresh request** and confirm with the same device
+   or wallet that signed the receipt. The wait never turns on protection by
+   itself. Check **Devices & security** for the current status. Approve
+   other devices separately with their codes.
+
+An existing wallet or device can cancel the request, even during a pause.
+A request expires seven days after it starts. Without a signed receipt
+and a separate confirmation, nothing changes. A change to your primary
+wallet or the wallets on your identity freezes the request, even if you
+undo the change. Revoking any device that was active when the request
+started also freezes it. Review the details again and start a new request.
+You can start one request per 24 hours and up to three in 30 days.
+
+Older servers and older builds of 6529 Desktop can't start the new flow.
+Existing protection, recovery, approval and device removal still work
+during a pause. If you lose every approved device and the recovery code
+you used to turn on protection, you can no longer approve a new device.
+Neither your wallet nor a 6529 administrator can reset protection.
+
+### Approving a new device
+
+A device you set up after that (with a wallet signature, as before) stays out
+of every chat until it is approved. In its encrypted inbox, **Approve this
+device** shows a 12-character code in three groups, such as `7K2M-QX9D-4HTR`.
+It says "Open 6529.io on a device you already have and enter this code." The
+**Chat protection** card on that device reads **Waiting for approval**
+and shows the same code.
+
+On a device you already have, the encrypted inbox shows **A new device wants
+to join your chats:** with the new device's name, kind and how long ago it
+was set up. Its row on **Devices & security** reads **Waiting for
+approval**. Type the code (dashes, spaces and lowercase are fine; O reads as
+0 and I or L as 1) and select **Approve**; signing takes a few seconds. The
+approving device signs only for the waiting device whose code matches. The
+code is computed from that device's keys as 6529.io lists them, so keys
+changed on the server give a different code and nothing matches. A wrong
+code says "None of your new devices shows that code." A device that can't
+approve (for example one still waiting for approval itself) says to approve
+from another device, or with the recovery code on the new device.
+
+**Use your recovery code instead** on the new device approves it with the
+root key, when no other device is at hand. It needs the code you had when you
+turned protection on: replacing the backup's recovery code later does not
+change the root key, so keep the earlier code as well. A different code says
+so and approves nothing.
+
+Other devices you kept can receive messages. Before one can approve
+another device, confirm its code on a device you already trust. Its
+**Chat protection** card says "Finish setting up this
+device: enter this code on another of your devices." with its code; on a
+device that can approve, the card lists it as **Finish setting up
+{device}: enter the code it shows.** with a code field. Approving that code
+binds its approval key. The 12-character code represents 60 bits. Read
+it directly from the device you are setting up. If its listed key differs
+from its local key, that device shows a warning and cannot approve devices.
+Check your device list from another device you trust.
+
+While a device waits for approval it can't revoke an approved device:
+**Devices & security** shows "This device can’t revoke an approved device
+until it is approved itself." in place of **Revoke**, and 6529.io refuses
+such a revocation too.
+
+Approvals last 180 days. Any of your devices that can approve renews each of
+your devices' approvals in its last 14 days, with no prompt and naming the
+same approval key as before. It signs in a background worker that the
+browser runs beside the page. Where that worker can't run, nothing is
+signed in the background: the card says "This browser can’t sign approvals
+in the background, so some wait for you." with **Sign now**, which signs
+them in the page (the page pauses for about 2 seconds for each).
+
+### The cutoff
+
+6529.io sets a cutoff date. Until then no date shows. Each device keeps
+the earliest date it has seen, including any earlier date it saw for a
+specific contact. A later or missing date cannot move it back.
+From the cutoff, no device of a person who hasn't turned protection on can
+be added to an encrypted chat. None of their devices joins a chat created
+from then on, and no new device of theirs joins any chat. Their devices
+already in a chat stay. Turning it on after the cutoff remains possible,
+but then each chat partner accepts it once on each of their devices.
+
+A device does not yet learn a person's key from the chats it shares with
+them: that comes in a release before the cutoff. Until then a key turned on
+after the cutoff or a key that differs from a saved one needs that
+one-time acceptance from every chat partner, existing partners included.
+
+### What chat partners see
+
+Nothing, for a device approved under a key their device already knows: it is
+added as before, and the timeline notes the new device. Otherwise the chat
+shows one of these banners, once per person:
+
+- **Waiting for {name} to approve their new device on one of their other
+  devices.** The device stays out until they approve it; there is nothing to
+  do here.
+- **{name}’s chat protection changed.** Their listed key differs
+  from the one your device saved. Separate warnings cover a request after
+  the cutoff and a wallet this device hadn't seen for them.
+  Check the change with them in person or in another app.
+  Accept only if they confirm it. **Accept** trusts the exact key you
+  saw on this device and adds their approved devices. If the key changed
+  again, you see a warning and your device trusts neither new key.
+  **Ignore** hides the warning and keeps their devices out until their key
+  changes again. The banner appears in every chat with them and under the
+  member list, even when all their devices have joined. It also appears
+  when you pick them in **New message** or **Add people**.
+- **{name}’s new device can’t join this chat.** After the cutoff, ask
+  them to turn on chat protection in **Devices & security**.
+
+Your device can save someone's first key automatically if they turned on
+protection before the cutoff and used a wallet your device trusts for
+them. If your device already knows some of their wallets, it trusts only
+those wallets for this check. Any other wallet needs your **Accept**.
+If it knows none yet, any of their wallets counts. Your device checks
+the key before saving the wallets of a new contact.
+Once your device saves their key, wallet signatures alone stop counting and
+their banners offer no **Add device**. That holds even when 6529.io stops
+answering about device approval, as an older server does, or has not
+answered yet after a reload. Then none of that person's devices is added,
+and the earliest cutoff your device saw still applies.
+A person whose listed protection doesn't carry a valid wallet signature
+has no device added at all.
+
+Your devices also ask you to check if you turned on protection elsewhere
+after the cutoff or if the listed key differs from the one they saved.
+The encrypted inbox and the card show **Check your chat protection**.
+Accept only a change you made on another device.
+
+### Limits of protection
+
+Message signatures inside a chat still use Ed25519. Keep the code you used
+to turn on protection even if you change your backup code. Recovery
+checks the original root. It does not ask you to review each device
+or the control key in the record.
+
+Revocation relies on the server's timestamps for approvals and removals.
+A dishonest server can misstate their order and make an approval from
+a compromised device appear to predate its removal. Removing a device
+cannot recall messages it has already received.
+
+The SLH-DSA code in the browser (RustCrypto `slh-dsa` 0.2.0,
+compiled to WebAssembly) and on the server (`@noble/post-quantum` 0.7.1) has
+not been independently audited; the two check each other's signatures. The
+component tests cover these screens with a stand-in engine, and the engine
+tests run enrolment and approval against a local stand-in for the 6529.io
+API.
 
 ## Notifications
 

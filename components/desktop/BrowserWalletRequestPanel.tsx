@@ -14,6 +14,7 @@ import { loadDesktopUrlInPlace } from "@/helpers/desktop-navigation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/browser-wallet-network";
+import "@/i18n/namespaces/e2ee-pq";
 import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
@@ -129,12 +130,20 @@ function Details({
           description.summary
         )}
       </p>
+      {description.schema === "pqEnrolment" ? (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+          {t(locale, "e2ee.pq.first.beforeWallet")}
+        </p>
+      ) : null}
       {description.statement && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-200">
           {description.statement}
         </p>
       )}
-      <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
+      <details
+        open={description.schema.startsWith("pq")}
+        className="tw-rounded-lg tw-bg-iron-900 tw-p-3"
+      >
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}
         </summary>

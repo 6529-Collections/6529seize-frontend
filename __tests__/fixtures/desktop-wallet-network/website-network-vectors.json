@@ -432,6 +432,19 @@
       }
     },
     {
+      "name": "pq-enrolment",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": true,
+        "title": "pqEnrolment"
+      },
+      "digest": "0xd21732743b364c28f0bebfaf86ccc404b9e09d5d8db09eabf938200f3eb34f0c"
+    },
+    {
       "name": "other-network",
       "method": "eth_signTypedData_v4",
       "params": [
@@ -2134,6 +2147,114 @@
       "expect": {
         "ok": false,
         "problem": "unknown-message"
+      }
+    },
+    {
+      "name": "pq-enrolment-other-wallet",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x4444444444444444444444444444444444444444\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "wrong-wallet"
+      }
+    },
+    {
+      "name": "pq-enrolment-statement",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it. \",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "statement-mismatch"
+      }
+    },
+    {
+      "name": "pq-enrolment-key-type",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":7,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
+      }
+    },
+    {
+      "name": "pq-enrolment-same-keys",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
+      }
+    },
+    {
+      "name": "pq-enrolment-previous-root",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
+      }
+    },
+    {
+      "name": "pq-enrolment-network-salt",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
+      }
+    },
+    {
+      "name": "pq-enrolment-chain-id",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\",\"chainId\":1},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"chainId\",\"type\":\"uint256\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
+      }
+    },
+    {
+      "name": "pq-enrolment-extra-field",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"statement\":\"Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.\",\"wallet\":\"0x70997970c51812dc3a010c7d01b50e0d17dc79c8\",\"profile\":\"6529-pq-test-profile-0001\",\"keyType\":8,\"rootKeyHash\":\"0xb20745bce9a928b9f3f2c5b9dad83d3f962d585b7e4cc9e8c7269235b4e3b8e3\",\"controlKeyHash\":\"0x148842eef7b0fb6df7802d6a010d9cd5deb2c7d85f3832566d82e5fd49005fd0\",\"previousRootKeyHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"deviceSet\":\"0xbd9a3b26cec7808d74bd824af2f31c26d695d410cb096606782d9e2bc8eac70c\",\"nonce\":\"0x4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\",\"issuedAt\":\"1800000100\",\"note\":\"hidden\"},\"primaryType\":\"PqEnrolment\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"PqEnrolment\":[{\"name\":\"statement\",\"type\":\"string\"},{\"name\":\"wallet\",\"type\":\"address\"},{\"name\":\"profile\",\"type\":\"string\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"rootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"controlKeyHash\",\"type\":\"bytes32\"},{\"name\":\"previousRootKeyHash\",\"type\":\"bytes32\"},{\"name\":\"deviceSet\",\"type\":\"bytes32\"},{\"name\":\"nonce\",\"type\":\"bytes32\"},{\"name\":\"issuedAt\",\"type\":\"uint64\"},{\"name\":\"note\",\"type\":\"string\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
+      }
+    },
+    {
+      "name": "pre-genesis-salt-operation",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0x4887f15a22b96f574a9f835b87e01e293dc7587acbfc13b5f224b89cd2d8c8aa\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x1111111111111111111111111111111111111111111111111111111111111111\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"0\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800003600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"124200\",\"tipPerRU\":\"0\"},\"body\":{\"handle\":\"newhandle\",\"expectedCurrent\":\"\"}},\"primaryType\":\"HandleClaim\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"HandleClaim\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"HandleClaimBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"HandleClaimBody\":[{\"name\":\"handle\",\"type\":\"string\"},{\"name\":\"expectedCurrent\",\"type\":\"string\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "unknown-typed-data"
       }
     }
   ],

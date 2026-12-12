@@ -6,6 +6,7 @@ import type {
 } from "../api-types";
 import { asE2eeApiError } from "../api-errors";
 import { checkpoint, ownDeviceKey, type EngineContext } from "./context";
+import { pqAvailable } from "./pq-pins";
 
 /** KeyPackage claims (4.2) with client-side grant checks of every device. */
 
@@ -83,6 +84,10 @@ async function claimBatch(
       // Only current-suite groups take adds; superseded ones are read-only.
       ciphersuite: E2EE_CIPHERSUITE,
       ...(group ? { group } : {}),
+      // D258(b) F8 (v1.3 11.2): this client checks approvals itself, which
+      // it says only to a server that answers the pq fields; a server
+      // without them refuses fields it does not know.
+      ...(pqAvailable(ctx) ? { pq_aware: true } : {}),
     })
     .catch(async (error: unknown) => {
       if (asE2eeApiError(error)?.code === CLAIMS_RATE_LIMITED) {

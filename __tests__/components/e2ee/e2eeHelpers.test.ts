@@ -11,6 +11,7 @@ import {
   getMessagePreview,
   getNoticeText,
   isDeviceNotice,
+  isSecurityNotice,
   isUnpairedDm,
 } from "@/components/e2ee/e2eeFormat";
 import { getE2eeGrantOrigin } from "@/components/e2ee/e2eePlatform";
@@ -98,6 +99,7 @@ describe("engine deps", () => {
       WsMessageType.E2EE_DEVICE_ADDED,
       WsMessageType.E2EE_DEVICE_REVOKED,
       WsMessageType.E2EE_ROSTER_CHANGED,
+      WsMessageType.E2EE_PQ_CHANGED,
     ]);
     handlers.get(WsMessageType.E2EE_GROUP_EVENT)?.({ group: "0x1", seq: 4 });
     expect(listener).toHaveBeenCalledWith({
@@ -512,6 +514,38 @@ describe("format helpers", () => {
       ).toBe(
         `alice added a new device: ${iso(hebrew)}. Wallet 0x1111…1111 signed it`
       );
+    });
+
+    it("words post-quantum key changes, yours and others'", () => {
+      const keys = (owner: string, detail: string) =>
+        text(
+          deviceNotice({
+            type: "security_keys_changed",
+            actorProfileId: owner,
+            targetProfileIds: [owner],
+            detail,
+          })
+        );
+      expect(keys(ALICE_ID, "enrolled")).toBe(
+        "alice turned on chat protection"
+      );
+      expect(keys(SELF_ID, "enrolled")).toBe("You turned on chat protection");
+      expect(keys(ALICE_ID, "replaced")).toBe(
+        "alice’s chat protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+      );
+      expect(keys(SELF_ID, "replaced")).toBe(
+        "Your chat protection changed. Accept only if you set it up again on another device."
+      );
+      expect(
+        isSecurityNotice(deviceNotice({ type: "security_keys_changed" }))
+      ).toBe(true);
+      expect(
+        isDeviceNotice(deviceNotice({ type: "security_keys_changed" }))
+      ).toBe(false);
+      expect(isSecurityNotice(deviceNotice({ type: "device_removed" }))).toBe(
+        true
+      );
+      expect(isSecurityNotice(deviceNotice({ type: "renamed" }))).toBe(false);
     });
 
     it("never crashes on a platform that names a built-in property", () => {

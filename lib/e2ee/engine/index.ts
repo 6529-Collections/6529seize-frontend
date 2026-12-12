@@ -4,7 +4,6 @@ import {
   getSavedAttachment,
   getSavedMessage,
   loadSavedHistory,
-  requireSavedMessage,
 } from "./history-read";
 import type { HistoryPageOptions } from "../history-order";
 import type { PollDefinition } from "../payload";
@@ -14,7 +13,6 @@ import type {
   E2eeEngineExt,
   E2eeEngineOptions,
   E2eeEngineStatus,
-  E2eeImported,
   E2eeMessage,
   E2eeReportPreview,
 } from "../types";
@@ -28,13 +26,13 @@ import { ConversationCreator } from "./conversation-creation";
 import { ConversationRestarter } from "./conversation-restart";
 import { UnsentMessages } from "./unsent";
 import { EngineController } from "./controller";
+import { DeviceActions } from "./device-actions";
 import {
   confirmOwnRejection,
   markRevocationUnverified,
   needsNewDevice,
   refreshMe,
   renewStoredDeviceIfDue,
-  submitRevocation,
 } from "./enroll";
 import { backupHistory, importBackupHistory } from "./backup";
 import { EnrollmentFlight, NEEDS_ENROLLMENT } from "./enrollment-flight";
@@ -53,10 +51,10 @@ import {
 import { ReadSync } from "./read-sync";
 import { searchHistory } from "./history-search";
 import { latestReadSeq } from "./history";
+import { MessageActions } from "./message-actions";
 import { PollActions } from "./polls";
-import { previewReport, sendReport } from "./report";
-import { renameEngineDevice } from "./rename";
-import { queueImported, queueMessage, queueTargeted } from "./send";
+import { refreshPqProfile, runPqBackground } from "./pq";
+import { PqActions } from "./pq-actions";
 import {
   createContext,
   memberProfileIds,
@@ -66,12 +64,7 @@ import {
   supported,
 } from "./setup";
 import { toE2eeMessage } from "./store";
-import {
-  approveDevice,
-  findApprovalTarget,
-  ignoreUntrustedDevice,
-  isTrustedMemberDevice,
-} from "./trust";
+import { isTrustedMemberDevice, refreshOwnDeviceApprovals } from "./trust";
 
 /** Contract section 12 engine: framework-agnostic, one instance per profile. */
 
@@ -83,9 +76,12 @@ class E2eeEngineImpl implements E2eeEngineExt {
   private readonly conversationCreator: ConversationCreator;
   private readonly restarter: ConversationRestarter;
   private readonly unsent: UnsentMessages;
+  private readonly messages: MessageActions;
   private readonly polls: PollActions;
   private readonly enrollment: EnrollmentFlight;
   private readonly readSync: ReadSync;
+  private readonly pq: PqActions;
+  private readonly devices: DeviceActions;
 
   constructor(ctx: EngineContext) {
     this.ctx = ctx;
@@ -113,7 +109,11 @@ class E2eeEngineImpl implements E2eeEngineExt {
         await resolveProfiles(this.ctx, memberProfileIds(this.ctx));
         await this.readSync.afterSync();
       },
+      refreshPq: (profileId) => refreshPqProfile(this.ctx, profileId),
     });
+    this.messages = new MessageActions(ctx, this.controller, () =>
+      this.requireReady()
+    );
     this.polls = new PollActions(
       ctx,
       this.controller,
@@ -137,6 +137,31 @@ class E2eeEngineImpl implements E2eeEngineExt {
       loadDevicesAtLimit: () => this.loadDevicesAtLimit(),
       refreshMe: () => this.refreshMe(),
       start: () => this.start(),
+    });
+    this.pq = new PqActions(ctx, {
+      requireReady: () => this.requireReady(),
+      refreshMe: () => this.refreshMe(),
+      revokeDevice: (deviceKey) => this.revokeDevice(deviceKey),
+      maintain: (g) => this.controller.maintain(g),
+      addOtherDevices: (g) => this.controller.addOtherDevices(g),
+      background: (task) => {
+        this.background(task);
+      },
+    });
+    this.devices = new DeviceActions(ctx, {
+      requireReady: () => this.requireReady(),
+      refreshMe: () => this.refreshMe(),
+      wipe: () => this.wipe(),
+      trustGate: (target) => this.pq.trustGate(target),
+      addOtherDevices: (g) => this.controller.addOtherDevices(g),
+      maintain: (g) => this.controller.maintain(g),
+      onRevoked: (deviceKey) =>
+        this.controller.onDeviceEvent(
+          true,
+          this.ctx.profileId,
+          deviceKey,
+          false
+        ),
     });
   }
 
@@ -233,6 +258,11 @@ class E2eeEngineImpl implements E2eeEngineExt {
       await this.wipe();
     } else if (result.ownRevocation === "unverified") {
       await this.suspend(E2EE_REVOCATION_UNVERIFIED);
+    } else {
+      // D258(b): approval key, own record, leftover approvals, renewal.
+      this.background(() =>
+        runPqBackground(this.ctx, () => refreshOwnDeviceApprovals(this.ctx))
+      );
     }
   }
 
@@ -305,11 +335,14 @@ class E2eeEngineImpl implements E2eeEngineExt {
    */
   private async wipe(): Promise<void> {
     this.controller.stopBackground();
+    const deviceKey = this.ctx.device?.deviceKey ?? null;
     await this.ctx.queue.run(async () => {
       this.ctx.timers.cancelAll();
       this.ctx.mls?.dispose();
       this.ctx.mls = null;
       this.ctx.device = null;
+      this.ctx.pq.ownKey = null;
+      this.ctx.pq.keyState = "unknown";
       this.ctx.lastState = null;
       this.ctx.store.groups.clear();
       this.ctx.knownDeviceProfiles.clear();
@@ -322,6 +355,13 @@ class E2eeEngineImpl implements E2eeEngineExt {
       } catch {
         // Best effort: a stale backup state is dropped on the next start
         // anyway (its device key no longer matches).
+      }
+      if (deviceKey !== null) {
+        // A revoked device's approval key approves nothing any more.
+        await this.ctx.pq
+          .approvalKeyStore()
+          .delete(this.ctx.profileId, deviceKey)
+          .catch(() => undefined);
       }
       setStatus(this.ctx, NEEDS_ENROLLMENT);
     });
@@ -395,6 +435,7 @@ class E2eeEngineImpl implements E2eeEngineExt {
     this.ctx.disposed = true;
     this.controller.stopBackground();
     this.ctx.timers.dispose();
+    this.ctx.pq.dispose();
     void this.ctx.queue.drain().finally(() => {
       this.ctx.mls?.dispose();
       this.ctx.mls = null;
@@ -453,39 +494,15 @@ class E2eeEngineImpl implements E2eeEngineExt {
 
   findDm = (profileId: string) => findDm(this.ctx, profileId);
 
-  async send(
-    g: string,
-    input: {
-      text: string;
-      mentions?: string[];
-      reply?: string | null;
-      files?: File[];
-    }
-  ): Promise<void> {
-    this.requireReady();
-    if ((input.files?.length ?? 0) > 0 && !this.ctx.store.attachmentsEnabled) {
-      throw new E2eeError("E2EE_ATTACHMENTS_DISABLED");
-    }
-    await queueMessage(this.ctx, g.toLowerCase(), input);
-    await this.controller.flush(g.toLowerCase());
+  send(g: string, input: Parameters<E2eeEngineExt["send"]>[1]): Promise<void> {
+    return this.messages.send(g, input);
   }
 
-  async sendImported(
+  sendImported(
     g: string,
-    input: {
-      text: string;
-      imported: E2eeImported;
-      reply?: string | null;
-      files?: File[];
-    }
+    input: Parameters<E2eeEngineExt["sendImported"]>[1]
   ): Promise<void> {
-    this.requireReady();
-    if ((input.files?.length ?? 0) > 0 && !this.ctx.store.attachmentsEnabled) {
-      throw new E2eeError("E2EE_ATTACHMENTS_DISABLED");
-    }
-    if (await queueImported(this.ctx, g.toLowerCase(), input)) {
-      await this.controller.flush(g.toLowerCase());
-    }
+    return this.messages.sendImported(g, input);
   }
 
   createPoll = (g: string, poll: PollDefinition) => this.polls.create(g, poll);
@@ -493,58 +510,16 @@ class E2eeEngineImpl implements E2eeEngineExt {
   updatePoll = (g: string, id: string, options: number[] | null) =>
     this.polls.update(g, id, options);
 
-  private ownMessage = (g: string, id: string) =>
-    requireSavedMessage(this.ctx, g, id);
-
-  async edit(g: string, id: string, text: string): Promise<void> {
-    this.requireReady();
-    const message = await this.ctx.queue.run(() => this.ownMessage(g, id));
-    if (
-      message.senderProfileId !== this.ctx.profileId ||
-      message.deleted ||
-      message.poll
-    ) {
-      throw new E2eeError("E2EE_NOT_SENDER");
-    }
-    await queueTargeted(this.ctx, g.toLowerCase(), (base) => ({
-      ...base,
-      t: "edit",
-      target: id,
-      text,
-      mentions: message.mentions,
-    }));
-    await this.controller.flush(g.toLowerCase());
+  edit(g: string, id: string, text: string): Promise<void> {
+    return this.messages.edit(g, id, text);
   }
 
-  async remove(g: string, id: string): Promise<void> {
-    this.requireReady();
-    const message = await this.ctx.queue.run(() => this.ownMessage(g, id));
-    if (message.senderProfileId !== this.ctx.profileId) {
-      throw new E2eeError("E2EE_NOT_SENDER");
-    }
-    await queueTargeted(this.ctx, g.toLowerCase(), (base) => ({
-      ...base,
-      t: "del",
-      target: id,
-    }));
-    await this.controller.flush(g.toLowerCase());
+  remove(g: string, id: string): Promise<void> {
+    return this.messages.remove(g, id);
   }
 
-  async react(
-    g: string,
-    id: string,
-    reaction: string,
-    on: boolean
-  ): Promise<void> {
-    this.requireReady();
-    await this.ctx.queue.run(() => this.ownMessage(g, id));
-    await queueTargeted(this.ctx, g.toLowerCase(), (base) => ({
-      ...base,
-      t: on ? "react" : "unreact",
-      target: id,
-      r: reaction,
-    }));
-    await this.controller.flush(g.toLowerCase());
+  react(g: string, id: string, reaction: string, on: boolean): Promise<void> {
+    return this.messages.react(g, id, reaction, on);
   }
 
   markRead(g: string): void {
@@ -638,30 +613,18 @@ class E2eeEngineImpl implements E2eeEngineExt {
     return this.restarter.restart(g);
   }
 
-  async report(
+  report(
     g: string,
     id: string,
     reason: string,
     notes?: string,
     options?: { includeOriginal?: boolean }
   ): Promise<void> {
-    this.requireReady();
-    await sendReport(
-      this.ctx,
-      g,
-      await this.ctx.queue.run(() => this.ownMessage(g, id)),
-      {
-        reason,
-        notes,
-        includeOriginal: options?.includeOriginal,
-      }
-    );
+    return this.messages.report(g, id, reason, notes, options);
   }
 
-  async reportPreview(g: string, id: string): Promise<E2eeReportPreview> {
-    return previewReport(
-      await this.ctx.queue.run(() => this.ownMessage(g, id))
-    );
+  reportPreview(g: string, id: string): Promise<E2eeReportPreview> {
+    return this.messages.reportPreview(g, id);
   }
 
   getMessage = (g: string, id: string) => getSavedMessage(this.ctx, g, id);
@@ -714,79 +677,31 @@ class E2eeEngineImpl implements E2eeEngineExt {
 
   // -- devices ----------------------------------------------------------------
 
-  /**
-   * "Add device": trusts the wallet for its owner and approves the device,
-   * clears its notice from every chat, then adds it to each active chat the
-   * owner is in (the only chats that listed it).
-   */
-  async trustDevice(deviceKey: string): Promise<void> {
-    this.requireReady();
-    const target = findApprovalTarget(this.ctx, deviceKey.toLowerCase());
-    if (!target) {
-      return;
-    }
-    await this.ctx.queue.run(() => approveDevice(this.ctx, target));
-    this.ctx.store.dropUntrusted(target.deviceKey);
-    const chats = [...this.ctx.store.groups].filter(
-      ([, runtime]) =>
-        runtime.record.status === "active" &&
-        runtime.record.members.some(
-          (leaf) => leaf.profileId === target.profileId
-        )
-    );
-    for (const [g] of chats) {
-      await this.controller.addOtherDevices(g);
-    }
-  }
+  trustDevice = (deviceKey: string) => this.devices.trust(deviceKey);
+  ignoreDevice = (deviceKey: string) => this.devices.ignore(deviceKey);
+  revokeDevice = (deviceKey: string) => this.devices.revoke(deviceKey);
 
-  /** "Ignore": the device stays out and its notice goes away. */
-  async ignoreDevice(deviceKey: string): Promise<void> {
-    this.requireReady();
-    const target = this.ctx.store.findUntrusted(deviceKey.toLowerCase());
-    if (!target) {
-      return;
-    }
-    await this.ctx.queue.run(() =>
-      ignoreUntrustedDevice(this.ctx, target.deviceKey)
-    );
-    this.ctx.store.dropUntrusted(target.deviceKey);
-  }
+  renameThisDevice = (label: string) => this.devices.renameThisDevice(label);
+  renameDevice = (deviceKey: string, label: string) =>
+    this.devices.renameDevice(deviceKey, label);
 
-  async revokeDevice(deviceKey: string): Promise<void> {
-    this.requireReady();
-    const target = deviceKey.toLowerCase();
-    // Decided before the request: this device's own E2EE_DEVICE_REVOKED hint
-    // can arrive first and start a wipe that clears ctx.device.
-    const isThisDevice = target === this.ctx.device?.deviceKey;
-    await submitRevocation(this.ctx, target);
-    if (isThisDevice) {
-      // Queued behind a wipe the hint started, so this resolves wiped.
-      await this.wipe();
-      return;
-    }
-    await this.refreshMe();
-    for (const g of this.controller.onDeviceEvent(
-      true,
-      this.ctx.profileId,
-      target,
-      false
-    )) {
-      await this.controller.maintain(g);
-    }
-  }
+  // -- post-quantum device approval (D258(b)) ---------------------------------
 
-  async renameThisDevice(label: string): Promise<void> {
-    const device = this.ctx.device;
-    if (!device) throw new E2eeError("E2EE_NOT_READY");
-    await this.renameDevice(device.deviceKey, label);
-  }
-
-  async renameDevice(deviceKey: string, label: string): Promise<void> {
-    await renameEngineDevice(this.ctx, deviceKey, label);
-    // The list (and every other open device of the profile, on its next
-    // sync) shows the new name.
-    await this.refreshMe();
-  }
+  getPqState = () => this.pq.state();
+  refreshPqFirstEnrolment = () => this.pq.refreshFirst();
+  actOnPqFirstEnrolment = (
+    input: Parameters<E2eeEngineExt["actOnPqFirstEnrolment"]>[0]
+  ) => this.pq.decideFirst(input);
+  enrolPq = (input: Parameters<E2eeEngineExt["enrolPq"]>[0]) =>
+    this.pq.enrol(input);
+  approveOwnDevice = (code: string) => this.pq.approveOwnDevice(code);
+  approveThisDeviceWithRecoveryCode = (recoverySecret: Uint8Array) =>
+    this.pq.approveThisDevice(recoverySecret);
+  acceptPqKey = (profileId: string, enrolmentId: string) =>
+    this.pq.acceptKey(profileId, enrolmentId);
+  ignorePqKey = (profileId: string, enrolmentId: string) =>
+    this.pq.ignoreKey(profileId, enrolmentId);
+  finishPqSigning = () => this.pq.finishSigning();
 }
 
 /** Creates the engine for one profile; resolves once local state is loaded. */
