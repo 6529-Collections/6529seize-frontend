@@ -1,0 +1,321 @@
+import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
+import type { Hex } from "viem";
+import { WagmiContext } from "wagmi";
+import {
+  CHAIN_POLL_PREPARING,
+  messageNamingPoll,
+  pollQuestionOf,
+  useChainPollSender,
+} from "@/components/waves/create-drop-content/useChainPollSender";
+import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
+import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
+import {
+  ChainPollPendingError,
+  writeChainPollCreate,
+  type ChainPollReceipt,
+} from "@/lib/chain-waves/pollWriters";
+
+let mockActive = true;
+const mockSetToast = jest.fn();
+
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainPollsActive: () => mockActive,
+}));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({ setToast: mockSetToast }),
+}));
+jest.mock("@/components/chain-identity/useChainSigner", () => ({
+  useChainSigner: () => () => "0x1111111111111111111111111111111111111111",
+}));
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => false,
+}));
+jest.mock("@/lib/chain-waves/optimistic", () => ({
+  scheduleIndexRefresh: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/pollWriters", () => ({
+  ...jest.requireActual("@/lib/chain-waves/pollWriters"),
+  writeChainPollCreate: jest.fn(),
+}));
+
+const write = writeChainPollCreate as jest.Mock;
+const WAVE_UUID = "7d0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+const WALLET: Hex = "0x1111111111111111111111111111111111111111";
+const CLOSE = 1_797_086_400_000;
+const receipt: ChainPollReceipt = {
+  pollId: `0x${"AB".repeat(32)}`,
+  txId: `0x${"c3".repeat(32)}`,
+  documentCid: `0x01551220${"CD".repeat(32)}`,
+};
+
+const drop = (overrides: Partial<ApiCreateDropRequest> = {}) =>
+  ({
+    wave_id: WAVE_UUID,
+    client_drop_id: "0b7d4a1e-2c3f-4d5e-8f90-a1b2c3d4e5f6",
+    parts: [
+      { content: " Which one? ", quoted_drop: null, media: [] },
+      { content: "", quoted_drop: null, media: [] },
+    ],
+    referenced_nfts: [],
+    mentioned_users: [],
+    metadata: [
+      { data_key: "topic", data_value: "colours" },
+      // A row the author typed under a reserved key never goes out.
+      { data_key: "chain_poll", data_value: "0xforged" },
+      { data_key: " Chain_Poll_Document", data_value: "0xforged" },
+    ],
+    signature: null,
+    poll: {
+      options: new Set(["Red", "Blue"]),
+      multichoice: true,
+      anonymous: true,
+      only_droppers_can_respond: false,
+      closing_time: CLOSE,
+    },
+    ...overrides,
+  }) as ApiCreateDropRequest;
+
+const bodyOf = (request = drop()): DropMutationBody => ({
+  drop: request,
+  dropId: null,
+});
+
+const wrapper = ({ children }: { readonly children: ReactNode }) => (
+  <WagmiContext.Provider value={{ chains: [] } as never}>
+    {children}
+  </WagmiContext.Provider>
+);
+
+const render = (queueDrop: jest.Mock = jest.fn(() => true)) => ({
+  queueDrop,
+  hook: renderHook(() => useChainPollSender({ queueDrop }), {
+    wrapper,
+  }),
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockActive = true;
+  write.mockReset();
+});
+
+describe("the poll's chat message", () => {
+  it("asks the message's text as the question", () => {
+    expect(pollQuestionOf(drop())).toBe("Which one?");
+  });
+
+  it("drops the poll and names the poll and its document, in lower case", () => {
+    const message = messageNamingPoll(drop(), receipt);
+    expect(message.poll).toBeUndefined();
+    expect(message.client_drop_id).toBe(drop().client_drop_id);
+    expect(message.metadata).toEqual([
+      { data_key: "topic", data_value: "colours" },
+      { data_key: "chain_poll", data_value: receipt.pollId.toLowerCase() },
+      {
+        data_key: "chain_poll_document",
+        data_value: receipt.documentCid.toLowerCase(),
+      },
+    ]);
+  });
+});
+
+describe("useChainPollSender", () => {
+  it("is off unless new polls go to the 6529 Network here", () => {
+    mockActive = false;
+    expect(render().hook.result.current.send).toBeNull();
+  });
+
+  it("makes the poll first, then queues its message naming it", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+
+    expect(sent).toBe(true);
+    expect(write).toHaveBeenCalledWith(
+      { chains: [] },
+      WALLET,
+      expect.objectContaining({
+        waveId: WAVE_UUID,
+        scope: WAVE_UUID,
+        question: "Which one?",
+        options: ["Red", "Blue"],
+        multichoice: true,
+        anonymous: true,
+        onlyPosters: false,
+        closeTime: CLOSE,
+        inDesktop: false,
+      })
+    );
+    expect(write.mock.invocationCallOrder[0]).toBeLessThan(
+      queueDrop.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(queueDrop).toHaveBeenCalledTimes(1);
+    expect(queueDrop.mock.calls[0]?.[0]).toEqual({
+      ...bodyOf(),
+      drop: messageNamingPoll(drop(), receipt),
+    });
+    expect(mockSetToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "success" })
+    );
+    expect(hook.result.current.stage).toBeNull();
+    expect(scheduleIndexRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("queues nothing when the poll isn't made, and keeps the draft", async () => {
+    write.mockRejectedValueOnce(
+      new ChainOperationError("rejected", "A poll needs 2 to 32 choices.")
+    );
+    const { queueDrop, hook } = render();
+
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+
+    expect(sent).toBe(false);
+    expect(queueDrop).not.toHaveBeenCalled();
+    expect(scheduleIndexRefresh).not.toHaveBeenCalled();
+    expect(mockSetToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "error",
+        title: "Couldn't make this poll on the 6529 Network.",
+        description: expect.stringContaining(
+          "Nothing was sent. Your poll is still here."
+        ),
+      })
+    );
+  });
+
+  it("says nothing when the wallet prompt is declined", async () => {
+    write.mockRejectedValueOnce(
+      Object.assign(new Error("User rejected the request."), { code: 4001 })
+    );
+    const { queueDrop, hook } = render();
+
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+
+    expect(queueDrop).not.toHaveBeenCalled();
+    expect(mockSetToast).not.toHaveBeenCalled();
+  });
+
+  it("posts the message of a poll sent that no block held yet, naming it", async () => {
+    write.mockRejectedValueOnce(new ChainPollPendingError(receipt));
+    const { queueDrop, hook } = render();
+
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+
+    expect(sent).toBe(true);
+    expect(queueDrop.mock.calls[0]?.[0]).toMatchObject({
+      drop: messageNamingPoll(drop(), receipt),
+    });
+    expect(mockSetToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "warning" })
+    );
+  });
+
+  it("sends the same poll with the same draft again when its message wasn't queued", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const queueDrop = jest.fn((_body: DropMutationBody) => false);
+    const { hook } = render(queueDrop);
+
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+    expect(sent).toBe(false);
+    expect(mockSetToast).toHaveBeenCalledWith({
+      message:
+        "Your poll is on the 6529 Network, but its message wasn't posted. Send it again: the same poll goes with it.",
+      type: "warning",
+    });
+
+    queueDrop.mockReturnValue(true);
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+    expect(sent).toBe(true);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    expect(queueDrop.mock.calls[1]?.[0]).toMatchObject({
+      drop: messageNamingPoll(drop(), receipt),
+    });
+  });
+
+  it("makes a new poll for a changed draft", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const queueDrop = jest.fn((_body: DropMutationBody) => false);
+    const { hook } = render(queueDrop);
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+
+    write.mockResolvedValueOnce({ ...receipt, txId: `0x${"c4".repeat(32)}` });
+    queueDrop.mockReturnValue(true);
+    const changed = drop({
+      poll: {
+        options: new Set(["Red", "Green"]),
+        multichoice: true,
+        anonymous: true,
+        only_droppers_can_respond: false,
+        closing_time: CLOSE,
+      },
+    });
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf(changed));
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a second poll while one is on its way", async () => {
+    let finish: (value: ChainPollReceipt) => void = () => undefined;
+    write.mockReturnValueOnce(
+      new Promise<ChainPollReceipt>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const { queueDrop, hook } = render();
+
+    let first: false | Promise<boolean> | undefined;
+    act(() => {
+      first = hook.result.current.send?.(bodyOf());
+    });
+    expect(hook.result.current.stage).toBe("preparing");
+    let second: false | Promise<boolean> | undefined;
+    act(() => {
+      second = hook.result.current.send?.(bodyOf());
+    });
+    expect(second).toBe(false);
+    expect(mockSetToast).toHaveBeenCalledWith({
+      message:
+        "Your last poll is still on its way. Wait for it before you send another.",
+      type: "error",
+    });
+
+    await act(async () => {
+      finish(receipt);
+      await first;
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.stage).toBeNull();
+  });
+
+  it("says its own first line while the poll is made", () => {
+    expect(CHAIN_POLL_PREPARING).toBe("Getting your poll ready.");
+  });
+});

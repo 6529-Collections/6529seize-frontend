@@ -102,9 +102,10 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
     const actionTrayId = useId();
     const pollsNotOpenReasonId = useId();
     const tooltipScopeId = useId();
-    // New polls move to the 6529 Network. A poll already in the draft stays,
-    // so it can be removed, and sending refuses it instead of dropping it.
-    const pollsPausedForMove = useWavesWritesPaused();
+    // New polls move to the 6529 Network, and open there with their own
+    // flag. Until then a poll already in the draft stays, so it can be
+    // removed, and sending refuses it instead of dropping it.
+    const pollsPausedForMove = useWavesWritesPaused("newPolls");
     // In a wave that moved, the poll button stays and says why new polls
     // can't be made here yet, instead of disappearing.
     const pollsNotOpenHere = useWaveMovedToChain() && pollsPausedForMove;

@@ -9,6 +9,7 @@ import { waveMoveSignal } from "@/lib/waves-move/scope";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
+  isChainPollsEnabled,
   isChainWavesEnabled,
   isWavesWriteClosed,
   type WavesChainWrite,
@@ -118,6 +119,14 @@ export function useChainWavesActive(): boolean {
   const phase = useWavesMovePhase();
   const scope = useWavesMoveScope();
   return scope !== "stays" && phase === "moved" && isChainWavesEnabled();
+}
+
+/**
+ * Whether new polls made here go to the 6529 Network now: waves writes do
+ * (above), and this build makes polls there (isChainPollsEnabled).
+ */
+export function useChainPollsActive(): boolean {
+  return useChainWavesActive() && isChainPollsEnabled();
 }
 
 /**

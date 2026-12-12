@@ -1,0 +1,261 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useContext, useRef, useState } from "react";
+import { WagmiContext } from "wagmi";
+import { useAuth } from "@/components/auth/Auth";
+import { useChainSigner } from "@/components/chain-identity/useChainSigner";
+import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import {
+  chainWriteDetails,
+  chainWriteFailure,
+} from "@/components/chain-waves/chainWavesErrorMessage";
+import type { AppToastInput } from "@/components/utils/toast/AppToast";
+import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useChainPollsActive } from "@/hooks/useWavesMovePhase";
+import type { SupportedLocale } from "@/i18n/locales";
+import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
+import {
+  CHAIN_POLL_DOCUMENT_METADATA_KEY,
+  CHAIN_POLL_METADATA_KEY,
+} from "@/lib/chain-waves/pollOps";
+import {
+  ChainPollPendingError,
+  writeChainPollCreate,
+  type ChainPollReceipt,
+} from "@/lib/chain-waves/pollWriters";
+import type { DropMutationBody } from "./drop-submission.types";
+
+/** The composer's first line while a poll is made. */
+export const CHAIN_POLL_PREPARING = "Getting your poll ready.";
+const POLL_FAILED = "Couldn't make this poll on the 6529 Network.";
+const POLL_KEPT = "Nothing was sent. Your poll is still here.";
+const POLL_IN_FLIGHT =
+  "Your last poll is still on its way. Wait for it before you send another.";
+const POLL_DONE_NOTE =
+  "Final in a few minutes. Then it shows on your message the next time the wave loads.";
+const POLL_PENDING =
+  "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is posted, and the poll shows on it once a block takes it.";
+const MESSAGE_NOT_POSTED =
+  "Your poll is on the 6529 Network, but its message wasn't posted. Send it again: the same poll goes with it.";
+
+const POINTER_KEYS: ReadonlySet<string> = new Set([
+  CHAIN_POLL_METADATA_KEY,
+  CHAIN_POLL_DOCUMENT_METADATA_KEY,
+]);
+
+/**
+ * The message's text, which the poll document keeps as its question.
+ * @api
+ */
+export const pollQuestionOf = (drop: ApiCreateDropRequest): string =>
+  drop.parts
+    .map((part) => part.content?.trim() ?? "")
+    .filter((content) => content !== "")
+    .join("\n\n");
+
+/**
+ * The chat message 6529.io posts for a poll made on the 6529 Network: the
+ * same message without its `poll`, naming the poll and its document.
+ * @api
+ */
+export function messageNamingPoll(
+  drop: ApiCreateDropRequest,
+  receipt: ChainPollReceipt
+): ApiCreateDropRequest {
+  const message: ApiCreateDropRequest = { ...drop };
+  delete message.poll;
+  return {
+    ...message,
+    metadata: [
+      // 6529.io reserves the keys in any case, as its database compares them.
+      ...drop.metadata.filter(
+        (row) => !POINTER_KEYS.has(row.data_key.trim().toLowerCase())
+      ),
+      {
+        data_key: CHAIN_POLL_METADATA_KEY,
+        data_value: receipt.pollId.toLowerCase(),
+      },
+      {
+        data_key: CHAIN_POLL_DOCUMENT_METADATA_KEY,
+        data_value: receipt.documentCid.toLowerCase(),
+      },
+    ],
+  };
+}
+
+/**
+ * What a poll is, for a send of the same draft again: the poll made for
+ * it, whose message wasn't posted, goes with it instead of a second poll.
+ */
+const pollKeyOf = (drop: ApiCreateDropRequest): string =>
+  JSON.stringify([
+    drop.wave_id,
+    pollQuestionOf(drop),
+    Array.from(drop.poll?.options ?? []),
+    drop.poll?.multichoice === true,
+    drop.poll?.anonymous === true,
+    drop.poll?.only_droppers_can_respond === true,
+    drop.poll?.closing_time ?? null,
+  ]);
+
+/**
+ * The toast for a poll the 6529 Network didn't make, or null when the
+ * wallet prompt was declined and the poll is still in the composer.
+ */
+function failureToast(
+  locale: SupportedLocale,
+  error: unknown
+): AppToastInput | null {
+  if (isUserRejectedSigningError(error)) {
+    return null;
+  }
+  const pointer = chainIdentityPointer(locale, error);
+  return {
+    type: "error",
+    title: POLL_FAILED,
+    description:
+      pointer ??
+      [chainWriteFailure(locale, error, "", "poll"), POLL_KEPT]
+        .filter((line) => line !== "")
+        .join(" "),
+    details: chainWriteDetails(error),
+  };
+}
+
+interface ChainPollSender {
+  /** Where the poll on its way stands, or null with none. */
+  readonly stage: ChainEntryStage | null;
+  /**
+   * Makes the poll of a chat message on the 6529 Network, then posts the
+   * message naming it through 6529.io's send queue; null unless new polls
+   * go to the 6529 Network here. Answers true once the message is queued,
+   * false when the poll wasn't made (the draft stays). Refuses a second
+   * poll while one is on its way.
+   */
+  readonly send: ((body: DropMutationBody) => false | Promise<boolean>) | null;
+}
+
+/**
+ * The composer's polls in a wave that moved to the 6529 Network: a wave
+ * manager's wallet makes the poll there (writeChainPollCreate), in the
+ * message's wave, and the chat message follows, naming it, once a block
+ * holds the poll. 6529.io shows the poll on the message once its block is
+ * final.
+ */
+export function useChainPollSender({
+  queueDrop,
+}: {
+  readonly queueDrop: (body: DropMutationBody) => boolean;
+}): ChainPollSender {
+  const active = useChainPollsActive();
+  const config = useContext(WagmiContext);
+  const signer = useChainSigner();
+  const inDesktop = useIsDesktopBrowserWallet();
+  const { setToast } = useAuth();
+  const locale = useBrowserLocale();
+  const queryClient = useQueryClient();
+  const inFlightRef = useRef(false);
+  // A poll made whose message wasn't posted, for the next send of its draft.
+  const madeRef = useRef<{
+    readonly key: string;
+    readonly receipt: ChainPollReceipt;
+  } | null>(null);
+  const [stage, setStage] = useState<ChainEntryStage | null>(null);
+
+  const run = useCallback(
+    async (body: DropMutationBody): Promise<boolean> => {
+      const poll = body.drop.poll;
+      // The wave, by 6529.io's id.
+      const waveId = body.drop.wave_id;
+      const key = pollKeyOf(body.drop);
+      const made = madeRef.current?.key === key ? madeRef.current : null;
+      let receipt: ChainPollReceipt;
+      let inBlock = true;
+      try {
+        if (made !== null) {
+          receipt = made.receipt;
+        } else if (config === undefined || !poll) {
+          throw new Error("No wallet connection");
+        } else {
+          receipt = await writeChainPollCreate(config, signer(config), {
+            waveId,
+            scope: waveId,
+            question: pollQuestionOf(body.drop),
+            options: Array.from(poll.options),
+            multichoice: poll.multichoice,
+            anonymous: poll.anonymous === true,
+            onlyPosters: poll.only_droppers_can_respond === true,
+            closeTime: poll.closing_time,
+            inDesktop,
+            onStage: setStage,
+          });
+        }
+      } catch (error) {
+        if (!(error instanceof ChainPollPendingError)) {
+          const toast = failureToast(locale, error);
+          if (toast) {
+            setToast(toast);
+          }
+          return false;
+        }
+        // Sent, in no block yet: it may still land, and its id is known.
+        receipt = error.receipt;
+        inBlock = false;
+      }
+      const queued = queueDrop({
+        ...body,
+        drop: messageNamingPoll(body.drop, receipt),
+      });
+      if (!queued) {
+        // The draft stays, and its next send posts this poll's message.
+        madeRef.current = { key, receipt };
+        setToast({ message: MESSAGE_NOT_POSTED, type: "warning" });
+        return false;
+      }
+      madeRef.current = null;
+      // The wave's Polls tab lists the poll once 6529.io has read its final
+      // block and linked it to the message.
+      scheduleIndexRefresh(() =>
+        queryClient.invalidateQueries({
+          queryKey: [QueryKey.WAVE_POLLS, { waveId }],
+        })
+      );
+      setToast(
+        inBlock
+          ? {
+              type: "success",
+              title: inBlockWords(locale).done,
+              description: POLL_DONE_NOTE,
+            }
+          : { message: POLL_PENDING, type: "warning" }
+      );
+      return true;
+    },
+    [config, inDesktop, locale, queryClient, queueDrop, setToast, signer]
+  );
+
+  const send = useCallback(
+    (body: DropMutationBody): false | Promise<boolean> => {
+      if (inFlightRef.current) {
+        setToast({ message: POLL_IN_FLIGHT, type: "error" });
+        return false;
+      }
+      inFlightRef.current = true;
+      setStage("preparing");
+      return run(body).finally(() => {
+        inFlightRef.current = false;
+        setStage(null);
+      });
+    },
+    [run, setToast]
+  );
+
+  return { stage, send: active ? send : null };
+}

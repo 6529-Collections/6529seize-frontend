@@ -129,6 +129,7 @@ jest.mock("@/lib/chain-identity/active", () => ({
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: jest.fn(() => false),
   useWaveMovedToChain: jest.fn(() => false),
+  useChainPollsActive: jest.fn(() => false),
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
