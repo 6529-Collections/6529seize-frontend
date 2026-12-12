@@ -14,7 +14,7 @@ import { isChainId, resolveWave } from "./ids";
 import { chainGroupIdOf } from "./groupIds";
 import { WaveSettingsRefusal } from "./settingsRefusal";
 import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
-import { identityOfWallet, walletSigning } from "./signing";
+import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
 import {
   editWaveDocument,
   readWaveDocument,
@@ -295,6 +295,8 @@ export async function writeChainWaveSettings(
   signal?: AbortSignal
 ): Promise<ChainWaveSettingsReceipt> {
   input.onStage?.("preparing");
+  // Before any read, and before the new settings document is stored.
+  await assertGatewayReady(signal);
   const identity = await identityOfWallet(wallet, signal);
   const wave = hubOf(await resolveWave(input.waveId, signal));
   if (wave.status !== "open") {
