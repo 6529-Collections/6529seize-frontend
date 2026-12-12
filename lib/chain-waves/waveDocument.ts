@@ -130,16 +130,18 @@ export function editWaveDocument(
     edit.slowModeCooldownMs !== undefined ||
     edit.repliesOpen !== undefined ||
     edit.repliesCollapsed !== undefined;
-  let chat = isRecord(next["chat"]) ? next["chat"] : {};
+  const docChat = next["chat"];
+  const hadChat = isRecord(docChat);
+  let chat = hadChat ? docChat : {};
   if (edit.linksDisabled !== undefined) {
     chat = withField(chat, "links_disabled", edit.linksDisabled);
   }
   if (edit.slowModeCooldownMs !== undefined) {
-    chat = withField(
-      chat,
-      "slow_mode_cooldown_ms",
-      checkedSlowMode(edit.slowModeCooldownMs)
-    );
+    const slowMode = checkedSlowMode(edit.slowModeCooldownMs);
+    // A slow mode already null reads as off on 6529.io: off keeps it.
+    if (slowMode !== null || chat["slow_mode_cooldown_ms"] !== null) {
+      chat = withField(chat, "slow_mode_cooldown_ms", slowMode);
+    }
   }
   if (edit.repliesOpen !== undefined || edit.repliesCollapsed !== undefined) {
     let replies = isRecord(chat["replies"]) ? chat["replies"] : {};
@@ -151,10 +153,10 @@ export function editWaveDocument(
     }
     chat = withField(chat, "replies", replies);
   }
-  // A document without chat settings keeps none when the edit leaves none
-  // (slow mode turned off there): an empty chat would change the document
-  // without changing anything 6529.io reads, and still need a signature.
-  const hadChat = isRecord(next["chat"]);
+  // A document whose chat isn't an object (none, null or a list) gets one
+  // only when the edit leaves a setting in it: slow mode turned off there
+  // would add an empty chat, which 6529.io reads as none, and still ask
+  // for a signature.
   if (chatEdited && (hadChat || Object.keys(chat).length > 0)) {
     next = withField(next, "chat", chat);
   }

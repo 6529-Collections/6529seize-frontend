@@ -334,11 +334,6 @@ describe("a wave settings change on the browser wallet page", () => {
     }
   );
 
-  it("gets no edit from the website for slow mode turned off on a document without chat", () => {
-    const { chat: _chat, ...before } = CURRENT;
-    expect(editWaveDocument(before, { slowModeCooldownMs: null })).toBeNull();
-  });
-
   it.each([
     ["a setting and anything else", { enabled: true, links_disabled: true }],
     ["nothing", {}],

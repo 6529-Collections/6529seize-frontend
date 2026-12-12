@@ -506,6 +506,7 @@ function withoutSettings(doc: Json): Json {
     ...rest
   } = doc;
   if (docChat === undefined) return rest;
+  // settingsOf refuses a chat that isn't an object first; a guard only.
   if (!isRecord(docChat)) return { ...rest, chat: docChat };
   const {
     links_disabled: _links,
