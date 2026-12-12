@@ -157,7 +157,6 @@
   "chainIdentity.waiting.heading": "Waiting changes",
   "chainIdentity.waiting.body": "Any long-standing wallet of your identity can cancel a change here until 23:59 UTC the day before its date. A change that can no longer apply when its date comes is listed below with the reason.",
   "chainIdentity.waiting.bodyTooNew": "This wallet is too new to cancel one.",
-  "chainIdentity.waiting.bodyDesktop": "6529 Desktop's wallet can't sign a cancel yet. To cancel one, open 6529.io in a browser with this wallet.",
   "chainIdentity.waiting.join": "{wallet} joins your identity on {date}, after 00:00 UTC.",
   "chainIdentity.waiting.remove": "{wallet} is removed from your identity on {date}, after 00:00 UTC.",
   "chainIdentity.waiting.removeThis": "This wallet is removed from your identity on {date}, after 00:00 UTC.",

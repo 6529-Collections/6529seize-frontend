@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import Button from "@/components/utils/button/Button";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -206,9 +205,10 @@ function goneText(locale: SupportedLocale, error: unknown): string | null {
  * or reaches that time, and once its draft expires, until Cancel drafts
  * it again; and once a listed
  * change comes due, the list is read again every 15 seconds for up to 10
- * minutes, until no listed change is past due. 6529 Desktop's browser
- * wallet doesn't sign a cancel yet (its table of network operations has no
- * POLICY_CANCEL), so there the list says to use a browser instead.
+ * minutes, until no listed change is past due. In 6529 Desktop with a
+ * browser wallet, the cancel goes to the browser wallet page like the
+ * identity's other changes; a 6529 Desktop build without POLICY_CANCEL in
+ * its table shows Continue in your browser instead.
  */
 export default function ChainWaitingChanges({
   wallet,
@@ -224,7 +224,6 @@ export default function ChainWaitingChanges({
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
-  const forwarding = useIsDesktopBrowserWallet();
   const signer = useChainSigner();
   // The change being cancelled: fixed when its Cancel is clicked.
   const [target, setTarget] = useState<ChainControlChange | null>(null);
@@ -293,7 +292,6 @@ export default function ChainWaitingChanges({
     return null;
   }
   const senior = isSenior(control, wallet);
-  const canCancel = senior && !forwarding;
   // Still listed, but past its cancel's end: too late, and due at 00:00
   // UTC or, from then, was due. Before its end, past its draft's expiry:
   // cancel again.
@@ -355,12 +353,9 @@ export default function ChainWaitingChanges({
           }),
         });
 
-  let bodyExtra = "";
-  if (!senior) {
-    bodyExtra = ` ${t(locale, "chainIdentity.waiting.bodyTooNew")}`;
-  } else if (forwarding) {
-    bodyExtra = ` ${t(locale, "chainIdentity.waiting.bodyDesktop")}`;
-  }
+  const bodyExtra = senior
+    ? ""
+    : ` ${t(locale, "chainIdentity.waiting.bodyTooNew")}`;
 
   return (
     <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
@@ -387,7 +382,7 @@ export default function ChainWaitingChanges({
                   >
                     {waitingText(locale, change, wallet)}
                   </span>
-                  {canCancel && cancelOpen(change, nowMs) && (
+                  {senior && cancelOpen(change, nowMs) && (
                     <Button
                       variant="secondary"
                       size="sm"
