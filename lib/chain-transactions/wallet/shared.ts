@@ -18,7 +18,9 @@ const isRecord = (value: unknown): value is Json =>
 
 const WORD = /^0x[0-9a-fA-F]{64}$/;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-const HEX = /^0x(?:[0-9a-fA-F]{2})*$/;
+/** Whole bytes of hex: 0x and an even count of hex digits. */
+const isHexBytes = (value: string): boolean =>
+  /^0x[0-9a-fA-F]*$/.test(value) && value.length % 2 === 0;
 
 const byte = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 255;
@@ -87,7 +89,7 @@ function nodeOf(value: unknown): RuleNode | null {
   }
   const inputs = listOf(value["inputs"], (v) => (byte(v) ? v : null));
   const arg = value["arg"];
-  if (inputs === null || typeof arg !== "string" || !HEX.test(arg)) {
+  if (inputs === null || typeof arg !== "string" || !isHexBytes(arg)) {
     return null;
   }
   return {
@@ -303,16 +305,17 @@ function paymentOf(value: unknown): ProposalPayment | null {
   }
   const assetId = word(value["assetId"]);
   const amount = big(value["amount"]);
-  const to = value["to"];
-  const recipient =
-    to["kind"] === "address"
-      ? address(to["address"])
-      : to["kind"] === "account"
-        ? word(to["account"])
-        : null;
   return assetId === null || amount === null
     ? null
-    : { assetId, amount, to: recipient };
+    : { assetId, amount, to: recipientOf(value["to"]) };
+}
+
+/** A payment's recipient: a wallet's address, or an identity's or shared wallet's id. */
+function recipientOf(to: Json): string | null {
+  if (to["kind"] === "address") {
+    return address(to["address"]);
+  }
+  return to["kind"] === "account" ? word(to["account"]) : null;
 }
 
 function pairOf(value: unknown): ProposalRow["pair"] | null {

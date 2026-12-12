@@ -64,7 +64,9 @@ const isRecord = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-const HEX = /^0x(?:[0-9a-fA-F]{2})*$/;
+/** Whole bytes of hex: 0x and an even count of hex digits. */
+const isHexBytes = (value: string): boolean =>
+  /^0x[0-9a-fA-F]*$/.test(value) && value.length % 2 === 0;
 
 const byte = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 255;
@@ -112,7 +114,7 @@ function nodeOf(value: unknown): RuleNode | null {
   }
   const inputs = listOf(value["inputs"], (v) => (byte(v) ? v : null));
   const arg = value["arg"];
-  if (inputs === null || typeof arg !== "string" || !HEX.test(arg)) {
+  if (inputs === null || typeof arg !== "string" || !isHexBytes(arg)) {
     return null;
   }
   return {
@@ -146,7 +148,7 @@ export function walletPolicyOf(value: unknown): WalletPolicyRead | null {
     nodes,
     dailyLimit: BigInt(value["dailyLimit"]),
     recoveryDelayDays: days as number,
-    soloStop: solo === null ? null : (solo as number),
+    soloStop: solo,
   };
 }
 
@@ -242,7 +244,7 @@ export function walletRulesOf(data: unknown): WalletRulesRead | null {
     cooldown,
     pending,
     lastSoloStopMs: data["lastSoloStopMs"],
-    soloStopAgainAtMs: again === null ? null : (again as number),
+    soloStopAgainAtMs: again,
   };
 }
 

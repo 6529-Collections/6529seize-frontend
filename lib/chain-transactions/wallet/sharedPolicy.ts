@@ -166,7 +166,7 @@ const ZERO_WORD = `0x${"0".repeat(64)}`;
 
 /** An argument's bytes; null when it isn't whole bytes of hex. */
 function bytesOf(arg: string): number[] | null {
-  if (!/^0x(?:[0-9a-fA-F]{2})*$/.test(arg)) {
+  if (!/^0x[0-9a-fA-F]*$/.test(arg) || arg.length % 2 !== 0) {
     return null;
   }
   const out: number[] = [];

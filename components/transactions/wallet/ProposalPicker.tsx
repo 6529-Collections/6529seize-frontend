@@ -45,6 +45,28 @@ function whatText(
     : t(locale, "transactions.do.approve.pick.pay.assetTo", { to });
 }
 
+/** How many members approved it. */
+function approvalsText(locale: SupportedLocale, count: number): string {
+  if (count === 0) {
+    return t(locale, "transactions.do.approve.pick.approvals.none");
+  }
+  if (count === 1) {
+    return t(locale, "transactions.do.approve.pick.approvals.one");
+  }
+  return t(locale, "transactions.do.approve.pick.approvals", { count });
+}
+
+/** A row's border and background: picked, open, or closed. */
+function rowTone(checked: boolean, open: boolean): string {
+  if (checked) {
+    return "tw-border-primary-400/60 tw-bg-primary-500/10";
+  }
+  if (open) {
+    return "tw-cursor-pointer tw-border-white/[0.07] tw-bg-iron-950/40 hover:tw-border-white/20";
+  }
+  return "tw-border-white/[0.05] tw-bg-transparent";
+}
+
 /** Who proposed it, how many approved, and whether and how long it's open. */
 function detailTexts(
   locale: SupportedLocale,
@@ -59,14 +81,7 @@ function detailTexts(
       })
     );
   }
-  const count = row.memberApprovals;
-  parts.push(
-    count === 0
-      ? t(locale, "transactions.do.approve.pick.approvals.none")
-      : count === 1
-        ? t(locale, "transactions.do.approve.pick.approvals.one")
-        : t(locale, "transactions.do.approve.pick.approvals", { count })
-  );
+  parts.push(approvalsText(locale, row.memberApprovals));
   const closed = proposalClosedAt(row, nowMs);
   if (closed !== null) {
     parts.push(
@@ -136,11 +151,7 @@ export default function ProposalPicker({
             const id = row.proposalId;
             const open = proposalClosedAt(row, nowMs) === null;
             const checked = open && picked === id;
-            const tone = checked
-              ? "tw-border-primary-400/60 tw-bg-primary-500/10"
-              : open
-                ? "tw-cursor-pointer tw-border-white/[0.07] tw-bg-iron-950/40 hover:tw-border-white/20"
-                : "tw-border-white/[0.05] tw-bg-transparent";
+            const tone = rowTone(checked, open);
             return (
               <li key={id}>
                 <label

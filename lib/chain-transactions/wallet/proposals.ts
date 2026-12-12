@@ -120,23 +120,51 @@ export type ProposalAnswerProblem =
   | "CLOSE_NOT_CREATOR"
   | "CLOSE_APPROVED";
 
+/** What the answering wallet's own rules say of its signers, or null. */
+function ownSignersProblem(
+  input: ProposalAnswerInput
+): ProposalAnswerProblem | null {
+  const { proposal, walletRules, signers, nowMs } = input;
+  if (walletRules === null) {
+    return signers.length > 1 ? "SIGNATURE_LIST" : null;
+  }
+  const policy = policyAt(walletRules, nowMs);
+  const signed = signerSet(policy.members, signers, false);
+  if (!signed.ok) {
+    return signed.problem;
+  }
+  const ruleClass = approvalClass(proposal.pair.kind, policy.nodes);
+  return meetsMinimal(policy.nodes, ruleClass, signed.set)
+    ? null
+    : "SIGNER_THRESHOLD";
+}
+
+/**
+ * Why a close would be refused: only the member who proposed a change of
+ * rules closes it, and only while no other member approved it.
+ */
+function closeProblem(
+  proposal: ProposalRead,
+  wallet: string,
+  others: ProposalRead["members"]
+): ProposalAnswerProblem | null {
+  if (!changesRules(proposal.pair.kind)) {
+    return "CLOSE_PAYMENT";
+  }
+  if (proposal.creator !== wallet.toLowerCase()) {
+    return "CLOSE_NOT_CREATOR";
+  }
+  return others.some((member) => member.approved) ? "CLOSE_APPROVED" : null;
+}
+
 export function proposalAnswerProblem(
   input: ProposalAnswerInput
 ): ProposalAnswerProblem | null {
-  const { proposal, act, wallet, walletRules, signers, nowMs } = input;
+  const { proposal, act, wallet, signers, nowMs } = input;
   const kind = proposal.pair.kind;
-  if (walletRules !== null) {
-    const policy = policyAt(walletRules, nowMs);
-    const signed = signerSet(policy.members, signers, false);
-    if (!signed.ok) {
-      return signed.problem;
-    }
-    const ruleClass = approvalClass(kind, policy.nodes);
-    if (!meetsMinimal(policy.nodes, ruleClass, signed.set)) {
-      return "SIGNER_THRESHOLD";
-    }
-  } else if (signers.length > 1) {
-    return "SIGNATURE_LIST";
+  const own = ownSignersProblem(input);
+  if (own !== null) {
+    return own;
   }
   const self = memberIndexOf(proposal, wallet);
   const others = proposal.members.filter((_, i) => i !== self);
@@ -154,18 +182,9 @@ export function proposalAnswerProblem(
   if (act === PROPOSAL_ACT.APPROVE && changesRules(kind) && self < 0) {
     return "NOT_MEMBER";
   }
-  if (act === PROPOSAL_ACT.CLOSE) {
-    if (!changesRules(kind)) {
-      return "CLOSE_PAYMENT";
-    }
-    if (proposal.creator !== wallet.toLowerCase()) {
-      return "CLOSE_NOT_CREATOR";
-    }
-    if (others.some((member) => member.approved)) {
-      return "CLOSE_APPROVED";
-    }
-  }
-  return null;
+  return act === PROPOSAL_ACT.CLOSE
+    ? closeProblem(proposal, wallet, others)
+    : null;
 }
 
 const ANSWER_KEYS: Readonly<
@@ -285,8 +304,7 @@ export function proposalCreateProblem(
     return "EXPIRES_TOO_LATE";
   }
   if (changesRules(kind)) {
-    const member = memberOf(policy.members, creator);
-    if (member === null || member.kind !== MEMBER_KIND.WALLET) {
+    if (memberOf(policy.members, creator)?.kind !== MEMBER_KIND.WALLET) {
       return "NOT_MEMBER";
     }
     const mine = creator.toLowerCase();

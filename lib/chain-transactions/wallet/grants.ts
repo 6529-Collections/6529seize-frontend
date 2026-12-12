@@ -154,7 +154,7 @@ export function grantOf(value: unknown): GrantRead | null {
     grantor,
     granteeKind: value["granteeKind"],
     grantee,
-    ops: ops as number[],
+    ops,
     flags: value["flags"],
     budgets: budgets as GrantBudget[],
     notBefore: value["notBefore"],
@@ -422,9 +422,9 @@ export function capabilityGrantGuard(
   body: CapabilityGrantBody,
   reads: GrantReads
 ): Say | null {
-  const word = grantWord(body, reads);
-  if (word !== null) {
-    return { tone: "bad", key: GRANT_WORDS[word] };
+  const fault = grantWord(body, reads);
+  if (fault !== null) {
+    return { tone: "bad", key: GRANT_WORDS[fault] };
   }
   const problem = grantStateProblem(body, reads);
   return problem === null ? null : refused("CAPABILITY_GRANT", problem);

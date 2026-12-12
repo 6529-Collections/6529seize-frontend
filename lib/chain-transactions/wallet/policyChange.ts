@@ -383,9 +383,8 @@ function soloStopName(
 ): string | null {
   const solo =
     policy.soloStop === null ? undefined : policy.members[policy.soloStop];
-  return solo === undefined || solo.address === null
-    ? null
-    : signerName(locale, policy.members, solo.address);
+  const address = solo?.address ?? null;
+  return address === null ? null : signerName(locale, policy.members, address);
 }
 
 export function policyCancelGuard(
@@ -404,16 +403,16 @@ export function policyCancelGuard(
       },
     };
   }
-  switch (problem) {
-    case null:
-      return null;
-    case "KIND":
-      return { tone: "bad", key: "transactions.do.stop.kind" };
-    case "SIGNATURE_LIST":
-      return { tone: "bad", key: SIGNED_TWICE };
-    default:
-      return refused("POLICY_CANCEL", problem);
+  if (problem === null) {
+    return null;
   }
+  if (problem === "KIND") {
+    return { tone: "bad", key: "transactions.do.stop.kind" };
+  }
+  if (problem === "SIGNATURE_LIST") {
+    return { tone: "bad", key: SIGNED_TWICE };
+  }
+  return refused("POLICY_CANCEL", problem);
 }
 
 /**

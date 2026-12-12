@@ -120,38 +120,68 @@ export function runsOf(nodes: readonly RuleNode[]): RuleNode[][] {
   return runs;
 }
 
+/** The argument length a node takes, by its op; null for an op rules don't use. */
+function argLength(op: number): number | null {
+  if (op === NODE.MEMBER || op === NODE.AT_LEAST) {
+    return 1;
+  }
+  return op === NODE.ALL || op === NODE.ANY ? 0 : null;
+}
+
+/** A node's own fault, at index `i` of its run; null when none. */
+function nodeFault(
+  node: RuleNode,
+  i: number,
+  memberCount: number
+): WalletPolicyFault | null {
+  const arg = argBytes(node.arg);
+  const want = argLength(node.op);
+  if (want === null || arg.length !== want) {
+    return "nodeOp";
+  }
+  if (node.inputs.some((j) => j >= i)) {
+    return "forwardInput";
+  }
+  if (new Set(node.inputs).size !== node.inputs.length) {
+    return "repeatedInput";
+  }
+  const leaf = node.op === NODE.MEMBER;
+  if (leaf !== (node.inputs.length === 0)) {
+    return "inputs";
+  }
+  const k = arg[0] ?? 0;
+  if (leaf && k >= memberCount) {
+    return "memberIndex";
+  }
+  if (node.op === NODE.AT_LEAST && (k < 1 || k > node.inputs.length)) {
+    return "atLeastK";
+  }
+  return null;
+}
+
+/** Whether every node of a run feeds its last one. */
+function allReached(run: readonly RuleNode[]): boolean {
+  const reached = new Set<number>();
+  const next = [run.length - 1];
+  while (next.length > 0) {
+    const i = next.pop() as number;
+    if (!reached.has(i)) {
+      reached.add(i);
+      next.push(...(run[i]?.inputs ?? []));
+    }
+  }
+  return reached.size === run.length;
+}
+
 /** A run's fault, node by node, in the chain's order; null when none. */
 function runFault(
   run: readonly RuleNode[],
   memberCount: number
 ): WalletPolicyFault | null {
   for (const [i, node] of run.entries()) {
-    const arg = argBytes(node.arg);
-    const want =
-      node.op === NODE.MEMBER || node.op === NODE.AT_LEAST
-        ? 1
-        : node.op === NODE.ALL || node.op === NODE.ANY
-          ? 0
-          : null;
-    if (want === null || arg.length !== want) {
-      return "nodeOp";
-    }
-    if (node.inputs.some((j) => j >= i)) {
-      return "forwardInput";
-    }
-    if (new Set(node.inputs).size !== node.inputs.length) {
-      return "repeatedInput";
-    }
-    const leaf = node.op === NODE.MEMBER;
-    if (leaf !== (node.inputs.length === 0)) {
-      return "inputs";
-    }
-    const k = arg[0] ?? 0;
-    if (node.op === NODE.MEMBER && k >= memberCount) {
-      return "memberIndex";
-    }
-    if (node.op === NODE.AT_LEAST && (k < 1 || k > node.inputs.length)) {
-      return "atLeastK";
+    const fault = nodeFault(node, i, memberCount);
+    if (fault !== null) {
+      return fault;
     }
   }
   const named = run
@@ -167,16 +197,31 @@ function runFault(
   if ((depth.at(-1) ?? 0) > WALLET_POLICY_LIMITS.DEPTH) {
     return "depth";
   }
-  const reached = new Set<number>();
-  const next = [run.length - 1];
-  while (next.length > 0) {
-    const i = next.pop() as number;
-    if (!reached.has(i)) {
-      reached.add(i);
-      next.push(...(run[i]?.inputs ?? []));
-    }
+  return allReached(run) ? null : "unreachable";
+}
+
+/**
+ * The runs' fault before their nodes': classes out of order, a run too
+ * long, or a class unknown or missing; null when none.
+ */
+function classesFault(
+  runs: readonly (readonly RuleNode[])[]
+): WalletPolicyFault | null {
+  const classes = runs.map((run) => run[0]?.class ?? 0);
+  if (classes.some((c, i) => i > 0 && (classes[i - 1] ?? 0) >= c)) {
+    return "runs";
   }
-  return reached.size === run.length ? null : "unreachable";
+  if (runs.some((run) => run.length > WALLET_POLICY_LIMITS.RUN_NODES)) {
+    return "runLength";
+  }
+  if (
+    !classes.every((c) => CLASSES.includes(c)) ||
+    !classes.includes(RULE_CLASS.MONEY) ||
+    !classes.includes(RULE_CLASS.POLICY)
+  ) {
+    return "classes";
+  }
+  return null;
 }
 
 /** The members' fault, in the chain's order; null when none. */
@@ -221,19 +266,9 @@ export function walletPolicyFault(
     return members;
   }
   const runs = runsOf(body.nodes);
-  const classes = runs.map((run) => run[0]?.class ?? 0);
-  if (classes.some((c, i) => i > 0 && (classes[i - 1] ?? 0) >= c)) {
-    return "runs";
-  }
-  if (runs.some((run) => run.length > WALLET_POLICY_LIMITS.RUN_NODES)) {
-    return "runLength";
-  }
-  if (
-    !classes.every((c) => CLASSES.includes(c)) ||
-    !classes.includes(RULE_CLASS.MONEY) ||
-    !classes.includes(RULE_CLASS.POLICY)
-  ) {
-    return "classes";
+  const classes = classesFault(runs);
+  if (classes !== null) {
+    return classes;
   }
   for (const run of runs) {
     const fault = runFault(run, body.members.length);
@@ -383,8 +418,7 @@ const sameNodes = (a: readonly RuleNode[], b: readonly RuleNode[]) =>
   a.every((node, i) => {
     const other = b[i];
     return (
-      other !== undefined &&
-      node.class === other.class &&
+      other?.class === node.class &&
       node.op === other.op &&
       node.arg.toLowerCase() === other.arg.toLowerCase() &&
       node.inputs.length === other.inputs.length &&
@@ -395,6 +429,78 @@ const sameNodes = (a: readonly RuleNode[], b: readonly RuleNode[]) =>
 /** The classes with a rule, ascending, each once. */
 const classesOf = (nodes: readonly RuleNode[]) =>
   [...new Set(nodes.map((node) => node.class))].sort((a, b) => a - b);
+
+/**
+ * Whether the daily limit isn't raised, the recovery's wait is the same,
+ * and the member who can stop a recovery alone is none or the same one.
+ */
+function sameFigures(old: WalletPolicyRead, next: WalletPolicyRead): boolean {
+  if (
+    next.dailyLimit > old.dailyLimit ||
+    next.recoveryDelayDays !== old.recoveryDelayDays
+  ) {
+    return false;
+  }
+  return (
+    next.soloStop === null ||
+    (old.soloStop !== null &&
+      sameMember(next.members[next.soloStop], old.members[old.soloStop]))
+  );
+}
+
+/** Whether the same classes have rules in both. */
+function sameClasses(
+  old: readonly RuleNode[],
+  next: readonly RuleNode[]
+): boolean {
+  const before = classesOf(old);
+  const after = classesOf(next);
+  return (
+    before.length === after.length && before.every((c, i) => after[i] === c)
+  );
+}
+
+/** A set of new members as the old members' set, bit i for member i. */
+function oldSetOf(set: number, toOld: readonly number[]): number {
+  let oldSet = 0;
+  for (let i = 0; i < toOld.length; i += 1) {
+    if (((set >> i) & 1) === 1) {
+      oldSet |= 1 << (toOld[i] ?? 0);
+    }
+  }
+  return oldSet;
+}
+
+/**
+ * Whether a class's new rule holds only for sets of members that met the
+ * old one. A rule with weight or time nodes has to be the same rule, its
+ * members the same.
+ */
+function ruleStrengthens(
+  old: WalletPolicyRead,
+  next: WalletPolicyRead,
+  toOld: readonly number[],
+  ruleClass: number
+): boolean {
+  const run = runOf(next.nodes, ruleClass);
+  const was = runOf(old.nodes, ruleClass);
+  if (!isPlain(run) || !isPlain(was)) {
+    const named = (p: WalletPolicyRead, node: RuleNode) =>
+      p.members[argBytes(node.arg)[0] ?? -1];
+    const moved = run.some(
+      (node) =>
+        node.op === NODE.MEMBER &&
+        !sameMember(named(next, node), named(old, node))
+    );
+    return sameNodes(run, was) && !moved;
+  }
+  for (let set = 0; set < 1 << toOld.length; set += 1) {
+    if (evaluate(run, set) && !evaluate(was, oldSetOf(set, toOld))) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  * Whether new rules only strengthen the rules in force, so the chain
@@ -409,64 +515,19 @@ export function strengthens(
   old: WalletPolicyRead,
   next: WalletPolicyRead
 ): boolean {
-  if (
-    next.dailyLimit > old.dailyLimit ||
-    next.recoveryDelayDays !== old.recoveryDelayDays
-  ) {
-    return false;
-  }
-  if (
-    next.soloStop !== null &&
-    (old.soloStop === null ||
-      !sameMember(next.members[next.soloStop], old.members[old.soloStop]))
-  ) {
+  if (!sameFigures(old, next)) {
     return false;
   }
   const toOld = next.members.map((member) =>
     old.members.findIndex((o) => sameMember(member, o))
   );
-  const n = next.members.length;
-  if (toOld.includes(-1) || n > WALLET_POLICY_LIMITS.MEMBERS) {
+  if (toOld.includes(-1) || toOld.length > WALLET_POLICY_LIMITS.MEMBERS) {
     return false;
   }
-  const oldClasses = classesOf(old.nodes);
-  const newClasses = classesOf(next.nodes);
-  if (
-    oldClasses.length !== newClasses.length ||
-    oldClasses.some((c, i) => newClasses[i] !== c)
-  ) {
-    return false;
-  }
-  for (const ruleClass of newClasses) {
-    const run = runOf(next.nodes, ruleClass);
-    const was = runOf(old.nodes, ruleClass);
-    if (!isPlain(run) || !isPlain(was)) {
-      const named = (p: WalletPolicyRead, node: RuleNode) =>
-        p.members[argBytes(node.arg)[0] ?? -1];
-      const moved = run.some(
-        (node) =>
-          node.op === NODE.MEMBER &&
-          !sameMember(named(next, node), named(old, node))
-      );
-      if (!sameNodes(run, was) || moved) {
-        return false;
-      }
-      continue;
-    }
-    for (let set = 0; set < 1 << n; set += 1) {
-      if (!evaluate(run, set)) {
-        continue;
-      }
-      let oldSet = 0;
-      for (let i = 0; i < n; i += 1) {
-        if (((set >> i) & 1) === 1) {
-          oldSet |= 1 << (toOld[i] ?? 0);
-        }
-      }
-      if (!evaluate(was, oldSet)) {
-        return false;
-      }
-    }
-  }
-  return true;
+  return (
+    sameClasses(old.nodes, next.nodes) &&
+    classesOf(next.nodes).every((ruleClass) =>
+      ruleStrengthens(old, next, toOld, ruleClass)
+    )
+  );
 }
