@@ -1,7 +1,6 @@
+import { createHash } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
-import { prepareProfileDoc } from "@/lib/chain-identity/profileDoc";
-import { contentCidOf } from "@/lib/identity-content/contentCid";
 import {
   keyAuthAtKey,
   keyAuthKey,
@@ -119,27 +118,33 @@ export const IDENTITY_PAGE_DOCUMENT = {
   banner1: "#312e81",
   banner2: "#be185d",
 } as const;
-const DOCUMENT_BYTES = (() => {
-  const { unsigned } = prepareProfileDoc(
-    {
-      principal: north.principalId as `0x${string}`,
-      version: 1,
-      prev: "0x",
-      fields: new Map([
-        ["avatar", "https://pictures.example/northlight.webp"],
-        ["banner1", IDENTITY_PAGE_DOCUMENT.banner1],
-        ["banner2", IDENTITY_PAGE_DOCUMENT.banner2],
-        ["bio", IDENTITY_PAGE_DOCUMENT.about],
-        ["displayName", north.handle],
-      ]),
-    },
-    `0x${"5d".repeat(32)}`
-  );
-  const bytes = new Uint8Array(unsigned.length + 4);
-  bytes.set(unsigned);
-  return bytes;
-})();
-const DOCUMENT_CID = contentCidOf(DOCUMENT_BYTES).hex;
+// ProfileDoc.v1 bytes, written here so the page's own reader checks them:
+// each string after its u32 length, the fields in key order.
+const u32 = (n: number) => n.toString(16).padStart(8, "0");
+const text = (value: string) => {
+  const hex = Buffer.from(value, "utf8").toString("hex");
+  return u32(hex.length / 2) + hex;
+};
+const DOCUMENT_FIELDS: readonly (readonly [string, string])[] = [
+  ["avatar", "https://pictures.example/northlight.webp"],
+  ["banner1", IDENTITY_PAGE_DOCUMENT.banner1],
+  ["banner2", IDENTITY_PAGE_DOCUMENT.banner2],
+  ["bio", IDENTITY_PAGE_DOCUMENT.about],
+  ["displayName", north.handle],
+];
+const DOCUMENT_BYTES = Buffer.from(
+  text("6529.ProfileDoc.v1") +
+    north.principalId.slice(2) +
+    u32(1) + // version
+    u32(0) + // prev: none
+    "5d".repeat(32) + // nonce
+    u32(DOCUMENT_FIELDS.length) +
+    DOCUMENT_FIELDS.map(([key, value]) => text(key) + text(value)).join("") +
+    u32(0), // sig: none
+  "hex"
+);
+/** CIDv1, raw, sha2-256, in hex, as the chain names it. */
+const DOCUMENT_CID = `0x01551220${createHash("sha256").update(DOCUMENT_BYTES).digest("hex")}`;
 
 /** northlight with that profile document named on the chain. */
 const NORTHLIGHT_WITH_DOCUMENT = {
@@ -785,7 +790,7 @@ export async function routeIdentityPageGateway(
     if (state === "profile-document" && path === `/v1/docs/${DOCUMENT_CID}`) {
       await route.fulfill({
         headers: { ...CORS, "content-type": "application/octet-stream" },
-        body: Buffer.from(DOCUMENT_BYTES),
+        body: DOCUMENT_BYTES,
       });
       return;
     }
