@@ -576,15 +576,17 @@ for (const width of WIDTHS) {
                     IDENTITY_PAGE_DOCUMENT.about,
                     { timeout: 30_000 }
                   );
-                  await expect(
-                    page.locator(
-                      "[data-profile-banner] div[style*='linear-gradient']"
-                    )
-                  ).toHaveAttribute(
-                    "style",
-                    new RegExp(
-                      `${IDENTITY_PAGE_DOCUMENT.banner1} 0%, ${IDENTITY_PAGE_DOCUMENT.banner2} 100%`
-                    )
+                  // The browser writes the colours back as rgb().
+                  const rgb = (color: string) =>
+                    `rgb(${[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
+                  expect(
+                    await page
+                      .locator(
+                        "[data-profile-banner] div[style*='linear-gradient']"
+                      )
+                      .getAttribute("style")
+                  ).toContain(
+                    `${rgb(IDENTITY_PAGE_DOCUMENT.banner1)} 0%, ${rgb(IDENTITY_PAGE_DOCUMENT.banner2)} 100%`
                   );
                 }
                 if (tab === "validators" && readsChain) {
