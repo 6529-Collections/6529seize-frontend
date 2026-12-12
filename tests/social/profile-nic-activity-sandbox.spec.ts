@@ -336,7 +336,8 @@ test.describe("Profile NIC activity @local-only", () => {
     }
     if (test.info().project.name === "web-desktop-chromium") {
       await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.goto("/playwright/history", { waitUntil: "domcontentloaded" });
+      // Within the app, so the NIC press lands on a hydrated page.
+      await openTab(page, "History");
       await selectNic(page, 1440);
       await filter.click();
       const desktopMenu = page.getByRole("list", { name: "Activity types" });
