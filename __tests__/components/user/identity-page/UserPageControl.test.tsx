@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
 import UserPageControl from "@/components/user/identity-page/UserPageControl";
+import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import {
   useChainIdentityOf,
   useIdentityControl,
@@ -10,12 +13,36 @@ import {
   NORTH_CONTROL,
   NORTH_VALIDATORS,
   apiIdentity,
+  chainData,
   chainIdentity,
   north,
   settled,
 } from "./identityPageTestFixture";
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: jest.fn(() => ({ address: undefined })),
+}));
+jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  useChainIdentityActive: () => true,
+}));
+jest.mock("@/lib/chain-identity/config", () => ({
+  ...jest.requireActual("@/lib/chain-identity/config"),
+  isChainIdentityEnabled: jest.fn(() => false),
+}));
+jest.mock("@/components/chain-identity/useChainIdentityData", () => ({
+  useChainIdentityData: jest.fn(),
+}));
+// This browser's key has its own tests; here it shows what it is given.
+let mockSession: Record<string, unknown> | null = null;
+jest.mock("@/components/chain-identity/ChainIdentitySession", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    mockSession = props;
+    return <section id="chain-identity-session" data-testid="session" />;
+  },
+}));
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   ...jest.requireActual("@/components/user/identity-page/useIdentityChain"),
   readsChain: () => true,
@@ -35,6 +62,12 @@ beforeEach(() => {
     .mocked(useIdentityValidators)
     .mockReturnValue(settled(NORTH_VALIDATORS) as never);
   control.mockReturnValue(settled(NORTH_CONTROL) as never);
+  mockSession = null;
+  jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+  jest
+    .mocked(useSeizeConnectContext)
+    .mockReturnValue({ address: undefined } as never);
+  jest.mocked(isChainIdentityEnabled).mockReturnValue(false);
 });
 
 describe("UserPageControl", () => {
@@ -170,5 +203,101 @@ describe("UserPageControl", () => {
     expect(screen.queryByText("Recovery code")).not.toBeInTheDocument();
     expect(screen.queryByText("Recovery contacts")).not.toBeInTheDocument();
     expect(screen.getByText("Groups")).toBeInTheDocument();
+  });
+});
+
+describe("UserPageControl with your identity's changes from /network/identity", () => {
+  beforeEach(() => {
+    jest.mocked(isChainIdentityEnabled).mockReturnValue(true);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(chainIdentity("northlight")) as never);
+  });
+
+  const signedInWith = (address: string | undefined, who = "northlight") => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity(who as "northlight" | "quietharbor"),
+    } as never);
+    jest.mocked(useSeizeConnectContext).mockReturnValue({ address } as never);
+  };
+
+  it("puts this browser's key and the delegations beside the devices, signed in with one of your wallets", () => {
+    signedInWith(north.primary);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(useChainIdentityData).toHaveBeenLastCalledWith(north.primary);
+    expect(screen.getByTestId("session")).toBeInTheDocument();
+    expect(mockSession).toMatchObject({
+      wallet: north.primary,
+      principalId: north.principalId,
+      sessionKey: null,
+      pendingKey: null,
+    });
+    const delegations = document.getElementById("chain-identity-delegations");
+    expect(delegations).not.toBeNull();
+    expect(
+      within(delegations!).getByRole("heading", { name: "Delegations" })
+    ).toBeInTheDocument();
+    expect(
+      within(delegations!).getByRole("link", { name: /Delegation Center/ })
+    ).toHaveAttribute("href", "/safe-collecting");
+    // The key and the delegations come after the rules and the devices.
+    const devices = screen.getByText("2 devices act for you");
+    expect(
+      devices.compareDocumentPosition(screen.getByTestId("session")) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("says where the rules change, with no link back to /network/identity", () => {
+    signedInWith(north.primary);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByText("You change them in the validator app.")
+    ).toBeInTheDocument();
+    for (const link of screen.queryAllByRole("link")) {
+      expect(link.getAttribute("href")).not.toMatch(/^\/network\/identity/);
+    }
+  });
+
+  it("refreshes the chain's reads when the key changes", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(chainIdentity("northlight"), { refresh }) as never
+      );
+    signedInWith(north.primary);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    (mockSession?.["onChanged"] as () => void)();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no key on someone else's identity", () => {
+    signedInWith(north.primary, "quietharbor");
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("session")).not.toBeInTheDocument();
+    expect(document.getElementById("chain-identity-delegations")).toBeNull();
+  });
+
+  it("offers no key signed in with a wallet the chain has in another identity", () => {
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(chainIdentity("quietharbor")) as never);
+    signedInWith(north.primary);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("session")).not.toBeInTheDocument();
+  });
+
+  it("offers no key signed out of a wallet, or before the switch-on", () => {
+    signedInWith(undefined);
+    const { unmount } = render(
+      <UserPageControl profile={apiIdentity("northlight")} />
+    );
+    expect(screen.queryByTestId("session")).not.toBeInTheDocument();
+    unmount();
+    jest.mocked(isChainIdentityEnabled).mockReturnValue(false);
+    signedInWith(north.primary);
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("session")).not.toBeInTheDocument();
   });
 });

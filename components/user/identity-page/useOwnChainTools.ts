@@ -1,0 +1,87 @@
+"use client";
+
+import type { Hex } from "viem";
+import { useAuth } from "@/components/auth/Auth";
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { isOwnIdentity } from "@/helpers/ProfileHelpers";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
+import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
+import { useIdentityChainSummary } from "./IdentityHeaderChain";
+
+/**
+ * The wallet signed in, when the 6529 chain's own changes show on this
+ * page: your identity on the chain, signed in with one of its wallets.
+ */
+export function useManagedWallet(
+  isOwn: boolean,
+  wallets: readonly string[],
+  identity: ChainIdentityRead | null
+): Hex | null {
+  const hydrated = useHasHydrated();
+  const { address } = useSeizeConnectContext();
+  const active = useChainIdentityActive();
+  const signedIn = address?.toLowerCase() ?? null;
+  const shows =
+    hydrated &&
+    isOwn &&
+    isChainIdentityEnabled() &&
+    active &&
+    identity !== null &&
+    signedIn !== null &&
+    wallets.includes(signedIn);
+  return shows ? (address as Hex) : null;
+}
+
+/**
+ * Your own identity's changes on the 6529 chain, on its page, as
+ * /network/identity made them: the wallet signed in when it is one of the
+ * identity's wallets on the chain, and that page's reads for it (the
+ * identity by that wallet, the chain's rule version, the balances, the REP
+ * and NIC given, this browser's key). `wallet` and `identity` are null
+ * where the changes don't show: someone else's page, signed out, before
+ * the switch-on, or a wallet outside the identity. `joiner` is the wallet
+ * signed in on your own page when the chain has it in no identity: the
+ * requests to join one wait for it.
+ */
+export function useOwnChainTools(profile: ApiIdentity) {
+  const { connectedProfile } = useAuth();
+  const isOwn = isOwnIdentity(connectedProfile, profile);
+  const summary = useIdentityChainSummary(profile);
+  const hydrated = useHasHydrated();
+  const { address } = useSeizeConnectContext();
+  const active = useChainIdentityActive();
+  const wallet = useManagedWallet(
+    isOwn,
+    summary.wallets,
+    summary.chainIdentity
+  );
+  // The wallet signed in on your own page: the chain says which identity,
+  // if any, it is in.
+  const signedIn =
+    hydrated && isOwn && isChainIdentityEnabled() && active && address
+      ? (address as Hex)
+      : null;
+  const data = useChainIdentityData(signedIn ?? undefined);
+  const read = data.identity.data ?? null;
+  const joiner =
+    signedIn !== null &&
+    wallet === null &&
+    data.identity.isSuccess &&
+    data.identity.data === null
+      ? signedIn
+      : null;
+  // The signed-in wallet's identity, once the chain says it is this page's.
+  const identity =
+    wallet !== null &&
+    read !== null &&
+    summary.chainIdentity !== null &&
+    read.principalId.toLowerCase() ===
+      summary.chainIdentity.principalId.toLowerCase()
+      ? read
+      : null;
+  return { isOwn, summary, wallet, joiner, data, identity } as const;
+}

@@ -144,3 +144,45 @@ export function settled<T>(data: T) {
     refetch: jest.fn(),
   };
 }
+
+/** A react-query result still waiting, for a mocked hook. */
+export function waiting() {
+  return {
+    data: undefined,
+    isPending: true,
+    isSuccess: false,
+    isError: false,
+    refetch: jest.fn(),
+  };
+}
+
+/** Made-up fee settings: the currency asset and the rejoin wait. */
+export const OPS = {
+  currencyAsset: hex("0x00000000000000000000000000000000000000c1"),
+  rejoinWaitMs: 86_400_000,
+};
+
+/**
+ * What useChainIdentityData gives for the wallet signed in: the identity
+ * the chain has it in (null: none; undefined: still read), and the rest.
+ */
+export function chainData(
+  identity: ChainIdentityRead | null | undefined,
+  extra: { readonly refresh?: jest.Mock } = {}
+) {
+  const read = identity === undefined ? waiting() : settled(identity);
+  const has = identity !== undefined && identity !== null;
+  return {
+    identity: read,
+    ops: settled(OPS),
+    ruleVersion: 3,
+    balances: settled({
+      wallet: 2_000_000_000_000_000_000n,
+      identity: has ? 5_000_000_000_000_000_000n : null,
+    }),
+    given: settled({ rep: 0n, nic: 0n }),
+    session: settled(null),
+    pendingSession: settled(null),
+    refresh: extra.refresh ?? jest.fn(() => Promise.resolve()),
+  };
+}

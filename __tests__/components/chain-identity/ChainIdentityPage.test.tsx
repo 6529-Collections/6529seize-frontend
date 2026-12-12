@@ -421,7 +421,7 @@ it("shows an identity's sections and its handle", async () => {
   for (const heading of [
     "REP and NIC",
     "Handle",
-    "Profile",
+    "Your details",
     "Wallets",
     "Sign on this browser",
     "Delegations",
@@ -454,7 +454,7 @@ it("shows the REP and NIC left to give: the TDH less what was given", async () =
   render(<ChainIdentityPage />);
   expect(
     await screen.findByText(
-      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's profile page."
+      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's identity page."
     )
   ).toBeInTheDocument();
   expect(await screen.findByText("3,800 of 5,000")).toBeInTheDocument();

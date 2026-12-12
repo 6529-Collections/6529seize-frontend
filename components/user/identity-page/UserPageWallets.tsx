@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import ChainFollowedStatus from "@/components/chain-identity/ChainFollowedStatus";
+import ChainIdentityFees from "@/components/chain-identity/ChainIdentityFees";
+import { ChainIdentityBalances } from "@/components/chain-identity/ChainIdentitySummary";
 import ChainIdentityWallets, {
   type PolicyGate,
 } from "@/components/chain-identity/ChainIdentityWallets";
-import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
-import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
+import ChainJoinRequests from "@/components/chain-identity/ChainJoinRequests";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
@@ -45,6 +47,9 @@ import {
   useWalletHoldings,
   useWalletRules,
 } from "./useIdentityChain";
+import OwnChainScope from "./OwnChainScope";
+import { useBringIntoView } from "./ownSections";
+import { useOwnChainTools } from "./useOwnChainTools";
 import WalletShortcuts from "./WalletShortcuts";
 
 const MANAGE_HREF = "/network/identity#chain-identity-wallets";
@@ -230,24 +235,34 @@ function policyGateOf(read: {
 /**
  * Add a wallet and Leave this identity: /network/identity's own flows.
  * Signed in with one of the identity's wallets, they are here; signed in
- * with another wallet, a line says which wallet to use.
+ * with another wallet, a line says which wallet to use, and the requests
+ * for that wallet to join an identity show under it.
  */
 function ManageWallets({
   name,
   wallets,
   identity,
   managed,
+  joiner,
   listedElsewhere,
+  rejoinWaitMs,
   onChanged,
+  onIncluded,
 }: {
   readonly name: string;
   readonly wallets: readonly string[];
   readonly identity: ChainIdentityRead | null;
   /** The wallet signed in, when the 6529 chain's wallet changes show. */
   readonly managed: Hex | null;
+  /** The wallet signed in, when the chain has it in no identity yet. */
+  readonly joiner: Hex | null;
   /** The wallets the "Each wallet" list shows, with their tags. */
   readonly listedElsewhere: readonly string[];
+  /** The chain's wait before a wallet that left can join again; null: unknown. */
+  readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
+  /** Hears a leave or a join once a block holds it: the tab shows where it stands. */
+  readonly onIncluded: (txId: Hex, final: boolean) => void;
 }) {
   const locale = useBrowserLocale();
   const config = useConfig();
@@ -269,8 +284,9 @@ function ManageWallets({
         wallet={managed}
         config={config}
         identity={identity}
-        rejoinWaitMs={null}
+        rejoinWaitMs={rejoinWaitMs}
         onChanged={onChanged}
+        onIncluded={onIncluded}
         policyRead={policyGateOf(policy)}
         compact={{
           heading: t(locale, "identityPage.wallets.manageHeading"),
@@ -294,44 +310,31 @@ function ManageWallets({
     );
   }
   return (
-    <div
-      className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-    >
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "identityPage.wallets.manageConnect", { name })}
-      </p>
-      <Link
-        href={MANAGE_HREF}
-        className="desktop-hover:hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
+    <>
+      <div
+        className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
       >
-        {t(locale, "identityPage.wallets.manageLink")}
-      </Link>
-    </div>
+        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+          {t(locale, "identityPage.wallets.manageConnect", { name })}
+        </p>
+        <Link
+          href={MANAGE_HREF}
+          className="desktop-hover:hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
+        >
+          {t(locale, "identityPage.wallets.manageLink")}
+        </Link>
+      </div>
+      {joiner ? (
+        <ChainJoinRequests
+          wallet={joiner}
+          config={config}
+          rejoinWaitMs={rejoinWaitMs}
+          onChanged={onChanged}
+          onIncluded={onIncluded}
+        />
+      ) : null}
+    </>
   );
-}
-
-/**
- * The wallet signed in, when the 6529 chain's own wallet changes show on
- * this page: your identity on the chain, signed in with one of its wallets.
- */
-function useManagedWallet(
-  isOwn: boolean,
-  wallets: readonly string[],
-  identity: ChainIdentityRead | null
-): Hex | null {
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  const active = useChainIdentityActive();
-  const signedIn = address?.toLowerCase() ?? null;
-  const shows =
-    hydrated &&
-    isOwn &&
-    isChainIdentityEnabled() &&
-    active &&
-    identity !== null &&
-    signedIn !== null &&
-    wallets.includes(signedIn);
-  return shows ? (address as Hex) : null;
 }
 
 /**
@@ -435,11 +438,30 @@ export default function UserPageWallets({
     summary.runsValidator && summary.standsFor
       ? summary.standsFor.toLowerCase()
       : null;
-  const managed = useManagedWallet(
-    isOwn,
-    summary.wallets,
-    summary.chainIdentity
-  );
+  const config = useConfig();
+  // Your own identity's changes, as /network/identity made them.
+  const own = useOwnChainTools(profile);
+  const managed = own.wallet;
+  const ops = own.data.ops.data;
+  const rejoinWaitMs =
+    typeof ops?.rejoinWaitMs === "number" ? ops.rejoinWaitMs : null;
+  const refreshOwn = own.data.refresh;
+  const ownChanged = useCallback(() => {
+    void refreshOwn();
+  }, [refreshOwn]);
+  // A leave a block took: where it stands shows here until final, after
+  // its own section goes with the wallet.
+  const [included, setIncluded] = useState<{
+    readonly txId: Hex;
+    readonly final: boolean;
+  } | null>(null);
+  const fundsShown =
+    managed !== null && own.identity !== null && ops !== undefined;
+  useBringIntoView(fundsShown, [
+    "chain-identity-summary",
+    "chain-identity-fees",
+    "chain-identity-wallets",
+  ]);
   const control = useChainControlOf(
     managed && summary.chainIdentity ? summary.chainIdentity.principalId : null
   );
@@ -512,18 +534,55 @@ export default function UserPageWallets({
             }
           />
         </div>
+        {fundsShown ? (
+          <OwnChainScope ruleVersion={own.data.ruleVersion}>
+            <ChainIdentityBalances
+              identity={own.identity}
+              balances={own.data.balances.data}
+              ruleVersion={own.data.ruleVersion}
+              showHandle={false}
+              heading={t(locale, "identityPage.wallets.feeBalances")}
+            />
+            <ChainIdentityFees
+              wallet={managed}
+              config={config}
+              principalId={own.identity.principalId}
+              currencyAsset={ops.currencyAsset}
+              walletBalance={own.data.balances.data?.wallet ?? null}
+              identityBalance={own.data.balances.data?.identity ?? null}
+              ruleVersion={own.data.ruleVersion}
+              onChanged={ownChanged}
+            />
+          </OwnChainScope>
+        ) : null}
+        {included ? (
+          <div id="chain-identity-included">
+            <ChainFollowedStatus
+              key={included.txId}
+              txId={included.txId}
+              final={included.final}
+              onMove={ownChanged}
+            />
+          </div>
+        ) : null}
         {isOwn ? (
-          <ManageWallets
-            name={name}
-            wallets={summary.wallets}
-            identity={summary.chainIdentity}
-            managed={managed}
-            listedElsewhere={listed}
-            onChanged={() => {
-              void summary.identity.refetch();
-              void holdings.refetch();
-            }}
-          />
+          <OwnChainScope ruleVersion={own.data.ruleVersion}>
+            <ManageWallets
+              name={name}
+              wallets={summary.wallets}
+              identity={summary.chainIdentity}
+              managed={managed}
+              joiner={own.joiner}
+              listedElsewhere={listed}
+              rejoinWaitMs={rejoinWaitMs}
+              onChanged={() => {
+                void summary.identity.refetch();
+                void holdings.refetch();
+                ownChanged();
+              }}
+              onIncluded={(txId, final) => setIncluded({ txId, final })}
+            />
+          </OwnChainScope>
         ) : null}
       </IdentitySection>
     </div>

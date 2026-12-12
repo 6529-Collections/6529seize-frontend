@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import type { ReactElement } from "react";
+import { useCallback, type ReactElement } from "react";
+import { useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
+import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySession";
+import { ChainDelegationsLink } from "@/components/chain-identity/ChainIdentitySummary";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type {
   IdentityControlRead,
@@ -23,7 +25,10 @@ import {
   IdentitySection,
 } from "./identityPageUi";
 import { identityName } from "./identityName";
+import OwnChainScope from "./OwnChainScope";
+import { useBringIntoView } from "./ownSections";
 import { readsChain, useIdentityControl } from "./useIdentityChain";
+import { useOwnChainTools } from "./useOwnChainTools";
 
 /** What the Control card says while the chain has no answer, else null. */
 function controlState({
@@ -160,9 +165,44 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
 }
 
 /**
- * The Control tab, read-only on 6529.io: whether the identity is merged
- * into another and its groups for everyone; on your own identity also its
- * signing rules, recovery, devices and Auto-approve.
+ * Your own identity's changes on the Control tab, as /network/identity made
+ * them: this browser's key, beside the devices, and the delegations link.
+ */
+function OwnControlChanges({ profile }: { readonly profile: ApiIdentity }) {
+  const config = useConfig();
+  const { wallet, data, identity } = useOwnChainTools(profile);
+  const refresh = data.refresh;
+  const changed = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+  const shown = wallet !== null && identity !== null;
+  useBringIntoView(shown, [
+    "chain-identity-session",
+    "chain-identity-delegations",
+  ]);
+  if (!shown) {
+    return null;
+  }
+  return (
+    <OwnChainScope ruleVersion={data.ruleVersion}>
+      <ChainIdentitySession
+        wallet={wallet}
+        config={config}
+        principalId={identity.principalId}
+        sessionKey={data.session.data ?? null}
+        pendingKey={data.pendingSession.data ?? null}
+        onChanged={changed}
+      />
+      <ChainDelegationsLink />
+    </OwnChainScope>
+  );
+}
+
+/**
+ * The Control tab: whether the identity is merged into another and its
+ * groups for everyone; on your own identity also its signing rules,
+ * recovery, devices and Auto-approve, read-only here, and this browser's
+ * key and the delegations link.
  */
 export default function UserPageControl({
   profile,
@@ -206,16 +246,11 @@ export default function UserPageControl({
           ) : null}
           {isOwn ? (
             <p className="tw-m-0 tw-text-[13px] tw-leading-5 tw-text-iron-400">
-              {t(locale, "identityPage.control.readOnly")}{" "}
-              <Link
-                href="/network/identity"
-                className="desktop-hover:hover:tw-text-primary-200 tw-font-medium tw-text-primary-300 tw-no-underline"
-              >
-                {t(locale, "identityPage.control.changeLink")}
-              </Link>
+              {t(locale, "identityPage.control.readOnly")}
             </p>
           ) : null}
         </div>
+        {isOwn ? <OwnControlChanges profile={profile} /> : null}
         <div className={IDENTITY_CARD_CLASS}>
           <ComingRow label={t(locale, "identityPage.control.groups")} />
           {isOwn ? (

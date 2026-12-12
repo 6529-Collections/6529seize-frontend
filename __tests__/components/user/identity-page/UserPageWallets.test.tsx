@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
 import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
 import WalletShortcuts from "@/components/user/identity-page/WalletShortcuts";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
@@ -18,10 +19,13 @@ import {
   NORTH_CONTROL,
   NORTH_HOLDINGS,
   NORTH_VALIDATORS,
+  OPS,
   apiIdentity,
+  chainData,
   chainIdentity,
   north,
   settled,
+  waiting,
 } from "./identityPageTestFixture";
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
@@ -52,6 +56,33 @@ jest.mock("@/components/chain-identity/ChainIdentityWallets", () => ({
     mockChainWallets = props;
     return <div data-testid="chain-identity-wallets" />;
   },
+}));
+jest.mock("@/components/chain-identity/useChainIdentityData", () => ({
+  useChainIdentityData: jest.fn(),
+}));
+// /network/identity's sections have their own tests; here they show what
+// they are given.
+let mockFees: Record<string, unknown> | null = null;
+jest.mock("@/components/chain-identity/ChainIdentityFees", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    mockFees = props;
+    return <section id="chain-identity-fees" data-testid="fees" />;
+  },
+}));
+let mockJoins: Record<string, unknown> | null = null;
+jest.mock("@/components/chain-identity/ChainJoinRequests", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    mockJoins = props;
+    return <div data-testid="join-requests" />;
+  },
+}));
+jest.mock("@/components/chain-identity/ChainFollowedStatus", () => ({
+  __esModule: true,
+  default: ({ txId, final }: { txId: string; final: boolean }) => (
+    <div data-testid="followed" data-tx={txId} data-final={String(final)} />
+  ),
 }));
 // The wallets card itself has its own tests; here it lists each wallet with
 // what the Wallets tab puts under its row.
@@ -137,6 +168,9 @@ beforeEach(() => {
   jest
     .mocked(useSeizeConnectContext)
     .mockReturnValue({ address: undefined } as never);
+  jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+  mockFees = null;
+  mockJoins = null;
 });
 
 describe("WalletShortcuts", () => {
@@ -309,9 +343,136 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     jest
       .mocked(useSeizeConnectContext)
       .mockReturnValue({ address: north.primary } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(chainIdentity("northlight")) as never);
   });
   afterEach(() => {
     jest.mocked(isChainIdentityEnabled).mockReturnValue(false);
+  });
+
+  it("shows the balances for fees and $fake6529 for fees, as /network/identity did", () => {
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(useChainIdentityData).toHaveBeenLastCalledWith(north.primary);
+    const balances = document.getElementById("chain-identity-summary");
+    expect(balances).not.toBeNull();
+    expect(balances).toHaveTextContent("Balances for fees");
+    // The page shows the handle in its header: not again here.
+    expect(balances).not.toHaveTextContent("northlight");
+    expect(balances).toHaveTextContent(/5(\.0+)? \$fake6529/);
+    expect(balances).toHaveTextContent(/2(\.0+)? \$fake6529/);
+    expect(screen.getByTestId("fees")).toBeInTheDocument();
+    expect(mockFees).toMatchObject({
+      wallet: north.primary,
+      principalId: north.principalId,
+      currencyAsset: OPS.currencyAsset,
+      walletBalance: 2_000_000_000_000_000_000n,
+      identityBalance: 5_000_000_000_000_000_000n,
+      ruleVersion: 3,
+    });
+  });
+
+  it("waits for the fee settings before showing $fake6529 for fees", () => {
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(chainIdentity("northlight")),
+      ops: waiting(),
+    } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+    expect(mockChainWallets?.["rejoinWaitMs"]).toBeNull();
+  });
+
+  it("gives Add a wallet and Leave the chain's wait before a wallet rejoins", () => {
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(mockChainWallets?.["rejoinWaitMs"]).toBe(OPS.rejoinWaitMs);
+  });
+
+  it("shows where a leave stands once a block holds it", () => {
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("followed")).not.toBeInTheDocument();
+    const onIncluded = mockChainWallets?.["onIncluded"] as (
+      txId: string,
+      final: boolean
+    ) => void;
+    act(() => onIncluded("0xfeed", false));
+    const followed = screen.getByTestId("followed");
+    expect(followed).toHaveAttribute("data-tx", "0xfeed");
+    expect(followed).toHaveAttribute("data-final", "false");
+    expect(followed.closest("#chain-identity-included")).not.toBeNull();
+  });
+
+  it("refreshes the chain's reads after a wallet change or a fee move", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(chainIdentity("northlight"), { refresh }) as never
+      );
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    act(() => (mockChainWallets?.["onChanged"] as () => void)());
+    expect(refresh).toHaveBeenCalledTimes(1);
+    act(() => (mockFees?.["onChanged"] as () => void)());
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the requests to join beside Add a wallet, signed in with your wallet the chain has in no identity", () => {
+    // The chain has two of the three wallets 6529.io lists.
+    const full = chainIdentity("northlight");
+    jest.mocked(useChainIdentityOf).mockReturnValue(
+      settled({
+        ...full,
+        wallets: full.wallets.filter(
+          (wallet) => wallet.toLowerCase() !== north.madeWallet.toLowerCase()
+        ),
+      }) as never
+    );
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.madeWallet } as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.getByTestId("join-requests")).toBeInTheDocument();
+    expect(mockJoins).toMatchObject({
+      wallet: north.madeWallet,
+      rejoinWaitMs: OPS.rejoinWaitMs,
+    });
+    expect(
+      screen.getByText(
+        "Connect one of northlight's wallets to add a wallet or leave this identity."
+      )
+    ).toBeInTheDocument();
+    // No fees: this wallet has no identity to pay from.
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+    const onIncluded = mockJoins?.["onIncluded"] as (
+      txId: string,
+      final: boolean
+    ) => void;
+    act(() => onIncluded("0xbeef", true));
+    expect(screen.getByTestId("followed")).toHaveAttribute("data-tx", "0xbeef");
+  });
+
+  it("shows no requests to join while the chain's answer for the wallet is read", () => {
+    const full = chainIdentity("northlight");
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled({ ...full, wallets: [full.primary] }) as never);
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.madeWallet } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(undefined) as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("join-requests")).not.toBeInTheDocument();
+  });
+
+  it("reads nothing for fees or joins on someone else's identity", () => {
+    signedInAs("quietharbor");
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("join-requests")).not.toBeInTheDocument();
+    expect(document.getElementById("chain-identity-summary")).toBeNull();
+    expect(useChainIdentityData).toHaveBeenLastCalledWith(undefined);
   });
 
   const tagsOf = (wallet: string) =>
