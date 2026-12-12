@@ -6,12 +6,15 @@ import { useCreateWaveSubmission } from "@/components/waves/create-wave/hooks/us
 import { getAdminGroupId } from "@/components/waves/create-wave/services/waveGroupService";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { commonApiPost } from "@/services/api/common-api";
+import { validateWaveGroups } from "@/services/api/wave-group-validation-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
 
 const mockCreate = jest.fn();
 const mockSubmitGroup = jest.fn();
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
+const mockConfirmSubwaveAccess = jest.fn(async () => true);
 let mockOnChain = true;
+let mockInDesktop = false;
 
 jest.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
 jest.mock("@/hooks/useDeviceInfo", () => ({
@@ -24,12 +27,15 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWaveCreationOnChain: () => mockOnChain,
 }));
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => mockInDesktop,
+}));
 jest.mock("@/hooks/groups/useGroupMutations", () => ({
   useGroupMutations: () => ({ submit: mockSubmitGroup }),
 }));
 jest.mock("@/components/waves/hooks/useSubwaveAccessConfirmation", () => ({
   useSubwaveAccessConfirmation: () => ({
-    confirmSubwaveAccess: async () => true,
+    confirmSubwaveAccess: mockConfirmSubwaveAccess,
     isOpen: false,
     onDecision: jest.fn(),
   }),
@@ -73,19 +79,23 @@ const config = {
 } as unknown as CreateWaveConfig;
 
 const setToast = jest.fn();
+const requestAuth = jest.fn(async () => ({ success: true }));
 const onSuccess = jest.fn();
+const onLeave = jest.fn();
 const site = {
   waitAndInvalidateDrops: jest.fn(),
   onWaveCreated: jest.fn(),
   onGroupCreate: jest.fn(),
 };
 
-function render() {
+function render(
+  given: { readonly config?: CreateWaveConfig; readonly leaves?: boolean } = {}
+) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AuthContext.Provider
       value={
         {
-          requestAuth: async () => ({ success: true }),
+          requestAuth,
           setToast,
           connectedProfile: { handle: "alice", primary_wallet: "0xabc" },
         } as never
@@ -99,12 +109,13 @@ function render() {
   return renderHook(
     () =>
       useCreateWaveSubmission({
-        config,
+        config: given.config ?? config,
         descriptionRef: {
           current: { getDropSnapshot: () => drop } as never,
         },
         onSuccess,
         parentWaveId: null,
+        onLeave: given.leaves === true ? onLeave : undefined,
       }),
     { wrapper }
   );
@@ -113,6 +124,7 @@ function render() {
 beforeEach(() => {
   jest.clearAllMocks();
   mockOnChain = true;
+  mockInDesktop = false;
 });
 
 describe("Create Wave once new waves are made on the 6529 Network", () => {
@@ -152,13 +164,68 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(toast).toMatchObject({
       type: "success",
       message:
-        "Your wave is on the 6529 Network. It shows here once 6529.io has copied it, usually within a few minutes.",
+        "Your wave is made. 6529.io doesn't show it yet. Open it again in a few minutes.",
       action: { label: "Open it" },
     });
     act(() => toast.action.onClick());
     expect(mockRouter.push).toHaveBeenCalledWith(
       getWaveRoute({ waveId: WAVE, isDirectMessage: false, isApp: false })
     );
+  });
+
+  it("leaves the form on its own page once the wave is made but not copied yet, so Create can't make a second", async () => {
+    mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: false });
+    const { result } = render({ leaves: true });
+
+    await act(() => result.current.onComplete());
+
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(result.current.submitting).toBe(false);
+  });
+
+  it("doesn't leave twice once 6529.io lists the wave: it opens it", async () => {
+    mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: true });
+    const { result } = render({ leaves: true });
+    await act(() => result.current.onComplete());
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      getWaveRoute({ waveId: WAVE, isDirectMessage: false, isApp: false })
+    );
+  });
+
+  it("says in 6529 Desktop that it doesn't work there, before the sign-in or any read", async () => {
+    mockInDesktop = true;
+    const { result } = render({
+      config: {
+        ...config,
+        groups: { ...config.groups, canView: "viewers" },
+      } as CreateWaveConfig,
+    });
+
+    await act(() => result.current.onComplete());
+
+    expect(result.current.chainInDesktop).toBe(true);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't create this wave.",
+      description:
+        "Making a wave doesn't work in 6529 Desktop yet. Nothing was signed. Open 6529.io in your web browser to make it.",
+    });
+    expect(requestAuth).not.toHaveBeenCalled();
+    expect(validateWaveGroups).not.toHaveBeenCalled();
+    expect(mockConfirmSubwaveAccess).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(result.current.submitting).toBe(false);
+  });
+
+  it("keeps 6529.io's own path in 6529 Desktop while new waves aren't made on the chain", async () => {
+    mockInDesktop = true;
+    mockOnChain = false;
+    (getAdminGroupId as jest.Mock).mockResolvedValue(null);
+    const { result } = render();
+    await act(() => result.current.onComplete());
+    expect(result.current.chainInDesktop).toBe(false);
+    expect(requestAuth).toHaveBeenCalled();
   });
 
   it("keeps the draft and says why when nothing was made", async () => {
@@ -212,7 +279,7 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
       message:
-        "To use a new group, make the wave first, then set its groups in the wave's settings.",
+        "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.",
     });
   });
 

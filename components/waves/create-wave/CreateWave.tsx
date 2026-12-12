@@ -231,6 +231,7 @@ export default function CreateWave({
   const {
     submitting,
     chainStage,
+    chainInDesktop,
     showDropError,
     onHaveDropToSubmitChange,
     onInlineGroupCreate,
@@ -248,6 +249,8 @@ export default function CreateWave({
     },
     parentWaveId,
     parentAdminGroupId,
+    // On its own page nothing else closes the form once a wave is made.
+    onLeave: onSuccess === undefined ? onBack : undefined,
   });
 
   const requestClose = () => {
@@ -363,6 +366,9 @@ export default function CreateWave({
     onCriteriaReplacementChange,
     onGroupResolutionChange,
     onInlineGroupCreate,
+    inlineGroupCreateOff: creationOnChain
+      ? t(locale, "chainIdentity.waves.create.groupCreateOff")
+      : null,
   };
 
   return (
@@ -394,7 +400,7 @@ export default function CreateWave({
         )}
         {creationOnChain && step === CreateWaveStep.GROUPS && (
           <p className="tw-mb-4 tw-mt-0 tw-text-sm tw-text-iron-400">
-            {t(locale, "chainIdentity.waves.create.newGroupLater")}
+            {t(locale, "chainIdentity.waves.create.groupCreateOff")}
           </p>
         )}
         <CreateWaveLayout
@@ -411,8 +417,13 @@ export default function CreateWave({
           setStep={setStep}
           onComplete={onComplete}
           footerNote={
-            creationOnChain &&
-            (step === CreateWaveStep.REVIEW || isQuickChatOverview) ? (
+            chainInDesktop ? (
+              // From the first step, so nothing is filled in for nothing.
+              <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-400">
+                {t(locale, "chainIdentity.waves.create.inDesktop")}
+              </p>
+            ) : creationOnChain &&
+              (step === CreateWaveStep.REVIEW || isQuickChatOverview) ? (
               <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
                 {chainStage === null
                   ? t(locale, "chainIdentity.waves.create.onChainNote")

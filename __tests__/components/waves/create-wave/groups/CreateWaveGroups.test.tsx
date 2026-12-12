@@ -21,6 +21,12 @@ jest.mock(
           match {props.groupType}
         </button>
       ) : null}
+      <button onClick={() => void props.onInlineGroupCreate({})}>
+        create {props.groupType}
+      </button>
+      <button onClick={() => props.onGroupSelect(null)}>
+        pick {props.groupType}
+      </button>
     </div>
   )
 );
@@ -292,5 +298,74 @@ describe("CreateWaveGroups", () => {
     expect(onGroupMatchView).toHaveBeenCalledWith(
       CreateWaveGroupConfigType.CAN_CHAT
     );
+  });
+});
+
+describe("CreateWaveGroups when groups can't be made in the form", () => {
+  const OFF =
+    "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.";
+  const renderGroups = (
+    onInlineGroupCreate: jest.Mock,
+    inlineCreateOff: string | null
+  ) =>
+    render(
+      <CreateWaveGroups
+        waveName="Test Wave"
+        waveType={ApiWaveType.Chat}
+        groups={{
+          admin: null,
+          canView: null,
+          canDrop: null,
+          canVote: null,
+          canChat: null,
+        }}
+        onGroupSelect={jest.fn()}
+        onGroupMatchView={jest.fn()}
+        onCriteriaReplacementChange={jest.fn()}
+        onGroupResolutionChange={jest.fn()}
+        onInlineGroupCreate={onInlineGroupCreate}
+        chatEnabled={true}
+        adminCanDeleteDrops={true}
+        groupsCache={{}}
+        invalidRoles={[]}
+        isValidating={false}
+        validationUnavailable={false}
+        setChatEnabled={jest.fn()}
+        setDropsAdminCanDelete={jest.fn()}
+        inlineCreateOff={inlineCreateOff}
+      />
+    );
+  const viewGroup = () => screen.getAllByTestId("group")[0]!;
+
+  it("says why under the group whose create was pressed, and makes nothing", () => {
+    const create = jest.fn();
+    renderGroups(create, OFF);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `create ${CreateWaveGroupConfigType.CAN_VIEW}`,
+      })
+    );
+    expect(create).not.toHaveBeenCalled();
+    expect(viewGroup()).toHaveAttribute("data-error", OFF);
+    expect(screen.getAllByTestId("group")[1]).toHaveAttribute("data-error", "");
+    // Picking a group there clears it.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `pick ${CreateWaveGroupConfigType.CAN_VIEW}`,
+      })
+    );
+    expect(viewGroup()).toHaveAttribute("data-error", "");
+  });
+
+  it("makes the group as before when groups can be made", () => {
+    const create = jest.fn().mockResolvedValue(null);
+    renderGroups(create, null);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `create ${CreateWaveGroupConfigType.CAN_VIEW}`,
+      })
+    );
+    expect(create).toHaveBeenCalledWith({});
+    expect(viewGroup()).toHaveAttribute("data-error", "");
   });
 });

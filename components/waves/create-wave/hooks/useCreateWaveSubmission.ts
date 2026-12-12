@@ -2,6 +2,8 @@ import { useContext, useRef, useState, type RefObject } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
+import { WAVE_CREATE_IN_DESKTOP } from "@/lib/chain-waves/waveCreateWriters";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { getCreateNewWaveBody } from "@/helpers/waves/create-wave.helpers";
 import { getCreateWaveDisplayMetadataRequests } from "@/helpers/waves/wave-metadata.helpers";
@@ -46,6 +48,12 @@ interface UseCreateWaveSubmissionParams {
   readonly onSuccess?: (() => void) | undefined;
   readonly parentWaveId?: string | null | undefined;
   readonly parentAdminGroupId?: string | null | undefined;
+  /**
+   * Leaves the form when a wave is made on the 6529 Network that 6529.io
+   * doesn't list yet, where `onSuccess` doesn't close it: a filled-in form
+   * left open could make a second, paid wave.
+   */
+  readonly onLeave?: (() => void) | undefined;
 }
 
 const getAdminGroupErrorToast = (error: unknown, locale: SupportedLocale) => {
@@ -104,6 +112,7 @@ export function useCreateWaveSubmission({
   onSuccess,
   parentWaveId,
   parentAdminGroupId,
+  onLeave,
 }: UseCreateWaveSubmissionParams) {
   const router = useRouter();
   const { isApp } = useDeviceInfo();
@@ -115,6 +124,9 @@ export function useCreateWaveSubmission({
   );
   // From the switch-on, new waves are made on the 6529 Network.
   const onChain = useWaveCreationOnChain();
+  // 6529 Desktop can't sign it: said before the sign-in or any read.
+  const inDesktop = useIsDesktopBrowserWallet();
+  const chainInDesktop = onChain && inDesktop;
   const chainCreate = useChainWaveCreate();
   const [submitting, setSubmitting] = useState(false);
   const submissionInProgressRef = useRef(false);
@@ -176,7 +188,7 @@ export function useCreateWaveSubmission({
       // A new wave can use only groups already on the 6529 Network.
       setToast({
         type: "error",
-        message: t(locale, "chainIdentity.waves.create.newGroupLater"),
+        message: t(locale, "chainIdentity.waves.create.groupCreateOff"),
       });
       return null;
     }
@@ -375,6 +387,7 @@ export function useCreateWaveSubmission({
           onClick: open,
         },
       });
+      onLeave?.();
       return;
     }
     showWaveCreatedToast(result.waveId);
@@ -422,6 +435,16 @@ export function useCreateWaveSubmission({
 
     submissionInProgressRef.current = true;
     setSubmitting(true);
+
+    if (chainInDesktop) {
+      setToast({
+        type: "error",
+        title: t(locale, "competitions.waveCreationFailure"),
+        description: WAVE_CREATE_IN_DESKTOP,
+      });
+      finishSubmitting();
+      return;
+    }
 
     try {
       const { success } = await requestAuth();
@@ -496,6 +519,7 @@ export function useCreateWaveSubmission({
   return {
     submitting,
     onChain,
+    chainInDesktop,
     chainStage: chainCreate.stage,
     showDropError,
     onHaveDropToSubmitChange,
