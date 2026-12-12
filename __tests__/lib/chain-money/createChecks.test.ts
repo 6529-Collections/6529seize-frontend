@@ -110,6 +110,12 @@ describe("a new escrow", () => {
       "DECISION_MISSING",
       0,
     ],
+    [
+      "a prize without a result time",
+      prize({ resultTime: 0 }),
+      "DECISION_MISSING",
+      0,
+    ],
     ["a deadline now", held({ deadline: NOW }), "DEADLINE_PAST", 0],
     [
       "a deadline past 350 days",
