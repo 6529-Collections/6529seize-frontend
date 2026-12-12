@@ -11641,6 +11641,12 @@ paths:
         ready or failed, so ask again as soon as a response says processing;
         an upload not yet completed is answered at once.
       operationId: getDropMediaUploadStatus
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drops/drops-media.handlers"
+          name: handleGetDropMediaUploadStatus
       parameters:
         - name: media_upload_id
           in: path
@@ -11654,10 +11660,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
+        "400":
+          description: "The route refuses the request: `media_upload_id` is not a UUID."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
         "403":
-          description: Forbidden
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            the upload belongs to someone else.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Media upload not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /wave-media/multipart-upload:
     post:
       tags:
@@ -14837,6 +14861,15 @@ paths:
         - Groups
       summary: Search for user groups
       operationId: searchUserGroups
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/user-groups.handlers"
+          name: handleSearchUserGroups
       parameters:
         - name: group_name
           description: Partial or full name
@@ -14875,6 +14908,14 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiGroupFull"
+        "400":
+          description: >-
+            The route refuses the request: `created_at_less_than` is not a
+            whole number, or `include_profile_groups` is not a boolean.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Groups
@@ -22278,6 +22319,13 @@ paths:
         - Proxies
       summary: Get proxy by ID
       operationId: getProxyById
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/proxies/proxies.handlers"
+          name: handleGetProxyById
       parameters:
         - name: proxyId
           in: path
@@ -22293,6 +22341,10 @@ paths:
                 $ref: "#/components/schemas/ApiProfileProxy"
         "404":
           description: Proxy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /proxies/{proxyId}/actions:
     post:
       tags:
@@ -22651,6 +22703,13 @@ paths:
         - Ratings
       summary: Get available credit for rating
       operationId: getCreditLeft
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/ratings/ratings.handlers"
+          name: handleGetCreditLeft
       parameters:
         - name: rater
           in: query
@@ -22671,6 +22730,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiAvailableRatingCredit"
+        "400":
+          description: The `rater` query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /rememes:
     get:
       tags:
