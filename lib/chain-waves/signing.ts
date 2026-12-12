@@ -9,6 +9,7 @@ import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import {
   ChainOperationError,
   draftOperation,
+  inNonceTurn,
   runOperation,
   submitAndAwait,
   type ChainSigner,
@@ -155,20 +156,29 @@ async function runChainWriteOnce(
     return followWrite(draft, status, about);
   }
   const operation = build(signing.actor);
-  const keyDraft = await draftOperation(
-    operation.request,
-    operation.primaryType,
-    signal
-  );
-  if (withinSessionFeeCap(keyDraft)) {
+  // In turn with the key's other writes, from the draft to the submit's
+  // answer (nonceTurn.ts).
+  const sent = await inNonceTurn(operation.request, async (endTurn) => {
+    const keyDraft = await draftOperation(
+      operation.request,
+      operation.primaryType,
+      signal
+    );
+    if (!withinSessionFeeCap(keyDraft)) {
+      return null;
+    }
     const sig = await signing.signer.sign(keyDraft);
     const status = await submitAndAwait(
       keyDraft,
       [{ role: 0, keyType: signing.signer.keyType, sig }],
       signal,
-      until
+      until,
+      endTurn
     );
-    return followWrite(keyDraft, status, about);
+    return { keyDraft, status };
+  });
+  if (sent !== null) {
+    return followWrite(sent.keyDraft, sent.status, about);
   }
   const saysFee: ChainSigner = {
     keyType: wallet.signer.keyType,

@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { ChainTxRead } from "@/lib/chain-identity/gateway";
+import { ChainNonceGoneError } from "@/lib/chain-identity/operation";
 import type { MessageKey } from "@/i18n/messages";
 
 import "@/i18n/namespaces/transactions";
@@ -120,8 +121,14 @@ export function refusalOf(
     : null;
 }
 
-/** A draft or submit refused because its place in line is gone: replaced. */
+/**
+ * A draft or submit refused because its place in line is gone: replaced.
+ * So is a signed draft whose nonce another write took before its submit.
+ */
 export const placeGone = (error: unknown): boolean => {
+  if (error instanceof ChainNonceGoneError) {
+    return true;
+  }
   const code = refusalOf(error)?.code;
   return code === "0x0301" || code === "0x0381";
 };
