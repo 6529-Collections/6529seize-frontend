@@ -173,10 +173,28 @@ async function selectNic(page: Page, width: number) {
       .click();
 }
 
+// Wide screens show the Activity Log on the History tab. Phones also keep
+// the REP card's own log on the Identity tab.
+type ActivityTab = "Identity" | "History";
+
+const activityTabFor = (width: number): ActivityTab =>
+  width >= 1024 ? "History" : "Identity";
+
+async function openTab(page: Page, tab: ActivityTab) {
+  await page
+    .getByRole("navigation", { name: "Identity sections" })
+    .getByRole("link", { name: tab, exact: true })
+    .click();
+  await page.waitForURL(
+    tab === "Identity" ? /\/playwright$/ : /\/playwright\/history$/,
+    { timeout: 20000 }
+  );
+}
+
 // These flows supply activity rows through browser request interception.
 // Enter through the hydrated app so the browser owns the first read as
 // well as the later reads for filters, pagination, and viewport changes.
-async function openProfileInApp(page: Page) {
+async function openProfileInApp(page: Page, tab: ActivityTab) {
   await page.goto("/playwright/curations", { waitUntil: "domcontentloaded" });
   const profileTabs = page.getByRole("navigation", {
     name: "Identity sections",
@@ -197,10 +215,7 @@ async function openProfileInApp(page: Page) {
     // This web-only tab appears after the client has hydrated the profile nav.
     await expect(subscriptions).toBeAttached();
   }
-  await profileTabs
-    .getByRole("link", { name: "Identity", exact: true })
-    .click();
-  await page.waitForURL(/\/playwright$/, { timeout: 20000 });
+  await openTab(page, tab);
 }
 
 test.describe("Profile NIC activity @local-only", () => {
@@ -321,6 +336,7 @@ test.describe("Profile NIC activity @local-only", () => {
     }
     if (test.info().project.name === "web-desktop-chromium") {
       await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto("/playwright/history", { waitUntil: "domcontentloaded" });
       await selectNic(page, 1440);
       await filter.click();
       const desktopMenu = page.getByRole("list", { name: "Activity types" });
@@ -344,7 +360,7 @@ test.describe("Profile NIC activity @local-only", () => {
     }, testInfo) => {
       await page.setViewportSize({ width, height: 1000 });
       const requests = await installLogs(page, getSandboxApiOrigin(baseURL));
-      await openProfileInApp(page);
+      await openProfileInApp(page, activityTabFor(width));
       await expect(
         page
           .getByText("rep-leak-marker", { exact: true })
@@ -519,7 +535,8 @@ test.describe("Profile NIC activity @local-only", () => {
       const api = getSandboxApiOrigin(baseURL);
       const requests = await installLogs(page, api);
       await page.setViewportSize({ width: startWidth, height: 1000 });
-      await openProfileInApp(page);
+      // Only the History tab holds both layouts' logs.
+      await openProfileInApp(page, "History");
       await expect(
         page
           .getByText("rep-leak-marker", { exact: true })
@@ -529,6 +546,14 @@ test.describe("Profile NIC activity @local-only", () => {
       expect(requests).toHaveLength(1);
 
       await page.setViewportSize({ width: 1023, height: 1000 });
+      // The phone log starts with every matter; REP leaves 15 fixture rows.
+      await page
+        .getByRole("tablist", { name: "Filter matter" })
+        .getByRole("tab", { name: "REP", exact: true })
+        .click();
+      await expect
+        .poll(() => requests.at(-1)?.get("rating_matter"))
+        .toBe("REP");
       const direction = page.getByRole("tablist", { name: "Filter direction" });
       await direction
         .getByRole("tab", { name: "Outgoing", exact: true })
@@ -706,7 +731,7 @@ test.describe("Profile NIC activity @local-only", () => {
             body: optimizerFails ? "" : png,
           });
         });
-        await openProfileInApp(page);
+        await openProfileInApp(page, activityTabFor(width));
         const avatar = page
           .getByRole("img", { name: "avatar-user", exact: true })
           .filter({ visible: true })
@@ -768,7 +793,7 @@ test.describe("Profile NIC activity @local-only", () => {
         await seedViewer(page, api, viewer);
         const requests = await installLogs(page, api);
         if (viewer === "logged-out") {
-          await openProfileInApp(page);
+          await openProfileInApp(page, activityTabFor(width));
         } else {
           // Restore the saved session on the wave before opening the profile.
           await page.goto("/waves/00000000-0000-4000-8000-000000000529");
@@ -790,6 +815,8 @@ test.describe("Profile NIC activity @local-only", () => {
             )
           ).toBe("0x0000000000000000000000000000000000000530");
         }
+        if (viewer !== "logged-out" && activityTabFor(width) === "History")
+          await openTab(page, "History");
         await selectNic(page, width);
         const entries = page
           .getByText(/^nic-entry-\d+$/)
@@ -885,7 +912,7 @@ test.describe("Profile NIC activity @local-only", () => {
   test("REP-only profile has an empty NIC log", async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await installLogs(page, getSandboxApiOrigin(baseURL), true);
-    await openProfileInApp(page);
+    await openProfileInApp(page, "History");
     await selectNic(page, 1440);
     await expect(
       page.getByText("No Activity Log", { exact: true })
@@ -919,7 +946,7 @@ test.describe("Profile NIC activity @local-only", () => {
           await route.fallback();
         }
       });
-      await openProfileInApp(page);
+      await openProfileInApp(page, activityTabFor(width));
       await selectNic(page, width);
       const alert = page.getByRole("alert").filter({
         hasText: "Unable to load activity log.",
