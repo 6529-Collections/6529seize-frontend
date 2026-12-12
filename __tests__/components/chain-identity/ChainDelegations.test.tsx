@@ -7,6 +7,8 @@ import { draftOperation } from "@/lib/chain-identity/operation";
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const DELEGATE = "0x00000000000000000000000000000000000000bb";
 const PRINCIPAL = `0x${"0a".repeat(32)}`;
+// A second wallet of the same identity.
+const OWN = "0x00000000000000000000000000000000000000cc";
 
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
@@ -175,7 +177,15 @@ it("says the 366-day limit beside a date it takes", async () => {
   ).toBeInTheDocument();
 });
 
+/** The connected wallet's identity, with its two wallets. */
+const withWallets = () =>
+  gateway["getIdentityByWallet"]!.mockResolvedValue({
+    principalId: PRINCIPAL,
+    wallets: [WALLET, OWN],
+  });
+
 it("lets a primary address have no end", async () => {
+  withWallets();
   render(<ChainDelegations />);
   await screen.findByText("For your identity (every wallet in it)");
   fireEvent.change(screen.getByLabelText("Use case"), {
@@ -184,15 +194,102 @@ it("lets a primary address have no end", async () => {
   expect(screen.getByLabelText("Never")).toBeChecked();
   expect(screen.queryByLabelText("Expiry date")).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Delegate wallet"), {
-    target: { value: DELEGATE },
+    target: { value: OWN },
   });
   fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
   await waitFor(() => expect(draftOperation).toHaveBeenCalled());
   expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
     opType: "DELEGATION_SET",
-    body: { useCase: 997, expiry: "0" },
+    principal: PRINCIPAL,
+    body: { delegate: OWN, useCase: 997, expiry: "0" },
   });
 });
+
+it("offers a primary address only to a wallet with an identity", async () => {
+  gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+  render(<ChainDelegations />);
+  const useCase = await screen.findByLabelText("Use case");
+  expect(
+    screen.queryByRole("option", { name: "Primary Address" })
+  ).not.toBeInTheDocument();
+  expect(useCase).toHaveValue("1");
+});
+
+it("sets a primary address only for the whole identity, to one of its own wallets", async () => {
+  withWallets();
+  render(<ChainDelegations />);
+  fireEvent.click(await screen.findByLabelText("For this wallet only"));
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: DELEGATE },
+  });
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: "997" },
+  });
+  // The identity, not this wallet alone: the chain refuses a primary
+  // address for one wallet (PRIMARY_NOT_BOUND), and charges the fee.
+  expect(
+    screen.getByLabelText("For your identity (every wallet in it)")
+  ).toBeChecked();
+  expect(screen.getByLabelText("For this wallet only")).toBeDisabled();
+  // The delegate is one of the identity's wallets, picked from a list; a
+  // wallet outside it was typed before and is cleared.
+  const delegate = screen.getByLabelText("Delegate wallet");
+  expect(delegate.tagName).toBe("SELECT");
+  expect(delegate).toHaveValue("");
+  expect(
+    screen
+      .getAllByRole("option")
+      .filter((option) => option.closest("select") === delegate)
+      .map((option) => option.getAttribute("value"))
+  ).toEqual(["", WALLET, OWN]);
+  expect(
+    screen.getByText(
+      "A primary address is for your whole identity, and it must be one of the identity's own wallets."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Register delegation" })
+  ).toBeDisabled();
+  fireEvent.change(delegate, { target: { value: OWN } });
+  expect(
+    screen.getByRole("button", { name: "Register delegation" })
+  ).toBeEnabled();
+});
+
+it.each([
+  ["is in no identity", null],
+  ["is in another identity", { principalId: `0x${"0b".repeat(32)}` }],
+])(
+  "stops a primary address before signing when its wallet has left the identity and %s",
+  async (_case, now) => {
+    // The page read OWN in this wallet's identity; by the click it isn't.
+    // The chain takes it only bound to the identity that signs.
+    gateway["getIdentityByWallet"]!.mockImplementation(
+      async (wallet: string) =>
+        wallet.toLowerCase() === WALLET
+          ? { principalId: PRINCIPAL, wallets: [WALLET, OWN] }
+          : now
+    );
+    render(<ChainDelegations />);
+    await screen.findByText("For your identity (every wallet in it)");
+    fireEvent.change(screen.getByLabelText("Use case"), {
+      target: { value: "997" },
+    });
+    fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+      target: { value: OWN },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Register delegation" })
+    );
+    expect(
+      await screen.findByText(
+        "Nothing changed. That wallet isn't in your identity any more. A primary address must be one of the identity's own wallets."
+      )
+    ).toBeInTheDocument();
+    expect(gateway["getIdentityByWallet"]).toHaveBeenCalledWith(OWN);
+    expect(draftOperation).not.toHaveBeenCalled();
+  }
+);
 
 it("says a failed read, never 'no delegations', and offers no form until it reads", async () => {
   gateway["getDelegationsOfWallet"]!.mockRejectedValue(

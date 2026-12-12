@@ -33,7 +33,10 @@ import {
   termAllowed,
   termDates,
 } from "@/lib/chain-identity/delegationTerm";
-import { draftOperation } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  draftOperation,
+} from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
 import {
@@ -131,12 +134,29 @@ export default function ChainDelegations() {
   const useIdentity = scope === "identity" && principalId !== null;
   // 0 never expires on the 6529 Network: the primary address only.
   const noTerm = useCase === NO_TERM_USE_CASE;
+  // The chain takes a primary address only for the whole identity, to one
+  // of its own wallets; any other it refuses in the block, fee charged
+  // (PRIMARY_NOT_BOUND). So it is offered only with an identity, and its
+  // delegate is picked from the identity's wallets.
+  const identityWallets = (identity.data?.wallets ?? []).map(
+    (item) => item.toLowerCase() as Hex
+  );
+  const useCases =
+    principalId === null
+      ? USE_CASES.filter((item) => item.use_case !== NO_TERM_USE_CASE)
+      : USE_CASES;
+  const primaryOk =
+    !noTerm ||
+    (useIdentity &&
+      identityWallets.includes(delegate.trim().toLowerCase() as Hex));
   const expiry = noTerm && never ? 0n : expiryOfDate(date);
   const dates = termDates(nowMs);
   // The chain refuses any other end in the block, fee charged: stop here.
   const termOk = expiry !== null && termAllowed(useCase, expiry, nowMs);
   const formOk =
-    isAddress(delegate.trim()) && (allTokens || DIGITS.test(tokenId.trim()));
+    isAddress(delegate.trim()) &&
+    primaryOk &&
+    (allTokens || DIGITS.test(tokenId.trim()));
 
   if (!wallet) {
     return (
@@ -181,6 +201,22 @@ export default function ChainDelegations() {
       return;
     }
     void setAction.prepare(async () => {
+      if (noTerm) {
+        // Still one of the identity's wallets now, not only when the page
+        // read them.
+        const bound = await chainGateway.getIdentityByWallet(
+          delegate.trim() as Hex
+        );
+        if (
+          principalId === null ||
+          bound?.principalId.toLowerCase() !== principalId.toLowerCase()
+        ) {
+          throw new ChainOperationError(
+            "rejected",
+            t(locale, "chainIdentity.chainDelegations.primaryNotBound")
+          );
+        }
+      }
       const operation = delegationSet(
         useIdentity ? principalId : null,
         wallet,
@@ -320,6 +356,7 @@ export default function ChainDelegations() {
                     type="radio"
                     name="chain-delegation-scope"
                     checked={scope === value}
+                    disabled={value === "wallet" && noTerm}
                     onChange={() => setScope(value)}
                   />
                   {t(
@@ -364,9 +401,22 @@ export default function ChainDelegations() {
             id="chain-delegation-use-case"
             className={CHAIN_INPUT_CLASS}
             value={useCase}
-            onChange={(event) => setUseCase(Number(event.target.value))}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              setUseCase(next);
+              if (next === NO_TERM_USE_CASE) {
+                setScope("identity");
+                if (
+                  !identityWallets.includes(
+                    delegate.trim().toLowerCase() as Hex
+                  )
+                ) {
+                  setDelegate("");
+                }
+              }
+            }}
           >
-            {USE_CASES.map((item) => (
+            {useCases.map((item) => (
               <option key={item.use_case} value={item.use_case}>
                 {item.display}
               </option>
@@ -380,15 +430,39 @@ export default function ChainDelegations() {
           >
             {t(locale, "chainIdentity.chainDelegations.delegate")}
           </label>
-          <input
-            id="chain-delegation-delegate"
-            className={`${CHAIN_INPUT_CLASS} tw-font-mono`}
-            value={delegate}
-            placeholder={t(locale, "chainIdentity.addressPlaceholder")}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => setDelegate(event.target.value)}
-          />
+          {noTerm ? (
+            <>
+              <select
+                id="chain-delegation-delegate"
+                aria-describedby="chain-delegation-primary"
+                className={`${CHAIN_INPUT_CLASS} tw-font-mono`}
+                value={delegate.trim().toLowerCase()}
+                onChange={(event) => setDelegate(event.target.value)}
+              >
+                <option value="">
+                  {t(locale, "chainIdentity.chainDelegations.primaryChoose")}
+                </option>
+                {identityWallets.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <p id="chain-delegation-primary" className={CHAIN_HINT_CLASS}>
+                {t(locale, "chainIdentity.chainDelegations.primaryHint")}
+              </p>
+            </>
+          ) : (
+            <input
+              id="chain-delegation-delegate"
+              className={`${CHAIN_INPUT_CLASS} tw-font-mono`}
+              value={delegate}
+              placeholder={t(locale, "chainIdentity.addressPlaceholder")}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => setDelegate(event.target.value)}
+            />
+          )}
         </div>
         <fieldset className="tw-m-0 tw-border-0 tw-p-0">
           <legend className={CHAIN_LABEL_CLASS}>
