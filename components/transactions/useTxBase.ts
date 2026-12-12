@@ -8,9 +8,20 @@ import { useAccount } from "wagmi";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { readHeld, readNetwork, readOps } from "@/lib/chain-transactions/reads";
-import { earlierWaits, type Say } from "@/lib/chain-transactions/send";
+import {
+  readAccountKind,
+  readHeld,
+  readIdentityByHandle,
+  readNetwork,
+  readOps,
+} from "@/lib/chain-transactions/reads";
+import {
+  earlierWaits,
+  handleOf,
+  type Say,
+} from "@/lib/chain-transactions/send";
 import {
   openFrom,
   recordsSnapshot,
@@ -22,6 +33,51 @@ import {
 /** The query key for a Transactions read. */
 export const txKey = (...parts: readonly unknown[]) =>
   [QueryKey.CHAIN_IDENTITY, "transactions", ...parts] as const;
+
+/** A read as the checks take it: undefined while asked, "unknown" if it failed. */
+export function answerOf<T>(read: {
+  readonly isPending: boolean;
+  readonly isError: boolean;
+  readonly data: T | undefined;
+}): T | "unknown" | undefined {
+  if (read.isPending) {
+    return undefined;
+  }
+  return read.isError ? "unknown" : read.data;
+}
+
+/**
+ * What a handle or a 64-digit account typed in a field is, asked once
+ * typing stops: the identity a handle names (undefined while asked, or
+ * while the typing hasn't settled on it), and an account's kind.
+ */
+export function useAccountLookup(typed: string) {
+  const settled = useDebouncedValue(typed.trim(), 300);
+  const handle = /^0x/i.test(settled) ? null : handleOf(settled);
+  const handleRead = useQuery({
+    queryKey: txKey("handle", handle),
+    queryFn: ({ signal }) => readIdentityByHandle(handle as string, signal),
+    enabled: handle !== null,
+    staleTime: 30_000,
+  });
+  const account = /^0x[0-9a-fA-F]{64}$/.test(settled)
+    ? settled.toLowerCase()
+    : null;
+  const accountRead = useQuery({
+    queryKey: txKey("account", account),
+    queryFn: ({ signal }) => readAccountKind(account as string, signal),
+    enabled: account !== null,
+    staleTime: 30_000,
+  });
+  const typedHandle = /^0x/i.test(typed.trim()) ? null : handleOf(typed);
+  return {
+    handle:
+      typedHandle === null || typedHandle !== handle
+        ? undefined
+        : answerOf(handleRead),
+    accountKind: accountRead.data,
+  };
+}
 
 const lowerHex = (address: string | undefined): Hex | null =>
   address === undefined ? null : (address.toLowerCase() as Hex);

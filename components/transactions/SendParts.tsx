@@ -34,7 +34,8 @@ import type { RequestRead, SendPhase } from "./sendFlow";
 
 /** The parts of the Send screen that only show what it has worked out. */
 
-function FeeLines({
+/** A quoted fee: about and at most, then who pays it. */
+export function FeeLines({
   locale,
   shown,
 }: {
