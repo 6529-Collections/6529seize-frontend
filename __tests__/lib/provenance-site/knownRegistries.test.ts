@@ -35,7 +35,7 @@ describe("known registries", () => {
       registry: "0xD21b24aE64D82685B0752db11Fe6af473999A55C",
     });
     expect(EN_US_MESSAGES[KNOWN_REGISTRIES[1]!.note]).toContain(
-      "The Museum's pages now read its registry on Ethereum mainnet."
+      "The Museum's pages read its registry on Ethereum mainnet instead."
     );
     expect(KNOWN_REGISTRIES[2]).toMatchObject({
       chainId: 11155111,

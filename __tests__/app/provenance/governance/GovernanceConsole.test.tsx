@@ -108,10 +108,11 @@ jest.mock("@/lib/provenance-core/safeInfo", () => ({
   }),
 }));
 
-// jsdom has no Response; the core reads only ok, status and text().
+// jsdom has no Response; the core reads only ok, status, the location header and text().
 const fetchMock = jest.fn(async () => ({
   ok: true,
   status: 201,
+  headers: { get: () => null },
   text: async () => "",
 }));
 
@@ -241,6 +242,8 @@ describe("GovernanceConsole", () => {
     expect(url).toBe(
       `https://api.safe.global/tx-service/eth/api/v1/safes/${SAFE}/multisig-transactions/`
     );
+    // The service's old host answers with a redirect, which the post refuses to follow.
+    expect(init.redirect).toBe("manual");
     expect(JSON.parse(init.body as string)).toMatchObject({
       nonce: "19",
       sender: OWNERS[0],

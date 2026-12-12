@@ -31,7 +31,8 @@ jest.mock("@/lib/provenance-site/explorer", () => ({
   checkVersion: jest.fn(),
 }));
 
-const MUSEUM: Address = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
+const MUSEUM: Address = "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707";
+const BETA3: Address = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
 const BETA1: Address = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
 const SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68";
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
@@ -42,7 +43,7 @@ const V1 = knownBuilds.find((build) => build.name === "v1.0.0")!;
 
 function view(overrides: Partial<RegistryView> = {}): RegistryView {
   return {
-    chainId: 11155111,
+    chainId: 1,
     registry: MUSEUM,
     block: { number: 12_300_000n, finalized: true },
     check: {
@@ -153,7 +154,7 @@ describe("RegistryExplorer", () => {
     expect(await screen.findByText("Safe, 2 of 3 signers")).toBeInTheDocument();
     expect(readRegistryView).toHaveBeenCalledWith(
       expect.anything(),
-      11155111,
+      1,
       MUSEUM
     );
     // The read made on arrival keeps the link the visitor came with.
@@ -193,7 +194,7 @@ describe("RegistryExplorer", () => {
     expect(checkVersion).toHaveBeenCalledWith(
       latest,
       expect.objectContaining({ recordTypes: expect.any(Array) }),
-      11155111,
+      1,
       MUSEUM
     );
     expect(screen.getAllByText("Matches").length).toBeGreaterThan(0);
@@ -207,20 +208,27 @@ describe("RegistryExplorer", () => {
           ? {
               status: "ok",
               view: view({
+                chainId: 11155111,
                 registry: BETA1,
                 overview: {
                   ...view().overview,
                   frozen: true,
                   frozenAt: 1_796_423_916,
-                  successor: MUSEUM,
+                  successor: BETA3,
                 },
               }),
             }
-          : { status: "ok", view: view() }
+          : {
+              status: "ok",
+              view: view({ chainId: 11155111, registry: BETA3 }),
+            }
       );
     render(
       <RegistryExplorer
-        initial={initialFromSearchParams({ registry: BETA1 })}
+        initial={initialFromSearchParams({
+          chain: "11155111",
+          registry: BETA1,
+        })}
       />
     );
     expect(
@@ -235,7 +243,7 @@ describe("RegistryExplorer", () => {
       expect(readRegistryView).toHaveBeenLastCalledWith(
         expect.anything(),
         11155111,
-        MUSEUM
+        BETA3
       )
     );
   });
@@ -243,11 +251,11 @@ describe("RegistryExplorer", () => {
   it("says when the endpoint serves another chain", async () => {
     jest
       .mocked(readRegistryView)
-      .mockRejectedValue(new ChainMismatchError(11155111, 1));
+      .mockRejectedValue(new ChainMismatchError(1, 11155111));
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     expect(
       await screen.findByText(
-        "The endpoint serves chain 1, and the network chosen is chain 11155111. Enter an endpoint for chain 11155111 and read again."
+        "The endpoint serves chain 11155111, and the network chosen is chain 1. Enter an endpoint for chain 1 and read again."
       )
     ).toBeInTheDocument();
     expect(
@@ -298,7 +306,7 @@ describe("RegistryExplorer", () => {
     await screen.findByText("Safe, 2 of 3 signers");
     await userEvent.click(
       screen.getByRole("button", {
-        name: /^6529 Network Museum, contract v1\.0\.0-beta\.1/u,
+        name: /^6529 Network Museum test registry, contract v1\.0\.0-beta\.1/u,
       })
     );
     await waitFor(() =>
@@ -316,12 +324,15 @@ describe("RegistryExplorer", () => {
   it("reads a named network through its own endpoint and offers the link's", async () => {
     jest
       .mocked(readRegistryView)
-      .mockResolvedValue({ status: "ok", view: view() });
+      .mockResolvedValue({
+        status: "ok",
+        view: view({ chainId: 11155111, registry: BETA3 }),
+      });
     render(
       <RegistryExplorer
         initial={initialFromSearchParams({
           chain: "11155111",
-          registry: MUSEUM,
+          registry: BETA3,
           rpc: "https://rpc.example.org/sepolia",
         })}
       />

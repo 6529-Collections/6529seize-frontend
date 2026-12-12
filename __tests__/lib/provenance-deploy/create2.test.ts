@@ -65,9 +65,11 @@ describe("the pinned creation code", () => {
 });
 
 describe("CREATE2 address", () => {
-  it("reproduces the Museum registry's salt, init code hash and address", () => {
+  it("reproduces the Sepolia Museum registry's salt, init code hash and address", () => {
+    // Its salt names the release it was deployed from, v1.0.0-beta.3, whose code the pinned
+    // v1.0.0 release repeats byte for byte.
     expect(
-      saltPhrase("6529networkmuseum", "sepolia", REGISTRY_RELEASE.tag)
+      saltPhrase("6529networkmuseum", "sepolia", "v1.0.0-beta.3")
     ).toBe(MUSEUM.saltPreimage);
     expect(saltFromPhrase(MUSEUM.saltPreimage)).toBe(MUSEUM.salt);
     expect(initCodeHash(code, MUSEUM.owner)).toBe(MUSEUM.initCodeHash);
