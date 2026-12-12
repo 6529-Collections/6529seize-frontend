@@ -18,6 +18,7 @@ import {
   type PinnedTypes,
 } from "@/lib/chain-identity/typedDataTypes";
 
+import { markChecked, MISMATCH_WORDS, mismatch } from "./checkedRegistry";
 import { schemaFor, type OpSchema } from "./opSchema";
 import { SIGNED_OPS, type SignedOpName } from "./signedOps";
 
@@ -648,6 +649,9 @@ export function draftProblems(
   ask: DraftAsk,
   ctx: DraftCheckContext
 ): string[] {
+  if (!Object.hasOwn(SIGNED_OPS, ask.opType)) {
+    return ["this page doesn't sign that kind of change"];
+  }
   const { codec } = SIGNED_OPS[ask.opType];
   const primary = codec.primaryType;
   const types = pinnedTypes(primary);
@@ -724,19 +728,16 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Plain words for a draft that isn't the change asked for. */
-const MISMATCH_WORDS =
-  "The 6529 Network prepared something other than what you asked for. Nothing was signed.";
-
 /** Plain words for clocks more than ten minutes apart. */
 const clockWords = (minutes: number): string =>
   `This computer's clock is about ${minutes} minute${minutes === 1 ? "" : "s"} off from the 6529 Network's. Set this computer's time, then try again.`;
 
 /**
- * The draft checked whole, with the page's own typed data and txId in
- * place of the node's, frozen: the only kind the Transactions page signs.
- * Throws a ChainOperationError "draft_mismatch" whose `values.detail` is
- * the first problem.
+ * The draft checked whole, with the page's own typed data, txId and bytes
+ * in place of the node's, frozen and marked (checkedRegistry.ts): the only
+ * kind the Transactions page signs. Throws a ChainOperationError
+ * "draft_mismatch" whose `values.detail` is the first problem; nothing of
+ * the node's stands in for what the page can't build itself.
  */
 export function checkedDraft(
   draft: ChainDraft,
@@ -770,7 +771,10 @@ export function checkedDraft(
       { detail: first, problems: problems.join("; "), minutes: String(minutes) }
     );
   }
-  const types = pinnedTypes(primaryOf(ask)) ?? {};
+  const types = pinnedTypes(primaryOf(ask));
+  if (types === null) {
+    throw mismatch("it isn't a draft");
+  }
   const own = pageTyped(
     ask,
     primaryOf(ask),
@@ -779,10 +783,14 @@ export function checkedDraft(
     ctx
   );
   const txId = lower(draft.txId) as Hex;
-  const unsigned = ownUnsigned(ask.opType, own) ?? draft.unsigned;
-  return deepFreeze({
+  const unsigned = ownUnsigned(ask.opType, own);
+  if (unsigned === null) {
+    throw mismatch("what would be sent isn't what you would approve");
+  }
+  const checked = deepFreeze({
     draft: { ...draft, typedData: own, txId, unsigned },
     typedData: own,
     txId,
   });
+  return markChecked(checked);
 }

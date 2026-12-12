@@ -37,9 +37,6 @@ interface SignedOp {
   readonly optional: readonly string[];
 }
 
-/** Lanes 8 to 15: recoveries, stops and locks, so a thief can't fill them. */
-const SAFETY_LANES = [8, 9, 10, 11, 12, 13, 14, 15] as const;
-
 /** The lanes every other change waits in: 0, 1 and 4 to 7, never 2 or 3. */
 const EVERYDAY_LANES = [0, 1, 4, 5, 6, 7] as const;
 
@@ -51,11 +48,17 @@ const signed = (
 
 /**
  * Each operation the page signs, by name. The lanes are the 6529 validator
- * app's (wallet-api.js LANES): a payment in lane 0, or 3 while it is held;
- * an identity's creation and a claim in lane 0; a wallet's removal also in
- * a safety lane, so a stolen wallet's removal has a line of its own; a
- * nonce skip in any lane, since it is sent from another line than the gap
- * it fills; everything else in the everyday lanes.
+ * app's (wallet-api.js LANES and lanesOf, crates/node-ui/assets/wallet-api.js
+ * at validator commit 0d5bd14f, sha256
+ * 3203fe83986722a00faf474fa61cb5e0baf9259e12158e1b3cf186c1b0f22208): a
+ * payment in lane 0, or 3 while it is held; an identity's creation and a
+ * claim in lane 0; a nonce skip in any lane, since it is sent from another
+ * line than the gap it fills; everything else in the everyday lanes.
+ *
+ * The app also lets a wallet's removal wait in lanes 8 to 15, the lines
+ * kept for recoveries, stops and locks, but only where it knows the
+ * wallet's own signing rules (wallet-api.js rulesProblem). This page
+ * doesn't read them, so a removal here waits in the everyday lanes.
  */
 export const SIGNED_OPS = {
   BALANCE_TRANSFER: signed(BALANCE_TRANSFER, [0, 3], ["memo"]),
@@ -67,12 +70,16 @@ export const SIGNED_OPS = {
   PROFILE_STATEMENT_SET: signed(PROFILE_STATEMENT_SET),
   PROFILE_STATEMENT_REMOVE: signed(PROFILE_STATEMENT_REMOVE),
   RATING_SET: signed(RATING_SET),
+  // Also needs the joining wallet's own signature (wallet-api.js entriesOf),
+  // and signAndSubmit sends the first signature only: no screen may offer it
+  // until a change can be signed by more than one wallet.
   IDENTITY_JOIN: signed(IDENTITY_JOIN),
-  IDENTITY_REMOVE: signed(IDENTITY_REMOVE, [
-    ...EVERYDAY_LANES,
-    ...SAFETY_LANES,
-  ]),
+  IDENTITY_REMOVE: signed(IDENTITY_REMOVE),
   IDENTITY_EXIT: signed(IDENTITY_EXIT),
+  // Also needs the signatures of the identity merged into this one
+  // (wallet-api.js entriesOf), and signAndSubmit sends the first signature
+  // only: no screen may offer it until a change can be signed by more than
+  // one wallet.
   IDENTITY_MERGE: signed(IDENTITY_MERGE),
   IDENTITY_MERGE_STEP: signed(IDENTITY_MERGE_STEP),
   DELEGATION_SET: signed(DELEGATION_SET),

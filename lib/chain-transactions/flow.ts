@@ -19,6 +19,7 @@ import {
   type DraftAsk,
   type DraftCheckContext,
 } from "./checkedDraft";
+import { assertChecked } from "./checkedRegistry";
 import type { Cover } from "./reads";
 
 /**
@@ -147,7 +148,8 @@ export async function draftChecked(
 }
 
 /**
- * The wallet signs the page's checked copy and the gateway gets it. The
+ * The wallet signs the page's checked copy and the gateway gets it; a
+ * draft checkedDraft didn't return is refused before the wallet opens. The
  * record is kept before the submit so a page closed while it sends still
  * finds the transaction. Its nonce is kept for the next write from the
  * wallet (`submitSigned`).
@@ -159,6 +161,7 @@ export async function signAndSubmit(
   beforeSubmit: (checked: CheckedDraft) => void,
   signal?: AbortSignal
 ): Promise<Hex> {
+  assertChecked(checked);
   const sig = await walletSigner(config, wallet).sign(checked.draft);
   beforeSubmit(checked);
   await submitSigned(checked.draft, [{ role: 0, keyType: 1, sig }], signal);
