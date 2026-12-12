@@ -16,4 +16,11 @@ describe("formatMoney", () => {
     );
     expect(formatMoney("en-US", "0.000000000000000001")).toBe("0.00");
   });
+
+  it("keeps every digit of the largest amount the chain holds", () => {
+    // 2^128 - 1 base units, 18 decimals.
+    expect(
+      formatMoney("en-US", "340282366920938463463.374607431768211455")
+    ).toBe("340,282,366,920,938,463,463.37");
+  });
 });

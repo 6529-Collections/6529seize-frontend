@@ -3345,7 +3345,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await expect(
       page.getByRole("heading", { name: "Each wallet", level: 3 })
     ).toBeVisible();
-    const walletCount = page.getByText(/^\d of 4 addresses$/).first();
+    // The list counts the wallets it lists; 6529.io's consolidation limit
+    // doesn't apply to an identity on the 6529 chain.
+    const walletCount = page
+      .getByRole("heading", { name: "Each wallet", level: 3 })
+      .locator("xpath=..")
+      .getByText(/^\d+ wallets?$/);
     await expect(walletCount).toBeVisible();
     await expect
       .poll(() =>

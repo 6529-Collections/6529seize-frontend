@@ -208,9 +208,9 @@ describe("UserPageWallets", () => {
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     // The exact sum is 5,680,732.253074909294585999: summed first, then
     // rounded down.
-    expect(
-      document.querySelector("[data-wallets-total]")
-    ).toHaveTextContent(/^5,680,732\.25 \$fake6529$/);
+    expect(document.querySelector("[data-wallets-total]")).toHaveTextContent(
+      /^5,680,732\.25 \$fake6529$/
+    );
     expect(screen.getByText("5,680,732.24")).toBeInTheDocument();
     expect(screen.getAllByText("0.00")).toHaveLength(2);
     expect(screen.queryByText(/\.\d{3}/)).not.toBeInTheDocument();
@@ -221,6 +221,21 @@ describe("UserPageWallets", () => {
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     const list = document.querySelector("[data-count-label]");
     expect(list).toHaveAttribute("data-count-label", "3 wallets");
+  });
+
+  it("counts one wallet in the singular", () => {
+    signedInAs(null);
+    const northlight = apiIdentity("northlight");
+    render(
+      <UserPageWallets
+        profile={{
+          ...northlight,
+          wallets: northlight.wallets!.slice(0, 1),
+        }}
+      />
+    );
+    const list = document.querySelector("[data-count-label]");
+    expect(list).toHaveAttribute("data-count-label", "1 wallet");
   });
 
   it("signed in with one of your wallets: Add a wallet, Leave this identity, and each wallet's rules read-only", () => {

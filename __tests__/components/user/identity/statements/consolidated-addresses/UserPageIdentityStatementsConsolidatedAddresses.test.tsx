@@ -413,4 +413,28 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
       expect(screen.queryByText(/addresses$/)).not.toBeInTheDocument();
     }
   );
+
+  it.each([
+    ["loaded", { maxWallets: 4, ungatedMaxWallets: 3 }, "2 of 4 addresses"],
+    ["not loaded", null, null],
+  ] as const)(
+    "takes a null count as none given, with the limits %s",
+    (_state, limits, expected) => {
+      mockLimits = limits;
+      mockIsOwner = false;
+      const { container } = render(
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={profile}
+          countLabel={null}
+        />
+      );
+      const count = container.querySelector("[data-wallet-count]");
+      if (expected === null) {
+        // No limit to count against: no label, never "2 of  addresses".
+        expect(count).toBeNull();
+      } else {
+        expect(count).toHaveTextContent(expected);
+      }
+    }
+  );
 });

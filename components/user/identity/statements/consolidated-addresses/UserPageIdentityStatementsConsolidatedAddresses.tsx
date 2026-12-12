@@ -85,7 +85,7 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
   readonly heading?: ReactNode;
   /**
    * Replaces "{count} of {limit} addresses" beside the heading, where the
-   * consolidation's limit doesn't apply.
+   * consolidation's limit doesn't apply. Null is as none given.
    */
   readonly countLabel?: ReactNode;
   /** Under each wallet's row: what it holds on the 6529 chain. */
@@ -155,18 +155,19 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
               name: createPossessionStr(profile.handle ?? null),
             })}
         </h3>
-        {walletCount > 0 && (countLabel !== undefined || !!limits) && (
-          <span
-            className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-xs tw-text-iron-400"
-            data-wallet-count=""
-          >
-            {countLabel ??
-              t(locale, "user.profile.identity.statements.walletCount", {
-                count: formatInteger(locale, walletCount),
-                limit: walletLimit,
-              })}
-          </span>
-        )}
+        {walletCount > 0 &&
+          ((countLabel !== undefined && countLabel !== null) || !!limits) && (
+            <span
+              className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-xs tw-text-iron-400"
+              data-wallet-count=""
+            >
+              {countLabel ??
+                t(locale, "user.profile.identity.statements.walletCount", {
+                  count: formatInteger(locale, walletCount),
+                  limit: walletLimit,
+                })}
+            </span>
+          )}
       </div>
       <ul className="tw-mb-0 tw-mt-3 tw-list-none tw-space-y-2 tw-pl-0">
         {sortedByPrimary.map((wallet) => (
