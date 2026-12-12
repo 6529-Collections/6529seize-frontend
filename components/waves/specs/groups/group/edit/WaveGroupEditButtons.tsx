@@ -18,6 +18,7 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-chain-settings";
 import { getInlineGroupIdentityFromProfile } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import {
   buildWaveUpdateBody,

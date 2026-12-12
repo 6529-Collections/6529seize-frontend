@@ -11,7 +11,6 @@ import {
   useWaveMovedToChain,
 } from "@/hooks/useWavesMovePhase";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import type { ChainGroupReceipt } from "@/lib/chain-waves/groupWriters";
 import type { WaveDocumentEdit } from "@/lib/chain-waves/waveDocument";
 import type {
@@ -206,7 +205,6 @@ export function useWaveChainSettings(
     [guarded, wave]
   );
 
-  const inDesktop = useIsDesktopBrowserWallet();
   const createGroup = useCallback(
     async (payload: ApiCreateGroup): Promise<ChainGroupReceipt> => {
       const { WaveSettingsRefusal } =
@@ -217,14 +215,25 @@ export function useWaveChainSettings(
           "Connect your wallet to change this wave's settings on the 6529 Network."
         );
       }
-      const { writeChainGroupCreate } =
-        await import("@/lib/chain-waves/groupWriters");
+      const [
+        { writeChainGroupCreate },
+        { getAccount },
+        { DESKTOP_BROWSER_WALLET_CONNECTOR_ID },
+      ] = await Promise.all([
+        import("@/lib/chain-waves/groupWriters"),
+        import("wagmi/actions"),
+        import("@/wagmiConfig/desktopBrowserWalletConnector"),
+      ]);
+      // 6529 Desktop's wallet forwarding signs only what its page lists.
+      const inDesktop =
+        getAccount(config).connector?.id ===
+        DESKTOP_BROWSER_WALLET_CONNECTOR_ID;
       return writeChainGroupCreate(config, viewer as Hex, {
         payload,
         inDesktop,
       });
     },
-    [config, inDesktop, viewer]
+    [config, viewer]
   );
 
   return {

@@ -91,13 +91,14 @@ beforeEach(() => {
 
 const write = (
   roles: readonly ("read" | "post" | "admin")[],
-  groupId: string | null
+  groupId: string | null,
+  on6529io: typeof ON_6529IO | { readGroup: string } = ON_6529IO
 ) =>
   writeChainWaveGroup(config, WALLET, {
     waveId: LEGACY,
     roles,
     groupId,
-    on6529io: ON_6529IO,
+    on6529io: { ...ON_6529IO, ...on6529io },
   });
 
 const bodySent = () => {
@@ -143,7 +144,8 @@ describe("writeChainWaveGroup", () => {
       .mockResolvedValue(
         chainWave({ readGroup: { groupId: NEW_GROUP, version: 0 } }) as never
       );
-    await write(["read"], null);
+    // 6529.io names the same read group, by its chain id.
+    await write(["read"], null, { readGroup: NEW_GROUP });
     expect(resolveGroup).not.toHaveBeenCalled();
     expect(bodySent()).toMatchObject({ readGroup: NONE });
   });

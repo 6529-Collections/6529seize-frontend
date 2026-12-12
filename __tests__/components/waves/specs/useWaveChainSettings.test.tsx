@@ -5,6 +5,7 @@ import { useWaveChainSettings } from "@/components/waves/specs/useWaveChainSetti
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   chainWaveManager,
+  writeChainWaveGroup,
   writeChainWaveSettings,
 } from "@/lib/chain-waves/waveSettings";
 import { createMockApiWave } from "@/__tests__/utils/mockFactories";
@@ -26,6 +27,7 @@ jest.mock("wagmi", () => {
 jest.mock("@/lib/chain-waves/waveSettings", () => ({
   chainWaveManager: jest.fn(),
   writeChainWaveSettings: jest.fn(),
+  writeChainWaveGroup: jest.fn(),
 }));
 
 const UUID = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
@@ -138,6 +140,39 @@ describe("useWaveChainSettings", () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ["chain-wave-manager", UUID],
     });
+  });
+
+  it("sets a group with what 6529.io says of the wave, and says whether the wallet controls it", async () => {
+    jest.mocked(chainWaveManager).mockResolvedValue({
+      principalId: PRINCIPAL,
+      controller: true,
+      manager: true,
+    } as never);
+    jest.mocked(writeChainWaveGroup).mockResolvedValue({
+      changed: true,
+      txId: "0x01",
+      metadataCid: "0x02",
+    } as never);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.controller).toBe(true));
+    await act(async () => {
+      await result.current.saveGroup(["read", "post"], "garden");
+    });
+    expect(writeChainWaveGroup).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      expect.objectContaining({
+        waveId: UUID,
+        roles: ["read", "post"],
+        groupId: "garden",
+        on6529io: {
+          legacyId: UUID,
+          readGroup: null,
+          postGroup: null,
+          adminGroup: "admins",
+        },
+      })
+    );
   });
 
   it("sends one settings change per wave at a time", async () => {
