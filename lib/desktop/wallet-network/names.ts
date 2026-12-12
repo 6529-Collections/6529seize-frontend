@@ -209,10 +209,31 @@ export interface NetworkWaitingChange {
    * `appliesFromMs` in `controlChanges.ts` counts it.
    */
   readonly appliesFromMs: number;
+  /**
+   * The latest a cancel of it may stay valid (Unix ms): one minute before
+   * it applies, as `cancelEndsMs` in `controlChanges.ts` counts it.
+   */
+  readonly cancelEndsMs: number;
 }
 
 const DAY_MS = 86_400_000;
+/** How long before a change applies its cancel must end (`cancelEndsMs`). */
+const CANCEL_LEAD_MS = 60_000;
 const WAITING_KINDS = new Set(["join", "remove", "firstPolicy"]);
+
+/**
+ * Whether a cancel valid until `expiresAtMs` ends in time for `change`: no
+ * later than one minute before the change applies. A block from 00:00 UTC
+ * that day applies the change before its transactions, so a cancel still
+ * valid then could be refused with its fee charged; one that has ended is
+ * refused as expired, with nothing charged. A cancel with no end never
+ * ends in time.
+ */
+export const cancelEndsInTime = (
+  change: NetworkWaitingChange,
+  expiresAtMs: bigint | null
+): boolean =>
+  expiresAtMs !== null && expiresAtMs <= BigInt(change.cancelEndsMs);
 
 /**
  * The identity's waiting change `changeId`, from its control read at the
@@ -249,10 +270,12 @@ export async function readWaitingChange(
   if (named && (wallet === null || !/^0x[0-9a-f]{40}$/.test(wallet))) {
     return null;
   }
+  const appliesFromMs = (Math.floor(dueMs / DAY_MS) + 1) * DAY_MS;
   return {
     kind: known as NetworkWaitingChange["kind"],
     wallet: named ? (wallet as Hex) : null,
-    appliesFromMs: (Math.floor(dueMs / DAY_MS) + 1) * DAY_MS,
+    appliesFromMs,
+    cancelEndsMs: appliesFromMs - CANCEL_LEAD_MS,
   };
 }
 

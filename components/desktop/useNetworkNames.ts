@@ -6,6 +6,7 @@ import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import type { NetworkWavePolicy } from "@/lib/desktop/wallet-network/checkValues";
 import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import {
+  cancelEndsInTime,
   readDecisionWaveName,
   readEntryName,
   readFeeCurrency,
@@ -31,11 +32,6 @@ export interface NetworkNames {
   readonly recipient: string | null;
   /** The wave whose settings a change replaces. */
   readonly wave: string | null;
-  /**
-   * The waiting change a cancel names, or "notWaiting" when the identity
-   * has no such change waiting.
-   */
-  readonly change: NetworkWaitingChange | "notWaiting" | null;
 }
 
 const NONE: NetworkNames = {
@@ -45,7 +41,6 @@ const NONE: NetworkNames = {
   entry: null,
   recipient: null,
   wave: null,
-  change: null,
 };
 
 /** Whether the rating's target is a wave (wave REP) rather than an identity. */
@@ -70,38 +65,29 @@ async function readNames(
   const decision = summary["decision"];
   const entry = summary["entry"];
   const wave = summary["wave"];
-  const change = summary["change"];
   const readTarget = (): Promise<string | null> => {
     if (target === undefined) return Promise.resolve(null);
     return isWaveTarget(network)
       ? readWaveName(target, signal)
       : readIdentityName(target as `0x${string}`, signal);
   };
-  const [
-    identity,
-    targetName,
-    decisionWave,
-    entryName,
-    recipient,
-    waveName,
-    waitingChange,
-  ] = await Promise.all([
-    network.principal === null
-      ? Promise.resolve(null)
-      : readIdentityName(network.principal, signal),
-    readTarget(),
-    decision === undefined
-      ? Promise.resolve(null)
-      : readDecisionWaveName(decision, signal),
-    entry === undefined ? Promise.resolve(null) : readEntryName(entry, signal),
-    network.recipient === null
-      ? Promise.resolve(null)
-      : readIdentityName(network.recipient, signal),
-    wave === undefined ? Promise.resolve(null) : readWaveName(wave, signal),
-    change === undefined || network.principal === null
-      ? Promise.resolve(null)
-      : readWaitingChange(network.principal, change as Hex, signal),
-  ]);
+  const [identity, targetName, decisionWave, entryName, recipient, waveName] =
+    await Promise.all([
+      network.principal === null
+        ? Promise.resolve(null)
+        : readIdentityName(network.principal, signal),
+      readTarget(),
+      decision === undefined
+        ? Promise.resolve(null)
+        : readDecisionWaveName(decision, signal),
+      entry === undefined
+        ? Promise.resolve(null)
+        : readEntryName(entry, signal),
+      network.recipient === null
+        ? Promise.resolve(null)
+        : readIdentityName(network.recipient, signal),
+      wave === undefined ? Promise.resolve(null) : readWaveName(wave, signal),
+    ]);
   return {
     identity,
     target: targetName,
@@ -109,7 +95,6 @@ async function readNames(
     entry: entryName,
     recipient,
     wave: waveName,
-    change: waitingChange,
   };
 }
 
@@ -268,6 +253,84 @@ export function useWavePolicyCheck(wave: NetworkWavePolicy | null): {
   return {
     state: result.check.kind,
     changes: result.check.kind === "changes" ? result.check.changes : [],
+    retry,
+  };
+}
+
+/** The waiting change a cancel names; null when it names no identity or change. */
+function readCancelledChange(
+  cancel: NetworkSignature,
+  signal: AbortSignal
+): Promise<NetworkWaitingChange | "notWaiting" | null> {
+  const changeId = cancel.summary["change"];
+  return cancel.principal === null || changeId === undefined
+    ? Promise.resolve(null)
+    : readWaitingChange(cancel.principal, changeId as Hex, signal);
+}
+
+/**
+ * For a cancel: the waiting change it names, from the identity's control
+ * read (`readWaitingChange`), "checking" while the read runs. "waiting":
+ * the change waits and the cancel ends in time (`cancelEndsInTime`), the
+ * one state the page offers to sign; "late": the change waits but the
+ * cancel stays valid too close to when it applies; "notWaiting": no such
+ * change waits (it applied, didn't apply or was cancelled); "unavailable":
+ * no answer. In the last three a block could refuse the cancel and still
+ * charge its fee, or the page can't tell. `retry` asks again. With no
+ * cancel (`network` null or naming no change) it is "none" and reads
+ * nothing.
+ */
+export type WaitingChangeState =
+  | "none"
+  | "checking"
+  | "waiting"
+  | "late"
+  | "notWaiting"
+  | "unavailable";
+
+export function useWaitingChangeCheck(network: NetworkSignature | null): {
+  readonly state: WaitingChangeState;
+  readonly change: NetworkWaitingChange | null;
+  readonly retry: () => void;
+} {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    readonly network: NetworkSignature;
+    readonly attempt: number;
+    readonly change: NetworkWaitingChange | "notWaiting" | null;
+  } | null>(null);
+  const changeId = network?.summary["change"];
+  const cancel = network !== null && changeId !== undefined ? network : null;
+  useEffect(() => {
+    if (cancel === null) return undefined;
+    const controller = new AbortController();
+    readCancelledChange(cancel, controller.signal)
+      .then((change) => {
+        if (!controller.signal.aborted) {
+          setResult({ network: cancel, attempt, change });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setResult({ network: cancel, attempt, change: null });
+        }
+      });
+    return () => controller.abort();
+  }, [cancel, attempt]);
+  const retry = () => setAttempt((value) => value + 1);
+  if (cancel === null) return { state: "none", change: null, retry };
+  // An answer for another signature or attempt is never used.
+  if (result?.network !== cancel || result.attempt !== attempt) {
+    return { state: "checking", change: null, retry };
+  }
+  const { change } = result;
+  if (change === null) return { state: "unavailable", change: null, retry };
+  if (change === "notWaiting") {
+    return { state: "notWaiting", change: null, retry };
+  }
+  return {
+    state: cancelEndsInTime(change, cancel.expiresAtMs) ? "waiting" : "late",
+    change,
     retry,
   };
 }

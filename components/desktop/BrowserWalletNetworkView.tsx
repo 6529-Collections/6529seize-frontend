@@ -17,7 +17,10 @@ import {
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
-import type { WaveSettingChange } from "@/lib/desktop/wallet-network/names";
+import type {
+  NetworkWaitingChange,
+  WaveSettingChange,
+} from "@/lib/desktop/wallet-network/names";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
 import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
 import {
@@ -27,6 +30,7 @@ import {
   type FeeCurrencyState,
   type NetworkNames,
   type RecipientState,
+  type WaitingChangeState,
   type WavePolicyState,
 } from "./useNetworkNames";
 
@@ -245,7 +249,8 @@ type NameKey =
 function nameLines(
   locale: Locale,
   network: NetworkSignature,
-  names: NetworkNames
+  names: NetworkNames,
+  change: NetworkWaitingChange | null
 ): { readonly key: string; readonly node: ReactNode }[] {
   const lines: { readonly key: string; readonly node: ReactNode }[] = [];
   const add = (key: NameKey, name: string | null) => {
@@ -276,11 +281,8 @@ function nameLines(
   add("browserConnector.network.names.decision", names.decisionWave);
   add("browserConnector.network.names.recipient", names.recipient);
   add("browserConnector.network.names.settingsWave", names.wave);
-  if (names.change !== null) {
-    lines.push({
-      key: "change",
-      node: waitingChangeLine(locale, names.change),
-    });
+  if (change !== null) {
+    lines.push({ key: "change", node: waitingChangeLine(locale, change) });
   }
   return lines;
 }
@@ -297,16 +299,12 @@ const UTC_DAY: Intl.DateTimeFormatOptions = { dateStyle: "long" };
 
 /**
  * The waiting change a cancel names, as the identity page lists it: what it
- * does and the day it applies; or that the identity has no such change
- * waiting, so a block would refuse the cancel and still charge its fee.
+ * does and the day it applies.
  */
 function waitingChangeLine(
   locale: Locale,
-  change: NonNullable<NetworkNames["change"]>
+  change: NetworkWaitingChange
 ): string {
-  if (change === "notWaiting") {
-    return t(locale, "browserConnector.network.names.waitingNone");
-  }
   return t(locale, WAITING_CHANGE_KEYS[change.kind], {
     wallet: change.wallet === null ? "" : getAddress(change.wallet),
     date: formatUtcDate(locale, change.appliesFromMs, UTC_DAY),
@@ -442,6 +440,51 @@ function RecipientNotice({
             : "browserConnector.network.recipientUnavailable"
         )}
       </p>
+      {state === "unavailable" && (
+        <RetryButton locale={locale} onRetry={onRetry} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * What the page says while it reads the change a cancel names, and when the
+ * cancel would be refused with its fee charged or can't be checked
+ * ("waiting" says nothing here: the names box says what the change is).
+ * Only "waiting" offers to sign.
+ */
+function WaitingChangeNotice({
+  locale,
+  state,
+  change,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly state: WaitingChangeState;
+  readonly change: NetworkWaitingChange | null;
+  readonly onRetry: () => void;
+}) {
+  if (state === "none" || state === "waiting") return null;
+  if (state === "checking") {
+    return (
+      <output className="tw-m-0 tw-block tw-text-sm tw-text-iron-300">
+        {t(locale, "browserConnector.network.cancelChecking")}
+      </output>
+    );
+  }
+  let line: string;
+  if (state === "notWaiting") {
+    line = t(locale, "browserConnector.network.cancelNotWaiting");
+  } else if (state === "late" && change !== null) {
+    line = t(locale, "browserConnector.network.cancelLate", {
+      date: formatUtcDate(locale, change.appliesFromMs, UTC_DAY),
+    });
+  } else {
+    line = t(locale, "browserConnector.network.cancelUnavailable");
+  }
+  return (
+    <div role="alert" className={ALERT_BOX_CLASS}>
+      <p className="tw-m-0">{line}</p>
       {state === "unavailable" && (
         <RetryButton locale={locale} onRetry={onRetry} />
       )}
@@ -647,6 +690,8 @@ export default function BrowserWalletNetworkView({
   onJoinConfirmedChange,
   wavePolicy,
   onRetryWavePolicy,
+  waitingChange,
+  onRetryWaitingChange,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -666,10 +711,16 @@ export default function BrowserWalletNetworkView({
     readonly changes: readonly WaveSettingChange[];
   };
   readonly onRetryWavePolicy: () => void;
+  /** For a cancel: whether the change it names waits, and that change. */
+  readonly waitingChange: {
+    readonly state: WaitingChangeState;
+    readonly change: NetworkWaitingChange | null;
+  };
+  readonly onRetryWaitingChange: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
-  const names = nameLines(locale, network, lookup.names);
+  const names = nameLines(locale, network, lookup.names, waitingChange.change);
   const showNames = hasNameableIds(network);
   const after = afterKey(network);
   const occurrenceNote = settleOccurrenceNote(locale, network, details);
@@ -795,6 +846,12 @@ export default function BrowserWalletNetworkView({
         changes={wavePolicy.changes}
         alertClassName={ALERT_BOX_CLASS}
         retry={<RetryButton locale={locale} onRetry={onRetryWavePolicy} />}
+      />
+      <WaitingChangeNotice
+        locale={locale}
+        state={waitingChange.state}
+        change={waitingChange.change}
+        onRetry={onRetryWaitingChange}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
