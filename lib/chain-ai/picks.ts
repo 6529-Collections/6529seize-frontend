@@ -1,6 +1,13 @@
 import type { Hex } from "viem";
 
-import type { CeType } from "@/lib/chain/codec/schema";
+import type {
+  CeType,
+  IntType,
+  ListType,
+  SetType,
+  StructType,
+  UintType,
+} from "@/lib/chain/codec/schema";
 import type { OpRecord } from "@/lib/chain-transactions/opRecords";
 
 import {
@@ -31,7 +38,11 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const hexOf = (value: unknown, bytes: number | null): Hex | null => {
-  if (typeof value !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(value)) {
+  if (
+    typeof value !== "string" ||
+    value.length % 2 !== 0 ||
+    !/^0x[0-9a-fA-F]*$/.test(value)
+  ) {
     return null;
   }
   return bytes === null || value.length === 2 + 2 * bytes
@@ -60,13 +71,8 @@ function wholeOf(value: unknown, bits: number, signed: boolean): bigint | null {
 export function valueFromSigned(type: CeType, value: unknown): unknown {
   switch (type.kind) {
     case "uint":
-    case "int": {
-      const n = wholeOf(value, type.bits, type.kind === "int");
-      if (n === null) {
-        return null;
-      }
-      return type.bits <= 32 ? Number(n) : n;
-    }
+    case "int":
+      return integerFromSigned(type, value);
     case "bool":
       return typeof value === "boolean" ? value : null;
     case "address":
@@ -82,32 +88,47 @@ export function valueFromSigned(type: CeType, value: unknown): unknown {
     case "optional":
       return valueFromSigned(type.inner, value);
     case "list":
-    case "set": {
-      if (!Array.isArray(value) || value.length > type.max) {
-        return null;
-      }
-      const items = value.map((item) => valueFromSigned(type.item, item));
-      return items.includes(null) ? null : items;
-    }
-    case "struct": {
-      if (!isRecord(value)) {
-        return null;
-      }
-      const out: Record<string, unknown> = {};
-      for (const [name, inner] of type.fields) {
-        const field = valueFromSigned(inner, value[name]);
-        if (field === null) {
-          return null;
-        }
-        out[name] = field;
-      }
-      return out;
-    }
+    case "set":
+      return listFromSigned(type, value);
+    case "struct":
+      return structFromSigned(type, value);
   }
 }
 
+/** Integers up to 32 bits as numbers, wider ones as bigints, as the codec takes them. */
+function integerFromSigned(type: UintType | IntType, value: unknown): unknown {
+  const n = wholeOf(value, type.bits, type.kind === "int");
+  if (n === null) {
+    return null;
+  }
+  return type.bits <= 32 ? Number(n) : n;
+}
+
+function listFromSigned(type: ListType | SetType, value: unknown): unknown {
+  if (!Array.isArray(value) || value.length > type.max) {
+    return null;
+  }
+  const items = value.map((item) => valueFromSigned(type.item, item));
+  return items.includes(null) ? null : items;
+}
+
+function structFromSigned(type: StructType, value: unknown): unknown {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [name, inner] of type.fields) {
+    const field = valueFromSigned(inner, value[name]);
+    if (field === null) {
+      return null;
+    }
+    out[name] = field;
+  }
+  return out;
+}
+
 /** A model or a channel this browser knows of, from the transaction that named it. */
-export interface KeptPick {
+interface KeptPick {
   readonly id: Hex;
   /** The transaction it comes from, and when this browser signed it. */
   readonly txId: Hex;
@@ -154,6 +175,18 @@ export function keptModels(
   return unique(picks);
 }
 
+/** The channel a kept CHANNEL_OPEN, CHANNEL_CLAIM or CHANNEL_CLOSE_COOP names. */
+function channelOfRecord(r: OpRecord): Hex | null {
+  if (r.op === "CHANNEL_OPEN") {
+    return channelIdOf(r.txId);
+  }
+  const named = r.body["channelId"];
+  return (r.op === "CHANNEL_CLAIM" || r.op === "CHANNEL_CLOSE_COOP") &&
+    typeof named === "string"
+    ? pastedId(named)
+    : null;
+}
+
 /**
  * The channels `wallet` used from this browser: those it opened (each
  * CHANNEL_OPEN names its channel by its own ID), and those it claimed from
@@ -165,14 +198,7 @@ export function keptChannels(
 ): KeptPick[] {
   const picks: KeptPick[] = [];
   for (const r of byWallet(records, wallet)) {
-    const named = r.body["channelId"];
-    const id =
-      r.op === "CHANNEL_OPEN"
-        ? channelIdOf(r.txId)
-        : (r.op === "CHANNEL_CLAIM" || r.op === "CHANNEL_CLOSE_COOP") &&
-            typeof named === "string"
-          ? pastedId(named)
-          : null;
+    const id = channelOfRecord(r);
     if (id !== null) {
       picks.push({ id, txId: r.txId, signedAt: r.signedAt });
     }
@@ -181,7 +207,7 @@ export function keptChannels(
 }
 
 /** Each of an identity's wallets with its provider record, or none. */
-export interface ProviderWallet {
+interface ProviderWallet {
   readonly wallet: Hex;
   readonly provider: Read<ProviderFacts>;
 }

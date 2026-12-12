@@ -31,7 +31,7 @@ import {
 } from "@/lib/chain/codec/schema";
 
 /** The operations' codes, `(module << 8) | index` (chain-tx `ops.rs`). */
-export const AI_OP_CODES = {
+const AI_OP_CODES = {
   MODEL_REGISTER: 0x1001,
   MODEL_WITHDRAW: 0x1002,
   PROVIDER_REGISTER: 0x1004,
@@ -63,7 +63,7 @@ export const AI_LIST_MAX = {
 // ------------------------------------------------- the model list (0x1001)
 
 /** A model entry's reference to its proved build. Rule version 12 takes none. */
-export const AUDIT_REF = struct("AuditRef", [
+const AUDIT_REF = struct("AuditRef", [
   ["intFilesRoot", bytes32],
   ["intSpecSha256", bytes32],
   ["intrefBuild", bytes32],
@@ -104,7 +104,7 @@ export const MODEL_WITHDRAW_BODY = struct("ModelWithdrawBody", [
 const CONTACTS = list(bytes(AI_LIST_MAX.CONTACT_BYTES), AI_LIST_MAX.CONTACTS);
 
 /** 0x1004: the signing wallet's provider record, with no serving key. */
-export const PROVIDER_REGISTER_BODY = struct("ProviderRegisterBody", [
+const PROVIDER_REGISTER_BODY = struct("ProviderRegisterBody", [
   ["offers", u8],
   ["classes", u8],
   ["docCid", cidBytes],
@@ -135,7 +135,7 @@ const GRANT_PROOFS = list(
  * 0x1009 case 1, the signed form: the provider wallet's signature over its
  * key list, which any account can post.
  */
-export const SERVING_GRANT_POST_BODY = struct("ServingGrantPostBody", [
+const SERVING_GRANT_POST_BODY = struct("ServingGrantPostBody", [
   ["account", address],
   ["authVersion", u64],
   ["keys", GRANT_KEYS],
@@ -163,7 +163,7 @@ export const SERVING_GRANT_OWN_BODY = struct("ServingGrantOwnBody", [
 ]);
 
 /** SERVING_GRANT's cases, the uint16 its CE body starts with. */
-export const SERVING_GRANT_CASE = { POST: 1, OWN: 2 } as const;
+const SERVING_GRANT_CASE = { POST: 1, OWN: 2 } as const;
 
 // ------------------------------------------ paid channels (0x1010 to 0x1013)
 
@@ -196,12 +196,9 @@ export const CHANNEL_CLOSE_COOP_BODY = struct("ChannelCloseCoopBody", [
   ["validUntil", u64],
 ]);
 
-export type AuditRef = ValueOf<typeof AUDIT_REF>;
 export type ModelRegisterBody = ValueOf<typeof MODEL_REGISTER_BODY>;
 export type ModelWithdrawBody = ValueOf<typeof MODEL_WITHDRAW_BODY>;
-export type ProviderRegisterBody = ValueOf<typeof PROVIDER_REGISTER_BODY>;
 export type ProviderUpdateBody = ValueOf<typeof PROVIDER_UPDATE_BODY>;
-export type ServingGrantPostBody = ValueOf<typeof SERVING_GRANT_POST_BODY>;
 export type ServingGrantOwnBody = ValueOf<typeof SERVING_GRANT_OWN_BODY>;
 export type ChannelOpenBody = ValueOf<typeof CHANNEL_OPEN_BODY>;
 export type ChannelClaimBody = ValueOf<typeof CHANNEL_CLAIM_BODY>;
@@ -325,8 +322,8 @@ export function aiBodyCe<B extends StructType>(
 // ------------------------------------------------------------------- ids
 
 /** The record families a model entry and a channel are kept in (`ids.rs`). */
-export const MODEL_ENTRY_KIND = 0x1201;
-export const CHANNEL_KIND = 0x1204;
+const MODEL_ENTRY_KIND = 0x1201;
+const CHANNEL_KIND = 0x1204;
 
 /**
  * A model entry's ID: `DerivedId(keccak256 of the MODEL_REGISTER body's

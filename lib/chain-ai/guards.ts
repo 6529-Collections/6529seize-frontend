@@ -30,7 +30,7 @@ import {
  * check still runs, and the screen says it couldn't read. Signature checks
  * are the chain's alone.
  */
-export interface AiRefusal {
+interface AiRefusal {
   /** The chain's name for the result, as its records key the words. */
   readonly name: string;
   /** The body field it is about; null for the change as a whole. */
@@ -53,7 +53,7 @@ const ZERO_WORD = /^0x0{64}$/i;
 /** How far ahead a key list's posting time can be (SERVING_GRANT check 1): 7 days. */
 export const MAX_GRANT_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
 /** The most serving key indexes a provider ever uses (check 8). */
-export const MAX_KEY_INDEX = 65_535;
+const MAX_KEY_INDEX = 65_535;
 /** A provider's offers bit for answering AI requests, INFERENCE. */
 const OFFERS_INFERENCE = 1;
 
@@ -213,7 +213,7 @@ export function modelWithdrawRefusal(
  * The shortest and longest time from a channel's opening to its end date,
  * in ms: the chain's CH_MIN_LIFETIME and CH_MAX_LIFETIME parameters.
  */
-export interface ChannelLifetimes {
+interface ChannelLifetimes {
   readonly minMs: number;
   readonly maxMs: number;
 }

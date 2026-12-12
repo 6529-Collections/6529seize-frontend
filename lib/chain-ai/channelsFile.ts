@@ -23,7 +23,7 @@ import { addressOfWord } from "./reads";
  * signs.
  */
 
-export interface ChannelsFileClaim {
+interface ChannelsFileClaim {
   readonly channelId: Hex;
   /** The provider's wallet, which sends the claim. */
   readonly provider: Hex;
@@ -31,7 +31,7 @@ export interface ChannelsFileClaim {
   readonly body: ChannelClaimBody;
 }
 
-export interface ChannelsFileClose {
+interface ChannelsFileClose {
   readonly channelId: Hex;
   /** The payer's wallet, which sends the close. */
   readonly payer: Hex;
@@ -39,7 +39,7 @@ export interface ChannelsFileClose {
   readonly body: ChannelCloseCoopBody;
 }
 
-export interface ChannelsFile {
+interface ChannelsFile {
   readonly claims: readonly ChannelsFileClaim[];
   readonly closes: readonly ChannelsFileClose[];
   /** Entries with a voucher or a close that didn't read. */

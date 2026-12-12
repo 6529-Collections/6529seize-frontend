@@ -26,7 +26,9 @@ const isAddress = (value: unknown): value is string =>
 const isWord = (value: unknown): value is string =>
   typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value);
 const isHex = (value: unknown): value is string =>
-  typeof value === "string" && /^0x(?:[0-9a-fA-F]{2})*$/.test(value);
+  typeof value === "string" &&
+  value.length % 2 === 0 &&
+  /^0x[0-9a-fA-F]*$/.test(value);
 
 /** A whole number from a JSON number or a decimal string; null for any other. */
 function whole(value: unknown): bigint | null {
@@ -47,7 +49,7 @@ function small(value: unknown): number | null {
 /** The address in an address word: twelve zero bytes, then it. */
 export function addressOfWord(word: string): Hex | null {
   const w = lower(word);
-  return /^0x0{24}[0-9a-f]{40}$/.test(w) ? (`0x${w.slice(26)}` as Hex) : null;
+  return /^0x0{24}[0-9a-f]{40}$/.test(w) ? `0x${w.slice(26)}` : null;
 }
 
 /** An address as the chain's 32-byte word for it. */
@@ -135,7 +137,7 @@ function keysOf(value: unknown): ServingKeyFacts[] | null {
   return keys.includes(null) ? null : (keys as ServingKeyFacts[]);
 }
 
-export function providerFacts(data: unknown): ProviderFacts | null {
+function providerFacts(data: unknown): ProviderFacts | null {
   if (
     !isRecord(data) ||
     !isAddress(data["provider"]) ||
@@ -176,7 +178,7 @@ export function providerFacts(data: unknown): ProviderFacts | null {
     classes,
     docCid: lower(data["docCid"]) as Hex,
     docHash: lower(data["docHash"]) as Hex,
-    contact: data["contact"].map((c) => lower(c as string) as Hex),
+    contact: data["contact"].map((c) => lower(c) as Hex),
     grantVersion,
     nextKeyIndex,
     registeredAt,
@@ -201,7 +203,7 @@ export interface KeyOwnerFacts {
   readonly listed: boolean;
 }
 
-export function keyOwnerFacts(data: unknown): KeyOwnerFacts | null {
+function keyOwnerFacts(data: unknown): KeyOwnerFacts | null {
   if (
     !isRecord(data) ||
     !isWord(data["publicKey"]) ||
@@ -246,7 +248,7 @@ export interface ModelFacts {
   readonly withdrawnAt: number;
 }
 
-export function modelFacts(data: unknown): ModelFacts | null {
+function modelFacts(data: unknown): ModelFacts | null {
   if (
     !isRecord(data) ||
     !isWord(data["modelId"]) ||
@@ -313,7 +315,7 @@ export interface ChannelFacts {
   readonly settleAt: number;
 }
 
-export function channelFacts(
+function channelFacts(
   channelId: string,
   data: unknown
 ): ChannelFacts | null {
