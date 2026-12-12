@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import ChainResultCount from "@/components/competitions/ChainResultCount";
@@ -111,6 +117,11 @@ it("offers nothing once the result is counted", async () => {
   read.mockResolvedValue(settlement({ due: false, occurrence: 3 }));
   show();
   await waitFor(() => expect(read).toHaveBeenCalled());
+  // The read has answered and the page has drawn its answer.
+  await act(async () => {
+    await read.mock.results[0]?.value;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
   expect(screen.getByText(WAITING)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
 });
