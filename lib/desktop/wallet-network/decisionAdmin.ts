@@ -326,14 +326,15 @@ function checkResume(
   nowMs: number
 ): DecisionAdminCheck {
   if (decision.due) return refusal("counting");
-  const live = pauses ?? [];
-  const pause = live.find((item) => item.pauseId === admin.pauseId);
+  // Every pause listed, ended ones included.
+  const listed = pauses ?? [];
+  const pause = listed.find((item) => item.pauseId === admin.pauseId);
   if (pause === undefined || !notEnded(pause, nowMs)) {
     return refusal("notPaused");
   }
   // The decision page refuses a resume of any other pause as changed.
   if (
-    pauseToResumeAt(live, nowMs)?.pauseId !== admin.pauseId ||
+    pauseToResumeAt(listed, nowMs)?.pauseId !== admin.pauseId ||
     pause.version !== admin.pauseVersion
   ) {
     return refusal("changed");

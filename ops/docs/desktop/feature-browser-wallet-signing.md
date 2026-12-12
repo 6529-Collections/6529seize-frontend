@@ -100,10 +100,11 @@ For a 6529 Network change, the browser page shows:
 - every signed field.
 
 Where 6529 Network data has them, the page also shows names for the IDs in the
-request: your identity, the identity you rate, the wave, and the entry's 6529
-Network number and its author. It marks these names as not part of what you
-sign. For votes, ratings, poll answers and handle changes, it says whether you
-can change them later. You can change votes, ratings and poll answers again.
+request: your identity, the identity you rate, the wave, the decision (its
+title on 6529.io, or its 6529 Network number), and the entry's 6529 Network
+number and its author. It marks these names as not part of what you sign. For
+votes, ratings, poll answers and handle changes, it says whether you can change
+them later. You can change votes, ratings and poll answers again.
 After a handle change, your old handle is held for 30 days, and then anyone can
 claim it.
 
@@ -212,12 +213,12 @@ lines here and in the help that say the cancel goes to the browser page from
 A decision's pause, resume or archive names the decision, with its wave's name
 where 6529 Network data has one. The decision is named by its title on 6529.io,
 or else by its 6529 Network number, so two decisions of one wave read apart. A
-pause says when it starts, and a resume names the pause it removes. Before it offers to sign, the page reads the
-decision, its wave, your identity's rights in the wave and, for a pause or a
-resume, the decision's pauses on the 6529 Network. It makes the checks the
-decision page makes before it signs, since the network still charges the fee
-of a change it refuses. It offers Sign only when your identity manages the
-wave and:
+pause says when it starts, and a resume names the pause it removes. Before it
+offers to sign, the page reads the decision, its wave, your identity's rights
+in the wave and, for a pause or a resume, the decision's pauses on the 6529
+Network. It makes the checks the decision page makes before it signs, since
+the network still charges the fee of a change it refuses. It offers Sign only
+when your identity manages the wave and:
 
 - for a pause: it starts no later than the decision page starts one (two
   minutes after it's prepared), allowing ten minutes for this computer's
