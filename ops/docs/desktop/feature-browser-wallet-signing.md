@@ -220,8 +220,8 @@ Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
 change first. The release check refuses a website copy that has this table
 without the host change, so the next 6529 Desktop release bundles this change
 only together with it. Until that release, 6529 Desktop shows **Continue in
-your browser** for an entry edit. Another website change that adds operations
-to the same table (`claude/rc7-decision-admin-forwarding`) lands in either
+your browser** for an entry edit. Another website change adds WavePauseSet,
+WavePauseRemove and DecisionArchive to the same table. The two land in either
 order: whichever lands second regenerates the fixtures and the table hash, and
 the 6529 Desktop host changes follow the same order.
 

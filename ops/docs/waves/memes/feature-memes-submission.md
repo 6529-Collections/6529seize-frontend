@@ -121,13 +121,13 @@ In a wave that moved to the 6529 Network, the artist's own entry page shows
 6529 Network. Elsewhere, editing is off on 6529.io for now: to change a
 submission, resubmit it.
 
-- For 15 minutes after you submit, your own Main Stage submission shows `Edit`
-  with the time left, for example `12 minutes left`. The grid card shows a
-  compact `Edit · 12 min left`; the list card, its touch menu, and the
-  single-drop details (`Edit · 12 minutes left`, with `Resubmit Drop` as the
-  secondary action) offer it too. It disappears when the window closes, and
-  the single-drop details then say `Editing closed 15 minutes after you
-  submitted. To change this work, resubmit it.`
+- Where editing is on, for 15 minutes after you submit, your own Main Stage
+  submission shows `Edit` with the time left, for example `12 minutes left`.
+  The grid card shows a compact `Edit · 12 min left`; the list card, its
+  touch menu, and the single-drop details (`Edit · 12 minutes left`, with
+  `Resubmit Drop` as the secondary action) offer it too. It disappears when
+  the window closes, and the single-drop details then say `Editing closed 15
+  minutes after you submitted. To change this work, resubmit it.`
 - `Edit` opens the submission form on `Artwork`, filled with your saved
   artwork, supporting media, title, description, traits, and additional
   information. You don't accept the terms again. The form says

@@ -55,7 +55,7 @@ A drop the v2 API types as a chat post but references as a decision entry
 if that read fails. In its wave and on its own page, its delete is a
 withdrawal or is refused as above, never 6529.io's delete. Once its wave
 moves, 6529.io's own edit is closed for it on every route. The edit menu
-doesn't offer it, the composer's up-arrow edit skips it, and a curation's
+doesn't offer it, and the composer's up-arrow edit skips it. A curation's
 Edit post link says: An entry can't be edited on this site in a wave that
 moves to the 6529 Network. Its author edits it on the 6529 Network instead,
 from the entry's own page (Entries, below). The other surfaces above keep
