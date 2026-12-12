@@ -168,7 +168,7 @@ describe("E2eeNewConversation", () => {
   it("offers the accept of a picked person's new security key (v1.6)", async () => {
     const keyId = `0x${"5e".repeat(32)}`;
     const line =
-      "alice turned on post-quantum protection with a wallet this device hasn’t seen for them.";
+      "alice turned on chat protection with a wallet this device hasn’t seen for them.";
     const engine = renderNew(
       createFakeE2eeEngine({
         pq: pqState({
@@ -184,7 +184,7 @@ describe("E2eeNewConversation", () => {
     expect(screen.getByText(line)).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Accept the change to alice’s post-quantum protection",
+        name: "Accept the change to alice’s chat protection",
       })
     );
     await waitFor(() =>

@@ -10,7 +10,7 @@ member list inside a chat. It does say which profile a device belongs to.
 Members' devices therefore add a person's new device on their own only when a
 wallet already trusted for that person signed it and the signature checks out
 on their device (see [Device trust](#device-trust)). Once that person has turned
-on post-quantum protection, one of their devices has to approve it instead
+on chat protection, one of their devices has to approve it instead
 (see [Post-quantum device approval](#post-quantum-device-approval)).
 
 Chats use the MLS protocol (RFC 9420) through a WebAssembly build of OpenMLS
@@ -510,10 +510,10 @@ appear.
   line opens **Chat info** with the [safety code](#safety-code) to compare in
   person. Devices that join with a new chat or a new member get no line of
   their own.
-- When this device learns that a member turned on post-quantum protection,
-  each active chat with them shows **{name} turned on post-quantum security
-  keys**. If their keys change, the chat shows **{name}’s security keys
-  changed**. The time is when they enrolled. Check the change with them
+- When this device learns that a member turned on chat protection,
+  each active chat with them shows **{name} turned on chat protection**.
+  If their keys change, the chat shows **{name}’s chat protection changed**.
+  The time is when they enrolled. Check the change with them
   before you accept it. Reading the line does not approve a device.
 
 ### Browsing saved history
@@ -593,7 +593,7 @@ Trust on first use cannot catch a wrong device that is already there the first
 time your device sees someone. Compare safety codes and check the wallets in
 **Chat info** when that matters.
 
-For a person who has turned on post-quantum protection, wallets no longer
+For a person who has turned on chat protection, wallets no longer
 decide: a device of theirs is added only once one of their devices, or their
 recovery code, approved it (see
 [Post-quantum device approval](#post-quantum-device-approval)).
@@ -825,7 +825,7 @@ restore it on a new device.
   between also stops without importing anything.
 - **Replace recovery code** shows a new code and uploads a fresh copy of
   your history from this browser. Once the upload finishes, the old code
-  can't open that new backup. Keep the code you used to turn on post-quantum
+  can't open that new backup. Keep the code you used to turn on chat
   protection. That code can still approve devices. Messages missing from
   this browser stay out of the new backup. When you revoke a device after the
   backup was set up, the section shows **Replace your recovery code**: if that
@@ -846,8 +846,8 @@ restore it on a new device.
 
 A device joins your encrypted chats on a wallet signature. Whoever can forge
 one, for example with a quantum computer that breaks wallet keys (secp256k1),
-can add their own device to every chat you are in. Post-quantum protection
-closes that gap for your profile. Once it is on, a new device of yours needs
+can add their own device to every chat you are in. Chat protection
+closes that gap for your identity. Once it is on, a new device of yours needs
 an approval from one of your devices, or from your recovery code. That
 approval is a post-quantum signature (SLH-DSA-SHAKE-128s, FIPS 205), and your
 other devices and your chat partners trust the new device only with it.
@@ -896,8 +896,8 @@ device. Signing in again with your primary wallet doesn't count.
 4. On the device you used, look for **You started this request on this
    device**. This device saves the request ID when 6529.io accepts the
    request. If you didn't start it, cancel it. A device that can't verify
-   a request made in its name, or that recorded a different request, shows
-   a warning instead of a code. You can still cancel if you're eligible.
+   a request made in its name shows a warning instead of a code. Select
+   **Refresh request** to check again. You can still cancel if you're eligible.
 5. Open the encrypted inbox or **Devices & security** and check the request.
    Choose the instructions for the device you're using.
 
@@ -906,7 +906,9 @@ device. Signing in again with your primary wallet doesn't count.
      sign for the notice here. There's no second screen to compare.
    - **On another device**, check the name of the requesting device and
      when you added it. The notice tells you if it isn't in your device
-     list. Use the primary wallet on the starting device to see the
+     list. If this device started an earlier request, you can still use
+     it to review a new one started elsewhere.
+     Use the primary wallet on the starting device to see the
      reference code. Compare all 12 digits with that screen. Matching
      codes on two other devices don't prove you made the request.
      If you don't recognize the device or can't match the codes, cancel.
@@ -941,7 +943,7 @@ A device you set up after that (with a wallet signature, as before) stays out
 of every chat until it is approved. In its encrypted inbox, **Approve this
 device** shows a 12-character code in three groups, such as `7K2M-QX9D-4HTR`.
 It says "Open 6529.io on a device you already have and enter this code." The
-**Post-quantum protection** card on that device reads **Waiting for approval**
+**Chat protection** card on that device reads **Waiting for approval**
 and shows the same code.
 
 On a device you already have, the encrypted inbox shows **A new device wants
@@ -964,7 +966,7 @@ so and approves nothing.
 
 Other devices you kept can receive messages. Before one can approve
 another device, confirm its code on a device you already trust. Its
-**Post-quantum protection** card says "Finish setting up this
+**Chat protection** card says "Finish setting up this
 device: enter this code on another of your devices." with its code; on a
 device that can approve, the card lists it as **Finish setting up
 {device}: enter the code it shows.** with a code field. Approving that code
@@ -1011,7 +1013,7 @@ shows one of these banners, once per person:
 - **Waiting for {name} to approve their new device on one of their other
   devices.** The device stays out until they approve it; there is nothing to
   do here.
-- **{name}’s post-quantum protection changed.** Their listed key differs
+- **{name}’s chat protection changed.** Their listed key differs
   from the one your device saved. Separate warnings cover a request after
   the cutoff and a wallet this device hadn't seen for them.
   Check the change with them in person or in another app.
@@ -1023,7 +1025,7 @@ shows one of these banners, once per person:
   member list, even when all their devices have joined. It also appears
   when you pick them in **New message** or **Add people**.
 - **{name}’s new device can’t join this chat.** After the cutoff, ask
-  them to turn on post-quantum protection in **Devices & security**.
+  them to turn on chat protection in **Devices & security**.
 
 Your device can save someone's first key automatically if they turned on
 protection before the cutoff and used a wallet your device trusts for
@@ -1041,7 +1043,7 @@ has no device added at all.
 
 Your devices also ask you to check if you turned on protection elsewhere
 after the cutoff or if the listed key differs from the one they saved.
-The encrypted inbox and the card show **Check your post-quantum protection**.
+The encrypted inbox and the card show **Check your chat protection**.
 Accept only a change you made on another device.
 
 ### Limits of protection

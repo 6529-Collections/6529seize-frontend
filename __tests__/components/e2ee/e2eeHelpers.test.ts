@@ -527,16 +527,14 @@ describe("format helpers", () => {
           })
         );
       expect(keys(ALICE_ID, "enrolled")).toBe(
-        "alice turned on post-quantum protection"
+        "alice turned on chat protection"
       );
-      expect(keys(SELF_ID, "enrolled")).toBe(
-        "You turned on post-quantum protection"
-      );
+      expect(keys(SELF_ID, "enrolled")).toBe("You turned on chat protection");
       expect(keys(ALICE_ID, "replaced")).toBe(
-        "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+        "alice’s chat protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
       );
       expect(keys(SELF_ID, "replaced")).toBe(
-        "Your post-quantum protection changed. Accept only if you set it up again on another device."
+        "Your chat protection changed. Accept only if you set it up again on another device."
       );
       expect(
         isSecurityNotice(deviceNotice({ type: "security_keys_changed" }))

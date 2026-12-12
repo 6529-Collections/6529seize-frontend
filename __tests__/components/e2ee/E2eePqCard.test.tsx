@@ -129,9 +129,7 @@ describe("E2eePqCard", () => {
     );
     expect(screen.getByText("Waiting for approval")).toBeVisible();
     expect(
-      screen.getByText(
-        "Your post-quantum protection changed on another device."
-      )
+      screen.getByText("Your chat protection changed on another device.")
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Accept" })).toBeVisible();
     expect(screen.queryByText(CODE)).toBeNull();

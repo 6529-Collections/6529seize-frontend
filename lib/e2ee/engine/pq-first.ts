@@ -253,7 +253,8 @@ function canReviewHere(
   actor: string
 ): boolean {
   const local = localFirstRequestId(ctx);
-  if (ctx.device?.deviceKey !== notice.device_key) return local === null;
+  if (ctx.device?.deviceKey !== notice.device_key)
+    return local !== undefined && local !== notice.request_id;
   return local === notice.request_id && isHex(actor, 20);
 }
 
@@ -320,13 +321,35 @@ export async function decideFirst(
   refresh: () => Promise<void>
 ): Promise<void> {
   const seen = firstIntentDigest(decisionIntent(ctx, input));
+  const reviewer =
+    input.action === "cancel"
+      ? null
+      : {
+          deviceKey: ctx.device?.deviceKey,
+          requestId: localFirstRequestId(ctx),
+        };
+  const checkReviewer = () => {
+    if (
+      reviewer &&
+      (ctx.device?.deviceKey !== reviewer.deviceKey ||
+        localFirstRequestId(ctx) !== reviewer.requestId)
+    )
+      unavailable();
+  };
   await refresh();
+  checkReviewer();
   const intent = decisionIntent(ctx, input);
   if (firstIntentDigest(intent) !== seen) unavailable();
   const signature = await signDecision(ctx, intent);
-  if (input.action !== "cancel") {
+  if (reviewer) {
     const local = await readFirstLocal(ctx);
-    if (!local || local.requestId !== localFirstRequestId(ctx)) unavailable();
+    checkReviewer();
+    if (
+      !local ||
+      local.deviceKey !== reviewer.deviceKey ||
+      local.requestId !== reviewer.requestId
+    )
+      unavailable();
   }
   if (firstIntentDigest(decisionIntent(ctx, input)) !== seen) unavailable();
   const result = await ctx.api

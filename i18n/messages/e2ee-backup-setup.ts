@@ -54,9 +54,9 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
     "Next you’ll get a 56-character recovery code. Have a password manager or a pen ready.",
   "e2ee.backup.setup.replace.title": "Replace your recovery code",
   "e2ee.backup.setup.replace.body":
-    "Your new code opens the new backup from this browser. If you turned on post-quantum protection, keep the code you used then. It can still approve devices.",
+    "Your new code opens the new backup from this browser. If you turned on chat protection, keep the code you used then. It can still approve devices.",
   "e2ee.backup.setup.replace.keepCode":
-    "Save the new code separately. If you use post-quantum protection, keep the code you used to turn it on. You’ll need that earlier code to approve a new device if you lose your other devices.",
+    "Save the new code separately. If you use chat protection, keep the code you used to turn it on. You’ll need that earlier code to approve a new device if you lose your other devices.",
   "e2ee.backup.setup.replace.loss":
     "Messages that are in your backup but not on this browser won’t be in the new backup.",
   "e2ee.backup.setup.save.body":
@@ -152,7 +152,7 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
     "Restore finished. This device already had every message in the backup.",
   "e2ee.backup.turnOff.title": "Turn off backup?",
   "e2ee.backup.turnOff.body":
-    "This deletes your encrypted backup from 6529. Messages on your devices stay. If this browser clears its data later, those messages can’t be restored. If you use post-quantum protection, keep the code you used to turn it on. It can still approve devices.",
+    "This deletes your encrypted backup from 6529. Messages on your devices stay. If this browser clears its data later, those messages can’t be restored. If you use chat protection, keep the code you used to turn it on. It can still approve devices.",
   "e2ee.backup.error.codeFormat":
     "That doesn’t look like a recovery code. Check for typos and try again.",
   "e2ee.backup.error.wrongCode": "That recovery code doesn’t open this backup.",

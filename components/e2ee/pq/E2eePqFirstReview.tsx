@@ -171,7 +171,9 @@ function RequestSource({
   origin,
   notice,
   secondWallet,
+  earlierRequest,
 }: {
+  readonly earlierRequest: boolean;
   readonly secondWallet: boolean;
   readonly origin: RequestOrigin;
   readonly notice: ApiE2eePqFirstNotice;
@@ -208,7 +210,14 @@ function RequestSource({
   );
   return (
     <div className="tw-text-iron-50">
-      <p className="tw-m-0">{t(locale, "e2ee.pq.first.startedElsewhere")}</p>
+      <p className="tw-m-0">
+        {t(
+          locale,
+          earlierRequest
+            ? "e2ee.pq.first.earlierRequest"
+            : "e2ee.pq.first.startedElsewhere"
+        )}
+      </p>
       {requester ? (
         <p className="tw-m-0 tw-break-words">
           <bdi>{requester.label}</bdi>{" "}
@@ -243,6 +252,7 @@ function RequestSummary({
           origin={origin}
           notice={notice}
           secondWallet={secondWallet}
+          earlierRequest={!!props.view.pq.firstLocalRequestId}
         />
       ) : null}
       {!open || showRequest ? (
@@ -288,7 +298,7 @@ function RequestReview(props: ReviewProps) {
   const inFlight = useRef(false);
   const { localDeviceKey } = useE2ee();
   const options = reviewActions(pq, state, notice, now, localDeviceKey);
-  const { open, positive, action, cancel, showRequest, secondWallet } = options;
+  const { positive, action, cancel, secondWallet } = options;
   const displayError =
     secondWallet && errorKey === "e2ee.pq.first.requestChanged"
       ? "e2ee.pq.first.secondWalletChanged"
@@ -375,16 +385,14 @@ function RequestReview(props: ReviewProps) {
       ) : null}
       <div className="tw-flex tw-flex-wrap tw-gap-2">
         {cancel.map((signer) => button("cancel", signer))}
-        {!open || showRequest ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={busy}
-            onClick={() => void run(() => engine.refreshPqFirstEnrolment())}
-          >
-            {t(locale, "e2ee.pq.first.refresh")}
-          </Button>
-        ) : null}
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => void run(() => engine.refreshPqFirstEnrolment())}
+        >
+          {t(locale, "e2ee.pq.first.refresh")}
+        </Button>
       </div>
     </>
   );

@@ -28,7 +28,7 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.finish.thisDevice":
     "Finish setting up this device: enter this code on another of your devices.",
   "e2ee.pq.finish.other": "Finish setting up {label}: enter the code it shows.",
-  "e2ee.pq.ownKey.title": "Check your post-quantum protection",
+  "e2ee.pq.ownKey.title": "Check your chat protection",
   "e2ee.pq.nudge.title": "Choose which devices can join your encrypted chats",
   "e2ee.pq.nudge.body":
     "Request chat protection so a wallet signature alone can’t add a device. You’ll need a different device or wallet to confirm after 48 hours.",
@@ -86,6 +86,8 @@ export const E2EE_PQ_MESSAGES = {
     "This request changed. Refresh it and review the details again.",
   "e2ee.pq.first.startedHere":
     "You started this request on this device. Use the code shown here to check the code on your other device.",
+  "e2ee.pq.first.earlierRequest":
+    "This device started an earlier request. This one came from another device.",
   "e2ee.pq.first.startedElsewhere": "This request came from another device.",
   "e2ee.pq.first.added": "Added {date}",
   "e2ee.pq.first.unknownDevice":
@@ -170,7 +172,7 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.waiting.prepare": "Prepare the code",
   "e2ee.pq.waiting.useRecovery": "Use your recovery code instead",
   "e2ee.pq.waiting.recoveryHint":
-    "Use the recovery code you had when you turned on post-quantum protection.",
+    "Use the recovery code you had when you turned on chat protection.",
   "e2ee.pq.waiting.approve": "Approve this device",
   "e2ee.pq.waiting.approving":
     "Approving this device. This takes a few seconds.",
@@ -205,33 +207,30 @@ export const E2EE_PQ_MESSAGES = {
     "Waiting for {name} to approve their new device on one of their other devices.",
   "e2ee.pq.banner.unapprovedSelf":
     "Waiting for you to approve your new device on one of your other devices.",
-  "e2ee.pq.banner.replaced": "{name}’s post-quantum protection changed.",
-  "e2ee.pq.banner.late":
-    "{name} turned on post-quantum protection after the cutoff.",
+  "e2ee.pq.banner.replaced": "{name}’s chat protection changed.",
+  "e2ee.pq.banner.late": "{name} turned on chat protection after the cutoff.",
   "e2ee.pq.banner.newKey":
-    "This device is checking a change to {name}’s post-quantum protection.",
+    "This device is checking a change to {name}’s chat protection.",
   "e2ee.pq.banner.lateSelf":
-    "You turned on post-quantum protection on another device after the cutoff.",
+    "You turned on chat protection on another device after the cutoff.",
   "e2ee.pq.banner.replacedSelf":
-    "Your post-quantum protection changed on another device.",
+    "Your chat protection changed on another device.",
   "e2ee.pq.banner.newWallet":
-    "{name} turned on post-quantum protection with a wallet this device hasn’t seen for them.",
+    "{name} turned on chat protection with a wallet this device hasn’t seen for them.",
   "e2ee.pq.banner.newWalletSelf":
-    "Post-quantum protection was turned on with a wallet this device doesn’t know as yours.",
+    "Chat protection was turned on with a wallet this device doesn’t know as yours.",
   "e2ee.pq.banner.acceptHelp":
-    "Ask {name} in person or in another app if they made this change to their post-quantum protection. Accept only if they did.",
+    "Ask {name} in person or in another app if they made this change to their chat protection. Accept only if they did.",
   "e2ee.pq.banner.acceptHelpSelf": "Accept it only if you made that change.",
   "e2ee.pq.banner.accept": "Accept",
   "e2ee.pq.banner.keyActionFailed":
-    "Couldn’t update post-quantum protection. Try again.",
-  "e2ee.pq.banner.acceptAria":
-    "Accept the change to {name}’s post-quantum protection",
-  "e2ee.pq.banner.ignoreAria":
-    "Ignore the change to {name}’s post-quantum protection",
+    "Couldn’t update chat protection. Try again.",
+  "e2ee.pq.banner.acceptAria": "Accept the change to {name}’s chat protection",
+  "e2ee.pq.banner.ignoreAria": "Ignore the change to {name}’s chat protection",
   "e2ee.pq.banner.notEnrolled":
-    "{name}’s new device can’t join this chat. Ask them to turn on post-quantum protection in Devices & security.",
+    "{name}’s new device can’t join this chat. Ask them to turn on chat protection in Devices & security.",
   "e2ee.pq.banner.notEnrolledSelf":
-    "Your new device can’t join this chat yet. Turn on post-quantum protection in Devices & security when it’s available.",
+    "Your new device can’t join this chat yet. Turn on chat protection in Devices & security when it’s available.",
   "e2ee.pq.error.declined":
     "You declined the signature in your wallet. Nothing changed.",
   "e2ee.pq.error.walletCancelled":
@@ -239,7 +238,7 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.error.badResponse":
     "6529.io’s answer didn’t match what your wallet signed, so this device didn’t accept it.",
   "e2ee.pq.error.keyChanged":
-    "Post-quantum protection changed again. Check the latest change before you accept it.",
+    "Chat protection changed again. Check the latest change before you accept it.",
   "e2ee.pq.error.walletFailed":
     "Your wallet couldn’t sign. Nothing changed. Check your wallet and try again.",
   "e2ee.pq.error.devicesChanged": "Your devices changed. Check the list again.",
@@ -253,8 +252,7 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.error.refused": "6529.io refused the request. Try again.",
   "e2ee.pq.error.unavailableNow":
     "Turning this on isn't available right now. Try again later.",
-  "e2ee.pq.error.unavailable":
-    "Post-quantum protection isn’t available right now.",
+  "e2ee.pq.error.unavailable": "Chat protection isn’t available right now.",
   "e2ee.pq.error.generic":
     "Couldn’t finish. Check your connection and try again.",
   "e2ee.pq.error.noMatch":
@@ -262,5 +260,5 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.error.codeFormat":
     "Enter the 12-character code shown on the new device.",
   "e2ee.pq.error.wrongRecoveryCode":
-    "That isn’t the recovery code you turned on post-quantum protection with. If you replaced your code since, use the earlier one.",
+    "That isn’t the recovery code you turned on chat protection with. If you replaced your code since, use the earlier one.",
 } as const;

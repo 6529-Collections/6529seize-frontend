@@ -129,9 +129,11 @@ function requestOrigin(
     return "unverified";
   const namesThisDevice = pq.firstDeviceKey === notice.device_key;
   if (recorded === null) return namesThisDevice ? "unverified" : "other";
-  return recorded === notice.request_id && namesThisDevice
-    ? "here"
-    : "mismatch";
+  // A previous request on this device must not block a later one made
+  // elsewhere. A matching ID attributed to a different key is inconsistent.
+  if (recorded === notice.request_id)
+    return namesThisDevice ? "here" : "mismatch";
+  return namesThisDevice ? "mismatch" : "other";
 }
 
 export function reviewActions(

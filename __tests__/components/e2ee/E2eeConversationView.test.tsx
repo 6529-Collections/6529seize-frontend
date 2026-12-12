@@ -957,7 +957,7 @@ describe("E2eeConversationView", () => {
       const log = screen.getByRole("list", { name: "Messages" });
       const row = within(log)
         .getByText(
-          "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+          "alice’s chat protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
         )
         .closest("li");
       expect(row?.querySelector("time")).toHaveAttribute(
@@ -970,7 +970,7 @@ describe("E2eeConversationView", () => {
         })
       ).toBeNull();
       expect(liveRegionText()).toContain(
-        "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+        "alice’s chat protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
       );
     });
 
@@ -993,7 +993,7 @@ describe("E2eeConversationView", () => {
       );
       act(() => engine.update({ messages: { [GROUP_G]: latest } }));
       expect(liveRegionText()).not.toContain(
-        "alice’s post-quantum protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
+        "alice’s chat protection changed. Ask alice in person or in another app if they set it up again. Accept only if they did."
       );
     });
 

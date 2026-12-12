@@ -201,7 +201,7 @@ describe("E2eePqWaitingPanel", () => {
     );
     expect(
       await screen.findByText(
-        "That isn’t the recovery code you turned on post-quantum protection with. If you replaced your code since, use the earlier one."
+        "That isn’t the recovery code you turned on chat protection with. If you replaced your code since, use the earlier one."
       )
     ).toBeVisible();
     await waitFor(() => expect(mockSecrets[0]).toEqual(new Uint8Array(32)));
@@ -245,12 +245,12 @@ describe("E2eePqWaitingPanel", () => {
       renderInbox(engine);
       expect(
         screen.getByRole("heading", {
-          name: "Check your post-quantum protection",
+          name: "Check your chat protection",
         })
       ).toBeVisible();
       expect(
         screen.getByText(
-          "You turned on post-quantum protection on another device after the cutoff."
+          "You turned on chat protection on another device after the cutoff."
         )
       ).toBeVisible();
       expect(
@@ -280,14 +280,12 @@ describe("E2eePqWaitingPanel", () => {
       );
       renderInbox(engine);
       expect(
-        screen.getByText(
-          "Your post-quantum protection changed on another device."
-        )
+        screen.getByText("Your chat protection changed on another device.")
       ).toBeVisible();
       fireEvent.click(screen.getByRole("button", { name: "Accept" }));
       expect(
         await screen.findByText(
-          "Post-quantum protection changed again. Check the latest change before you accept it."
+          "Chat protection changed again. Check the latest change before you accept it."
         )
       ).toBeVisible();
     });

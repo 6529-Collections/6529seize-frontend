@@ -215,7 +215,7 @@ describe("E2eePqEnrolDialog", () => {
 
     await act(async () => finish(result()));
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Post-quantum protection is on")).toBeNull();
+    expect(screen.queryByText("Chat protection is on")).toBeNull();
     expect(engine.revokeDevice).not.toHaveBeenCalled();
     expect(secret).toEqual(new Uint8Array(32));
   });
@@ -420,7 +420,7 @@ describe("E2eePqEnrolDialog", () => {
       )
     ).toBeVisible();
     expect(
-      screen.queryByRole("heading", { name: "Post-quantum protection is on" })
+      screen.queryByRole("heading", { name: "Chat protection is on" })
     ).toBeNull();
   });
 
@@ -688,7 +688,7 @@ describe("E2eePqEnrolDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: "Post-quantum protection is on" })
+      screen.queryByRole("heading", { name: "Chat protection is on" })
     ).toBeNull();
   });
 

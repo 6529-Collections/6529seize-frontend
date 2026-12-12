@@ -44,14 +44,12 @@ export const E2EE_NOTICE_MESSAGES = {
   "e2ee.notice.deviceName": "“{name}”",
   "e2ee.notice.moreDevices.one": "{count} more device",
   "e2ee.notice.moreDevices.other": "{count} more devices",
-  "e2ee.notice.securityKeysEnrolled":
-    "{name} turned on post-quantum protection",
-  "e2ee.notice.securityKeysEnrolledYou":
-    "You turned on post-quantum protection",
+  "e2ee.notice.securityKeysEnrolled": "{name} turned on chat protection",
+  "e2ee.notice.securityKeysEnrolledYou": "You turned on chat protection",
   "e2ee.notice.securityKeysReplaced":
-    "{name}’s post-quantum protection changed. Ask {name} in person or in another app if they set it up again. Accept only if they did.",
+    "{name}’s chat protection changed. Ask {name} in person or in another app if they set it up again. Accept only if they did.",
   "e2ee.notice.securityKeysReplacedYou":
-    "Your post-quantum protection changed. Accept only if you set it up again on another device.",
+    "Your chat protection changed. Accept only if you set it up again on another device.",
   "e2ee.notice.verify": "Verify",
   "e2ee.notice.verifyLabel": "Verify this chat’s safety code",
   "e2ee.notice.renamed": "{actor} renamed the chat to “{name}”",

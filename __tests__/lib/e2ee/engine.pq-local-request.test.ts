@@ -291,10 +291,7 @@ const independent: ApiE2eePqFirstNotice = {
   cancel_actors: [deviceKey, wallet, second],
 };
 
-it("accepts the eligible second wallet on the proven starter for receipt and confirmation", async () => {
-  const starter = await setup();
-  await submit(starter);
-  const ctx = await load(starter.storage, second);
+async function reviewWithWallet(ctx: EngineContext, localId: string) {
   const confirmAfter = 172_800_100;
   let current = independent;
   let now = 100;
@@ -327,7 +324,7 @@ it("accepts the eligible second wallet on the proven starter for receipt and con
   });
   ctx.api.actOnPqFirstEnrolment = post;
   await reload();
-  expect(local(ctx)).toBe(requestId);
+  expect(local(ctx)).toBe(localId);
   const actor = { actor: second, requestId };
   await decideFirst(ctx, { action: "acknowledge", ...actor }, reload);
   expect(post).toHaveBeenNthCalledWith(
@@ -352,6 +349,50 @@ it("accepts the eligible second wallet on the proven starter for receipt and con
   );
   expect(ctx.options.signTypedData).toHaveBeenCalledTimes(2);
   expect(ctx.pq.server?.enrolmentId).toBe(requestId);
+}
+
+it("accepts the eligible second wallet on the proven starter for receipt and confirmation", async () => {
+  const starter = await setup();
+  await submit(starter);
+  await reviewWithWallet(await load(starter.storage, second), requestId);
+});
+
+it("acknowledges and confirms on another device that recorded an earlier id", async () => {
+  const observer = await setup({
+    ...record(sibling),
+    firstPqRequest: { ...saved, deviceKey: sibling },
+  });
+  await reviewWithWallet(await load(observer.storage, second), previousId);
+});
+
+it("allows only cancellation when the recorded id names another device", async () => {
+  const starter = await setup();
+  await submit(starter);
+  const ctx = await load(starter.storage, second);
+  const current: ApiE2eePqFirstNotice = {
+    ...independent,
+    device_key: sibling,
+    status: "ready",
+    acknowledged_by: second,
+    confirm_after: 172_800_100,
+    confirm_challenge: hex("dd"),
+  };
+  Object.assign(ctx, { now: () => 172_800_100 });
+  const reload = () => refresh(ctx, current);
+  await reload();
+  expect(local(ctx)).toBe(requestId);
+  expect(ctx.device?.deviceKey).not.toBe(current.device_key);
+  const actor = { actor: second, requestId };
+  await expect(
+    decideFirst(ctx, { action: "confirm", ...actor }, reload)
+  ).rejects.toMatchObject({ code: "E2EE_PQ_UNAVAILABLE" });
+  expect(ctx.options.signTypedData).not.toHaveBeenCalled();
+  expect(ctx.api.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+  ctx.api.actOnPqFirstEnrolment = jest.fn(async () =>
+    state({ ...current, status: "cancelled", confirm_challenge: null })
+  );
+  await decideFirst(ctx, { action: "cancel", ...actor }, reload);
+  expect(ctx.pq.firstEnrolment?.request?.status).toBe("cancelled");
 });
 
 it.each([
@@ -410,6 +451,141 @@ it("still accepts an independent witness on a different device with no receipt",
   );
   expect(ctx.pq.firstEnrolment?.request?.status).toBe("waiting");
 });
+
+it("reviews a later request from another device and keeps this device's earlier receipt", async () => {
+  const earlier = { ...saved, deviceKey: sibling };
+  const ctx = await setup({ ...record(sibling), firstPqRequest: earlier });
+  const signDigest = jest.fn(() => hex("ef", 64));
+  Object.assign(ctx, { mls: { signDigest } });
+  const reload = () => refresh(ctx, notice);
+  await reload();
+  expect(local(ctx)).toBe(previousId);
+  ctx.api.actOnPqFirstEnrolment = jest.fn(async () =>
+    state({
+      ...notice,
+      status: "waiting",
+      acknowledged_by: sibling,
+      confirm_after: 172_800_100,
+    })
+  );
+  await decideFirst(
+    ctx,
+    { action: "acknowledge", actor: sibling, requestId },
+    reload
+  );
+  expect(signDigest).toHaveBeenCalledTimes(1);
+  expect(ctx.api.actOnPqFirstEnrolment).toHaveBeenCalledWith(
+    expect.objectContaining({
+      action: "acknowledge",
+      actor: sibling,
+      request_id: requestId,
+      challenge: notice.challenge,
+    })
+  );
+  expect(ctx.pq.firstEnrolment?.request?.status).toBe("waiting");
+  expect(local(ctx)).toBe(previousId);
+  expect((await ctx.storage.getDevice(profileId))?.firstPqRequest).toEqual(
+    earlier
+  );
+});
+
+it.each(["primary", "ineligible", "unreadable"])(
+  "does not let an earlier receipt bypass a %s review restriction",
+  async (reason) => {
+    const observer = await setup({
+      ...record(sibling),
+      firstPqRequest: { ...saved, deviceKey: sibling },
+    });
+    const actor = reason === "primary" ? wallet : second;
+    const ctx = await load(observer.storage, actor);
+    if (reason === "unreadable")
+      jest
+        .spyOn(ctx.storage, "getDevice")
+        .mockRejectedValue(new Error("offline"));
+    const current = {
+      ...notice,
+      eligible_actors: reason === "ineligible" ? [sibling] : [actor],
+    };
+    const reload = () => refresh(ctx, current);
+    await reload();
+    await expect(
+      decideFirst(ctx, { action: "acknowledge", actor, requestId }, reload)
+    ).rejects.toMatchObject({ code: "E2EE_PQ_UNAVAILABLE" });
+    expect(ctx.options.signTypedData).not.toHaveBeenCalled();
+    expect(ctx.api.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+  }
+);
+
+it("refuses to prompt if refresh replaces one earlier id with another", async () => {
+  const observer = await setup({
+    ...record(sibling),
+    firstPqRequest: { ...saved, deviceKey: sibling },
+  });
+  const ctx = await load(observer.storage, second);
+  await refresh(ctx, independent);
+  const reload = async () => {
+    const changed = {
+      ...record(sibling),
+      firstPqRequest: { profileId, deviceKey: sibling, requestId: hex("a2") },
+    };
+    await ctx.storage.writeBatch(profileId, {
+      device: changed,
+      expectedVersion: ctx.stateVersion,
+    });
+    ctx.device = changed;
+    await refresh(ctx, independent);
+  };
+  await expect(
+    decideFirst(
+      ctx,
+      { action: "acknowledge", actor: second, requestId },
+      reload
+    )
+  ).rejects.toMatchObject({ code: "E2EE_PQ_UNAVAILABLE" });
+  expect(ctx.options.signTypedData).not.toHaveBeenCalled();
+  expect(ctx.api.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+});
+
+it.each(["contradictory id", "another earlier id", "new key"])(
+  "refuses a mid-prompt change to %s after an earlier request",
+  async (change) => {
+    const observer = await setup({
+      ...record(sibling),
+      firstPqRequest: { ...saved, deviceKey: sibling },
+    });
+    const ctx = await load(observer.storage, second);
+    const reload = () => refresh(ctx, independent);
+    await reload();
+    jest.mocked(ctx.options.signTypedData).mockImplementationOnce(async () => {
+      const key = change === "new key" ? hex("a1") : sibling;
+      const id = change === "contradictory id" ? requestId : previousId;
+      const changed = {
+        ...record(key),
+        firstPqRequest: {
+          profileId,
+          deviceKey: key,
+          requestId: change === "another earlier id" ? hex("a2") : id,
+        },
+      };
+      await ctx.storage.writeBatch(profileId, {
+        device: changed,
+        expectedVersion: ctx.stateVersion,
+      });
+      ctx.device = changed;
+      await reload();
+      return "0xab";
+    });
+    await expect(
+      decideFirst(
+        ctx,
+        { action: "acknowledge", actor: second, requestId },
+        reload
+      )
+    ).rejects.toMatchObject({ code: "E2EE_PQ_UNAVAILABLE" });
+    expect(ctx.options.signTypedData).toHaveBeenCalledTimes(1);
+    expect(ctx.api.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+  }
+);
 
 it("does not post when local proof disappears during a wallet prompt", async () => {
   const starter = await setup();

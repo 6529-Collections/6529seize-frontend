@@ -106,8 +106,8 @@ const ready = (overrides: Partial<ApiE2eePqFirstNotice> = {}) =>
     confirm_challenge: "0x" + "66".repeat(32),
     ...overrides,
   });
-const click = (name: string) =>
-  fireEvent.click(screen.getByRole("button", { name }));
+const getButton = (name: string) => screen.getByRole("button", { name });
+const click = (name: string) => fireEvent.click(getButton(name));
 
 describe("first protection request", () => {
   beforeEach(() => {
@@ -152,9 +152,7 @@ describe("first protection request", () => {
     show(state(notice({ created_at: NOW + 14_000 })), {
       firstLocalRequestId: ID,
     });
-    expect(
-      screen.getByRole("button", { name: "Cancel request on this device" })
-    ).toBeEnabled();
+    expect(getButton("Cancel request on this device")).toBeEnabled();
     expect(screen.getByText("4659 4690 7355")).toBeVisible();
     expect(screen.getByText(ID)).not.toBeVisible();
   });
@@ -250,9 +248,7 @@ describe("first protection request", () => {
     });
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByText("4659 4690 7355")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Cancel request with this wallet" })
-    ).toBeEnabled();
+    expect(getButton("Cancel request with this wallet")).toBeEnabled();
   });
 
   it("keeps leading zeroes and binds the fixed challenge independent of the receipt", () => {
@@ -279,10 +275,8 @@ describe("first protection request", () => {
   it.each([
     ["self key without a local record", DEVICE, null],
     ["self key with a different request", DEVICE, ROOT],
-    ["different key with a different request", PRIOR, ROOT],
-    ["different key with the recorded ID", PRIOR, ID],
   ] as const)(
-    "shows a warning and cancellation alone for %s",
+    "offers cancellation and refresh but no approval for %s",
     async (_label, firstDeviceKey, firstLocalRequestId) => {
       const engine = show(state(ready()), {
         firstDeviceKey,
@@ -293,8 +287,9 @@ describe("first protection request", () => {
       expect(screen.queryByText("Comparison code")).toBeNull();
       expect(screen.queryByText("4659 4690 7355")).toBeNull();
       expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(getButton("Refresh request")).toBeEnabled();
       for (const button of screen.getAllByRole("button"))
-        expect(button).toHaveTextContent(/^Cancel request/u);
+        expect(button).toHaveTextContent(/^(Cancel request|Refresh request)/u);
       click("Cancel request on this device");
       await waitFor(() =>
         expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledWith({
@@ -305,6 +300,26 @@ describe("first protection request", () => {
       );
     }
   );
+
+  it("blocks the exact recorded ID on a different device key without claiming an earlier request", () => {
+    const engine = show(state(ready()), {
+      firstDeviceKey: PRIOR,
+      firstLocalRequestId: ID,
+      firstWallet: OTHER,
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /isn't the request you started/u
+    );
+    expect(screen.queryByText(/earlier request/u)).toBeNull();
+    expect(screen.queryByText("4659 4690 7355")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(Sign for|Confirm)/u })
+    ).toBeNull();
+    expect(getButton("Cancel request on this device")).toBeEnabled();
+    expect(getButton("Refresh request")).toBeEnabled();
+    expect(engine.actOnPqFirstEnrolment).not.toHaveBeenCalled();
+  });
 
   it("only identifies the local request and hides the code after replacement", () => {
     const engine = show(state(notice()), { firstLocalRequestId: ID });
@@ -325,9 +340,7 @@ describe("first protection request", () => {
     );
     expect(screen.queryByText(firstComparisonCode(replacement))).toBeNull();
     expect(screen.queryByText(/You started this request/u)).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Cancel request on this device" })
-    ).toBeEnabled();
+    expect(getButton("Cancel request on this device")).toBeEnabled();
   });
 
   it("uses the device list for the other device's name and date", () => {
@@ -352,7 +365,7 @@ describe("first protection request", () => {
     expect(screen.queryByText(/isn't in your device list/u)).toBeNull();
   });
 
-  it("withdraws the code and approval when the local lookup becomes unavailable", () => {
+  it("recovers an unavailable local lookup on refresh without restoring consent", async () => {
     const firstEnrolment = state(notice());
     const engine = show(firstEnrolment, { firstDeviceKey: PRIOR });
     fireEvent.click(screen.getByRole("checkbox"));
@@ -363,16 +376,23 @@ describe("first protection request", () => {
     expect(screen.queryByText("Comparison code")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(engine.actOnPqFirstEnrolment).not.toHaveBeenCalled();
-    act(() =>
-      engine.update({
-        pq: pqState({
-          firstDeviceKey: PRIOR,
-          firstEnrolment,
-          firstLocalRequestId: null,
-        }),
-      })
-    );
-    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    jest
+      .mocked(engine.refreshPqFirstEnrolment)
+      .mockImplementationOnce(async () => {
+        engine.update({
+          pq: pqState({
+            firstDeviceKey: PRIOR,
+            firstEnrolment,
+            firstLocalRequestId: null,
+          }),
+        });
+      });
+    click("Refresh request");
+    expect(await screen.findByRole("checkbox")).not.toBeChecked();
+    expect(engine.refreshPqFirstEnrolment).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("4659 4690 7355")).toBeVisible();
+    expect(engine.actOnPqFirstEnrolment).not.toHaveBeenCalled();
   });
 
   it("does not offer signing with a stale local device key", () => {
@@ -387,9 +407,7 @@ describe("first protection request", () => {
     expect(
       screen.queryByRole("button", { name: "Cancel request on this device" })
     ).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Cancel request with this wallet" })
-    ).toBeEnabled();
+    expect(getButton("Cancel request with this wallet")).toBeEnabled();
   });
 
   it("hides a different identity's request", () => {
@@ -441,9 +459,7 @@ describe("first protection request", () => {
     expect(
       screen.queryByRole("button", { name: "Sign for notice with this wallet" })
     ).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Sign for notice on this device" })
-    ).toBeDisabled();
+    expect(getButton("Sign for notice on this device")).toBeDisabled();
     click("Cancel request with this wallet");
     await waitFor(() =>
       expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledWith({
@@ -469,9 +485,7 @@ describe("first protection request", () => {
       expect(
         screen.queryByRole("button", { name: "Confirm with this wallet" })
       ).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Cancel request with this wallet" })
-      ).toBeEnabled();
+      expect(getButton("Cancel request with this wallet")).toBeEnabled();
     }
   );
 
@@ -555,12 +569,8 @@ describe("first protection request", () => {
       ).toBeNull();
       expect(screen.queryByText(/Sign for the notice only/u)).toBeNull();
       expect(screen.queryByRole("checkbox")).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Cancel request on this device" })
-      ).toBeEnabled();
-      expect(
-        screen.getByRole("button", { name: "Cancel request with this wallet" })
-      ).toBeEnabled();
+      expect(getButton("Cancel request on this device")).toBeEnabled();
+      expect(getButton("Cancel request with this wallet")).toBeEnabled();
     }
   );
 
@@ -568,36 +578,48 @@ describe("first protection request", () => {
     show(state(notice({ expires_at: NOW + 2 * DAY + 1 })), {
       firstDeviceKey: PRIOR,
     });
-    expect(
-      screen.getByRole("button", { name: "Sign for notice on this device" })
-    ).toBeDisabled();
+    expect(getButton("Sign for notice on this device")).toBeDisabled();
     act(() => {
       jest.advanceTimersByTime(60_000);
     });
     expect(
       screen.queryByRole("button", { name: /^Sign for notice/u })
     ).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Cancel request on this device" })
-    ).toBeEnabled();
+    expect(getButton("Cancel request on this device")).toBeEnabled();
   });
 
-  it("requires review before signing the receipt on an eligible device", async () => {
-    const engine = show(state(notice()), { firstDeviceKey: PRIOR });
-    expect(
-      screen.getByRole("button", { name: "Sign for notice on this device" })
-    ).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox"));
-    click("Sign for notice on this device");
-    await waitFor(() =>
-      expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledWith({
-        requestId: ID,
-        action: "acknowledge",
-        actor: PRIOR,
-      })
-    );
-    expect(engine.enrolPq).not.toHaveBeenCalled();
-  });
+  it.each([
+    [null, "This request came from another device."],
+    [
+      ROOT,
+      "This device started an earlier request. This one came from another device.",
+    ],
+  ] as const)(
+    "reviews a newer request from another device with local record %s",
+    async (firstLocalRequestId, source) => {
+      const engine = show(state(notice()), {
+        firstDeviceKey: PRIOR,
+        firstLocalRequestId,
+      });
+      expect(screen.getByText(source)).toBeVisible();
+      expect(
+        screen.getByText("The requesting device isn't in your device list.")
+      ).toBeVisible();
+      expect(screen.getByText("4659 4690 7355")).toBeVisible();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(getButton("Sign for notice on this device")).toBeDisabled();
+      fireEvent.click(screen.getByRole("checkbox"));
+      click("Sign for notice on this device");
+      await waitFor(() =>
+        expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledWith({
+          requestId: ID,
+          action: "acknowledge",
+          actor: PRIOR,
+        })
+      );
+      expect(engine.enrolPq).not.toHaveBeenCalled();
+    }
+  );
 
   it("resets the check if the signed proposal changes", () => {
     const engine = show(state(notice()), {
@@ -616,9 +638,7 @@ describe("first protection request", () => {
       })
     );
     expect(screen.getByRole("checkbox")).not.toBeChecked();
-    expect(
-      screen.getByRole("button", { name: "Sign for notice with this wallet" })
-    ).toBeDisabled();
+    expect(getButton("Sign for notice with this wallet")).toBeDisabled();
     expect(engine.actOnPqFirstEnrolment).not.toHaveBeenCalled();
   });
 
@@ -728,9 +748,7 @@ describe("first protection request", () => {
     click("Sign for notice with this wallet");
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(screen.getByRole("checkbox")).not.toBeChecked();
-    expect(
-      screen.getByRole("button", { name: "Cancel request with this wallet" })
-    ).toBeEnabled();
+    expect(getButton("Cancel request with this wallet")).toBeEnabled();
     expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledTimes(1);
   });
 
@@ -754,19 +772,13 @@ describe("first protection request", () => {
         .mocked(engine.refreshPqFirstEnrolment)
         .mockRejectedValueOnce(new TypeError("offline"));
       click("Refresh request");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("button", { name: "Refresh request" })
-        ).toBeEnabled()
-      );
+      await waitFor(() => expect(getButton("Refresh request")).toBeEnabled());
       expect(screen.getByRole("checkbox")).toBeDisabled();
       click("Refresh request");
       await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
       expect(screen.getByRole("checkbox")).toBeEnabled();
       expect(screen.getByRole("checkbox")).not.toBeChecked();
-      expect(
-        screen.getByRole("button", { name: "Sign for notice on this device" })
-      ).toBeDisabled();
+      expect(getButton("Sign for notice on this device")).toBeDisabled();
       expect(engine.actOnPqFirstEnrolment).toHaveBeenCalledTimes(1);
     }
   );

@@ -506,7 +506,7 @@ describe("BackupSetupDialog", () => {
     expect(
       screen.getByRole("dialog", { name: "Save your new recovery code" })
     ).toHaveTextContent(
-      "Save the new code separately. If you use post-quantum protection, keep the code you used to turn it on."
+      "Save the new code separately. If you use chat protection, keep the code you used to turn it on."
     );
   });
 });

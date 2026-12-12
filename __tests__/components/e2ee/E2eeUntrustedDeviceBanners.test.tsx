@@ -219,17 +219,17 @@ describe("E2eeUntrustedDeviceBanners", () => {
         />
       );
       expect(
-        screen.getByText("alice’s post-quantum protection changed.")
+        screen.getByText("alice’s chat protection changed.")
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Ask alice in person or in another app if they made this change to their post-quantum protection. Accept only if they did."
+          "Ask alice in person or in another app if they made this change to their chat protection. Accept only if they did."
         )
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^Add device/u })).toBeNull();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the change to alice’s post-quantum protection",
+          name: "Accept the change to alice’s chat protection",
         })
       );
       await waitFor(() =>
@@ -238,7 +238,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       expect(engine.trustDevice).not.toHaveBeenCalled();
       // Ignore is about the person's key change, not one device.
       const ignore = screen.getByRole("button", {
-        name: "Ignore the change to alice’s post-quantum protection",
+        name: "Ignore the change to alice’s chat protection",
       });
       await waitFor(() => expect(ignore).toBeEnabled());
       fireEvent.click(ignore);
@@ -260,7 +260,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       );
       expect(
         screen.getByText(
-          "This device is checking a change to alice’s post-quantum protection."
+          "This device is checking a change to alice’s chat protection."
         )
       ).toBeVisible();
       expect(screen.queryByText(/Accept only if/u)).toBeNull();
@@ -270,12 +270,9 @@ describe("E2eeUntrustedDeviceBanners", () => {
     it.each([
       [
         "late" as const,
-        "You turned on post-quantum protection on another device after the cutoff.",
+        "You turned on chat protection on another device after the cutoff.",
       ],
-      [
-        "replaced" as const,
-        "Your post-quantum protection changed on another device.",
-      ],
+      ["replaced" as const, "Your chat protection changed on another device."],
     ])("says what changed about your own key (%s)", async (reason, text) => {
       const engine = createFakeE2eeEngine({
         pq: pqState({
@@ -320,9 +317,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
         />
       );
       expect(
-        screen.getByText(
-          "alice turned on post-quantum protection after the cutoff."
-        )
+        screen.getByText("alice turned on chat protection after the cutoff.")
       ).toBeInTheDocument();
     });
 
@@ -338,7 +333,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       );
       expect(
         screen.getByText(
-          "alice’s new device can’t join this chat. Ask them to turn on post-quantum protection in Devices & security."
+          "alice’s new device can’t join this chat. Ask them to turn on chat protection in Devices & security."
         )
       ).toBeInTheDocument();
       expect(screen.queryByRole("button")).toBeNull();
@@ -365,11 +360,11 @@ describe("E2eeUntrustedDeviceBanners", () => {
         />
       );
       expect(
-        screen.getByText("alice’s post-quantum protection changed.")
+        screen.getByText("alice’s chat protection changed.")
       ).toBeVisible();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the change to alice’s post-quantum protection",
+          name: "Accept the change to alice’s chat protection",
         })
       );
       expect(
@@ -380,7 +375,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
 
   describe("a member's key change with no device of theirs waiting here (v1.6)", () => {
     const WALLET_LINE =
-      "alice turned on post-quantum protection with a wallet this device hasn’t seen for them.";
+      "alice turned on chat protection with a wallet this device hasn’t seen for them.";
     const keyChange = pqState({
       enrolled: true,
       needsAccept: [
@@ -400,12 +395,12 @@ describe("E2eeUntrustedDeviceBanners", () => {
       expect(screen.getByText(WALLET_LINE)).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Ask alice in person or in another app if they made this change to their post-quantum protection. Accept only if they did."
+          "Ask alice in person or in another app if they made this change to their chat protection. Accept only if they did."
         )
       ).toBeInTheDocument();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the change to alice’s post-quantum protection",
+          name: "Accept the change to alice’s chat protection",
         })
       );
       await waitFor(() =>
@@ -414,13 +409,13 @@ describe("E2eeUntrustedDeviceBanners", () => {
       await waitFor(() =>
         expect(
           screen.getByRole("button", {
-            name: "Ignore the change to alice’s post-quantum protection",
+            name: "Ignore the change to alice’s chat protection",
           })
         ).toBeEnabled()
       );
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Ignore the change to alice’s post-quantum protection",
+          name: "Ignore the change to alice’s chat protection",
         })
       );
       await waitFor(() =>
@@ -449,7 +444,7 @@ describe("E2eeUntrustedDeviceBanners", () => {
       expect(screen.getAllByText(WALLET_LINE)).toHaveLength(1);
       expect(
         screen.getAllByRole("button", {
-          name: "Accept the change to alice’s post-quantum protection",
+          name: "Accept the change to alice’s chat protection",
         })
       ).toHaveLength(1);
     });
@@ -479,20 +474,16 @@ describe("E2eeUntrustedDeviceBanners", () => {
         />
       );
       expect(
-        screen.getByText(
-          "alice turned on post-quantum protection after the cutoff."
-        )
+        screen.getByText("alice turned on chat protection after the cutoff.")
       ).toBeInTheDocument();
-      expect(screen.queryByText(/post-quantum protection changed/u)).toBeNull();
+      expect(screen.queryByText(/chat protection changed/u)).toBeNull();
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Accept the change to alice’s post-quantum protection",
+          name: "Accept the change to alice’s chat protection",
         })
       );
       expect(
-        await screen.findByText(
-          "Couldn’t update post-quantum protection. Try again."
-        )
+        await screen.findByText("Couldn’t update chat protection. Try again.")
       ).toBeInTheDocument();
     });
   });
