@@ -120,10 +120,9 @@ export function useOwnChainTools(profile: ApiIdentity) {
     onChain !== null &&
     data.identity.isSuccess &&
     read?.principalId.toLowerCase() !== onChain.principalId.toLowerCase();
-  const others =
-    elsewhere && signedIn !== null
-      ? walletsToConnect(summary.wallets, [signedIn, ...(read?.wallets ?? [])])
-      : [];
+  const others = elsewhere
+    ? walletsToConnect(summary.wallets, [signedIn, ...(read?.wallets ?? [])])
+    : [];
   return {
     isOwn,
     chainOn,

@@ -101,12 +101,10 @@ function keepInView(element: HTMLElement): () => void {
     typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver(() => {
-          if (frame === undefined) {
-            frame = globalThis.requestAnimationFrame(() => {
-              frame = undefined;
-              scroll();
-            });
-          }
+          frame ??= globalThis.requestAnimationFrame(() => {
+            frame = undefined;
+            scroll();
+          });
         });
   observer?.observe(globalThis.document.body);
   let timer: ReturnType<typeof setTimeout> | undefined;

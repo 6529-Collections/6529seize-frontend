@@ -26,7 +26,8 @@ export default function IdentityHandleLinks({
   readonly profile: ApiIdentity;
 }) {
   const locale = useBrowserLocale();
-  const params = useParams();
+  // Null outside the App Router's tree, though its type doesn't say so.
+  const params = useParams() as ReturnType<typeof useParams> | null;
   const user = (
     params?.["user"]?.toString() ??
     profile.handle ??

@@ -6,6 +6,7 @@ import type { Hex } from "viem";
 import { useAccount } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
   chainIdentityOfQuery,
   walletsOf,
@@ -72,27 +73,15 @@ export function useIdentityPageDecisionState({
   holdFailure = false,
 }: { readonly holdFailure?: boolean } = {}): IdentityPageDecisionState {
   const queryClient = useQueryClient();
-  const active = useChainIdentityActive();
-  const account = useAccount();
-  const { address: signedIn } = useSeizeConnectContext();
+  const { active, known, wallet } = useDecisionWallet();
   const { connectedProfile, fetchingProfile } = useAuth();
-  // While the wallet reconnects, which wallet it is isn't known yet.
-  const known =
-    account.status === "connected" || account.status === "disconnected";
-  const address = account.status === "connected" ? account.address : signedIn;
-  const wallet =
-    active && known && address ? (address.toLowerCase() as Hex) : null;
   const identity = useQuery(chainIdentityByWalletQuery(wallet ?? undefined));
-  // 6529.io's identity signed in must list this wallet: right after a
-  // switch of account it can still be the last wallet's.
-  const listed =
-    wallet !== null &&
-    connectedProfile?.wallets?.some(
-      (item) => item.wallet.toLowerCase() === wallet
-    ) === true;
   const handle = connectedProfile?.handle ?? null;
   const candidate =
-    identity.isSuccess && identity.data !== null && listed && handle !== null;
+    identity.isSuccess &&
+    identity.data !== null &&
+    handle !== null &&
+    listsWallet(connectedProfile, wallet);
   // The identity the page at that handle shows on the chain: its own read.
   const page = useQuery({
     ...chainIdentityOfQuery(
@@ -101,41 +90,153 @@ export function useIdentityPageDecisionState({
     enabled: candidate && fetchingProfile !== true,
   });
   const [decided, setDecided] = useState<Decision | null>(null);
-  const answered =
-    wallet !== null &&
-    identity.isSuccess &&
-    fetchingProfile !== true &&
-    (!candidate || page.isSuccess || page.isError);
-  // A read that failed leaves the page where it is, as no identity does.
-  const settled = answered || (wallet !== null && identity.isError);
+  const made = madeDecision({
+    wallet,
+    identity,
+    page,
+    candidate,
+    handle,
+    profilePending: fetchingProfile === true,
+  });
+  // Decided once for each wallet; a failed read's decision is made again
+  // once a read works, unless it is held.
   const again =
     !holdFailure &&
-    answered &&
-    decided !== null &&
-    decided.wallet === wallet &&
+    made?.failed === false &&
+    decided?.wallet === wallet &&
     decided.failed;
-  if (settled && (decided?.wallet !== wallet || again)) {
-    const same =
-      candidate &&
-      page.isSuccess &&
-      page.data !== null &&
-      page.data.principalId.toLowerCase() ===
-        identity.data?.principalId.toLowerCase();
-    setDecided({ wallet, handle: same ? handle : null, failed: !answered });
+  if (made !== null && (decided?.wallet !== wallet || again)) {
+    setDecided(made);
   }
-  const decision =
-    wallet !== null && decided?.wallet === wallet
-      ? decided.handle
-      : active && (!known || wallet !== null)
-        ? undefined
-        : null;
-  const retrying = (read: {
-    readonly isFetching: boolean;
-    readonly failureCount: number;
-  }) => read.isFetching && read.failureCount > 0;
+  const decision = decisionFor(
+    decided,
+    wallet,
+    active && (!known || wallet !== null)
+  );
   return {
     decision,
     slow: decision === undefined && (retrying(identity) || retrying(page)),
     retry: () => void readChainIdentityAgain(queryClient),
   };
+}
+
+/** The wallet a decision is for, as far as it is known. */
+interface DecisionWallet {
+  /** The 6529 chain's identity flows are on. */
+  readonly active: boolean;
+  /** False while the wallet reconnects: which wallet it is isn't known yet. */
+  readonly known: boolean;
+  /** The wallet in lower case, or null: none to decide for. */
+  readonly wallet: Hex | null;
+}
+
+/**
+ * The wallet connected, as /network/identity's changes use; with none
+ * connected, the one signed in to 6529.io, as the identity page's use.
+ */
+function useDecisionWallet(): DecisionWallet {
+  const active = useChainIdentityActive();
+  const account = useAccount();
+  const { address: signedIn } = useSeizeConnectContext();
+  const known =
+    account.status === "connected" || account.status === "disconnected";
+  const address = account.status === "connected" ? account.address : signedIn;
+  return {
+    active,
+    known,
+    wallet: active && known && address ? (address.toLowerCase() as Hex) : null,
+  };
+}
+
+/**
+ * 6529.io's identity signed in lists the wallet: right after a switch of
+ * account it can still be the last wallet's.
+ */
+function listsWallet(
+  profile: ApiIdentity | null | undefined,
+  wallet: Hex | null
+): boolean {
+  return (
+    wallet !== null &&
+    profile?.wallets?.some((item) => item.wallet.toLowerCase() === wallet) ===
+      true
+  );
+}
+
+/** A read as far as it has come, with the identity it found. */
+interface DecisionRead {
+  readonly isSuccess: boolean;
+  readonly isError: boolean;
+  readonly data?: { readonly principalId: string } | null | undefined;
+}
+
+/** What a decision is made from. */
+interface DecisionReads {
+  readonly wallet: Hex | null;
+  /** The chain's identity for the wallet. */
+  readonly identity: DecisionRead;
+  /** The chain's identity for the identity page at `handle`. */
+  readonly page: DecisionRead;
+  /**
+   * 6529.io lists the wallet under the identity signed in, which has a
+   * handle, and the chain has the wallet in an identity: the page at
+   * `handle` makes its changes if its identity on the chain is that one.
+   */
+  readonly candidate: boolean;
+  /** 6529.io's handle for the identity signed in. */
+  readonly handle: string | null;
+  /** 6529.io's identity signed in is still being read. */
+  readonly profilePending: boolean;
+}
+
+/**
+ * The decision the reads make, or null while they aren't in. A read that
+ * failed leaves the page where it is, as no identity does, for now.
+ */
+function madeDecision(reads: DecisionReads): Decision | null {
+  const { wallet, identity, page, candidate } = reads;
+  if (wallet === null) {
+    return null;
+  }
+  if (identity.isError) {
+    return { wallet, handle: null, failed: true };
+  }
+  const answered =
+    identity.isSuccess &&
+    !reads.profilePending &&
+    (!candidate || page.isSuccess || page.isError);
+  if (!answered) {
+    return null;
+  }
+  const pagePrincipal = page.isSuccess
+    ? page.data?.principalId.toLowerCase()
+    : undefined;
+  const same =
+    candidate &&
+    pagePrincipal !== undefined &&
+    pagePrincipal === identity.data?.principalId.toLowerCase();
+  return { wallet, handle: same ? reads.handle : null, failed: false };
+}
+
+/**
+ * The decision made for `wallet`. Without one: undefined while `deciding`,
+ * else null.
+ */
+function decisionFor(
+  decided: Decision | null,
+  wallet: Hex | null,
+  deciding: boolean
+): string | null | undefined {
+  if (wallet !== null && decided?.wallet === wallet) {
+    return decided.handle;
+  }
+  return deciding ? undefined : null;
+}
+
+/** A read being tried again after a try failed. */
+function retrying(read: {
+  readonly isFetching: boolean;
+  readonly failureCount: number;
+}): boolean {
+  return read.isFetching && read.failureCount > 0;
 }

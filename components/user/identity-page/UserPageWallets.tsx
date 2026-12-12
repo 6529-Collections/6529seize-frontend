@@ -538,10 +538,13 @@ export default function UserPageWallets({
   const [includedState, setIncludedState] = useState<ChainActionState | null>(
     null
   );
-  const handOff = useCallback((txId: Hex, final: boolean) => {
-    setIncluded({ txId, final });
-    setIncludedState({ kind: "done", final });
-  }, []);
+  const handOff = useCallback(
+    (txId: Hex, final: boolean) => {
+      setIncluded({ txId, final });
+      setIncludedState({ kind: "done", final });
+    },
+    [setIncludedState]
+  );
   const held =
     included !== null && includedState !== null && mayStillGoIn(includedState);
   const fundsShown =
