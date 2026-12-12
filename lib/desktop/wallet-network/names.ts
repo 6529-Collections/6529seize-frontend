@@ -494,7 +494,10 @@ function settingsOf(doc: Json): WaveSettings | null {
   };
 }
 
-/** A document without the settings the website changes there. */
+/**
+ * A document without the settings the website changes there; a chat or its
+ * replies left empty compares as absent, as 6529.io reads them alike.
+ */
 function withoutSettings(doc: Json): Json {
   const {
     name: _name,

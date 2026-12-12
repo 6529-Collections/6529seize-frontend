@@ -105,6 +105,51 @@ describe("editWaveDocument", () => {
     expect(next?.["chat"]).toEqual(DOC.chat);
   });
 
+  describe("a document without chat settings", () => {
+    const { chat: _chat, ...NO_CHAT } = DOC;
+
+    it.each([
+      ["no chat", NO_CHAT],
+      ["a chat that is null", { ...NO_CHAT, chat: null }],
+      ["a chat that is a list", { ...NO_CHAT, chat: [] }],
+    ])(
+      "keeps %s when slow mode is turned off, so nothing changes",
+      (_name, doc) => {
+        expect(editWaveDocument(doc, { slowModeCooldownMs: null })).toBeNull();
+      }
+    );
+
+    it("keeps an empty chat as it is when slow mode is turned off", () => {
+      const doc = { ...NO_CHAT, chat: {} };
+      expect(editWaveDocument(doc, { slowModeCooldownMs: null })).toBeNull();
+    });
+
+    it("leaves an empty chat when slow mode, its last setting, is turned off", () => {
+      const doc = { ...NO_CHAT, chat: { slow_mode_cooldown_ms: 5000 } };
+      expect(
+        editWaveDocument(doc, { slowModeCooldownMs: null })?.["chat"]
+      ).toEqual({});
+    });
+
+    it.each([
+      [{ linksDisabled: true }, { links_disabled: true }],
+      [{ slowModeCooldownMs: 5000 }, { slow_mode_cooldown_ms: 5000 }],
+      [{ repliesOpen: true }, { replies: { open: true } }],
+      [{ repliesCollapsed: true }, { replies: { collapsed: true } }],
+    ])("adds a chat holding only the setting %j", (edit, chat) => {
+      expect(editWaveDocument(NO_CHAT, edit)).toEqual({ ...NO_CHAT, chat });
+    });
+
+    it("adds the setting turned on and leaves out slow mode turned off", () => {
+      expect(
+        editWaveDocument(NO_CHAT, {
+          linksDisabled: true,
+          slowModeCooldownMs: null,
+        })?.["chat"]
+      ).toEqual({ links_disabled: true });
+    });
+  });
+
   it("renames the wave, within 6529.io's 1 to 250 characters", () => {
     expect(editWaveDocument(DOC, { name: "Garden" })?.["name"]).toBe("Garden");
     expect(() => editWaveDocument(DOC, { name: "  " })).toThrow(

@@ -151,7 +151,11 @@ export function editWaveDocument(
     }
     chat = withField(chat, "replies", replies);
   }
-  if (chatEdited) {
+  // A document without chat settings keeps none when the edit leaves none
+  // (slow mode turned off there): an empty chat would change the document
+  // without changing anything 6529.io reads, and still need a signature.
+  const hadChat = isRecord(next["chat"]);
+  if (chatEdited && (hadChat || Object.keys(chat).length > 0)) {
     next = withField(next, "chat", chat);
   }
   return sameBytes(docBytes(next), docBytes(doc)) ? null : next;
