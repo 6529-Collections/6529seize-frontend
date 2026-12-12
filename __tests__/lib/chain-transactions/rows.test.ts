@@ -189,6 +189,30 @@ describe("every row", () => {
     expect(seat?.where.kind).toBe("notYet");
   });
 
+  it("sends a person to the wave pages for each change they make", () => {
+    // The wave pages sign these through lib/chain-waves: entries and their
+    // withdrawal (entryWriters.ts), votes and poll answers (writers.ts), a
+    // decision made and opened (decisionWriters.ts), and a decision paused,
+    // let go on and archived (decisionAdminWriters.ts).
+    const onWaves = [
+      "VOTE_SET",
+      "SUBMISSION_CREATE",
+      "SUBMISSION_WITHDRAW",
+      "POLL_BALLOT_SET",
+      "DECISION_CREATE",
+      "DECISION_OPEN",
+      "WAVE_PAUSE_SET",
+      "WAVE_PAUSE_REMOVE",
+      "DECISION_ARCHIVE",
+    ];
+    for (const op of onWaves) {
+      expect(rows.find((r) => r.op === op)?.where).toEqual({
+        kind: "link",
+        href: "/waves",
+      });
+    }
+  });
+
   it("is unique in its group", () => {
     for (const g of groups) {
       expect(new Set(g.rows.map((r) => r.id)).size).toBe(g.rows.length);
