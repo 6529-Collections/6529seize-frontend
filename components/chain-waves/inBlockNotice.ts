@@ -1,6 +1,9 @@
+import { chainFailureText } from "@/components/chain-identity/chainErrorMessage";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   isRefusedInBlock,
@@ -11,7 +14,10 @@ import {
   inBlockWords,
   type InBlockWrite,
 } from "@/lib/chain-waves/inBlockWords";
-import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
+import {
+  chainWavesErrorMessage,
+  type ChainWavesWrite,
+} from "./chainWavesErrorMessage";
 import { settingsRefusalWords } from "./settingsRefusalWords";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
@@ -23,7 +29,27 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   RatingSet: "rating",
   SubmissionCreate: "entry",
   SubmissionWithdraw: "withdrawal",
+  SubmissionEdit: "edit",
+  DecisionCreate: "decision",
+  DecisionOpen: "decision",
+  WavePauseSet: "pause",
+  WavePauseRemove: "decisionChange",
+  DecisionArchive: "decisionChange",
   WavePolicyReplace: "settings",
+};
+
+/** The refusal sentences a write's failure takes. */
+const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
+  vote: "vote",
+  ballot: "ballot",
+  rating: "rating",
+  entry: "entry",
+  withdrawal: "withdrawal",
+  edit: "edit",
+  decision: "decision",
+  pause: "decisionAdmin",
+  decisionChange: "decisionAdmin",
+  settings: "settings",
 };
 
 /**
@@ -42,7 +68,14 @@ export function inBlockNotice(
   wasRefused = false
 ): AppToastInput | null {
   const words = inBlockWords(locale);
-  const write = WRITE_OF[record.primaryType] ?? null;
+  // A record that names itself (an identity change, a REP or NIC rating)
+  // says so; else its type names it.
+  const named = record.write !== undefined;
+  const write = named
+    ? (record.write ?? null)
+    : (WRITE_OF[record.primaryType] ?? null);
+  // Named without a wave write: it is told in identity words.
+  const identity = named && write === null;
   const name = words.write(write);
   switch (record.phase) {
     case "waiting":
@@ -60,7 +93,10 @@ export function inBlockNotice(
       return {
         type: "warning",
         title: name,
-        description: words.notKeptLapsed,
+        // An identity change isn't in a wave to check: the page shows it.
+        description: identity
+          ? t(locale, "chainIdentity.action.notKeptLapsed")
+          : words.notKeptLapsed,
       };
     case "in_block":
       // Back in a block after one that wasn't kept, or taken OK after a
@@ -82,22 +118,47 @@ export function inBlockNotice(
       return previous === "waiting" || wasRefused
         ? { type: "success", title: words.titled(name, words.done) }
         : null;
-    case "failed": {
-      const reason = chainWavesErrorMessage(
+    case "failed":
+      return failedNotice(
         locale,
-        new ChainOperationError(
-          "failed",
-          "The 6529 Network refused this change.",
-          record.resultName
-        ),
-        write ?? "vote",
+        record,
+        words.titled(name, words.failed),
+        write,
+        identity
+      );
+  }
+}
+
+/**
+ * The notice for a write a final block refused, which keeps the refusal:
+ * its fee was charged. An identity change gives the reason in identity
+ * words, a wave write in its own; a settings change in the settings
+ * messages, as the save's toast does.
+ */
+function failedNotice(
+  locale: SupportedLocale,
+  record: InBlockRecord,
+  title: string,
+  write: InBlockWrite | null,
+  identity: boolean
+): AppToastInput {
+  const refusal = new ChainOperationError(
+    "failed",
+    "The 6529 Network refused this change.",
+    record.resultName
+  );
+  const reasons = write === null ? "vote" : REASONS_OF[write];
+  const reason = identity
+    ? chainFailureText(locale, refusal)
+    : chainWavesErrorMessage(
+        locale,
+        refusal,
+        reasons,
         write === "settings" ? settingsRefusalWords(locale) : undefined
       );
-      return {
-        type: "error",
-        title: words.titled(name, words.failed),
-        ...(reason === null ? {} : { description: reason }),
-      };
-    }
-  }
+  return {
+    type: "error",
+    title,
+    ...(reason === null ? {} : { description: reason }),
+  };
 }

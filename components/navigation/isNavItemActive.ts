@@ -20,6 +20,7 @@ const COLLECTION_ROUTE_PREFIXES = [
   "/nextgen",
   "/meme-lab",
   "/rememes",
+  "/stream",
 ] as const;
 
 const isNetworkRoute = (pathname: string): boolean =>

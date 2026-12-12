@@ -69,6 +69,32 @@ export interface CataloguePlayable {
   readonly mediaType: string | null;
 }
 
+/**
+ * A work shown as a still that is the first frame of a flashing animation.
+ * The still comes first. The animation plays only when the work's records
+ * allow it, under the rules they set, from bytes the browser checks.
+ */
+export interface CatalogueAnimation {
+  /** Frames in the animation; the still is the first. */
+  readonly frameCount: number;
+  /** The animation and its rules; null when the records hold it back. */
+  readonly playback: CataloguePlayback | null;
+}
+
+export interface CataloguePlayback {
+  /** The token's file, fetched by CID and checked against its size and SHA-256. */
+  readonly file: OnchainImageDerivative;
+  readonly mediaType: string;
+  /** What the animation shows, from its media record; else the still's alt text. */
+  readonly altText: string;
+  /** Shown beside the play control before it is used. */
+  readonly warningText: string;
+  /** The play control's accessible name and label. */
+  readonly playName: string;
+  /** The largest size, in CSS pixels on each side, it plays at. */
+  readonly maxCssPx: number;
+}
+
 export interface CatalogueLink {
   readonly label: string;
   readonly href: string;
@@ -104,9 +130,25 @@ export interface PathStep {
   /** The decision, sale, mint or transfer that establishes the step. */
   readonly evidence: CatalogueLink | null;
   readonly transactionHash: Hex | null;
-  /** The one work the step concerns (a work's selection or payment), when the record names it. */
+  /** The one work the step concerns (a work's selection or payment), when the record names exactly one. */
   readonly work: CatalogueLink | null;
+  /**
+   * Every work the step concerns, when the record names more than one: a
+   * transfer that moved several works of a lot in one transaction. Absent
+   * when the step concerns one work or none (`work`).
+   */
+  readonly works?: readonly CatalogueLink[];
   /** The ether the step moved, in wei, as a decimal string; null when not recorded. */
+  readonly amountWei: string | null;
+}
+
+/** One who paid toward an acquisition, as its records name them. */
+export interface Funder {
+  /** The funder's record title, or the account a transfer names. */
+  readonly label: string;
+  /** The funder's page; null when the funder has none. */
+  readonly href: string | null;
+  /** The ether the funder's transfers moved, in wei, as a decimal string; null when not recorded. */
   readonly amountWei: string | null;
 }
 
@@ -117,10 +159,41 @@ export interface Funding {
   readonly totalWei: string | null;
   /** Price paid for the work(s), in wei, as a decimal string. */
   readonly priceWei: string | null;
-  /** Named funders other than the contributors (e.g. a matching donor). */
-  readonly funders: readonly CatalogueLink[];
-  /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
+  /** Named funders other than the contributors (e.g. a matching donor), with a page or without. */
+  readonly funders: readonly Funder[];
+  /**
+   * What came in toward the price, in wei, as a decimal string: the Meme
+   * Card proceeds and every paying transfer, including one from a payer whose
+   * record is not available. Null when no amount is recorded.
+   */
+  readonly fundedWei: string | null;
+  /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
   readonly memeCard: CatalogueLink | null;
+}
+
+/**
+ * The platform project a work or series belongs to, as its record's profile
+ * states it (`platform_project`): today an Art Blocks project. The category
+ * and the Curated Series are labels in the visitor's words.
+ */
+export interface CataloguePlatformProject {
+  /** The platform, as the record names it: "Art Blocks". */
+  readonly platform: string;
+  /** The project's contract as a CAIP-10 account ID: `eip155:1:0x…`. */
+  readonly contract: string;
+  /** The contract's address, lower case. */
+  readonly address: Hex;
+  readonly chainId: number;
+  /** The contract's own name, such as "Art Blocks"; null when not recorded. */
+  readonly contractName: string | null;
+  /** The project's number on its contract. */
+  readonly projectId: number;
+  /** The platform's category for the project: "Curated", "Engine"; null when not recorded. */
+  readonly category: string | null;
+  /** True when the record places the project in the Art Blocks 500 (`art_blocks.ab500`). */
+  readonly ab500: boolean;
+  /** "Curated Series 1", when the record places the project in one. */
+  readonly heritageSeries: string | null;
 }
 
 export interface CatalogueWork {
@@ -153,9 +226,30 @@ export interface CatalogueWork {
   readonly series: readonly CatalogueLink[];
   readonly decision: CatalogueLink | null;
   readonly path: AcquisitionPath | null;
-  /** One line on how it came: data for "Gift, accepted by 45 voters". */
+  /** One line on how it came: data for "Gift, voted for by the 6529 Network; 45 voters took part". */
   readonly pathFact: {
     readonly path: AcquisitionPath;
+    /**
+     * How the 6529 Network decided on the work's acquisition. A vote on the
+     * acquisition itself (for a gift, a gift vote), by its outcome:
+     * `voteAdopted`, `voteOpen` (open, or no outcome recorded) or
+     * `voteNotAdopted`. Else `advanceApproval`, an adopted preapproval that
+     * names the acquisition and, when both dates are known, came before the
+     * Museum accepted it. Null when
+     * no Network decision does either.
+     */
+    readonly networkDecision:
+      | "voteAdopted"
+      | "voteOpen"
+      | "voteNotAdopted"
+      | "advanceApproval"
+      | null;
+    /**
+     * How many voters took part in that vote, from its Wave status: everyone
+     * who voted, not only those for it. Null when not recorded, and always
+     * null unless `networkDecision` names a vote. A path line gives it only
+     * for an adopted vote.
+     */
     readonly voters: number | null;
     readonly contributors: number | null;
   } | null;
@@ -164,6 +258,10 @@ export interface CatalogueWork {
   readonly liveView: string | null;
   /** The token's video or HTML source, played on the work page; the image stays the card's. */
   readonly playable: CataloguePlayable | null;
+  /** The flashing animation the still is the first frame of; played only on the work page. */
+  readonly animation: CatalogueAnimation | null;
+  /** How a visitor uses the live work, from its presentation manifest; shown under it. */
+  readonly liveInstructions: string | null;
   /**
    * True when the work's own record states that an acquisition program
    * selected it and that it is not yet minted (its mint is pending, or no
@@ -175,6 +273,8 @@ export interface CatalogueWork {
     readonly caip19: string;
     readonly href: string | null;
   } | null;
+  /** The platform project the work belongs to, from its own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   /** Label (100-200 words), Markdown; its home is this page. */
   readonly label: CatalogueText | null;
   /** Extended entry, Markdown; its home is this page. */
@@ -226,6 +326,13 @@ export interface CatalogueArtist {
  */
 export interface CatalogueSignedStatement {
   readonly title: string;
+  /**
+   * The kind of instrument the record says the statement is: `deed_of_gift`
+   * for a deed, `signed_statement` for any other signed statement. A
+   * statement in the signature-block shape whose record gives no kind is a
+   * deed of gift when its title opens "Deed of Gift". Null otherwise.
+   */
+  readonly instrument: string | null;
   /** The exact signed text, as the record holds it. */
   readonly message: string;
   readonly signature: `0x${string}`;
@@ -258,14 +365,44 @@ export interface CatalogueAcquisition {
   readonly funding: Funding | null;
   readonly works: readonly CatalogueWork[];
   readonly artists: readonly CatalogueLink[];
-  /** Acquisition essay, gift narrative, source and chronology. */
+  /** Acquisition essay, source and chronology. */
   readonly texts: readonly CatalogueText[];
+  /**
+   * How the works came to the Museum: the gift, purchase or acquisition
+   * story the records keep for it, wherever the text is filed. Neither in
+   * `texts` nor among `records`.
+   */
+  readonly stories: readonly CatalogueText[];
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];
-  /** ISO date of accession, or of authorization when not yet accessioned. */
+  /**
+   * ISO date of the first accession step; when there is none, or it has no
+   * date, the date of the last step.
+   */
   readonly date: string | null;
+  /**
+   * The date the acquisition's card and page show; null when neither the
+   * records nor the steps give one, and `date` is shown as it is.
+   */
+  readonly entry: CollectionEntry | null;
   readonly proof: RecordProof;
+}
+
+/**
+ * One date meaning for an acquisition: the day the Museum received its
+ * works (`entered`), or, for a lot the Museum does not hold yet, the day it
+ * was decided (`decided`). Read from the curated acquisition record's
+ * `ext.6529networkmuseum.profile.collection_entry`: `status` `entered` with
+ * `entered_on`, the UTC day of the lot's last custody receipt, or
+ * `not_entered` with `decided_on`. Until a record carries it, the steps
+ * give it: the last receipt of a lot in the Collection, else the first
+ * decision of one coming or proposed.
+ */
+export interface CollectionEntry {
+  readonly kind: "entered" | "decided";
+  /** The UTC day, `YYYY-MM-DD`. */
+  readonly date: string;
 }
 
 export interface CatalogueSeries {
@@ -275,6 +412,8 @@ export interface CatalogueSeries {
   readonly artists: readonly CatalogueLink[];
   readonly essay: CatalogueText | null;
   readonly works: readonly CatalogueWork[];
+  /** The platform project the series is, from the series' own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   readonly proof: RecordProof;
 }
 
@@ -385,6 +524,15 @@ export interface CatalogueTally {
    * milliseconds, so a vote set late counts in part; null when none is recorded.
    */
   readonly timeLockMs: number | null;
+  /**
+   * An approval Wave's rule: it adopts a proposal when the vote, for less
+   * against, reaches `tdh` and holds it for `holdMs` milliseconds. Null for
+   * a ranking Wave, or when the record does not give both figures.
+   */
+  readonly threshold: {
+    readonly tdh: number;
+    readonly holdMs: number;
+  } | null;
   /** Largest counted vote first. */
   readonly votes: readonly CatalogueVote[];
   readonly proof: RecordProof;

@@ -1,3 +1,5 @@
+import type { ApiDropV2PageWithoutCount } from "@/generated/models/ApiDropV2PageWithoutCount";
+import { commonApiFetch } from "@/services/api/common-api";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -86,3 +88,19 @@ export const getDropApprovalTiming = (drop: ApiDropV2): DropApprovalTiming => {
     ? { over_threshold_since_ms: overThresholdSinceMs }
     : {};
 };
+
+export function requestDropBatchV2(
+  dropIds: readonly string[],
+  signal: AbortSignal | undefined,
+  errorMode: "structured" | undefined
+): Promise<ApiDropV2PageWithoutCount> {
+  return commonApiFetch<ApiDropV2PageWithoutCount>({
+    endpoint: "v2/drops",
+    params: {
+      ids: dropIds.map(getNormalizedDropId).join(","),
+      page_size: dropIds.length.toString(),
+    },
+    signal,
+    errorMode,
+  });
+}

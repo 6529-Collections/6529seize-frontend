@@ -5,6 +5,7 @@
 // payloads (`__tests__/fixtures/museum-release3`) plus the few records that
 // connect them: the works, objects and lots the examples name, and two
 // curated acquisitions the examples imply (marked SCAFFOLD below).
+import { getAddress } from "viem";
 import examples from "@/__tests__/fixtures/museum-release3/field-map-examples.json";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
@@ -14,6 +15,7 @@ import {
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { pathLineText } from "@/components/museum/catalogue/PathLine";
 import { buildCatalogue } from "@/lib/museum/catalogue/build";
 import {
   exportStandard,
@@ -305,14 +307,41 @@ function scaffold(): Payload[] {
         identifiers: [{ scheme: "accession_number", value: "6529NM.2026.006" }],
         members: [ref("6529NM-W-0037")],
       },
-      { ext: { [NS]: { acquisition_path: "meme_card_funding" } } }
+      {
+        ext: {
+          [NS]: {
+            acquisition_path: "meme_card_funding",
+            // The day the Museum received the lot, before its accession.
+            profile: {
+              collection_entry: {
+                status: "entered",
+                entered_on: "2026-10-19",
+                as_of: "2026-12-07",
+              },
+            },
+          },
+        },
+      }
     ),
-    // A proposal still open in the Wave.
-    entity("set", "6529NM-CA-2026-098", {
-      label: { en: "A proposed acquisition" },
-      classified_as: [AAT_LOTS, AAT_GIFT],
-      members: [ref("6529NM-W-0050")],
-    }),
+    // A proposal still open in the Wave, with a malformed entry day.
+    entity(
+      "set",
+      "6529NM-CA-2026-098",
+      {
+        label: { en: "A proposed acquisition" },
+        classified_as: [AAT_LOTS, AAT_GIFT],
+        members: [ref("6529NM-W-0050")],
+      },
+      {
+        ext: {
+          [NS]: {
+            profile: {
+              collection_entry: { status: "entered", entered_on: "19 October" },
+            },
+          },
+        },
+      }
+    ),
     vote("6529NM-GOV-1400001", "gift_acceptance", "open", "6529NM-CA-2026-098"),
     // A proposal the Wave did not adopt.
     workPayload("6529NM-W-0051", "A declined work", null),
@@ -389,7 +418,19 @@ function scaffold(): Payload[] {
         classified_as: [AAT_LOTS, AAT_PURCHASE],
         members: [ref("6529NM-W-0060"), ref("6529NM-W-0061")],
       },
-      { ext: { [NS]: { acquisition_path: "open_call" } } }
+      {
+        ext: {
+          [NS]: {
+            acquisition_path: "open_call",
+            profile: {
+              collection_entry: {
+                status: "not_entered",
+                decided_on: "2026-07-09",
+              },
+            },
+          },
+        },
+      }
     ),
     vote("6529NM-GOV-1400003", "approval", "adopted", "6529NM-CA-2026-096"),
     payload(
@@ -620,6 +661,7 @@ function scaffold(): Payload[] {
       }
     ),
     ...tallyScaffold(),
+    ...storyScaffold(),
   ];
 }
 
@@ -672,6 +714,45 @@ function aboutScaffold(): Payload[] {
       "A gift in the Museum's records",
       "docs/data-architecture/gift-report.md",
       "report"
+    ),
+  ];
+}
+
+/**
+ * Stories of how works came to the Museum (SCAFFOLD): one filed as a text
+ * about lot .001, one as a report its path places with lot .006, and one
+ * that names no subject and so has a page of its own.
+ */
+function storyScaffold(): Payload[] {
+  const story = (
+    localId: string,
+    kind: string,
+    path: string,
+    extra: Payload = {}
+  ) =>
+    payload(
+      "PRV_DOCUMENT",
+      kind,
+      localId,
+      { title: { en: `Story ${localId}` } },
+      { ...extra, ext: { [NS]: { path } } }
+    );
+  return [
+    story(
+      "6529NM-DOC-0951",
+      "essay",
+      "records/accessions/6529NM.2026.001/public/gift-and-acquisition.md",
+      { about: [{ ref: ref("6529NM.2026.001"), role: "primary" }] }
+    ),
+    story(
+      "6529NM-DOC-0952",
+      "report",
+      "records/accessions/6529NM.2026.006/public/community-funded-acquisition.md"
+    ),
+    story(
+      "6529NM-DOC-0953",
+      "essay",
+      "records/accessions/6529NM.2026.004/public/acquisition-narrative.md"
     ),
   ];
 }
@@ -810,6 +891,10 @@ function examplePayloads(): Payload[] {
 
 const TEXTS: Record<string, string> = {
   "6529NM-DEED-2026-11-29-01": deed.message_utf8,
+  "6529NM.2026.006.STMT-01":
+    "6529 Network Museum - Statement of Gift\n\nThe donor's statement.",
+  "6529NM.2026.006.STMT-02":
+    "6529 Network Museum - Statement of Purchasing Agent\n\nThe agent's statement.",
   "6529NM-DOC-0187":
     "# Museum Gifts, Acquisition Programs, and Funding Assets Policy\n\nPolicy text.",
   "6529NM-DOC-0282": "# Writing the 6529 Network Museum\n\nStandard text.",
@@ -822,11 +907,15 @@ const TEXTS: Record<string, string> = {
   "6529NM-DOC-0284": "# BagIt\n\nStandard text.",
   "6529NM-DOC-0901": "# CIDOC CRM\n\nAdopted standard text.",
   "6529NM-DOC-0902": "# A gift in the Museum's records\n\nReport text.",
+  "6529NM-DOC-0951": "# A story of lot .001\n\nHow the works came.",
+  "6529NM-DOC-0952": "# A story of lot .006\n\nHow the work came.",
+  "6529NM-DOC-0953": "# A story of lot .004\n\nHow the work came.",
 };
 
 let catalogue: Catalogue;
 
-beforeAll(async () => {
+/** The catalogue the examples and the scaffold give, with `extra` records added. */
+async function catalogueOf(extra: readonly Payload[] = []): Promise<Catalogue> {
   const base = await buildOnchainMuseum(
     fixtureRegistrySnapshot(profileFixture),
     storeFetcher(fixtureStore()),
@@ -835,7 +924,8 @@ beforeAll(async () => {
   );
   const template = base.records[0];
   if (template === undefined) throw new Error("empty fixture");
-  const records = [...examplePayloads(), ...scaffold(), ...aboutScaffold()].map(
+  const more = [...aboutScaffold(), ...extra];
+  const records = [...examplePayloads(), ...scaffold(), ...more].map(
     (item): OnchainMuseumRecord => {
       const profile = readProfileCore(item);
       if (profile === null) throw new Error(JSON.stringify(item["subject"]));
@@ -865,7 +955,7 @@ beforeAll(async () => {
       };
     }
   );
-  catalogue = buildCatalogue(
+  return buildCatalogue(
     buildOnchainMuseumView(
       {
         ...base,
@@ -892,6 +982,8 @@ beforeAll(async () => {
               displayStatus: "approved_for_contextual_museum_display",
               manifestPath:
                 "records/accessions/6529NM.2026.003/public/presentation-manifest.json",
+              animation: null,
+              liveViewInstructions: null,
             },
           },
         },
@@ -899,30 +991,34 @@ beforeAll(async () => {
       { labeler, compare: (left, right) => left.localeCompare(right, "en-US") }
     )
   );
+}
+
+beforeAll(async () => {
+  catalogue = await catalogueOf();
 });
 
 function subjectOf(localId: string, recordType = "PRV_ENTITY") {
   return profileSubjectId(NS, recordType, localId);
 }
 
-function acquisition(localId: string) {
-  const found = catalogue.acquisitions.find(
+function acquisition(localId: string, from: Catalogue = catalogue) {
+  const found = from.acquisitions.find(
     (item) => item.proof.subjectId === subjectOf(localId)
   );
   if (found === undefined) throw new Error(localId);
   return found;
 }
 
-function work(localId: string) {
-  const found = catalogue.works.find(
+function work(localId: string, from: Catalogue = catalogue) {
+  const found = from.works.find(
     (item) => item.proof.subjectId === subjectOf(localId)
   );
   if (found === undefined) throw new Error(localId);
   return found;
 }
 
-function decision(id: string) {
-  const found = catalogue.decisionById(id);
+function decision(id: string, from: Catalogue = catalogue) {
+  const found = from.decisionById(id);
   if (found === null) throw new Error(id);
   return found;
 }
@@ -969,6 +1065,41 @@ describe("release 3", () => {
     expect(
       catalogue.hrefForSubject(subjectOf("6529NM-DOC-0029", "PRV_DOCUMENT"))
     ).toBe("/museum/network/about/founding-and-operating-principles");
+  });
+
+  it("tells each acquisition's story in a section of its page, wherever the text is filed", () => {
+    const story = (localId: string) => subjectOf(localId, "PRV_DOCUMENT");
+    const storiesOf = (localId: string) =>
+      acquisition(localId).stories.map((text) => text.proof.subjectId);
+    const seven = acquisition("6529NM-CA-2026-001");
+    const squiggle = acquisition("6529NM-CA-2026-099");
+    // Filed as a text about the lot, and as a report its path places.
+    expect(storiesOf("6529NM-CA-2026-001")).toEqual([story("6529NM-DOC-0951")]);
+    expect(storiesOf("6529NM-CA-2026-099")).toEqual([story("6529NM-DOC-0952")]);
+    // Told in that section only: neither a text nor a record line too.
+    const told = new Set([story("6529NM-DOC-0951"), story("6529NM-DOC-0952")]);
+    for (const item of catalogue.acquisitions) {
+      for (const text of item.texts)
+        expect(told.has(text.proof.subjectId)).toBe(false);
+      for (const line of item.records)
+        expect(told.has(line.proof.subjectId)).toBe(false);
+    }
+    // A link to a story lands on the section.
+    expect(catalogue.hrefForSubject(story("6529NM-DOC-0951"))).toBe(
+      `${seven.href}#how-it-came`
+    );
+    expect(
+      catalogue.hrefForPath(
+        "records/accessions/6529NM.2026.006/public/community-funded-acquisition.md"
+      )
+    ).toBe(`${squiggle.href}#how-it-came`);
+    // A story with a page of its own keeps it; its acquisition tells it too.
+    const own = catalogue.essays.find(
+      (item) => item.proof.subjectId === story("6529NM-DOC-0953")
+    );
+    expect(own?.href).toBe("/museum/network/essays/acquisition-narrative");
+    expect(catalogue.hrefForSubject(story("6529NM-DOC-0953"))).toBe(own?.href);
+    expect(storiesOf("6529NM-CA-2026-006")).toEqual([story("6529NM-DOC-0953")]);
   });
 
   it("files the texts on how the Museum works under About, not under Essays", () => {
@@ -1266,9 +1397,41 @@ describe("release 3", () => {
     );
     expect(work("6529NM-W-0036").pathFact).toEqual({
       path: "communityPurchase",
+      networkDecision: "voteAdopted",
       voters: 25,
       contributors: null,
     });
+  });
+
+  it("names a gift vote by its outcome, and only Gift with no Network decision", () => {
+    const open = work("6529NM-W-0050").pathFact!;
+    expect(open).toEqual({
+      path: "gift",
+      networkDecision: "voteOpen",
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(open)).toBe(
+      "Offered as a gift and put to a 6529 Network vote"
+    );
+    const declined = work("6529NM-W-0051").pathFact!;
+    expect(declined).toEqual({
+      path: "gift",
+      networkDecision: "voteNotAdopted",
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(declined)).toBe(
+      "Offered as a gift; the 6529 Network did not adopt it"
+    );
+    // Lot .001 here has only the Museum's decisions.
+    expect(work("6529NM-W-0001").pathFact).toEqual({
+      path: "gift",
+      networkDecision: null,
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(work("6529NM-W-0001").pathFact!)).toBe("Gift");
   });
 
   it("dates and sources the steps the records establish", () => {
@@ -1296,9 +1459,42 @@ describe("release 3", () => {
     expect(reas.find((step) => step.step === "title")?.date).toBe(
       "2026-11-29T14:01:59Z"
     );
+    // The receipt is about the lot's object, which stands for its work.
+    const receipt = reas.find((step) => step.step === "received");
+    expect(receipt?.work).not.toBeNull();
+    expect(receipt?.work?.href).toBe(
+      acquisition("6529NM-CA-2026-001").works[0]?.href
+    );
     expect(
       acquisition("6529NM-CA-2026-006").steps.map((step) => step.step)
     ).toEqual(["voted"]);
+  });
+
+  it("dates each acquisition once: the day its works were received, or the decision's day", () => {
+    // From the records: an entry day, and a decision day for a lot not held.
+    expect(acquisition("6529NM-CA-2026-099").entry).toEqual({
+      kind: "entered",
+      date: "2026-10-19",
+    });
+    expect(acquisition("6529NM-CA-2026-096").entry).toEqual({
+      kind: "decided",
+      date: "2026-07-09",
+    });
+    // Until the records carry it: the receipt of a lot received, then
+    // accessioned, and the vote of a lot coming.
+    expect(
+      acquisition("6529NM-CA-2026-001").steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
+    expect(acquisition("6529NM-CA-2026-001").entry).toEqual({
+      kind: "entered",
+      date: "2026-08-01",
+    });
+    expect(acquisition("6529NM-CA-2026-006").entry).toEqual({
+      kind: "decided",
+      date: "2026-08-27",
+    });
+    // A malformed entry is ignored, and an open vote decides nothing yet.
+    expect(acquisition("6529NM-CA-2026-098").entry).toBeNull();
   });
 
   it("totals the card proceeds and the price exactly, in wei", () => {
@@ -1307,6 +1503,7 @@ describe("release 3", () => {
       totalWei: "2513665000000000000",
       priceWei: "3010000000000000000",
       funders: [],
+      fundedWei: "2513665000000000000",
       memeCard: null,
     });
     expect(acquisition("6529NM-CA-2026-001").funding).toBeNull();
@@ -1318,6 +1515,7 @@ describe("release 3", () => {
     expect(statements[0]).toMatchObject({
       title:
         "Deed of Gift, punk6529 for himself and 6529 Holdings LLC and its subsidiaries, 29 November 2026",
+      instrument: "deed_of_gift",
       signer: DONOR,
       signerNames: [],
       scheme: "eip191",
@@ -1449,6 +1647,653 @@ describe("release 3", () => {
   });
 });
 
+const MUSEUM_WAVE =
+  "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d";
+
+/** A Wave status read of a decision, with its count of voters (SCAFFOLD). */
+function waveStatus(
+  decisionId: string,
+  status: string,
+  voters: number
+): Payload {
+  return payload(
+    "PRV_OBSERVATION",
+    "api_status",
+    `${decisionId}.API-01`,
+    {
+      method: { name: "wave_api_drop_readback" },
+      observed_from: "2026-11-29T17:57:48Z",
+      observed_to: "2026-11-29T17:57:48Z",
+      result: {
+        drop_type: status,
+        raters_count: voters,
+        wave_serial: decisionId.replace("6529NM-GOV-", ""),
+      },
+    },
+    { about: [{ ref: ref(decisionId, "PRV_DECISION"), role: "primary" }] }
+  );
+}
+
+/** A Wave decision about one gift or one work, with its outcome (SCAFFOLD). */
+function giftVote(localId: string, outcome: string, about: string): Payload {
+  return payload(
+    "PRV_DECISION",
+    "gift_acceptance",
+    localId,
+    { decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }], outcome },
+    { about: [{ ref: ref(about), role: "primary" }] }
+  );
+}
+
+/** A Wave decision that names an acquisition as `authority` (SCAFFOLD). */
+function authorityDecision(
+  localId: string,
+  kind: string,
+  outcome: string,
+  acquisitionId: string,
+  effectiveAt: string
+): Payload {
+  return payload(
+    "PRV_DECISION",
+    kind,
+    localId,
+    { decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }], outcome },
+    {
+      effective_at: effectiveAt,
+      about: [{ ref: ref(acquisitionId), role: "authority" }],
+    }
+  );
+}
+
+/** The Museum's formal acceptance of a gift, on a stated date (SCAFFOLD). */
+function museumAcceptance(
+  localId: string,
+  acquisitionId: string,
+  date: string
+): Payload {
+  return payload(
+    "PRV_DECISION",
+    "gift_acceptance",
+    localId,
+    {
+      decided_by: [
+        { agent: ref("6529NM-I-0001"), role: "acquiring_institution" },
+      ],
+      outcome: "formally_accepted",
+    },
+    {
+      about: [{ ref: ref(acquisitionId), role: "acquisition" }],
+      ext: { [NS]: { formal_acceptance_date: date } },
+    }
+  );
+}
+
+/** A gift acquisition with its works (SCAFFOLD). */
+function giftSet(
+  localId: string,
+  title: string,
+  works: readonly string[]
+): Payload {
+  return entity("set", localId, {
+    label: { en: title },
+    classified_as: [AAT_LOTS, AAT_GIFT],
+    members: works.map((item) => ref(item)),
+  });
+}
+
+/**
+ * The 5 June 2026 preapproval of gifts from Art Blocks collections as the
+ * registry publishes it: a Network decision of kind `governance` that names
+ * lot .001's acquisition with role `authority`, its Wave status with 21
+ * voters, and the Museum's acceptance of the gift on 1 August 2026. Around
+ * it (SCAFFOLD): a Wave status with 12 voters for the open gift vote; a gift
+ * with an open vote, an adopted vote on one of its works and an adopted vote
+ * on both, with 29 voters; a gift the Museum accepted before an approval
+ * that names it; and a gift named as `authority` by an adopted policy
+ * adoption and by a preapproval the Network did not adopt.
+ */
+function advanceApprovalScaffold(): Payload[] {
+  return [
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1052156",
+      {
+        decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }],
+        outcome: "adopted",
+        text: {
+          en: "The Network brought Art Blocks collections within the Collection's scope.",
+        },
+      },
+      {
+        effective_at: "2026-06-05T05:25:15Z",
+        about: [
+          {
+            ref: `${MUSEUM_WAVE}?drop=2e88273f-013c-4fdd-bea3-7de5451098e8`,
+            role: "primary",
+          },
+          { ref: ref("6529NM-CA-2026-001"), role: "authority" },
+        ],
+        evidence: [
+          {
+            class: "B",
+            label: "Wave API status WINNER",
+            ref: ref("6529NM-GOV-1052156.API-01", "PRV_OBSERVATION"),
+            supports: "wave_status",
+          },
+        ],
+      }
+    ),
+    waveStatus("6529NM-GOV-1052156", "WINNER", 21),
+    museumAcceptance(
+      "6529NM.2026.001.GAA-01",
+      "6529NM-CA-2026-001",
+      "2026-08-01T22:55:00Z"
+    ),
+    waveStatus("6529NM-GOV-1400001", "PARTICIPATORY", 12),
+    // Listed in this order, so the adopted vote on both works comes last.
+    workPayload("6529NM-W-0053", "A voted gift", null),
+    workPayload("6529NM-W-0054", "A second voted gift", null),
+    giftSet("6529NM-CA-2026-093", "A voted gift", [
+      "6529NM-W-0053",
+      "6529NM-W-0054",
+    ]),
+    giftVote("6529NM-GOV-1400012", "open", "6529NM-CA-2026-093"),
+    giftVote("6529NM-GOV-1400013", "adopted", "6529NM-W-0054"),
+    waveStatus("6529NM-GOV-1400013", "WINNER", 5),
+    giftVote("6529NM-GOV-1400011", "adopted", "6529NM-CA-2026-093"),
+    waveStatus("6529NM-GOV-1400011", "WINNER", 29),
+    // Accepted on 1 July 2026; the approval that names it came on 1 September.
+    workPayload("6529NM-W-0055", "A gift accepted first", null),
+    giftSet("6529NM-CA-2026-092", "A gift accepted first", ["6529NM-W-0055"]),
+    museumAcceptance(
+      "6529NM-2026-092-GAA-01",
+      "6529NM-CA-2026-092",
+      "2026-07-01T12:00:00Z"
+    ),
+    authorityDecision(
+      "6529NM-GOV-1400014",
+      "governance",
+      "adopted",
+      "6529NM-CA-2026-092",
+      "2026-09-01T12:00:00Z"
+    ),
+    // Named as `authority` only by decisions that are no advance approval.
+    workPayload("6529NM-W-0056", "A gift with no preapproval", null),
+    giftSet("6529NM-CA-2026-091", "A gift with no preapproval", [
+      "6529NM-W-0056",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400015",
+      "policy_adoption",
+      "adopted",
+      "6529NM-CA-2026-091",
+      "2026-06-01T12:00:00Z"
+    ),
+    authorityDecision(
+      "6529NM-GOV-1400016",
+      "governance",
+      "not_adopted",
+      "6529NM-CA-2026-091",
+      "2026-06-01T12:00:00Z"
+    ),
+    // A gift whose only adopted vote names its other work, not this one.
+    workPayload("6529NM-W-0057", "A gift beside a voted one", null),
+    workPayload("6529NM-W-0058", "The voted one", null),
+    giftSet("6529NM-CA-2026-089", "A gift beside a voted one", [
+      "6529NM-W-0057",
+      "6529NM-W-0058",
+    ]),
+    giftVote("6529NM-GOV-1400017", "adopted", "6529NM-W-0058"),
+    waveStatus("6529NM-GOV-1400017", "WINNER", 7),
+    // An adopted governance decision that names a gift, but not as authority.
+    workPayload("6529NM-W-0059", "A gift a governance vote names", null),
+    giftSet("6529NM-CA-2026-088", "A gift a governance vote names", [
+      "6529NM-W-0059",
+    ]),
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400018",
+      {
+        decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }],
+        outcome: "adopted",
+      },
+      {
+        effective_at: "2026-06-01T12:00:00Z",
+        about: [{ ref: ref("6529NM-CA-2026-088"), role: "acquisition" }],
+      }
+    ),
+    // A gift vote that names a gift as authority, not as what it decides.
+    workPayload("6529NM-W-0063", "A gift a gift vote cites", null),
+    giftSet("6529NM-CA-2026-087", "A gift a gift vote cites", [
+      "6529NM-W-0063",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400019",
+      "gift_acceptance",
+      "adopted",
+      "6529NM-CA-2026-087",
+      "2026-06-01T12:00:00Z"
+    ),
+  ];
+}
+
+describe("release 3 with a gift the Network approved in advance", () => {
+  let approved: Catalogue;
+
+  beforeAll(async () => {
+    approved = await catalogueOf(advanceApprovalScaffold());
+  });
+
+  it("links the work to the approval, which keeps its own voters", () => {
+    expect(work("6529NM-W-0001", approved).decision?.href).toBe(
+      "/museum/network/decisions/1052156"
+    );
+    expect(decision("1052156", approved)).toMatchObject({
+      type: "governance",
+      decidedBy: "network",
+      outcome: "adopted",
+      voters: 21,
+    });
+  });
+
+  it("names the approval on the path line and gives no count, since no vote on the gift is recorded", () => {
+    const fact = work("6529NM-W-0001", approved).pathFact!;
+    expect(fact).toEqual({
+      path: "gift",
+      networkDecision: "advanceApproval",
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(fact)).toBe(
+      "Gift, from a collection the 6529 Network approved in advance"
+    );
+  });
+
+  it("says only Gift when the approval came after the acceptance, is no preapproval, or was not adopted", () => {
+    for (const id of ["6529NM-W-0055", "6529NM-W-0056"]) {
+      const fact = work(id, approved).pathFact!;
+      expect(fact).toEqual({
+        path: "gift",
+        networkDecision: null,
+        voters: null,
+        contributors: null,
+      });
+      expect(pathLineText(fact)).toBe("Gift");
+    }
+  });
+
+  it("counts no vote that names only another work of the gift", () => {
+    expect(work("6529NM-W-0058", approved).pathFact?.networkDecision).toBe(
+      "voteAdopted"
+    );
+    const fact = work("6529NM-W-0057", approved).pathFact!;
+    expect(fact.networkDecision).toBeNull();
+    expect(pathLineText(fact)).toBe("Gift");
+  });
+
+  it("reads authority only from an adopted governance approval, and never as a vote", () => {
+    // A governance vote naming the gift in another role, and a gift vote
+    // naming it as authority, are neither an advance approval nor a vote.
+    for (const id of ["6529NM-W-0059", "6529NM-W-0063"]) {
+      const fact = work(id, approved).pathFact!;
+      expect({ id, networkDecision: fact.networkDecision }).toEqual({
+        id,
+        networkDecision: null,
+      });
+      expect(pathLineText(fact)).toBe("Gift");
+    }
+  });
+
+  it("counts everyone who took part in an adopted vote on the gift itself", () => {
+    // The adopted vote that names this work comes before the open vote,
+    // which is listed first; the adopted vote on W-0054 alone is left out.
+    const fact = work("6529NM-W-0053", approved).pathFact!;
+    expect(fact).toEqual({
+      path: "gift",
+      networkDecision: "voteAdopted",
+      voters: 29,
+      contributors: null,
+    });
+    expect(pathLineText(fact)).toBe(
+      "Gift, voted for by the 6529 Network; 29 voters took part"
+    );
+  });
+
+  it("gives no count for an open vote, though its Wave status has one", () => {
+    const fact = work("6529NM-W-0050", approved).pathFact!;
+    expect(fact).toEqual({
+      path: "gift",
+      networkDecision: "voteOpen",
+      voters: 12,
+      contributors: null,
+    });
+    expect(pathLineText(fact)).toBe(
+      "Offered as a gift and put to a 6529 Network vote"
+    );
+  });
+});
+
+/** A signed statement on lot 6529NM.2026.006, as release 3 publishes one. */
+function lotStatement(
+  localId: string,
+  role: string,
+  statementType: string,
+  signer: string,
+  effectiveAt: string
+): Payload {
+  return payload(
+    "PRV_DOCUMENT",
+    "report",
+    localId,
+    {
+      title: { en: `${role}, ${statementType} (lot 6529NM.2026.006)` },
+      authors: [{ agent: `eip155:1:${signer}`, role: "signer" }],
+    },
+    {
+      effective_at: effectiveAt,
+      about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+      ext: {
+        [NS]: {
+          instrument: "signed_statement",
+          statement_type: statementType,
+          signature_scheme: "eip191_personal_sign",
+          signer: `eip155:1:${signer}`,
+          signature: `0x${"11".repeat(65)}`,
+        },
+      },
+    }
+  );
+}
+
+/** The donor of lot 6529NM.2026.006's gift of funds (SCAFFOLD account). */
+const LOT_DONOR = `0x${"d0".repeat(20)}`;
+/** The wallet that paid lot 6529NM.2026.006's price, as FUNDS.02 names it. */
+const PURCHASE_WALLET = "0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2";
+
+/**
+ * Lot 6529NM.2026.006's two signed statements and its gift, with the
+ * registry's kinds, dates, amount and transaction: the donor's Statement of
+ * Gift (STMT-01), the purchasing agent's statement (STMT-02), and the
+ * donor's 0.5 ETH to the purchase wallet (FUNDS.03), whose only participants
+ * are accounts. Neither statement moved title. The signers, their names and
+ * the texts are made up (SCAFFOLD).
+ */
+function squiggleLotScaffold(): Payload[] {
+  return [
+    lotStatement(
+      "6529NM.2026.006.STMT-01",
+      "Donor",
+      "Statement of Gift",
+      LOT_DONOR,
+      "2026-11-29T19:08:30Z"
+    ),
+    lotStatement(
+      "6529NM.2026.006.STMT-02",
+      "Purchasing agent",
+      "Statement of Purchasing Agent",
+      `0x${"a9".repeat(20)}`,
+      "2026-12-05T14:45:48Z"
+    ),
+    payload(
+      "PRV_EVENT",
+      "transfer",
+      "6529NM.2026.006.FUNDS.03",
+      {
+        objects: ["eip155:1/slip44:60"],
+        participants: [
+          { agent: `eip155:1:${LOT_DONOR}`, role: "contributor" },
+          { agent: `eip155:1:${PURCHASE_WALLET}`, role: "purchasing_agent" },
+        ],
+        summary: {
+          en: `0.5 ETH transferred from ${LOT_DONOR} to ${PURCHASE_WALLET} in transaction 0x4deea1ed758fb4f81b534d06d4962bbcd6625b634823388f1ff2a7464193b409, block 26207180: statement of gift toward lot 6529NM.2026.006, as the sender's signed statement 6529NM.2026.006.STMT-01 says.`,
+        },
+        when: "2026-10-16T19:25:47Z",
+      },
+      {
+        effective_at: "2026-10-16T19:25:47Z",
+        about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+      }
+    ),
+  ];
+}
+
+describe("release 3 with lot 6529NM.2026.006's signed statements and gift", () => {
+  let lot: Catalogue;
+
+  beforeAll(async () => {
+    lot = await catalogueOf(squiggleLotScaffold());
+  });
+
+  it("makes no title step from a statement of gift or a purchasing agent's statement", () => {
+    const squiggle = acquisition("6529NM-CA-2026-099", lot);
+    expect(
+      squiggle.statements.map((item) => [
+        item.title,
+        item.instrument,
+        item.signedOn,
+      ])
+    ).toEqual([
+      [
+        "Donor, Statement of Gift (lot 6529NM.2026.006)",
+        "signed_statement",
+        "2026-11-29T19:08:30Z",
+      ],
+      [
+        "Purchasing agent, Statement of Purchasing Agent (lot 6529NM.2026.006)",
+        "signed_statement",
+        "2026-12-05T14:45:48Z",
+      ],
+    ]);
+    expect(squiggle.steps.map((step) => step.step)).toEqual([
+      "minted",
+      "paid",
+      "accepted",
+      "accessioned",
+    ]);
+    // The deed of gift still gives the lots it covers their title step.
+    expect(
+      acquisition("6529NM-CA-2026-001", lot).steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
+  });
+
+  it("lists the donor's 0.5 ETH gift, and totals 3.013665 ETH against the 3.01 ETH price", () => {
+    expect(acquisition("6529NM-CA-2026-099", lot).funding).toEqual({
+      contributors: null,
+      totalWei: "2513665000000000000",
+      priceWei: "3010000000000000000",
+      // The donor's account has no record and no page: its address, unlinked.
+      funders: [
+        {
+          label: getAddress(LOT_DONOR),
+          href: null,
+          amountWei: "500000000000000000",
+        },
+      ],
+      fundedWei: "3013665000000000000",
+      memeCard: null,
+    });
+  });
+});
+
+/** The Museum Safe, as lot 6529NM.2026.006's funding transfers name it. */
+const LOT_SAFE = "0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c";
+
+/** An ether transfer on lot 6529NM.2026.006, in release 3's shape (SCAFFOLD). */
+function lotEtherTransfer(
+  localId: string,
+  participants: readonly {
+    // An account address, or the reference of an agent's record.
+    readonly account: string | Payload;
+    readonly role: string;
+  }[],
+  ether: string
+): Payload {
+  return payload(
+    "PRV_EVENT",
+    "transfer",
+    localId,
+    {
+      objects: ["eip155:1/slip44:60"],
+      participants: participants.map(({ account, role }) => ({
+        agent: typeof account === "string" ? `eip155:1:${account}` : account,
+        role,
+      })),
+      summary: { en: `${ether} ETH transferred for 6529NM.2026.006.` },
+      when: "2026-10-17T10:00:00Z",
+    },
+    {
+      effective_at: "2026-10-17T10:00:00Z",
+      about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+    }
+  );
+}
+
+describe("release 3 funding: who paid in", () => {
+  it("never counts the payee of a payment out of the Museum Safe as a funder", async () => {
+    // The builder puts the Safe on the paying side (`museum_safe`) and the
+    // other account on the receiving side (`payee`). That payee received the
+    // Museum's 0.25 ETH; it gave none.
+    const payee = `0x${"e1".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.04",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: payee, role: "payee" },
+        ],
+        "0.25"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    expect(funding?.fundedWei).toBe("3013665000000000000");
+  });
+
+  it("never counts a receiving role as a funder, whatever words it contains", async () => {
+    // `refund_recipient` and `funding_wallet` name funding, but each is the
+    // side that receives the ether.
+    const refunded = `0x${"e2".repeat(20)}`;
+    const wallet = `0x${"e3".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.07",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: refunded, role: "refund_recipient" },
+        ],
+        "0.25"
+      ),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.08",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: wallet, role: "funding_wallet" },
+        ],
+        "0.1"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    expect(funding?.fundedWei).toBe("3013665000000000000");
+  });
+
+  it("names each funder once, and gives no amount from a transfer that names two funders", async () => {
+    const second = `0x${"c1".repeat(20)}`;
+    const third = `0x${"c2".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      // One transfer from two contributors: the record does not say who gave what.
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.05",
+        [
+          { account: second, role: "contributor" },
+          { account: third, role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+      // One transfer that names the donor twice.
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.06",
+        [
+          { account: LOT_DONOR, role: "contributor" },
+          { account: LOT_DONOR, role: "donor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.1"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders).toHaveLength(3);
+    expect(funding?.funders).toEqual(
+      expect.arrayContaining([
+        // FUNDS.03's 0.5 ETH and FUNDS.06's 0.1 ETH, counted once.
+        {
+          label: getAddress(LOT_DONOR),
+          href: null,
+          amountWei: "600000000000000000",
+        },
+        { label: getAddress(second), href: null, amountWei: null },
+        { label: getAddress(third), href: null, amountWei: null },
+      ])
+    );
+    // The proceeds, 0.5, 0.2 and 0.1 ETH.
+    expect(funding?.fundedWei).toBe("3313665000000000000");
+  });
+
+  it("counts a transfer from a payer whose record is not available, and names no one for it", async () => {
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.09",
+        [
+          { account: ref("6529NM-ENT-9901"), role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    // The proceeds, 0.5 and 0.2 ETH.
+    expect(funding?.fundedWei).toBe("3213665000000000000");
+  });
+
+  it("gives no amount to a named funder who shares a transfer with a payer whose record is not available", async () => {
+    const second = `0x${"c3".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.10",
+        [
+          { account: second, role: "contributor" },
+          { account: ref("6529NM-ENT-9901"), role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders).toHaveLength(2);
+    expect(funding?.funders).toContainEqual({
+      label: getAddress(second),
+      href: null,
+      amountWei: null,
+    });
+    expect(funding?.fundedWei).toBe("3213665000000000000");
+  });
+});
+
 describe("release 3 vote tallies", () => {
   const TALLIES = [
     "6529NM-GOV-1336667.TALLY-01",
@@ -1478,6 +2323,7 @@ describe("release 3 vote tallies", () => {
       tdhAgainst: 0,
       storedTotal: 97_358_417,
       listMinusStored: 15,
+      threshold: { tdh: 69_000_000, holdMs: 86_400_000 },
       proof: {
         subjectId: subjectOf("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION"),
       },

@@ -20,31 +20,69 @@ export class ApiIdentity {
     * True for an anonymous competition author. Identity details and profile links are unavailable.
     */
     'is_anonymous'?: boolean;
+    /**
+    * The identity\'s ID. Null for a wallet that belongs to no identity.
+    */
     'id': string | null;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
+    /**
+    * The handle, in its own letter case.
+    */
     'handle': string | null;
+    /**
+    * The handle in lowercase.
+    */
     'normalised_handle': string | null;
     'pfp': string | null;
+    /**
+    * The identity\'s NIC. The field keeps NIC\'s earlier name, CIC.
+    */
     'cic': number;
+    /**
+    * The REP the identity has received, in total.
+    */
     'rep': number;
+    /**
+    * The level shown on the identity\'s profile.
+    */
     'level': number;
+    /**
+    * The TDH of all the identity\'s consolidated wallets together.
+    */
     'tdh': number;
     'tdh_rate': number;
     'xtdh': number;
     'xtdh_rate': number;
     'consolidation_key': string;
+    /**
+    * The display names of the consolidated wallets, such as ENS names, joined with ` - `.
+    */
     'display': string;
+    /**
+    * The identity\'s main wallet.
+    */
     'primary_wallet': string;
     'banner1': string | null;
     'banner2': string | null;
     'classification': ApiProfileClassification;
     'sub_classification': string | null;
     'query'?: string | null;
+    /**
+    * Every wallet consolidated into the identity, each with its own TDH.
+    */
     'wallets'?: Array<ApiWallet>;
     'active_main_stage_submission_ids': Array<string>;
     'winner_main_stage_drop_ids': Array<string>;
     'artist_of_prevote_cards': Array<number>;
     'profile_wave_id': string | null;
     'is_wave_creator': boolean;
+    /**
+    * Start of the first UTC day one of the identity\'s wallets was a 6529 Network validator, in milliseconds since the epoch. Present only while the identity is a validator.
+    */
+    'validator_since'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -60,6 +98,12 @@ export class ApiIdentity {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },
@@ -85,19 +129,19 @@ export class ApiIdentity {
             "name": "cic",
             "baseName": "cic",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "rep",
             "baseName": "rep",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "level",
             "baseName": "level",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "tdh",
@@ -109,7 +153,7 @@ export class ApiIdentity {
             "name": "tdh_rate",
             "baseName": "tdh_rate",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "xtdh",
@@ -121,7 +165,7 @@ export class ApiIdentity {
             "name": "xtdh_rate",
             "baseName": "xtdh_rate",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "consolidation_key",
@@ -206,6 +250,12 @@ export class ApiIdentity {
             "baseName": "is_wave_creator",
             "type": "boolean",
             "format": ""
+        },
+        {
+            "name": "validator_since",
+            "baseName": "validator_since",
+            "type": "number",
+            "format": "int64"
         }    ];
 
     static getAttributeTypeMap() {

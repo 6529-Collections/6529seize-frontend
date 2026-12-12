@@ -217,9 +217,13 @@ export const identityJoin = (
   });
 
 /**
- * IDENTITY_REMOVE: a bound wallet removes a wallet of its identity. The 6529
- * Network takes it only when `removing` is the signer itself; another wallet
- * is refused with 0x2112 REMOVE_NOT_SELF.
+ * IDENTITY_REMOVE: a bound wallet removes a wallet of its identity. This site
+ * signs it only for the signer itself ("Leave this identity"). The 6529
+ * Network refuses another wallet with 0x2112 REMOVE_NOT_SELF unless the
+ * identity has a policy in force or the identity control rule runs (from
+ * rule version 11); under that rule, naming another wallet is a control
+ * change that applies at once with a majority of the senior wallets, or
+ * after a wait in which another wallet can cancel it.
  */
 export const identityRemove = (
   principal: Hex,
@@ -229,6 +233,36 @@ export const identityRemove = (
   operation("IDENTITY_REMOVE", "IdentityRemove", principal, wallet(signer), {
     wallet: removing.toLowerCase(),
   });
+
+/**
+ * POLICY_CANCEL's kind for a waiting change of the identity control rule
+ * (rule version 11); `proposalId` is the change's id.
+ */
+export const CANCEL_CONTROL = 4;
+
+/** A 32-byte word as hex, in either case. */
+export const WORD = /^0x[0-9a-fA-F]{64}$/;
+
+/**
+ * POLICY_CANCEL kind 4: one senior wallet of an identity with no policy in
+ * force cancels one of the identity's waiting changes, `changeId` as the
+ * identity's control read gives it. The wallet signs alone.
+ */
+export function controlCancel(
+  principal: Hex,
+  signer: Hex,
+  changeId: Hex
+): ChainOperationRequest {
+  const proposalId = changeId.toLowerCase();
+  // The chain takes kind 4 only with a non-zero change id.
+  if (!WORD.test(proposalId) || proposalId === ZERO_WORD) {
+    throw new RangeError("not a waiting change's id");
+  }
+  return operation("POLICY_CANCEL", "PolicyCancel", principal, wallet(signer), {
+    kind: CANCEL_CONTROL,
+    proposalId,
+  });
+}
 
 interface ChainDelegation {
   readonly collection: Hex;

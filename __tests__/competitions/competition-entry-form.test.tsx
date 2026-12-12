@@ -37,6 +37,12 @@ const mockSnapshot = {
   signer_address: "old-signer",
   is_safe_signature: true,
 };
+// What the editor holds now, when a test sets it apart from mockSnapshot.
+let mockEditorSnapshot: typeof mockSnapshot | null = null;
+// An editor that reports no change by itself: the test reports each one
+// through the draft context the editor last rendered with.
+let mockQuietEditor = false;
+let mockLatestDraft: { readonly onChange: () => void } | null = null;
 const mockSaveReceipt = jest.fn();
 const mockDropEditorProps = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -50,11 +56,12 @@ jest.mock("@tanstack/react-query", () => ({
   }),
 }));
 const mockSetToast = jest.fn();
+const mockRequestAuth = jest.fn(async () => ({ success: true }));
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({
     connectedProfile: { id: "author" },
     activeProfileProxy: null,
-    requestAuth: async () => ({ success: true }),
+    requestAuth: mockRequestAuth,
     setToast: mockSetToast,
   }),
 }));
@@ -85,12 +92,15 @@ jest.mock("@/contexts/CompetitionContext", () => ({
   }),
 }));
 const mockChainEntrySubmit = jest.fn();
+const mockChainEntryEdit = jest.fn();
 let mockChainEntriesActive = false;
 jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   useChainEntrySubmit: () =>
     mockChainEntriesActive ? mockChainEntrySubmit : null,
+  useChainEntryEdit: () => (mockChainEntriesActive ? mockChainEntryEdit : null),
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
 }));
+const mockDraftStart = jest.fn();
 const mockWhenIndexHasRead = jest.fn();
 const mockHeldEntry = jest.fn((_waveId: unknown): unknown => null);
 jest.mock("@/components/chain-waves/useHeldChainEntry", () => ({
@@ -151,12 +161,29 @@ jest.mock("@/components/drops/create/DropEditor", () => {
         ref: React.Ref<unknown>
       ) => {
         mockDropEditorProps(props);
+        const draft = React.useContext(
+          require("@/components/drops/create/CreateDropDraftContext")
+            .CreateDropDraftContext
+        );
+        mockDraftStart(draft?.initialDrop ?? null);
+        mockLatestDraft = draft;
         React.useImperativeHandle(ref, () => ({
-          getDropSnapshot: () => mockSnapshot,
+          getDropSnapshot: () => mockEditorSnapshot ?? mockSnapshot,
         }));
         React.useEffect(() => {
           props.onCanSubmitChange(true);
         }, [props.onCanSubmitChange]);
+        // As the editor does once it shows its start, before any input.
+        const reported = React.useRef(false);
+        React.useLayoutEffect(() => {
+          if (reported.current) return;
+          reported.current = true;
+          draft?.onReady?.(mockEditorSnapshot ?? mockSnapshot);
+        });
+        // As the editor does on each change.
+        React.useEffect(() => {
+          if (!mockQuietEditor) draft?.onChange();
+        });
         return null;
       }
     ),
@@ -668,5 +695,426 @@ describe("on the 6529 Network", () => {
       fireEvent.click(button);
       expect(mockChainEntrySubmit).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("editing an entry on the 6529 Network", () => {
+  const keptMedia = {
+    url: "https://example.org/entry.png",
+    mime_type: "image/png",
+    media_upload_id: "upload-1",
+  };
+  const entryDrop = {
+    id: "0xentry",
+    title: "Old title",
+    parts: [
+      {
+        part_id: 1,
+        content: "The entry's words",
+        media: [{ ...keptMedia, width: 10, height: 10 }],
+        attachments: [{ attachment_id: "file-1", file_name: "notes.pdf" }],
+        quoted_drop: { drop_id: "quoted", drop_part_id: 1 },
+      },
+    ],
+    referenced_nfts: [],
+    mentioned_users: [],
+    mentioned_waves: [],
+    metadata: [
+      { data_key: "note", data_value: "kept", resolved_profile: null },
+    ],
+    reply_to: undefined,
+    hide_link_preview: false,
+    is_additional_action_promised: null,
+  };
+  const drop = entryDrop as never;
+  // The version's content as the 6529 Network keeps it.
+  const storedLatest = {
+    title: "Old title",
+    parts: [
+      {
+        content: "The entry's words",
+        media: [keptMedia],
+        quoted_drop: { drop_id: "quoted", drop_part_id: 1 },
+        attachments: [{ attachment_id: "file-1" }],
+      },
+    ],
+    metadata: [{ data_key: "note", data_value: "kept" }],
+  };
+  const onEdited = jest.fn();
+  const renderEdit = (
+    minutesLeft = 9,
+    entry: never = drop,
+    latest: Record<string, unknown> = storedLatest
+  ) =>
+    render(
+      <CompetitionEntryForm
+        onClose={jest.fn()}
+        edit={{
+          drop: entry,
+          openedOn: "0xlatest",
+          latest,
+          minutesLeft,
+          onEdited,
+        }}
+      />
+    );
+
+  beforeEach(() => {
+    mockEditorSnapshot = null;
+    mockChainEntriesActive = true;
+    mockChainEntryEdit
+      .mockReset()
+      .mockResolvedValue({ entryId: "0xedited", txId: "0xtx" });
+    mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
+    mockHeldEntry.mockReset().mockReturnValue(null);
+    mockDraftStart.mockClear();
+    onEdited.mockClear();
+    jest.mocked(createCompetitionEntry).mockClear();
+  });
+
+  afterEach(() => {
+    mockChainEntriesActive = false;
+    mockEditorSnapshot = null;
+    mockQuietEditor = false;
+    mockLatestDraft = null;
+  });
+
+  // The editor writes words back as its own markdown: here it drops the
+  // two spaces that end the entry's first line.
+  const entryWords = "A line  \nnext";
+  const editorWords = "A line\nnext";
+  const wordsDrop = {
+    ...entryDrop,
+    parts: [{ ...entryDrop.parts[0], content: entryWords }],
+  } as never;
+  const editorShows = (content: string) => {
+    mockEditorSnapshot = {
+      ...mockSnapshot,
+      parts: [{ content, media: [], quoted_drop: null }],
+    };
+  };
+  // The request the editor's words make at Save.
+  const editorSends = (content: string) => {
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: null,
+      parts: [{ content, media: [], quoted_drop: null }],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+  };
+
+  it("an edit of the title alone sends the entry's words byte for byte", async () => {
+    editorShows(editorWords);
+    editorSends(editorWords);
+    renderEdit(9, wordsDrop);
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const request = mockChainEntryEdit.mock.calls[0][0].request;
+    expect(request.title).toBe("New title");
+    expect(request.parts[0].content).toBe(entryWords);
+  });
+
+  // The request the editor makes at Save, still with the title the edit
+  // started from.
+  const editorKeepsTitle = (editorTitle: string) => {
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: editorTitle,
+      parts: [{ content: "The entry's words", media: [], quoted_drop: null }],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+  };
+
+  it("a title cleared on an edit stays cleared, though the editor still holds the old one", async () => {
+    editorKeepsTitle("Old title");
+    renderEdit();
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.title).toBeNull();
+  });
+
+  it("a new entry with no title typed keeps the editor's title", async () => {
+    mockChainEntrySubmit.mockReset().mockResolvedValue({ entryId: "0xentry" });
+    editorKeepsTitle("The editor's title");
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    await waitFor(() => expect(mockChainEntrySubmit).toHaveBeenCalled());
+    expect(mockChainEntrySubmit.mock.calls[0][0].request.title).toBe(
+      "The editor's title"
+    );
+  });
+
+  it("words the author changed go out as the editor wrote them", async () => {
+    editorShows(editorWords);
+    renderEdit(9, wordsDrop);
+    // The author changes the words once the editor shows them.
+    editorShows("A new line");
+    editorSends("A new line");
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      "A new line"
+    );
+  });
+
+  // One paste is the editor's first and only change report.
+  const editorChangesTo = (content: string) => {
+    editorShows(content);
+    act(() => mockLatestDraft?.onChange());
+    editorSends(content);
+  };
+
+  it("words pasted in one go are sent, though the editor reported no change before the paste", async () => {
+    mockQuietEditor = true;
+    editorShows(editorWords);
+    renderEdit(9, wordsDrop);
+    editorChangesTo("Pasted words");
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      "Pasted words"
+    );
+  });
+
+  it("a caption pasted into an entry that had only an image is sent", async () => {
+    mockQuietEditor = true;
+    // An editor without words holds no part yet.
+    mockEditorSnapshot = { ...mockSnapshot, parts: [] };
+    renderEdit(9, {
+      ...entryDrop,
+      parts: [{ ...entryDrop.parts[0], content: null }],
+    } as never);
+    editorChangesTo("A caption");
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      "A caption"
+    );
+  });
+
+  it("fills in the entry and says the minutes left and what an edit does", () => {
+    renderEdit();
+    expect(
+      screen.getByRole("heading", { name: "Edit your entry" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Edit your entry? 9 minutes left. Editing resets every vote on it, and the voters get their votes back."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Entry title")).toHaveValue("Old title");
+    expect(mockDraftStart).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Old title",
+        parts: [
+          {
+            content: "The entry's words",
+            quoted_drop: { drop_id: "quoted", drop_part_id: 1 },
+            media: [],
+          },
+        ],
+        metadata: [{ data_key: "note", data_value: "kept" }],
+      })
+    );
+    expect(screen.getByRole("link", { name: "Current image" })).toHaveAttribute(
+      "href",
+      keptMedia.url
+    );
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+  });
+
+  it("an edit of the title alone keeps the media as they stand", async () => {
+    renderEdit();
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const input = mockChainEntryEdit.mock.calls[0][0];
+    expect(input.dropId).toBe("0xentry");
+    // The version the form was filled from goes with the edit.
+    expect(input.openedOn).toBe("0xlatest");
+    expect(input.request.title).toBe("New title");
+    expect(input.request.parts[0].media).toEqual([keptMedia]);
+    expect(input.request.parts[0].attachments).toEqual([
+      { attachment_id: "file-1" },
+    ]);
+    expect(input.request.parts[0].quoted_drop).toEqual({
+      drop_id: "quoted",
+      drop_part_id: 1,
+    });
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+    // It stays on the same drop, which shows the new version once the
+    // backend writes the edit into the first drop.
+    await waitFor(() => expect(onEdited).toHaveBeenCalled());
+  });
+
+  it("keeps the attached files of the version it opened on, which the drop doesn't list, in what it signs", async () => {
+    // 6529.io lists no attached file for an entry on the 6529 Network.
+    const listed = {
+      ...entryDrop,
+      parts: [{ ...entryDrop.parts[0], attachments: [] }],
+    } as never;
+    renderEdit(9, listed);
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+    expect(part.media).toEqual([keptMedia]);
+  });
+
+  it("Replace drops the current media and keeps the attached files", async () => {
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    // The screen still says the attached file stays.
+    expect(screen.getByText("1 attached file stays")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Current image" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.media).toEqual([]);
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+  });
+
+  it("Replace and a new file: the new file is the media, and the attached files stay", async () => {
+    const newMedia = {
+      url: "https://example.org/new.png",
+      mime_type: "image/png",
+    };
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: null,
+      parts: [
+        { content: "The entry's words", media: [newMedia], quoted_drop: null },
+      ],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.media).toEqual([newMedia]);
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+  });
+
+  it("a new file takes the media's place, and the attached files stay", async () => {
+    const newMedia = {
+      url: "https://example.org/new.png",
+      mime_type: "image/png",
+    };
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: null,
+      parts: [
+        { content: "The entry's words", media: [newMedia], quoted_drop: null },
+      ],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.media).toEqual([newMedia]);
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+    expect(part.quoted_drop).toEqual({ drop_id: "quoted", drop_part_id: 1 });
+  });
+
+  it("says so at Save while entries don't go to the 6529 Network, sending nothing", async () => {
+    mockChainEntriesActive = false;
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Editing entries isn't available right now. Nothing was signed. Try again later."
+    );
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
+  it("signs nothing for words past a drop's size limits, though the entry keeps its media, and says the text is too long", async () => {
+    editorShows("The entry's words");
+    renderEdit();
+    // The author types 22,000 characters of three bytes each: 66,000
+    // bytes, past a part's 65,535.
+    editorShows("€".repeat(22_000));
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your entry's text is too long. Shorten it and save again. Nothing was signed."
+    );
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
+  // An entry with these words in its one part.
+  const entryWith = (content: string) =>
+    ({
+      ...entryDrop,
+      parts: [{ ...entryDrop.parts[0], content }],
+    }) as never;
+
+  it("an edit of the title alone is checked on the entry's own words, which go out, though the editor's are past a drop's size limits", async () => {
+    // The editor writes words back as its own markdown: here it escapes
+    // each star, so its words are past a part's 25,000 characters, while
+    // the entry's own are within them.
+    const ownWords = "*".repeat(20_000);
+    editorShows("\\*".repeat(20_000));
+    renderEdit(9, entryWith(ownWords));
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      ownWords
+    );
+  });
+
+  it("an edit of the title alone is refused before any sign-in or upload when the entry's own words, which go out, are past a drop's size limits", async () => {
+    // The editor drops the two spaces that end each of the entry's lines,
+    // so its words are within a part's 25,000 characters, while the
+    // entry's own are past them.
+    editorShows("A line\n".repeat(3_000));
+    renderEdit(9, entryWith("A line  \n".repeat(3_000)));
+    mockRequestAuth.mockClear();
+    jest.mocked(getCreateWaveDropRequest).mockClear();
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your entry's text is too long. Shorten it and save again. Nothing was signed."
+    );
+    expect(getCreateWaveDropRequest).not.toHaveBeenCalled();
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+  });
+
+  it("offers no save once the window is over", () => {
+    renderEdit(0);
+    expect(
+      screen.getByText(
+        "The 15 minutes to edit this entry are over, so it can't be edited any more."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save edit" })).toBeDisabled();
   });
 });

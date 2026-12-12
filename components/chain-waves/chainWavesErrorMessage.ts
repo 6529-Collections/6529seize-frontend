@@ -44,6 +44,11 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   POLL_CLOSED: "This poll is closed.",
   POLL_CHOICES: "That's more options than this poll allows.",
   POLL_NOT_ELIGIBLE: "You can't answer this poll.",
+  // The node's rules don't run this operation, as with an entry edit before
+  // a validator release runs SUBMISSION_EDIT. The node won't draft one (422
+  // not_admitted, worded the same in refusalSentence), so nothing is signed;
+  // one already signed gets 0x0106 UNKNOWN_OP when it is sent.
+  UNKNOWN_OP: "The 6529 Network doesn't take this change yet.",
 };
 
 /**
@@ -53,19 +58,27 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
 type RefusalWords = (name: string) => string | undefined;
 
 /** Which write a refusal answers, for the sentences that differ by write. */
-type ChainWavesWrite =
+export type ChainWavesWrite =
   | "vote"
   | "ballot"
   | "rating"
   | "entry"
   | "withdrawal"
+  | "edit"
+  | "decision"
+  | "decisionAdmin"
   | "settings";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
  * has them. NOT_ELIGIBLE: outside the decision's vote group, the poll's,
  * the wave's, or the decision's submit group. An entry's and a
- * withdrawal's names are SUBMISSION_CREATE's and SUBMISSION_WITHDRAW's.
+ * withdrawal's names are SUBMISSION_CREATE's and SUBMISSION_WITHDRAW's, an
+ * edit's SUBMISSION_EDIT's: 0x1001 STALE_VERSION, 0x2601 RESULT_PENDING,
+ * 0x2608 PARTICIPATION_CLOSED, 0x2609 ENTRY_NOT_ACTIVE, 0x260A
+ * NOT_ELIGIBLE and 0x261E EDIT_WINDOW_CLOSED. 0x0432 NOT_A_PAYMENT never
+ * applies to an edit, which moves no value; it has words in case a node
+ * ever returns it.
  */
 const BY_WRITE: Readonly<
   Record<ChainWavesWrite, Readonly<Record<string, string>>>
@@ -82,6 +95,41 @@ const BY_WRITE: Readonly<
       "You already have as many entries in this decision as it allows.",
     ACTIVE_ENTRY_LIMIT: "This decision has as many entries as it can take.",
   },
+  decision: {
+    NOT_FOUND: "This wave or decision isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager can create or open a decision here.",
+    STALE_VERSION:
+      "This changed on the 6529 Network since you opened it. Reload the page.",
+    DECISION_LIMIT: "This wave has as many decisions as it can hold.",
+    GROUP_NOT_FOUND: "A group this decision uses isn't on the 6529 Network yet.",
+    CATEGORY_NOT_FOUND:
+      "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
+    TARGET_INACTIVE:
+      "The identity whose REP this decision counts isn't on the 6529 Network yet.",
+    SCHEDULE_IN_PAST:
+      "This draft's first result time has passed, so it can't be opened.",
+    DECISION_NOT_DRAFT:
+      "This draft changed on the 6529 Network since you opened it. Reload the page.",
+  },
+  // WAVE_PAUSE_SET, WAVE_PAUSE_REMOVE and DECISION_ARCHIVE: their
+  // handlers' refusals (P61 1.16), 0x2610 PAUSE_IN_PAST, 0x2611
+  // PAUSE_ENDED, 0x2613 PAUSE_LIMIT and 0x2503 DESIGNATED among them.
+  decisionAdmin: {
+    NOT_FOUND: "This decision or its pause isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager can pause, resume or archive a decision here, and only the wave's controller can archive one that has been published.",
+    STALE_VERSION:
+      "This decision changed on the 6529 Network since you opened it. Reload the page.",
+    DECISION_NOT_OPEN:
+      "This decision can't take that change now. Reload the page to see where it stands.",
+    PAUSE_IN_PAST:
+      "The pause's start time came before a block took it, so it didn't go in. Try again.",
+    PAUSE_ENDED: "This pause has already ended.",
+    PAUSE_LIMIT: "This decision has as many pauses as the 6529 Network allows.",
+    DESIGNATED:
+      "This decision is the wave's designated decision, so it can't be archived.",
+  },
   // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
   // none of the votes' sentences applies to them.
   settings: {},
@@ -90,6 +138,31 @@ const BY_WRITE: Readonly<
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be withdrawn.",
+  },
+  // SUBMISSION_EDIT (rule version 17): its handler's checks, and the
+  // refusals before it that an edit can meet.
+  edit: {
+    NOT_FOUND: "This entry isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can edit it.",
+    STALE_VERSION:
+      "This entry changed since you opened it, most likely because another edit went in first. Reload the page to see it.",
+    ENTRY_NOT_ACTIVE:
+      "This entry is no longer in the running, so it can't be edited.",
+    WAVE_CLOSED: "This wave is closed, so its entries can't be edited.",
+    DECISION_NOT_OPEN:
+      "This decision isn't taking entries, so its entries can't be edited.",
+    RESULT_PENDING:
+      "This decision is counting its result. Try again in a few minutes.",
+    PARTICIPATION_CLOSED:
+      "This decision isn't taking entries right now, so its entries can't be edited.",
+    NOT_ELIGIBLE:
+      "You aren't in the group that can enter this decision, so you can't edit this entry.",
+    EDIT_WINDOW_CLOSED:
+      "The 15 minutes to edit this entry are over, so it can't be edited any more.",
+    NOT_A_PAYMENT:
+      "Your wallet's spending rules stopped this change. Edit the entry from a wallet of your identity that has no spending rules.",
+    UNKNOWN_VERSION:
+      "The 6529 Network doesn't take entry edits yet. Try again once it does.",
   },
 };
 
@@ -116,13 +189,36 @@ function refusalDetail(error: unknown): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+/**
+ * An edit's refusal by name, in the words the chain's refusal in a block
+ * gets. A check this page makes before signing raises its refusal in
+ * these words too, unless its own say more.
+ */
+export const editRefusalWords = (name: string): string | undefined =>
+  BY_WRITE.edit[name];
+
 const refusalSentence = (
   error: unknown,
   write: ChainWavesWrite
 ): string | undefined => {
+  // The draft's refusal of an operation the node's rules don't run names
+  // no code, only the rule version and the operation.
+  if (error instanceof ChainGatewayError && error.code === "not_admitted") {
+    return WAVES_REFUSALS["UNKNOWN_OP"];
+  }
   const name = chainRefusalName(error);
   if (name === null) {
     return undefined;
+  }
+  // An edit this page refused before anything was signed comes with its
+  // own words, which say what it was and that nothing was signed. The
+  // words below are for the chain's refusal of an edit in a block.
+  if (
+    write === "edit" &&
+    error instanceof ChainOperationError &&
+    error.reason === "rejected"
+  ) {
+    return error.message;
   }
   if (name === "STALE_VERSION" && write === "vote") {
     const detail = refusalDetail(error);

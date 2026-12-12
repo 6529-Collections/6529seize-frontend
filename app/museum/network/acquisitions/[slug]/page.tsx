@@ -15,8 +15,12 @@ import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import {
+  ACQUISITION_STORY_ID,
+  museumRoutes,
+} from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import { DEED_OF_GIFT_INSTRUMENT } from "@/lib/museum/catalogue/statements";
 import type {
   Catalogue,
   CatalogueAcquisition,
@@ -25,6 +29,7 @@ import type {
   CatalogueSignedStatement,
   CatalogueSource,
   CatalogueWork,
+  Funder,
   Funding,
 } from "@/lib/museum/catalogue/types";
 import {
@@ -49,8 +54,10 @@ import {
   acquisitionDescription,
   acquisitionJsonLd,
   datedStep,
-  formatEthFromWei,
+  formatEthExact,
+  fundingTotalWei,
   groupedSteps,
+  groupLinks,
   hasFunding,
   PATH_KEYS,
   paymentsOf,
@@ -142,7 +149,22 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
       value: <Links links={[acquisition.source]} />,
     });
   }
-  if (acquisition.date !== null) {
+  if (acquisition.entry !== null) {
+    // The day the Museum received the works, or the decision's day.
+    facts.push({
+      label: t(
+        locale,
+        acquisition.entry.kind === "entered"
+          ? "museum.catalogue.acquisitions.entered"
+          : "museum.catalogue.acquisitions.decided"
+      ),
+      value: (
+        <time dateTime={acquisition.entry.date}>
+          {formatRecordDate(acquisition.entry.date)}
+        </time>
+      ),
+    });
+  } else if (acquisition.date !== null) {
     // The date is the accession's, else the last step's, and says which.
     const step = datedStep(acquisition.steps);
     facts.push({
@@ -171,8 +193,9 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
   return facts;
 }
 
-function eth(wei: string | null): string | null {
-  const amount = formatEthFromWei(locale, wei);
+/** An amount of ether in full, so the funding rows add up as shown. */
+function ethExact(wei: string | null): string | null {
+  const amount = formatEthExact(locale, wei);
   return amount === null
     ? null
     : t(locale, "museum.catalogue.acquisitions.eth", { amount });
@@ -180,13 +203,14 @@ function eth(wei: string | null): string | null {
 
 /**
  * What was paid for the works: one sale's price; for an open call, what the
- * artists were paid, in how many payments of how much each.
+ * artists were paid, in how many payments of how much each. In full, as the
+ * other funding rows are.
  */
 function paidFact(acquisition: CatalogueAcquisition, priceWei: string): Fact {
   const payments = paymentsOf(acquisition.steps);
-  const amount = formatEthFromWei(locale, priceWei);
-  const each = formatEthFromWei(locale, payments.eachWei);
-  let value = eth(priceWei);
+  const amount = formatEthExact(locale, priceWei);
+  const each = formatEthExact(locale, payments.eachWei);
+  let value = ethExact(priceWei);
   if (amount !== null && payments.count > 1) {
     value =
       each === null
@@ -222,6 +246,44 @@ function WorkLinks({
   );
 }
 
+/**
+ * Every funder, linked to its page when it has one, else by the name the
+ * records give, with what it paid when a transfer records it.
+ */
+function FunderList({ funders }: Readonly<{ funders: readonly Funder[] }>) {
+  return (
+    <>
+      {funders.map((funder, index) => {
+        const name =
+          funder.href === null ? (
+            funder.label
+          ) : (
+            <CatalogueAnchor href={funder.href} className={TEXT_LINK}>
+              {funder.label}
+            </CatalogueAnchor>
+          );
+        const amount = formatEthExact(locale, funder.amountWei);
+        return (
+          <Fragment key={`${funder.href ?? ""}:${funder.label}`}>
+            {index === 0 ? null : ", "}
+            {amount === null ? (
+              name
+            ) : (
+              <RichMessage
+                messageKey="museum.catalogue.acquisitions.funderPaid"
+                params={{
+                  funder: name,
+                  amount: <span className="tw-tabular-nums">{amount}</span>,
+                }}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 function fundingFacts(
   acquisition: CatalogueAcquisition,
   funding: Funding
@@ -233,15 +295,28 @@ function fundingFacts(
       value: formatInteger(locale, funding.contributors),
     });
   }
-  // The total is the Meme Card's proceeds paid into the Museum Safe.
-  const total = eth(funding.totalWei);
-  if (total !== null) {
+  // The Meme Card's proceeds paid into the Museum Safe.
+  const proceeds = ethExact(funding.totalWei);
+  if (proceeds !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.memeCardProceeds"),
+      value: <span className="tw-tabular-nums">{proceeds}</span>,
+    });
+  }
+  if (funding.funders.length > 0) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.funders"),
+      value: <FunderList funders={funding.funders} />,
+    });
+  }
+  const total = ethExact(fundingTotalWei(funding));
+  if (total !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.fundingTotal"),
       value: <span className="tw-tabular-nums">{total}</span>,
     });
   }
-  if (funding.priceWei !== null && eth(funding.priceWei) !== null) {
+  if (funding.priceWei !== null && ethExact(funding.priceWei) !== null) {
     facts.push(paidFact(acquisition, funding.priceWei));
   }
   const unpaid = unpaidWorks(acquisition);
@@ -251,12 +326,6 @@ function fundingFacts(
       value: <WorkLinks works={unpaid} />,
     });
   }
-  if (funding.funders.length > 0) {
-    facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.funders"),
-      value: <Links links={funding.funders} />,
-    });
-  }
   if (funding.memeCard !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.memeCardVote"),
@@ -264,20 +333,6 @@ function fundingFacts(
     });
   }
   return facts;
-}
-
-/**
- * The links of a group of steps: each step's record (the selection that
- * authorized a work) named for its work, else the work itself.
- */
-function groupLinks(group: StepGroup): CatalogueLink[] {
-  return group.steps.flatMap((step) => {
-    if (step.work === null)
-      return step.evidence === null ? [] : [step.evidence];
-    return [
-      { label: step.work.label, href: step.evidence?.href ?? step.work.href },
-    ];
-  });
 }
 
 /** One row of the ledger: a step, or several of one kind on one day. */
@@ -342,14 +397,14 @@ function Steps({
   );
 }
 
-const DEED_OF_GIFT = /deed of gift/iu;
-
-/** "Deed of gift" over a single deed; "Signed statements" otherwise. */
+/** "Deed of gift" over a single deed, by its instrument; "Signed statements" otherwise. */
 function statementsTitle(
   statements: readonly CatalogueSignedStatement[]
 ): string {
   return statements.length === 1 &&
-    statements.every((statement) => DEED_OF_GIFT.test(statement.title))
+    statements.every(
+      (statement) => statement.instrument === DEED_OF_GIFT_INSTRUMENT
+    )
     ? t(locale, "museum.catalogue.acquisitions.deedOfGift")
     : t(locale, "museum.catalogue.acquisitions.signedStatements");
 }
@@ -394,6 +449,39 @@ function Statements({
 
 const SUBHEADING =
   "tw-m-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100";
+
+/**
+ * How the works came to the Museum, in the words of the story the records
+ * keep: under the section's heading, without the text's own title, so the
+ * method is named in the facts above and never in a title. Notes and
+ * citations lay out as in any text on the page.
+ */
+function Story({
+  acquisition,
+  resolveLink,
+}: Readonly<{
+  acquisition: CatalogueAcquisition;
+  resolveLink: TextLinkResolver;
+}>) {
+  if (acquisition.stories.length === 0) return null;
+  return (
+    <Section
+      id={ACQUISITION_STORY_ID}
+      title={t(locale, "museum.catalogue.acquisitions.story")}
+    >
+      <div className="tw-space-y-12">
+        {acquisition.stories.map((text, index) => (
+          <CatalogueTextBody
+            key={text.proof.subjectId}
+            text={text}
+            anchor={`${ACQUISITION_STORY_ID}-${index + 1}`}
+            resolveLink={resolveLink}
+          />
+        ))}
+      </div>
+    </Section>
+  );
+}
 
 /** A report or dossier kept as a record: closed until the reader opens it. */
 function RecordLine({
@@ -518,6 +606,9 @@ export default async function MuseumAcquisitionPage({
         </Section>
       )}
 
+      {/* The account comes before the steps, statements and funding that document it. */}
+      <Story acquisition={acquisition} resolveLink={resolveLink} />
+
       <Steps acquisition={acquisition} />
 
       <Statements acquisition={acquisition} catalogue={catalogue} />
@@ -576,6 +667,14 @@ export default async function MuseumAcquisitionPage({
               source={source}
               resolveLink={resolveLink}
             />
+          ))}
+          {acquisition.stories.map((text) => (
+            <div key={text.proof.subjectId} className="tw-space-y-3">
+              <h3 className={SUBHEADING}>
+                {t(locale, "museum.catalogue.acquisitions.story")}
+              </h3>
+              <RecordProof proof={text.proof} source={source} />
+            </div>
           ))}
           {acquisition.texts.map((text) => (
             <div key={text.proof.subjectId} className="tw-space-y-3">

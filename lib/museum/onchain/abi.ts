@@ -26,6 +26,7 @@ export const PROVENANCE_REGISTRY_READ_ABI = parseAbi([
   "function subject(bytes32 subjectId) view returns (Subject)",
   "function latest(bytes32 subjectId) view returns (Version)",
   "function current(bytes32 subjectId) view returns (Version)",
+  "function getVersion(bytes32 subjectId, uint32 version) view returns (Version)",
   "function releaseCount() view returns (uint32)",
   "function getRelease(uint32 releaseId) view returns (Release)",
   "function schema(bytes32 schemaId) view returns (Schema)",

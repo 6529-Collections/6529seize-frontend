@@ -1,0 +1,766 @@
+import type { Page, Route } from "@playwright/test";
+import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
+import {
+  keyAuthAtKey,
+  keyAuthKey,
+  validatorAuthKey,
+} from "@/lib/identity-page/validatorKeys";
+import fixture from "./identityPageFixture.json";
+
+/**
+ * The identity page sandbox's 6529 chain gateway, answered in the browser:
+ * "northlight" with three wallets, two validators, $fake6529 waiting and a
+ * shared wallet's payment; "quietharbor" with two wallets and two
+ * validators. Every handle, wallet, key and id is made up.
+ */
+
+const CORS = { "access-control-allow-origin": "*" };
+const north = fixture.northlight;
+const quiet = fixture.quietharbor;
+const ONE = 10n ** 18n;
+/**
+ * Days are UTC days from 1 Jan 1970. Fri 20 Nov 2026: the first day the
+ * chain named one of northlight's keys, so its validator_since.
+ */
+const FIRST_DAY = 20_777;
+/** Tue 1 Dec 2026. */
+const SECOND_DAY = 20_788;
+/**
+ * Wed 18 Nov 2026: the day quietharbor came onto the chain and named its
+ * keys, so its validator_since.
+ */
+const QUIET_DAY = 20_775;
+/** Thu 10 Dec 2026, the last counted TDH day. */
+const TDH_DAY = 20_797;
+
+const units = (whole: string) => {
+  const [int = "0", fraction = ""] = whole.split(".");
+  return (
+    BigInt(int) * ONE +
+    BigInt(fraction.padEnd(18, "0").slice(0, 18))
+  ).toString();
+};
+
+const chainIdentity = (
+  principalId: string,
+  handle: string,
+  wallets: readonly string[],
+  extra: Record<string, unknown>
+) => ({
+  principalId,
+  kind: "identity",
+  status: "active",
+  handle,
+  anchor: wallets[0],
+  primary: wallets[0],
+  wallets,
+  profile: null,
+  mergedInto: null,
+  merge: null,
+  hasPolicy: false,
+  validatorSeat: null,
+  seatDefault: null,
+  ...extra,
+});
+
+const NORTHLIGHT = chainIdentity(
+  north.principalId,
+  north.handle,
+  [north.primary, north.validatorWallet, north.madeWallet],
+  {
+    createdHeight: north.createdHeight,
+    createdMs: north.createdMs,
+    hasPolicy: true,
+    validatorSeat: { account: north.validatorWallet, setHeight: 1810 },
+    seatDefault: { account: north.validatorWallet },
+    level: { level: 134, tdh: "91204330", tdhDay: TDH_DAY },
+    rep: { total: "4952507", raters: 497 },
+    nic: { total: "2818500", raters: 141 },
+  }
+);
+
+const QUIETHARBOR = chainIdentity(
+  quiet.principalId,
+  quiet.handle,
+  quiet.wallets,
+  {
+    createdHeight: quiet.createdHeight,
+    createdMs: quiet.createdMs,
+    validatorSeat: { account: quiet.wallets[0], setHeight: 13040 },
+    seatDefault: { account: quiet.wallets[0] },
+    level: { level: 61, tdh: "1211820", tdhDay: TDH_DAY },
+    rep: { total: "318400", raters: 64 },
+    nic: { total: "142000", raters: 23 },
+  }
+);
+
+/**
+ * northlight with five more made-up wallets on the chain, eight in all: the
+ * most the ring's row draws.
+ */
+const NORTHLIGHT_EIGHT_WALLETS = {
+  ...NORTHLIGHT,
+  wallets: [
+    ...NORTHLIGHT.wallets,
+    ...[1, 2, 3, 4, 5].map((i) => `0x${String(i).padStart(40, "0")}`),
+  ],
+};
+
+/** northlight with only its primary wallet on the chain. */
+const NORTHLIGHT_ONE_WALLET = {
+  ...NORTHLIGHT,
+  wallets: NORTHLIGHT.wallets.slice(0, 1),
+};
+
+const IDENTITY_BY_WALLET = new Map<string, unknown>([
+  ...NORTHLIGHT.wallets.map((wallet) => [wallet, NORTHLIGHT] as const),
+  ...QUIETHARBOR.wallets.map((wallet) => [wallet, QUIETHARBOR] as const),
+]);
+
+const BLOCK_TIMES = new Map<number, number>([
+  [north.createdHeight, north.createdMs],
+  [quiet.createdHeight, quiet.createdMs],
+]);
+
+const pubkey = (code: string) => `0x${"8b".repeat(44)}${code}`;
+const keyId = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
+
+interface FixtureKey {
+  readonly id: string;
+  readonly code: string;
+  readonly day: number;
+  readonly share: number;
+}
+
+const VALIDATOR_KEYS: readonly FixtureKey[] = [
+  { id: keyId(0x9f3a), code: "9f3a2c71", day: FIRST_DAY, share: 5000 },
+  { id: keyId(0xc7d2), code: "c7d2e9a4", day: SECOND_DAY, share: 5000 },
+];
+
+const QUIET_KEYS: readonly FixtureKey[] = [
+  { id: keyId(0x51c0), code: "51c0e7a2", day: QUIET_DAY, share: 6000 },
+  { id: keyId(0xa4e9), code: "a4e9b310", day: QUIET_DAY, share: 4000 },
+];
+
+/** One wallet's validator authorization and its keys, as chain state. */
+function validatorState(
+  wallet: string,
+  keys: readonly FixtureKey[],
+  weight: string,
+  candidateAt: string
+): (readonly [string, Record<string, unknown>])[] {
+  const authDay = Math.min(...keys.map((key) => key.day));
+  return [
+    [
+      validatorAuthKey(wallet),
+      {
+        authVersion: 1,
+        authDay,
+        wallet,
+        machineGroup: 0,
+        keys: keys.length,
+        listed: keys.length,
+        candidateAt,
+        weight,
+        weightDay: TDH_DAY,
+        authorizedMs: String(authDay * 86_400_000),
+        // A counted vote an hour before the fixture loads, so its
+        // validators stay inside the 7-day lease on any day it runs.
+        lastVoteMs: String(Date.now() - 3_600_000),
+      },
+    ],
+    ...keys.flatMap((key, index) => [
+      [keyAuthAtKey(wallet, index), { keyId: key.id }] as const,
+      [
+        keyAuthKey(key.id),
+        {
+          account: wallet,
+          pubkey: pubkey(key.code),
+          share: key.share,
+          status: 1,
+          changedDay: key.day,
+          index,
+        },
+      ] as const,
+    ]),
+  ];
+}
+
+/** The chain state the Validators tab reads, by key. */
+const STATE = new Map<string, Record<string, unknown>>([
+  // Their places on the chain's list of validator candidates.
+  ...validatorState(north.validatorWallet, VALIDATOR_KEYS, "3200", "17"),
+  ...validatorState(quiet.wallets[0]!, QUIET_KEYS, "840", "42"),
+]);
+
+const BALANCES: Record<string, string> = {
+  [north.primary]: "12480.5",
+  [north.validatorWallet]: "3200",
+  [north.madeWallet]: "0",
+  [quiet.wallets[0]!]: "840.25",
+  [quiet.wallets[1]!]: "120",
+};
+
+const currency = (wallet: string) => ({
+  assetId: ASSET_6529_ID,
+  amount: units(BALANCES[wallet] ?? "0"),
+  kind: 1,
+  kindName: "currency",
+  symbol: "$fake6529",
+  decimals: 18,
+});
+
+const ASSETS: Record<string, unknown[]> = {
+  [north.primary]: [
+    currency(north.primary),
+    {
+      assetId: `0x${"00".repeat(31)}21`,
+      amount: "120",
+      kind: 2,
+      kindName: "token",
+      symbol: "GOLD",
+      decimals: 0,
+    },
+    {
+      assetId: `0x${"00".repeat(31)}22`,
+      amount: "45",
+      kind: 2,
+      kindName: "token",
+      symbol: "POOL",
+      decimals: 1,
+    },
+  ],
+};
+
+/** One holding as /v1/holdings/by-wallet gives it: counts as strings. */
+const holding = (work: string, quantity: string) => ({
+  workId: `0x${work.repeat(32)}`,
+  classIndex: 1,
+  numbered: false,
+  quantity,
+  locked: "0",
+  granted: "0",
+  primaryQty: "0",
+  openReceipts: 0,
+  avgAcquiredMs: 1796000000000,
+});
+
+const HOLDINGS: Record<string, unknown[]> = {
+  [north.primary]: [holding("a1", "5"), holding("a2", "3")],
+};
+
+const HELD: Record<string, unknown[]> = {
+  [north.validatorWallet]: [
+    {
+      pendingId: `0x${"e1".repeat(32)}`,
+      amount: units("25"),
+      expiresAt: "1797000000000",
+      sentAt: "1796400000000",
+      txId: `0x${"e2".repeat(32)}`,
+      // A made-up wallet that sent it.
+      sender: `0x${"5e".repeat(20)}`,
+    },
+  ],
+};
+
+/**
+ * The shared wallet's payment waiting for northlight's approval: 250.00
+ * $fake6529 to a wallet with no identity, made Wed 9 Dec 13:00 UTC, open
+ * until Wed 16 Dec 13:00 UTC.
+ */
+const PAYEE = "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13";
+const PROPOSAL = {
+  proposalId: `0x${"5a".repeat(32)}`,
+  createdMs: "1796821200000",
+  expiresMs: "1797426000000",
+  /** The shared wallet's other member, made up. */
+  otherMember: `0x${"2b6d".repeat(10)}`,
+  /** As the list row carries a payment: the recipient word is padded. */
+  action: {
+    assetId: ASSET_6529_ID,
+    amount: units("250"),
+    recipientKind: 2,
+    recipient: `0x${"00".repeat(12)}${PAYEE.slice(2)}`,
+    to: { kind: "address", address: PAYEE },
+    memo: `0x${"00".repeat(32)}`,
+    opType: "0x0901",
+  },
+};
+
+const rule = (cls: number) => ({ class: cls, op: 1, inputs: [], arg: "0x00" });
+const MEMBER_KINDS: Record<number, string> = {
+  1: "wallet",
+  2: "account",
+  3: "helper",
+  4: "helperAccount",
+};
+const member = (kind: number, address: string) => ({
+  kind,
+  kindName: MEMBER_KINDS[kind] ?? "unknown",
+  id: `0x${address.slice(2).padStart(64, "0")}`,
+  address,
+});
+
+/**
+ * Each wallet's own rules, as the validator page's made-up identity has
+ * them: the primary sends up to 100 a day, with a recovery code and one
+ * recovery contact; the wallet made on a computer up to 250, with a
+ * recovery code; the validator's wallet has no rules of its own.
+ */
+const WALLET_RULES: Record<string, unknown> = {
+  [north.primary]: {
+    wallet: north.primary,
+    policy: {
+      members: [
+        member(1, north.primary),
+        member(1, `0x${"c0de".repeat(10)}`),
+        member(3, `0x${"4e1f".repeat(10)}`),
+      ],
+      nodes: [1, 2, 3, 4, 5].map(rule),
+      dailyLimit: units("100"),
+      recoveryDelayDays: 7,
+    },
+    lock: null,
+    pending: null,
+  },
+  [north.madeWallet]: {
+    wallet: north.madeWallet,
+    policy: {
+      members: [
+        member(1, `0x${"9a55".repeat(10)}`),
+        member(1, `0x${"c0d2".repeat(10)}`),
+      ],
+      nodes: [1, 2, 3, 4, 5].map(rule),
+      dailyLimit: units("250"),
+      recoveryDelayDays: 7,
+    },
+    lock: null,
+    pending: null,
+  },
+};
+
+/** Answers a gateway path; undefined: not one this fixture knows. */
+export function gatewayAnswer(pathname: string): unknown {
+  const path = pathname.toLowerCase();
+  let match = /^\/v1\/identities\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) return IDENTITY_BY_WALLET.get(match[1]!) ?? null;
+  match = /^\/v1\/identities\/by-handle\/([^/]+)$/.exec(path);
+  if (match) {
+    return match[1] === north.handle
+      ? NORTHLIGHT
+      : match[1] === quiet.handle
+        ? QUIETHARBOR
+        : null;
+  }
+  // The Proxy tab: neither identity has given or holds proxy TDH.
+  if (/^\/v1\/ptdh\/grants\/by-(grantor|grantee)\/0x[0-9a-f]+$/.test(path)) {
+    return [];
+  }
+  match = /^\/v1\/blocks\/(\d+)$/.exec(path);
+  if (match) {
+    const time = BLOCK_TIMES.get(Number(match[1]));
+    return time
+      ? {
+          height: Number(match[1]),
+          slot: 0,
+          time,
+          root: `0x${"b0".repeat(32)}`,
+        }
+      : null;
+  }
+  match = /^\/v1\/state\/(0x[0-9a-f]+)$/.exec(path);
+  if (match) {
+    const valueFields = STATE.get(match[1]!) ?? null;
+    return { key: match[1], value: valueFields ? "0x01" : null, valueFields };
+  }
+  match = /^\/v1\/assets\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    const wallet = match[1]!;
+    return ASSETS[wallet] ?? (wallet in BALANCES ? [currency(wallet)] : []);
+  }
+  match = /^\/v1\/holdings\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    const holdings = HOLDINGS[match[1]!] ?? [];
+    return { count: holdings.length, more: false, next: null, holdings };
+  }
+  match = /^\/v1\/wallets\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) return WALLET_RULES[match[1]!] ?? null;
+  match = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    const waiting = HELD[match[1]!] ?? [];
+    return {
+      address: match[1],
+      usedChain: true,
+      holdsNow: true,
+      waitingForYou: waiting,
+      yourWaitingSends: [],
+      complete: true,
+      counts: { asSender: 0, asRecipient: waiting.length },
+    };
+  }
+  match = /^\/v1\/policy\/by-member\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    // As the chain answers it: what it says of the wallet, and the
+    // accounts whose signing rules name it (none for most wallets).
+    const identity = IDENTITY_BY_WALLET.get(match[1]!) as
+      | { readonly principalId: string }
+      | undefined;
+    return {
+      wallet: match[1],
+      proven: true,
+      boundTo: identity?.principalId ?? null,
+      accounts:
+        match[1] === north.primary
+          ? [
+              {
+                account: north.sharedWallet,
+                kind: "shared",
+                handle: null,
+                member: true,
+                inWaitingChange: false,
+                classes: ["money", "policy"],
+              },
+            ]
+          : [],
+    };
+  }
+  if (path === `/v1/shared/${north.sharedWallet}/proposals`) {
+    return [
+      {
+        proposalId: PROPOSAL.proposalId,
+        account: north.sharedWallet,
+        creator: { member: true },
+        ruleVersion: 9,
+        queuedMs: "0",
+        status: "open",
+        takesApprovals: true,
+        closedWhy: null,
+        memberApprovals: 1,
+        approvals: 1,
+        createdMs: PROPOSAL.createdMs,
+        expiresMs: PROPOSAL.expiresMs,
+        action: PROPOSAL.action,
+      },
+    ];
+  }
+  if (path === `/v1/proposal/${PROPOSAL.proposalId}`) {
+    return {
+      proposalId: PROPOSAL.proposalId,
+      account: north.sharedWallet,
+      status: "open",
+      takesApprovals: true,
+      closedWhy: null,
+      memberApprovals: 1,
+      approvals: 1,
+      createdMs: PROPOSAL.createdMs,
+      expiresMs: PROPOSAL.expiresMs,
+      action: PROPOSAL.action,
+      // northlight's primary hasn't approved; the other member has.
+      members: [
+        { address: north.primary, approved: false },
+        { address: PROPOSAL.otherMember, approved: true },
+      ],
+    };
+  }
+  if (path === `/v1/policy/${north.principalId}`) {
+    return {
+      account: north.principalId,
+      kind: "identity",
+      status: "active",
+      // As the chain gives a policy: its members, and each class's rule
+      // as a tree with its figures. Any one of the two wallets signs.
+      policy: {
+        version: 1,
+        members: [
+          { index: 0, address: north.primary, bound: true },
+          { index: 1, address: north.validatorWallet, bound: true },
+        ],
+        rules: (["money", "policy", "recovery"] as const).map((name) => ({
+          class: name,
+          tree: {
+            op: "any",
+            of: [
+              { op: "member", member: 0 },
+              { op: "member", member: 1 },
+            ],
+          },
+          direct: true,
+          fewest: 1,
+          most: 1,
+          alone: [0, 1],
+        })),
+        recovery: true,
+      },
+      pending: null,
+      seq: "3",
+      nowMs: "1797000000000",
+      cameDue: false,
+      wallets: [north.primary, north.validatorWallet, north.madeWallet].map(
+        (address) => ({ address, proven: true })
+      ),
+    };
+  }
+  // An identity with no signing rules: the chain still answers, with no
+  // policy, and lists its bound wallets.
+  if (path === `/v1/policy/${quiet.principalId}`) {
+    return {
+      account: quiet.principalId,
+      kind: "identity",
+      status: "active",
+      policy: null,
+      pending: null,
+      seq: null,
+      nowMs: "1797000000000",
+      wallets: quiet.wallets.map((address) => ({ address, proven: true })),
+    };
+  }
+  if (path === `/v1/identities/${north.principalId}/keys`) {
+    const key = (n: number, live: boolean) => ({
+      keyId: keyId(0xd000 + n),
+      // The chain gives a key's type as its number: 2, a session key.
+      keyType: 2,
+      publicKey: `0x${"4c".repeat(32)}`,
+      status: "active",
+      grant: { live, budgets: [], status: "active", expiresAt: 1797000000000 },
+    });
+    return {
+      principalId: north.principalId,
+      timeMs: 1796025600000,
+      keys: [key(1, true), key(2, false)],
+      more: false,
+    };
+  }
+  const page = (name: string, rows: unknown[]) => ({
+    count: rows.length,
+    more: false,
+    next: null,
+    [name]: rows,
+  });
+  if (path === `/v1/works/by-identity/${north.principalId}`) {
+    return page("works", [{ workId: `0x${"b1".repeat(32)}` }]);
+  }
+  if (path === `/v1/collections/by-identity/${north.principalId}`) {
+    return page("collections", [{ collectionId: `0x${"c1".repeat(32)}` }]);
+  }
+  if (path === `/v1/works/by-identity/${quiet.principalId}`) {
+    return page("works", []);
+  }
+  if (path === `/v1/collections/by-identity/${quiet.principalId}`) {
+    return page("collections", []);
+  }
+  return undefined;
+}
+
+/** The control read of an identity; null: no identity has that id. */
+function controlAnswer(path: string): unknown {
+  const match = /^\/v1\/identities\/(0x[0-9a-f]{64})\/control$/.exec(path);
+  if (!match) return undefined;
+  const identity =
+    match[1] === north.principalId
+      ? NORTHLIGHT
+      : match[1] === quiet.principalId
+        ? QUIETHARBOR
+        : null;
+  if (!identity) return null;
+  return {
+    principalId: identity.principalId,
+    controlRule: true,
+    decides: identity !== NORTHLIGHT,
+    policyInForce: identity === NORTHLIGHT,
+    tdhDay: TDH_DAY,
+    wallets: identity.wallets.map((wallet, index) => ({
+      wallet,
+      standing: index < 2 ? "senior" : "junior",
+    })),
+    seniors: Math.min(identity.wallets.length, 2),
+    atOnceSigners: 2,
+    memberChangeDelayMs: 7 * 86_400_000,
+    pending: [],
+    lapsed: [],
+  };
+}
+
+/** The read stamp the chain puts on every answer: made up. */
+const READ = {
+  at: "head",
+  height: 2410,
+  headHeight: 2410,
+  finalizedHeight: 2408,
+  network: `0x${"6e".repeat(32)}`,
+  root: `0x${"b0".repeat(32)}`,
+  slot: 2410,
+  time: 1797000000000,
+};
+
+/** The chain's code for a read that finds nothing at `path`. */
+const notFoundCode = (path: string): string =>
+  /^\/v1\/wallets\/0x[0-9a-f]{40}$/.test(path) ? "no_rules" : "not_found";
+
+/** The routes that answer a page of rows, with `next` beside the data. */
+const LIST_ROUTES =
+  /^\/v1\/(assets\/by-wallet|ptdh\/grants\/by-(grantor|grantee))\//;
+
+/**
+ * Answers every gateway request in the browser; records any path this
+ * fixture doesn't know, and answers it as "not found".
+ */
+/**
+ * How the gateway answers in a render: as the fixture, not at all (every
+ * read fails), with no chain identity for anyone yet, with no validator
+ * anywhere, with nothing waiting for anyone, with northlight under no
+ * signing rules, with northlight's rules needing both its members, with
+ * northlight's control read failing while the rest answers, or with
+ * northlight holding eight wallets, or one, on the chain.
+ */
+export type GatewayState =
+  | "fixture"
+  | "down"
+  | "not-on-chain"
+  | "no-validators"
+  | "nothing-waits"
+  | "no-rules"
+  | "rules-need-two"
+  | "control-down"
+  | "eight-wallets"
+  | "one-wallet";
+
+function stateAnswer(state: GatewayState, path: string): unknown {
+  // northlight with no signing rules: the wallets' standing decides.
+  if (state === "no-rules") {
+    if (path === `/v1/identities/${north.principalId}/control`) {
+      return {
+        ...(controlAnswer(path) as object),
+        decides: true,
+        policyInForce: false,
+      };
+    }
+    const control = controlAnswer(path);
+    if (control !== undefined) return control;
+    if (path === `/v1/policy/${north.principalId}`) {
+      return {
+        ...(gatewayAnswer(path) as object),
+        policy: null,
+        pending: null,
+        seq: null,
+      };
+    }
+  }
+  // northlight's rules need both of its members, so no wallet approves a
+  // change alone.
+  if (
+    state === "rules-need-two" &&
+    path === `/v1/policy/${north.principalId}`
+  ) {
+    const answer = gatewayAnswer(path) as {
+      readonly policy: { readonly rules: readonly object[] };
+    };
+    return {
+      ...answer,
+      policy: {
+        ...answer.policy,
+        rules: answer.policy.rules.map((rule) => ({
+          ...rule,
+          tree: {
+            op: "all",
+            of: [
+              { op: "member", member: 0 },
+              { op: "member", member: 1 },
+            ],
+          },
+          fewest: 2,
+          most: 2,
+          alone: [],
+        })),
+      },
+    };
+  }
+  if (state === "not-on-chain" && path.startsWith("/v1/identities/by-")) {
+    return null;
+  }
+  if (state === "eight-wallets" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT ? NORTHLIGHT_EIGHT_WALLETS : identity;
+  }
+  if (state === "one-wallet" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT ? NORTHLIGHT_ONE_WALLET : identity;
+  }
+  if (state === "no-validators" && path.startsWith("/v1/state/0x0c12")) {
+    return {
+      key: path.slice("/v1/state/".length),
+      value: null,
+      valueFields: null,
+    };
+  }
+  if (state === "nothing-waits") {
+    if (/^\/v1\/shared\/0x[0-9a-f]+\/proposals$/.test(path)) return [];
+    if (/^\/v1\/held\/0x[0-9a-f]{40}$/.test(path)) {
+      return { ...(gatewayAnswer(path) as object), waitingForYou: [] };
+    }
+  }
+  return gatewayAnswer(path);
+}
+
+export async function routeIdentityPageGateway(
+  page: Page,
+  unknownPaths: string[],
+  state: GatewayState = "fixture"
+): Promise<void> {
+  await page.route(`${fixture.gateway}/**`, async (route: Route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          ...CORS,
+          "access-control-allow-headers": "*",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+        },
+      });
+      return;
+    }
+    if (
+      state === "down" ||
+      (state === "control-down" &&
+        new URL(request.url()).pathname.toLowerCase() ===
+          `/v1/identities/${north.principalId}/control`)
+    ) {
+      await route.fulfill({
+        status: 503,
+        headers: CORS,
+        json: { error: "unavailable" },
+      });
+      return;
+    }
+    const url = new URL(request.url());
+    const path = url.pathname.toLowerCase();
+    // A state that changes a control read answers it first.
+    const control = state === "no-rules" ? undefined : controlAnswer(path);
+    const data = control === undefined ? stateAnswer(state, path) : control;
+    if (data === undefined) {
+      unknownPaths.push(`${request.method()} ${url.pathname}`);
+    }
+    // As the chain answers: a read that finds nothing is a 404 with the
+    // route's code; one that finds something is its data with the read
+    // stamp, and a page of rows says where the next one starts.
+    if (data === undefined || data === null) {
+      await route.fulfill({
+        status: 404,
+        headers: CORS,
+        json: {
+          read: READ,
+          error: { code: notFoundCode(path), message: "nothing at this path" },
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      headers: CORS,
+      json: LIST_ROUTES.test(path)
+        ? { read: READ, data, next: null }
+        : { read: READ, data },
+    });
+  });
+}
+
+export const IDENTITY_PAGE_FIXTURE = fixture;

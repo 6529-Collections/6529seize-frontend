@@ -4,8 +4,7 @@ import { useContext, useMemo } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
-import { getAccount } from "wagmi/actions";
-import { useAuth } from "@/components/auth/Auth";
+import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
@@ -13,7 +12,6 @@ import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropReque
 import { useCompetitionSignatureFor } from "@/hooks/competitions/useCompetitionSignature";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { apiChainId } from "@/lib/chain-waves/entryGateway";
 import {
   competitionConsent,
@@ -24,7 +22,9 @@ import {
 } from "@/lib/chain-waves/entryManifest";
 import {
   writeChainEntry,
+  writeChainEntryEdit,
   writeChainWithdrawal,
+  type ChainEntryEditReceipt,
   type ChainEntryReceipt,
   type ChainEntryStage,
   type ChainWalletPrompt,
@@ -52,6 +52,23 @@ export interface ChainEntryWriters {
   }) => Promise<ChainEntryReceipt>;
   /** Withdraws the viewer's own entry, the one a drop is. */
   readonly withdrawEntry: (input: { readonly dropId: string }) => Promise<void>;
+  /**
+   * Edits the viewer's own entry, the one a drop is, with a create-drop
+   * request's new content (rule version 17). `consent` as for an entry.
+   */
+  readonly editEntry: (input: {
+    readonly dropId: string;
+    /** The entry version the form was filled from. */
+    readonly openedOn: Hex;
+    readonly request: ApiCreateDropRequest;
+    readonly consent: (
+      fields: EntryFields,
+      prompt: ChainWalletPrompt
+    ) => Promise<EntryConsent | null>;
+    /** The wallet signs through 6529 Desktop's browser forwarding. */
+    readonly inDesktop?: boolean | undefined;
+    readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+  }) => Promise<ChainEntryEditReceipt>;
 }
 
 /**
@@ -59,47 +76,39 @@ export interface ChainEntryWriters {
  * and this build has the chain flows on; null before that, so 6529.io's
  * own requests run. The connected wallet signs each. While the page hasn't
  * confirmed the wave's part in the move, each refuses before any prompt:
- * a write is never sent to 6529.io on a guess.
+ * a write is never sent to 6529.io on a guess. So does a wallet that isn't
+ * one of the signed-in identity's wallets, and a proxy (`useChainSigner`).
  */
 export function useChainEntryWriters(): ChainEntryWriters | null {
   const active = useChainWavesActive();
   const writeCheck = useWavesMoveWriteCheck();
   const locale = useBrowserLocale();
   const config = useContext(WagmiContext);
-  const { activeProfileProxy } = useAuth();
+  const signer = useChainSigner();
   return useMemo<ChainEntryWriters | null>(() => {
     if (writeCheck !== "known") {
       const refuse = (): Promise<never> =>
         Promise.reject(wavesMoveWriteRefusal(locale, writeCheck));
-      return { submitEntry: refuse, withdrawEntry: refuse };
+      return {
+        submitEntry: refuse,
+        withdrawEntry: refuse,
+        editEntry: refuse,
+      };
     }
     if (!active || !config) {
       return null;
     }
-    const connectedWallet = (): Hex => {
-      if (activeProfileProxy) {
-        throw new ChainOperationError(
-          "signer_mismatch",
-          "A proxy can't act on the 6529 Network. Switch back to your own profile."
-        );
-      }
-      const wallet = getAccount(config).address;
-      if (!wallet) {
-        throw new ChainOperationError(
-          "signer_mismatch",
-          "Connect your wallet to act on the 6529 Network."
-        );
-      }
-      return wallet;
-    };
+    const connectedWallet = () => signer(config);
     return {
-      // Async, so a missing wallet or a proxy is a rejection, not a throw.
+      // Async, so a refused wallet or a proxy is a rejection, not a throw.
       submitEntry: async (input) =>
         writeChainEntry(config, connectedWallet(), input),
       withdrawEntry: async ({ dropId }) =>
         writeChainWithdrawal(config, connectedWallet(), { dropId }),
+      editEntry: async (input) =>
+        writeChainEntryEdit(config, connectedWallet(), input),
     };
-  }, [active, activeProfileProxy, config, locale, writeCheck]);
+  }, [active, config, locale, signer, writeCheck]);
 }
 
 export type ChainEntrySubmit = (input: {
@@ -112,6 +121,42 @@ export type ChainEntrySubmit = (input: {
    */
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }) => Promise<ChainEntryReceipt>;
+
+type SignCompetition = ReturnType<typeof useCompetitionSignatureFor>;
+
+/**
+ * The consent the wave asks for an entry's content: for a 6529.io
+ * competition, its ENTRY_CREATE signature when it requires one; else the
+ * drop signature the request already carries. An edit's new content takes
+ * the same consent as a new entry's.
+ */
+const entryConsent =
+  (
+    competition: ApiCompetition | null,
+    sign: SignCompetition,
+    request: ApiCreateDropRequest,
+    terms: string | null
+  ) =>
+  async (
+    fields: EntryFields,
+    prompt: ChainWalletPrompt
+  ): Promise<EntryConsent | null> => {
+    if (!competition) {
+      return dropConsent(request, terms);
+    }
+    if (!competition.participation.signature_required) {
+      return null;
+    }
+    const signature = await prompt(() =>
+      sign("ENTRY_CREATE", competitionEntryPayload(fields), null, null)
+    );
+    return competitionConsent({
+      signature,
+      terms: competition.participation.terms ?? null,
+      configVersion: competition.config_version,
+      isSafeSignature: request.is_safe_signature ?? false,
+    });
+  };
 
 /**
  * Submits an entry to the 6529 Network with the consent the wave asks for:
@@ -134,23 +179,48 @@ export function useChainEntrySubmit(
       competitionId: competition?.id ?? null,
       competitionChainId: apiChainId(competition),
       onStage,
-      consent: async (fields, prompt) => {
-        if (!competition) {
-          return dropConsent(request, terms);
-        }
-        if (!competition.participation.signature_required) {
-          return null;
-        }
-        const signature = await prompt(() =>
-          sign("ENTRY_CREATE", competitionEntryPayload(fields), null, null)
-        );
-        return competitionConsent({
-          signature,
-          terms: competition.participation.terms ?? null,
-          configVersion: competition.config_version,
-          isSafeSignature: request.is_safe_signature ?? false,
-        });
-      },
+      consent: entryConsent(competition, sign, request, terms),
+    });
+}
+
+export type ChainEntryEdit = (input: {
+  /** The drop the entry is. */
+  readonly dropId: string;
+  /**
+   * The entry version the form was filled from: nothing is signed once a
+   * later version replaced it.
+   */
+  readonly openedOn: Hex;
+  /** The entry's new content, as a create-drop request. */
+  readonly request: ApiCreateDropRequest;
+  /** The terms the author accepted, for a wave without a competition. */
+  readonly terms: string | null;
+  /** The wallet signs through 6529 Desktop's browser forwarding. */
+  readonly inDesktop?: boolean | undefined;
+  readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+}) => Promise<ChainEntryEditReceipt>;
+
+/**
+ * Edits an entry on the 6529 Network: its new content takes the consent a
+ * new entry in the wave takes (entryConsent). Null unless entries go to
+ * the 6529 Network now.
+ */
+export function useChainEntryEdit(
+  competition: ApiCompetition | null
+): ChainEntryEdit | null {
+  const writers = useChainEntryWriters();
+  const sign = useCompetitionSignatureFor(competition);
+  if (!writers) {
+    return null;
+  }
+  return ({ dropId, openedOn, request, terms, inDesktop, onStage }) =>
+    writers.editEntry({
+      dropId,
+      openedOn,
+      request,
+      inDesktop,
+      onStage,
+      consent: entryConsent(competition, sign, request, terms),
     });
 }
 

@@ -2,7 +2,7 @@
 
 import { getSafeCollectingSectionPath } from "@/components/delegation/safe-collecting-routes";
 
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -74,8 +74,26 @@ function sortByPrimary(
  */
 export default function UserPageIdentityStatementsConsolidatedAddresses({
   profile,
+  walletDetails,
+  walletBadge,
+  walletOpenDetails,
+  heading,
+  countLabel,
 }: {
   readonly profile: ApiIdentity;
+  /** Replaces "{name}'s Wallet" as the card's heading. */
+  readonly heading?: ReactNode;
+  /**
+   * Replaces "{count} of {limit} addresses" beside the heading, where the
+   * consolidation's limit doesn't apply. Null is as none given.
+   */
+  readonly countLabel?: ReactNode;
+  /** Under each wallet's row: what it holds on the 6529 chain. */
+  readonly walletDetails?: ((wallet: string) => ReactNode) | undefined;
+  /** Beside each wallet's address: what it does, such as running validators. */
+  readonly walletBadge?: ((wallet: string) => ReactNode) | undefined;
+  /** At the top of a wallet's card when it opens. */
+  readonly walletOpenDetails?: ((wallet: string) => ReactNode) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { limits } = useConsolidationPolicy();
@@ -132,18 +150,24 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
     <div>
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
         <h3 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100">
-          {t(locale, "user.profile.identity.statements.walletHeading", {
-            name: createPossessionStr(profile.handle ?? null),
-          })}
-        </h3>
-        {walletCount > 0 && limits && (
-          <span className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-xs tw-text-iron-400">
-            {t(locale, "user.profile.identity.statements.walletCount", {
-              count: formatInteger(locale, walletCount),
-              limit: walletLimit,
+          {heading ??
+            t(locale, "user.profile.identity.statements.walletHeading", {
+              name: createPossessionStr(profile.handle ?? null),
             })}
-          </span>
-        )}
+        </h3>
+        {walletCount > 0 &&
+          ((countLabel !== undefined && countLabel !== null) || !!limits) && (
+            <span
+              className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-xs tw-text-iron-400"
+              data-wallet-count=""
+            >
+              {countLabel ??
+                t(locale, "user.profile.identity.statements.walletCount", {
+                  count: formatInteger(locale, walletCount),
+                  limit: walletLimit,
+                })}
+            </span>
+          )}
       </div>
       <ul className="tw-mb-0 tw-mt-3 tw-list-none tw-space-y-2 tw-pl-0">
         {sortedByPrimary.map((wallet) => (
@@ -153,6 +177,9 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
             primaryAddress={primaryAddress}
             canEdit={canEdit}
             isOpen={expandedWallet === wallet.wallet.toLowerCase()}
+            details={walletDetails?.(wallet.wallet.toLowerCase())}
+            badge={walletBadge?.(wallet.wallet.toLowerCase())}
+            openDetails={walletOpenDetails?.(wallet.wallet.toLowerCase())}
             onToggleOpen={() => {
               const normalizedWallet = wallet.wallet.toLowerCase();
               setExpandedWallet((current) =>

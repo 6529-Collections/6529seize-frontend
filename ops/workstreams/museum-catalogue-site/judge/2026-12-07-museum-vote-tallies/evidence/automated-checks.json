@@ -1,0 +1,201 @@
+{
+ "captured_at": "2026-12-07T16:12Z",
+ "source": "production 6529.io, version c267978009a09b7a97e9e83578f20275743e7c07",
+ "captures": [
+  {
+   "evidence": "decisions-1336667-default-1440x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1336667",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    1440,
+    4425
+   ]
+  },
+  {
+   "evidence": "decisions-1336667-default-820x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1336667",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    820,
+    4498
+   ]
+  },
+  {
+   "evidence": "decisions-1336667-default-390x844-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1336667",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    390,
+    5670
+   ]
+  },
+  {
+   "evidence": "decisions-943899-default-1440x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/943899",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    1440,
+    8809
+   ]
+  },
+  {
+   "evidence": "decisions-943899-default-820x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/943899",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    820,
+    10224
+   ]
+  },
+  {
+   "evidence": "decisions-943899-default-390x844-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/943899",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    390,
+    16217
+   ]
+  },
+  {
+   "evidence": "decisions-1052714-default-1440x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1052714",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    1440,
+    3413
+   ]
+  },
+  {
+   "evidence": "decisions-1052714-default-820x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1052714",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    820,
+    3521
+   ]
+  },
+  {
+   "evidence": "decisions-1052714-default-390x844-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1052714",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    390,
+    4441
+   ]
+  },
+  {
+   "evidence": "decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    1440,
+    6180
+   ]
+  },
+  {
+   "evidence": "decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    820,
+    6976
+   ]
+  },
+  {
+   "evidence": "decisions-6529nm-ap-01-out-008-default-390x844-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    390,
+    8945
+   ]
+  },
+  {
+   "evidence": "decisions-1052437-default-1440x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1052437",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    1440,
+    3689
+   ]
+  },
+  {
+   "evidence": "decisions-1052437-default-820x1000-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1052437",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    820,
+    3749
+   ]
+  },
+  {
+   "evidence": "decisions-1052437-default-390x844-en-US.png",
+   "url": "https://6529.io/museum/network/decisions/1052437",
+   "status": 200,
+   "version": "c267978009a09b7a97e9e83578f20275743e7c07",
+   "tally_section": true,
+   "horizontal_overflow": false,
+   "console_errors": [],
+   "full_page_px": [
+    390,
+    4875
+   ]
+  }
+ ]
+}

@@ -17,9 +17,18 @@ export class ApiCompetitionEntryVote {
     'id': string;
     'entry_id': string;
     'voter_profile_id': string;
+    /**
+    * The voter\'s vote on the entry. Negative votes count against it.
+    */
     'value': number;
+    /**
+    * The size of the vote.
+    */
     'credit_spent': number;
     'created_at': number;
+    /**
+    * When the vote last changed, in milliseconds since 1970.
+    */
     'updated_at': number;
 
     static readonly discriminator: string | undefined = undefined;

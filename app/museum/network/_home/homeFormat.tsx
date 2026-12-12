@@ -3,7 +3,7 @@ import { museumDate } from "@/components/museum/catalogue/museumDate";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
@@ -12,7 +12,6 @@ import type {
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
-import { weiToEther } from "./homeModel";
 
 export const locale = DEFAULT_LOCALE;
 
@@ -54,22 +53,13 @@ export function countText(
     : t(locale, other, { count: formatInteger(locale, count) });
 }
 
-/** An amount in wei as "1.25 ETH"; null when the records hold none. */
-export function formatEther(wei: string | null): string | null {
-  const ether = weiToEther(wei);
-  if (ether === null) return null;
-  return t(locale, "museum.catalogue.home.ether", {
-    amount: formatDecimalString(locale, ether),
-  });
-}
-
 /** A recorded calendar date as "29 November 2026", day first. */
 export function formatRecordDate(value: string | null): string | null {
   return museumDate(value);
 }
 
 /** "Casey Reas, CENTURY #31, 2021": the caption as plain text. */
-export function captionText(work: CatalogueWork): string {
+function captionText(work: CatalogueWork): string {
   const artists = artistNames(work);
   return [artists, work.title, captionDate(work)]
     .filter((part): part is string => part !== null && part !== "")
@@ -125,7 +115,7 @@ export function heroSlide(work: CatalogueWork): HeroSlide | null {
   };
 }
 
-export function artistNames(work: CatalogueWork): string {
+function artistNames(work: CatalogueWork): string {
   if (work.artists.length === 0) return "";
   return new Intl.ListFormat(locale, {
     style: "long",
@@ -134,7 +124,7 @@ export function artistNames(work: CatalogueWork): string {
 }
 
 /** A link to a Museum address, or out of the site in a new tab. */
-export function RecordLink({
+function RecordLink({
   link,
   className = TEXT_LINK,
 }: {

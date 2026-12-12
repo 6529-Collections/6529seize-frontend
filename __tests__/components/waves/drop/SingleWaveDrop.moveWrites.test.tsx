@@ -145,7 +145,12 @@ jest.mock("@/components/waves/drop/singleWaveDropRendererRegistry", () => ({
 const auth = {
   requestAuth: jest.fn(),
   setToast: jest.fn(),
-  connectedProfile: { id: "me", handle: "me" },
+  // Signed in with the wallet getAccount gives: the 6529 Network takes its writes.
+  connectedProfile: {
+    id: "me",
+    handle: "me",
+    primary_wallet: "0x00000000000000000000000000000000000000aa",
+  },
   activeProfileProxy: null,
   isAuthenticated: true,
   isDirectProfileSession: true,

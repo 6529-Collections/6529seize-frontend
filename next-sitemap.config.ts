@@ -42,6 +42,7 @@ export const STATIC_INDEXABLE_PATHS = [
   "/network",
   "/network/tdh",
   "/network/xtdh",
+  "/network/approvals",
   "/about",
   "/about/6529-apps",
   "/about/open-metaverse",
@@ -121,6 +122,7 @@ const EXACT_EXCLUDED_PATHS = new Set([
   "/stream",
   "/tools/app-wallets",
   "/tools/app-wallets/import-wallet",
+  "/transactions",
   "/validator",
   "/waves/create",
 ]);
@@ -132,6 +134,7 @@ const PREFIX_EXCLUDED_PATHS = [
   "/desktop/",
   "/messages/",
   "/notifications/",
+  "/transactions/",
   "/auth/",
   "/setup/",
   "/builders/",

@@ -906,9 +906,9 @@ describe("E2E runner CLI resolution", () => {
   });
 
   it.each([
-    ["staging", "post-deploy", 19],
+    ["staging", "post-deploy", 21],
     ["production", "cron", 12],
-    ["production", "post-deploy", 18],
+    ["production", "post-deploy", 19],
   ])(
     "lists %s/%s as a non-empty deterministic pack set",
     (env, trigger, count) => {

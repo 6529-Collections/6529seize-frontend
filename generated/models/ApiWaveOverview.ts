@@ -21,11 +21,18 @@ import { HttpFile } from '../http/http';
 
 export class ApiWaveOverview {
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'name': string;
     'pfp'?: string;
     'creator': ApiProfileMin;
     'last_drop_time': number;
     'created_at': number;
+    /**
+    * The wave\'s number of subscribers. `overview_type=MOST_SUBSCRIBED` ranks waves by it.
+    */
     'subscribers_count': number;
     'has_competition': boolean;
     'is_dm_wave': boolean;
@@ -56,6 +63,12 @@ export class ApiWaveOverview {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

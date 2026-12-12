@@ -15,7 +15,11 @@ export function hasActiveLaunchWork(
     (launch.state === LaunchState.Armed ||
       launch.state === LaunchState.Running ||
       launch.manual_pending === true ||
-      launch.actions.some((action) => action.state === ActionState.Signed))
+      launch.actions.some(
+        (action) =>
+          action.state === ActionState.Signed ||
+          action.waiting_for_finalized_supply
+      ))
   );
 }
 

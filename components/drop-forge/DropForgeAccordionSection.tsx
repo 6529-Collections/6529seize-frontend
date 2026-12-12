@@ -79,6 +79,7 @@ export default function DropForgeAccordionSection({
   showHeaderRightWhenOpen = false,
   showHeaderRightWhenClosed = false,
   stackHeaderOnMobile = false,
+  compactTrigger = false,
   children,
   childrenClassName = "tw-space-y-3",
   className = "",
@@ -93,6 +94,7 @@ export default function DropForgeAccordionSection({
   showHeaderRightWhenOpen?: boolean;
   showHeaderRightWhenClosed?: boolean;
   stackHeaderOnMobile?: boolean;
+  compactTrigger?: boolean;
   children: ReactNode;
   childrenClassName?: string;
   className?: string;
@@ -127,7 +129,7 @@ export default function DropForgeAccordionSection({
           aria-expanded={isOpen}
           aria-disabled={disabled}
           onClick={toggleOpen}
-          className={`tw-flex tw-min-h-10 tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left ${
+          className={`tw-flex tw-min-h-10 tw-min-w-0 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left ${compactTrigger ? "tw-w-fit tw-max-w-full tw-rounded-md" : "tw-flex-1"} ${
             disabled ? "tw-!cursor-default" : "tw-cursor-pointer"
           }`}
         >

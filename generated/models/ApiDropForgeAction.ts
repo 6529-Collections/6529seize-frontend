@@ -11,11 +11,17 @@
  * Do not edit the class manually.
  */
 
+import { ApiDropForgeManualProgress } from '../models/ApiDropForgeManualProgress';
 import { ApiDropForgeRecovery } from '../models/ApiDropForgeRecovery';
 import { ApiDropForgeSupplyEvidence } from '../models/ApiDropForgeSupplyEvidence';
 import { HttpFile } from '../http/http';
 
 export class ApiDropForgeAction {
+    /**
+    * The indexed supply must include the verified manual Research receipt
+    */
+    'waiting_for_finalized_supply'?: boolean;
+    'manual_transaction'?: ApiDropForgeManualProgress;
     'supply_evidence'?: ApiDropForgeSupplyEvidence;
     'payment_recipient'?: string | null;
     'payment_amount_wei'?: string | null;
@@ -63,6 +69,18 @@ export class ApiDropForgeAction {
     static readonly mapping: {[index: string]: string} | undefined = undefined;
 
     static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
+        {
+            "name": "waiting_for_finalized_supply",
+            "baseName": "waiting_for_finalized_supply",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "manual_transaction",
+            "baseName": "manual_transaction",
+            "type": "ApiDropForgeManualProgress",
+            "format": ""
+        },
         {
             "name": "supply_evidence",
             "baseName": "supply_evidence",

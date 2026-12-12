@@ -2,49 +2,163 @@ import { render, screen } from "@testing-library/react";
 import { PathLine, pathLineText } from "@/components/museum/catalogue/PathLine";
 
 describe("pathLineText", () => {
-  it("names a gift and how many voters accepted it", () => {
-    expect(pathLineText({ path: "gift", voters: 45, contributors: null })).toBe(
-      "Gift, chosen by 45 voters"
-    );
-    expect(pathLineText({ path: "gift", voters: 1, contributors: null })).toBe(
-      "Gift, chosen by one voter"
-    );
-    expect(pathLineText({ path: "gift", voters: 1234, contributors: 9 })).toBe(
-      "Gift, chosen by 1,234 voters"
-    );
+  it("names a gift the 6529 Network voted for and how many voters took part", () => {
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "voteAdopted",
+        voters: 45,
+        contributors: null,
+      })
+    ).toBe("Gift, voted for by the 6529 Network; 45 voters took part");
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "voteAdopted",
+        voters: 1,
+        contributors: null,
+      })
+    ).toBe("Gift, voted for by the 6529 Network; 1 voter took part");
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "voteAdopted",
+        voters: 1234,
+        contributors: 9,
+      })
+    ).toBe("Gift, voted for by the 6529 Network; 1,234 voters took part");
   });
 
-  it("says only Gift when the vote count is not recorded", () => {
-    expect(pathLineText({ path: "gift", voters: null, contributors: 3 })).toBe(
-      "Gift"
-    );
+  it("names the adopted vote without a count when the count is not recorded", () => {
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "voteAdopted",
+        voters: null,
+        contributors: null,
+      })
+    ).toBe("Gift, voted for by the 6529 Network");
+  });
+
+  it("gives no count for a vote that is open or was not adopted", () => {
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "voteOpen",
+        voters: 12,
+        contributors: null,
+      })
+    ).toBe("Offered as a gift and put to a 6529 Network vote");
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "voteNotAdopted",
+        voters: 30,
+        contributors: null,
+      })
+    ).toBe("Offered as a gift; the 6529 Network did not adopt it");
+  });
+
+  it("names a gift from a collection the 6529 Network approved in advance, with no count", () => {
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "advanceApproval",
+        voters: null,
+        contributors: null,
+      })
+    ).toBe("Gift, from a collection the 6529 Network approved in advance");
+    // The approval's voters voted on the approval, not on the gift.
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: "advanceApproval",
+        voters: 21,
+        contributors: null,
+      })
+    ).toBe("Gift, from a collection the 6529 Network approved in advance");
+  });
+
+  it("says only Gift when no Network decision is recorded", () => {
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: null,
+        voters: null,
+        contributors: 3,
+      })
+    ).toBe("Gift");
+    expect(
+      pathLineText({
+        path: "gift",
+        networkDecision: null,
+        voters: 21,
+        contributors: null,
+      })
+    ).toBe("Gift");
   });
 
   it("counts the collectors of a community purchase", () => {
     expect(
-      pathLineText({ path: "communityPurchase", voters: 99, contributors: 12 })
+      pathLineText({
+        path: "communityPurchase",
+        networkDecision: "voteAdopted",
+        voters: 99,
+        contributors: 12,
+      })
     ).toBe("Funded by 12 collectors");
     expect(
-      pathLineText({ path: "communityPurchase", voters: null, contributors: 1 })
+      pathLineText({
+        path: "communityPurchase",
+        networkDecision: null,
+        voters: null,
+        contributors: 1,
+      })
     ).toBe("Funded by one collector");
     expect(
-      pathLineText({ path: "communityPurchase", voters: 5, contributors: null })
+      pathLineText({
+        path: "communityPurchase",
+        networkDecision: "voteAdopted",
+        voters: 5,
+        contributors: null,
+      })
     ).toBe("Community purchase");
   });
 
-  it("has one fixed line for Meme Card funding and open calls", () => {
+  it("has one fixed line for a Meme Card purchase and for an open call", () => {
     expect(
-      pathLineText({ path: "memeCardFunding", voters: 4, contributors: 4 })
-    ).toBe("Funded by a Meme Card");
+      pathLineText({
+        path: "memeCardFunding",
+        networkDecision: "voteAdopted",
+        voters: 4,
+        contributors: 4,
+      })
+    ).toBe("Meme Card purchase");
     expect(
-      pathLineText({ path: "openCall", voters: null, contributors: null })
+      pathLineText({
+        path: "openCall",
+        networkDecision: null,
+        voters: null,
+        contributors: null,
+      })
     ).toBe("Chosen in an open call");
   });
 
   it("renders the line", () => {
     render(
-      <PathLine fact={{ path: "gift", voters: 45, contributors: null }} />
+      <PathLine
+        fact={{
+          path: "gift",
+          networkDecision: "voteAdopted",
+          voters: 45,
+          contributors: null,
+        }}
+      />
     );
-    expect(screen.getByText("Gift, chosen by 45 voters")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Gift, voted for by the 6529 Network; 45 voters took part"
+      )
+    ).toBeInTheDocument();
   });
 });

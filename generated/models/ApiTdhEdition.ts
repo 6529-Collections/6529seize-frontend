@@ -58,7 +58,7 @@ export class ApiTdhEdition {
             "name": "hodl_rate",
             "baseName": "hodl_rate",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "days_held",

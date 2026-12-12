@@ -83,6 +83,32 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("words the identity control rule's refusals without its codes", () => {
+    const notSenior = new ChainOperationError(
+      "failed",
+      "refused",
+      "NOT_SENIOR"
+    );
+    expect(chainRefusalName(notSenior)).toBe("NOT_SENIOR");
+    expect(chainFailureText(L, notSenior)).toBe(
+      "The change didn't go through, and its fee was still charged. The wallet that signed is too new to start or cancel a change. Use one of the identity's long-standing wallets."
+    );
+    const limit = new ChainGatewayError(
+      422,
+      "inadmissible",
+      "0x2117 CHANGE_LIMIT, detail 2"
+    );
+    expect(chainRefusalName(limit)).toBe("CHANGE_LIMIT");
+    expect(chainErrorMessage(L, limit)).toBe(
+      "The wallet that signed already has 2 changes waiting, or its identity has 32. Try again once one of them has ended."
+    );
+    for (const error of [notSenior, limit]) {
+      expect(chainFailureText(L, error)).not.toMatch(
+        /NOT_SENIOR|CHANGE_LIMIT|senior/
+      );
+    }
+  });
+
   it("says what went wrong with the gateway itself", () => {
     expect(
       chainErrorMessage(L, new ChainGatewayError(0, "network", "no answer"))
@@ -120,6 +146,29 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
     expect(chainFailureText(L, refused)).toBe(
       "Nothing changed. That handle is taken."
+    );
+  });
+
+  it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
+    const notFinal = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: false, height: 3 } }
+    );
+    expect(chainFailureText(L, notFinal)).toBe(
+      "This changed since the page loaded. Reload and try again."
+    );
+    const final = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: true, height: 3 } }
+    );
+    expect(chainFailureText(L, final)).toBe(
+      "The change didn't go through, and its fee was still charged. This changed since the page loaded. Reload and try again."
     );
   });
 
@@ -231,6 +280,11 @@ describe("errors that aren't the 6529 Network's", () => {
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
       "The change was sent but isn't final yet. Check again in a few minutes."
     );
+    // A write that waits only for a block says so, not "final".
+    const notInBlock = new ChainOperationError("timeout", "x", "NOT_IN_BLOCK");
+    expect(chainFailureText(L, notInBlock)).toBe(
+      "The change was sent but isn't in a block yet. Check again in a few minutes."
+    );
   });
 
   it("says the fee when it is above what this browser's key signs on its own", () => {
@@ -239,6 +293,18 @@ describe("errors that aren't the 6529 Network's", () => {
     });
     expect(chainFailureText(L, aboveCap)).toBe(
       "Nothing changed. The fee, at most 0.412501 $fake6529, is more than this browser's key signs on its own. Sign this change with your wallet."
+    );
+  });
+
+  it("asks for a reload when part of the page's code didn't load", () => {
+    const notLoaded = Object.assign(new Error("Loading chunk 812 failed."), {
+      name: "ChunkLoadError",
+    });
+    expect(chainErrorMessage(L, notLoaded)).toBe(
+      "Part of this page didn't load. Reload the page and try again."
+    );
+    expect(chainRatingFailureText(L, notLoaded)).toBe(
+      "Nothing changed. Part of this page didn't load. Reload the page and try again."
     );
   });
 });

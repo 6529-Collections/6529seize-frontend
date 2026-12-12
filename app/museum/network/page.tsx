@@ -14,9 +14,11 @@ import {
   HomeDecisions,
   HomeFigures,
   HomeHero,
-  HomePaths,
 } from "./_home/HomeSections";
 import { HomeProvenance } from "./_home/HomeProvenance";
+import { HomeLoop } from "./_home/HomeLoop";
+import { loopStories, loopWays, openingStory } from "./_home/loopModel";
+import { MUSEUM_WAVE_URL } from "./about/AboutPractical";
 
 const locale = DEFAULT_LOCALE;
 const MUSEUM_NAME = t(locale, "museum.catalogue.home.title");
@@ -69,13 +71,28 @@ export default async function MuseumNetworkHomePage() {
   const state = await getCatalogue();
   if (state.status !== "ready") return <HomeUnavailable />;
   const { catalogue } = state;
+  // Drawn for each request: the page renders at request time and is not
+  // cached, so each visit opens on a different work.
+  const heroOrder = visitOrder(heroWorks(catalogue.works), Math.random);
+  const stories = loopStories(catalogue, Math.random);
+  // The tour opens on another work than the slideshow above it.
+  const opening = openingStory(stories, Math.random, heroOrder[0]?.id ?? null);
   return (
     <div className="tw-min-w-0 tw-space-y-20 sm:tw-space-y-28">
-      {/* Drawn for each request: the page renders at request time and
-          is not cached, so each visit opens on a different work. */}
-      <HomeHero works={visitOrder(heroWorks(catalogue.works), Math.random)} />
+      <HomeHero works={heroOrder} />
+      {opening === null ? null : (
+        <HomeLoop
+          stories={stories}
+          ways={loopWays(stories)}
+          openingId={opening.id}
+          safe={catalogue.source.custodyAccount}
+          registry={catalogue.source.registryAddress}
+          aboutHref={museumRoutes.about}
+          waveHref={MUSEUM_WAVE_URL}
+          signersHref={museumRoutes.aboutSigners}
+        />
+      )}
       <HomeArtists artists={catalogue.artists} />
-      <HomePaths catalogue={catalogue} />
       <HomeProvenance
         source={catalogue.source}
         statements={catalogue.statements}

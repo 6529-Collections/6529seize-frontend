@@ -55,6 +55,9 @@ interface CreateDropFullDesktopProps {
   readonly onTitle: (newV: string | null) => void;
   readonly onEditorState: (editorState: EditorState | null) => void;
   readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+  readonly onInitialEditorState?:
+    | ((editorState: EditorState) => void)
+    | undefined;
   readonly onMentionedUser: (
     newUser: Omit<MentionedUser, "current_handle">
   ) => void;
@@ -94,6 +97,7 @@ const CreateDropFullDesktop = forwardRef<
       onTitle,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onMentionedUser,
       onMentionedWave,
       onReferencedNft,
@@ -227,6 +231,7 @@ const CreateDropFullDesktop = forwardRef<
                 onDrop={onDrop}
                 onEditorState={onEditorState}
                 onUploadEditorStateChange={onUploadEditorStateChange}
+                onInitialEditorState={onInitialEditorState}
                 onMentionedUser={onMentionedUser}
                 onMentionedWave={onMentionedWave}
                 onReferencedNft={onReferencedNft}

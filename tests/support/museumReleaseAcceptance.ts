@@ -91,8 +91,6 @@ export const MUSEUM_SUBJECTS = {
     imageName: /cobalt blue and warm white/u,
     artistPath: "/museum/network/artists/vera-molnar",
     seriesPath: "/museum/network/series/themes-and-variations",
-    acquisitionPath:
-      "/museum/network/acquisitions/a-gift-of-themes-and-variations-210",
   },
   /** A single-artist work, accession 6529NM.2026.001.01. */
   century: {

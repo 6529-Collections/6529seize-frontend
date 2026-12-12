@@ -1,5 +1,5 @@
 import { createUserTabPage } from "@/app/[user]/_lib/userTabPageFactory";
-import UserPageProxy from "@/components/user/proxy/UserPageProxy";
+import UserPageProxyTab from "@/components/user/proxy/UserPageProxyTab";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
   USER_PAGE_TAB_IDS,
@@ -7,7 +7,7 @@ import {
 } from "@/components/user/layout/userTabs.config";
 
 function ProxyTab({ profile }: { readonly profile: ApiIdentity }) {
-  return <UserPageProxy profile={profile} />;
+  return <UserPageProxyTab profile={profile} />;
 }
 
 const TAB_CONFIG = USER_PAGE_TAB_MAP[USER_PAGE_TAB_IDS.PROXY];

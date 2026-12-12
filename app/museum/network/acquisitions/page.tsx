@@ -16,10 +16,12 @@ import {
   formatRecordDate,
   PageHeader,
 } from "../artists/_components/CatalogueParts";
+import { RichMessage } from "../_reading/ReadingParts";
 import {
   PATH_KEYS,
   selectedWorksNote,
   shortArtistList,
+  shownDate,
   sortNewestFirst,
   thumbnailWorks,
 } from "./_components/acquisitionData";
@@ -31,6 +33,37 @@ export const metadata: Metadata = museumMetadata({
   description: t(locale, "museum.catalogue.acquisitions.description"),
   path: museumRoutes.acquisitions,
 });
+
+const CARD_DATE_KEYS = {
+  entered: "museum.catalogue.acquisitions.receivedOn",
+  decided: "museum.catalogue.acquisitions.decidedOn",
+} as const;
+
+/**
+ * The card's one date, named: "Received 19 October 2026" for the day the
+ * Museum received the works, "Decided 9 July 2026" for a lot not yet held.
+ * Without an entry, the acquisition's own date, bare.
+ */
+function CardDate({
+  acquisition,
+}: Readonly<{ acquisition: CatalogueAcquisition }>) {
+  const date = shownDate(acquisition);
+  if (date === null) return null;
+  const time = <time dateTime={date}>{formatRecordDate(date)}</time>;
+  const kind = acquisition.entry?.kind;
+  return (
+    <span className="tw-text-iron-400">
+      {kind === undefined ? (
+        time
+      ) : (
+        <RichMessage
+          messageKey={CARD_DATE_KEYS[kind]}
+          params={{ date: time }}
+        />
+      )}
+    </span>
+  );
+}
 
 function AcquisitionCard({
   acquisition,
@@ -62,11 +95,7 @@ function AcquisitionCard({
         {selectedNote === null ? null : (
           <span className="tw-text-iron-300">{selectedNote}</span>
         )}
-        {acquisition.date === null ? null : (
-          <time dateTime={acquisition.date} className="tw-text-iron-400">
-            {formatRecordDate(acquisition.date)}
-          </time>
-        )}
+        <CardDate acquisition={acquisition} />
       </p>
       {artists.length === 0 ? null : (
         <p className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100">

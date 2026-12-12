@@ -10,6 +10,9 @@ import {
   readSignersReport,
   recordedSignerChange,
 } from "@/lib/museum/safeSigners";
+import { EXAMPLE_PICTURE_CID } from "@/__tests__/utils/avatarSrc";
+
+const TX_ID = "OI6-rpJ2C3Ab4HiZRWt5A1SumhjnYigmSPBPX0ICBj8";
 
 /** A made-up 6529 profile document in the gateway's layout. */
 function profileDoc(fields: Record<string, string>): Uint8Array {
@@ -135,6 +138,36 @@ describe("readSignerIdentity", () => {
 
   it("gives null for a wallet no identity has", async () => {
     await expect(readSignerIdentity(B, gateway)).resolves.toBeNull();
+  });
+
+  /** The picture readSignerIdentity gives for a profile whose avatar is `value`. */
+  const pictureFor = async (value: string) => {
+    const fetcher = jest.fn(async (url: string) =>
+      url.endsWith("/v1/docs/0x0155abcd")
+        ? response(200, profileDoc({ avatar: value }))
+        : response(200, {
+            data: { handle: "alice", profile: { docCid: "0x0155abcd" } },
+          })
+    ) as unknown as typeof fetch;
+    return (await readSignerIdentity(A, fetcher))?.picture;
+  };
+
+  it.each([
+    `ipfs://${EXAMPLE_PICTURE_CID}`,
+    `ar://${TX_ID}`,
+    EXAMPLE_PICTURE_CID,
+    `https://ipfs.io/ipfs/${EXAMPLE_PICTURE_CID}`,
+    "https://example.com/avatar.png",
+  ])("keeps a picture a page can show: %s", async (value) => {
+    await expect(pictureFor(value)).resolves.toBe(value);
+  });
+
+  it.each([
+    "ipfs://not-a-cid",
+    "http://example.com/avatar.png",
+    "javascript:alert(1)",
+  ])("leaves out a picture a page can't show: %s", async (value) => {
+    await expect(pictureFor(value)).resolves.toBeNull();
   });
 });
 

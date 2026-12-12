@@ -22,6 +22,10 @@ export class ApiDropResolvedIdentityProfile {
     */
     'is_anonymous'?: boolean;
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'handle': string | null;
     'pfp': string | null;
     'banner1_color': string | null;
@@ -43,6 +47,10 @@ export class ApiDropResolvedIdentityProfile {
     'artist_of_prevote_cards': Array<number>;
     'profile_wave_id': string | null;
     'is_wave_creator': boolean;
+    /**
+    * Start of the first UTC day one of the identity\'s wallets was a 6529 Network validator, in milliseconds since the epoch. Present only while the identity is a validator.
+    */
+    'validator_since'?: number;
     'bio': string | null;
     'top_rep_categories': Array<ApiProfileRepCategorySummary>;
 
@@ -62,6 +70,12 @@ export class ApiDropResolvedIdentityProfile {
             "baseName": "id",
             "type": "string",
             "format": "uuid"
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
+            "type": "string",
+            "format": ""
         },
         {
             "name": "handle",
@@ -109,7 +123,7 @@ export class ApiDropResolvedIdentityProfile {
             "name": "tdh_rate",
             "baseName": "tdh_rate",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "xtdh",
@@ -121,7 +135,7 @@ export class ApiDropResolvedIdentityProfile {
             "name": "xtdh_rate",
             "baseName": "xtdh_rate",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "level",
@@ -188,6 +202,12 @@ export class ApiDropResolvedIdentityProfile {
             "baseName": "is_wave_creator",
             "type": "boolean",
             "format": ""
+        },
+        {
+            "name": "validator_since",
+            "baseName": "validator_since",
+            "type": "number",
+            "format": "int64"
         },
         {
             "name": "bio",

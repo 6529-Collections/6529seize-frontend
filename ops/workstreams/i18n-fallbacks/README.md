@@ -32,12 +32,13 @@ fallback dictionaries.
 | [EMMA entry and help](emma-entry-help.md) | EMMA entry, help, and plans header use source-locale copy with complete English fallback |
 | [Direct-message admission](direct-message-admission.md) | The Preferences group option, its controls, and new-DM refusal notices exist only in `en-US` and fall back to it in other locales |
 | [Legacy-browser update notice](legacy-browser-notice.md) | The pre-hydration update notice uses `DEFAULT_LOCALE`, matching the server-rendered document language |
-| [Decisions rename: English-only copy](decisions-rename-english-copy.md) | The `/tools/api` glossary (`AboutApi`), wave-rules result rows and Memes voting FAQ phases still render hard-coded English |
+| [Decisions rename: English-only copy](decisions-rename-english-copy.md) | Wave-rules result rows and Memes voting FAQ phases still render hard-coded English |
 | [6529 Apps page](apps-page.md) | `AppsPage` and its download components resolve their `apps.*` copy, which exists only in `en-US`, with `DEFAULT_LOCALE` |
 | [6529 Desktop download pages](desktop-download-page.md) | `/desktop/*` and the download route's bodies resolve the `desktop-download` namespace, which exists only in `en-US`, with `DEFAULT_LOCALE` |
 | [Memes submission source address](memes-drop-source-address.md) | `drop.sourceAddress.*` exists only in `en-US`; other locales fall back to it |
 | [Moved-wave entry actions](moved-wave-entry-actions.md) | The entry page's write-check refusals, entry-edit refusal and the delete/withdrawal dialog, menu and toasts exist only in `en-US` and fall back to it |
 | [Moved-wave settings](moved-wave-settings.md) | A moved wave's settings note, toasts and refusals exist only in `en-US` and fall back to it; a few shared 6529 Network messages stay English |
+| [6529 Approvals page](approvals-page.md) | `/network/approvals` resolves the `approvals` namespace, which exists only in `en-US`, with `DEFAULT_LOCALE` |
 
 Remove a debt record only in the same change that completes its remediation and
 verifies the supported locale and accessible-name behavior described by the

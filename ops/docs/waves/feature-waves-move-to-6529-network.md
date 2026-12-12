@@ -239,15 +239,59 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   changed here yet. A manager sees, under Access: This wave's
   groups and chat status can't be changed on 6529.io yet.
 
+A decision's pauses and its archive, signed by the connected wallet (never
+by the browser key), from the decision's Settings:
+
+- `Pause history` lists the pauses the 6529 Network holds for the decision,
+  to anyone who can view it. 6529.io doesn't copy pauses made on the
+  network, so the page reads them there, and the paused line on the decision
+  follows them. A pause there keeps a reason code and no words. A pause the
+  move brought over shows the reason written on 6529.io, found by its start
+  and its end, and a pause made on the network shows `No reason recorded.`
+- A wave manager, as the network reads the connected wallet's identity, sees
+  `Pause results` on a published rank decision with result times. It sends
+  `WAVE_PAUSE_SET` with no written reason. The pause starts 2 minutes after
+  the page drafts it, and the transaction expires at that start: a block
+  takes it before the pause starts, or none does. After a pause that no
+  block took in time, the page offers no second one until that start has
+  passed; a reload forgets this.
+- While a pause holds results, `Resume results` sends `WAVE_PAUSE_REMOVE`,
+  and results count again from that block. A pause that hasn't started
+  shows `Cancel the pause`, which removes it. When the next result is less
+  than an hour away, the resume's transaction expires a minute before it.
+- The network refuses a pause or a resume in a block from a published
+  decision's next result time until that result is counted, and still
+  takes the fee. So a pause is offered and sent only when it starts at
+  least a minute before the next result, and a resume only when it has at
+  least a minute before its expiry. Otherwise the control says when the
+  next result is counted, or that a result is being counted. An ended or
+  archived decision has no result time, so its `Resume results` and
+  `Cancel the pause` wait only while a result is being counted.
+- `Archive` sends `DECISION_ARCHIVE`. A wave manager can archive a draft, but
+  a published or ended decision needs the wave's controller. The dialog
+  keeps its type-the-name confirmation. The network takes an archive while
+  a result is due, and still counts that result.
+- A draft in a moved wave, one the import brought over included, opens on
+  its own page with `Open the decision (step 2 of 2)`. A wave manager also
+  sees `Archive` above it.
+- Before the wallet prompt, the page reads the decision, its pauses and the
+  wallet's rights on the network. A wallet that doesn't manage the wave, a
+  result being counted, a pause that already runs until resumed, or 16
+  pauses not ended gets a line saying so, and nothing is signed. In 6529
+  Desktop the three actions say they don't work there yet.
+- A refusal in a block that only becomes final after the dialog has closed
+  shows as `Your pause: Failed` or, for a resume or an archive,
+  `Your decision change: Failed`, with the same reasons.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
 settings and admin post deletion go there from this site. Other wave settings can't be changed
 here yet. Chat keeps working. Waves and decisions made outside 6529.io show
 here once their documents reach the 6529 Network.
 
-The other wave settings, decision settings, deleting someone else's entry,
-new waves and decisions, and new polls stay paused until their own changes
-reach this site.
+The other wave settings, decision settings other than a decision's pauses
+and archive, deleting someone else's entry, new waves and decisions, and new
+polls stay paused until their own changes reach this site.
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
@@ -273,6 +317,19 @@ a wave that moved:
   delete shows it under its title with no "Please try again.", since trying
   again can't help. Other errors that name the 6529 Network show
   as written, never as a connection problem.
+
+## Links by Chain ID
+
+A wave on the 6529 Network has a chain id: `0x` and 64 hex digits. A wave
+made on the 6529 Network uses its chain id as its wave id. For a wave that
+moved from 6529.io, `/waves/{chainId}`, `/messages/{chainId}` and its decision
+pages (`/waves/{chainId}/decisions`, with or without a decision) redirect to
+the same page under the wave id, with the same query string. A direct message
+goes to `/messages/{waveId}`, any other wave to `/waves/{waveId}`.
+
+The redirect needs 6529.io's API to return the wave for its chain id. When it
+doesn't, for example for a members-only wave the viewer can't read, the page
+stays at the chain id.
 
 ## Changing the Dates
 

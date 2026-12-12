@@ -1,0 +1,153 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "profile": "museum",
+  "run_id": "2026-12-06-museum-flashing-animation",
+  "candidate": {
+    "commit": "c005f6456f5e4c3f27417a4a077bc09240b012fb",
+    "build": "dev",
+    "evidence_sources": "Every capture comes from a development server of this commit on the build host, reading the live Sepolia registry and 6529 IPFS. State gated-still is the registry as it is today, where MAX PAIN's size limit is still provisional. States poster-warning, playing, stopped, reduced-motion and live-how-to add registry release 9's two manifest changes, overlaid by a local fixture that is not part of the commit (MAX PAIN: max_css_width_status confirmed_by_flash_review, max_css_width_px 448, css_size min(448px, 100%); Chromie Squiggle #6529: live_view.instructions). No production build can show those states before release 9 is sealed, and tonight's staging slots go to production work, so the staging and production readback of this head follows the deploy. The Next.js development indicator is hidden in the captures. Round 01: the recaptured cells read registry release 9 itself (sealed at Sepolia block 12,284,902), with no fixture; gated-still is carried forward from round 00."
+  },
+  "scope": {
+    "routes": [
+      "/museum/network/works/6529NM-W-0036",
+      "/museum/network/works/6529NM-W-0060"
+    ],
+    "audience": "Visitors to the 6529 Network Museum looking at a work, including people sensitive to flashing light",
+    "primary_task": "See MAX PAIN as a still, understand it is one frame of a flashing animation, read the warning, and play and stop the animation at its permitted size; on Chromie Squiggle #6529, learn how to use the live work",
+    "release_intent": "An in-page player for XCOPY's MAX PAIN #4188/7394 that follows its display record (still first with a one-frame label, warning beside Play, verified bytes, size limit from the record, Stop, nothing under reduced motion, no full screen for the animation), and a how-to line under live works whose record gives one",
+    "templates": {
+      "/museum/network/works/6529NM-W-0036": "Work page whose still is the first frame of an eight-frame flashing GIF: XCOPY, MAX PAIN #4188/7394, 2022",
+      "/museum/network/works/6529NM-W-0060": "Work page with a live generator first and its still below: Snowfro, Chromie Squiggle #6529, 2021"
+    },
+    "viewports": [
+      "1440x1000",
+      "820x1000",
+      "390x844"
+    ],
+    "locales": [
+      "en-US"
+    ],
+    "cells": [
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "gated-still",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "gated-still",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "gated-still",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "poster-warning",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "poster-warning",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "poster-warning",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "playing",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "playing",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "playing",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "stopped",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "stopped",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "stopped",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "reduced-motion",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "reduced-motion",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0036",
+        "state": "reduced-motion",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0060",
+        "state": "live-how-to",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0060",
+        "state": "live-how-to",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0060",
+        "state": "live-how-to",
+        "viewport": "390x844",
+        "locale": "en-US"
+      }
+    ]
+  },
+  "not_applicable": {
+    "J13": "No wallet or chain interaction"
+  },
+  "decisions": [
+    "Only the player area and the how-to line changed; the rest of both pages is unchanged from production and is in scope only as context.",
+    "The playing animation is shown smaller than the still, centred in the same frame, because registry release 9's manifest caps it at 448 CSS px on each side; the still may be shown at any size.",
+    "The warning text, the Play control's name and the how-to line are the Museum records' own text, read at request time.",
+    "MAX PAIN's still appears once per page; the playing state shows the animation in the still's place."
+  ],
+  "budget": {
+    "repair_batches": 3
+  }
+}

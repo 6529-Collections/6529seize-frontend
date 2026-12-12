@@ -45,8 +45,14 @@ export class ApiOwnerBalance {
     'boosted_memes_tdh_rank': number;
     'boosted_gradients_tdh_rank': number;
     'boosted_nextgen_tdh_rank': number;
-    'xtdh': number;
-    'xtdh_rank': number;
+    /**
+    * Not returned by this endpoint, which has never included xTDH.
+    */
+    'xtdh'?: number;
+    /**
+    * Not returned by this endpoint, which has never included xTDH.
+    */
+    'xtdh_rank'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
