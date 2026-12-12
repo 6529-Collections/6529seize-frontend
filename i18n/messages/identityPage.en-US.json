@@ -33,6 +33,8 @@
   "identityPage.wallets.heading": "Wallets",
   "identityPage.wallets.total": "Total on the 6529 chain",
   "identityPage.wallets.each": "Each wallet",
+  "identityPage.wallets.count.one": "{count} wallet",
+  "identityPage.wallets.count.other": "{count} wallets",
   "identityPage.wallets.amount": "{amount} $fake6529",
   "identityPage.wallets.balance": "$fake6529",
   "identityPage.wallets.holds": "Holds",
