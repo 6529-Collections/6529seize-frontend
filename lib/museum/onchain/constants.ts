@@ -3,18 +3,27 @@ import { mainnet } from "viem/chains";
 
 /**
  * The network the registry runs on, and how the pages name it and link to
- * it. Every chain ID, RPC request, explorer link and network name the Museum
- * pages use comes from here, so a move to another network edits this object
- * and the registry, owner and build in `ONCHAIN_MUSEUM_SOURCE` below.
+ * it. Every chain ID, RPC endpoint and explorer link the Museum pages use
+ * comes from here. Some page strings name the network in their own words
+ * (the home tour's say Ethereum), so a move to another network edits those
+ * strings, this object and the registry, owner and build in
+ * `ONCHAIN_MUSEUM_SOURCE` below.
  */
 export const ONCHAIN_MUSEUM_NETWORK = {
   /** The viem chain the registry is read on; its ID is the chain ID checked. */
   chain: mainnet,
   /**
-   * A public endpoint that answers browsers from any origin, so Verify reads
-   * the chain through the same endpoint as the server.
+   * A public endpoint that answers browsers from any origin. Verify reads
+   * the chain through it, and the server falls back to it.
    */
   rpcUrl: "https://ethereum-rpc.publicnode.com",
+  /**
+   * 6529's own Ethereum RPC, which also serves older state. The server reads
+   * the registry through it first and through `rpcUrl` when it fails, with
+   * the same checks whichever answers. The browser reads only through
+   * `rpcUrl`, so its check normally uses another provider than the server's.
+   */
+  serverRpcUrl: "https://rpc1.6529.io",
   /** The block explorer for registry addresses, transactions and blocks. */
   explorerUrl: "https://etherscan.io",
   /** The explorer's name as the pages write it. */

@@ -394,7 +394,7 @@ describe("HomeLoop", () => {
     expect(screen.getByText("Switched off")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Without 6529.io, the record is still in the registry on Ethereum, where any other site or program can read it. The record names the content identifier (CID) of its bytes and of its image on IPFS, so any copy of either can be checked against its CID."
+        "Without 6529.io, the record is still in the registry on Ethereum and its image is still on IPFS, where any other site or program can read and check them."
       )
     ).toBeInTheDocument();
     expect(screen.getByText("A plain web page")).toBeInTheDocument();

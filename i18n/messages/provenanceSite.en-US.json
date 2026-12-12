@@ -40,12 +40,12 @@
   "provenance.site.overview.parts.toolkit.repo": "Toolkit source",
   "provenance.site.overview.parts.terms": "6529 Provenance terms",
   "provenance.site.overview.museum.heading": "The 6529 Network Museum",
-  "provenance.site.overview.museum.body": "The 6529 Network Museum keeps its catalog in a registry on the Sepolia test network. Its pages are drawn from that registry, and your browser checks each record against the chain before showing it.",
+  "provenance.site.overview.museum.body": "The 6529 Network Museum keeps its catalog in a registry on Ethereum mainnet. 6529.io's server builds the Museum's pages from that registry and IPFS, and the Museum's Verify button checks every record again in your browser.",
   "provenance.site.overview.museum.visit": "Visit the 6529 Network Museum",
   "provenance.site.overview.museum.registry": "Read the Museum's registry",
   "provenance.site.overview.status.heading": "Status",
-  "provenance.site.overview.status.body": "6529's registries run on the Sepolia test network while the community tests release {tag}. The contract has not been audited, and no audit is planned: it moves no money, each registry has one owner, and an owner who finds a flaw moves to a fixed registry.",
-  "provenance.site.overview.status.mainnet": "6529 plans to move the Museum's registry to Ethereum mainnet. No date is set.",
+  "provenance.site.overview.status.body": "The Museum's registry runs on Ethereum mainnet, and 6529's test registries run on the Sepolia test network. The contract has not been audited, and no audit is planned: it moves no money, each registry has one owner, and an owner who finds a flaw moves to a fixed registry.",
+  "provenance.site.overview.status.mainnet": "The mainnet registry starts its own record history: it names no earlier registry, and the Sepolia registries are not part of it.",
   "provenance.site.overview.status.deployments": "Deployments and their transactions",
   "provenance.site.overview.status.security": "Security policy and known limits",
   "provenance.site.guide.title": "Deploy a 6529 Provenance registry",
@@ -104,5 +104,5 @@
   "provenance.site.guide.second.expect": "For release {tag}, git rev-parse HEAD prints {commit}, the creation code hash is {creation} and the runtime code hash is {runtime}. The init code hash and the address must equal the ones the wizard shows for your owner and salt. If any value differs, stop until you know why.",
   "provenance.site.guide.second.commands": "Commands for the second person",
   "provenance.site.guide.second.source": "The full deploying guide",
-  "provenance.site.guide.status": "Release {tag} has not been audited, and no audit is planned. 6529's own registries run on the Sepolia test network."
+  "provenance.site.guide.status": "Release {tag} has not been audited, and no audit is planned. The Museum's registry runs on Ethereum mainnet, and 6529's test registries run on the Sepolia test network."
 }

@@ -6,11 +6,13 @@ import { getMuseumOnchainFixtureRoot } from "@/config/museumPublicationEnv.serve
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import { loadFixtureSource } from "./fixture.server";
 import { createCidFetcher } from "./ipfs";
+import { ONCHAIN_MUSEUM_NETWORK } from "./constants";
 import { buildOnchainMuseum, type OnchainMuseumSnapshot } from "./museum";
 import {
   readRegistrySnapshot,
   registryFreeze,
   RegistryTrustError,
+  type RegistryClientFactory,
   type RegistryFreeze,
   type RegistrySnapshot,
 } from "./registry";
@@ -79,6 +81,18 @@ let lastRefusedAt: number | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
 /**
+ * The server's registry reader: 6529's RPC first, and the public endpoint the
+ * browser reads when 6529's fails. Every answer gets the same checks of
+ * chain, code, interfaces and owner, whichever endpoint gave it.
+ */
+const serverRegistryClient: RegistryClientFactory = (options) =>
+  createServerPublicClient({
+    ...options,
+    rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+    fallbackRpcUrls: [options.rpcUrl],
+  });
+
+/**
  * Reads the registry, and reads it once more when the first read throws
  * `RegistryTrustError`: one wrong answer from the RPC, such as empty code,
  * is not enough to take the pages offline. The second read's error, of any
@@ -86,11 +100,11 @@ let inFlight: Promise<OnchainMuseumLoadState> | undefined;
  */
 async function readRegistryTwiceOnTrustError(): Promise<RegistrySnapshot> {
   try {
-    return await readRegistrySnapshot(createServerPublicClient);
+    return await readRegistrySnapshot(serverRegistryClient);
   } catch (error) {
     if (!(error instanceof RegistryTrustError)) throw error;
   }
-  return readRegistrySnapshot(createServerPublicClient);
+  return readRegistrySnapshot(serverRegistryClient);
 }
 
 /** Reads and builds one snapshot. It changes no module state. */

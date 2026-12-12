@@ -19,6 +19,7 @@ import type {
 } from "@/lib/museum/onchain/media";
 import type { OnchainMuseumSnapshot } from "@/lib/museum/onchain/museum";
 import type { RegistrySnapshot } from "@/lib/museum/onchain/registry";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 
 jest.mock("@/lib/ethereum/serverPublicClient", () => ({
   createServerPublicClient: jest.fn(),
@@ -92,6 +93,7 @@ const importLoader = () =>
     import("@/lib/museum/onchain/runtime.server"),
     import("@/lib/museum/onchain/registry"),
     import("@/lib/museum/onchain/museum"),
+    import("@/lib/ethereum/serverPublicClient"),
   ]);
 
 /** The loader with an empty cache, and the mocks it calls. */
@@ -101,12 +103,13 @@ async function freshLoader() {
     loaded = await importLoader();
   });
   if (loaded === undefined) throw new Error("loader_not_loaded");
-  const [runtime, registry, museum] = loaded;
+  const [runtime, registry, museum, server] = loaded;
   return {
     ...runtime,
     RegistryTrustError: registry.RegistryTrustError,
     read: jest.mocked(registry.readRegistrySnapshot),
     build: jest.mocked(museum.buildOnchainMuseum),
+    createClient: jest.mocked(server.createServerPublicClient),
   };
 }
 
@@ -196,6 +199,29 @@ describe("getOnchainMuseum", () => {
     read.mockResolvedValue({} as RegistrySnapshot);
     build.mockResolvedValue(snapshotOf(true));
     expect(await getRegistryFreeze()).toEqual({ successor: SUCCESSOR });
+  });
+
+  it("reads the registry through 6529's RPC first and the browser's endpoint when it fails", async () => {
+    const { getOnchainMuseum, read, build, createClient } = await freshLoader();
+    read.mockResolvedValueOnce({ blockNumber: 1 } as unknown as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    const factory = read.mock.calls[0]?.[0];
+    if (typeof factory !== "function") throw new Error("factory_not_passed");
+    const options = {
+      chain: ONCHAIN_MUSEUM_NETWORK.chain,
+      rpcUrl: ONCHAIN_MUSEUM_NETWORK.rpcUrl,
+      retryCount: 2,
+      retryDelay: 250,
+      timeoutMs: 1_000,
+      onFetchRequest: jest.fn(),
+    };
+    factory(options);
+    expect(createClient).toHaveBeenCalledWith({
+      ...options,
+      rpcUrl: ONCHAIN_MUSEUM_NETWORK.serverRpcUrl,
+      fallbackRpcUrls: [ONCHAIN_MUSEUM_NETWORK.rpcUrl],
+    });
   });
 
   it("reads once more after one pin failure and serves what the second read finds", async () => {

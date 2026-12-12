@@ -644,7 +644,7 @@ export function DoorsVisual({
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.terminal")}>
           <div className="tw-flex tw-h-full tw-flex-col tw-gap-2">
-            <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-all tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
+            <pre className="tw-m-0 tw-whitespace-pre-wrap tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 [overflow-wrap:anywhere] sm:tw-text-[0.6875rem]">
               {terminal}
             </pre>
             <p className="tw-m-0 tw-text-[0.6875rem] tw-leading-4 tw-text-iron-400 sm:tw-text-xs">
