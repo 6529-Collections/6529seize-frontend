@@ -1034,6 +1034,13 @@ describe("UserPageHeader", () => {
     const link = phone!.querySelector("a[data-header-website]");
     expect(link).toHaveAttribute("href", "https://example.org/bob");
     expect(link).toHaveTextContent("example.org/bob");
+    // A long address wraps inside the header: the link keeps to its width,
+    // and the address, not the icon, gives way.
+    expect(link).toHaveClass("tw-max-w-full");
+    const label = link!.lastElementChild;
+    expect(label).toHaveTextContent("example.org/bob");
+    expect(label).toHaveClass("tw-min-w-0", "tw-break-all");
+    expect(link!.firstElementChild).toHaveClass("tw-shrink-0");
   });
 
   it("server-renders the snapshot bio while the shared statements query is still empty", () => {
