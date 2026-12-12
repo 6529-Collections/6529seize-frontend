@@ -464,10 +464,10 @@ async function request<T>(
       return null as T;
     }
     // A body cut off by the deadline or the abort is no answer only when
-    // the answer is in the body (a 2xx, a 404 with bodyOn404, a 503 with
-    // bodyOn503). Otherwise the status answers: a refusal stays a refusal,
-    // and a 2xx with `takenOnOk` was taken. A body that isn't JSON reads as
-    // null.
+    // the answer is in the body (a 2xx without `takenOnOk`, a 404 with
+    // bodyOn404, a 503 with bodyOn503). Otherwise the status answers: a
+    // refusal stays a refusal, and a 2xx with `takenOnOk` was taken. A body
+    // that isn't JSON reads as null.
     const answerInBody = response.ok
       ? options.takenOnOk !== true
       : (response.status === 404 && options.bodyOn404 === true) ||
