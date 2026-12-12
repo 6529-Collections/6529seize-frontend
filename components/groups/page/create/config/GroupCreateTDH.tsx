@@ -8,6 +8,7 @@ import GroupCreateNumericValue from "./common/GroupCreateNumericValue";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
+import { useNetworkGroup } from "@/components/groups/assignment/networkGroupContext";
 
 export default function GroupCreateTDH({
   tdh,
@@ -16,6 +17,33 @@ export default function GroupCreateTDH({
   readonly tdh: ApiCreateGroupDescription["tdh"];
   readonly setTDH: (tdh: ApiCreateGroupDescription["tdh"]) => void;
 }) {
+  // A group on the 6529 Network counts TDH alone: no xTDH choice, and a
+  // limit set here counts TDH.
+  const networkGroup = useNetworkGroup();
+  if (networkGroup) {
+    return (
+      <div className={GROUP_CREATE_PANEL_STYLES}>
+        <div className="tw-mb-4">
+          <p className={GROUP_CREATE_TITLE_STYLES}>TDH</p>
+          <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
+            Set the group&apos;s minimum TDH requirement.
+          </p>
+        </div>
+        <GroupCreateNumericValue
+          value={tdh.min}
+          label="TDH at least"
+          labelId="floating_tdh"
+          setValue={(value) =>
+            setTDH({
+              ...tdh,
+              min: value,
+              inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
+            })
+          }
+        />
+      </div>
+    );
+  }
   const modes: CommonSelectItem<ApiGroupTdhInclusionStrategy>[] = [
     {
       label: "TDH + xTDH",

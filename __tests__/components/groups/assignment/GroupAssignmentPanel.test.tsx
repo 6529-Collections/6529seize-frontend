@@ -6,6 +6,7 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import GroupAssignmentPanel from "@/components/groups/assignment/GroupAssignmentPanel";
+import { NetworkGroupContext } from "@/components/groups/assignment/networkGroupContext";
 import type GroupMembersPreviewDialog from "@/components/groups/members/GroupMembersPreviewDialog";
 import type GroupMembersPreviewTrigger from "@/components/groups/members/GroupMembersPreviewTrigger";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
@@ -186,9 +187,13 @@ function renderDialogPanel({
   includedIdentity = null,
   showChooseGroup = true,
   showPrivacyControl = true,
+  onReplaceGroup,
+  networkGroup = false,
 }: {
   readonly onChange?: jest.Mock;
   readonly onCreateGroup?: jest.Mock;
+  readonly onReplaceGroup?: jest.Mock | undefined;
+  readonly networkGroup?: boolean;
   readonly selectedGroup?: ApiGroupFull | null;
   readonly selectedGroupIncludedWallets?: readonly string[] | undefined;
   readonly selectedGroupExcludedWallets?: readonly string[] | undefined;
@@ -226,12 +231,183 @@ function renderDialogPanel({
           onChange(group);
         }}
         onCreateGroup={onCreateGroup}
+        onReplaceGroup={onReplaceGroup}
       />
     );
   }
 
-  return render(<ControlledPanel />);
+  return render(
+    <NetworkGroupContext.Provider value={networkGroup}>
+      <ControlledPanel />
+    </NetworkGroupContext.Provider>
+  );
 }
+
+const savedGroup = {
+  id: "group-1",
+  name: "Existing Group",
+  is_private: false,
+  created_by: { handle: "me" },
+  group: {
+    tdh: { min: null, max: null, inclusion_strategy: "TDH" },
+    rep: {
+      min: 5,
+      max: null,
+      direction: "RECEIVED",
+      user_identity: null,
+      category: null,
+    },
+    cic: {
+      min: null,
+      max: null,
+      direction: "RECEIVED",
+      user_identity: null,
+    },
+    level: { min: null, max: null },
+    owns_nfts: [],
+    identity_group_id: null,
+    identity_group_identities_count: 0,
+    excluded_identity_group_id: null,
+    excluded_identity_group_identities_count: 0,
+    is_beneficiary_of_grant_id: null,
+    is_beneficiary_of_grant_match_mode: "ANY_TOKEN",
+    is_beneficiary_of_grant: null,
+  },
+} as unknown as ApiGroupFull;
+
+const CHANGE_IN_PLACE = /Change this group everywhere it's used/;
+const SAVE_AS_NEW = /Save as a new group/;
+
+describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
+  it("offers only the criteria a group there can hold, and no privacy control", () => {
+    const { container } = renderDialogPanel({
+      startMode: "criteria",
+      networkGroup: true,
+    });
+
+    const criteria = Array.from(
+      container.querySelectorAll("[data-criterion]"),
+      (element) => element.getAttribute("data-criterion")
+    );
+    expect(criteria).toEqual(["identities", "tdh", "cic", "rep"]);
+    expect(
+      screen.queryByRole("switch", { name: "Hide criteria and members" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers every criterion and the privacy control elsewhere", () => {
+    const { container } = renderDialogPanel({ startMode: "criteria" });
+
+    const criteria = Array.from(
+      container.querySelectorAll("[data-criterion]"),
+      (element) => element.getAttribute("data-criterion")
+    );
+    expect(criteria).toEqual([
+      "identities",
+      "level",
+      "tdh",
+      "cic",
+      "rep",
+      "nfts",
+      "collections",
+      "xtdh-grant",
+    ]);
+    expect(
+      screen.getByRole("switch", { name: "Hide criteria and members" })
+    ).toBeInTheDocument();
+  });
+});
+
+describe("GroupAssignmentPanel changing a group in place", () => {
+  const renderSaved = (onReplaceGroup?: jest.Mock) => {
+    const onChange = jest.fn();
+    const onCreateGroup = jest.fn().mockResolvedValue(createdGroup);
+    renderDialogPanel({
+      selectedGroup: savedGroup,
+      selectedGroupIncludedWallets: [],
+      selectedGroupExcludedWallets: [],
+      startMode: "criteria",
+      onChange,
+      onCreateGroup,
+      onReplaceGroup,
+    });
+    return { onChange, onCreateGroup };
+  };
+
+  it("doesn't offer the choice when the group can't be changed in place", () => {
+    renderSaved();
+
+    expect(
+      screen.queryByRole("radio", { name: CHANGE_IN_PLACE })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: SAVE_AS_NEW })
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves a new group unless the person picks the change in place", async () => {
+    const user = userEvent.setup();
+    const onReplaceGroup = jest.fn().mockResolvedValue(true);
+    const { onChange, onCreateGroup } = renderSaved(onReplaceGroup);
+
+    expect(screen.getByRole("radio", { name: SAVE_AS_NEW })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: CHANGE_IN_PLACE })
+    ).not.toBeChecked();
+    expect(
+      screen.getByText("Every wave that uses this group follows the change.")
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Create and use new group" })
+    );
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(createdGroup));
+    expect(onCreateGroup).toHaveBeenCalled();
+    expect(onReplaceGroup).not.toHaveBeenCalled();
+  });
+
+  it("changes the group itself, and makes no new group, when picked", async () => {
+    const user = userEvent.setup();
+    const onReplaceGroup = jest.fn().mockResolvedValue(true);
+    const { onChange, onCreateGroup } = renderSaved(onReplaceGroup);
+
+    await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+    await user.click(
+      screen.getByRole("button", { name: "Create and use new group" })
+    );
+
+    await waitFor(() =>
+      expect(onReplaceGroup).toHaveBeenCalledWith(
+        expect.objectContaining({
+          group: expect.objectContaining({
+            rep: expect.objectContaining({ min: 5 }),
+          }),
+        })
+      )
+    );
+    expect(onCreateGroup).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the draft when the change doesn't go through", async () => {
+    const user = userEvent.setup();
+    const onReplaceGroup = jest.fn().mockResolvedValue(false);
+    renderSaved(onReplaceGroup);
+
+    await user.click(screen.getByRole("radio", { name: CHANGE_IN_PLACE }));
+    await user.click(
+      screen.getByRole("button", { name: "Create and use new group" })
+    );
+
+    await waitFor(() => expect(onReplaceGroup).toHaveBeenCalled());
+    expect(screen.getByRole("radio", { name: CHANGE_IN_PLACE })).toBeChecked();
+    expect(screen.getAllByText(/REP at least 5/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", { name: "Create and use new group" })
+    ).toBeEnabled();
+  });
+});
 
 describe("GroupAssignmentPanel shared layout", () => {
   beforeEach(() => {

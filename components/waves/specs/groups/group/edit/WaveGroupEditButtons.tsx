@@ -29,6 +29,7 @@ import {
   hideUnattachedClone,
 } from "./buttons/utils/waveGroupCloneRecovery";
 import SubwaveAccessWarningDialog from "@/components/waves/groups/SubwaveAccessWarningDialog";
+import { NetworkGroupContext } from "@/components/groups/assignment/networkGroupContext";
 import { runChainSettingsWrite } from "../../../saveWaveSettingsOnChain";
 import { useWaveChainSettings } from "../../../useWaveChainSettings";
 import {
@@ -56,7 +57,9 @@ export default function WaveGroupEditButtons({
 }: WaveGroupEditButtonsProps) {
   const locale = useBrowserLocale();
   const { setToast, requestAuth, connectedProfile } = useContext(AuthContext);
-  const { onWaveCreated, onGroupCreate } = useContext(ReactQueryWrapperContext);
+  const { onWaveCreated, onGroupCreate, onGroupChanged } = useContext(
+    ReactQueryWrapperContext
+  );
   const skipNextGroupChangeAuthRef = useRef(false);
   const lastCreatedGroupIdRef = useRef<string | null>(null);
   const scopedGroup = useMemo(() => getScopedGroup(wave, type), [wave, type]);
@@ -154,6 +157,110 @@ export default function WaveGroupEditButtons({
       return created;
     },
     [chain, locale, setToast]
+  );
+
+  // A group its maker changes in place keeps its id, so every wave that
+  // uses it follows: GROUP_REPLACE in a moved wave, old_version_id on
+  // 6529.io.
+  const canReplaceGroup = useCallback(
+    (group: ApiGroupDetails): boolean => {
+      const handle = connectedProfile?.handle?.toLowerCase();
+      const maker = group.created_by?.handle?.toLowerCase();
+      if (!handle || maker !== handle) {
+        return false;
+      }
+      return !chain.onChain || chainGroupRefOf(group) !== null;
+    },
+    [chain.onChain, connectedProfile?.handle]
+  );
+
+  const replaceOnChain = useCallback(
+    async (
+      group: ApiGroupDetails,
+      payload: ApiCreateGroup
+    ): Promise<boolean> => {
+      const groupRef = chainGroupRefOf(group);
+      if (groupRef === null) {
+        setToast({
+          type: "error",
+          message: t(locale, "waves.chainSettings.refusal.groupNotOnChain"),
+        });
+        return false;
+      }
+      setChainMutating(true);
+      try {
+        const sent = await runChainSettingsWrite(
+          async () => {
+            await chain.replaceGroup(groupRef, payload);
+            return { changed: true };
+          },
+          { setToast, locale, write: "group" }
+        );
+        if (sent) {
+          onGroupChanged({ groupId: group.id });
+          onGroupCreate();
+          onWaveCreated();
+          closePanel();
+        }
+        return sent;
+      } finally {
+        setChainMutating(false);
+      }
+    },
+    [
+      chain,
+      closePanel,
+      locale,
+      onGroupChanged,
+      onGroupCreate,
+      onWaveCreated,
+      setToast,
+    ]
+  );
+
+  const handleReplaceGroup = useCallback(
+    async (
+      group: ApiGroupDetails,
+      payload: ApiCreateGroup
+    ): Promise<boolean> => {
+      if (chain.onChain) {
+        return replaceOnChain(group, payload);
+      }
+      const result = await submitInlineGroup({
+        payload,
+        previousGroup: group,
+        currentHandle: connectedProfile?.handle ?? null,
+      });
+      if (!result.ok) {
+        if (result.reason !== "auth") {
+          setToast({
+            type: "error",
+            title: t(locale, "waves.create.groups.replaceFailedTitle"),
+            description: t(
+              locale,
+              "waves.create.groups.replaceFailedDescription"
+            ),
+            details: result.error,
+          });
+        }
+        return false;
+      }
+      onGroupChanged({ groupId: group.id });
+      onWaveCreated();
+      closePanel();
+      return true;
+    },
+    [
+      chain.onChain,
+      closePanel,
+      connectedProfile?.handle,
+      locale,
+      onGroupChanged,
+      onWaveCreated,
+      replaceOnChain,
+      setToast,
+      submitInlineGroup,
+    ]
   );
 
   const handleChangeGroupClose = useCallback(() => {
@@ -264,19 +371,25 @@ export default function WaveGroupEditButtons({
     ]
   );
 
+  // In a moved wave the editor offers only what a group on the 6529 Network
+  // can hold.
   const editor = panel.isOpen ? (
-    <WaveGroupChangeDialog
-      wave={wave}
-      type={type}
-      currentGroup={scopedGroup}
-      defaultIncludedIdentity={defaultIncludedIdentity}
-      accessLabel={groupLabel}
-      disabled={mutating}
-      embedded={panel.isInSheet || layerOverConfiguration}
-      onClose={handleChangeGroupClose}
-      onGroupChange={handleGroupChange}
-      onCreateGroup={handleInlineGroupCreate}
-    />
+    <NetworkGroupContext.Provider value={chain.onChain}>
+      <WaveGroupChangeDialog
+        wave={wave}
+        type={type}
+        currentGroup={scopedGroup}
+        defaultIncludedIdentity={defaultIncludedIdentity}
+        accessLabel={groupLabel}
+        disabled={mutating}
+        embedded={panel.isInSheet || layerOverConfiguration}
+        onClose={handleChangeGroupClose}
+        onGroupChange={handleGroupChange}
+        onCreateGroup={handleInlineGroupCreate}
+        canReplaceGroup={canReplaceGroup}
+        onReplaceGroup={handleReplaceGroup}
+      />
+    </NetworkGroupContext.Provider>
   ) : null;
 
   let editorSurface = editor;

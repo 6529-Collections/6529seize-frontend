@@ -17,6 +17,7 @@ import RepCategorySearch, {
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
 import { useState } from "react";
 import PositiveOnlyToggle from "./rep/PositiveOnlyToggle";
+import { useNetworkGroup } from "@/components/groups/assignment/networkGroupContext";
 
 export default function GroupCreateRep({
   rep,
@@ -26,6 +27,9 @@ export default function GroupCreateRep({
   readonly setRep: (rep: ApiCreateGroupDescription["rep"]) => void;
 }) {
   const [positiveOnly, setPositiveOnly] = useState(false);
+  // A group on the 6529 Network counts REP received, so the giver stays
+  // the giver: no choice of direction.
+  const networkGroup = useNetworkGroup();
 
   const IDENTITY_LABEL: Record<ApiGroupFilterDirection, string> = {
     [ApiGroupFilterDirection.Received]: "From Identity",
@@ -51,7 +55,7 @@ export default function GroupCreateRep({
               setPositiveOnly={setPositiveOnly}
             />
           </div>
-          {rep.user_identity && rep.direction && (
+          {!networkGroup && rep.user_identity && rep.direction && (
             <div className="tw-mb-4">
               <GroupCreateDirection
                 direction={rep.direction}
@@ -66,7 +70,13 @@ export default function GroupCreateRep({
               identity={rep.user_identity}
               label={identityLabel}
               setIdentity={(identity) =>
-                setRep({ ...rep, user_identity: identity })
+                setRep({
+                  ...rep,
+                  user_identity: identity,
+                  ...(networkGroup
+                    ? { direction: ApiGroupFilterDirection.Received }
+                    : {}),
+                })
               }
             />
             <RepCategorySearch

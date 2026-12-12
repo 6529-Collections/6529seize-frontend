@@ -22,6 +22,8 @@ import CreateWaveInlineGroupRuleEditor from "@/components/waves/create-wave/grou
 import GroupCriteriaEditor, {
   type GroupCriteriaPageRenderer,
 } from "./GroupCriteriaEditor";
+import { useNetworkGroup } from "./networkGroupContext";
+import GroupSaveModeControl from "./GroupSaveModeControl";
 import CreateWaveInlineGroupSearch from "@/components/waves/create-wave/groups/CreateWaveInlineGroupSearch";
 import CreateWaveInlineGroupActions from "@/components/waves/create-wave/groups/CreateWaveInlineGroupActions";
 import {
@@ -385,6 +387,7 @@ function GroupAssignmentDraftFooter({
 }: GroupAssignmentDraftFooterProps) {
   const {
     canCreateDraft,
+    canReplaceGroup,
     displayedBuilder,
     draftSummary,
     isCreating,
@@ -392,12 +395,23 @@ function GroupAssignmentDraftFooter({
     isDraftValid,
     isSearchPanel,
     onCreateAndUse,
+    saveMode,
     setDraft,
+    setSaveMode,
     showDraftFooter,
   } = panelState;
   if (!showDraftFooter) {
     return null;
   }
+
+  const saveModeControl =
+    canReplaceGroup && isCriteriaReplacementActive && !isSearchPanel ? (
+      <GroupSaveModeControl
+        disabled={disabled || isCreating}
+        saveMode={saveMode}
+        onChange={setSaveMode}
+      />
+    ) : undefined;
 
   const privacyControl =
     showPrivacyControl && isCriteriaReplacementActive && !isSearchPanel ? (
@@ -428,6 +442,7 @@ function GroupAssignmentDraftFooter({
       saveChangesLabel={isWaveAccessEditor}
       draftMembersPreview={draftMembersPreview}
       privacyControl={privacyControl}
+      saveModeControl={saveModeControl}
       onCreateAndUse={onCreateAndUse}
     />
   );
@@ -600,6 +615,9 @@ function SharedGroupAssignmentPanel({
     </div>
   ) : null;
 
+  // The 6529 Network shows every group's criteria and members, so a group
+  // made there can't be hidden.
+  const networkGroup = useNetworkGroup();
   const footerProps = {
     mobileNavigation,
     disabled,
@@ -607,7 +625,7 @@ function SharedGroupAssignmentPanel({
     isWaveAccessEditor,
     panelState,
     quiet,
-    showPrivacyControl,
+    showPrivacyControl: showPrivacyControl && !networkGroup,
     simplifyCriteriaCopy,
   };
 

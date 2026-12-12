@@ -1,25 +1,65 @@
 // @ts-nocheck
-import { render } from '@testing-library/react';
-import React from 'react';
-import GroupCreateTDH from '@/components/groups/page/create/config/GroupCreateTDH';
-import { ApiGroupTdhInclusionStrategy } from '@/generated/models/ApiGroupTdhInclusionStrategy';
+import { render } from "@testing-library/react";
+import React from "react";
+import GroupCreateTDH from "@/components/groups/page/create/config/GroupCreateTDH";
+import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 
-jest.mock('@/components/groups/page/create/config/common/GroupCreateNumericValue', () => ({
-  __esModule: true,
-  default: (props: any) => { mockProps = props; return <div data-testid="numeric" />; }
-}));
+jest.mock(
+  "@/components/groups/page/create/config/common/GroupCreateNumericValue",
+  () => ({
+    __esModule: true,
+    default: (props: any) => {
+      mockProps = props;
+      return <div data-testid="numeric" />;
+    },
+  })
+);
 
 let mockProps: any = null;
 
-describe('GroupCreateTDH', () => {
-  it('passes value and setValue to GroupCreateNumericValue', () => {
+describe("GroupCreateTDH", () => {
+  it("passes value and setValue to GroupCreateNumericValue", () => {
     const setTDH = jest.fn();
-    const tdh = { min: 3, inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh } as any;
-    const { getByTestId } = render(<GroupCreateTDH tdh={tdh} setTDH={setTDH} />);
-    expect(getByTestId('numeric')).toBeInTheDocument();
+    const tdh = {
+      min: 3,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
+    } as any;
+    const { getByTestId } = render(
+      <GroupCreateTDH tdh={tdh} setTDH={setTDH} />
+    );
+    expect(getByTestId("numeric")).toBeInTheDocument();
     expect(mockProps.value).toBe(3);
-    expect(mockProps.label).toBe('TDH at least');
+    expect(mockProps.label).toBe("TDH at least");
     mockProps.setValue(7);
     expect(setTDH).toHaveBeenCalledWith({ ...tdh, min: 7 });
+  });
+});
+
+describe("GroupCreateTDH for a group on the 6529 Network", () => {
+  const { NetworkGroupContext } = jest.requireActual(
+    "@/components/groups/assignment/networkGroupContext"
+  );
+
+  it("offers no xTDH choice, and a limit set there counts TDH alone", () => {
+    const setTDH = jest.fn();
+    const tdh = {
+      min: null,
+      max: null,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Both,
+    } as any;
+    const { container, queryByText } = render(
+      <NetworkGroupContext.Provider value={true}>
+        <GroupCreateTDH tdh={tdh} setTDH={setTDH} />
+      </NetworkGroupContext.Provider>
+    );
+    expect(container.querySelector("[data-group-criteria-tabs]")).toBeNull();
+    expect(queryByText(/xTDH/)).toBeNull();
+    expect(mockProps.label).toBe("TDH at least");
+    mockProps.setValue(7);
+    expect(setTDH).toHaveBeenCalledWith({
+      min: 7,
+      max: null,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
+    });
   });
 });

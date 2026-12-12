@@ -1814,6 +1814,9 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   enableChat: "Enable chat",
   allowAdminsToDeletePosts: "Allow admins to delete posts",
   defaultGroupName: "Wave Group",
+  replaceFailedTitle: "Couldn't change this group.",
+  replaceFailedDescription:
+    "Nothing changed. Check the group setup and try again.",
   notAppliedYet: "Not applied yet.",
   hideCriteriaAndMembers: "Hide criteria and members",
   hideCriteriaAndMembersTooltip:
@@ -1861,6 +1864,13 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "draft.creating": "Creating group...",
   "draft.createAndUse": "Create and use new group",
   "draft.saveChanges": "Save changes",
+  "draft.saveModeLabel": "How to save",
+  "draft.saveAsNew": "Save as a new group",
+  "draft.saveAsNewDescription":
+    "This wave uses the new group. Other waves that use this group keep it as it is.",
+  "draft.replaceEverywhere": "Change this group everywhere it's used",
+  "draft.replaceEverywhereDescription":
+    "Every wave that uses this group follows the change.",
   "draft.afterEditing": "After editing",
   "rules.configured": "Configured",
   "validation.checking": "Checking group access…",

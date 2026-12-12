@@ -11,6 +11,10 @@ import {
 import { AnimatePresence } from "framer-motion";
 import clsx from "clsx";
 import { scrollCriteriaWithinParent } from "./scrollCriteriaWithinParent";
+import {
+  NETWORK_GROUP_HIDDEN_RULES,
+  useNetworkGroup,
+} from "./networkGroupContext";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import Button from "@/components/utils/button/Button";
@@ -98,6 +102,12 @@ export default function GroupCriteriaEditor({
   readonly renderMobilePage?: GroupCriteriaPageRenderer | undefined;
   readonly children: ReactNode;
 }) {
+  const networkGroup = useNetworkGroup();
+  const views = networkGroup
+    ? FILTER_VIEWS.filter(
+        (rule) => rule === "identities" || !NETWORK_GROUP_HIDDEN_RULES.has(rule)
+      )
+    : FILTER_VIEWS;
   const desktopWaveAccess = variant === "wave-access" && !mobileNavigation;
   // Desktop Network controls are unboxed; Create Wave and mobile sections
   // place their controls inside lighter panels.
@@ -255,7 +265,7 @@ export default function GroupCriteriaEditor({
               mobileNavigation && scrollWithin && "tw-mx-4 tw-mt-4 sm:tw-mx-6"
             )}
           >
-            {FILTER_VIEWS.map((rule) => (
+            {views.map((rule) => (
               <button
                 key={rule}
                 data-criterion={rule}

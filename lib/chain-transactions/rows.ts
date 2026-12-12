@@ -134,7 +134,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("votes", "role", "ROLE_GRANT", NOT_YET),
     row("votes", "roleEnd", "ROLE_REVOKE", NOT_YET),
     row("votes", "group", "GROUP_CREATE", link(WAVES)),
-    row("votes", "groupChange", "GROUP_REPLACE", NOT_YET),
+    row("votes", "groupChange", "GROUP_REPLACE", link(WAVES)),
   ]),
   group("tdh", [
     row("tdh", "grant", "PTDH_GRANT", link(PROXY_TDH)),

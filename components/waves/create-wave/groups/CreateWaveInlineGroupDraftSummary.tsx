@@ -15,6 +15,7 @@ export default function CreateWaveInlineGroupDraftSummary({
   simplifyCriteriaCopy = false,
   mobilePresentation = false,
   privacyControl,
+  saveModeControl,
   draftMembersPreview,
   onCreateAndUse,
   quiet = false,
@@ -29,6 +30,8 @@ export default function CreateWaveInlineGroupDraftSummary({
   readonly simplifyCriteriaCopy?: boolean;
   readonly mobilePresentation?: boolean;
   readonly privacyControl?: ReactNode | undefined;
+  /** Picks a new group or a change to the group itself, when both apply. */
+  readonly saveModeControl?: ReactNode | undefined;
   readonly draftMembersPreview?: ReactNode | undefined;
   readonly onCreateAndUse: () => void;
   readonly quiet?: boolean;
@@ -141,6 +144,7 @@ export default function CreateWaveInlineGroupDraftSummary({
             {simplifyCriteriaCopy && !isValid && <GroupCriteriaReadinessHint />}
           </div>
         </div>
+        {saveModeControl}
         {(!pinnedActions || mobilePresentation) && privacyControl}
         {actionsContainer !== null &&
           (actionsContainer

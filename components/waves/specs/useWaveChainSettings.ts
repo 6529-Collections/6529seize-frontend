@@ -82,6 +82,15 @@ interface WaveChainSettings {
   ) => Promise<ChainWaveSettingsReceipt>;
   /** Makes a group on the 6529 Network from 6529.io's group form. */
   readonly createGroup: (payload: ApiCreateGroup) => Promise<ChainGroupReceipt>;
+  /**
+   * Changes a group on the 6529 Network in place (GROUP_REPLACE): every wave
+   * that uses it follows. `groupId` is 6529.io's id of the group or its
+   * chain id.
+   */
+  readonly replaceGroup: (
+    groupId: string,
+    payload: ApiCreateGroup
+  ) => Promise<ChainGroupReceipt>;
 }
 
 /**
@@ -222,24 +231,49 @@ export function useWaveChainSettings(
     [guarded, wave]
   );
 
+  const signingWallet = useCallback(async (): Promise<{
+    readonly config: Config;
+    readonly wallet: Hex;
+  }> => {
+    const { WaveSettingsRefusal } =
+      await import("@/lib/chain-waves/settingsRefusal");
+    if (!config || viewer === null) {
+      throw new WaveSettingsRefusal(
+        "connectWallet",
+        "Connect your wallet to change this wave's settings on the 6529 Network."
+      );
+    }
+    return { config, wallet: viewer as Hex };
+  }, [config, viewer]);
+
   const createGroup = useCallback(
     async (payload: ApiCreateGroup): Promise<ChainGroupReceipt> => {
-      const { WaveSettingsRefusal } =
-        await import("@/lib/chain-waves/settingsRefusal");
-      if (!config || viewer === null) {
-        throw new WaveSettingsRefusal(
-          "connectWallet",
-          "Connect your wallet to change this wave's settings on the 6529 Network."
-        );
-      }
+      const signing = await signingWallet();
       const { writeChainGroupCreate } =
         await import("@/lib/chain-waves/groupWriters");
-      return writeChainGroupCreate(config, viewer as Hex, {
+      return writeChainGroupCreate(signing.config, signing.wallet, {
         payload,
-        inDesktop: await inDesktopWallet(config),
+        inDesktop: await inDesktopWallet(signing.config),
       });
     },
-    [config, viewer]
+    [signingWallet]
+  );
+
+  const replaceGroup = useCallback(
+    async (
+      groupId: string,
+      payload: ApiCreateGroup
+    ): Promise<ChainGroupReceipt> => {
+      const signing = await signingWallet();
+      const { writeChainGroupReplace } =
+        await import("@/lib/chain-waves/groupWriters");
+      return writeChainGroupReplace(signing.config, signing.wallet, {
+        payload,
+        groupId,
+        inDesktop: await inDesktopWallet(signing.config),
+      });
+    },
+    [signingWallet]
   );
 
   return {
@@ -250,5 +284,6 @@ export function useWaveChainSettings(
     save,
     saveGroup,
     createGroup,
+    replaceGroup,
   };
 }

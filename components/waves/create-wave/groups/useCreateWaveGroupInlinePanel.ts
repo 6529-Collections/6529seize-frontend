@@ -59,7 +59,18 @@ type GroupInlinePanelBaseProps = {
   readonly onCriteriaReplacementChange?:
     | ((active: boolean) => void)
     | undefined;
+  /**
+   * Changes the selected group itself, so every wave that uses it follows.
+   * Given only for a group the connected identity can change; the editor
+   * then offers it next to saving a new group. True once it went through.
+   */
+  readonly onReplaceGroup?:
+    | ((payload: ApiCreateGroup) => Promise<boolean>)
+    | undefined;
 };
+
+/** Whether saving makes a new group or changes the selected one. */
+export type GroupSaveMode = "new" | "replace";
 
 export type CreateWaveGroupInlinePanelProps = GroupInlinePanelBaseProps & {
   readonly onChange: (
@@ -211,6 +222,7 @@ function useCreateWaveGroupInlinePanelController({
   onChange,
   onCriteriaReplacementChange,
   onCreateGroup,
+  onReplaceGroup,
   onSaveDraft,
   selectedGroup,
   selectedGroupIncludedWallets,
@@ -229,6 +241,8 @@ function useCreateWaveGroupInlinePanelController({
     | ((active: boolean) => void)
     | undefined;
   readonly onCreateGroup: GroupInlinePanelOptions["onCreateGroup"];
+  /** Set only while the editor saves by changing the selected group. */
+  readonly onReplaceGroup: GroupInlinePanelOptions["onReplaceGroup"];
   readonly onSaveDraft: GroupInlinePanelOptions["onSaveDraft"];
   readonly selectedGroup: ApiGroupDetails | null;
   readonly selectedGroupIncludedWallets: readonly string[] | undefined;
@@ -525,6 +539,17 @@ function useCreateWaveGroupInlinePanelController({
       onSaveDraft(nextPayload);
       return;
     }
+    if (onReplaceGroup) {
+      setIsCreating(true);
+      try {
+        if (await onReplaceGroup(nextPayload)) {
+          resetBuilder();
+        }
+      } finally {
+        setIsCreating(false);
+      }
+      return;
+    }
     if (!onCreateGroup || !onChange) return;
 
     setIsCreating(true);
@@ -608,10 +633,12 @@ export function useCreateWaveGroupInlinePanel({
   onChange,
   onCriteriaReplacementChange,
   onCreateGroup,
+  onReplaceGroup,
   onSaveDraft,
 }: GroupInlinePanelOptions) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [saveMode, setSaveMode] = useState<GroupSaveMode>("new");
   const [builder, setBuilder] = useState<CreateWaveInlineGroupBuilderState>(
     () => {
       if (initialCriteriaDraft) {
@@ -710,6 +737,7 @@ export function useCreateWaveGroupInlinePanel({
     onChange,
     onCriteriaReplacementChange,
     onCreateGroup,
+    onReplaceGroup: saveMode === "replace" ? onReplaceGroup : undefined,
     onSaveDraft,
     selectedGroup,
     selectedGroupIncludedWallets,
@@ -730,6 +758,7 @@ export function useCreateWaveGroupInlinePanel({
     addIdentity,
     canCreateDraft,
     canReplaceCriteria,
+    canReplaceGroup: onReplaceGroup !== undefined,
     canResetDraft,
     currentGroupLabel,
     currentGroupNamePending,
@@ -754,7 +783,9 @@ export function useCreateWaveGroupInlinePanel({
     removeIdentity,
     removeExcludedIdentity,
     returnToCriteria,
+    saveMode,
     setDraft,
+    setSaveMode,
     showDraftFooter,
     togglePanel,
     toggleRule,
