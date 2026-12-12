@@ -5269,10 +5269,10 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
         await page.setViewportSize({ width, height: 844 });
         const sectionBox = await statements.boundingBox();
         expect(sectionBox).not.toBeNull();
+        // The wallets list that led this section is on the Wallets tab now.
         for (const content of [
           statements.getByRole("heading", { level: 3 }).first(),
           statements.getByRole("heading", { level: 3 }).last(),
-          statements.getByRole("list").first(),
         ]) {
           const box = await content.boundingBox();
           expect(box).not.toBeNull();
