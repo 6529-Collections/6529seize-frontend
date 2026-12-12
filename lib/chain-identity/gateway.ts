@@ -128,6 +128,8 @@ export interface ChainDraft {
 
 export interface ChainDraftRequest {
   readonly opType: string;
+  /** A variant body's case (SERVING_GRANT's); the node takes 1 when absent. */
+  readonly variantCase?: number;
   readonly principal?: Hex | null;
   /** keyType 1: the signing wallet. */
   readonly signer?: Hex;
@@ -149,6 +151,18 @@ export interface ChainDraftRequest {
    * nonce in the namespace, which doesn't count what its pool holds.
    */
   readonly nonce?: string;
+  /**
+   * Entry 0's key when a member of the signer wallet's own rules signs
+   * for it; `signer` stays the wallet the header names.
+   */
+  readonly member?: Hex;
+  /** The co-signing wallets (role 2), when the request names them. */
+  readonly cosigners?: readonly Hex[];
+  /**
+   * IDENTITY_MERGE: the merged identity's signing wallets (role 5), when
+   * the request names them.
+   */
+  readonly mergeSources?: readonly Hex[];
 }
 
 export interface ChainSignatureEntry {

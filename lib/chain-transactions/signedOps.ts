@@ -25,16 +25,21 @@ import {
   RATING_SET,
   type OperationSchema,
 } from "@/lib/chain/codec/ops";
+import { FAMILY_OPS } from "@/lib/chain/codec/families";
+import type { FamilyOp } from "@/lib/chain/codec/families/types";
 
 /**
  * An operation the Transactions page signs: its encoding, which also names
  * its code, version and EIP-712 primary type; the nonce lanes it may wait
  * in; and the body fields a page may leave out, which are sent as zero.
+ * A form of a variant body that the action it carries picks also names
+ * that action's opType and opVersion (families/types.ts `FamilyOp.pair`).
  */
 interface SignedOp {
   readonly codec: OperationSchema;
   readonly lanes: readonly number[];
   readonly optional: readonly string[];
+  readonly pair?: readonly [opType: number, opVersion: number];
 }
 
 /** The lanes every other change waits in: 0, 1 and 4 to 7, never 2 or 3. */
@@ -46,8 +51,24 @@ const signed = (
   optional: readonly string[] = []
 ): SignedOp => ({ codec, lanes, optional });
 
+/** The family files' operations (lib/chain/codec/families), as signed. */
+const fromFamilies = <const T extends Readonly<Record<string, FamilyOp>>>(
+  ops: T
+): { readonly [K in keyof T]: SignedOp } =>
+  Object.fromEntries(
+    Object.entries(ops).map(([name, op]) => [
+      name,
+      {
+        ...signed(op.codec, op.lanes, op.optional),
+        ...(op.pair === undefined ? {} : { pair: op.pair }),
+      },
+    ])
+  ) as { readonly [K in keyof T]: SignedOp };
+
 /**
- * Each operation the page signs, by name. The lanes are the 6529 validator
+ * Each operation the page signs, by name: the family files' first, then
+ * those below, so none of them can replace one here (families.test.ts
+ * keeps them apart). The lanes are the 6529 validator
  * app's (wallet-api.js LANES and lanesOf, crates/node-ui/assets/wallet-api.js
  * at validator commit 0d5bd14f, sha256
  * 3203fe83986722a00faf474fa61cb5e0baf9259e12158e1b3cf186c1b0f22208): a
@@ -61,6 +82,7 @@ const signed = (
  * doesn't read them, so a removal here waits in the everyday lanes.
  */
 export const SIGNED_OPS = {
+  ...fromFamilies(FAMILY_OPS),
   BALANCE_TRANSFER: signed(BALANCE_TRANSFER, [0, 3], ["memo"]),
   PENDING_CLAIM: signed(PENDING_CLAIM, [0]),
   IDENTITY_CREATE: signed(IDENTITY_CREATE, [0], ["legacyId"]),
