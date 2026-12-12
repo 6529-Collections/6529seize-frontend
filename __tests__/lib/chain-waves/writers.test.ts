@@ -858,9 +858,14 @@ describe("writeChainPollBallot", () => {
       new ChainNonceGoneError(mockDraft("PollBallotSet") as never)
     );
     // The other device changed this ballot: the second read has its version.
-    gateway.findPollBallot
-      .mockResolvedValueOnce({ cid: CID, selection: 1, version: 3 } as never)
-      .mockResolvedValueOnce({ cid: CID, selection: 4, version: 4 } as never);
+    // Not queued answers: one this test doesn't use would reach the next.
+    let reads = 0;
+    gateway.findPollBallot.mockImplementation(async () => {
+      reads += 1;
+      return reads === 1
+        ? ({ cid: CID, selection: 1, version: 3 } as never)
+        : ({ cid: CID, selection: 4, version: 4 } as never);
+    });
     await writeChainPollBallot(config, WALLET, {
       pollId: DROP_UUID,
       optionNumbers: [2],
@@ -1076,9 +1081,11 @@ describe("writeChainWaveRating", () => {
       },
     ];
     // The other device changed this rating: the second read has its version.
-    gateway.getWaveRatingsByRater
-      .mockResolvedValueOnce(ratedAt(41) as never)
-      .mockResolvedValueOnce(ratedAt(44) as never);
+    let reads = 0;
+    gateway.getWaveRatingsByRater.mockImplementation(async () => {
+      reads += 1;
+      return ratedAt(reads === 1 ? 41 : 44) as never;
+    });
     await writeChainWaveRating(config, WALLET, {
       waveId: DROP_UUID,
       category: "quality",
