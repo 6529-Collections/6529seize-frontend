@@ -428,8 +428,12 @@ it("signs a join first and leaves it with 6529.io's relay for the new wallet", a
   expect(
     await screen.findByText("Signed. Now the new wallet signs.")
   ).toBeInTheDocument();
+  // Named where that wallet signs, not "this page": the identity page shows
+  // a wallet outside the identity no join.
   expect(
-    await screen.findByText(/^Waiting for 0x000000…0000bb to sign, until/)
+    await screen.findByText(
+      /^Waiting for 0x000000…0000bb to sign, until .+\. Sign in to 6529\.io with that wallet and open your identity on the 6529 Network\.$/
+    )
   ).toBeInTheDocument();
   expect(
     screen.getByText(
@@ -933,6 +937,39 @@ describe("under the identity control rule", () => {
       ).toBeInTheDocument();
       expect(screen.getByLabelText("Wallet address")).toBeInTheDocument();
       expect(screen.queryByText(NEEDS_RULES)).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ["no signing rules", false, undefined],
+    [
+      "signing rules this wallet meets alone",
+      true,
+      readPolicy([IDENTITY_WALLET]),
+    ],
+  ] as const)(
+    "sends the new wallet, under %s, to sign on its identity on the 6529 Network",
+    async (_case, policyInForce, policyRead) => {
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ decides: !policyInForce, policyInForce })
+      );
+      renderWallets(
+        [IDENTITY_WALLET, OTHER_WALLET],
+        DAY,
+        undefined,
+        undefined,
+        policyRead
+      );
+      const link = await screen.findByRole("link", {
+        name: "your identity on the 6529 Network",
+      });
+      // Not the identity page: it shows a wallet outside the identity no
+      // join to sign.
+      expect(link).toHaveAttribute("href", "/network/identity");
+      expect(link.closest("p")).toHaveTextContent(
+        "open your identity on the 6529 Network and sign there."
+      );
+      expect(screen.queryByText(/this page/)).not.toBeInTheDocument();
     }
   );
 

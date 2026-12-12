@@ -2,13 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { isAddress, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { isSenior, joinStart } from "@/lib/chain-identity/controlChanges";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
@@ -444,7 +445,20 @@ export default function ChainIdentityWallets({
         )}
         {addReads === "in" && addBodyKey !== null && (
           <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(locale, addBodyKey, { time: joinWindow(locale) })}
+            {tRich(locale, addBodyKey, {
+              time: joinWindow(locale),
+              // Where the new wallet signs. The identity page shows no join
+              // to a wallet outside the identity.
+              link: (
+                <Link
+                  key="link"
+                  href="/network/identity"
+                  className="hover:tw-text-primary-200 tw-font-semibold tw-text-primary-300"
+                >
+                  {t(locale, "chainIdentity.wallets.addSignLink")}
+                </Link>
+              ),
+            })}
           </p>
         )}
         {addReads === "in" && waits !== null && waitDate !== null && (
