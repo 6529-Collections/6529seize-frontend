@@ -584,12 +584,8 @@ function ruleOf(tree: unknown): SigningRule {
 /** The members a plain rule's tree names, sorted: their order doesn't count. */
 function membersNamed(tree: unknown): string[] {
   if (!isRecord(tree)) return [];
-  const nodes: unknown[] =
-    tree["op"] === "member"
-      ? [tree]
-      : Array.isArray(tree["of"])
-        ? tree["of"]
-        : [];
+  const of: unknown[] = Array.isArray(tree["of"]) ? tree["of"] : [];
+  const nodes = tree["op"] === "member" ? [tree] : of;
   return nodes
     .filter(isRecord)
     .map((node) => JSON.stringify(node["member"] ?? null))

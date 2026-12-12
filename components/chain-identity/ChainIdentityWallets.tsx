@@ -255,16 +255,17 @@ export default function ChainIdentityWallets({
 
   // A confirm open when a read it rests on goes out again, fails, or no
   // longer allows it is withdrawn: no fee or Sign shows for an action the
-  // reads don't allow. The change comes from a read, not a user event, so
-  // effects withdraw it.
+  // reads don't allow.
   const cancelJoin = join.cancel;
   const joinConfirming = join.state.kind === "confirm";
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change, react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-derived-state -- A read that changes after the confirm opened arrives from a query, the page or the clock, with no user event; the confirm is withdrawn when it does.
     if (!joinAllowed && joinConfirming) cancelJoin();
   }, [joinAllowed, joinConfirming, cancelJoin]);
   const cancelLeave = leave.cancel;
   const leaveConfirming = leave.state.kind === "confirm";
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-derived-state -- A read that changes after the confirm opened arrives from a query or the page, with no user event; the confirm is withdrawn when it does.
     if (!leaveAllowed && leaveConfirming) cancelLeave();
   }, [leaveAllowed, leaveConfirming, cancelLeave]);
 
