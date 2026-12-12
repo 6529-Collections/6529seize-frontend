@@ -149,6 +149,8 @@ describe("a wave settings change on the browser wallet page", () => {
     ["a string flag", withChat({ links_disabled: "true" })],
     ["a number flag", { ...CURRENT, admin_drop_deletion_enabled: 1 }],
     ["replies that aren't an object", withChat({ replies: true })],
+    ["a chat that is a list", { ...CURRENT, chat: [] }],
+    ["a chat that is null", { ...CURRENT, chat: null }],
     ["an empty name", { ...CURRENT, name: " " }],
     ["a name over 250 characters", { ...CURRENT, name: "x".repeat(251) }],
   ])(
@@ -296,29 +298,54 @@ describe("a wave settings change on the browser wallet page", () => {
     }
   );
 
-  it("shows the website's own edit of a document without chat", async () => {
-    const { chat: _chat, ...before } = CURRENT;
-    const beforeBytes = docBytes(before);
-    const edited = editWaveDocument(before, { repliesCollapsed: true });
-    if (edited === null) throw new Error("the edit changed nothing");
-    const next = writtenBytes(edited);
-    gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
-      [cidOf(beforeBytes)]: beforeBytes,
-      [cidOf(next)]: next,
-    });
-    await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
-      kind: "changes",
-      changes: [{ field: "repliesCollapsed", before: null, after: true }],
-    });
-  });
+  it.each([
+    [
+      { linksDisabled: true },
+      { field: "linksDisabled", before: false, after: true },
+    ],
+    [
+      { slowModeCooldownMs: 5000 },
+      { field: "slowMode", before: null, after: 5000 },
+    ],
+    [
+      { repliesOpen: true },
+      { field: "repliesOpen", before: null, after: true },
+    ],
+    [
+      { repliesCollapsed: true },
+      { field: "repliesCollapsed", before: null, after: true },
+    ],
+  ])(
+    "shows the website's own edit %j of a document without chat",
+    async (edit, change) => {
+      const { chat: _chat, ...before } = CURRENT;
+      const beforeBytes = docBytes(before);
+      const edited = editWaveDocument(before, edit);
+      if (edited === null) throw new Error("the edit changed nothing");
+      const next = writtenBytes(edited);
+      gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+        [cidOf(beforeBytes)]: beforeBytes,
+        [cidOf(next)]: next,
+      });
+      await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+        kind: "changes",
+        changes: [change],
+      });
+    }
+  );
 
-  it("refuses a chat added with anything besides its settings", async () => {
+  it.each([
+    ["a setting and anything else", { enabled: true, links_disabled: true }],
+    ["nothing", {}],
+    [
+      "a reply setting and anything else",
+      { replies: { open: true, extra: 1 } },
+    ],
+    ["a links setting and anything else", { links_disabled: true, other: 1 }],
+  ])("refuses a chat added holding %s", async (_name, chat) => {
     const { chat: _chat, ...before } = CURRENT;
     const beforeBytes = docBytes(before);
-    const next = docBytes({
-      ...before,
-      chat: { enabled: true, links_disabled: true },
-    });
+    const next = docBytes({ ...before, chat });
     gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
       [cidOf(beforeBytes)]: beforeBytes,
       [cidOf(next)]: next,
