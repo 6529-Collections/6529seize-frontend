@@ -15,7 +15,12 @@ import { getCheckedDecision, resolveLatestEntry } from "./entryGateway";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { wavesGateway, type ChainDecision } from "./gateway";
 import { moderationDisqualify, type ModerationSubject } from "./moderationOps";
-import { identityOfWallet, walletSigning, type ChainSigning } from "./signing";
+import {
+  assertGatewayReady,
+  identityOfWallet,
+  walletSigning,
+  type ChainSigning,
+} from "./signing";
 
 /**
  * Disqualifying an entry on the 6529 Network: MODERATION_DECIDE, signed by
@@ -240,6 +245,8 @@ export async function disqualifyChainEntry(
     refuse(IN_DESKTOP);
   }
   const reason = checkedReason(input.reason);
+  // Before any read, and before the reason document is stored.
+  await assertGatewayReady(signal);
   const moderator = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
   if (entry.status !== "active") {
