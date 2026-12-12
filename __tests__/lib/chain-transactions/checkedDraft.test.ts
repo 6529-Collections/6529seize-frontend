@@ -8,7 +8,7 @@ import { toHex } from "@/lib/chain/codec/ce";
 import { encodeUnsignedTx, txHeader, txIdOf } from "@/lib/chain/codec/envelope";
 import { BALANCE_TRANSFER, PENDING_CLAIM } from "@/lib/chain/codec/ops";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError, digestOf } from "@/lib/chain-identity/operation";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
@@ -641,6 +641,36 @@ describe("the nonce a Send or a Claim takes at Sign", () => {
       expect(failure).toBeInstanceOf(ChainNonceGoneError);
       expect(placeGone(failure)).toBe(true);
       expect(submit).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("lets the gateway pick again after the chain refused the nonce a Send asked for", async () => {
+    jest.useFakeTimers({ now: CLOCK });
+    try {
+      jest
+        .spyOn(chainGateway, "submit")
+        .mockResolvedValueOnce({} as never)
+        .mockRejectedValueOnce(
+          new ChainGatewayError(422, "inadmissible", "0x0301 NONCE, detail 8")
+        );
+      jest
+        .spyOn(chainGateway, "getTx")
+        .mockResolvedValue({ status: "pending" } as never);
+      const wallet: Hex = "0x4444444444444444444444444444444444444444";
+      const send = sendAsk({ signer: wallet });
+      const asked: (string | undefined)[] = [];
+      const drafter = async (request: ChainDraftRequest) => {
+        asked.push(request.nonce);
+        return nodeDraft(send, { header: { nonce: request.nonce ?? "7" } });
+      };
+      await sign(await draftChecked(send, ctx, undefined, drafter));
+      // Another device took 8 first.
+      const refused = await draftChecked(send, ctx, undefined, drafter);
+      await expect(sign(refused)).rejects.toThrow("0x0301");
+      await draftChecked(send, ctx, undefined, drafter);
+      expect(asked).toEqual([undefined, "8", undefined]);
     } finally {
       jest.useRealTimers();
     }

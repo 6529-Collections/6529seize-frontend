@@ -142,10 +142,10 @@ async function settle<T>(promise: Promise<T>): Promise<T> {
 }
 
 /**
- * Moves the clock past the 30 s in which a write the gateway took counts as
- * held, whatever a read says.
+ * Moves the clock past the 5 s in which a read can miss a write the gateway
+ * took, after which a 404 counts as gone at once.
  */
-const pastFirstReads = () => jest.setSystemTime(Date.now() + 30_000);
+const pastFirstReads = () => jest.setSystemTime(Date.now() + 5_000);
 
 const stored = () =>
   JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Record<
@@ -182,7 +182,13 @@ describe("the nonce a draft asks for", () => {
     expect(second.typedData.message["header"]).toMatchObject({ nonce: "8" });
     // The record is shared with this browser's other tabs.
     expect(stored()[namespace(wallet)]).toEqual([
-      { nonce: "7", txId: drafted[0]!.txId, expiresAt: EXPIRES, sentAt: NOW },
+      {
+        nonce: "7",
+        txId: drafted[0]!.txId,
+        expiresAt: EXPIRES,
+        recordedAt: NOW,
+        sentAt: NOW,
+      },
     ]);
   });
 
@@ -252,18 +258,37 @@ describe("the nonce a draft asks for", () => {
     expect(askedNonces()).toEqual([undefined, "8", "7", "9"]);
   });
 
-  it("counts a write the gateway took less than 30 s ago as held, though a read finds it nowhere", async () => {
+  it("reads a write the gateway took moments ago once more, 5 s after it was taken, before it counts as lost", async () => {
     const wallet = walletOf("g");
     gatewayAt(7n);
     txs("pending");
     await send(wallet);
     await send(wallet);
-    // B reached one backend, and the reads reach another.
+    // B was taken, then left the pool: no read finds it.
     txs("pending", null);
-    await draftNext(wallet);
-    pastFirstReads();
-    await draftNext(wallet);
-    expect(askedNonces()).toEqual([undefined, "8", "9", "8"]);
+    jest.setSystemTime(NOW + 1_000);
+    await settle(draftNext(wallet));
+    const readsOfB = gateway["getTx"]!.mock.calls.filter(
+      ([txId]) => txId === drafted[1]!.txId
+    );
+    expect(readsOfB).toHaveLength(3);
+    expect(askedNonces()).toEqual([undefined, "8", "8"]);
+  });
+
+  it("counts a write the gateway took moments ago as held when the read after those 5 s finds it", async () => {
+    const wallet = walletOf("k");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    // For its first 2 s, the reads reach a backend B hasn't reached.
+    const held = { status: "pending", final: false, height: 12 };
+    gateway["getTx"]!.mockImplementation(async (txId: Hex) =>
+      txId === drafted[1]!.txId && Date.now() < NOW + 2_000 ? null : held
+    );
+    jest.setSystemTime(NOW + 1_000);
+    await settle(draftNext(wallet));
+    expect(askedNonces()).toEqual([undefined, "8", "9"]);
   });
 
   it("reads a 404 once more before it counts the write as lost", async () => {
@@ -450,6 +475,21 @@ describe("a nonce another device took", () => {
     expect(askedNonces()).toEqual([undefined, "8", undefined]);
   });
 
+  it("keeps the writes held above a refused nonce it asked for", async () => {
+    const wallet = walletOf("l");
+    gatewayAt(7n);
+    txs("pending");
+    await send(wallet);
+    await send(wallet);
+    pastFirstReads();
+    // A left the pool; the draft that fills its gap is refused all the same.
+    txs(null, "pending");
+    gateway["submit"]!.mockRejectedValueOnce(nonceGone());
+    await expect(write(wallet)).rejects.toBeInstanceOf(ChainNonceGoneError);
+    await draftNext(wallet);
+    expect(askedNonces()).toEqual([undefined, "8", "7", "9"]);
+  });
+
   it("isn't redrafted when the gateway picked the nonce: nothing this browser asked for was wrong", async () => {
     const wallet = walletOf("b");
     gatewayAt(7n);
@@ -602,6 +642,24 @@ describe("a write signed after a later write took its nonce", () => {
     expect(stored()[namespace(wallet)]).toEqual([
       expect.objectContaining({ nonce: "7", txId: drafted[1]!.txId }),
     ]);
+  });
+
+  it("isn't submitted when the later write's own submit got no answer", async () => {
+    const wallet = walletOf("m");
+    gatewayAt(7n);
+    txs("in_block", "in_block");
+    const late = await draftNext(wallet);
+    jest.setSystemTime(NOW + 1_000);
+    gatewayAt(7n, EXPIRES + 1_000);
+    // The later write may have reached the gateway: a block takes it.
+    gateway["submit"]!.mockRejectedValueOnce(
+      new ChainGatewayError(0, "network", "no answer")
+    );
+    await expect(write(wallet)).resolves.toMatchObject({ status: IN_BLOCK });
+    await expect(
+      submitSigned(late, [{ role: 0, keyType: 1, sig: SIG }])
+    ).rejects.toBeInstanceOf(ChainNonceGoneError);
+    expect(gateway["submit"]).toHaveBeenCalledTimes(1);
   });
 
   it("is drafted once more, after that write, by a writer that reads again", async () => {

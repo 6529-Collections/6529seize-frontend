@@ -296,10 +296,23 @@ const askedNonce = new WeakMap<ChainDraft, ChainDraftRequest>();
 const draftedAt = new WeakMap<ChainDraft, number>();
 
 /**
- * How long a write the gateway took still counts as held when a read finds
- * it nowhere: the read can reach a backend the write hasn't reached yet.
+ * How long after the gateway took a write a read can still miss it: the
+ * read can reach a backend the write hasn't reached yet.
  */
-const SEEN_WITHIN_MS = 30_000;
+const SEEN_WITHIN_MS = 5_000;
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(new ChainOperationError("timeout", "Stopped waiting."));
+      },
+      { once: true }
+    );
+  });
 
 /** Where the gateway has a sent transaction. */
 type Whereabouts = "block" | "held" | "gone";
@@ -312,10 +325,11 @@ type Whereabouts = "block" | "held" | "gone";
  */
 async function whereabouts(
   txId: Hex,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  reads = 2
 ): Promise<Whereabouts> {
   try {
-    for (let read = 0; read < 2; read += 1) {
+    for (let read = 0; read < reads; read += 1) {
       const status = await chainGateway.getTx(txId, signal);
       if (status !== null) {
         return status.status === "pending" ? "held" : "block";
@@ -325,6 +339,25 @@ async function whereabouts(
   } catch {
     return "held";
   }
+}
+
+/**
+ * `whereabouts` for a write this browser sent. When the gateway took it
+ * less than 5 s ago and the reads find it nowhere, it waits until those 5 s
+ * are over and reads once more. That read decides.
+ */
+async function sentWhereabouts(
+  sent: { readonly txId: Hex; readonly sentAt: number | null },
+  signal?: AbortSignal
+): Promise<Whereabouts> {
+  const where = await whereabouts(sent.txId, signal);
+  const wait =
+    sent.sentAt === null ? 0 : sent.sentAt + SEEN_WITHIN_MS - Date.now();
+  if (where !== "gone" || wait <= 0) {
+    return where;
+  }
+  await sleep(wait, signal);
+  return whereabouts(sent.txId, signal, 1);
 }
 
 /**
@@ -338,8 +371,8 @@ async function whereabouts(
  * - With no gap, the draft takes the nonce after the highest.
  * - When the gateway knows none of them, the record is dropped and the
  *   gateway picks.
- * A write the gateway took less than 30 s ago counts as held, whatever the
- * read says.
+ * A write the gateway took less than 5 s ago is read once more when those
+ * 5 s are over before it counts as gone (`sentWhereabouts`).
  */
 async function nextNonce(
   request: ChainDraftRequest,
@@ -352,12 +385,9 @@ async function nextNonce(
   }
   let gap: bigint | null = null;
   let known = false;
-  const nowMs = Date.now();
   for (const entry of sent) {
-    const where = await whereabouts(entry.txId, signal);
-    const justTaken =
-      entry.sentAt !== null && nowMs - entry.sentAt < SEEN_WITHIN_MS;
-    if (where === "gone" && !justTaken) {
+    const where = await sentWhereabouts(entry, signal);
+    if (where === "gone") {
       gap = entry.nonce;
       continue;
     }
@@ -469,8 +499,9 @@ export class ChainNonceGoneError extends ChainOperationError {
  * Runs `write` once more when the chain refused the nonce this browser
  * asked for. Only for a write that reads what it changes again and whose
  * signer does nothing but sign: the second run mustn't build on the first
- * run's reads, or repeat what its signature set off. The record is gone by
- * then, so the second draft takes the gateway's nonce.
+ * run's reads, or repeat what its signature set off. The record's nonces up
+ * to the refused one are gone by then, so the second draft takes the
+ * gateway's nonce, or the one after a write still held above it.
  */
 export async function withNonceRedraft<T>(write: () => Promise<T>): Promise<T> {
   try {
@@ -482,19 +513,6 @@ export async function withNonceRedraft<T>(write: () => Promise<T>): Promise<T> {
     return write();
   }
 }
-
-const sleep = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(new ChainOperationError("timeout", "Stopped waiting."));
-      },
-      { once: true }
-    );
-  });
 
 /**
  * How long a write waits: until its block is final, or until a block holds
@@ -566,7 +584,8 @@ const mayHaveArrived = (error: unknown, signal?: AbortSignal): boolean =>
  * Hands signed entries to the gateway. The draft's nonce is kept for the
  * next draft in its namespace once the gateway takes it, or when it may
  * have (no answer). A refusal of a nonce this browser asked for (0x0301)
- * drops the namespace's record. Throws what the gateway threw.
+ * drops the record's nonces up to the refused one. Throws what the gateway
+ * threw.
  *
  * A draft whose nonce another write from this browser took after the draft
  * was asked for isn't submitted: the two would contest the nonce and
@@ -589,8 +608,10 @@ export async function submitSigned(
       // The next draft goes after it until a read says the gateway doesn't
       // know it.
       rememberSent(draft, false);
-    } else if (asked !== undefined && isNonceGone(error)) {
-      forgetSent(asked);
+    } else if (asked?.nonce !== undefined && isNonceGone(error)) {
+      // The chain is past the refused nonce. The writes this browser sent
+      // above it stay known.
+      keepSentFrom(asked, BigInt(asked.nonce) + 1n);
     }
     throw error;
   }

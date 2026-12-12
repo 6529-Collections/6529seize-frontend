@@ -40,10 +40,15 @@ interface SentNonce {
   readonly sentAt: number | null;
 }
 
+/**
+ * A kept nonce as stored. `recordedAt` is when this browser kept it, after
+ * the submit, answered or not; `sentAt` is when the gateway took it.
+ */
 interface StoredNonce {
   readonly nonce: string;
   readonly txId: Hex;
   readonly expiresAt: number;
+  readonly recordedAt?: number;
   readonly sentAt?: number;
 }
 
@@ -65,6 +70,8 @@ const isStoredNonce = (value: unknown): value is StoredNonce =>
   DECIMAL.test(value["nonce"]) &&
   typeof value["txId"] === "string" &&
   typeof value["expiresAt"] === "number" &&
+  (value["recordedAt"] === undefined ||
+    typeof value["recordedAt"] === "number") &&
   (value["sentAt"] === undefined || typeof value["sentAt"] === "number");
 
 const namespaceKey = (principal: string, keyId: string, lane: string): string =>
@@ -221,15 +228,18 @@ export function rememberSent(
   const others = (records[sent.key] ?? []).filter(
     (kept) => kept.nonce !== sent.sent.nonce
   );
-  const kept = taken ? { ...sent.sent, sentAt: nowMs } : sent.sent;
+  const kept = taken
+    ? { ...sent.sent, recordedAt: nowMs, sentAt: nowMs }
+    : { ...sent.sent, recordedAt: nowMs };
   records[sent.key] = [kept, ...others].sort(highestFirst).slice(0, KEPT);
   save(records);
 }
 
 /**
- * Whether the gateway took another write with the draft's nonce from this
- * browser after `sinceMs`, the time the draft was asked for. The draft
- * would then contest that nonce: neither would go in.
+ * Whether this browser sent another write with the draft's nonce after
+ * `sinceMs`, the time the draft was asked for, whether or not its submit
+ * got an answer. The draft would then contest that nonce: neither would go
+ * in.
  */
 export function takenAfter(
   draft: ChainDraft,
@@ -240,18 +250,21 @@ export function takenAfter(
   if (mine === null) {
     return false;
   }
-  return (live(load(), nowMs)[mine.key] ?? []).some(
-    (sent) =>
+  return (live(load(), nowMs)[mine.key] ?? []).some((sent) => {
+    const keptAt = sent.recordedAt ?? sent.sentAt;
+    return (
       sent.nonce === mine.sent.nonce &&
       sent.txId.toLowerCase() !== draft.txId.toLowerCase() &&
-      sent.sentAt !== undefined &&
-      sent.sentAt > sinceMs
-  );
+      keptAt !== undefined &&
+      keptAt > sinceMs
+    );
+  });
 }
 
 /**
- * Drops the namespace's nonces below `nonce`: a block holds the one at
- * `nonce`, so the chain is past every one below it.
+ * Drops the namespace's nonces below `nonce`: the chain is past every one
+ * below it, because a block holds the one at `nonce` or the chain refused
+ * the one before it.
  */
 export function keepSentFrom(request: ChainDraftRequest, nonce: bigint): void {
   const key = namespaceOf(request);
@@ -260,7 +273,12 @@ export function keepSentFrom(request: ChainDraftRequest, nonce: bigint): void {
   if (key === null || list === undefined) {
     return;
   }
-  records[key] = list.filter((sent) => BigInt(sent.nonce) >= nonce);
+  const kept = list.filter((sent) => BigInt(sent.nonce) >= nonce);
+  if (kept.length === 0) {
+    delete records[key];
+  } else {
+    records[key] = kept;
+  }
   save(records);
 }
 
