@@ -115,9 +115,24 @@ describe("setting a sponsorship", () => {
     expect(beneficiaryRefusal({ kind, status })).toBe(want);
   });
 
-  it("sets aside only what the wallet holds", () => {
-    expect(setRefusal({ totalCap: 5n * UNIT }, 5n * UNIT)).toBeNull();
-    expect(setRefusal({ totalCap: 5n * UNIT + 1n }, 5n * UNIT)).toBe(
+  it("has its own words for an identity it can't pay for, and a short balance", () => {
+    const messages = EN_US_MESSAGES as Readonly<Record<string, string>>;
+    for (const name of ["TARGET_INACTIVE", "INSUFFICIENT_BALANCE"]) {
+      const key = refusalKey("FEE_SPONSOR_SET", { name });
+      expect(key).toBe(`transactions.records.FEE_SPONSOR_SET.refused.${name}`);
+      expect(Object.hasOwn(messages, key as string)).toBe(true);
+    }
+    expect(
+      messages[
+        "transactions.records.FEE_SPONSOR_SET.refused.INSUFFICIENT_BALANCE"
+      ]
+    ).toMatch(/fee/);
+  });
+
+  it("sets aside only what the wallet holds once the fee is taken", () => {
+    const funds = { balance: 5n * UNIT, fee: UNIT / 100n };
+    expect(setRefusal({ totalCap: 5n * UNIT - UNIT / 100n }, funds)).toBeNull();
+    expect(setRefusal({ totalCap: 5n * UNIT - UNIT / 100n + 1n }, funds)).toBe(
       "INSUFFICIENT_BALANCE"
     );
   });

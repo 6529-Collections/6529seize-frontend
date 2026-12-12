@@ -162,12 +162,10 @@ const refused = (op: string, name: string) => ({
 
 beforeEach(() => {
   jest.spyOn(Date, "now").mockReturnValue(NOW);
-  jest
-    .spyOn(chainGateway, "getOps")
-    .mockResolvedValue({
-      ruleVersion: 16,
-      currencyAsset: CURRENCY.toUpperCase() as Hex,
-    });
+  jest.spyOn(chainGateway, "getOps").mockResolvedValue({
+    ruleVersion: 16,
+    currencyAsset: CURRENCY.toUpperCase() as Hex,
+  });
   escrowsRead.mockReset().mockResolvedValue(LIST);
   escrowRead
     .mockReset()
@@ -229,6 +227,10 @@ describe("the money screens", () => {
 
   it("refuse in the record's words what the chain would refuse of the pick", async () => {
     const fund = await screen("add-to-held-payment");
+    expect(fund.guard({ escrowId: FUNDING })).toBeNull();
+    expect(fund.guard({ escrowId: FUNDING, amount: 0n })).toEqual(
+      refused("ESCROW_FUND", "FIELD_BOUND")
+    );
     expect(fund.guard({ escrowId: FUNDING, amount: 6n })).toBeNull();
     expect(fund.guard({ escrowId: FUNDING, amount: 7n })).toEqual(
       refused("ESCROW_FUND", "OVERBOOKED")

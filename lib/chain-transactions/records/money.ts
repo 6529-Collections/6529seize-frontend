@@ -189,16 +189,18 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
         label: "transactions.records.ESCROW_CREATE.fields.target",
       },
     },
-    refused: ["NOT_FOUND", "TARGET_INACTIVE"],
+    refused: ["NOT_FOUND", "TARGET_INACTIVE", "INSUFFICIENT_BALANCE"],
   },
   ESCROW_FUND: {
     group: "money",
     refused: [
+      "FIELD_BOUND",
       "ESCROW_ASSET_RETIRED",
       "NOT_AUTHORIZED_FOR_OBJECT",
       "ESCROW_TERMINAL",
       "ESCROW_PAST_DEADLINE",
       "OVERBOOKED",
+      "INSUFFICIENT_BALANCE",
     ],
   },
   ESCROW_RELEASE: {
@@ -233,6 +235,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       totalCap: FEE,
       perBeneficiaryDayCap: FEE_OR_NONE,
     },
+    refused: ["TARGET_INACTIVE", "INSUFFICIENT_BALANCE"],
   },
   FEE_SPONSOR_REVOKE: {
     group: "money",

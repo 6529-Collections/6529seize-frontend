@@ -1,5 +1,7 @@
 import type { Hex } from "viem";
 
+import { MONEY_BOUNDS } from "./createChecks";
+import { fits, type Funds } from "./funds";
 import type { MoneyOpName } from "./ops";
 import { isEnded, type EscrowFacts, type EscrowRow } from "./reads";
 
@@ -35,6 +37,7 @@ export const ESCROW_ACTION_OP = {
 
 /** The chain's names for the refusals these checks can see coming. */
 export type EscrowRefusal =
+  | "FIELD_BOUND"
   | "ESCROW_ASSET_RETIRED"
   | "ESCROW_TERMINAL"
   | "ESCROW_NOT_FUNDED"
@@ -92,27 +95,33 @@ function controlOf(
     : null;
 }
 
-/** The amount typed for ESCROW_FUND, and the wallet's balance once read. */
+/** The amount typed for ESCROW_FUND, and the wallet's funds once read. */
 interface FundAmount {
-  /** 0 when not yet typed. */
-  readonly amount?: bigint;
+  /** Null or left out while none is typed. */
+  readonly amount?: bigint | null;
   /** Null or left out while unread. */
-  readonly balance?: bigint | null;
+  readonly funds?: Funds | null;
 }
 
 /**
- * ESCROW_FUND by `who` of `amount`: only the funder, before the deadline,
- * and no more than the escrow still needs; with `balance` read, no more
- * than the wallet holds. A funded escrow (its status active) takes no
- * more, so any amount is more than it needs.
+ * ESCROW_FUND by `who` of `amount`: an amount from 1 to the supply cap
+ * (the chain's step 6, before any handler runs); then only the funder,
+ * before the deadline, and no more than the escrow still needs; with
+ * `funds` read, no more than the wallet holds once the fee is taken. A
+ * funded escrow (its status active) takes no more, so any amount is more
+ * than it needs. With no amount typed yet, whether the funder may add to
+ * it at all.
  */
 export function fundOpen(
   e: EscrowFacts,
   who: EscrowAsker,
   now: number,
   currency: Hex,
-  { amount = 0n, balance = null }: FundAmount = {}
+  { amount = null, funds = null }: FundAmount = {}
 ): EscrowOpen {
+  if (amount !== null && (amount < 1n || amount > MONEY_BOUNDS.maxAmount)) {
+    return no("FIELD_BOUND");
+  }
   if (!same(e.assetId, currency)) {
     return no("ESCROW_ASSET_RETIRED");
   }
@@ -128,11 +137,11 @@ export function fundOpen(
   if (
     e.status !== "funding" ||
     e.funded >= e.target ||
-    e.funded + amount > e.target
+    e.funded + (amount ?? 0n) > e.target
   ) {
     return no("OVERBOOKED");
   }
-  if (balance !== null && amount > balance) {
+  if (amount !== null && funds !== null && !fits(amount, funds)) {
     return no("INSUFFICIENT_BALANCE");
   }
   return open();

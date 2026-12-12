@@ -81,15 +81,15 @@ const idIn = (body: DoBody, field: string): Hex | null => {
   return typeof value === "string" ? lower(value) : null;
 };
 
-/** The amount typed, in base units; 0 until one is. */
-const amountIn = (body: DoBody): bigint => {
+/** The amount typed, in base units; null until one is. */
+const amountIn = (body: DoBody): bigint | null => {
   const value = body["amount"];
   if (typeof value === "bigint") {
     return value;
   }
   return typeof value === "string" && /^\d{1,39}$/.test(value)
     ? BigInt(value)
-    : 0n;
+    : null;
 };
 
 /** A picker's rows as the pick field's items, each said by its title. */

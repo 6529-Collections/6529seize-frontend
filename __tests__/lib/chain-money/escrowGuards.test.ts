@@ -4,6 +4,7 @@
 import type { Hex } from "viem";
 
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
+import { MONEY_BOUNDS } from "@/lib/chain-money/createChecks";
 import {
   ESCROW_ACTION_OP,
   ESCROW_ACTIONS,
@@ -128,25 +129,49 @@ describe("a held payment being funded", () => {
     expect(offeredActions(held(), stranger, at - 1, CURRENCY)).toEqual([]);
   });
 
-  it("takes no more than it still needs, nor more than the wallet holds", () => {
+  it("takes no more than it still needs, nor more than the wallet holds once the fee is taken", () => {
     const e = held();
-    expect(fundOpen(e, funder, NOW, CURRENCY, { amount: 6n })).toEqual({
-      ok: true,
-      principal: null,
-    });
-    expect(fundOpen(e, funder, NOW, CURRENCY, { amount: 7n })).toEqual({
-      ok: false,
-      refused: "OVERBOOKED",
-    });
-    expect(
-      fundOpen(e, funder, NOW, CURRENCY, { amount: 6n, balance: 5n })
-    ).toEqual({
+    const fund = (amount: bigint, balance?: bigint) =>
+      fundOpen(e, funder, NOW, CURRENCY, {
+        amount,
+        funds: balance === undefined ? null : { balance, fee: 3n },
+      });
+    expect(fund(6n)).toEqual({ ok: true, principal: null });
+    expect(fund(7n)).toEqual({ ok: false, refused: "OVERBOOKED" });
+    // The chain takes the fee first: 6 and a fee of up to 3 need 9.
+    expect(fund(6n, 9n).ok).toBe(true);
+    expect(fund(6n, 8n)).toEqual({
       ok: false,
       refused: "INSUFFICIENT_BALANCE",
     });
+    // A sponsorship that pays even a failed one leaves the fee at 0.
     expect(
-      fundOpen(e, funder, NOW, CURRENCY, { amount: 6n, balance: 6n }).ok
+      fundOpen(e, funder, NOW, CURRENCY, {
+        amount: 6n,
+        funds: { balance: 6n, fee: 0n },
+      }).ok
     ).toBe(true);
+  });
+
+  it("takes an amount from 1 to the supply cap before anything else, and none yet typed as no amount", () => {
+    // The step-6 bound comes first, even for a wallet that may not add.
+    for (const amount of [0n, MONEY_BOUNDS.maxAmount + 1n]) {
+      expect(fundOpen(held(), stranger, NOW, CURRENCY, { amount })).toEqual({
+        ok: false,
+        refused: "FIELD_BOUND",
+      });
+    }
+    expect(fundOpen(held(), funder, NOW, CURRENCY, { amount: 1n }).ok).toBe(
+      true
+    );
+    expect(fundOpen(held(), funder, NOW, CURRENCY)).toEqual({
+      ok: true,
+      principal: null,
+    });
+    expect(fundOpen(held({ funded: 10n }), funder, NOW, CURRENCY)).toEqual({
+      ok: false,
+      refused: "OVERBOOKED",
+    });
   });
 });
 
@@ -282,12 +307,20 @@ describe("any escrow", () => {
       });
     });
     expect(missing).toEqual([]);
-    // Its own words, not the shared ones, where the escrow says more.
+    // Its own words, not the shared ones, where the escrow says more: the
+    // amount's bounds, and a balance short of the amount plus the fee.
+    for (const name of [
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "FIELD_BOUND",
+      "INSUFFICIENT_BALANCE",
+    ]) {
+      expect(refusalKey("ESCROW_FUND", { name })).toBe(
+        `transactions.records.ESCROW_FUND.refused.${name}`
+      );
+    }
     expect(
-      refusalKey("ESCROW_FUND", { name: "NOT_AUTHORIZED_FOR_OBJECT" })
-    ).toBe(
-      "transactions.records.ESCROW_FUND.refused.NOT_AUTHORIZED_FOR_OBJECT"
-    );
+      messages["transactions.records.ESCROW_FUND.refused.INSUFFICIENT_BALANCE"]
+    ).toMatch(/fee/);
   });
 });
 

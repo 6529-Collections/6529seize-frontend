@@ -1,6 +1,8 @@
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { ChainDecision } from "@/lib/chain-waves/gateway";
 
+import { fits, type Funds } from "./funds";
+
 /**
  * What a new escrow needs of the chain's state when a block runs it
  * (chain-exec `handlers/escrow.rs` create, release 0.31.12), which the
@@ -105,9 +107,12 @@ export function prizeDecisionRefusal(
     : "TARGET_INACTIVE";
 }
 
-/** The money put in now must be in the funder's wallet. */
+/**
+ * The money put in now must be in the funder's wallet once the fee is
+ * taken: signed for the wallet itself, the fee comes from that wallet too.
+ */
 export const fundingRefusal = (
   initialAmount: bigint,
-  balance: bigint
+  funds: Funds
 ): EscrowCreateRefusal | null =>
-  initialAmount > balance ? "INSUFFICIENT_BALANCE" : null;
+  fits(initialAmount, funds) ? null : "INSUFFICIENT_BALANCE";

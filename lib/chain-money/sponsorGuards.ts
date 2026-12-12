@@ -5,6 +5,7 @@ import { u16 } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { OpSchema } from "@/lib/chain-transactions/opSchema";
 
+import { fits, type Funds } from "./funds";
 import { MEMBER, MEMBER_KIND, type FeeSponsorSetBody } from "./ops";
 import type { Sponsorship } from "./reads";
 
@@ -107,15 +108,16 @@ export function beneficiaryRefusal(
 }
 
 /**
- * FEE_SPONSOR_SET with the wallet's `balance` read: the amount set aside
- * leaves the wallet at once, so it must hold it (the fee is the draft's to
- * check).
+ * FEE_SPONSOR_SET with the wallet's `funds` read: the amount set aside
+ * leaves the wallet at once, after the fee. No sponsorship pays a
+ * sponsorship's own fee (fee mode 3 only, sponsor.rs), so `funds.fee` is
+ * the draft's maxFee.
  */
 export function setRefusal(
   body: Pick<FeeSponsorSetBody, "totalCap">,
-  balance: bigint
+  funds: Funds
 ): SponsorRefusal | null {
-  return body.totalCap > balance ? "INSUFFICIENT_BALANCE" : null;
+  return fits(body.totalCap, funds) ? null : "INSUFFICIENT_BALANCE";
 }
 
 /** A beneficiary as the body holds it: an identity's id, or a wallet's word. */

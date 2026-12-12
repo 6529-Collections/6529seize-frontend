@@ -119,9 +119,16 @@ describe("a held payment's controller", () => {
 });
 
 describe("the money put in now", () => {
-  it("must be in the wallet", () => {
-    expect(fundingRefusal(5n, 5n)).toBeNull();
-    expect(fundingRefusal(6n, 5n)).toBe("INSUFFICIENT_BALANCE");
+  it("must be in the wallet once the fee is taken", () => {
+    expect(fundingRefusal(5n, { balance: 7n, fee: 2n })).toBeNull();
+    expect(fundingRefusal(5n, { balance: 6n, fee: 2n })).toBe(
+      "INSUFFICIENT_BALANCE"
+    );
+    // Nothing put in now still leaves the fee to pay.
+    expect(fundingRefusal(0n, { balance: 2n, fee: 2n })).toBeNull();
+    expect(fundingRefusal(0n, { balance: 1n, fee: 2n })).toBe(
+      "INSUFFICIENT_BALANCE"
+    );
   });
 });
 
@@ -134,7 +141,14 @@ it("has words for each refusal", () => {
       true,
     ]);
   }
-  expect(refusalKey("ESCROW_CREATE", { name: "TARGET_INACTIVE" })).toBe(
-    "transactions.records.ESCROW_CREATE.refused.TARGET_INACTIVE"
-  );
+  // Its own words for each, which say what to do; a short balance names
+  // the fee.
+  for (const name of ["NOT_FOUND", "TARGET_INACTIVE", "INSUFFICIENT_BALANCE"]) {
+    expect(refusalKey("ESCROW_CREATE", { name })).toBe(
+      `transactions.records.ESCROW_CREATE.refused.${name}`
+    );
+  }
+  expect(
+    messages["transactions.records.ESCROW_CREATE.refused.INSUFFICIENT_BALANCE"]
+  ).toMatch(/fee/);
 });
