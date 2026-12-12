@@ -23,6 +23,38 @@ async function toastOf(error: unknown) {
   return setToast.mock.calls[0][0];
 }
 
+describe("what a moved wave's settings save says when it goes through", () => {
+  it.each([
+    [
+      "saved",
+      { changed: true, txId: "0xt", metadataCid: "0xc" },
+      {
+        type: "success",
+        message:
+          "Saved on the 6529 Network. 6529.io shows the change once it has copied it.",
+      },
+    ],
+    [
+      "unchanged",
+      { changed: false, txId: null, metadataCid: null },
+      {
+        type: "info",
+        message:
+          "The 6529 Network already has this setting, so there was nothing to sign.",
+      },
+    ],
+  ])("says when the setting is %s", async (_name, receipt, toast) => {
+    const setToast = jest.fn();
+    const sent = await saveWaveSettingsOnChain(
+      { admin_drop_deletion_enabled: true },
+      { save: jest.fn().mockResolvedValue(receipt), setToast, locale: "en-US" }
+    );
+    expect(sent).toBe(true);
+    expect(setToast).toHaveBeenCalledTimes(1);
+    expect(setToast).toHaveBeenCalledWith(toast);
+  });
+});
+
 describe("what a moved wave's settings save says when it is refused", () => {
   it.each([
     [
