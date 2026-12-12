@@ -55,6 +55,14 @@ const MESSAGE_REFUSED =
   "The poll is on the 6529 Network. Post its message again and the same poll goes with it, with no new fee.";
 const POST_AGAIN = "Post again";
 
+/**
+ * 6529.io links a poll to its message once its index has read the final
+ * block (once a minute) and its mirror has run after it (once a minute
+ * too). The Polls tab refetches at the usual time after the block is
+ * final, and again at this one.
+ */
+const POLL_LINK_REFRESH_MS = 150_000;
+
 const POINTER_KEYS: ReadonlySet<string> = new Set([
   CHAIN_POLL_METADATA_KEY,
   CHAIN_POLL_DOCUMENT_METADATA_KEY,
@@ -318,11 +326,12 @@ export function useChainPollSender({
       madeRef.current = null;
       // The wave's Polls tab lists the poll once 6529.io has read its final
       // block and linked it to the message.
-      scheduleIndexRefresh(() =>
+      const refreshPolls = () =>
         queryClient.invalidateQueries({
           queryKey: [QueryKey.WAVE_POLLS, { waveId }],
-        })
-      );
+        });
+      scheduleIndexRefresh(refreshPolls);
+      scheduleIndexRefresh(refreshPolls, POLL_LINK_REFRESH_MS);
       setToast(
         inBlock
           ? {

@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
@@ -9,6 +10,7 @@ import {
   useChainPollSender,
 } from "@/components/waves/create-drop-content/useChainPollSender";
 import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -174,7 +176,23 @@ describe("useChainPollSender", () => {
       expect.objectContaining({ type: "success" })
     );
     expect(hook.result.current.stage).toBeNull();
-    expect(scheduleIndexRefresh).toHaveBeenCalledTimes(1);
+    // Once at the usual time after the block is final, then again once
+    // 6529.io's mirror has likely linked the poll.
+    const schedule = scheduleIndexRefresh as jest.Mock;
+    expect(schedule).toHaveBeenCalledTimes(2);
+    expect(schedule.mock.calls[0]?.[1]).toBeUndefined();
+    expect(schedule.mock.calls[1]?.[1]).toBe(150_000);
+    const invalidate = jest.spyOn(QueryClient.prototype, "invalidateQueries");
+    for (const [refresh] of schedule.mock.calls as [() => unknown][]) {
+      invalidate.mockClear();
+      await act(async () => {
+        await refresh();
+      });
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: [QueryKey.WAVE_POLLS, { waveId: WAVE_UUID }],
+      });
+    }
+    invalidate.mockRestore();
   });
 
   it("queues nothing when the poll isn't made, and keeps the draft", async () => {
