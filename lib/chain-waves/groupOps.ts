@@ -68,7 +68,7 @@ export interface ChainGroupDefinition {
 }
 
 const WORD = /^0x[0-9a-f]{64}$/i;
-const ZERO = `0x${"0".repeat(64)}` as Hex;
+const ZERO: Hex = `0x${"0".repeat(64)}`;
 const ADDRESS_WORD = /^0x0{24}[0-9a-f]{40}$/i;
 const INT64_MAX = (1n << 63n) - 1n;
 const INT64_MIN = -(1n << 63n);
@@ -103,36 +103,41 @@ export const addressWord = (address: Hex): Hex => {
 const int64Hex = (value: bigint): string =>
   BigInt.asUintN(64, value).toString(16).padStart(16, "0");
 
+// The switches below keep a default that throws: an input built outside
+// TypeScript can carry a kind, metric or mode the enums don't list.
 const member = (input: ChainGroupMember, field: string) => {
-  if (input.kind === GroupMemberKind.PRINCIPAL) {
-    return { kind: input.kind, value: nonZeroWord(input.value, field) };
-  }
-  if (input.kind === GroupMemberKind.ADDRESS) {
-    const value = nonZeroWord(input.value, field);
-    if (!ADDRESS_WORD.test(value)) {
-      throw new RangeError(`${field} is not an address word`);
+  switch (input.kind) {
+    case GroupMemberKind.PRINCIPAL:
+      return { kind: input.kind, value: nonZeroWord(input.value, field) };
+    case GroupMemberKind.ADDRESS: {
+      const value = nonZeroWord(input.value, field);
+      if (!ADDRESS_WORD.test(value)) {
+        throw new RangeError(`${field} is not an address word`);
+      }
+      return { kind: input.kind, value };
     }
-    return { kind: input.kind, value };
+    default:
+      throw new RangeError(`${field} has an unknown kind`);
   }
-  throw new RangeError(`${field} has an unknown kind`);
 };
 
 const clause = (input: ChainGroupClause, field: string) => {
   const category = word(input.category, `${field}.category`);
   const rater = word(input.rater, `${field}.rater`);
-  if (input.metric === GroupMetric.REP) {
-    if (!isZero(rater) && isZero(category)) {
-      throw new RangeError(`${field} names a rater without a category`);
-    }
-  } else if (
-    input.metric === GroupMetric.TDH ||
-    input.metric === GroupMetric.NIC
-  ) {
-    if (!isZero(category) || !isZero(rater)) {
-      throw new RangeError(`${field} gives TDH or NIC a category or rater`);
-    }
-  } else {
-    throw new RangeError(`${field} has a metric the chain doesn't take yet`);
+  switch (input.metric) {
+    case GroupMetric.REP:
+      if (!isZero(rater) && isZero(category)) {
+        throw new RangeError(`${field} names a rater without a category`);
+      }
+      break;
+    case GroupMetric.TDH:
+    case GroupMetric.NIC:
+      if (!isZero(category) || !isZero(rater)) {
+        throw new RangeError(`${field} gives TDH or NIC a category or rater`);
+      }
+      break;
+    default:
+      throw new RangeError(`${field} has a metric the chain doesn't take yet`);
   }
   for (const [name, value] of [
     ["min", input.min],
@@ -214,14 +219,18 @@ function definitionBody(input: ChainGroupDefinition) {
     memberKey,
     "excludes"
   );
-  if (input.predicateMode === GroupPredicateMode.LIST_ONLY) {
-    if (clauses.length > 0 || includes.length === 0) {
-      throw new RangeError(
-        "a list-only group names its people and has no clauses"
-      );
-    }
-  } else if (input.predicateMode !== GroupPredicateMode.ALL_CLAUSES) {
-    throw new RangeError("predicateMode is unknown");
+  switch (input.predicateMode) {
+    case GroupPredicateMode.LIST_ONLY:
+      if (clauses.length > 0 || includes.length === 0) {
+        throw new RangeError(
+          "a list-only group names its people and has no clauses"
+        );
+      }
+      break;
+    case GroupPredicateMode.ALL_CLAUSES:
+      break;
+    default:
+      throw new RangeError("predicateMode is unknown");
   }
   const included = new Set(includes.map(memberKey));
   if (excludes.some((m) => included.has(memberKey(m)))) {

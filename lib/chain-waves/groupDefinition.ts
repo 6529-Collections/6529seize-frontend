@@ -29,7 +29,7 @@ import {
  * is the group.
  */
 
-const ZERO = `0x${"0".repeat(64)}` as Hex;
+const ZERO: Hex = `0x${"0".repeat(64)}`;
 const WALLET = /^0x[0-9a-f]{40}$/i;
 
 const refuse = (sentence: string): never => {
@@ -129,23 +129,21 @@ function categoryOf(name: string | null): Hex {
  * wallet, which the writer resolves to a principal before it calls
  * `groupDefinitionOf`.
  */
-export const repRaterOf = (group: ApiCreateGroupDescription): string | null =>
-  group.rep.user_identity?.trim() || null;
+export function repRaterOf(group: ApiCreateGroupDescription): string | null {
+  const named = group.rep.user_identity?.trim() ?? "";
+  return named === "" ? null : named;
+}
 
 /**
- * The chain definition of 6529.io's group form. `rater` is the principal
- * of `repRaterOf(group)`, or null when the form names none. `defHash` is
- * the commitment to the group's description document, or null.
+ * Refuses, in this order, what a group on the 6529 Network can't hold:
+ * hidden criteria and members, levels, NFTs, grants, xTDH, one person's
+ * NIC and REP given.
  */
-export function groupDefinitionOf(
+function refuseWhatTheChainCantHold(
   group: ApiCreateGroupDescription,
-  options: {
-    readonly isPrivate?: boolean | undefined;
-    readonly rater: Hex | null;
-    readonly defHash: Hex | null;
-  }
-): ChainGroupDefinition {
-  if (options.isPrivate === true) {
+  isPrivate: boolean | undefined
+): void {
+  if (isPrivate === true) {
     refuse(PRIVATE);
   }
   if (group.level.min !== null || group.level.max !== null) {
@@ -167,10 +165,29 @@ export function groupDefinitionOf(
   if (group.cic.user_identity?.trim()) {
     refuse(NIC_FROM);
   }
-  const repNamed = repRaterOf(group) !== null;
-  if (repNamed && group.rep.direction === ApiGroupFilterDirection.Sent) {
+  if (
+    repRaterOf(group) !== null &&
+    group.rep.direction === ApiGroupFilterDirection.Sent
+  ) {
     refuse(REP_GIVEN);
   }
+}
+
+/**
+ * The chain definition of 6529.io's group form. `rater` is the principal
+ * of `repRaterOf(group)`, or null when the form names none. `defHash` is
+ * the commitment to the group's description document, or null.
+ */
+export function groupDefinitionOf(
+  group: ApiCreateGroupDescription,
+  options: {
+    readonly isPrivate?: boolean | undefined;
+    readonly rater: Hex | null;
+    readonly defHash: Hex | null;
+  }
+): ChainGroupDefinition {
+  refuseWhatTheChainCantHold(group, options.isPrivate);
+  const repNamed = repRaterOf(group) !== null;
   const category = categoryOf(group.rep.category);
   if (options.rater !== null && category === ZERO) {
     refuse(RATER_CATEGORY);

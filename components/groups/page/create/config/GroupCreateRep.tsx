@@ -55,7 +55,7 @@ export default function GroupCreateRep({
               setPositiveOnly={setPositiveOnly}
             />
           </div>
-          {!networkGroup && rep.user_identity && rep.direction && (
+          {!networkGroup && rep.user_identity && rep.direction !== null && (
             <div className="tw-mb-4">
               <GroupCreateDirection
                 direction={rep.direction}

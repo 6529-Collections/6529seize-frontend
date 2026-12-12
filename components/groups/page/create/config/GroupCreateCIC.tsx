@@ -40,7 +40,7 @@ export default function GroupCreateCIC({
               : "Specify the NIC and optionally set the identity who gave it."}
           </p>
         </div>
-        {!networkGroup && cic.user_identity && cic.direction && (
+        {!networkGroup && cic.user_identity && cic.direction !== null && (
           <div className="tw-mb-4">
             <GroupCreateDirection
               direction={cic.direction}

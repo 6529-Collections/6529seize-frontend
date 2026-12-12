@@ -32,7 +32,8 @@ export function chainRolesOf(
       return ["post"];
     case WaveGroupType.ADMIN:
       return ["admin"];
-    default:
+    case WaveGroupType.DROP:
+    case WaveGroupType.VOTE:
       return null;
   }
 }

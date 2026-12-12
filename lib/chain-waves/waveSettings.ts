@@ -56,7 +56,7 @@ interface ChainWaveManager {
 
 const HEAD = { at: "head" } as const;
 const ZERO_ID = /^0x0{64}$/i;
-const ZERO_GROUP_ID = `0x${"0".repeat(64)}` as Hex;
+const ZERO_GROUP_ID: Hex = `0x${"0".repeat(64)}`;
 const CID_BYTES = /^0x01[0-9a-f]{70,72}$/i;
 const lower = (value: string): string => value.toLowerCase();
 

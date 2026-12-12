@@ -7,7 +7,7 @@ import { objectId, ObjectKind } from "@/lib/chain/codec/ids";
 import {
   DocClass,
   docBytes,
-  docCid,
+  docCid as documentCid,
   docCommitment,
   freshDocNonce,
   storeDoc,
@@ -57,7 +57,7 @@ const GROUP_PENDING =
 const MAX_NAME_LENGTH = 100;
 
 /** A placeholder rater for the form check before any read. */
-const SOME_RATER = `0x${"01".repeat(32)}` as Hex;
+const SOME_RATER: Hex = `0x${"01".repeat(32)}`;
 
 /**
  * The group's description document, version 1: what a GROUP_CREATE or
@@ -89,7 +89,7 @@ export function groupDocument(input: {
   });
   return {
     bytes,
-    cid: docCid(bytes),
+    cid: documentCid(bytes),
     defHash: docCommitment(DocClass.GROUP, input.nonceWord, bytes),
   };
 }
@@ -246,7 +246,7 @@ export async function writeChainGroupReplace(
   // The reads and the store take time: another change since the first
   // read would be replaced without being seen.
   const current = await wavesGateway.getGroupRecord(groupId, signal);
-  if (current === null || current.version !== group.version) {
+  if (current?.version !== group.version) {
     refuse(
       "This group changed on the 6529 Network just now. Reload the page and try again."
     );

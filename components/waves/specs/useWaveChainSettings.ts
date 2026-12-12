@@ -17,7 +17,15 @@ import type {
   ChainWaveGroupRole,
   ChainWaveSettingsReceipt,
   WaveOn6529io,
+  writeChainWaveGroup,
+  writeChainWaveSettings,
 } from "@/lib/chain-waves/waveSettings";
+
+/** The settings writers a guarded write calls. */
+interface WaveSettingsWriters {
+  readonly writeChainWaveSettings: typeof writeChainWaveSettings;
+  readonly writeChainWaveGroup: typeof writeChainWaveGroup;
+}
 
 const MANAGER_KEY = "chain-wave-manager";
 const MANAGER_STALE_MS = 60_000;
@@ -162,7 +170,7 @@ export function useWaveChainSettings(
   const guarded = useCallback(
     async (
       write: (
-        settings: typeof import("@/lib/chain-waves/waveSettings"),
+        settings: WaveSettingsWriters,
         signing: { readonly config: Config; readonly wallet: Hex }
       ) => Promise<ChainWaveSettingsReceipt>
     ): Promise<ChainWaveSettingsReceipt> => {
@@ -207,8 +215,8 @@ export function useWaveChainSettings(
 
   const save = useCallback(
     (edit: WaveDocumentEdit) =>
-      guarded(({ writeChainWaveSettings }, { config, wallet }) =>
-        writeChainWaveSettings(config, wallet, {
+      guarded(({ writeChainWaveSettings }, signing) =>
+        writeChainWaveSettings(signing.config, signing.wallet, {
           waveId: wave.id,
           edit,
           on6529io: waveOn6529io(wave),
@@ -219,13 +227,13 @@ export function useWaveChainSettings(
 
   const saveGroup = useCallback(
     (roles: readonly ChainWaveGroupRole[], groupId: string | null) =>
-      guarded(async ({ writeChainWaveGroup }, { config, wallet }) =>
-        writeChainWaveGroup(config, wallet, {
+      guarded(async ({ writeChainWaveGroup }, signing) =>
+        writeChainWaveGroup(signing.config, signing.wallet, {
           waveId: wave.id,
           roles,
           groupId,
           on6529io: waveOn6529io(wave),
-          inDesktop: await inDesktopWallet(config),
+          inDesktop: await inDesktopWallet(signing.config),
         })
       ),
     [guarded, wave]
