@@ -205,6 +205,12 @@ const NOT_DRAWN: ContentImageView = { kind: "none" };
 /**
  * The header's choices for an identity, as a copy that draws no document
  * image shows them. `siteAbout` is 6529.io's About, or null for none.
+ *
+ * Where the document names its own picture or banner image, the page
+ * keeps showing 6529.io's until it has read that image. This copy reads
+ * no document image, so it shows no picture there, and a banner given
+ * only as an image is the plain background. 6529.io's image there is one
+ * the document replaces, so this copy leaves it out.
  */
 export function drawnContentOf(
   profile: ApiIdentity,
@@ -219,7 +225,8 @@ export function drawnContentOf(
   };
   const header = headerContentOf(profile, site, {
     content,
-    picture: NOT_DRAWN,
+    // Only a picture the document names is one this copy doesn't draw.
+    picture: content?.picture ? NOT_DRAWN : null,
     bannerImage: NOT_DRAWN,
   });
   let banner: DrawnBanner = { kind: "site" };

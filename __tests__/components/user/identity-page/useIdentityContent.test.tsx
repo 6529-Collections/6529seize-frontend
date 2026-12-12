@@ -396,4 +396,11 @@ describe("drawnContentOf", () => {
       banner: { kind: "document", colors: ["#1f3a8a", "#0f766e"] },
     });
   });
+
+  it("keeps the header's own picture where neither 6529.io nor the import's document has one", () => {
+    expect(
+      drawnContentOf(profile(BARE), null, { ...IMPORTED, picture: null })
+        .sitePicture
+    ).toBe(true);
+  });
 });

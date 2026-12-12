@@ -496,6 +496,15 @@ describe("user tab page via createUserTabPage", () => {
       expect(meta["ogImage"]).toBe("/api/og-metadata/profiles/dave");
     });
 
+    it("keeps the identity's card for the import's document where neither 6529.io nor the document has a picture", async () => {
+      const meta = await metadataWith(
+        { ...SIGNED, picture: null, imported: true },
+        { pfp: null }
+      );
+      expect(meta["ogImage"]).toBe("/api/og-metadata/profiles/dave");
+      expect(meta["twitterCard"]).not.toBe("summary");
+    });
+
     it("keeps 6529.io's About and card where there is no document", async () => {
       const meta = await metadataWith(null);
       expect(meta["description"]).toBe(SITE_BIO);
