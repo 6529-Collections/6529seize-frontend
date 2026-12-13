@@ -37,6 +37,8 @@ import { fieldHelpPart, helpText, sayLine } from "./doWords";
 export interface FieldEnv {
   readonly locale: SupportedLocale;
   readonly busy: boolean;
+  /** The entry's slug, which the console names its mistakes by. */
+  readonly slug: string;
   /** The row's id, which the entry's help is written under. */
   readonly rowId: string;
   /** Problems by a field's place ("grantees.0.id"). */

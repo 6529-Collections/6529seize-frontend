@@ -91,6 +91,7 @@ export function DoFields({
   const env: FieldEnv = {
     locale,
     busy: busyIn(state),
+    slug: state.current.slug,
     rowId,
     problems: reading.problems,
     waiting: new Set(reading.waiting),

@@ -12,6 +12,7 @@ import { bodyOf } from "@/lib/chain-transactions/do/fieldValues";
 import type { Form, FormField } from "@/lib/chain-transactions/do/form";
 
 import {
+  devFileProblems,
   devStartFlags,
   pickOffers,
   startFlagsProblems,
@@ -169,6 +170,28 @@ describe("pickOffers", () => {
     expect(text).toContain("/transactions/do/test-entry");
     expect(text).toContain('"perms"');
     expect(text).toContain("bit 256 doesn't fit 8 bits");
+  });
+});
+
+describe("devFileProblems", () => {
+  it("names the entry, the file field and each mistake, as a pick's are named", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    devFileProblems("test-entry", "grants", [
+      "key a twice",
+      "an item with no key",
+    ]);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0]?.[0]).toBe(
+      '/transactions/do/test-entry: the items of the file field "grants" can\'t be offered: key a twice; an item with no key'
+    );
+    logged.mockRestore();
+  });
+
+  it("logs nothing where the file's items have no mistakes", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    devFileProblems("test-entry", "grants", []);
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
 
