@@ -108,6 +108,22 @@ const levelOf = (
 ): Level => ({ label, types: new Map(fields), filled, top });
 
 /**
+ * Text: into a bytes field only through its own encoding (`bytes`), and
+ * an encoding only into a bytes field, so the body never holds a string
+ * where the chain reads bytes.
+ */
+function textProblems(at: string, encodes: boolean, type: CeType): string[] {
+  const intoBytes = type.kind === "bytes" || type.kind === "bytesN";
+  if (intoBytes && !encodes) {
+    return [`${at} fills a bytes field, but doesn't encode its text to bytes`];
+  }
+  if (encodes && !intoBytes) {
+    return [`${at} encodes its text to bytes, but isn't a bytes field`];
+  }
+  return [];
+}
+
+/**
  * An account: an identity's id or a wallet's address word, so a 32-byte
  * word either way, and its kind's field and codes where it writes one.
  */
@@ -286,11 +302,7 @@ function fieldProblems(
         ? []
         : [`${at} isn't a 32-byte word`];
     case "text":
-      return field.bytes !== undefined &&
-        inner.kind !== "bytes" &&
-        inner.kind !== "bytesN"
-        ? [`${at} encodes its text to bytes, but isn't a bytes field`]
-        : [];
+      return textProblems(at, field.bytes !== undefined, inner);
     case "document":
       return field.empty === true && inner.kind !== "bytes"
         ? [`${at} can't be left empty`]
@@ -614,7 +626,7 @@ describe("the /transactions/do entries", () => {
       kind: "struct",
       fields: {
         flags: { kind: "number" },
-        categories: { kind: "list", item: { kind: "text" } },
+        categories: { kind: "list", item: { kind: "word" } },
       },
     } as const;
     const grantees = {
@@ -893,6 +905,29 @@ describe("the /transactions/do entries", () => {
       "grant-wordday: endDay isn't a 32-byte word",
       "create-wordshort: legacyId isn't a 32-byte word",
       "create-handlebytes: handle encodes its text to bytes, but isn't a bytes field",
+    ]);
+  });
+
+  it("put text into a bytes field only through its own encoding, never as a string", () => {
+    const create = (row: string, fields: EntryFields): DoEntry =>
+      doEntry({
+        op: "IDENTITY_CREATE",
+        row,
+        slug: `create-${row.toLowerCase()}`,
+        actor: "wallet",
+        fields,
+      });
+    const entries = [
+      create("encoded", {
+        profileDocCid: { kind: "text", bytes: () => null },
+        handle: { kind: "text" },
+      }),
+      create("plainCid", { profileDocCid: { kind: "text" } }),
+      create("plainId", { legacyId: { kind: "text" } }),
+    ];
+    expect(entryProblems(entries, rowsFor(entries))).toEqual([
+      "create-plaincid: profileDocCid fills a bytes field, but doesn't encode its text to bytes",
+      "create-plainid: legacyId fills a bytes field, but doesn't encode its text to bytes",
     ]);
   });
 
