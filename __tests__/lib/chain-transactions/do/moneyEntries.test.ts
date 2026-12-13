@@ -18,6 +18,7 @@ import type {
   DoBody,
   DoContext,
   DoEntry,
+  DoFound,
 } from "@/lib/chain-transactions/do/entry";
 
 /**
@@ -142,19 +143,40 @@ function entry(slug: string): DoEntry {
 
 /**
  * An entry's reads for `c`, then its pick's items and the notes under
- * them, and its guard's word.
+ * them; and for a body, what the pick's own read finds once an item is
+ * picked, as the screen runs it, with the guard's word and whom the change
+ * acts for.
  */
 async function screen(slug: string, c: DoContext = ctx()) {
   const e = entry(slug);
   const reads = await e.reads?.(c);
-  const pick = Object.values(e.fields ?? {}).find((f) => f.kind === "pick");
+  const named = Object.entries(e.fields ?? {}).find(
+    ([, field]) => field.kind === "pick"
+  );
+  const name = named?.[0];
+  const pick = named?.[1];
+  const found = async (body: DoBody): Promise<DoFound> =>
+    name === undefined ||
+    pick?.kind !== "pick" ||
+    pick.read === undefined ||
+    body[name] === undefined
+      ? {}
+      : { [name]: await pick.read(body[name], c) };
   return {
     reads,
     items: pick?.kind === "pick" ? pick.items(reads, c) : [],
     notes: pick?.kind === "pick" ? (pick.notes?.(reads, c) ?? []) : [],
-    guard: (body: DoBody) => e.guard?.(body, reads, c, {}) ?? null,
+    found,
+    guard: async (body: DoBody) =>
+      e.guard?.(body, reads, c, await found(body)) ?? null,
+    actor: async (body: DoBody) =>
+      typeof e.actor === "function"
+        ? e.actor(body, reads, c, await found(body))
+        : e.actor,
   };
 }
+
+const GONE = { words: "transactions.records.refused.NOT_FOUND" };
 
 const refused = (op: string, name: string) => ({
   words: `transactions.records.${op}.refused.${name}`,
@@ -181,14 +203,19 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("the money screens", () => {
-  it("sign each held payment action and a sponsorship's end, for the wallet or its identity", () => {
+  it("sign each held payment action, for whom the payment picked says, and a sponsorship's end", () => {
     expect(
-      MONEY_ENTRIES.map((e) => [e.slug, e.op, e.actor, e.confirm?.kind ?? null])
+      MONEY_ENTRIES.map((e) => [
+        e.slug,
+        e.op,
+        typeof e.actor === "function" ? "picked" : e.actor,
+        e.confirm?.kind ?? null,
+      ])
     ).toEqual([
-      ["add-to-held-payment", "ESCROW_FUND", "wallet", null],
-      ["pay-out-held-payment", "ESCROW_RELEASE", "identity", "tick"],
-      ["send-held-payment-back", "ESCROW_REFUND", "wallet", null],
-      ["cancel-held-payment", "ESCROW_CANCEL", "identity", "tick"],
+      ["add-to-held-payment", "ESCROW_FUND", "picked", null],
+      ["pay-out-held-payment", "ESCROW_RELEASE", "picked", "tick"],
+      ["send-held-payment-back", "ESCROW_REFUND", "picked", null],
+      ["cancel-held-payment", "ESCROW_CANCEL", "picked", "tick"],
       ["end-sponsorship", "FEE_SPONSOR_REVOKE", "wallet", null],
     ]);
     expect(entry("add-to-held-payment").fields?.["amount"]).toEqual({
@@ -197,10 +224,10 @@ describe("the money screens", () => {
     });
   });
 
-  it("read each held payment an action may apply to, once, and offer it by its title", async () => {
+  it("offer each held payment an action may apply to by its title, and read only the one picked", async () => {
     const fund = await screen("add-to-held-payment");
     expect(escrowsRead).toHaveBeenCalledWith(WALLET, signal);
-    expect(escrowRead.mock.calls).toEqual([[FUNDING, signal]]);
+    expect(escrowRead).not.toHaveBeenCalled();
     const titleValues = { target: amount(10n), date: time(NOW + DAY) };
     expect(fund.items).toEqual([
       {
@@ -217,10 +244,14 @@ describe("the money screens", () => {
         ],
       },
     ]);
+    expect(await fund.found({ escrowId: FUNDING })).toEqual({
+      escrowId: facts(FUNDING),
+    });
+    expect(escrowRead.mock.calls).toEqual([[FUNDING, signal]]);
 
     escrowRead.mockClear();
     const release = await screen("pay-out-held-payment");
-    expect(escrowRead.mock.calls.map(([id]) => id)).toEqual([PRIZE]);
+    expect(escrowRead).not.toHaveBeenCalled();
     expect(release.items).toEqual([
       {
         key: PRIZE,
@@ -242,7 +273,7 @@ describe("the money screens", () => {
     expect(escrowsRead).not.toHaveBeenCalled();
     expect(none.items).toEqual([]);
     expect(none.notes).toEqual([]);
-    expect(none.guard({ escrowId: FUNDING, amount: 1n })).toBeNull();
+    expect(await none.guard({ escrowId: FUNDING, amount: 1n })).toBeNull();
 
     for (const answer of ["unknown", null]) {
       escrowsRead.mockResolvedValue(answer);
@@ -250,7 +281,6 @@ describe("the money screens", () => {
       sponsorshipsRead.mockResolvedValue(answer);
       await expect(screen("end-sponsorship")).rejects.toThrow();
     }
-    expect(escrowRead).not.toHaveBeenCalled();
   });
 
   it("say under each pick what the list leaves out", async () => {
@@ -292,20 +322,18 @@ describe("the money screens", () => {
 
   it("refuse in the record's words what the chain would refuse of the pick", async () => {
     const fund = await screen("add-to-held-payment");
-    expect(fund.guard({ escrowId: FUNDING })).toBeNull();
-    expect(fund.guard({ escrowId: FUNDING, amount: 0n })).toEqual(
+    expect(await fund.guard({ escrowId: FUNDING })).toBeNull();
+    expect(await fund.guard({ escrowId: FUNDING, amount: 0n })).toEqual(
       refused("ESCROW_FUND", "FIELD_BOUND")
     );
-    expect(fund.guard({ escrowId: FUNDING, amount: 6n })).toBeNull();
-    expect(fund.guard({ escrowId: FUNDING, amount: 7n })).toEqual(
+    expect(await fund.guard({ escrowId: FUNDING, amount: 6n })).toBeNull();
+    expect(await fund.guard({ escrowId: FUNDING, amount: 7n })).toEqual(
       refused("ESCROW_FUND", "OVERBOOKED")
     );
     expect(
-      fund.guard({ escrowId: FUNDING.toUpperCase(), amount: "7" })
+      await fund.guard({ escrowId: FUNDING.toUpperCase(), amount: "7" })
     ).toEqual(refused("ESCROW_FUND", "OVERBOOKED"));
-    // A payment the screen didn't read is the chain's to judge.
-    expect(fund.guard({ escrowId: PAID, amount: 7n })).toBeNull();
-    expect(fund.guard({})).toBeNull();
+    expect(await fund.guard({})).toBeNull();
 
     escrowRead.mockImplementation((id: Hex) =>
       Promise.resolve(facts(id, { status: "active", funded: 10n }))
@@ -315,14 +343,105 @@ describe("the money screens", () => {
       escrows: [row(FUNDING, { roles: ["controller"], status: "active" })],
     });
     const release = await screen("pay-out-held-payment");
-    expect(release.guard({ escrowId: FUNDING })).toEqual(
+    expect(await release.guard({ escrowId: FUNDING })).toEqual(
       refused("ESCROW_RELEASE", "NOT_AUTHORIZED_FOR_OBJECT")
     );
     const asController = await screen(
       "pay-out-held-payment",
       ctx({ wallet: OTHER })
     );
-    expect(asController.guard({ escrowId: FUNDING })).toBeNull();
+    expect(await asController.guard({ escrowId: FUNDING })).toBeNull();
+  });
+
+  it("refuse a picked payment its own read finds gone, and stop at one it can't read", async () => {
+    const fund = await screen("add-to-held-payment");
+    expect(entry("add-to-held-payment").fields?.["escrowId"]).toMatchObject({
+      kind: "pick",
+      read: expect.any(Function),
+    });
+    escrowRead.mockResolvedValue(null);
+    expect(await fund.guard({ escrowId: FUNDING, amount: 1n })).toEqual(GONE);
+    const back = await screen("send-held-payment-back");
+    expect(await back.guard({ escrowId: FUNDING })).toEqual(GONE);
+
+    escrowRead.mockResolvedValue("unknown");
+    await expect(
+      fund.guard({ escrowId: FUNDING, amount: 1n })
+    ).rejects.toThrow();
+    escrowRead.mockRejectedValue(new Error("offline"));
+    await expect(fund.found({ escrowId: FUNDING })).rejects.toThrow("offline");
+
+    // Another payment's facts, or none, are never taken for the pick's.
+    const guard = entry("add-to-held-payment").guard;
+    for (const found of [{ escrowId: facts(PAID) }, { escrowId: null }, {}]) {
+      expect(
+        guard?.({ escrowId: FUNDING, amount: 1n }, fund.reads, ctx(), found)
+      ).toEqual(GONE);
+    }
+  });
+
+  it("act for the identity only where the chain has the payment's identity sign, else for the wallet", async () => {
+    const alone = ctx({ identity: null });
+    const funded = { status: "active", funded: 10n } as const;
+
+    // A payment a wallet controls: that wallet pays it out, in no identity.
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(
+        facts(id, {
+          ...funded,
+          controller: { kind: "wallet", account: WALLET },
+        })
+      )
+    );
+    const byWallet = await screen("pay-out-held-payment", alone);
+    expect(await byWallet.actor({ escrowId: FUNDING })).toBe("wallet");
+    expect(await byWallet.guard({ escrowId: FUNDING })).toBeNull();
+
+    // One an identity controls: one of its wallets acts for it.
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(
+        facts(id, {
+          ...funded,
+          controller: { kind: "identity", account: IDENTITY },
+        })
+      )
+    );
+    const byIdentity = await screen("pay-out-held-payment");
+    expect(await byIdentity.actor({ escrowId: FUNDING })).toBe("identity");
+    expect(await byIdentity.guard({ escrowId: FUNDING })).toBeNull();
+    const cancelled = await screen("cancel-held-payment");
+    expect(await cancelled.actor({ escrowId: FUNDING })).toBe("identity");
+
+    // The funder cancels one it is still funding, for itself.
+    escrowRead.mockImplementation((id: Hex) => Promise.resolve(facts(id)));
+    const cancel = await screen("cancel-held-payment", alone);
+    expect(await cancel.actor({ escrowId: FUNDING })).toBe("wallet");
+    expect(await cancel.guard({ escrowId: FUNDING })).toBeNull();
+
+    // Anyone pays out a prize once its result is counted.
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(
+        facts(id, {
+          ...funded,
+          prize: true,
+          controller: null,
+          decisionId: `0x${"d1".repeat(32)}`,
+          resultTime: NOW - DAY,
+          result: "decided",
+        })
+      )
+    );
+    const prize = await screen("pay-out-held-payment", alone);
+    expect(await prize.actor({ escrowId: PRIZE })).toBe("wallet");
+    expect(await prize.guard({ escrowId: PRIZE })).toBeNull();
+
+    // Before a pick, and for adding to one or sending one back: the wallet.
+    expect(await prize.actor({})).toBe("wallet");
+    escrowRead.mockImplementation((id: Hex) => Promise.resolve(facts(id)));
+    const fund = await screen("add-to-held-payment");
+    expect(await fund.actor({ escrowId: FUNDING })).toBe("wallet");
+    const back = await screen("send-held-payment-back");
+    expect(await back.actor({ escrowId: FUNDING })).toBe("wallet");
   });
 
   it("send a held payment back only once it is due, and cancel it only before its deadline", async () => {
@@ -334,7 +453,7 @@ describe("the money screens", () => {
       Promise.resolve(facts(id, { deadline: NOW + DAY }))
     );
     const back = await screen("send-held-payment-back");
-    expect(back.guard({ escrowId: FUNDING })).toEqual(
+    expect(await back.guard({ escrowId: FUNDING })).toEqual(
       refused("ESCROW_REFUND", "ESCROW_NOT_DUE")
     );
 
@@ -343,7 +462,7 @@ describe("the money screens", () => {
       Promise.resolve(facts(id, { deadline: NOW - 1 }))
     );
     const cancel = await screen("cancel-held-payment");
-    expect(cancel.guard({ escrowId: FUNDING })).toEqual(
+    expect(await cancel.guard({ escrowId: FUNDING })).toEqual(
       refused("ESCROW_CANCEL", "ESCROW_PAST_DEADLINE")
     );
   });
