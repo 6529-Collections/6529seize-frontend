@@ -162,8 +162,23 @@ export const OP_TYPE_VECTORS: Readonly<Record<string, TypeVector>> = {
 
 /**
  * One transaction whole, as the validator writes it: the network, the
- * header's fields that aren't zero (envelope.ts `txHeader` fills the
- * rest), the body, and the bytes and txId the page must write for them.
+ * header's fields that differ from envelope.ts `txHeader`'s defaults
+ * (ruleVersion 1, keyType 1, every other field zero), the body, and the
+ * bytes and txId the page must write for them.
+ *
+ * Where the validator gives only signed bytes (SERVING_GRANT's, in
+ * ai/chain-transactions-vectors*.json `signedTx`), the example for the
+ * first case form:
+ * 1. comes from the file whose case bodies equal the chain's listing
+ *    (tests/support/chainOps.ts), and says why, with the file's sha256
+ *    and the validator commit;
+ * 2. takes `txId` and `ceBody` from the vector;
+ * 3. cuts `unsigned` from the vector's `signedTx` where its `ceBody`
+ *    ends, never at the length the page's encoder writes, keeps
+ *    `signedTx`, and holds `signedTx` to start with `unsigned` and
+ *    `unsigned` to end with `ceBody`;
+ * 4. is shown to fail with the case tag written as a u8, or
+ *    little-endian.
  */
 export interface TxExample {
   readonly networkId: Hex;
@@ -171,7 +186,10 @@ export interface TxExample {
   readonly body: Readonly<Record<string, unknown>>;
   /** The body's CE bytes, where the file gives them. */
   readonly ceBody?: Hex;
-  /** The SignedTx bytes up to and including the body (P40 §13). */
+  /**
+   * The SignedTx bytes up to and including the body (P40 §13); cut from
+   * the signed bytes where the validator gives only those (above).
+   */
   readonly unsigned: Hex;
   readonly txId: Hex;
 }

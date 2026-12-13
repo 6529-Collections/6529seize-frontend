@@ -155,6 +155,7 @@ describe("the /transactions/do entries", () => {
     const release = (over: Partial<DoEntry>): DoEntry =>
       doEntry({
         op: "HANDLE_RELEASE",
+        row: "release",
         slug: "release-handle",
         actor: "identity",
         ...over,
@@ -211,6 +212,7 @@ describe("the /transactions/do entries", () => {
     const grant = (over: Partial<DoEntry>): DoEntry =>
       doEntry({
         op: "PTDH_GRANT",
+        row: "grant",
         slug: "grant",
         actor: "identity",
         lane: () => 7,

@@ -48,7 +48,7 @@ export const EXAMPLE_BATCH = familyOperation(
   0x09fb,
   "ExampleBatch",
   struct("ExampleBatchBody", [["legs", list(leg, 4)]]),
-  2
+  { opVersion: 2 }
 );
 
 export const EXAMPLE_CHOICE_ONE = familyOperation(
@@ -56,8 +56,7 @@ export const EXAMPLE_CHOICE_ONE = familyOperation(
   0x09fa,
   "ExampleChoiceOne",
   struct("ExampleChoiceOneBody", [["to", payee]]),
-  1,
-  1
+  { variantCase: 1 }
 );
 
 export const EXAMPLE_CHOICE_TWO = familyOperation(
@@ -65,8 +64,7 @@ export const EXAMPLE_CHOICE_TWO = familyOperation(
   0x09fa,
   "ExampleChoiceTwo",
   struct("ExampleChoiceTwoBody", [["amount", u64]]),
-  1,
-  2
+  { variantCase: 2 }
 );
 
 export const EXAMPLE_PROPOSE_PAYMENT = familyOperation(
@@ -78,7 +76,7 @@ export const EXAMPLE_PROPOSE_PAYMENT = familyOperation(
     ["opVersion", u16],
     ["action", paymentBody],
   ]),
-  2
+  { opVersion: 2 }
 );
 
 const PAYMENT_PINS = [
@@ -162,6 +160,17 @@ export const CLASHING_FAMILY = {
 
 const fields = (pins: readonly (readonly [string, string])[]) =>
   pins.map(([name, type]) => ({ name, type }));
+
+/** EXAMPLE_PAYMENT as GET /v1/ops would list it, for `opSchemasOf`. */
+export const EXAMPLE_PAYMENT_ROW = {
+  opType: 0x09fe,
+  opVersion: 1,
+  name: "EXAMPLE_PAYMENT",
+  primaryType: "ExamplePayment",
+  body: fields(PAYMENT_PINS),
+  variant: null,
+  listed: true,
+};
 
 /** EXAMPLE_BATCH as GET /v1/ops would list it, for `opSchemasOf`. */
 export const EXAMPLE_BATCH_ROW = {
