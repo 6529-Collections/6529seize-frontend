@@ -146,6 +146,21 @@ interface MadePoll {
   readonly receipt: ChainPollReceipt;
 }
 
+/**
+ * The poll already made for a draft, for its next send: the one kept
+ * last, or one whose message 6529.io refused. Null when none was made.
+ */
+function keptPollFor(
+  key: string,
+  latest: MadePoll | null,
+  refused: ReadonlySet<MadePoll>
+): MadePoll | null {
+  if (latest?.key === key) {
+    return latest;
+  }
+  return Array.from(refused).find((kept) => kept.key === key) ?? null;
+}
+
 interface PollMessageQueue {
   readonly queueDrop: (body: DropMutationBody) => boolean;
   readonly setToast: (input: AppToastInput) => void;
@@ -328,7 +343,7 @@ export function useChainPollSender({
       // The wave, by 6529.io's id.
       const waveId = body.drop.wave_id;
       const key = pollKeyOf(body.drop);
-      const made = madeRef.current?.key === key ? madeRef.current : null;
+      const made = keptPollFor(key, madeRef.current, refusedRef.current);
       let receipt: ChainPollReceipt;
       let inBlock = true;
       // Whether the signed poll went to the 6529 Network.
@@ -381,7 +396,10 @@ export function useChainPollSender({
         setToast({ message: MESSAGE_NOT_POSTED, type: "warning" });
         return false;
       }
-      madeRef.current = null;
+      // Another draft's kept poll stays kept for that draft.
+      if (madeRef.current === madePoll) {
+        madeRef.current = null;
+      }
       // A Post again toast for this poll's message posts nothing more.
       refusedRef.current.delete(madePoll);
       // The wave's Polls tab lists the poll once 6529.io has read its final
