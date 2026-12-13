@@ -25,6 +25,7 @@ import {
  */
 
 let mockSearch = new URLSearchParams();
+let mockWallet: string | null = DO_WALLET;
 const mockQuote = jest.fn((_input: { readonly key: string | null }) => ({
   data: undefined,
   isPending: true,
@@ -68,7 +69,7 @@ jest.mock("wagmi", () => ({
 }));
 jest.mock("@/components/transactions/useTxBase", () => ({
   ...jest.requireActual("@/components/transactions/useTxBase"),
-  useTxBase: () => mockBase,
+  useTxBase: () => ({ ...mockBase, wallet: mockWallet }),
 }));
 jest.mock("@/components/transactions/do/doFlow", () => ({
   ...jest.requireActual("@/components/transactions/do/doFlow"),
@@ -133,6 +134,7 @@ function renderScreen(entry: DoEntry) {
 
 beforeEach(() => {
   mockSearch = new URLSearchParams();
+  mockWallet = DO_WALLET;
   mockQuote.mockClear();
 });
 
@@ -149,6 +151,19 @@ describe("DoScreen: a link's values", () => {
       )
     ).toBeInTheDocument();
     expect(reads).not.toHaveBeenCalled();
+  });
+
+  it("stops at a refused value even before a wallet signs in", () => {
+    mockWallet = null;
+    mockSearch = new URLSearchParams("wave=abc");
+    renderScreen(
+      entryWith({ query: { wave: (value) => /^\d+$/.test(value) } })
+    );
+    expect(
+      screen.getByText(
+        "This link gives a wave this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
+      )
+    ).toBeInTheDocument();
   });
 
   it("reads with a value the entry takes", async () => {
