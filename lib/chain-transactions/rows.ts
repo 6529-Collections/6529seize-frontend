@@ -179,7 +179,12 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("ai", "providerChange", "PROVIDER_UPDATE", APP),
     row("ai", "serving", "SERVING_GRANT", APP),
     row("ai", "model", "MODEL_REGISTER", APP),
-    row("ai", "modelWithdraw", "MODEL_WITHDRAW", APP),
+    row(
+      "ai",
+      "modelWithdraw",
+      "MODEL_WITHDRAW",
+      screen("/transactions/do/withdraw-model")
+    ),
     row("ai", "champion", "CHAMPION_CREATE", NOT_YET),
     row("ai", "championChange", "CHAMPION_UPDATE", NOT_YET),
     row("ai", "store", "STORE_ROOT_SET", NOT_YET),
