@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import type { CeType } from "@/lib/chain/codec/schema";
 import { addressWord } from "@/lib/chain-identity/state";
 import { docCid } from "@/lib/chain-waves/docs";

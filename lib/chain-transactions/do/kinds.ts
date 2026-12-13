@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 
+import "@/i18n/namespaces/transactions";
 import type { CeType } from "@/lib/chain/codec/schema";
 
 import type { DoPickItem, DoSay } from "./entry";

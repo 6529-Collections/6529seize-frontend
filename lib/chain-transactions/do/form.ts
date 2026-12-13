@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import { eip712TypeName } from "@/lib/chain/codec/eip712";
 import type { CeType, StructType } from "@/lib/chain/codec/schema";
 

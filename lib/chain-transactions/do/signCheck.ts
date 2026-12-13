@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/transactions";
 import type { ChainTypedData } from "@/lib/chain-identity/gateway";
 
 import type { DraftCheckContext } from "../draftAsk";

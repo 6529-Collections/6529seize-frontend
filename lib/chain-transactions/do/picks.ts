@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/transactions";
+
 import type { DoMany, DoPickItem } from "./entry";
 import type { Parsed, Typed } from "./fieldValues";
 import { EMPTY, P, say, textOf } from "./leafValues";
