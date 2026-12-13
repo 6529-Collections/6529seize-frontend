@@ -50,30 +50,39 @@ import {
  * cancelling one for the identity, since an identity chosen to release a
  * payment acts only through its own wallets.
  *
- * A pick shows each row's title. A row's other lines, the notes under the
- * list (none to pick, some not shown, a partial list) and a read of the
- * picked payment alone wait for the pick field to take them; until then
- * the screen reads each payment it offers before the form shows.
+ * A pick shows each row's title with its other lines under it, and notes
+ * under the list: none to pick, some not shown, older ones not listed. A
+ * list the page can't read stops the screen, which offers to read it
+ * again. The screen reads each payment it offers before the form shows.
  */
 
 /** What a held payment's screen reads before its form shows. */
 interface EscrowReads {
   /** The currency in force (GET /v1/ops), lowercase. */
   readonly currency: Hex;
-  /** The wallet's held payments; an empty, partial list when unread. */
+  /** The wallet's held payments, as far back as the list reads. */
   readonly list: EscrowList;
   /** The own read of each payment the screen offers, by its id. */
   readonly facts: ReadonlyMap<Hex, EscrowFacts>;
 }
 
+/** A list before a wallet is connected: nothing in it, and nothing to say. */
 const NO_ESCROWS: EscrowList = {
   identity: null,
   escrows: [],
   skipped: 0,
-  complete: false,
+  complete: true,
 };
 
-const NO_SPONSORSHIPS: SponsorshipList = { sponsorships: [], complete: false };
+const NO_SPONSORSHIPS: SponsorshipList = { sponsorships: [], complete: true };
+
+/**
+ * A wallet's list the page can't read, or the node doesn't serve, is
+ * never shown as an empty one: the screen's reads fail, and the screen
+ * says it couldn't read them and offers to try again.
+ */
+const unreadList = (): Error =>
+  new Error("The wallet's list couldn't be read.");
 
 const lower = (value: string): Hex => value.toLowerCase() as Hex;
 
@@ -126,12 +135,14 @@ function refusalSay(op: string, refused: string): DoSay | null {
 const escrowReads =
   (action: EscrowAction) =>
   async (ctx: DoContext): Promise<EscrowReads> => {
-    const [ops, listed] = await Promise.all([
+    const [ops, list] = await Promise.all([
       chainGateway.getOps(ctx.signal),
-      ctx.wallet === null ? null : readEscrowsFor(ctx.wallet, ctx.signal),
+      ctx.wallet === null ? NO_ESCROWS : readEscrowsFor(ctx.wallet, ctx.signal),
     ]);
+    if (list === null || list === "unknown") {
+      throw unreadList();
+    }
     const currency = lower(ops.currencyAsset);
-    const list = listed === null || listed === "unknown" ? NO_ESCROWS : listed;
     const offered = escrowChoices(list.escrows, action, Date.now(), currency);
     const read = await Promise.all(
       offered.map(
@@ -148,11 +159,24 @@ const escrowReads =
     return { currency, list, facts };
   };
 
-/** The held payments `action` may apply to now, to pick from. */
+/** A picker's notes under its list, as the screen takes them. */
+const pickNotes = (list: PickList): DoSay[] =>
+  list.notes.map((note) => sayOf(note));
+
+/** The wallet's held payments `action` may apply to now. */
+const escrowChoiceList = (reads: EscrowReads, action: EscrowAction) =>
+  escrowPickList(reads.list, action, Date.now(), reads.currency);
+
+/**
+ * The held payments `action` may apply to now, to pick from, and the
+ * notes under them: none fits, some can't be shown, older ones may be
+ * missing.
+ */
 const escrowPick = (action: EscrowAction): DoField<EscrowReads> => ({
   kind: "pick",
-  items: (reads) =>
-    pickItems(escrowPickList(reads.list, action, Date.now(), reads.currency)),
+  items: (reads) => pickItems(escrowChoiceList(reads, action)),
+  notes: (reads, ctx) =>
+    ctx.wallet === null ? [] : pickNotes(escrowChoiceList(reads, action)),
 });
 
 /**
@@ -219,7 +243,10 @@ const endSponsorship = doEntry<SponsorshipList>({
       return NO_SPONSORSHIPS;
     }
     const list = await readSponsorships(ctx.wallet, ctx.signal);
-    return list === null || list === "unknown" ? NO_SPONSORSHIPS : list;
+    if (list === null || list === "unknown") {
+      throw unreadList();
+    }
+    return list;
   },
   fields: {
     allowanceId: {
@@ -228,6 +255,10 @@ const endSponsorship = doEntry<SponsorshipList>({
         ctx.wallet === null
           ? []
           : pickItems(sponsorshipPickList(list, ctx.wallet)),
+      notes: (list, ctx) =>
+        ctx.wallet === null
+          ? []
+          : pickNotes(sponsorshipPickList(list, ctx.wallet)),
     },
   },
   guard: (body, list, ctx) => {

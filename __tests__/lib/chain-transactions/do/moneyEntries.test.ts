@@ -140,7 +140,10 @@ function entry(slug: string): DoEntry {
   return found;
 }
 
-/** An entry's reads for `c`, then its pick's items and its guard's word. */
+/**
+ * An entry's reads for `c`, then its pick's items and the notes under
+ * them, and its guard's word.
+ */
 async function screen(slug: string, c: DoContext = ctx()) {
   const e = entry(slug);
   const reads = await e.reads?.(c);
@@ -148,6 +151,7 @@ async function screen(slug: string, c: DoContext = ctx()) {
   return {
     reads,
     items: pick?.kind === "pick" ? pick.items(reads, c) : [],
+    notes: pick?.kind === "pick" ? (pick.notes?.(reads, c) ?? []) : [],
     guard: (body: DoBody) => e.guard?.(body, reads, c, {}) ?? null,
   };
 }
@@ -233,19 +237,57 @@ describe("the money screens", () => {
     ]);
   });
 
-  it("read nothing of a wallet before one is connected, and take an unreadable list as empty", async () => {
+  it("read nothing of a wallet before one is connected, and never show an unreadable list as an empty one", async () => {
     const none = await screen("add-to-held-payment", ctx({ wallet: null }));
     expect(escrowsRead).not.toHaveBeenCalled();
     expect(none.items).toEqual([]);
+    expect(none.notes).toEqual([]);
     expect(none.guard({ escrowId: FUNDING, amount: 1n })).toBeNull();
 
-    escrowsRead.mockResolvedValue("unknown");
-    const unknown = await screen("send-held-payment-back");
-    expect(unknown.reads).toMatchObject({
-      currency: CURRENCY,
-      list: { escrows: [], complete: false },
-    });
+    for (const answer of ["unknown", null]) {
+      escrowsRead.mockResolvedValue(answer);
+      await expect(screen("send-held-payment-back")).rejects.toThrow();
+      sponsorshipsRead.mockResolvedValue(answer);
+      await expect(screen("end-sponsorship")).rejects.toThrow();
+    }
     expect(escrowRead).not.toHaveBeenCalled();
+  });
+
+  it("say under each pick what the list leaves out", async () => {
+    escrowsRead.mockResolvedValue({ ...LIST, skipped: 1, complete: false });
+    const fund = await screen("add-to-held-payment");
+    expect(fund.items.map((item) => item.key)).toEqual([FUNDING]);
+    expect(fund.notes).toEqual([
+      { words: "transactions.do.escrowFund.skippedOne" },
+      { words: "transactions.do.escrowFund.incomplete" },
+    ]);
+
+    escrowsRead.mockResolvedValue({ ...LIST, escrows: [], skipped: 3 });
+    const cancel = await screen("cancel-held-payment");
+    expect(cancel.notes).toEqual([
+      { words: "transactions.do.escrowFund.none" },
+      {
+        words: "transactions.do.escrowFund.skippedMany",
+        values: { count: 3 },
+      },
+    ]);
+
+    sponsorshipsRead.mockResolvedValue({
+      sponsorships: [sponsorship()],
+      complete: false,
+    });
+    const end = await screen("end-sponsorship");
+    expect(end.notes).toEqual([
+      { words: "transactions.do.sponsorEnd.incomplete" },
+    ]);
+    sponsorshipsRead.mockResolvedValue({ sponsorships: [], complete: true });
+    const nothing = await screen("end-sponsorship");
+    expect(nothing.items).toEqual([]);
+    expect(nothing.notes).toEqual([
+      { words: "transactions.do.sponsorEnd.none" },
+    ]);
+    const away = await screen("end-sponsorship", ctx({ wallet: null }));
+    expect(away.notes).toEqual([]);
   });
 
   it("refuse in the record's words what the chain would refuse of the pick", async () => {
@@ -332,9 +374,6 @@ describe("the money screens", () => {
       refused("FEE_SPONSOR_REVOKE", "NOT_AUTHORIZED_FOR_OBJECT")
     );
 
-    sponsorshipsRead.mockResolvedValue(null);
-    const none = await screen("end-sponsorship");
-    expect(none.items).toEqual([]);
     const away = await screen("end-sponsorship", ctx({ wallet: null }));
     expect(away.items).toEqual([]);
     expect(away.guard({ allowanceId: ALLOWANCE })).toBeNull();
