@@ -35,7 +35,7 @@
   "transactions.records.SERVING_GRANT.did": "set its serving keys",
   "transactions.records.SERVING_GRANT.ask": "set its serving keys",
   "transactions.records.SERVING_GRANT.refused.SERVING_KEY": "A key belongs to another provider, or a new key's proof is missing or doesn't match it.",
-  "transactions.records.SERVING_GRANT.refused.LIMIT": "It's outside the 7 days a key list can be sent in, or the provider has no key numbers left for new keys.",
+  "transactions.records.SERVING_GRANT.refused.LIMIT": "The list's send-by time is more than 7 days away, or the provider has used up its key numbers.",
   "transactions.records.EXTERNAL_CHECKPOINT_SUBMIT.label": "Ethereum block",
   "transactions.records.EXTERNAL_CHECKPOINT_SUBMIT.did": "recorded an Ethereum block by proof",
   "transactions.records.EXTERNAL_CHECKPOINT_SUBMIT.ask": "record an Ethereum block by proof",
