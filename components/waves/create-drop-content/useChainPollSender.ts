@@ -151,6 +151,12 @@ interface PollMessageQueue {
   readonly setToast: (input: AppToastInput) => void;
   /** The poll made whose message isn't posted, for its draft's next send. */
   readonly madeRef: { current: MadePoll | null };
+  /**
+   * The polls whose message 6529.io refused and that aren't posted again
+   * yet, each with its own Post again toast. A poll sent after them leaves
+   * them here.
+   */
+  readonly refused: Set<MadePoll>;
 }
 
 /**
@@ -179,7 +185,8 @@ function queuePollMessage(
 /**
  * The toast for a poll's message 6529.io refused: its action queues the
  * same message (same pointer rows, same client_drop_id) with no new poll,
- * once, unless the draft has posted it since.
+ * once, unless the draft has posted it since. Another poll sent in between
+ * doesn't take it away.
  */
 function offerPostAgain(
   queue: PollMessageQueue,
@@ -188,6 +195,7 @@ function offerPostAgain(
   attempt: number
 ): void {
   const toastId = `chain-poll-message-${made.receipt.pollId.toLowerCase()}-${attempt}`;
+  queue.refused.add(made);
   queue.madeRef.current = made;
   queue.setToast({
     type: "warning",
@@ -197,10 +205,12 @@ function offerPostAgain(
       label: POST_AGAIN,
       onClick: () => {
         toast.dismiss(toastId);
-        if (queue.madeRef.current !== made) {
+        if (!queue.refused.delete(made)) {
           return;
         }
-        queue.madeRef.current = null;
+        if (queue.madeRef.current === made) {
+          queue.madeRef.current = null;
+        }
         // Its first copy on the page was removed when it was refused.
         const again = { ...body, dropId: null };
         if (!queuePollMessage(queue, again, made, attempt + 1)) {
@@ -308,6 +318,8 @@ export function useChainPollSender({
   const inFlightRef = useRef(false);
   // A poll made whose message wasn't posted, for the next send of its draft.
   const madeRef = useRef<MadePoll | null>(null);
+  // Polls whose message 6529.io refused, until they are posted again.
+  const refusedRef = useRef<Set<MadePoll>>(new Set());
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
 
   const run = useCallback(
@@ -359,7 +371,7 @@ export function useChainPollSender({
       }
       const madePoll: MadePoll = made ?? { key, receipt };
       const queued = queuePollMessage(
-        { queueDrop, setToast, madeRef },
+        { queueDrop, setToast, madeRef, refused: refusedRef.current },
         body,
         madePoll
       );
@@ -370,6 +382,8 @@ export function useChainPollSender({
         return false;
       }
       madeRef.current = null;
+      // A Post again toast for this poll's message posts nothing more.
+      refusedRef.current.delete(madePoll);
       // The wave's Polls tab lists the poll once 6529.io has read its final
       // block and linked it to the message.
       const refreshPolls = () =>

@@ -508,6 +508,59 @@ describe("useChainPollSender", () => {
     expect(queueDrop).toHaveBeenCalledTimes(2);
   });
 
+  it("still posts a refused message's poll after another poll was sent", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    act(() => {
+      (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+        new Error("Request failed with status 500")
+      );
+    });
+    const offer = mockSetToast.mock.calls.at(-1)?.[0] as AppToastInput;
+
+    // The author sends a different poll before taking up the offer.
+    const other: ChainPollReceipt = {
+      ...receipt,
+      pollId: `0x${"EF".repeat(32)}`,
+      txId: `0x${"c4".repeat(32)}`,
+    };
+    write.mockResolvedValueOnce(other);
+    const changed = drop({
+      client_drop_id: "1c8e5b2f-3d40-4e6f-9a01-b2c3d4e5f607",
+      poll: {
+        options: new Set(["Red", "Green"]),
+        multichoice: true,
+        anonymous: true,
+        only_droppers_can_respond: false,
+        closing_time: CLOSE,
+      },
+    });
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf(changed));
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(changed, other)
+    );
+
+    // The first poll's message is still posted, once, with no new poll.
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(queueDrop).toHaveBeenCalledTimes(3);
+    expect((queueDrop.mock.calls[2]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(queueDrop).toHaveBeenCalledTimes(3);
+  });
+
   it("makes a new poll for a changed draft", async () => {
     write.mockResolvedValueOnce(receipt);
     const queueDrop = jest.fn((_body: DropMutationBody) => false);
