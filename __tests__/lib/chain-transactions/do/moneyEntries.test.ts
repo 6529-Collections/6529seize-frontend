@@ -71,7 +71,7 @@ const ALLOWANCE = `0x${"a1".repeat(32)}` as Hex;
 const signal = new AbortController().signal;
 const ctx = (over: Partial<DoContext> = {}): DoContext => ({
   wallet: WALLET,
-  identity: { id: IDENTITY, handle: "brightmoss" },
+  identity: { id: IDENTITY, handle: "made-up" },
   params: {},
   signal,
   ...over,

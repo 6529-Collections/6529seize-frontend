@@ -3,6 +3,7 @@
  */
 import type { Hex } from "viem";
 
+import { formatDecimalString } from "@/i18n/format";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { MONEY_BOUNDS } from "@/lib/chain-money/createChecks";
 import {
@@ -321,6 +322,15 @@ describe("any escrow", () => {
     expect(
       messages["transactions.records.ESCROW_FUND.refused.INSUFFICIENT_BALANCE"]
     ).toMatch(/fee/);
+    // The bound's words name the supply cap in whole $fake6529, as the
+    // bound the guard checks it with.
+    const WHOLE = 10n ** 18n;
+    expect(MONEY_BOUNDS.maxAmount % WHOLE).toBe(0n);
+    expect(
+      messages["transactions.records.ESCROW_FUND.refused.FIELD_BOUND"]
+    ).toContain(
+      `no more than ${formatDecimalString("en-US", String(MONEY_BOUNDS.maxAmount / WHOLE))} $fake6529`
+    );
   });
 });
 
