@@ -92,7 +92,9 @@ type Picked =
  * read that refreshes the list keeps the same items picked. A key no item
  * has any more ("gone"), an item that can't be picked now, a key picked
  * twice, or more than one key in a pick of one, and the pick doesn't
- * stand.
+ * stand. Nothing picked gives no items, for a pick of one too: that
+ * field isn't filled in yet, and the caller takes it so, never as a pick
+ * that stands.
  */
 export function pickedItems(
   items: readonly DoPickItem[],
@@ -229,10 +231,12 @@ const ascending = (wallets: readonly Hex[]): Hex[] =>
 
 /**
  * The wallets that sign in `signer`'s role, ascending, as the draft names
- * them. With no `pick`, every wallet `wallets` offers but entry 0's own.
- * With one, the wallets `picked`, which must each be offered, picked
- * once, not entry 0's, and complete together (`pick.complete`): the
- * screen asks for no draft until this gives wallets.
+ * them. With no `pick`, every wallet `wallets` offers but entry 0's own,
+ * each once, however often and in whatever case it is offered: a wallet
+ * listed twice signs once. With one, the wallets `picked`, which must
+ * each be offered, picked once, not entry 0's, and complete together
+ * (`pick.complete`): the screen asks for no draft until this gives
+ * wallets.
  */
 export function signerWallets(
   signer: DoSigner,
@@ -244,7 +248,9 @@ export function signerWallets(
   const zero = lower(entryZero);
   const offered = signer.wallets(body, reads).map(lower);
   if (signer.pick === undefined) {
-    return { wallets: ascending(offered.filter((w) => w !== zero)) };
+    return {
+      wallets: ascending([...new Set(offered)].filter((w) => w !== zero)),
+    };
   }
   const chosen = picked.map(lower);
   if (chosen.some((w) => w === zero)) {

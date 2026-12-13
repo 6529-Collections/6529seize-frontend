@@ -240,6 +240,18 @@ describe("the wallets that co-sign", () => {
     });
   });
 
+  it("list a wallet offered twice, in either case, once, so it signs once", () => {
+    const upper = `0x${"0B".repeat(20)}` as Hex;
+    const signer: DoSigner = {
+      role: 2,
+      words: "transactions.groups.assets",
+      wallets: () => [C, B, upper, C, A, A],
+    };
+    expect(signerWallets(signer, [], A, {}, null)).toEqual({
+      wallets: [B, C],
+    });
+  });
+
   it("are those picked, ascending, once the pick is complete", () => {
     // "Any 2 of B and C, or D alone": a bigger pick than a smallest set is
     // refused, as the chain refuses it.
