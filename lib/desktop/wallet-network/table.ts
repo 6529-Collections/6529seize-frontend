@@ -9,7 +9,9 @@
  * identity's wallet signing first to add another wallet, DelegationSet
  * and DelegationRevoke, the Delegation Center on the 6529 Network,
  * WavePolicyReplace, a moved wave's settings that live in its document, and
- * PolicyCancel, the cancel of one of the identity's waiting changes);
+ * PolicyCancel, the cancel of one of the identity's waiting changes; then
+ * SubmissionEdit, the author's edit of an entry in its first 15 minutes,
+ * from rule version 17);
  * everything else (other transfers, the joining wallet's own signature,
  * other cancels, a wave's groups or controller, group and decision
  * settings) continues in the browser. 6529 Desktop keeps the same
@@ -53,6 +55,7 @@ export const NETWORK_OPERATIONS = [
   "DelegationRevoke",
   "WavePolicyReplace",
   "PolicyCancel",
+  "SubmissionEdit",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];

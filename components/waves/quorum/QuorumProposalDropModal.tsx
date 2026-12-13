@@ -16,11 +16,12 @@ import type { DropMutationBody } from "@/components/waves/create-drop-content/dr
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUpdater";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
-import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import { useEntryRequestSigner } from "@/components/waves/create-drop-content/signEntryRequest";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
@@ -244,6 +245,7 @@ export default function QuorumProposalDropModal({
   const { addOptimisticDrop } = useContext(ReactQueryWrapperContext);
   const { processIncomingDrop } = useMyStreamActions();
   const { signDrop } = useDropSignature();
+  const chainWaves = useChainWavesActive();
   const [values, setValues] = useState<QuorumProposalFormValues>(
     EMPTY_QUORUM_PROPOSAL_FORM_VALUES
   );
@@ -279,68 +281,14 @@ export default function QuorumProposalDropModal({
     []
   );
 
-  const getUpdatedDropRequest = useCallback(
-    async (
-      requestBody: ApiCreateDropRequest
-    ): Promise<ApiCreateDropRequest | null> => {
-      if (nativeCompetition || !wave.participation.signature_required) {
-        return requestBody;
-      }
-
-      if (!wave.participation.terms) {
-        const { success, signature, signatureMessage } = await signDrop({
-          drop: requestBody,
-          termsOfService: null,
-        });
-
-        if (!success || !signature) {
-          return null;
-        }
-
-        return {
-          ...requestBody,
-          signature,
-          ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-        };
-      }
-
-      return new Promise<ApiCreateDropRequest | null>((resolve) => {
-        const handleSigningComplete = (result: {
-          success: boolean;
-          signature?: string | undefined;
-          signatureMessage?: string | undefined;
-        }) => {
-          if (!result.success || !result.signature) {
-            resolve(null);
-            return;
-          }
-
-          resolve({
-            ...requestBody,
-            signature: result.signature,
-            ...(result.signatureMessage
-              ? { signature_message: result.signatureMessage }
-              : {}),
-          });
-        };
-
-        const event = new CustomEvent("showTermsModal", {
-          detail: {
-            drop: requestBody,
-            termsOfService: wave.participation.terms,
-            onComplete: handleSigningComplete,
-          },
-        });
-        document.dispatchEvent(event);
-      });
-    },
-    [
-      nativeCompetition,
-      wave.participation.signature_required,
-      wave.participation.terms,
-      signDrop,
-    ]
-  );
+  const getUpdatedDropRequest = useEntryRequestSigner({
+    participation: wave.participation,
+    unsigned: nativeCompetition !== null,
+    signDrop,
+    toChain: chainWaves,
+    locale,
+    setToast,
+  });
 
   const hideMobileKeyboard = useCallback(() => {
     if (!isApp) {

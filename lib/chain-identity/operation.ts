@@ -33,7 +33,8 @@ export class ChainOperationError extends Error {
       | "failed"
       | "timeout"
       | "stated"
-      | "fee_above_cap",
+      | "fee_above_cap"
+      | "not_ready",
     message: string,
     /** The chain's result name when it refused the change, e.g. STALE_VERSION. */
     readonly resultName: string | null = null,
@@ -419,16 +420,20 @@ export class ChainNonceGoneError extends ChainOperationError {
  * signer does nothing but sign: the second run mustn't build on the first
  * run's reads, or repeat what its signature set off. The record's nonces up
  * to the refused one are gone by then, so the second draft takes the
- * gateway's nonce, or the one after a write still held above it.
+ * gateway's nonce, or the one after a write still held above it. `again`
+ * is true on the second run, when the first run's signer has already
+ * signed a draft the chain refused.
  */
-export async function withNonceRedraft<T>(write: () => Promise<T>): Promise<T> {
+export async function withNonceRedraft<T>(
+  write: (again: boolean) => Promise<T>
+): Promise<T> {
   try {
-    return await write();
+    return await write(false);
   } catch (error) {
     if (!(error instanceof ChainNonceGoneError)) {
       throw error;
     }
-    return write();
+    return write(true);
   }
 }
 

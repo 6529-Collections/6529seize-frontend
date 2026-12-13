@@ -654,26 +654,26 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, and differently without PolicyCancel", () => {
+  it("hashes as 6529 Desktop's table, and differently without SubmissionEdit", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
-      "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
+      "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60"
     );
     const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
       operations: Record<string, unknown>;
       opLanes: Record<string, number>;
     };
-    expect(table.opLanes["PolicyCancel"]).toBe(0);
-    expect(Object.keys(table.operations)).toContain("PolicyCancel");
-    delete table.operations["PolicyCancel"];
-    delete table.opLanes["PolicyCancel"];
+    // An entry edit takes no pinned lane, as an entry and a withdrawal.
+    expect(table.opLanes["SubmissionEdit"]).toBeUndefined();
+    expect(Object.keys(table.operations)).toContain("SubmissionEdit");
+    delete table.operations["SubmissionEdit"];
     const without = sha256(
       new TextEncoder().encode(canonicalJson(table))
     ).slice(2);
     expect(without).not.toBe(walletNetworkHash(NETWORK_VECTOR_ID));
-    // Without it, the table is the one before: WavePolicyReplace its last.
+    // Without it, the table is the one before: PolicyCancel its last.
     expect(without).toBe(
-      "af57cd2329ac6fd08f1db7a77dc6750314054757fb4e8a48c536c185b2d9062d"
+      "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
     );
   });
 
