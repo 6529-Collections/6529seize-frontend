@@ -32,7 +32,7 @@ const DAY_MS = 86_400_000;
  * and 17 keep (chain-tx `rules.rs` SUPPLY_CAP, `escrow.rs` ENTRY, `sponsor.rs`
  * entry). A later rule version may change one, so a screen that checks an
  * amount with them is offered only up to MONEY_BOUNDS_RULE_VERSION; past
- * it, the chain judges the amount when the transaction runs.
+ * it, the chain checks the amount when the transaction runs.
  */
 interface MoneyBounds {
   /** The most any one amount may be: the supply cap, 21 billion. */
