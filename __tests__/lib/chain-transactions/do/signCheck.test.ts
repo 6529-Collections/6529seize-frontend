@@ -46,7 +46,7 @@ const UNCHECKED = {
   say: { words: "transactions.doSign.unchecked" },
 };
 
-const check = (beforeSign: DoEntry["beforeSign"]) =>
+const check = (beforeSign: NonNullable<DoEntry["beforeSign"]>) =>
   signCheck({ beforeSign }, LOOK);
 
 describe("an entry's look at the draft before it is signed", () => {
