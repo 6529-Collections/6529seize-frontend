@@ -5,9 +5,10 @@ import { sortSetEntries } from "@/lib/chain/codec/ce";
 import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 
-import type { DoBody, DoMany, DoSay } from "./entry";
+import type { DoBody, DoPickItem, DoSay } from "./entry";
 import type { FormField } from "./form";
 import { fileOf, flagsOf, type FileTyped } from "./kinds";
+import { pickedOf, pickKey } from "./picks";
 import {
   accountOf,
   amountOf,
@@ -20,7 +21,6 @@ import {
   opsOf,
   P,
   say,
-  textOf,
   textValue,
   walletOf,
   wholeNumber,
@@ -73,20 +73,12 @@ export interface ValueContext {
   readonly currency: Hex | null;
   /** What a typed handle or ID is, as the screen has looked it up. */
   readonly lookup: (text: string) => AccountAnswer | undefined;
-  /** The items a pick field offers now, by its place. */
-  readonly picks: (at: string) => readonly PickOffer[];
-}
-
-/**
- * One item a pick offers, as reading the body needs it: its key (unique
- * among the pick's items), its value, why it can't be picked now if it
- * can't, and the other body fields choosing it fills in.
- */
-export interface PickOffer {
-  readonly key: string;
-  readonly value: unknown;
-  readonly unavailable?: DoSay;
-  readonly sets?: DoBody;
+  /**
+   * The items a pick field offers now, by its place; null where the
+   * entry's items are its own mistake (pickRules.ts pickItemsProblems),
+   * so the field offers none.
+   */
+  readonly picks: (at: string) => readonly DoPickItem[] | null;
 }
 
 /**
@@ -105,79 +97,6 @@ export type Parsed =
   | { readonly problem: DoSay }
   | { readonly waiting: true }
   | { readonly empty: true };
-
-/** A stable key for a value, bigints included. */
-export const pickKey = (value: unknown): string =>
-  JSON.stringify(value, (_key, v: unknown) =>
-    typeof v === "bigint" ? `${v.toString()}n` : v
-  );
-
-/** A key two of a pick's items share, or null when each is its own. */
-export function sharedKey(items: readonly PickOffer[]): string | null {
-  const seen = new Set<string>();
-  for (const item of items) {
-    if (seen.has(item.key)) {
-      return item.key;
-    }
-    seen.add(item.key);
-  }
-  return null;
-}
-
-/** The keys a pick holds: one, or several in the order picked. */
-const keysOf = (typed: Typed): string[] => {
-  if (Array.isArray(typed)) {
-    return (typed as readonly Typed[]).map(textOf).filter((key) => key !== "");
-  }
-  const key = textOf(typed);
-  return key === "" ? [] : [key];
-};
-
-/**
- * The items picked, by their keys, and what they set: one item, or
- * several (`many`) listed in the items' order ("any") or in the order
- * picked ("ordered"). A pick whose items share a key is the entry's
- * mistake, and the field refuses; so is an item of several that sets
- * another field. An item that can't be picked now says why.
- */
-export function pickedOf(
-  typed: Typed,
-  items: readonly PickOffer[],
-  many: DoMany | undefined
-): Parsed {
-  if (sharedKey(items) !== null) {
-    return { problem: { words: "transactions.doScreen.cantFill" } };
-  }
-  const keys = keysOf(typed);
-  if (keys.length === 0) {
-    return EMPTY;
-  }
-  const picked = keys.map((key) => items.find((item) => item.key === key));
-  const gone = picked.some((item) => item === undefined);
-  const chosen = picked.filter((item) => item !== undefined);
-  const blocked = chosen.find((item) => item.unavailable !== undefined);
-  if (gone || (many === undefined && chosen.length > 1)) {
-    return say(`${P}.pickOne`);
-  }
-  if (blocked?.unavailable !== undefined) {
-    return { problem: blocked.unavailable };
-  }
-  if (many === undefined) {
-    const [item] = chosen;
-    if (item === undefined) {
-      return EMPTY;
-    }
-    return item.sets === undefined
-      ? { value: item.value }
-      : { value: item.value, sets: item.sets };
-  }
-  if (chosen.some((item) => item.sets !== undefined)) {
-    return { problem: { words: "transactions.doScreen.cantFill" } };
-  }
-  const listed =
-    many === "ordered" ? chosen : items.filter((item) => chosen.includes(item));
-  return { value: listed.map((item) => item.value) };
-}
 
 /** One leaf field's reading. */
 function leafOf(

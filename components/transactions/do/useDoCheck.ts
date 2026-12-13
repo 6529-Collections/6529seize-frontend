@@ -10,7 +10,7 @@ import type {
   DoFound,
   DoSay,
 } from "@/lib/chain-transactions/do/entry";
-import { pickKey } from "@/lib/chain-transactions/do/fieldValues";
+import { pickKey } from "@/lib/chain-transactions/do/picks";
 import { reviewCheck } from "@/lib/chain-transactions/do/reviewCheck";
 
 import { txKey } from "../useTxBase";

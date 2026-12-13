@@ -21,12 +21,10 @@ import {
   u8,
   type CeType,
 } from "@/lib/chain/codec/schema";
-import type { DoField } from "@/lib/chain-transactions/do/entry";
+import type { DoField, DoPickItem } from "@/lib/chain-transactions/do/entry";
 import {
   bodyOf,
-  sharedKey,
   type AccountAnswer,
-  type PickOffer,
   type Typed,
   type ValueContext,
 } from "@/lib/chain-transactions/do/fieldValues";
@@ -316,15 +314,21 @@ describe("bodyOf: structs and lists", () => {
 
 describe("bodyOf: picks", () => {
   const TOKEN: Hex = `0x${"00".repeat(31)}07`;
-  const items: readonly PickOffer[] = [
-    { key: "first", value: TOKEN, sets: { expiry: 100 } },
-    { key: "second", value: TOKEN, sets: { expiry: 200 } },
+  const SAY = { words: "transactions.fields.tokenId" as MessageKey };
+  const FIRST: DoPickItem = {
+    key: "first",
+    value: TOKEN,
+    say: SAY,
+    sets: { expiry: 100 },
+  };
+  const items: readonly DoPickItem[] = [
+    FIRST,
+    { key: "second", value: TOKEN, say: SAY, sets: { expiry: 200 } },
   ];
   const fields = [leaf("tokenId", bytes32, { kind: "pick", items: () => [] })];
   const ctx = ctxWith({ picks: () => items });
 
   it("tells two items with the same value apart by their keys", () => {
-    expect(sharedKey(items)).toBeNull();
     const second = read(fields, { tokenId: "second" }, ctx);
     expect(second.body).toEqual({ tokenId: TOKEN });
     expect(second.sets).toEqual({ expiry: 200 });
@@ -333,11 +337,10 @@ describe("bodyOf: picks", () => {
   });
 
   it("refuses a pick whose items share a key", () => {
-    const twins: readonly PickOffer[] = [
-      { key: "same", value: TOKEN },
-      { key: "same", value: `0x${"00".repeat(31)}08` },
+    const twins: readonly DoPickItem[] = [
+      { key: "same", value: TOKEN, say: SAY },
+      { key: "same", value: `0x${"00".repeat(31)}08`, say: SAY },
     ];
-    expect(sharedKey(twins)).toBe("same");
     const reading = read(
       fields,
       { tokenId: "same" },
@@ -347,6 +350,47 @@ describe("bodyOf: picks", () => {
       "transactions.doScreen.cantFill"
     );
     expect(reading.body).toEqual({});
+  });
+
+  it("refuses a pick the screen offers nothing for, the entry's items being wrong", () => {
+    const reading = read(
+      fields,
+      { tokenId: "first" },
+      ctxWith({ picks: () => null })
+    );
+    expect(reading.problems.get("tokenId")?.words).toBe(
+      "transactions.doScreen.cantFill"
+    );
+    expect(reading.body).toEqual({});
+  });
+
+  it("says why an item that can't be picked now can't", () => {
+    const why = { words: "transactions.doScreen.pickNone" as MessageKey };
+    const reading = read(
+      fields,
+      { tokenId: "first" },
+      ctxWith({ picks: () => [{ ...FIRST, unavailable: why }] })
+    );
+    expect(reading.problems.get("tokenId")).toEqual(why);
+    expect(reading.body).toEqual({});
+  });
+
+  it("lists several picked in the items' order, or in the order picked", () => {
+    const plain: readonly DoPickItem[] = [
+      { key: "a", value: 1, say: SAY },
+      { key: "b", value: 2, say: SAY },
+      { key: "c", value: 3, say: SAY },
+    ];
+    const many = (how: "any" | "ordered") => [
+      leaf("ids", list(u32, 3), { kind: "pick", items: () => [], many: how }),
+    ];
+    const picks = ctxWith({ picks: () => plain });
+    expect(read(many("any"), { ids: ["c", "a"] }, picks).body).toEqual({
+      ids: [1, 3],
+    });
+    expect(read(many("ordered"), { ids: ["c", "a"] }, picks).body).toEqual({
+      ids: [3, 1],
+    });
   });
 
   it("asks again when the item picked is gone from a refreshed read", () => {

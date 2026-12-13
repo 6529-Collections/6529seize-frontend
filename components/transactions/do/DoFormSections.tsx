@@ -144,6 +144,7 @@ export function DoWhoSigns({
               .filter((w) => w !== ctx.wallet)
           : [],
       }))}
+      entryZero={ctx.wallet}
       body={reading.body}
       reads={reads}
       picks={signerPicks}

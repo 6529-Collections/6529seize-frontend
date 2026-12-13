@@ -16,11 +16,8 @@ import {
   u8,
   type CeType,
 } from "@/lib/chain/codec/schema";
-import type { DoField } from "@/lib/chain-transactions/do/entry";
-import {
-  bodyOf,
-  type PickOffer,
-} from "@/lib/chain-transactions/do/fieldValues";
+import type { DoField, DoPickItem } from "@/lib/chain-transactions/do/entry";
+import { bodyOf } from "@/lib/chain-transactions/do/fieldValues";
 import type { FormField } from "@/lib/chain-transactions/do/form";
 import {
   typedFrom,
@@ -48,7 +45,9 @@ const leaf = (name: string, type: CeType, how: DoField): FormField => ({
   optional: false,
 });
 
-const back = (items: readonly PickOffer[] = []): TypedContext => ({
+const SAY = { words: "transactions.fields.tokenId" as MessageKey };
+
+const back = (items: readonly DoPickItem[] = []): TypedContext => ({
   currency: CURRENCY,
   picks: () => items,
 });
@@ -105,14 +104,14 @@ describe("typedOf", () => {
 
   it("picks the item a value names only where one item has it", () => {
     const pick = leaf("tokenId", bytes32, { kind: "pick", items: () => [] });
-    const one: readonly PickOffer[] = [
-      { key: "only", value: TOKEN },
-      { key: "other", value: `0x${"00".repeat(31)}08` },
+    const one: readonly DoPickItem[] = [
+      { key: "only", value: TOKEN, say: SAY },
+      { key: "other", value: `0x${"00".repeat(31)}08`, say: SAY },
     ];
     expect(typedOf(pick, TOKEN, {}, back(one))).toBe("only");
-    const two: readonly PickOffer[] = [
-      { key: "first", value: TOKEN, sets: { expiry: 100 } },
-      { key: "second", value: TOKEN, sets: { expiry: 200 } },
+    const two: readonly DoPickItem[] = [
+      { key: "first", value: TOKEN, say: SAY, sets: { expiry: 100 } },
+      { key: "second", value: TOKEN, say: SAY, sets: { expiry: 200 } },
     ];
     // Two items share the value: the value alone can't say which.
     expect(typedOf(pick, TOKEN, {}, back(two))).toBeNull();

@@ -4,7 +4,7 @@
 import type { Hex } from "viem";
 
 import { doAsk, othersSign } from "@/lib/chain-transactions/do/doAsk";
-import type { DoContext } from "@/lib/chain-transactions/do/entry";
+import type { DoContext, DoEntry } from "@/lib/chain-transactions/do/entry";
 import { formOf } from "@/lib/chain-transactions/do/form";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import {
@@ -70,6 +70,66 @@ describe("doAsk", () => {
       },
     });
     expect("ask" in result && othersSign(result.ask)).toBe(true);
+  });
+
+  describe("wallets the person picks to co-sign", () => {
+    const LOW: Hex = "0x2222222222222222222222222222222222222222";
+    const MID: Hex = "0x4444444444444444444444444444444444444444";
+    const HIGH: Hex = "0x5555555555555555555555555555555555555555";
+    // Any two of the three others: the chain's set, as the entry gives it.
+    const entry: DoEntry = {
+      ...MERGE_TEST_ENTRY,
+      signers: [
+        {
+          role: 2,
+          words: "transactions.doScreen.signers.each",
+          wallets: () => [HIGH, LOW, MID, DO_WALLET],
+          pick: {
+            complete: (picked) => picked.length === 2,
+            helps: (picked) => picked.length < 2,
+          },
+        },
+      ],
+    };
+    const ask = (picked: readonly Hex[]) =>
+      doAsk({
+        entry,
+        form: formOf(entry),
+        body: MERGE_BODY,
+        sets: {},
+        reads: MERGE_READS,
+        ctx: CTX,
+        found: {},
+        picks: { 2: picked },
+        cover: null,
+      });
+    const PICK_MORE = {
+      refused: { words: "transactions.doScreen.signers.pickMore" },
+    };
+
+    it("asks with the wallets picked, ascending, once the pick is complete", () => {
+      expect(ask([HIGH, LOW])).toMatchObject({
+        ask: {
+          signers: [
+            { role: 2, signer: LOW },
+            { role: 2, signer: HIGH },
+          ],
+          cosigners: [LOW, HIGH],
+        },
+      });
+    });
+
+    it("asks for nothing while the pick isn't one the chain takes", () => {
+      expect(ask([])).toEqual(PICK_MORE);
+      expect(ask([LOW])).toEqual(PICK_MORE);
+      expect(ask([LOW, MID, HIGH])).toEqual(PICK_MORE);
+    });
+
+    it("asks for nothing with a wallet the role doesn't offer, entry 0's own, or one twice", () => {
+      expect(ask([LOW, DO_OTHER_WALLET])).toEqual(PICK_MORE);
+      expect(ask([LOW, DO_WALLET])).toEqual(PICK_MORE);
+      expect(ask([LOW, LOW])).toEqual(PICK_MORE);
+    });
   });
 
   it("asks for a wallet's own change with the sponsorship that covers it", () => {

@@ -1,7 +1,8 @@
 import type { Hex } from "viem";
 
-import type { DoBody } from "./entry";
-import { pickKey, type PickOffer, type Typed } from "./fieldValues";
+import type { DoBody, DoPickItem } from "./entry";
+import type { Typed } from "./fieldValues";
+import { pickKey } from "./picks";
 import type { FormField } from "./form";
 import { flagsTyped } from "./kinds";
 import { CURRENCY_DECIMALS, exactAmount } from "./units";
@@ -10,8 +11,11 @@ import { CURRENCY_DECIMALS, exactAmount } from "./units";
 export interface TypedContext {
   /** The network's currency (GET /v1/ops). */
   readonly currency: Hex | null;
-  /** The items a pick field offers now, by its path ("grantees[].who"). */
-  readonly picks: (path: string) => readonly PickOffer[];
+  /**
+   * The items a pick field offers now, by its path ("grantees[].who");
+   * null where it offers none, the entry's items being its own mistake.
+   */
+  readonly picks: (path: string) => readonly DoPickItem[] | null;
 }
 
 /**
@@ -154,7 +158,7 @@ function pickTyped(field: FormField, value: unknown, ctx: TypedContext): Typed {
   if (value === undefined) {
     return null;
   }
-  const items = ctx.picks(field.path);
+  const items = ctx.picks(field.path) ?? [];
   const keyOf = (one: unknown): string | null => {
     const want = pickKey(one);
     const named = items.filter((i) => pickKey(i.value) === want);

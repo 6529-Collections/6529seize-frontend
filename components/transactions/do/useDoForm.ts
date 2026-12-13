@@ -18,7 +18,6 @@ import type {
 } from "@/lib/chain-transactions/do/entry";
 import {
   bodyOf,
-  pickKey,
   type BodyReading,
   type Typed,
   type ValueContext,
@@ -30,6 +29,7 @@ import {
   formSigned,
   type EntryShape,
 } from "@/lib/chain-transactions/do/forms";
+import { pickKey } from "@/lib/chain-transactions/do/picks";
 import { typedFrom } from "@/lib/chain-transactions/do/typedOf";
 import type { Cover, OpsFacts } from "@/lib/chain-transactions/reads";
 import {
@@ -184,7 +184,11 @@ export function useDoForm(input: {
       ),
     [entry.slug, shapes, reads, ctx]
   );
-  const picksAt = (path: string) => offers.items.get(path) ?? [];
+  // A path with no pick offers nothing; a pick the entry got wrong, null.
+  const picksAt = (path: string) => {
+    const items = offers.items.get(path);
+    return items === undefined ? [] : items;
+  };
   const back = { currency, picks: picksAt };
   // entryShapes always holds the entry's own operation.
   const base = shapeOf(shapes, entry.op) ?? {
