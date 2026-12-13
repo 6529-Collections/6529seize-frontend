@@ -165,11 +165,11 @@ function firstRules(wallet: Hex | null): DoBody {
  * wallet with none. Null where a member of the rules in force has an id
  * that holds no address: the page can't show it, so it changes nothing.
  */
-function rulesBody({ rules, wallet }: OwnRules): DoBody | null {
+function rulesBody({ rules, wallet }: OwnRules, nowMs: number): DoBody | null {
   if (rules === null || rules === "unknown") {
     return firstRules(wallet);
   }
-  return policyBodyOf(policyAt(rules, Date.now()));
+  return policyBodyOf(policyAt(rules, nowMs));
 }
 
 /** The rules name a member the page can't show (`rulesBody`). */
@@ -184,22 +184,22 @@ const DELAY_UNREAD: DoSay = { words: "transactions.do.rules.delayUnread" };
  * wallet with rules, how long a change waits didn't read, so the screen
  * couldn't say when it applies.
  */
-function rulesUnread(reads: OwnRules): DoSay | null {
+function rulesUnread(reads: OwnRules, nowMs: number): DoSay | null {
   if (reads.rules === "unknown") {
     return UNREAD;
   }
   if (reads.rules === null) {
     return null;
   }
-  if (rulesBody(reads) === null) {
+  if (rulesBody(reads, nowMs) === null) {
     return UNSHOWN;
   }
   return reads.policyDelayMs === null ? DELAY_UNREAD : null;
 }
 
-/** The members the rules in force name, in their places. */
-const membersNow = (reads: OwnRules): readonly unknown[] => {
-  const members = rulesBody(reads)?.["members"];
+/** The members the rules in force at `nowMs` name, in their places. */
+const membersNow = (reads: OwnRules, nowMs: number): readonly unknown[] => {
+  const members = rulesBody(reads, nowMs)?.["members"];
   return Array.isArray(members) ? members : [];
 };
 
@@ -208,9 +208,9 @@ const membersNow = (reads: OwnRules): readonly unknown[] => {
  * shape here, so a member is replaced where it stands and the list keeps
  * its length.
  */
-function sameCount(body: DoBody, reads: OwnRules): DoSay | null {
+function sameCount(body: DoBody, reads: OwnRules, nowMs: number): DoSay | null {
   const members = body["members"];
-  const count = membersNow(reads).length;
+  const count = membersNow(reads, nowMs).length;
   return Array.isArray(members) && members.length !== count
     ? { words: "transactions.do.rules.sameCount", values: { count } }
     : null;
@@ -228,14 +228,18 @@ const memberId = (member: unknown): string | null =>
  * replaced, the place would name the new wallet, which wasn't the one
  * picked, so the person picks again.
  */
-function soloStopMoved(body: DoBody, reads: OwnRules): DoSay | null {
+function soloStopMoved(
+  body: DoBody,
+  reads: OwnRules,
+  nowMs: number
+): DoSay | null {
   const at = whole(body["soloStop"]);
   if (at === null || at === BigInt(WALLET_POLICY_LIMITS.SOLO_STOP_NONE)) {
     return null;
   }
   const place = Number(at);
   const members = body["members"];
-  const picked = memberId(membersNow(reads)[place]);
+  const picked = memberId(membersNow(reads, nowMs)[place]);
   const signed = Array.isArray(members) ? memberId(members[place]) : null;
   return picked !== null && picked === signed
     ? null
@@ -266,11 +270,12 @@ async function membersCheck(
   ctx: DoContext
 ): Promise<DoSay | null> {
   const { rules, wallet } = reads;
-  const unread = rulesUnread(reads);
+  const nowMs = Date.now();
+  const unread = rulesUnread(reads, nowMs);
   if (unread !== null || rules === "unknown" || wallet === null) {
     return unread ?? UNREAD;
   }
-  const before = rules === null ? [] : policyAt(rules, Date.now()).members;
+  const before = rules === null ? [] : policyAt(rules, nowMs).members;
   const fresh = freshMembers(body, before, wallet);
   if (!Array.isArray(fresh)) {
     return fresh;
@@ -342,7 +347,7 @@ async function firstRulesCheck(
 /** The member who can stop a recovery alone, or no one. */
 function soloStopItems(reads: OwnRules): readonly DoPickItem[] {
   const items: DoPickItem[] = [];
-  for (const [index, member] of membersNow(reads).entries()) {
+  for (const [index, member] of membersNow(reads, Date.now()).entries()) {
     const kind = isRecord(member) ? member["kind"] : null;
     const id = isRecord(member) ? member["id"] : null;
     const address = typeof id === "string" ? wordAddress(id) : null;
@@ -365,8 +370,27 @@ function soloStopItems(reads: OwnRules): readonly DoPickItem[] {
   return items;
 }
 
-/** A wallet's rules, as POLICY_SET 2 and RECOVERY_START 2 carry them. */
-const RULES_FIELDS: Readonly<Record<string, DoField<OwnRules>>> = {
+/**
+ * The time a screen judges by, read once for each guard, notes or field
+ * the page asks for, so one answer never spans two times.
+ */
+type Clock = () => number;
+
+const CLOCK: Clock = () => Date.now();
+
+/** A clock stopped at `nowMs`, for the fields one guard or notes reads. */
+const stoppedAt =
+  (nowMs: number): Clock =>
+  () =>
+    nowMs;
+
+/**
+ * A wallet's rules, as POLICY_SET 2 and RECOVERY_START 2 carry them, with
+ * the rules in force at the clock's time.
+ */
+const rulesFields = (
+  clock: Clock
+): Readonly<Record<string, DoField<OwnRules>>> => ({
   version: { kind: "fixed", value: () => WALLET_POLICY_LIMITS.VERSION },
   members: {
     kind: "list",
@@ -394,7 +418,7 @@ const RULES_FIELDS: Readonly<Record<string, DoField<OwnRules>>> = {
   // The rules' shape stays as it is in force; its members change in place.
   nodes: {
     kind: "fixed",
-    value: (_body, reads) => rulesBody(reads)?.["nodes"] ?? [],
+    value: (_body, reads) => rulesBody(reads, clock())?.["nodes"] ?? [],
   },
   dailyLimit: { kind: "amount" },
   recoveryDelayDays: {
@@ -403,20 +427,25 @@ const RULES_FIELDS: Readonly<Record<string, DoField<OwnRules>>> = {
     max: BigInt(WALLET_POLICY_LIMITS.MAX_RECOVERY_DAYS),
   },
   soloStop: { kind: "pick", items: soloStopItems },
-};
+});
 
 /** A recovery's fields: the new rules, and the members who start it. */
-const RECOVERY_FIELDS: Readonly<Record<string, DoField<OwnRules>>> = {
-  ...RULES_FIELDS,
+const recoveryFields = (
+  clock: Clock
+): Readonly<Record<string, DoField<OwnRules>>> => ({
+  ...rulesFields(clock),
   // The members who start it are the members who sign it.
   starters: {
     kind: "fixed",
     value: (_body, { rules, wallet }) =>
       rules === "unknown"
         ? 0
-        : (startersOf(rules, signersOf(wallet), Date.now()) ?? 0),
+        : (startersOf(rules, signersOf(wallet), clock()) ?? 0),
   },
-};
+});
+
+const RULES_FIELDS = rulesFields(CLOCK);
+const RECOVERY_FIELDS = recoveryFields(CLOCK);
 
 /** Lines on the lock as it stands, and who waits to lock alone again. */
 function lockNotes(rules: WalletRulesRead, nowMs: number): DoSay[] {
@@ -459,13 +488,15 @@ function lockNotes(rules: WalletRulesRead, nowMs: number): DoSay[] {
 }
 
 /** When a change of rules applies, once the chain would take it. */
-function rulesNotes(full: DoBody, reads: OwnRules): DoSay[] {
+function rulesNotes(body: DoBody, reads: OwnRules, ctx: DoContext): DoSay[] {
   const { rules, wallet, policyDelayMs } = reads;
+  const nowMs = Date.now();
+  const full = withFixed(rulesFields(stoppedAt(nowMs)), body, reads, ctx);
   const typed = bodyAs(POLICY_SET_2_BODY, full);
   if (
     typed === null ||
     rules === "unknown" ||
-    rulesUnread(reads) !== null ||
+    rulesUnread(reads, nowMs) !== null ||
     (rules !== null && policyDelayMs === null)
   ) {
     return [];
@@ -474,7 +505,7 @@ function rulesNotes(full: DoBody, reads: OwnRules): DoSay[] {
     body: typed,
     rules,
     signers: signersOf(wallet),
-    nowMs: Date.now(),
+    nowMs,
     policyDelayMs: policyDelayMs ?? 0,
     ruleVersion: reads.ruleVersion,
   });
@@ -542,10 +573,10 @@ function stopNotes(rules: WalletRulesRead, nowMs: number): DoSay[] {
 }
 
 /** A stop by the one member named for it waits on its own nonce lane. */
-function stopLane({ rules, wallet }: OwnRules): number {
+function stopLane({ rules, wallet }: OwnRules, nowMs: number): number {
   return rules !== null &&
     rules !== "unknown" &&
-    isSoloStop(rules, signersOf(wallet), Date.now())
+    isSoloStop(rules, signersOf(wallet), nowMs)
     ? SOLO_STOP_LANE
     : SAFETY_LANE;
 }
@@ -565,7 +596,7 @@ function stopGuard(body: DoBody, reads: OwnRules): DoSay | null {
     body: { kind: Number(kind) },
     rules,
     signers: signersOf(wallet),
-    nonceLane: stopLane(reads),
+    nonceLane: stopLane(reads, nowMs),
     nowMs,
   });
   if (problem === "SOLO_WAIT" && rules !== null) {
@@ -596,9 +627,10 @@ function stopGuard(body: DoBody, reads: OwnRules): DoSay | null {
 /** When a recovery applies, and what it takes the place of. */
 function recoveryNotes(reads: OwnRules): DoSay[] {
   const { rules, wallet, policyDelayMs } = reads;
+  const nowMs = Date.now();
   if (
     rules === "unknown" ||
-    rulesUnread(reads) !== null ||
+    rulesUnread(reads, nowMs) !== null ||
     policyDelayMs === null
   ) {
     return [];
@@ -606,7 +638,7 @@ function recoveryNotes(reads: OwnRules): DoSay[] {
   const timing = recoveryStartTiming({
     rules,
     signers: signersOf(wallet),
-    nowMs: Date.now(),
+    nowMs,
     policyDelayMs,
   });
   if (timing === null) {
@@ -712,27 +744,27 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     slug: "set-signing-rules",
     actor: "wallet",
     reads: readOwnRules,
-    prefill: (reads) => rulesBody(reads) ?? {},
+    prefill: (reads) => rulesBody(reads, Date.now()) ?? {},
     fields: RULES_FIELDS,
-    notes: (body, reads, ctx) =>
-      rulesNotes(withFixed(RULES_FIELDS, body, reads, ctx), reads),
+    notes: (body, reads, ctx) => rulesNotes(body, reads, ctx),
     guard: (body, reads, ctx) => {
       const { rules, wallet } = reads;
-      const unread = rulesUnread(reads);
+      const nowMs = Date.now();
+      const unread = rulesUnread(reads, nowMs);
       if (unread !== null || rules === "unknown") {
         return unread ?? UNREAD;
       }
-      const count = rules === null ? null : sameCount(body, reads);
+      const count = rules === null ? null : sameCount(body, reads, nowMs);
       if (count !== null) {
         return count;
       }
-      const moved = soloStopMoved(body, reads);
+      const moved = soloStopMoved(body, reads, nowMs);
       if (moved !== null) {
         return moved;
       }
       const typed = bodyAs(
         POLICY_SET_2_BODY,
-        withFixed(RULES_FIELDS, body, reads, ctx)
+        withFixed(rulesFields(stoppedAt(nowMs)), body, reads, ctx)
       );
       return typed === null
         ? null
@@ -741,7 +773,7 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
               body: typed,
               rules,
               signers: signersOf(wallet),
-              nowMs: Date.now(),
+              nowMs,
               ruleVersion: reads.ruleVersion,
             })
           );
@@ -753,7 +785,7 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     row: "stop",
     slug: "cancel-waiting-change",
     actor: "wallet",
-    lane: (_body, reads) => stopLane(reads),
+    lane: (_body, reads) => stopLane(reads, Date.now()),
     reads: readOwnRules,
     prefill: ({ rules }) =>
       (rules === "unknown" ? null : policyCancelPrefill(rules, Date.now())) ?? {
@@ -771,26 +803,27 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     actor: "wallet",
     lane: SAFETY_LANE,
     reads: readOwnRules,
-    prefill: (reads) => rulesBody(reads) ?? {},
+    prefill: (reads) => rulesBody(reads, Date.now()) ?? {},
     fields: RECOVERY_FIELDS,
     notes: (_body, reads) => recoveryNotes(reads),
     guard: (body, reads, ctx) => {
       const { rules, wallet } = reads;
-      const unread = rulesUnread(reads);
+      const nowMs = Date.now();
+      const unread = rulesUnread(reads, nowMs);
       if (unread !== null || rules === "unknown") {
         return unread ?? UNREAD;
       }
-      const count = rules === null ? null : sameCount(body, reads);
+      const count = rules === null ? null : sameCount(body, reads, nowMs);
       if (count !== null) {
         return count;
       }
-      const moved = soloStopMoved(body, reads);
+      const moved = soloStopMoved(body, reads, nowMs);
       if (moved !== null) {
         return moved;
       }
       const typed = bodyAs(
         RECOVERY_START_2_BODY,
-        withFixed(RECOVERY_FIELDS, body, reads, ctx)
+        withFixed(recoveryFields(stoppedAt(nowMs)), body, reads, ctx)
       );
       const refusal =
         typed === null
@@ -799,7 +832,7 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
               body: typed,
               rules,
               signers: signersOf(wallet),
-              nowMs: Date.now(),
+              nowMs,
             });
       if (refusal === null) {
         return null;

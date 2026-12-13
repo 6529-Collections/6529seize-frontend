@@ -794,6 +794,41 @@ describe("the screens of a wallet's own rules", () => {
       [{ words: "transactions.do.stop.none" }]
     );
   });
+
+  it.each([
+    "lock-wallet",
+    "set-signing-rules",
+    "cancel-waiting-change",
+    "start-recovery",
+  ])("%s reads the time once for its checks and once for its lines", (slug) => {
+    // Each answer judges a lock's end and a recovery's wait at one time,
+    // so it reads the clock once.
+    const reads = {
+      rules: rulesOf(DEFAULT, {
+        lock: {
+          locker: WHO.B,
+          confirmed: false,
+          sinceMs: T - DAY,
+          lapseAtMs: T + 1,
+        },
+        pending: { kind: "recovery", appliesAtMs: T + 7 * DAY },
+      }),
+      wallet: WHO.B,
+      policyDelayMs: DAY,
+      ruleVersion: 17,
+    };
+    const body = entry(slug).prefill?.(reads, ctx(WHO.B)) ?? {};
+    const now = jest.spyOn(Date, "now");
+    try {
+      guard(slug, body, reads);
+      expect(now).toHaveBeenCalledTimes(1);
+      now.mockClear();
+      notes(slug, body, reads);
+      expect(now).toHaveBeenCalledTimes(1);
+    } finally {
+      now.mockRestore();
+    }
+  });
 });
 
 describe("the screen that makes a shared wallet", () => {
