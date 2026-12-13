@@ -182,21 +182,45 @@ export type DoParams = Readonly<Record<string, string>>;
 export type DoFound = Readonly<Record<string, unknown>>;
 
 /**
+ * The most decimal places an amount has: $fake6529's 18, the network
+ * currency's, and the most the page writes any asset's amount to.
+ */
+export const MOST_PLACES = 18;
+
+/** Whether `value` is a number of decimal places: whole, 0 to 18. */
+export const isPlaces = (value: unknown): value is number =>
+  Number.isInteger(value) &&
+  (value as number) >= 0 &&
+  (value as number) <= MOST_PLACES;
+
+/**
  * A value in words: text and numbers as they are, and an amount or a date
  * as the value itself, which the screen writes in one place, alike on
- * every screen. An amount is written exactly, every place it has (a
- * $fake6529 amount to its 18), and a date in UTC. An entry never formats
- * either, and the context gives it no locale to try.
+ * every screen. An amount is written exactly, every place it has, and a
+ * date in UTC. An entry never formats either, and the context gives it no
+ * locale to try.
  */
 export type DoSayValue =
   | string
   | number
   | {
+      /** An amount of $fake6529, the network's currency. */
       readonly kind: "amount";
       /** In base units. */
       readonly units: bigint;
-      /** Its decimal places: the network currency's 18 when left out. */
-      readonly decimals?: number;
+      readonly asset?: undefined;
+      /** $fake6529's 18 places, whether given or left out. */
+      readonly decimals?: typeof MOST_PLACES;
+    }
+  | {
+      /** An amount of any other asset, which always gives its places. */
+      readonly kind: "amount";
+      /** In base units. */
+      readonly units: bigint;
+      /** The asset, by its ID. */
+      readonly asset: Hex;
+      /** Its decimal places, 0 to 18 (`isPlaces`). */
+      readonly decimals: number;
     }
   | {
       /** A day, or a day and its time of day ("time"), in UTC. */
@@ -212,16 +236,58 @@ export interface DoSay {
 }
 
 /**
- * Whether `value` is words as an entry gives them: an object whose `words`
- * is text. The screen holds what an entry's check and its look before
- * signing give back to this, and takes anything else as no answer, so
- * nothing is signed on it (reviewCheck.ts, signCheck.ts).
+ * Whether `value` is a value in words as `DoSayValue` has it: text, a
+ * finite number, a date's milliseconds, or an amount in base units whose
+ * places are known. An amount of $fake6529 gives 18 places or none; an
+ * amount of any other asset names it and gives its own (`isPlaces`), so
+ * none is written to places it doesn't have.
  */
-export const isSay = (value: unknown): value is DoSay =>
-  typeof value === "object" &&
-  value !== null &&
-  "words" in value &&
-  typeof value.words === "string";
+function isSayValue(value: unknown): boolean {
+  if (typeof value === "string") {
+    return true;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value);
+  }
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const { kind, units, asset, decimals, ms } = value as Readonly<
+    Record<string, unknown>
+  >;
+  if (kind === "date" || kind === "time") {
+    return typeof ms === "number" && Number.isFinite(ms);
+  }
+  if (kind !== "amount" || typeof units !== "bigint") {
+    return false;
+  }
+  return asset === undefined
+    ? decimals === undefined || decimals === MOST_PLACES
+    : typeof asset === "string" && isPlaces(decimals);
+}
+
+/**
+ * Whether `value` is words as an entry gives them: an object whose `words`
+ * is text, with values, if any, each a value in words (`isSayValue`). The
+ * screen holds what an entry's check and its look before signing give
+ * back to this, and takes anything else as no answer, so nothing is
+ * signed on it (reviewCheck.ts, signCheck.ts).
+ */
+export function isSay(value: unknown): value is DoSay {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const { words, values } = value as Readonly<Record<string, unknown>>;
+  if (typeof words !== "string") {
+    return false;
+  }
+  return (
+    values === undefined ||
+    (typeof values === "object" &&
+      values !== null &&
+      Object.values(values).every(isSayValue))
+  );
+}
 
 /** What every screen knows before it reads anything else. */
 export interface DoContext {
@@ -318,9 +384,11 @@ type DoFills = readonly string[];
  * - account: an identity or a wallet, as the person chooses, with the
  *   code of its kind written beside it where the body has a field for
  *   that (`kinds`);
- * - amount: a decimal amount of the asset `asset` names, or of the
- *   network's currency, to the places `decimals` names; the body gets
- *   base units;
+ * - amount: a decimal amount of the network's currency, $fake6529, to
+ *   its 18 places; or of the asset `asset` names, or of what the body
+ *   makes, to the places `decimals` gives (`DoPlaces`), which an amount
+ *   naming an asset must give; an asset that turns out to be $fake6529
+ *   keeps its 18; the body gets base units;
  * - number: a whole number, within `min` and `max` and the codec's size;
  * - day: a date, as a TDH day; timeS and timeMs: a date and time;
  * - choice: one of `choices`; yesNo: a tick, as 1 or 0;
@@ -364,6 +432,15 @@ type DoFills = readonly string[];
  *   and entries.test.ts refuses one without.
  */
 export type DoField<R = unknown> = DoFieldHow<R> & DoWhen;
+
+/**
+ * An amount field's decimal places (`DoField` "amount" `decimals`): read
+ * from a field beside it, a whole number (`field`), or a constant
+ * (`places`, 0 for an asset counted in whole units), 0 to 18 either way
+ * (`isPlaces`). An object, never a bare name or number, so a reader can't
+ * take one for the other.
+ */
+export type DoPlaces = { readonly field: string } | { readonly places: number };
 
 /** A field typed only when `when` says, else set by `otherwise`. */
 type DoWhen =
@@ -414,18 +491,32 @@ type DoFieldHow<R> =
         readonly wallet?: number;
       };
     }
-  | {
+  | ({
       readonly kind: "amount";
-      /** The body field naming the asset; the network's currency if none. */
-      readonly asset?: string;
-      /**
-       * The body field that gives the amount's decimal places (a token's
-       * cap, in the token's own `decimals`); else the asset's.
-       */
-      readonly decimals?: string;
       readonly min?: bigint;
       readonly max?: bigint;
-    }
+    } & (
+      | {
+          /** No asset: $fake6529, the network's currency. */
+          readonly asset?: undefined;
+          /**
+           * Left out for $fake6529's 18 places; given for an amount of
+           * what the body makes (a token's cap, in the token's own
+           * `decimals`).
+           */
+          readonly decimals?: DoPlaces;
+        }
+      | {
+          /** The body field beside it that names the asset. */
+          readonly asset: string;
+          /**
+           * The places of any asset it names but $fake6529, which keeps
+           * its 18 whatever this says; required, so no asset's amount is
+           * read at places it doesn't have.
+           */
+          readonly decimals: DoPlaces;
+        }
+    ))
   | { readonly kind: "number"; readonly min?: bigint; readonly max?: bigint }
   | { readonly kind: "choice"; readonly choices: readonly DoChoice[] }
   | {

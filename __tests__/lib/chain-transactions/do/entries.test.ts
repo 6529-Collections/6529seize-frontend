@@ -5,6 +5,7 @@ import type { CeType, Fields } from "@/lib/chain/codec/schema";
 import { DO_ENTRIES } from "@/lib/chain-transactions/do/entries";
 import {
   doEntry,
+  isPlaces,
   type DoEntry,
   type DoField,
   type DoForm,
@@ -29,12 +30,16 @@ import {
  * The /transactions/do screens' entries (lib/chain-transactions/do): each
  * signs an operation the page signs, from a row of its own that opens its
  * own address (a slug in plain words), asks for a lane its operation waits
- * in, names only fields its body has, down to a nested struct's, fills
- * each in a way its codec type takes, lets a pick fill only fields the
- * form doesn't show, names only signature roles its
- * operation takes, and keeps its forms to forms of one operation. What an
- * entry's functions give (a pick's items, a lane or a form the body
- * decides) is checked when the screen runs (pickRules.ts).
+ * in, names only fields its body has, down to a nested struct's, and
+ * holds the kinds whose codec type matters to it: a struct, a list, an
+ * account or a word into a 32-byte word, flags into a whole number, text
+ * into bytes only by its own encoding, a document left empty only in
+ * bytes, a pick of several only into a list, and an asset's amount only
+ * with its places. It lets a pick fill only fields the form doesn't show,
+ * names only signature roles its operation takes, and keeps its forms to
+ * forms of one operation. What an entry's functions give (a pick's items,
+ * a lane or a form the body decides) is checked when the screen runs
+ * (pickRules.ts).
  */
 
 /** A row as entryProblems reads it: its id, its operation, where it leads. */
@@ -71,6 +76,8 @@ const DO = "/transactions/do/";
 const SPEC_WORDS: ReadonlySet<string> = new Set([
   "attest",
   "cid",
+  "escrow",
+  "nonce",
   "principal",
   "profile",
   "roster",
@@ -151,7 +158,12 @@ function accountProblems(
       `${at} writes its kind in ${kinds.field}, not a u8 beside it`
     );
   }
-  if (Object.hasOwn(level.filled, kinds.field)) {
+  const pickFills = Object.values(level.filled).some(
+    (field) =>
+      (field.kind === "pick" || field.kind === "file") &&
+      field.fills?.includes(kinds.field) === true
+  );
+  if (Object.hasOwn(level.filled, kinds.field) || pickFills) {
     problems.push(
       `${at} writes its kind in ${kinds.field}, which is filled too`
     );
@@ -167,6 +179,45 @@ function accountProblems(
   }
   if (codes.length === 2 && codes[0] === codes[1]) {
     problems.push(`${at} gives both kinds one code`);
+  }
+  return problems;
+}
+
+/**
+ * An amount: the asset it names is a field beside it, and an amount
+ * naming one gives its places (`decimals`), never left to a default: from
+ * a whole-number field beside it, or a constant from 0 to 18. Read at the
+ * wrong places, an amount is off by a power of ten.
+ */
+function amountProblems(
+  level: Level,
+  at: string,
+  { asset, decimals }: { readonly asset?: unknown; readonly decimals?: unknown }
+): string[] {
+  const problems: string[] = [];
+  if (asset !== undefined) {
+    if (typeof asset !== "string" || !level.types.has(asset)) {
+      problems.push(`${at} reads ${String(asset)}, which isn't beside it`);
+    }
+    if (decimals === undefined) {
+      problems.push(`${at} reads an asset's amount, but not its places`);
+    }
+  }
+  if (decimals === undefined) {
+    return problems;
+  }
+  const { field, places } = (
+    typeof decimals === "object" && decimals !== null ? decimals : {}
+  ) as { readonly field?: unknown; readonly places?: unknown };
+  if (typeof field === "string" && places === undefined) {
+    const type = level.types.get(field);
+    if (type === undefined) {
+      problems.push(`${at} reads ${field}, which isn't beside it`);
+    } else if (type.kind !== "uint") {
+      problems.push(`${at} reads its places from ${field}, not a whole number`);
+    }
+  } else if (field !== undefined || !isPlaces(places)) {
+    problems.push(`${at} gives its places as neither a field nor 0 to 18`);
   }
   return problems;
 }
@@ -270,11 +321,7 @@ function fieldProblems(
     case "account":
       return accountProblems(level, at, field.kinds, inner);
     case "amount":
-      return [field.asset, field.decimals].flatMap((name) =>
-        name === undefined || level.types.has(name)
-          ? []
-          : [`${at} reads ${name}, which isn't beside it`]
-      );
+      return amountProblems(level, at, field);
     case "flags":
       return [
         ...(inner.kind === "uint" ? [] : [`${at} isn't a whole number`]),
@@ -545,6 +592,7 @@ describe("the /transactions/do entries", () => {
       release("badSlug", { slug: "Release_Handle" }),
       release("named", { slug: "handle-release" }),
       release("specWord", { slug: "release-profile-handle" }),
+      release("specWords", { slug: "release-escrow-nonce" }),
       release("laneTwo", { slug: "release-in-lane-two", lane: 2 }),
       release("otherField", {
         slug: "release-other-field",
@@ -594,6 +642,8 @@ describe("the /transactions/do entries", () => {
       "Release_Handle: isn't a slug",
       "handle-release: names HANDLE_RELEASE",
       "release-profile-handle: says profile",
+      "release-escrow-nonce: says escrow",
+      "release-escrow-nonce: says nonce",
       "release-in-lane-two: lane 2",
       "release-other-field: no field handle",
       "release-joined: signer role 4",
@@ -747,11 +797,36 @@ describe("the /transactions/do entries", () => {
         },
       }),
       grant("flagsInList", { grantees: flags }),
-      grant("places", { endDay: { kind: "amount", decimals: "scope" } }),
-      grant("placesAway", {
-        amounts: { kind: "list", item: { kind: "amount", decimals: "endDay" } },
+      grant("places", {
+        endDay: { kind: "amount", decimals: { field: "endDay" } },
+        amounts: {
+          kind: "list",
+          item: { kind: "amount", decimals: { places: 18 } },
+        },
       }),
-      grant("assetAway", { endDay: { kind: "amount", asset: "assetId" } }),
+      grant("placesStruct", {
+        endDay: { kind: "amount", decimals: { field: "scope" } },
+      }),
+      grant("placesAway", {
+        amounts: {
+          kind: "list",
+          item: { kind: "amount", decimals: { field: "endDay" } },
+        },
+      }),
+      grant("placesMany", {
+        endDay: { kind: "amount", decimals: { places: 19 } },
+      }),
+      grant("placesPart", {
+        endDay: { kind: "amount", decimals: { places: 1.5 } },
+      }),
+      // The names-only shape this field once took: refused, not read as a
+      // field's name or as a number of places.
+      grant("placesBare", {
+        endDay: { kind: "amount", decimals: "endDay" } as unknown as DoField,
+      }),
+      grant("assetAway", {
+        endDay: { kind: "amount", asset: "assetId", decimals: { places: 0 } },
+      }),
     ];
     expect(entryProblems(entries, rowsFor(entries))).toEqual([
       "grant-dayaccount: endDay isn't a 32-byte word",
@@ -766,8 +841,40 @@ describe("the /transactions/do entries", () => {
       "grant-flagbits: scope.flags: bit 4 twice",
       "grant-flagbits: scope.flags: bit 256 doesn't fit 8 bits",
       "grant-flagsinlist: grantees isn't a whole number",
+      "grant-placesstruct: endDay reads its places from scope, not a whole number",
       "grant-placesaway: amounts[] reads endDay, which isn't beside it",
+      "grant-placesmany: endDay gives its places as neither a field nor 0 to 18",
+      "grant-placespart: endDay gives its places as neither a field nor 0 to 18",
+      "grant-placesbare: endDay gives its places as neither a field nor 0 to 18",
       "grant-assetaway: endDay reads assetId, which isn't beside it",
+    ]);
+  });
+
+  it("give the places of any asset an amount names, never leaving them to a default", () => {
+    const transfer = (row: string, amount: DoField): DoEntry =>
+      doEntry({
+        op: "BALANCE_TRANSFER",
+        row,
+        slug: `transfer-${row.toLowerCase()}`,
+        actor: "wallet",
+        fields: { amount },
+      });
+    const entries = [
+      transfer("whole", {
+        kind: "amount",
+        asset: "assetId",
+        decimals: { places: 0 },
+      }),
+      transfer("currency", { kind: "amount" }),
+      // Its type asks for places with an asset; written around the type,
+      // an amount without them is still refused here.
+      transfer("noPlaces", {
+        kind: "amount",
+        asset: "assetId",
+      } as unknown as DoField),
+    ];
+    expect(entryProblems(entries, rowsFor(entries))).toEqual([
+      "transfer-noplaces: amount reads an asset's amount, but not its places",
     ]);
   });
 

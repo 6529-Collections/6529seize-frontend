@@ -47,11 +47,13 @@ export interface RecordSay {
  * - hidden: a version the chain checks, a proof or a hash; never shown;
  * - account: a wallet, or an identity or shared wallet by its handle;
  * - id: an ID, short, with the whole one on hover;
- * - amount: $fake6529, from its 18 places; units: a token's whole
- *   count, "1,250 units";
+ * - amount: $fake6529, from its 18 places; units: a token's count of
+ *   base units, "1,250 units";
  * - money: an amount of the asset the body names (`asset`): $fake6529
- *   where that is the network's currency, else a whole count of units;
- *   hidden where the body names none;
+ *   where that is the network's currency, else its count of base units,
+ *   "1,234 units"; hidden where the body names none. A record reads no
+ *   asset's decimal places, so for an asset that has them, units and
+ *   money show base units, not the amount a person means;
  * - asset: the asset an amount is in, by its ID; hidden where it is the
  *   currency, as the amount then says $fake6529;
  * - number and signed: a figure;

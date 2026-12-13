@@ -74,9 +74,18 @@ describe("an entry's check at review", () => {
 
   it("says it couldn't check when it gives neither null nor words, so nothing is signed", async () => {
     // What a check written around its types could give: none of these is
-    // clear, and none is a refusal in words.
-    for (const answer of [undefined, {}, { words: 5 }, "taken", 0]) {
-      const odd = { check: () => Promise.resolve(answer as DoSay | null) };
+    // clear, and none is a refusal in words. The last writes an asset's
+    // amount with no places, which no screen could write right.
+    const noPlaces = {
+      words: "transactions.clock",
+      values: {
+        amount: { kind: "amount", units: 1234n, asset: `0x${"cd".repeat(32)}` },
+      },
+    };
+    for (const answer of [undefined, {}, { words: 5 }, "taken", 0, noPlaces]) {
+      const odd = {
+        check: () => Promise.resolve(answer as unknown as DoSay | null),
+      };
       await expect(reviewCheck(odd, {}, null, running(), {})).resolves.toEqual(
         UNCHECKED
       );
