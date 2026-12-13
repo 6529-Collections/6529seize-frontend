@@ -65,19 +65,22 @@ export function DoForm({
   const shown = state.fee.data ?? null;
 
   const onContinue = async () => {
-    if (own === null || shown === null) {
+    if (own === null || !("ask" in own) || shown === null) {
       return;
     }
+    // The entry's look at Sign reads the body asked for, as it is signed:
+    // with what the item picked sets, which the form never shows.
+    const body = own.ask.body;
     setPhase({ kind: "checking" });
     try {
-      const checked = await checkDo({
+      const { checked, context } = await checkDo({
         ask: own,
         shown,
         facts,
         networkId,
         docs: reading.docs,
       });
-      setPhase({ kind: "review", checked, shown });
+      setPhase({ kind: "review", checked, shown, facts: { body, context } });
     } catch (error) {
       setPhase({ kind: "error", text: doErrorText(locale, error, codec.name) });
     }
@@ -152,8 +155,11 @@ export function DoForm({
               config,
               locale,
               connected,
-              checked: reviewed.checked,
-              shown: reviewed.shown,
+              reviewed,
+              entry: current,
+              reads,
+              ctx,
+              found: state.found.found,
               op: codec.name,
               setPhase,
               go: (href) => router.push(href),
