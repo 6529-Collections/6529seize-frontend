@@ -4,7 +4,12 @@
 // Made-up identities and wallets: test data only.
 import type { Hex } from "viem";
 
+import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
+import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
 import { t } from "@/i18n/messages";
+import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
+import { POLICY_SET_2 } from "@/lib/chain/codec/walletOps";
+import { WALLET_ENTRIES } from "@/lib/chain-transactions/do/entries/wallet";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import {
   recordModel,
@@ -14,8 +19,11 @@ import type { RecordPart } from "@/lib/chain-transactions/records/types";
 import { CHAIN_OPS } from "@/tests/support/chainOps";
 
 /**
- * The records of a wallet's own transactions say what was signed: the
- * wallet a permission goes to and its fee limit.
+ * The records of a wallet's own transactions say what was signed, in the
+ * sentence the check before signing shows: the wallet a permission goes
+ * to and its fee limit; the members of new rules, of a recovery and of a
+ * shared wallet, each by its whole address, and who may stop a recovery
+ * alone, by the member at that place in the new rules.
  */
 
 const SCHEMAS = opSchemasOf(CHAIN_OPS);
@@ -26,6 +34,26 @@ const BOB: Hex = `0x${"b2".repeat(20)}`;
 
 /** A wallet's address in a 32-byte word, as a body holds it. */
 const word = (address: string): Hex => `0x${"0".repeat(24)}${address.slice(2)}`;
+
+/** A body as the gateway's JSON and a draft give it: integers as text. */
+const json = (value: unknown): Record<string, unknown> =>
+  JSON.parse(
+    JSON.stringify(value, (_name, v: unknown) =>
+      typeof v === "bigint" ? v.toString() : v
+    )
+  ) as Record<string, unknown>;
+
+/**
+ * The validator's rules: by default P and B wallets and R a recovery
+ * contact, no one to stop a recovery alone; two signers P and B, with P
+ * to stop one alone.
+ */
+const DEFAULT = json(
+  decodeCe(POLICY_SET_2.body, hexBytes(VECTORS.policy.default))
+);
+const TWO = json(
+  decodeCe(POLICY_SET_2.body, hexBytes(VECTORS.policy.twoSigners))
+);
 
 /** A part of a sentence or a detail as plain en-US text. */
 function textOf(part: RecordPart): string {
@@ -159,5 +187,129 @@ describe("a permission given to a wallet", () => {
     expect(sentence(m)).toMatch(/^let an app or device sign /);
     expect(details(m)["granteeKind"]).toBe("An app or device");
     expect(details(m)["grantee"]).toBeUndefined();
+  });
+});
+
+describe("a wallet's new signing rules", () => {
+  it("say before signing each member by its whole address, and who may stop a recovery alone", () => {
+    expect(sentence(review("POLICY_SET", TWO))).toBe(
+      `set new signing rules with these members: Wallet ${WHO.P} and Wallet ${WHO.B}. Wallet ${WHO.P} may stop a recovery alone`
+    );
+    expect(sentence(review("POLICY_SET", DEFAULT))).toBe(
+      `set new signing rules with these members: Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}. No one may stop a recovery alone`
+    );
+  });
+
+  it("name who may stop a recovery alone by the new member at that place", () => {
+    // Member 1 replaced in place: the place names the new wallet.
+    const members = TWO["members"] as readonly Record<string, unknown>[];
+    const replaced = {
+      ...TWO,
+      members: [{ ...members[0], id: word(WHO.X) }, members[1]],
+    };
+    expect(sentence(review("POLICY_SET", replaced))).toBe(
+      `set new signing rules with these members: Wallet ${WHO.X} and Wallet ${WHO.B}. Wallet ${WHO.X} may stop a recovery alone`
+    );
+    expect(details(model("POLICY_SET", 2, replaced))["soloStop"]).toBe(
+      `Wallet ${WHO.X}`
+    );
+  });
+
+  it("list the members in the record, and who may stop a recovery alone", () => {
+    const m = model("POLICY_SET", 2, DEFAULT, "final");
+    expect(sentence(m)).toBe(
+      `set new signing rules with these members: Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}. No one may stop a recovery alone. A looser rule waits before it applies`
+    );
+    expect(details(m)).toMatchObject({
+      members: `Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}`,
+      soloStop: "No one",
+      recoveryDelayDays: "7 days",
+    });
+  });
+
+  it("keep the plain sentence where the place names no member, or for an identity's rules", () => {
+    const nobody = { ...TWO, soloStop: 5 };
+    expect(sentence(review("POLICY_SET", nobody))).toBe(
+      "set new signing rules"
+    );
+    expect(details(model("POLICY_SET", 2, nobody))["soloStop"]).toBe(
+      "Member 6"
+    );
+    const identityRules = {
+      version: 1,
+      members: TWO["members"],
+      nodes: TWO["nodes"],
+    };
+    expect(sentence(review("POLICY_SET", identityRules))).toBe(
+      "set new signing rules"
+    );
+  });
+});
+
+describe("a recovery of a wallet", () => {
+  const recovery = { ...TWO, starters: 3 };
+
+  it("says before signing which members control the wallet once it applies", () => {
+    expect(sentence(review("RECOVERY_START", recovery))).toBe(
+      `start a recovery. Once it applies, these members control the wallet: Wallet ${WHO.P} and Wallet ${WHO.B}. Wallet ${WHO.P} may stop a later recovery alone`
+    );
+  });
+
+  it("lists them in the record", () => {
+    const m = model("RECOVERY_START", 2, recovery, "final");
+    expect(sentence(m)).toMatch(
+      /^started a recovery, which waits before it applies\. Once it applies, /
+    );
+    expect(details(m)).toMatchObject({
+      members: `Wallet ${WHO.P} and Wallet ${WHO.B}`,
+      soloStop: `Wallet ${WHO.P}`,
+    });
+    expect(m.details.find((d) => d.name === "members")?.label).toBe(
+      "transactions.records.RECOVERY_START.fields.members"
+    );
+  });
+});
+
+describe("a new shared wallet", () => {
+  const shared = WALLET_ENTRIES.find((e) => e.slug === "create-shared-wallet");
+  const nodes = shared?.fields?.["nodes"];
+  /** The body as the shared-wallet screen signs it. */
+  function body(...who: readonly string[]): Record<string, unknown> {
+    const members = { members: who.map((w) => ({ kind: 1, id: word(w) })) };
+    if (nodes?.kind !== "fixed") {
+      throw new Error("the shared-wallet screen fixes its rules");
+    }
+    return json({
+      version: 1,
+      ...members,
+      nodes: nodes.value(members, { creator: null }, {
+        wallet: WHO.P,
+        identity: null,
+        params: {},
+        signal: new AbortController().signal,
+      }),
+    });
+  }
+
+  it("says before signing each member by its whole address, and that every one approves", () => {
+    expect(sentence(review("SHARED_CREATE", body(WHO.P, WHO.B)))).toBe(
+      `create a shared wallet with these members: Wallet ${WHO.P} and Wallet ${WHO.B}. Every member approves each payment and each change to its rules`
+    );
+  });
+
+  it("says only who its members are where its rules are others", () => {
+    const two = body(WHO.P, WHO.B);
+    const anyOne = {
+      ...two,
+      nodes: (two["nodes"] as readonly Record<string, unknown>[]).filter(
+        (node) => node["op"] !== 2
+      ),
+    };
+    expect(sentence(model("SHARED_CREATE", 1, anyOne, "final"))).toBe(
+      `created a shared wallet with these members: Wallet ${WHO.P} and Wallet ${WHO.B}`
+    );
+    expect(details(model("SHARED_CREATE", 1, anyOne))["members"]).toBe(
+      `Wallet ${WHO.P} and Wallet ${WHO.B}`
+    );
   });
 });

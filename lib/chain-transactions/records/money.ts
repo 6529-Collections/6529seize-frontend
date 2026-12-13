@@ -1,7 +1,17 @@
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
 import { amountText, figureText } from "./format";
-import type { BodyReader, FieldSpec, OpWords, RecordSay } from "./types";
+import { say } from "./parts";
+import {
+  bodyReader,
+  type BodyReader,
+  type FieldSpec,
+  type OpWords,
+  type RecordPart,
+  type RecordSay,
+  type SayContext,
+} from "./types";
 
 /**
  * Money, wallet safety and shared wallets: transfers and claims, signing
@@ -121,12 +131,37 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
         : null;
     },
   },
-  SHARED_CREATE: { group: "money", refused: ["MEMBER_UNPROVEN"] },
+  SHARED_CREATE: {
+    group: "money",
+    refused: ["MEMBER_UNPROVEN"],
+    // Its member wallets, each by its whole address, and whether every
+    // one of them approves each payment and each change to its rules, as
+    // the Transactions page's shared wallets do.
+    variants: ["members", "everyMember"],
+    says: (body, ctx) => {
+      const members = membersText(body, ctx);
+      if (members === null) {
+        return null;
+      }
+      return say(everyMemberApproves(body) ? "everyMember" : "members", {
+        members,
+      });
+    },
+    fields: { members: memberList() },
+  },
   POLICY_SET: {
     group: "money",
-    // opVersion 2, a wallet's own rules: its daily limit, how long a
-    // recovery of it waits, and who may stop a recovery alone.
+    // opVersion 2, a wallet's own rules: its members, each by its whole
+    // address, who may stop a recovery alone, its daily limit and how
+    // long a recovery of it waits. opVersion 1, an identity's rules, has
+    // no `soloStop` and keeps the plain sentence.
+    variants: ["members"],
+    says: rulesSays({
+      member: "transactions.records.POLICY_SET.solo.member",
+      none: "transactions.records.POLICY_SET.solo.none",
+    }),
     fields: {
+      members: memberList(),
       dailyLimit: dailyLimit(
         "transactions.records.POLICY_SET.fields.dailyLimit"
       ),
@@ -144,9 +179,19 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   RECOVERY_START: {
     group: "money",
     refused: ["MEMBER_UNPROVEN"],
-    // opVersion 2: the rules the wallet has once the recovery applies, and
-    // who started it. The recovery's own wait is the rules in force's.
+    // opVersion 2: the rules the wallet has once the recovery applies (the
+    // members who then control it, each by its whole address, and who may
+    // stop a later recovery alone), and who started it. The recovery's
+    // own wait is the rules in force's.
+    variants: ["members"],
+    says: rulesSays({
+      member: "transactions.records.RECOVERY_START.solo.member",
+      none: "transactions.records.RECOVERY_START.solo.none",
+    }),
     fields: {
+      members: memberList(
+        "transactions.records.RECOVERY_START.fields.members"
+      ),
       dailyLimit: dailyLimit(
         "transactions.records.RECOVERY_START.fields.dailyLimit"
       ),
@@ -308,34 +353,163 @@ function recoveryWait(label: Label): FieldWords {
   };
 }
 
+/** A recovery contact among a wallet's members (policyRules MEMBER_KIND). */
+const HELPER_KINDS: ReadonlySet<bigint> = new Set([3n, 4n]);
+const ADDRESS = /^0x[0-9a-f]{40}$/;
+/** `soloStop` for no one; rules hold at most 16 members. */
+const NO_ONE = 255n;
+const MAX_MEMBERS = 16n;
+
+/**
+ * The member at a place in a body's rules, from 0, in the do screen's
+ * words: a wallet or a recovery contact by its whole address, or by its
+ * place from 1 where its id holds no address. Null where the body has no
+ * member there.
+ */
+function memberText(
+  body: BodyReader,
+  index: number,
+  ctx: SayContext
+): string | null {
+  const item = body.list("members")?.[index];
+  if (item === undefined) {
+    return null;
+  }
+  const member = bodyReader(item);
+  const id = member.account("id");
+  if (id === null || !ADDRESS.test(id)) {
+    return t(ctx.locale, "transactions.do.member.other", {
+      number: index + 1,
+    });
+  }
+  const kind = member.int("kind");
+  return t(
+    ctx.locale,
+    kind !== null && HELPER_KINDS.has(kind)
+      ? "transactions.do.member.helper"
+      : "transactions.do.member.wallet",
+    { wallet: id }
+  );
+}
+
+/**
+ * A body's members, each by its whole address, in a list: "Wallet 0x…,
+ * Wallet 0x…, and Recovery contact 0x…". Null for none.
+ */
+function membersText(body: BodyReader, ctx: SayContext): string | null {
+  const count = body.list("members")?.length ?? 0;
+  if (count === 0) {
+    return null;
+  }
+  const names = Array.from(
+    { length: count },
+    (_, index) => memberText(body, index, ctx) ?? ""
+  );
+  return new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(
+    names
+  );
+}
+
+/** The members of a body's rules, listed, where a count said nothing of who. */
+function memberList(label?: Label): FieldWords {
+  return {
+    show: "count",
+    ...(label === undefined ? {} : { label }),
+    format: (_value, ctx, body) => membersText(body, ctx),
+  };
+}
+
+/** A rule set's `soloStop`: a member's place from 0, or no one; else null. */
+function soloStopOf(value: unknown): bigint | null {
+  const n = wholeOf(value);
+  return n !== null && (n === NO_ONE || n < MAX_MEMBERS) ? n : null;
+}
+
 /**
  * Who may stop a recovery alone, once in 30 days: a member of these rules,
- * by its place in them from 1, or no one (255). Rules hold at most 16
- * members; any other value is hidden.
+ * by its whole address from the body's members, or no one (255). A place
+ * the body has no member at is named by its number; any other value is
+ * hidden.
  */
 function soloStop(label: Label): FieldWords {
-  const noOne = 255n;
-  const memberOf = (value: unknown): bigint | null => {
-    const n = wholeOf(value);
-    return n !== null && (n === noOne || n < 16n) ? n : null;
-  };
   return {
     show: "number",
     label,
-    format: (value, ctx) => {
-      const n = memberOf(value);
+    format: (value, ctx, body) => {
+      const n = soloStopOf(value);
       if (n === null) {
         return null;
       }
-      return n === noOne
-        ? { words: "transactions.records.POLICY_SET.fields.soloStop.none" }
-        : {
-            words: "transactions.records.POLICY_SET.fields.soloStop.member",
-            values: { number: figureText(ctx.locale, n + 1n) },
-          };
+      if (n === NO_ONE) {
+        return { words: "transactions.records.POLICY_SET.fields.soloStop.none" };
+      }
+      return (
+        memberText(body, Number(n), ctx) ?? {
+          words: "transactions.records.POLICY_SET.fields.soloStop.member",
+          values: { number: figureText(ctx.locale, n + 1n) },
+        }
+      );
     },
-    when: (body) => memberOf(body.raw("soloStop")) !== null,
+    when: (body) => soloStopOf(body.raw("soloStop")) !== null,
   };
+}
+
+/**
+ * A wallet's own rules in its sentence (POLICY_SET and RECOVERY_START at
+ * opVersion 2): every member by its whole address, and who may stop a
+ * recovery alone, so what is signed shows before signing. A body with no
+ * `soloStop` (opVersion 1, an identity's rules), no members, or a
+ * `soloStop` naming no member it has keeps the plain sentence.
+ */
+function rulesSays(solo: {
+  readonly member: MessageKey;
+  readonly none: MessageKey;
+}): (body: BodyReader, ctx: SayContext) => RecordSay | null {
+  return (body, ctx) => {
+    const n = soloStopOf(body.raw("soloStop"));
+    const members = membersText(body, ctx);
+    if (n === null || members === null) {
+      return null;
+    }
+    const stopper = n === NO_ONE ? null : memberText(body, Number(n), ctx);
+    if (n !== NO_ONE && stopper === null) {
+      return null;
+    }
+    const who: RecordPart =
+      stopper === null
+        ? { words: solo.none }
+        : { words: solo.member, values: { member: stopper } };
+    return say("members", { members, solo: who });
+  };
+}
+
+/**
+ * Whether a shared wallet's rules are the ones the Transactions page
+ * makes: each of its payments and each change to its rules needs every
+ * member, each rule naming each member in turn, then all of them (one
+ * member's rule is that member alone). Rule classes and node operations
+ * as policyRules has them: MONEY 1, POLICY 2; MEMBER 1, ALL 2.
+ */
+function everyMemberApproves(body: BodyReader): boolean {
+  const count = body.list("members")?.length ?? 0;
+  const nodes = body.list("nodes");
+  if (count === 0 || nodes === null) {
+    return false;
+  }
+  const places = Array.from({ length: count }, (_, index) => index);
+  const want = [1, 2].flatMap((ruleClass) => [
+    ...places.map(
+      (index) => `${ruleClass}:1::0x${index.toString(16).padStart(2, "0")}`
+    ),
+    ...(count > 1 ? [`${ruleClass}:2:${places.join(",")}:0x`] : []),
+  ]);
+  const have = nodes.map((item) => {
+    const node = bodyReader(item);
+    const inputs = (node.list("inputs") ?? []).map(String).join(",");
+    const arg = node.text("arg")?.toLowerCase() ?? "";
+    return `${node.int("class")}:${node.int("op")}:${inputs}:${arg}`;
+  });
+  return have.join("|") === want.join("|");
 }
 
 /**

@@ -251,7 +251,7 @@ export function detailValue(input: {
   readonly currency: Hex | null;
 }): DetailValue | null {
   const { spec, value, locale, currency } = input;
-  const own = spec.format?.(value, { locale, currency }) ?? null;
+  const own = spec.format?.(value, { locale, currency }, input.body) ?? null;
   if (own !== null) {
     return { kind: "part", part: own };
   }
