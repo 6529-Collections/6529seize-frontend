@@ -236,7 +236,7 @@ const endable = (grant: GrantRead): boolean =>
   grant.status === "offered" || grant.status === "active";
 
 /** A key and the grant it acts under. */
-export interface KeyGrant {
+interface KeyGrant {
   readonly keyId: Hex;
   readonly keyType: number;
   readonly grant: GrantRead;

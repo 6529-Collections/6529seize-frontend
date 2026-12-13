@@ -385,7 +385,12 @@ describe("the screen that carries out a proposal", () => {
     proposalId: `0x${"ef".repeat(32)}`,
     closed: "cancelled" as const,
   };
-  const reads = { account: row.account, proposals: [row, ended] };
+  const currency: Hex = `0x${"0c".repeat(32)}`;
+  const reads = {
+    account: row.account,
+    proposals: [row, ended],
+    currencyAsset: currency,
+  };
   const found = (execute: ProposalRead["execute"]): DoFound => ({
     proposalId: { ...row, members: [], execute, action: null },
   });
@@ -400,8 +405,80 @@ describe("the screen that carries out a proposal", () => {
       pick("carry-out-proposal", "proposalId", {
         account: null,
         proposals: null,
+        currencyAsset: currency,
       }).notes
     ).toEqual([{ words: "transactions.do.execute.noShared" }]);
+  });
+
+  it("says what each proposal does, who made it, and since or until when", () => {
+    const pay: ProposalRow = {
+      ...row,
+      proposalId: `0x${"12".repeat(32)}`,
+      pair: { opType: 0x0901, opVersion: 1, kind: "payment" },
+      creator: null,
+      queuedMs: T - DAY,
+      memberApprovals: 1,
+      payment: { assetId: currency, amount: 5n * 10n ** 18n, to: WHO.B },
+    };
+    const other: ProposalRow = {
+      ...pay,
+      proposalId: `0x${"34".repeat(32)}`,
+      queuedMs: 0,
+      memberApprovals: 0,
+      payment: { assetId: `0x${"0d".repeat(32)}`, amount: 1n, to: WHO.B },
+    };
+    const { items } = pick("carry-out-proposal", "proposalId", {
+      ...reads,
+      proposals: [row, pay, other],
+    });
+    expect(items.map((i) => [i.say, i.lines])).toEqual([
+      [
+        { words: "transactions.do.approve.pick.kind.changeRules" },
+        [
+          {
+            words: "transactions.do.approve.pick.by",
+            values: { wallet: shortAddress(WHO.P) },
+          },
+          {
+            words: "transactions.do.approve.pick.approvals",
+            values: { count: 2 },
+          },
+          {
+            words: "transactions.do.approve.pick.ends",
+            values: { time: time(T + DAY) },
+          },
+        ],
+      ],
+      [
+        {
+          words: "transactions.do.approve.pick.pay.amountTo",
+          values: {
+            amount: { kind: "amount", units: 5n * 10n ** 18n },
+            to: shortAddress(WHO.B),
+          },
+        },
+        [
+          { words: "transactions.do.approve.pick.approvals.one" },
+          {
+            words: "transactions.do.approve.pick.waiting",
+            values: { time: time(T - DAY) },
+          },
+        ],
+      ],
+      [
+        {
+          words: "transactions.do.approve.pick.pay.assetTo",
+          values: { to: shortAddress(WHO.B) },
+        },
+        [
+          { words: "transactions.do.approve.pick.approvals.none" },
+          {
+            words: "transactions.do.approve.pick.ends",
+            values: { time: time(T + DAY) },
+          },
+        ],
+      ],
+    ]);
   });
 
   it("names the action of the proposal picked", () => {
@@ -521,6 +598,7 @@ describe("the screens of an identity's permissions", () => {
           values: { wallet: shortAddress(WHO.B) },
         },
         lines: [
+          { words: "transactions.records.words.kinds.one" },
           {
             words: "transactions.do.permitEnd.pick.ends",
             values: { time: time(T + DAY) },
@@ -534,5 +612,61 @@ describe("the screens of an identity's permissions", () => {
     expect(
       pick("end-permission", "grantId", { ...reads, keys: keysWith([]) }).notes
     ).toEqual([{ words: "transactions.do.permitEnd.pick.empty" }]);
+  });
+
+  it("says when a permission starts and what is left of its fee limit", () => {
+    const later: GrantRead = {
+      ...grant,
+      ops: [0x0102, 0x0103],
+      notBefore: T + DAY,
+      expiresAt: T + 2 * DAY,
+      budgets: [
+        {
+          kind: 4,
+          assetId: `0x${"0d".repeat(32)}`,
+          limit: 9n,
+          spent: 0n,
+          left: 9n,
+        },
+        {
+          kind: 4,
+          assetId: currency,
+          limit: 10n ** 18n,
+          spent: 3n,
+          left: 10n ** 18n - 3n,
+        },
+      ],
+    };
+    const reads = {
+      keys: keysWith([later]),
+      wallets: [],
+      currencyAsset: currency,
+    };
+    expect(pick("end-permission", "grantId", reads).items[0]?.lines).toEqual([
+      { words: "transactions.records.words.kinds", values: { count: 2 } },
+      {
+        words: "transactions.do.permitEnd.pick.starts",
+        values: { time: time(T + DAY) },
+      },
+      {
+        words: "transactions.do.permitEnd.pick.ends",
+        values: { time: time(T + 2 * DAY) },
+      },
+      {
+        words: "transactions.do.permitEnd.pick.fees",
+        values: {
+          left: { kind: "amount", units: 10n ** 18n - 3n },
+          limit: { kind: "amount", units: 10n ** 18n },
+        },
+      },
+    ]);
+    const past = { ...later, notBefore: 0, expiresAt: T - DAY };
+    expect(
+      pick("end-permission", "grantId", { ...reads, keys: keysWith([past]) })
+        .items[0]?.lines?.[1]
+    ).toEqual({
+      words: "transactions.do.permitEnd.pick.ended",
+      values: { time: time(T - DAY) },
+    });
   });
 });

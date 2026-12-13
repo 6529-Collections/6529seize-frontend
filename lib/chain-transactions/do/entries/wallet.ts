@@ -667,10 +667,14 @@ function sharedSay(
 
 // ------------------------------------------------------------ proposals
 
-/** A proposal list's reads: the shared wallet a link names, and its proposals. */
+/**
+ * A proposal list's reads: the shared wallet a link names, its proposals,
+ * and the network currency, which a payment's amount is said in.
+ */
 interface ProposalReads {
   readonly account: string | null;
   readonly proposals: readonly ProposalRow[] | null | "unknown";
+  readonly currencyAsset: Hex | null;
 }
 
 const KIND_WORDS: Readonly<Record<ProposalRow["pair"]["kind"], MessageKey>> = {
@@ -691,26 +695,68 @@ function approvalsSay(count: number): DoSay {
     : { words: "transactions.do.approve.pick.approvals", values: { count } };
 }
 
-/** A shared wallet's proposals to carry out; a closed one shows, closed. */
+/** What a proposal does, in a few words: a payment says how much, to whom. */
+function proposalWhat(row: ProposalRow, currencyAsset: Hex | null): DoSay {
+  const { payment } = row;
+  if (row.pair.kind !== "payment" || payment === null) {
+    return { words: KIND_WORDS[row.pair.kind] };
+  }
+  const currency =
+    currencyAsset !== null &&
+    payment.assetId.toLowerCase() === currencyAsset.toLowerCase();
+  const amount = { kind: "amount", units: payment.amount } as const;
+  if (payment.to === null) {
+    return currency
+      ? { words: "transactions.do.approve.pick.pay.amount", values: { amount } }
+      : { words: KIND_WORDS.payment };
+  }
+  const to = shortAddress(payment.to);
+  return currency
+    ? {
+        words: "transactions.do.approve.pick.pay.amountTo",
+        values: { amount, to },
+      }
+    : { words: "transactions.do.approve.pick.pay.assetTo", values: { to } };
+}
+
+/**
+ * A shared wallet's proposals to carry out, each with who proposed it, how
+ * many members approved, and since or until when; a closed one shows,
+ * closed.
+ */
 function proposalItems(reads: ProposalReads): readonly DoPickItem[] {
-  const { proposals } = reads;
+  const { proposals, currencyAsset } = reads;
   if (proposals === null || proposals === "unknown") {
     return [];
   }
   const nowMs = Date.now();
   return proposals.map((row): DoPickItem => {
     const closed = proposalClosedAt(row, nowMs);
-    const lines: DoSay[] = [approvalsSay(row.memberApprovals)];
-    if (closed === null) {
+    const lines: DoSay[] = [];
+    if (row.creator !== null) {
       lines.push({
-        words: "transactions.do.approve.pick.ends",
-        values: { time: time(row.expiresMs) },
+        words: "transactions.do.approve.pick.by",
+        values: { wallet: shortAddress(row.creator) },
       });
+    }
+    lines.push(approvalsSay(row.memberApprovals));
+    if (closed === null) {
+      lines.push(
+        row.queuedMs > 0
+          ? {
+              words: "transactions.do.approve.pick.waiting",
+              values: { time: time(row.queuedMs) },
+            }
+          : {
+              words: "transactions.do.approve.pick.ends",
+              values: { time: time(row.expiresMs) },
+            }
+      );
     }
     const item: DoPickItem = {
       key: row.proposalId,
       value: row.proposalId,
-      say: { words: KIND_WORDS[row.pair.kind] },
+      say: proposalWhat(row, currencyAsset),
       lines,
     };
     if (closed === null) {
@@ -804,15 +850,52 @@ const KEY_TYPE_WALLET = 1;
 /** A permission lasts 30 days unless the person sets another end. */
 const GRANT_MS = 30 * 86_400_000;
 
-/** The permissions the identity gave that it can still end. */
+/**
+ * The permissions the identity gave that it can still end, each with how
+ * many kinds of transaction it covers, when it starts and ends, and what
+ * is left of its fee limit.
+ */
 function grantItems(reads: GrantScreenReads): readonly DoPickItem[] {
   const { keys } = reads;
   if (keys === null || keys === "unknown") {
     return [];
   }
+  const currency = reads.currencyAsset?.toLowerCase() ?? null;
   return revocableGrants(keys).map(({ keyId, keyType, grant }): DoPickItem => {
     const wallet = keyType === KEY_TYPE_WALLET ? wordAddress(keyId) : null;
-    const ended = grant.expiresAt > 0 && grant.expiresAt <= keys.timeMs;
+    const count = grant.ops.length;
+    const lines: DoSay[] = [
+      count === 1
+        ? { words: "transactions.records.words.kinds.one" }
+        : { words: "transactions.records.words.kinds", values: { count } },
+    ];
+    if (grant.notBefore > keys.timeMs) {
+      lines.push({
+        words: "transactions.do.permitEnd.pick.starts",
+        values: { time: time(grant.notBefore) },
+      });
+    }
+    if (grant.expiresAt > 0) {
+      const ended = grant.expiresAt <= keys.timeMs;
+      lines.push({
+        words: ended
+          ? "transactions.do.permitEnd.pick.ended"
+          : "transactions.do.permitEnd.pick.ends",
+        values: { time: time(grant.expiresAt) },
+      });
+    }
+    const fees = grant.budgets.find(
+      (b) => b.kind === BUDGET_FEE && b.assetId.toLowerCase() === currency
+    );
+    if (fees !== undefined) {
+      lines.push({
+        words: "transactions.do.permitEnd.pick.fees",
+        values: {
+          left: { kind: "amount", units: fees.left },
+          limit: { kind: "amount", units: fees.limit },
+        },
+      });
+    }
     return {
       key: grant.grantId,
       value: grant.grantId,
@@ -826,17 +909,7 @@ function grantItems(reads: GrantScreenReads): readonly DoPickItem[] {
               words: "transactions.do.permitEnd.pick.wallet",
               values: { wallet: shortAddress(wallet) },
             },
-      lines:
-        grant.expiresAt > 0
-          ? [
-              {
-                words: ended
-                  ? "transactions.do.permitEnd.pick.ended"
-                  : "transactions.do.permitEnd.pick.ends",
-                values: { time: time(grant.expiresAt) },
-              },
-            ]
-          : [],
+      lines,
     };
   });
 }
@@ -1175,11 +1248,11 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     query: { shared: isWord },
     reads: async ({ params, signal }) => {
       const account = params["shared"]?.toLowerCase() ?? null;
-      return {
-        account,
-        proposals:
-          account === null ? null : await readProposals(account, signal),
-      };
+      const [proposals, ops] = await Promise.all([
+        account === null ? null : readProposals(account, signal),
+        chainGateway.getOps(signal).catch(() => null),
+      ]);
+      return { account, proposals, currencyAsset: ops?.currencyAsset ?? null };
     },
     fields: EXECUTE_FIELDS,
     notes: (_body, _reads, _ctx, found) => {

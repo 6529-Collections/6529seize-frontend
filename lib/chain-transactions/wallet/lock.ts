@@ -1,5 +1,4 @@
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { LOCK_ACTION } from "@/lib/chain/codec/walletOps";
@@ -8,7 +7,6 @@ import type { Say } from "@/lib/chain-transactions/send";
 
 import { signerName } from "./members";
 import { meetsMinimal, membersIn, RULE_CLASS, signerSet } from "./policyRules";
-import type { RuleMember } from "./policyRules";
 import type {
   WalletCooldown,
   WalletLock,
@@ -197,22 +195,6 @@ export function lockFacts(
   }
   return lines;
 }
-
-/**
- * A note for the member picker: when a member that must wait can lock the
- * wallet alone again; null for one that needn't wait.
- */
-export const lockWaitNote =
-  (locale: SupportedLocale, state: LockState) =>
-  (member: RuleMember): string | null => {
-    const until =
-      member.address === null ? null : lockWaitUntil(state, member.address);
-    return until === null
-      ? null
-      : t(locale, "transactions.do.lock.waits.short", {
-          time: timeText(locale, until),
-        });
-  };
 
 /**
  * WALLET_LOCK's refusals in the words its record gives them, except two

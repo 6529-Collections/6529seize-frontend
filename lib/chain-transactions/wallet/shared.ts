@@ -266,7 +266,7 @@ export interface ProposalRow {
   /** The hash of its action; null before rule version 15's forms. */
   readonly actionHash: string | null;
   /**
-   * A payment's asset, amount and recipient, as a picker shows them; null
+   * A payment's asset, amount and recipient, as a pick shows them; null
    * for another action, or a payment whose action doesn't read, since
    * nothing is judged from it.
    */
