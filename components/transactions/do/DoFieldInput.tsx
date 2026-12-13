@@ -134,7 +134,15 @@ function LeafInput({
         <DoFlagsInput {...base} how={how} row={env.rowId} path={field.path} />
       );
     case "file":
-      return <DoFileInput {...base} how={how} />;
+      return (
+        <DoFileInput
+          {...base}
+          how={how}
+          slug={env.slug}
+          path={field.path}
+          onPick={(item) => env.onPick(field, item)}
+        />
+      );
     case "pick":
       return (
         <div className="tw-flex tw-flex-col tw-gap-2">

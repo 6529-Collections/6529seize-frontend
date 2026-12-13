@@ -136,8 +136,8 @@ export function DoFileInput({
 }: KindInputProps & {
   readonly how: FileHow;
   readonly onPick?: (item: DoPickItem) => void;
-  readonly slug?: string;
-  readonly path?: string;
+  readonly slug: string;
+  readonly path: string;
 }) {
   const file = isFileTyped(typed) ? typed : null;
   const latest = useRef(0);
@@ -152,7 +152,7 @@ export function DoFileInput({
       if (turn !== latest.current) {
         return;
       }
-      if ("problems" in read && slug !== undefined && path !== undefined) {
+      if ("problems" in read) {
         devFileProblems(slug, path, read.problems);
       }
       onChange(fileTyped(chosen.name, read));

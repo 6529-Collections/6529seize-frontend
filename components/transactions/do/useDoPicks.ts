@@ -64,18 +64,21 @@ export const devFileProblems = (
   problems: readonly string[]
 ): void => devItemsProblems(slug, `the file field "${path}"`, problems);
 
-/** How many bits a field's whole number holds (a u8's is 8), if it is one. */
-function widthOf(field: FormField): number | undefined {
-  const type = field.type.kind === "optional" ? field.type.inner : field.type;
-  return type.kind === "uint" ? type.bits : undefined;
-}
+/**
+ * How many bits a flags field holds: a uint's size (a u8's is 8); none
+ * for any other type, so every bit is too large, as kinds.ts flagsOf
+ * reads it. The console and the field then agree that it refuses.
+ */
+const widthOf = (field: FormField): number =>
+  field.type.kind === "uint" ? field.type.bits : 0;
 
 /**
  * The flags fields whose starting value (`values`, as linkParams.ts
  * entryStart gives it) ticks a bit the field doesn't offer, or isn't a
  * whole number (pickRules.ts flagsTicked), by path. A link's own values
  * were refused before anything was read, so any here are the entry's
- * prefill's.
+ * prefill's. The field refuses such a value (kinds.ts flagsTyped and
+ * flagsOf) rather than start from less than it was given.
  */
 export function startFlagsProblems(
   fields: readonly FormField[],
@@ -111,7 +114,8 @@ function valueFlagsProblems(field: FormField, value: unknown): string[] {
 /**
  * In development, the console names each flags field the entry's prefill
  * starts with a value the field can't show (startFlagsProblems). The
- * field starts empty, and the person ticks its flags.
+ * field refuses it as the entry's mistake ("can't fill in"), so nothing
+ * is signed with a flag dropped.
  */
 export function devStartFlags(
   slug: string,

@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { MessageKey } from "@/i18n/messages";
-import { list, u32, u8, type CeType } from "@/lib/chain/codec/schema";
+import { i64, list, u32, u8, type CeType } from "@/lib/chain/codec/schema";
 import type {
   DoContext,
   DoMany,
@@ -170,6 +170,19 @@ describe("pickOffers", () => {
     expect(text).toContain("/transactions/do/test-entry");
     expect(text).toContain('"perms"');
     expect(text).toContain("bit 256 doesn't fit 8 bits");
+  });
+
+  it("names every flag of a field that isn't a uint, as the field refuses it", () => {
+    pickOffers(
+      "test-entry",
+      [formOf(flagsField("perms", i64, [1]))],
+      null,
+      CTX
+    );
+    expect(logged).toHaveBeenCalledTimes(1);
+    const [text] = logged.mock.calls[0] as [string];
+    expect(text).toContain('"perms"');
+    expect(text).toContain("bit 1 doesn't fit 0 bits");
   });
 });
 
