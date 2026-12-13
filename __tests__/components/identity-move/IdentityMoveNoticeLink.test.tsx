@@ -118,6 +118,32 @@ describe("IdentityMoveNotice on your own page, with the page's own decision", ()
     );
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
   });
+
+  it("stops linking to /network/identity once the identity page's own failed read works", async () => {
+    // The wallet's read works, then the identity page's own read fails.
+    byWallet
+      .mockResolvedValueOnce(ON_CHAIN as never)
+      .mockRejectedValue(new Error("gateway down"));
+    render(
+      <>
+        <IdentityMoveNotice profile={SIGNED_IN} />
+        <TryAgain />
+      </>
+    );
+    expect(await screen.findByRole("link", { name: LINK })).toHaveAttribute(
+      "href",
+      "/network/identity"
+    );
+    expect(byWallet).toHaveBeenCalledTimes(2);
+    byWallet.mockResolvedValue(ON_CHAIN as never);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(notice()).toHaveTextContent(
+        "Change yours here, on your identity's tabs."
+      )
+    );
+    expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
+  });
 });
 
 describe("IdentityMoveNotice's link to /network/identity on an identity page", () => {

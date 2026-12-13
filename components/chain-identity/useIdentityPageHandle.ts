@@ -46,8 +46,8 @@ interface Decision {
  * Undefined while it is still being made: while the wallet reconnects, or
  * while its reads come in.
  *
- * A read that fails decides that /network/identity stays, for now.
- * `holdFailure` keeps that: /network/identity's own route holds it, so its
+ * A read that fails, the wallet's or the identity page's own, decides that
+ * /network/identity stays, for now. `holdFailure` keeps that: /network/identity's own route holds it, so its
  * Try again reads in place and never moves the page. Everywhere else a
  * read that then works decides again, so the move notice and the Wallets
  * tab don't link to /network/identity only for it to send you back.
@@ -198,13 +198,13 @@ function madeDecision(reads: DecisionReads): Decision | null {
   if (wallet === null) {
     return null;
   }
-  if (identity.isError) {
+  if (identity.isError || (candidate && page.isError)) {
     return { wallet, handle: null, failed: true };
   }
   const answered =
     identity.isSuccess &&
     !reads.profilePending &&
-    (!candidate || page.isSuccess || page.isError);
+    (!candidate || page.isSuccess);
   if (!answered) {
     return null;
   }
