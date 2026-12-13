@@ -191,11 +191,14 @@ describe("IdentityMoveNotice's link to /network/identity on an identity page", (
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
   });
 
-  it("leaves the link out on your own page while that is still decided", async () => {
+  it("leaves the link out on your own page while that is still decided, and says your changes are here", async () => {
     decides(undefined);
     render(<IdentityMoveNotice profile={NORTH} />);
     await waitFor(() => expect(decision).toHaveBeenCalled());
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
+    expect(notice()).toHaveTextContent(
+      "Change yours here, on your identity's tabs."
+    );
   });
 
   it("links on your own page once /network/identity stays: your identity isn't on the chain", async () => {

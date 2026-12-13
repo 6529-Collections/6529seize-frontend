@@ -151,13 +151,15 @@ export default function IdentityMoveNotice({
       return <MovedChainCallout className={className} linked={false} />;
     }
     if (isOwnIdentity(connectedProfile, profile)) {
+      // While that is decided it says "here", as it does once your identity
+      // is on the chain: the usual answer, so the text rarely changes.
       return (
         <>
           <OwnPageMoveDecision onDecided={setOwnChanges} />
           <MovedChainCallout
             className={className}
             linked={ownChanges === "there" || ownChanges === "thisWallet"}
-            here={ownChanges === "here"}
+            here={ownChanges === "here" || ownChanges === "deciding"}
             thisWallet={ownChanges === "thisWallet"}
           />
         </>
