@@ -171,8 +171,10 @@ function fits(kind: DoField["kind"], type: CeType): boolean {
     case "timeS":
     case "timeMs":
     case "choice":
-    case "flags":
       return isInt(type);
+    // Bits, so never a signed integer (entries.test.ts holds entries to it).
+    case "flags":
+      return type.kind === "uint";
     case "struct":
     case "list":
     case "pick":

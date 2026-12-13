@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import type { Hex } from "viem";
 
 import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
-import type { SupportedLocale } from "@/i18n/locales";
 import {
   doAsk,
   othersSign,
@@ -41,15 +40,30 @@ import { DO_FORM, useDoQuote, type DoPhase } from "./doFlow";
 import { accountTexts, pathOf } from "./doFormParts";
 import { pickOffers, usePickFound } from "./useDoPicks";
 
-/** The values the form starts with: the entry's prefill, then the link's. */
-const startValues = (
+/**
+ * The values the form starts with: the screen's start (linkParams.ts
+ * entryStart: the entry's prefill, then the link's values over it), with
+ * the prefill of the entry's own form, where it has one, between the two.
+ */
+function startValues(
   entry: DoEntry,
+  values: DoBody,
   reads: unknown,
   ctx: DoContext
-): DoBody => ({
-  ...entry.prefill?.(reads, ctx),
-  ...entry.preset?.(ctx.params),
-});
+): DoBody {
+  const own = entry.forms?.find((form) => form.op === entry.op);
+  const prefill = own?.prefill?.(reads, ctx);
+  if (prefill === undefined) {
+    return values;
+  }
+  const preset = entry.preset?.(ctx.params) ?? {};
+  return {
+    ...values,
+    ...Object.fromEntries(
+      Object.entries(prefill).filter(([name]) => !Object.hasOwn(preset, name))
+    ),
+  };
+}
 
 /** A form of the entry by its operation; null for one it hasn't got. */
 function shapeOf(
@@ -145,10 +159,11 @@ function useDoAsking(input: {
  * picked to sign, the ask, its fee, and the step the form is at.
  */
 export function useDoForm(input: {
-  readonly locale: SupportedLocale;
   readonly entry: DoEntry;
   readonly reads: unknown;
   readonly ctx: DoContext;
+  /** The values the form starts with (linkParams.ts entryStart). */
+  readonly values: DoBody;
   readonly facts: OpsFacts;
   readonly connected: Hex | null;
 }) {
@@ -177,7 +192,11 @@ export function useDoForm(input: {
   // The form starts from the first read only: a read that refreshes
   // changes what the picks offer, never what the person has typed.
   const [typed, setTyped] = useState<Readonly<Record<string, Typed>>>(() =>
-    typedFrom(base.form.fields, startValues(base.entry, reads, ctx), back)
+    typedFrom(
+      base.form.fields,
+      startValues(entry, input.values, reads, ctx),
+      back
+    )
   );
   const [phase, setPhase] = useState<DoPhase>(DO_FORM);
   const [signerPicks, setSignerPicks] = useState<SignerPicks>({});

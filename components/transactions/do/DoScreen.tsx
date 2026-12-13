@@ -12,14 +12,13 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
-import type {
-  DoContext,
-  DoEntry,
-  DoParams,
-} from "@/lib/chain-transactions/do/entry";
+import type { DoEntry } from "@/lib/chain-transactions/do/entry";
 import { entryBySlug } from "@/lib/chain-transactions/do/entryBySlug";
 import { formOf } from "@/lib/chain-transactions/do/form";
-import { linkParams } from "@/lib/chain-transactions/do/linkParams";
+import {
+  entryStart,
+  linkParams,
+} from "@/lib/chain-transactions/do/linkParams";
 import type { OpsFacts } from "@/lib/chain-transactions/reads";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 
@@ -27,7 +26,7 @@ import { TX_CARD, TX_LINK, TxFrame, TxSignIn, TxStatus } from "../txUi";
 import { txKey, useTxBase } from "../useTxBase";
 
 import { DoForm } from "./DoForm";
-import { helpText } from "./doWords";
+import { helpText, sayText } from "./doWords";
 
 /** A plain card with one sentence. */
 const Card = ({
@@ -61,14 +60,18 @@ export function servedNow(entry: DoEntry, facts: OpsFacts): boolean {
 /** Never aborted: for the entry's checks, which read nothing. */
 const STILL = new AbortController().signal;
 
+/** A link's values, by name, in the order the address gives them. */
+type LinkQuery = readonly (readonly [string, string])[];
+
 /**
- * Once the chain's facts and the identity are in: the entry's reads, then
- * its form (DoForm).
+ * Once the chain's facts and the identity are in: the screen's start (the
+ * link's values, the entry's reads and the form's first values,
+ * linkParams.ts entryStart), then its form (DoForm).
  */
 function DoReads({
   locale,
   entry,
-  params,
+  query,
   facts,
   wallet,
   connected,
@@ -77,7 +80,7 @@ function DoReads({
 }: {
   readonly locale: SupportedLocale;
   readonly entry: DoEntry;
-  readonly params: DoParams;
+  readonly query: LinkQuery;
   readonly facts: OpsFacts;
   readonly wallet: Hex;
   readonly connected: Hex | null;
@@ -87,24 +90,25 @@ function DoReads({
   const form = useMemo(() => formOf(entry), [entry]);
   const id = identity?.principalId ?? null;
   const handle = identity?.handle ?? null;
-  const ctx = useMemo<DoContext>(
-    () => ({
-      wallet,
-      identity: id === null ? null : { id, handle },
-      params,
-      signal: STILL,
-    }),
-    [wallet, id, handle, params]
-  );
-  const reads = useQuery({
-    queryKey: txKey("do-reads", entry.slug, wallet, id, params),
+  const start = useQuery({
+    queryKey: txKey("do-start", entry.slug, wallet, id, query),
     queryFn: ({ signal }) =>
-      entry.reads === undefined
-        ? Promise.resolve(null)
-        : entry.reads({ ...ctx, signal }),
+      entryStart(entry, query, {
+        wallet,
+        identity: id === null ? null : { id, handle },
+        signal,
+      }),
     staleTime: 15_000,
     retry: 1,
   });
+  // The entry's checks run long after the start's read is done, and read
+  // nothing themselves: their context keeps a signal never aborted.
+  const begun = useMemo(() => {
+    const data = start.data;
+    return data === undefined || "refused" in data
+      ? null
+      : { ...data, ctx: { ...data.ctx, signal: STILL } };
+  }, [start.data]);
   if (form.unfilled.length > 0) {
     return (
       <Card data="cant-fill">
@@ -112,16 +116,19 @@ function DoReads({
       </Card>
     );
   }
-  if (reads.isError) {
+  if (start.isError) {
     return (
       <TxStatus
         locale={locale}
         kind="error"
-        onRetry={() => void reads.refetch()}
+        onRetry={() => void start.refetch()}
       />
     );
   }
-  if (reads.isPending) {
+  if (start.data !== undefined && "refused" in start.data) {
+    return <Card data="bad-link">{sayText(locale, start.data.refused)}</Card>;
+  }
+  if (begun === null) {
     return <TxStatus locale={locale} kind="loading" />;
   }
   return (
@@ -130,8 +137,9 @@ function DoReads({
     <DoForm
       locale={locale}
       entry={entry}
-      reads={reads.data}
-      ctx={ctx}
+      reads={begun.reads}
+      ctx={begun.ctx}
+      values={begun.values}
       facts={facts}
       networkId={networkId}
       connected={connected}
@@ -148,7 +156,8 @@ function DoReads({
 export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
   const locale = useBrowserLocale();
   const search = useSearchParams();
-  const link = useMemo(() => linkParams(entry, search), [entry, search]);
+  const query = useMemo<LinkQuery>(() => [...search.entries()], [search]);
+  const link = useMemo(() => linkParams(entry, query), [entry, query]);
   const row = entryBySlug(entry.slug, [entry])?.row ?? null;
   const title =
     row === null
@@ -169,7 +178,7 @@ export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
   // A link's value the entry refuses stops the screen before anything is read.
   if ("refused" in link) {
     return frame(
-      <Card data="bad-link">{t(locale, "transactions.doScreen.badLink")}</Card>
+      <Card data="bad-link">{sayText(locale, link.refused)}</Card>
     );
   }
   if (!ready) {
@@ -218,7 +227,7 @@ export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
     <DoReads
       locale={locale}
       entry={entry}
-      params={link.params}
+      query={query}
       facts={ops.data}
       wallet={wallet}
       connected={connected}

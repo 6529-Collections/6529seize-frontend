@@ -8,7 +8,11 @@ import Button from "@/components/utils/button/Button";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
-import type { DoContext, DoEntry } from "@/lib/chain-transactions/do/entry";
+import type {
+  DoBody,
+  DoContext,
+  DoEntry,
+} from "@/lib/chain-transactions/do/entry";
 import type { OpsFacts } from "@/lib/chain-transactions/reads";
 import type { Say } from "@/lib/chain-transactions/send";
 
@@ -39,6 +43,7 @@ export function DoForm({
   entry,
   reads,
   ctx,
+  values,
   facts,
   networkId,
   connected,
@@ -47,13 +52,15 @@ export function DoForm({
   readonly entry: DoEntry;
   readonly reads: unknown;
   readonly ctx: DoContext;
+  /** The values the form starts with (linkParams.ts entryStart). */
+  readonly values: DoBody;
   readonly facts: OpsFacts;
   readonly networkId: Hex | null;
   readonly connected: Hex | null;
 }) {
   const router = useRouter();
   const config = useConfig();
-  const state = useDoForm({ locale, entry, reads, ctx, facts, connected });
+  const state = useDoForm({ entry, reads, ctx, values, facts, connected });
   const { codec, current, form, phase, setPhase, reading, own } = state;
   const shown = state.fee.data ?? null;
 
