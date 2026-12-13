@@ -24,6 +24,13 @@ export type ChainOpCase =
     };
 
 /**
+ * Where an `opensAt` row is copied from: schema.rs at a 6529 validator
+ * commit, named by 9 to 40 lower-case hex digits, never a branch or a tag,
+ * which move.
+ */
+export const SCHEMA_REF = /schema\.rs at [0-9a-f]{9,40}\b/;
+
+/**
  * Every operation the 6529 chain defines, in code order, each version GET
  * /v1/ops serves as a row of its own, as it answers them (chain-api
  * api_mode/draft.rs ops_json), without principalZero, which is the rule
@@ -32,6 +39,12 @@ export type ChainOpCase =
  * validator messages, which have no primary type and so no row there. The
  * Transactions sandbox serves the listed ones, and the rows test reads
  * every one, so an operation without a row of its own shows as one.
+ *
+ * An operation the chain opens after rule version 16 (its family's
+ * `fromRule`) has a row marked "not served" that names, in `opensAt`, that
+ * rule version and the crates/chain-tx/src/schema.rs it is copied from, at
+ * a 6529 validator commit (at least 9 hex digits; SCHEMA_REF). Such a row
+ * is never listed.
  */
 export const CHAIN_OPS: readonly {
   readonly opType: number;
@@ -44,6 +57,7 @@ export const CHAIN_OPS: readonly {
     readonly cases: readonly ChainOpCase[];
   } | null;
   readonly listed: boolean;
+  readonly opensAt?: { readonly ruleVersion: number; readonly from: string };
 }[] = [
   {
     opType: 0x0101,
