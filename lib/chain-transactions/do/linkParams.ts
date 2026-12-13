@@ -22,7 +22,7 @@ import { flagsTicked } from "./pickRules";
 type LinkParams = { readonly params: DoParams } | { readonly refused: DoSay };
 
 /** The link's refusal: the screen's words, which name nothing from it. */
-const REFUSED: LinkParams = {
+const REFUSED: { readonly refused: DoSay } = {
   refused: { words: "transactions.doLink.refused" },
 };
 
