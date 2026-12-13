@@ -10,10 +10,13 @@ import type {
   DoPickItem,
   DoSay,
 } from "@/lib/chain-transactions/do/entry";
-import { pickKey } from "@/lib/chain-transactions/do/picks";
 import type { Form, FormField } from "@/lib/chain-transactions/do/form";
-import { badBits } from "@/lib/chain-transactions/do/kinds";
-import { pickItemsProblems } from "@/lib/chain-transactions/do/pickRules";
+import {
+  flagsProblems,
+  flagsTicked,
+  pickItemsProblems,
+} from "@/lib/chain-transactions/do/pickRules";
+import { pickKey } from "@/lib/chain-transactions/do/picks";
 
 import { txKey } from "../useTxBase";
 
@@ -33,6 +36,67 @@ const devError = (text: string): void => {
   }
 };
 
+/** How many bits a field's whole number holds (a u8's is 8), if it is one. */
+function widthOf(field: FormField): number | undefined {
+  const type = field.type.kind === "optional" ? field.type.inner : field.type;
+  return type.kind === "uint" ? type.bits : undefined;
+}
+
+/**
+ * The flags fields whose starting value (`values`, as linkParams.ts
+ * entryStart gives it) ticks a bit the field doesn't offer, or isn't a
+ * whole number (pickRules.ts flagsTicked), by path. A link's own values
+ * were refused before anything was read, so any here are the entry's
+ * prefill's.
+ */
+export function startFlagsProblems(
+  fields: readonly FormField[],
+  values: unknown
+): string[] {
+  if (typeof values !== "object" || values === null) {
+    return [];
+  }
+  return fields.flatMap((field) => {
+    const value: unknown = Object.hasOwn(values, field.name)
+      ? (values as DoBody)[field.name]
+      : undefined;
+    return value === undefined ? [] : valueFlagsProblems(field, value);
+  });
+}
+
+/** As startFlagsProblems, for one field's value. */
+function valueFlagsProblems(field: FormField, value: unknown): string[] {
+  const { how } = field;
+  if (how.kind === "flags") {
+    return flagsTicked(how.bits, value) === null ? [field.path] : [];
+  }
+  if (field.fields !== undefined) {
+    return startFlagsProblems(field.fields, value);
+  }
+  const { item } = field;
+  if (item !== undefined && Array.isArray(value)) {
+    return value.flatMap((one: unknown) => valueFlagsProblems(item, one));
+  }
+  return [];
+}
+
+/**
+ * In development, the console names each flags field the entry's prefill
+ * starts with a value the field can't show (startFlagsProblems). The
+ * field starts empty, and the person ticks its flags.
+ */
+export function devStartFlags(
+  slug: string,
+  fields: readonly FormField[],
+  values: DoBody
+): void {
+  for (const path of startFlagsProblems(fields, values)) {
+    devError(
+      `/transactions/do/${slug}: the prefill of "${path}" ticks a flag the field doesn't offer`
+    );
+  }
+}
+
 export interface PickOffers {
   /**
    * The items each pick field offers, by its path ("grantees[].who"); null
@@ -51,7 +115,8 @@ export interface PickOffers {
  * that sets other fields is the entry's mistake. That pick offers nothing
  * and its field refuses (picks.ts pickedOf), and the console names
  * the entry, the field and the mistake; so it does for a flags field
- * whose bits aren't each one bit, once.
+ * whose bits aren't each one bit, once, that the field's width holds
+ * (pickRules.ts flagsProblems).
  */
 export function pickOffers(
   slug: string,
@@ -63,9 +128,11 @@ export function pickOffers(
   const notes = new Map<string, readonly DoSay[]>();
   for (const field of forms.flatMap((form) => allFields(form.fields))) {
     const { how } = field;
-    if (how.kind === "flags" && badBits(how.bits)) {
+    const bitProblems =
+      how.kind === "flags" ? flagsProblems(how.bits, widthOf(field)) : [];
+    if (bitProblems.length > 0) {
       devError(
-        `/transactions/do/${slug}: the bits of "${field.path}" aren't one bit each, once`
+        `/transactions/do/${slug}: the flags of "${field.path}" can't be offered: ${bitProblems.join("; ")}`
       );
     }
     if (how.kind !== "pick" || items.has(field.path)) {

@@ -192,15 +192,10 @@ function fieldProblems(
     case "flags":
       return [
         ...(inner.kind === "uint" ? [] : [`${at} isn't a whole number`]),
-        ...flagsProblems(field.bits).map((p) => `${at}: ${p}`),
-        ...field.bits
-          .filter(
-            ({ value }) =>
-              inner.kind === "uint" &&
-              Number.isSafeInteger(value) &&
-              BigInt(value) >= 1n << BigInt(inner.bits)
-          )
-          .map(({ value }) => `${at}: bit ${value} doesn't fit its field`),
+        ...flagsProblems(
+          field.bits,
+          inner.kind === "uint" ? inner.bits : undefined
+        ).map((p) => `${at}: ${p}`),
       ];
     case "pick":
       return [
@@ -673,7 +668,7 @@ describe("the /transactions/do entries", () => {
       "grant-onecode: grantees[].id gives both kinds one code",
       "grant-flagbits: scope.flags: 3 isn't one bit",
       "grant-flagbits: scope.flags: bit 4 twice",
-      "grant-flagbits: scope.flags: bit 256 doesn't fit its field",
+      "grant-flagbits: scope.flags: bit 256 doesn't fit 8 bits",
       "grant-flagsinlist: grantees isn't a whole number",
       "grant-placesaway: amounts[] reads endDay, which isn't beside it",
       "grant-assetaway: endDay reads assetId, which isn't beside it",

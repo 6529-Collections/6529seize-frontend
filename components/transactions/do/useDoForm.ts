@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Hex } from "viem";
 
 import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
@@ -42,7 +42,7 @@ import { useAccountLookups } from "../useTxBase";
 import { DO_FORM, useDoQuote, type DoPhase } from "./doFlow";
 import { accountTexts, pathOf } from "./doFormParts";
 import { useDoCheck } from "./useDoCheck";
-import { pickOffers, usePickFound } from "./useDoPicks";
+import { devStartFlags, pickOffers, usePickFound } from "./useDoPicks";
 
 /**
  * The values the form starts with: the screen's start (linkParams.ts
@@ -199,13 +199,13 @@ export function useDoForm(input: {
   const [chosen, setChosen] = useState<SignedOpName | null>(null);
   // The form starts from the first read only: a read that refreshes
   // changes what the picks offer, never what the person has typed.
+  const [first] = useState(() => startValues(entry, input.values, reads, ctx));
   const [typed, setTyped] = useState<Readonly<Record<string, Typed>>>(() =>
-    typedFrom(
-      base.form.fields,
-      startValues(entry, input.values, reads, ctx),
-      back
-    )
+    typedFrom(base.form.fields, first, back)
   );
+  useEffect(() => {
+    devStartFlags(entry.slug, base.form.fields, first);
+  }, [entry.slug, base.form.fields, first]);
   const [phase, setPhase] = useState<DoPhase>(DO_FORM);
   const [signerPicks, setSignerPicks] = useState<SignerPicks>({});
   const start = (chosen === null ? null : shapeOf(shapes, chosen)) ?? base;

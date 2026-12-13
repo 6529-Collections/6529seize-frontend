@@ -10,6 +10,7 @@ import type {
 } from "@/lib/chain-transactions/do/entry";
 import {
   flagsProblems,
+  flagsTicked,
   flagsValue,
   pickedItems,
   pickItemsProblems,
@@ -83,15 +84,37 @@ describe("a flags field", () => {
   const bits = (...values: number[]): DoChoice[] =>
     values.map((value) => ({ value, words: "transactions.groups.assets" }));
 
-  it("writes the bitwise OR of the bits ticked", () => {
+  it("writes the bitwise OR of the bits ticked, in bigint", () => {
     const flags = bits(1, 2, 8);
     expect(flagsProblems(flags)).toEqual([]);
     expect(flagsValue(flags, [2, 8])).toBe(10n);
     expect(flagsValue(flags, [])).toBe(0n);
+    // A bit ticked twice is still one bit: OR, never a sum (8n) or XOR (0n).
+    expect(flagsValue(flags, [8, 8])).toBe(8n);
     expect(flagsValue(bits(2 ** 40, 1), [2 ** 40, 1])).toBe(2n ** 40n + 1n);
   });
 
-  it("refuses a bit given twice, a value that isn't one bit, and no bits", () => {
+  it("refuses a ticked value that isn't one of its bits, never dropping it", () => {
+    expect(flagsValue(bits(1, 2), [4])).toBeNull();
+    expect(flagsValue(bits(1, 2), [1, 3])).toBeNull();
+    expect(flagsValue(bits(1, 2), [2, 1])).toBe(3n);
+  });
+
+  it("reads back from a body's value the bits it ticks, or refuses it", () => {
+    const flags = bits(1, 2, 8);
+    for (const value of [10n, 10, "10"]) {
+      expect(flagsTicked(flags, value)).toEqual([2, 8]);
+    }
+    expect(flagsTicked(flags, 0)).toEqual([]);
+    for (const value of [16, 4n, 11 + 4, -1, -1n, 1.5, "0x0a", "", "1e1"]) {
+      expect(flagsTicked(flags, value)).toBeNull();
+    }
+    for (const value of [undefined, null, [2, 8], { flags: 10 }, true]) {
+      expect(flagsTicked(flags, value)).toBeNull();
+    }
+  });
+
+  it("refuses a bit given twice, a value that isn't one bit, no bits, and a bit its field can't hold", () => {
     expect(flagsProblems(bits(4, 4))).toEqual(["bit 4 twice"]);
     expect(flagsProblems(bits(0, 3, -2, 0.5, 2 ** 53))).toEqual([
       "0 isn't one bit",
@@ -101,6 +124,11 @@ describe("a flags field", () => {
       `${2 ** 53} isn't one bit`,
     ]);
     expect(flagsProblems([])).toEqual(["no flags"]);
+    // A u8 holds bits 1 to 128.
+    expect(flagsProblems(bits(1, 128, 256), 8)).toEqual([
+      "bit 256 doesn't fit 8 bits",
+    ]);
+    expect(flagsProblems(bits(1, 128, 256))).toEqual([]);
   });
 });
 
