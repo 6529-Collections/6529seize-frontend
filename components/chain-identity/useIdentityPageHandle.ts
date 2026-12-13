@@ -24,6 +24,8 @@ interface Decision {
   readonly handle: string | null;
   /** The chain's answer for the wallet couldn't be read, so null for now. */
   readonly failed: boolean;
+  /** The chain has the wallet in an identity. */
+  readonly onChain: boolean;
 }
 
 /**
@@ -62,6 +64,11 @@ export function useIdentityPageDecision(
 interface IdentityPageDecisionState {
   /** The handle to open, null where /network/identity stays, or undefined. */
   readonly decision: string | null | undefined;
+  /**
+   * /network/identity stays and shows the identity the chain has the
+   * wallet in: not one your identity page here makes the changes of.
+   */
+  readonly walletOnChain: boolean;
   /** Still deciding, and a try of its reads failed: the next is coming. */
   readonly slow: boolean;
   /** Reads the chain again now. */
@@ -120,6 +127,8 @@ export function useIdentityPageDecisionState({
   );
   return {
     decision,
+    walletOnChain:
+      decision === null && decided?.wallet === wallet && decided.onChain,
     slow: decision === undefined && (retrying(identity) || retrying(page)),
     retry: () => void readChainIdentityAgain(queryClient),
   };
@@ -204,7 +213,7 @@ function madeDecision(reads: DecisionReads): Decision | null {
     return null;
   }
   if (identity.isError || (candidate && page.isError)) {
-    return { wallet, handle: null, failed: true };
+    return { wallet, handle: null, failed: true, onChain: false };
   }
   const answered =
     identity.isSuccess &&
@@ -220,7 +229,12 @@ function madeDecision(reads: DecisionReads): Decision | null {
     candidate &&
     pagePrincipal !== undefined &&
     pagePrincipal === identity.data?.principalId.toLowerCase();
-  return { wallet, handle: same ? reads.handle : null, failed: false };
+  return {
+    wallet,
+    handle: same ? reads.handle : null,
+    failed: false,
+    onChain: Boolean(identity.data),
+  };
 }
 
 /**

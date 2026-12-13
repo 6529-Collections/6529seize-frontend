@@ -11,5 +11,6 @@
   "identityMove.movedChain": "Identities, handles, ratings, consolidations and delegations are on the 6529 chain. Change yours there, through this site.",
   "identityMove.movedChainHere": "Identities, handles, ratings, consolidations and delegations are on the 6529 chain. Change yours here, on your identity's tabs.",
   "identityMove.movedChainLink": "Your identity on the 6529 chain",
+  "identityMove.movedChainWalletLink": "This wallet's identity on the 6529 chain",
   "identityMove.nftDelegation.link": "Your identity on the 6529 Network"
 }

@@ -68,16 +68,20 @@ const getNoticeText = (
 /**
  * The notice once changes are on the 6529 Network: with its link to
  * /network/identity, or without it while that is decided, or on your own
- * page where your changes are made on its tabs ("here").
+ * page where your changes are made on its tabs ("here"). `thisWallet`:
+ * that page shows the identity the chain has your wallet in, not this
+ * page's, and the link says so.
  */
 function MovedChainCallout({
   className,
   linked,
   here = false,
+  thisWallet = false,
 }: {
   readonly className: string;
   readonly linked: boolean;
   readonly here?: boolean;
+  readonly thisWallet?: boolean;
 }) {
   const locale = useBrowserLocale();
   return (
@@ -91,7 +95,12 @@ function MovedChainCallout({
         linked && !here
           ? {
               href: MOVED_CHAIN_HREF,
-              label: t(locale, "identityMove.movedChainLink"),
+              label: t(
+                locale,
+                thisWallet
+                  ? "identityMove.movedChainWalletLink"
+                  : "identityMove.movedChainLink"
+              ),
             }
           : undefined
       }
@@ -147,8 +156,9 @@ export default function IdentityMoveNotice({
           <OwnPageMoveDecision onDecided={setOwnChanges} />
           <MovedChainCallout
             className={className}
-            linked={ownChanges === "there"}
+            linked={ownChanges === "there" || ownChanges === "thisWallet"}
             here={ownChanges === "here"}
+            thisWallet={ownChanges === "thisWallet"}
           />
         </>
       );
