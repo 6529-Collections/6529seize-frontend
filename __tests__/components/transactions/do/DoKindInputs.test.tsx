@@ -144,7 +144,7 @@ const readWallets = jest.fn((text: string): DoPickItem[] | null => {
 const ONE_OF: FileHow = { kind: "file", read: readWallets };
 
 /** A file the page reads in the test, as a browser gives it its bytes. */
-function fileOfBytes(bytes: Uint8Array, name: string) {
+function fileOfBytes(bytes: Uint8Array<ArrayBuffer>, name: string) {
   const file = new File([bytes], name);
   const arrayBuffer = jest.fn(() => Promise.resolve(bytes));
   Object.defineProperty(file, "arrayBuffer", { value: arrayBuffer });
