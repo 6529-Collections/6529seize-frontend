@@ -84,6 +84,7 @@
   "transactions.doScreen.readAgain": "Try again",
   "transactions.doScreen.pickPlace": "{place}.",
   "transactions.doScreen.signers.pickMore": "Choose who else signs to go on.",
+  "transactions.doScreen.checking": "Checking this change…",
   "transactions.signing": "Approve it in your wallet…",
   "transactions.signingNote": "Compare the lines above with your wallet's request, then sign there. Nothing is sent until you do.",
   "transactions.sending": "Sending…",

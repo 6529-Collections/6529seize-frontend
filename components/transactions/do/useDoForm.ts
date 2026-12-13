@@ -38,6 +38,7 @@ import { useAccountLookups } from "../useTxBase";
 
 import { DO_FORM, useDoQuote, type DoPhase } from "./doFlow";
 import { accountTexts, pathOf } from "./doFormParts";
+import { useDoCheck } from "./useDoCheck";
 import { pickOffers, usePickFound } from "./useDoPicks";
 
 /**
@@ -155,7 +156,7 @@ function useDoAsking(input: {
 /**
  * The state of a /transactions/do form: what is typed, the form that
  * signs and the body read from it (fieldValues.ts bodyOf), what the
- * picks' reads found, the entry's guard and notes, the wallets
+ * picks' reads found, the entry's guard, notes and check, the wallets
  * picked to sign, the ask, its fee, and the step the form is at.
  */
 export function useDoForm(input: {
@@ -230,6 +231,15 @@ export function useDoForm(input: {
     ? (current.guard?.(reading.body, reads, ctx, found.found) ?? null)
     : null;
   const notes = current.notes?.(reading.body, reads, ctx, found.found) ?? [];
+  const check = useDoCheck({
+    entry: current,
+    body: reading.body,
+    reads,
+    ctx,
+    found: found.found,
+    ready: complete && guard === null,
+  });
+  // No draft is asked for, nor its fee, until the entry's check is clear.
   const asking = useDoAsking({
     shape,
     reading,
@@ -238,7 +248,7 @@ export function useDoForm(input: {
     found: found.found,
     signerPicks,
     connected,
-    ready: complete && guard === null,
+    ready: check.kind === "clear",
   });
 
   // Any change to the form goes back to it, and clears the wallets picked
@@ -298,6 +308,7 @@ export function useDoForm(input: {
     complete,
     guard,
     notes,
+    check,
     ...asking,
     offers,
     lookup,
