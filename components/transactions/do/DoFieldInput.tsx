@@ -68,6 +68,7 @@ const HINTS: Readonly<Record<string, MessageKey>> = {
   timeS: "transactions.doScreen.hint.time",
   timeMs: "transactions.doScreen.hint.time",
   handle: "transactions.doScreen.hint.handle",
+  word: "transactions.doScreen.hint.word",
 };
 
 const recordOf = (typed: Typed): Readonly<Record<string, Typed>> =>
@@ -171,6 +172,7 @@ function LeafInput({
     case "timeMs":
     case "text":
     case "handle":
+    case "word":
       return (
         <DoTextInput
           id={id}

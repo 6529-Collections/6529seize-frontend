@@ -220,6 +220,7 @@ function leafTyped(
       return dateTyped(how.kind, value);
     case "text":
     case "handle":
+    case "word":
       return typeof value === "string" ? value : null;
     // Never typed: the screen sets a fixed field, and a struct or a list
     // is typed field by field (typedOf).

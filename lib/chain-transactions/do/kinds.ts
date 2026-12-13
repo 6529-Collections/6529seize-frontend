@@ -1,21 +1,31 @@
+import type { Hex } from "viem";
+
 import type { CeType } from "@/lib/chain/codec/schema";
 
 import type { DoPickItem, DoSay } from "./entry";
 import type { Parsed, Typed } from "./fieldValues";
 import type { FormField } from "./form";
-import { EMPTY, intValue } from "./leafValues";
+import { EMPTY, intValue, P, say } from "./leafValues";
 import { flagsProblems, flagsTicked, flagsValue } from "./pickRules";
 import { pickedOf } from "./picks";
+import { typedWord } from "./typedWord";
 
 /**
- * Two kinds of field, read here over the rules the screen runs
- * (pickRules.ts, picks.ts): flags, ticks that set one bit each, and a
- * file, read in the page (fileItems.ts) and offered as a pick's items are.
- * The screen reads every other kind in fieldValues.ts and leafValues.ts.
+ * Kinds of field read here over the rules the screen runs (pickRules.ts,
+ * picks.ts, typedWord.ts): flags, ticks that set one bit each; a file,
+ * read in the page (fileItems.ts) and offered as a pick's items are; a
+ * word, a 32-byte value typed or pasted; and text its entry encodes to
+ * bytes itself. The screen reads every other kind in fieldValues.ts and
+ * leafValues.ts.
  */
 
 export type FlagsHow = Extract<FormField["how"], { kind: "flags" }>;
 export type FileHow = Extract<FormField["how"], { kind: "file" }>;
+
+/** How a text field's entry encodes its text to bytes (entry.ts `bytes`). */
+export type TextBytes = NonNullable<
+  Extract<FormField["how"], { kind: "text" }>["bytes"]
+>;
 
 /**
  * What a file field holds: the file's name; the items read from it, or
@@ -100,4 +110,52 @@ export function fileOf(typed: Typed, how: FileHow, _at: string): Parsed {
   return "problem" in typed
     ? { problem: typed.problem }
     : pickedOf(typed.picked, typed.items, how.many);
+}
+
+/**
+ * A word field's value: 0x and 64 hex digits, typed or pasted in any case
+ * (typedWord.ts), in lower case as the body takes it. Anything else gets
+ * words that say what one looks like.
+ */
+export function wordOf(text: string): Parsed {
+  const word = typedWord(text);
+  return word === null ? say(`${P}.word`) : { value: word };
+}
+
+/** Whether `hex` is whole bytes that a bytes field of `type` holds. */
+function bytesFit(hex: string, type: CeType): boolean {
+  if (!/^0x[0-9a-f]*$/i.test(hex) || hex.length % 2 !== 0) {
+    return false;
+  }
+  const size = (hex.length - 2) / 2;
+  if (type.kind === "bytesN") {
+    return size === type.size;
+  }
+  return type.kind === "bytes" && size <= type.max;
+}
+
+/** What `bytes` gives for `text`; null where it throws. */
+function encoded(bytes: TextBytes, text: string): Hex | null {
+  try {
+    return bytes(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A text field's value where its entry encodes the text to bytes itself
+ * (entry.ts `bytes`, a binary multiaddr): the bytes it gives, where they
+ * fit the field. Text it can't encode, or bytes too many or too few for
+ * the field, are refused in the words for text the field can't take.
+ */
+export function textBytesOf(
+  text: string,
+  bytes: TextBytes,
+  type: CeType
+): Parsed {
+  const hex = encoded(bytes, text);
+  return hex !== null && bytesFit(hex, type)
+    ? { value: hex }
+    : say(`${P}.text`);
 }

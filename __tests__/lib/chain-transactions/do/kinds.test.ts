@@ -1,25 +1,48 @@
 /**
  * @jest-environment node
  */
+import type { Hex } from "viem";
+
 import type { MessageKey } from "@/i18n/messages";
-import { i64, u32, u64, u8, type CeType } from "@/lib/chain/codec/schema";
-import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
-import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
+import {
+  bytes,
+  bytes32,
+  fixedBytes,
+  i64,
+  string,
+  u32,
+  u64,
+  u8,
+  type CeType,
+} from "@/lib/chain/codec/schema";
+import type { DoField, DoPickItem } from "@/lib/chain-transactions/do/entry";
+import {
+  bodyOf,
+  type Typed,
+  type ValueContext,
+} from "@/lib/chain-transactions/do/fieldValues";
+import type { FormField } from "@/lib/chain-transactions/do/form";
 import {
   fileOf,
   flagsOf,
   flagsTyped,
   isFileTyped,
+  textBytesOf,
+  wordOf,
   type FileHow,
   type FileTyped,
   type FlagsHow,
+  type TextBytes,
 } from "@/lib/chain-transactions/do/kinds";
+import { typedOf } from "@/lib/chain-transactions/do/typedOf";
+import { TYPED_WORDS } from "@/tests/support/typedWords";
 
 /**
- * The flags and file fields of a /transactions/do form
+ * The flags, file, word and encoded-text fields of a /transactions/do form
  * (lib/chain-transactions/do/kinds.ts): ticks that write the bitwise OR of
- * their bits, and a file's items picked as a pick's are. Made-up data: no
- * chain has these flags, files or wallets.
+ * their bits; a file's items picked as a pick's are; a 32-byte value
+ * typed or pasted; and text its entry encodes to bytes itself. Made-up
+ * data: no chain has these flags, files, wallets, values or addresses.
  */
 
 const words = "transactions.groups.assets" as MessageKey;
@@ -209,5 +232,133 @@ describe("a file field", () => {
   it("refuses items sharing a key as the entry's mistake", () => {
     const twice = [item("01"), item("01")];
     expect(fileOf(file(["01"], twice), one, "who")).toEqual(MISTAKE);
+  });
+});
+
+const NOT_WORD = { problem: { words: "transactions.doScreen.problem.word" } };
+const NOT_TEXT = { problem: { words: "transactions.doScreen.problem.text" } };
+
+describe("a word field", () => {
+  it.each(TYPED_WORDS)("reads %j as every rule does: %j", (text, word) => {
+    expect(wordOf(text)).toEqual(word === null ? NOT_WORD : { value: word });
+  });
+});
+
+describe("a text field its entry encodes to bytes", () => {
+  // A documentation address, encoded by a made-up table.
+  const ADDRESS = "/ip4/192.0.2.1/tcp/4001";
+  const ENCODED: Hex = "0x04c000020106000fa1";
+  const encode: TextBytes = (text) => (text === ADDRESS ? ENCODED : null);
+  const giving =
+    (hex: string): TextBytes =>
+    () =>
+      hex as Hex;
+
+  it("gives the bytes the entry encodes the text to", () => {
+    const seen: string[] = [];
+    const told: TextBytes = (text) => {
+      seen.push(text);
+      return encode(text);
+    };
+    expect(textBytesOf(ADDRESS, told, bytes(64))).toEqual({ value: ENCODED });
+    expect(seen).toEqual([ADDRESS]);
+  });
+
+  it("refuses text the entry can't encode, or throws on", () => {
+    expect(textBytesOf("/ip4/192.0.2.1", encode, bytes(64))).toEqual(NOT_TEXT);
+    const throws: TextBytes = () => {
+      throw new Error("not an address");
+    };
+    expect(textBytesOf(ADDRESS, throws, bytes(64))).toEqual(NOT_TEXT);
+  });
+
+  it.each([
+    ["as many bytes as the field holds", bytes(9), true],
+    ["fewer bytes than the field holds", bytes(10), true],
+    ["more bytes than the field holds", bytes(8), false],
+    ["exactly the field's size", fixedBytes(9), true],
+    ["fewer bytes than the field's size", fixedBytes(10), false],
+    ["bytes into a text field", string(64), false],
+  ] as const)("takes %s: %p", (_case, type: CeType, taken) => {
+    expect(textBytesOf(ADDRESS, encode, type)).toEqual(
+      taken ? { value: ENCODED } : NOT_TEXT
+    );
+  });
+
+  it.each([["0x123"], ["0xzz"], ["1234"], [""]])(
+    "refuses %p, which isn't whole bytes",
+    (hex) => {
+      expect(textBytesOf(ADDRESS, giving(hex), bytes(64))).toEqual(NOT_TEXT);
+    }
+  );
+
+  it("takes no bytes at all where the field holds none", () => {
+    expect(textBytesOf(ADDRESS, giving("0x"), bytes(64))).toEqual({
+      value: "0x",
+    });
+  });
+});
+
+describe("word and encoded text fields in a body", () => {
+  const LOWER = `0x${"0a1b2c3d".repeat(8)}`;
+  const UPPER = `0x${"0A1B2C3D".repeat(8)}`;
+  const ADDRESS = "/ip4/192.0.2.1/tcp/4001";
+  const ENCODED: Hex = "0x04c000020106000fa1";
+  const encode: TextBytes = (text) => (text === ADDRESS ? ENCODED : null);
+  const leaf = (name: string, type: CeType, how: DoField): FormField => ({
+    name,
+    path: name,
+    type,
+    how,
+    label: `transactions.fields.${name}` as MessageKey,
+    optional: false,
+  });
+  const ctx: ValueContext = {
+    currency: null,
+    lookup: () => undefined,
+    picks: () => [],
+  };
+  const fields = [
+    leaf("model", bytes32, { kind: "word" }),
+    leaf("address", bytes(64), { kind: "text", bytes: encode }),
+    leaf("note", string(64), { kind: "text" }),
+  ];
+
+  it("writes a pasted word in lower case, and the bytes of encoded text", () => {
+    const reading = bodyOf(
+      fields,
+      { model: ` ${UPPER}\n`, address: ADDRESS, note: ADDRESS },
+      ctx
+    );
+    expect(reading.problems.size).toBe(0);
+    expect(reading.body).toEqual({
+      model: LOWER,
+      address: ENCODED,
+      note: ADDRESS,
+    });
+  });
+
+  it("says what is wrong with a word that isn't one and text the entry can't encode", () => {
+    const reading = bodyOf(
+      fields,
+      { model: LOWER.slice(0, -1), address: "/ip4/192.0.2.1", note: "" },
+      ctx
+    );
+    expect(Object.fromEntries(reading.problems)).toEqual({
+      model: NOT_WORD.problem,
+      address: NOT_TEXT.problem,
+    });
+    expect(reading.empty).toEqual(["note"]);
+  });
+
+  it("starts a word field from a value as it is, so one that isn't a word is refused", () => {
+    const start = { currency: null, picks: () => [] };
+    const model = fields[0] as FormField;
+    expect(typedOf(model, LOWER, {}, start)).toBe(LOWER);
+    const short = typedOf(model, LOWER.slice(0, -1), {}, start);
+    expect(short).toBe(LOWER.slice(0, -1));
+    expect(
+      bodyOf([model], { model: short }, ctx).problems.get("model")
+    ).toEqual(NOT_WORD.problem);
   });
 });
