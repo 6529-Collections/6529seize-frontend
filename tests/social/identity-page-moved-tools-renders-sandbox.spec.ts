@@ -1,0 +1,1814 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { BrowserContext, Page } from "@playwright/test";
+import { hashTypedData, type Hex } from "viem";
+import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
+import {
+  pinnedTypes,
+  type PinnedTypes,
+} from "@/lib/chain-identity/typedDataTypes";
+import { expect, test } from "../testHelpers";
+import {
+  routeAppKitHostedReads,
+  routeAppKitConnectorImages,
+} from "../support/appKitHostedReads";
+import {
+  IDENTITY_PAGE_FIXTURE as fixture,
+  gatewayAnswer,
+  routeIdentityPageGateway,
+  type GatewayState,
+} from "../support/identityPageGateway";
+import {
+  installScriptedWallet,
+  SCRIPTED_WALLET_NAME,
+  SCRIPTED_WALLET_RDNS,
+  ScriptedWalletKey,
+} from "../support/scriptedWallet";
+import {
+  getSandboxApiOrigin,
+  hideNextDevOverlay,
+  useLocalSandboxMutationGuard,
+} from "../support/localSandbox";
+
+// The sandbox API's identity page answers, also served in the browser so
+// the browser's reads always match the sandbox's.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const identityPageApi = require("../support/identityPageSandbox.cjs") as {
+  handleIdentityPageRead: (
+    pathname: string,
+    url: URL,
+    res: unknown,
+    write: (res: unknown, payload: unknown) => boolean
+  ) => boolean;
+  northlight: Record<string, unknown>;
+};
+
+/**
+ * Your identity's changes, moved from /network/identity onto the identity
+ * page, on made-up identities at 1440, 390 and 320 CSS pixels; and
+ * /network/identity itself, which opens your identity page at the tab
+ * that holds a link's section, or stays as the page that creates an
+ * identity. Each view is saved as a full-page and a first-screen picture,
+ * with a line in INDEX.txt: where it landed, whether the section is in
+ * view, console errors, requests to other hosts and horizontal overflow.
+ */
+
+useLocalSandboxMutationGuard(
+  test,
+  "PLAYWRIGHT_AUTH_SANDBOX",
+  "The identity page renders run against the local sandbox only."
+);
+
+const RENDER_DIR =
+  process.env["IDENTITY_PAGE_RENDER_DIR"] ??
+  path.join(process.cwd(), "test-results", "identity-page-moved-tools");
+/** A page's first load can wait on the dev server's compile. */
+const PAGE_TIMEOUT = Number(
+  process.env["IDENTITY_PAGE_RENDER_PAGE_TIMEOUT_MS"] ?? 240_000
+);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/**
+ * Console lines the sandbox itself causes: its API has no live-updates
+ * socket, and the spec blocks the wallet library's outside hosts.
+ */
+const SANDBOX_NOISE = [
+  /^WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/.*failed/,
+  /^Failed to load resource: net::ERR_BLOCKED_BY_CLIENT/,
+  /^\[Reown Config\] Failed to fetch remote project configuration/,
+  /^Failed to fetch usage/,
+];
+const north = fixture.northlight;
+const quiet = fixture.quietharbor;
+/** The read stamp the identity page fixture puts on its answers. */
+const OPS_READ = {
+  at: "head",
+  height: 2410,
+  headHeight: 2410,
+  finalizedHeight: 2408,
+  network: `0x${"6e".repeat(32)}`,
+  root: `0x${"b0".repeat(32)}`,
+  slot: 2410,
+  time: 1797000000000,
+};
+
+const WIDTHS = [
+  { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
+  { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
+  { name: "320", viewport: { width: 320, height: 700 }, mobile: true },
+] as const;
+
+/** The chain's rule version, as GET /v1/status and GET /v1/ops give it. */
+const RULE_VERSION = 16;
+/**
+ * A rule version from before wallets paid the fees (7): identities held
+ * $fake6529, and the Wallets tab offered to move some to yours.
+ */
+const IDENTITY_PAYS_RULE_VERSION = 6;
+/**
+ * The Wallets tab's balances card, as it explains each balance under each
+ * set of fee rules: "wallets" from rule version 7, "identity" before.
+ */
+const FEE_HINTS = {
+  wallets: {
+    identity:
+      "$fake6529 left on your identity. It pays for a change only if it covers the whole fee.",
+    wallet:
+      "Pays for the changes this wallet signs when what is left on your identity doesn't cover the fee.",
+  },
+  identity: {
+    identity: "Fees for your identity's changes come from here.",
+    wallet:
+      "Fees for creating an identity, for wallet-only delegations and for moving $fake6529 come from here.",
+  },
+} as const;
+/** What northlight has given, as the activity log shows: REP 2,500, NIC 400. */
+const NORTH_GIVEN = { rep: "2500", nic: "400" } as const;
+/** Lines the page shows while the chain doesn't answer. */
+const SLOW_LINE = "The 6529 chain is slow to answer. Still trying…";
+const READ_ERROR_LINE =
+  "Couldn't reach the 6529 chain, so you can't change your identity here right now.";
+
+/** Each old section, and the tab of the identity page that holds it now. */
+const REDIRECTS = [
+  { section: "chain-identity-handle", tab: "" },
+  { section: "chain-identity-profile", tab: "" },
+  { section: "chain-identity-rating", tab: "" },
+  { section: "chain-identity-summary", tab: "/wallets" },
+  { section: "chain-identity-fees", tab: "/wallets" },
+  { section: "chain-identity-wallets", tab: "/wallets" },
+  { section: "chain-identity-session", tab: "/control" },
+  { section: "chain-identity-delegations", tab: "/control" },
+] as const;
+
+type StayCase = {
+  readonly name: string;
+  readonly signedIn: boolean;
+  readonly gateway?: GatewayState;
+  /** The chain's first answer to each identity read fails; later ones never come. */
+  readonly slow?: boolean;
+  /** The browser's clock, when it isn't now. */
+  readonly clock?: string;
+  /** How 6529.io answers the signed-in wallet's identity. */
+  readonly profile?: "no-handle" | "unlisted";
+};
+
+const STAYS: readonly StayCase[] = [
+  { name: "signed-out", signedIn: false },
+  { name: "no-identity-on-the-chain", signedIn: true, gateway: "not-on-chain" },
+  // Between the freeze and the switch-on.
+  { name: "before-switch-on", signedIn: true, clock: "2026-11-29T12:00:00Z" },
+  { name: "no-6529io-handle", signedIn: true, profile: "no-handle" },
+  // 6529.io's signed-in identity doesn't list the wallet, as right after a
+  // switch of account.
+  { name: "wallet-not-listed", signedIn: true, profile: "unlisted" },
+  { name: "chain-read-failed", signedIn: true, gateway: "down" },
+  { name: "chain-slow", signedIn: true, slow: true },
+];
+
+/**
+ * /network/identity with a wallet connected through the page's own
+ * Connect wallet (a scripted wallet with a throwaway key, signed in to
+ * 6529.io with the same address): the page that stays, as a person sees
+ * it.
+ */
+type ConnectedStay = {
+  readonly name: string;
+  readonly gateway?: GatewayState;
+  /** The chain has the wallet in northlight's identity. */
+  readonly onChain?: boolean;
+  /**
+   * 6529.io lists the wallet under northlight, with or without its handle.
+   * Otherwise it has no profile for it, and answers as its API does for
+   * such a wallet: an identity with no id and no handle.
+   */
+  readonly listed?: "with-handle" | "no-handle";
+  /** An identity asks to add the wallet. */
+  readonly join?: boolean;
+};
+
+const CONNECTED_STAYS: readonly ConnectedStay[] = [
+  { name: "connected-no-identity-create" },
+  { name: "connected-no-identity-join-card", join: true },
+  { name: "connected-chain-read-failed", gateway: "down" },
+  { name: "connected-no-6529io-handle", onChain: true, listed: "no-handle" },
+];
+
+type PageCase = {
+  readonly name: string;
+  readonly path: string;
+  /** The signed-in wallet; null: signed out. */
+  readonly session: string | null;
+  readonly own: boolean;
+  readonly gateway?: GatewayState;
+  /** The section the view shows, brought into view. */
+  readonly section?: string;
+  /** Click the header's "Change your handle" before the pictures. */
+  readonly clickHeaderHandle?: boolean;
+  /**
+   * northlight's made wallet has moved into quietharbor's identity: the
+   * chain's reads all agree, so northlight's identity no longer lists it.
+   */
+  readonly split?: boolean;
+  /** The chain's first answer to each identity read fails; later ones never come. */
+  readonly slow?: boolean;
+  /** Open "Edit your details" before the pictures. */
+  readonly openDetails?: boolean;
+  /**
+   * The Wallets tab's fee section, checked: "hints", the balances that pay
+   * the fees and no form to move $fake6529 to your identity; "move-form",
+   * that form, at the rule version where identities held $fake6529.
+   */
+  readonly fees?: "hints" | "move-form";
+  /** An identity asks to add the signed-in wallet. */
+  readonly join?: boolean;
+  /** Whether the move notice links to /network/identity, where it isn't the usual. */
+  readonly noticeLinked?: boolean;
+};
+
+const PAGES: readonly PageCase[] = [
+  {
+    name: "own-identity-tab",
+    path: `/${north.handle}`,
+    session: north.primary,
+    own: true,
+  },
+  {
+    name: "own-header-change-handle-from-wallets",
+    path: `/${north.handle}/wallets`,
+    session: north.primary,
+    own: true,
+    clickHeaderHandle: true,
+    section: "chain-identity-handle",
+  },
+  {
+    name: "own-wallets-not-on-chain",
+    path: `/${north.handle}/wallets`,
+    session: north.primary,
+    own: true,
+    gateway: "not-on-chain",
+    join: true,
+  },
+  {
+    // At the chain's rule version, wallets pay the fees.
+    name: "own-wallets-tab",
+    path: `/${north.handle}/wallets`,
+    session: north.primary,
+    own: true,
+    fees: "hints",
+  },
+  {
+    // Before rule version 7, identities held $fake6529: the form to move
+    // some to yours, its amount field and two buttons.
+    name: "own-wallets-tab-old-rules",
+    path: `/${north.handle}/wallets`,
+    session: north.primary,
+    own: true,
+    fees: "move-form",
+  },
+  {
+    name: "own-control-tab",
+    path: `/${north.handle}/control`,
+    session: north.primary,
+    own: true,
+  },
+  {
+    // The chain read fails: a line with Try again where the changes sit,
+    // and /network/identity stays, so the notice links there.
+    name: "own-identity-tab-read-failed",
+    path: `/${north.handle}`,
+    session: north.primary,
+    own: true,
+    gateway: "down",
+    noticeLinked: true,
+  },
+  {
+    // 6529.io still lists the wallet under northlight; the chain has it in
+    // quietharbor's identity. /network/identity stays for it.
+    name: "own-wallets-split",
+    path: `/${north.handle}/wallets`,
+    session: north.madeWallet,
+    own: true,
+    split: true,
+    noticeLinked: true,
+  },
+  {
+    // The same wallet on the Identity and Control tabs: a line names the
+    // wallets to connect where the changes sit.
+    name: "own-identity-split",
+    path: `/${north.handle}`,
+    session: north.madeWallet,
+    own: true,
+    split: true,
+    noticeLinked: true,
+  },
+  {
+    name: "own-control-split",
+    path: `/${north.handle}/control`,
+    session: north.madeWallet,
+    own: true,
+    split: true,
+    noticeLinked: true,
+  },
+  {
+    // The chain's first answer failed, and the next hasn't come.
+    name: "own-identity-tab-slow",
+    path: `/${north.handle}`,
+    session: north.primary,
+    own: true,
+    slow: true,
+  },
+  {
+    // "Edit your details" open: the banner colours as swatches, and the
+    // open toggle shown selected.
+    name: "own-identity-details-open",
+    path: `/${north.handle}`,
+    session: north.primary,
+    own: true,
+    openDetails: true,
+  },
+  {
+    name: "others-identity-tab",
+    path: `/${quiet.handle}`,
+    session: north.primary,
+    own: false,
+  },
+  {
+    name: "others-wallets-tab",
+    path: `/${quiet.handle}/wallets`,
+    session: north.primary,
+    own: false,
+  },
+  {
+    name: "others-control-tab",
+    path: `/${quiet.handle}/control`,
+    session: north.primary,
+    own: false,
+  },
+  {
+    name: "signed-out-identity-tab",
+    path: `/${north.handle}`,
+    session: null,
+    own: false,
+  },
+  {
+    name: "signed-out-wallets-tab",
+    path: `/${north.handle}/wallets`,
+    session: null,
+    own: false,
+  },
+];
+
+async function seedSession(
+  context: BrowserContext,
+  wallet: string,
+  profile: { readonly id: string | null; readonly handle: string | null } = {
+    id: north.profileId,
+    handle: north.handle,
+  }
+) {
+  const jwt = [
+    Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
+      "base64url"
+    ),
+    Buffer.from(
+      JSON.stringify({ sub: wallet, role: null, exp: 2000000000 })
+    ).toString("base64url"),
+    "",
+  ].join(".");
+  await context.addInitScript(
+    ({ address, jwt, profileId, handle }) => {
+      document.cookie = "essential-cookies-consent=true; path=/";
+      document.cookie = "performance-cookies-consent=false; path=/";
+      localStorage.setItem("6529-wallet-active-address", address);
+      localStorage.setItem(
+        "6529-wallet-accounts",
+        JSON.stringify([
+          {
+            address,
+            jwt,
+            role: null,
+            refreshToken: null,
+            authSessionVersion: "v2",
+            profileId,
+            profileHandle: handle,
+          },
+        ])
+      );
+    },
+    { address: wallet, jwt, profileId: profile.id, handle: profile.handle }
+  );
+}
+
+async function seedSignedOut(context: BrowserContext) {
+  await context.addInitScript(() => {
+    document.cookie = "essential-cookies-consent=true; path=/";
+    document.cookie = "performance-cookies-consent=false; path=/";
+  });
+}
+
+type Body = Record<string, unknown> & {
+  readonly wallets?: readonly { readonly wallet: string }[];
+};
+
+/** What the relay and 6529.io answer beyond the fixture. */
+type ApiExtra = {
+  /** The requests waiting for the signed-in wallet's signature. */
+  readonly pending?: readonly unknown[];
+  /** A connected wallet the fixture doesn't have: how 6529.io answers it. */
+  readonly connected?: {
+    readonly address: string;
+    readonly listed?: ConnectedStay["listed"];
+  };
+};
+
+/**
+ * A typed data message with every integer as a bigint, as the page hashes
+ * it under its pinned types.
+ */
+function forHashing(
+  types: PinnedTypes,
+  typeName: string,
+  value: unknown
+): unknown {
+  if (/^u?int\d*$/.test(typeName)) {
+    return BigInt(value as string | number);
+  }
+  const fields = types[typeName];
+  if (!fields || typeof value !== "object" || value === null) {
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  return Object.fromEntries(
+    fields.map(({ name, type }) => [
+      name,
+      forHashing(types, type, record[name]),
+    ])
+  );
+}
+
+/**
+ * Made-up: quietharbor asks to add `joiner`, as 6529.io's relay holds it
+ * with quietharbor's wallet signed. It is a join the page can check: on
+ * the sandbox's network, asked by one of quietharbor's wallets, and its
+ * tx_id is the digest of what the joining wallet would sign.
+ */
+function heldJoinFor(joiner: string) {
+  const asker = quiet.wallets[0]!.toLowerCase();
+  const word = (address: string) => `0x${"00".repeat(12)}${address.slice(2)}`;
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+  const header = {
+    ruleVersion: 16,
+    principal: quiet.principalId,
+    keyType: 1,
+    keyId: word(asker),
+    authRef: `0x${"00".repeat(32)}`,
+    nonceLane: 1,
+    nonce: "0",
+    notBefore: "1764000000000",
+    expiresAt: String(expiresAt),
+    ethRefNumber: "0",
+    ethRefHash: `0x${"00".repeat(32)}`,
+    feeMode: 3,
+    sponsorRef: `0x${"00".repeat(32)}`,
+    maxFee: "3000000000000000",
+    maxWork: "200000",
+    tipPerRU: "0",
+  };
+  const typedData = {
+    // The network the sandbox's page expects drafts for.
+    domain: {
+      name: "6529 Network",
+      version: "1",
+      salt: fixture.networkId.toLowerCase() as Hex,
+    },
+    primaryType: "IdentityJoin",
+    types: {},
+    message: { header, body: { wallet: joiner.toLowerCase() } },
+  };
+  const types = pinnedTypes(typedData.primaryType)!;
+  return {
+    tx_id: hashTypedData({
+      domain: typedData.domain,
+      types,
+      primaryType: typedData.primaryType,
+      message: forHashing(
+        types,
+        typedData.primaryType,
+        typedData.message
+      ) as Record<string, unknown>,
+    }),
+    op_type: "IDENTITY_JOIN",
+    principal: quiet.principalId,
+    unsigned: "0x4001",
+    typed_data: typedData,
+    created_by: asker,
+    expires_at: expiresAt,
+    status: "PENDING",
+    last_error: null,
+    signers: [
+      { role: 0, key_type: 1, signer: asker, signed: true },
+      { role: 4, key_type: 1, signer: joiner.toLowerCase(), signed: false },
+    ],
+  };
+}
+
+/** Serves the sandbox API's identity reads; `profile` changes northlight's. */
+async function routeIdentityPageApi(
+  page: Page,
+  baseURL: string | undefined,
+  profile?: StayCase["profile"],
+  extra: ApiExtra = {}
+) {
+  const origin = getSandboxApiOrigin(baseURL);
+  await page.route(`${origin}/api/**`, async (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    const url = new URL(request.url());
+    if (url.pathname === "/api/chain/pending") {
+      // The requests waiting for the signed-in wallet's signature.
+      await route.fulfill({
+        headers: {
+          "access-control-allow-origin": new URL(baseURL!).origin,
+          "access-control-allow-credentials": "true",
+        },
+        json: { data: extra.pending ?? [] },
+      });
+      return;
+    }
+    const connected = extra.connected;
+    if (
+      connected &&
+      url.pathname.toLowerCase() ===
+        `/api/identities/${connected.address.toLowerCase()}`
+    ) {
+      const cors = {
+        "access-control-allow-origin": new URL(baseURL!).origin,
+        "access-control-allow-credentials": "true",
+      };
+      if (!connected.listed) {
+        // No profile for the wallet: as 6529.io's API answers one, an
+        // identity with no id and no handle, of this wallet alone.
+        const wallet = connected.address.toLowerCase();
+        await route.fulfill({
+          headers: cors,
+          json: {
+            ...identityPageApi.northlight,
+            id: null,
+            handle: null,
+            normalised_handle: null,
+            query: wallet,
+            display: wallet,
+            pfp: null,
+            banner1: null,
+            banner2: null,
+            banner1_color: null,
+            banner2_color: null,
+            cic: 0,
+            rep: 0,
+            tdh: 0,
+            tdh_rate: 0,
+            level: 0,
+            classification: null,
+            validator_since: null,
+            primary_wallet: wallet,
+            primary_address: wallet,
+            consolidation_key: wallet,
+            wallets: [{ wallet, display: wallet, tdh: 0, rep: 0, cic: 0 }],
+          },
+        });
+        return;
+      }
+      let northBody: unknown;
+      identityPageApi.handleIdentityPageRead(
+        `/api/identities/${north.primary}`,
+        url,
+        null,
+        (_res, payload) => {
+          northBody = payload;
+          return true;
+        }
+      );
+      const base = northBody as Body;
+      await route.fulfill({
+        headers: cors,
+        json: {
+          ...base,
+          handle: connected.listed === "with-handle" ? base["handle"] : null,
+          wallets: [
+            ...(base.wallets ?? []),
+            { wallet: connected.address.toLowerCase(), display: "", tdh: 0 },
+          ],
+        },
+      });
+      return;
+    }
+    let body: unknown;
+    const handled = identityPageApi.handleIdentityPageRead(
+      url.pathname,
+      url,
+      null,
+      (_res, payload) => {
+        body = payload;
+        return true;
+      }
+    );
+    if (!handled) {
+      await route.fallback();
+      return;
+    }
+    const own =
+      url.pathname.toLowerCase() === `/api/identities/${north.primary}`;
+    if (own && profile === "no-handle") {
+      body = { ...(body as Body), handle: null };
+    }
+    if (own && profile === "unlisted") {
+      body = {
+        ...(body as Body),
+        wallets: ((body as Body).wallets ?? []).filter(
+          (entry) => entry.wallet.toLowerCase() !== north.primary
+        ),
+      };
+    }
+    await route.fulfill({
+      headers: {
+        "access-control-allow-origin": new URL(baseURL!).origin,
+        "access-control-allow-credentials": "true",
+      },
+      json: body,
+    });
+  });
+}
+
+function writeIndex(line: string) {
+  fs.mkdirSync(RENDER_DIR, { recursive: true });
+  fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
+}
+
+/**
+ * Runs in the page: notes each svg given an empty width or height (the
+ * console's "<svg> attribute width: Unexpected end of attribute" error),
+ * with the call's stack and, once it is in the page, where the svg is and
+ * how it starts, so the INDEX names what renders it.
+ */
+function traceEmptySvgSizes() {
+  const log: string[] = [];
+  Object.assign(globalThis, { __emptySvgSizes: log });
+  const where = (start: Node) => {
+    const parts: string[] = [];
+    let node: Node | null = start;
+    while (node && parts.length < 12) {
+      if (node instanceof Element) {
+        const id = node.id ? `#${node.id}` : "";
+        const testId = node.getAttribute("data-testid");
+        parts.push(
+          `${node.tagName.toLowerCase()}${id}${testId ? `[data-testid=${testId}]` : ""}`
+        );
+      }
+      node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
+    }
+    return parts.join(" < ");
+  };
+  const setAttribute = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (
+    this: Element,
+    name: string,
+    value: string
+  ) {
+    if (
+      this.tagName.toLowerCase() === "svg" &&
+      /^(width|height)$/i.test(name) &&
+      String(value).trim() === ""
+    ) {
+      const svg = this;
+      const stack = (new Error("trace").stack ?? "")
+        .split("\n")
+        .slice(2, 8)
+        .map((line) => line.trim())
+        .join(" ; ");
+      setTimeout(() => {
+        log.push(
+          `${name}="" in ${where(svg)} | ${svg.outerHTML.slice(0, 200)} | stack: ${stack}`
+        );
+      }, 500);
+    }
+    setAttribute.call(this, name, value);
+  };
+}
+
+/**
+ * The svgs given an empty width or height so far, and any in the page now
+ * (open shadow roots included), with where each one is.
+ */
+async function emptySvgSizes(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found = [
+      ...((globalThis as { __emptySvgSizes?: string[] }).__emptySvgSizes ?? []),
+    ];
+    const visit = (root: Document | ShadowRoot, inside: string) => {
+      for (const svg of root.querySelectorAll(
+        'svg[width=""], svg[height=""]'
+      )) {
+        found.push(`in the page${inside}: ${svg.outerHTML.slice(0, 200)}`);
+      }
+      for (const element of root.querySelectorAll("*")) {
+        if (element.shadowRoot) {
+          visit(element.shadowRoot, ` inside ${element.tagName.toLowerCase()}`);
+        }
+      }
+    };
+    visit(document, "");
+    return found;
+  });
+}
+
+/** What a test watches: console errors, other hosts, the chain's reads. */
+/**
+ * northlight's made wallet in quietharbor's identity, as every read of the
+ * chain gives it: by the wallet, by either handle, by quietharbor's id, and
+ * by the wallet's signing rules. northlight's identity no longer lists it.
+ * Added after the other routes, so it answers first.
+ */
+async function routeSplitWallet(page: Page) {
+  const made = north.madeWallet.toLowerCase();
+  const quietId = quiet.principalId.toLowerCase();
+  const quietharbor = () =>
+    gatewayAnswer(`/v1/identities/by-handle/${quiet.handle}`);
+  const moved = (answer: unknown) => {
+    const identity = answer as {
+      readonly principalId: string;
+      readonly wallets: readonly string[];
+    };
+    const wallets = identity.wallets.filter(
+      (wallet) => wallet.toLowerCase() !== made
+    );
+    return {
+      ...identity,
+      wallets:
+        identity.principalId.toLowerCase() === quietId
+          ? [...wallets, north.madeWallet]
+          : wallets,
+    };
+  };
+  await page.route(
+    (url) =>
+      url.href.startsWith(fixture.gateway) &&
+      /^\/v1\/(identities\/(by-wallet\/|by-handle\/|0x[0-9a-f]+$)|policy\/by-member\/)/i.test(
+        url.pathname
+      ),
+    async (route) => {
+      const pathname = new URL(route.request().url()).pathname.toLowerCase();
+      if (route.request().method() !== "GET") {
+        await route.fallback();
+        return;
+      }
+      let data: unknown;
+      if (pathname === `/v1/policy/by-member/${made}`) {
+        data = {
+          ...(gatewayAnswer(pathname) as Record<string, unknown>),
+          boundTo: quiet.principalId,
+        };
+      } else if (pathname.startsWith("/v1/policy/")) {
+        await route.fallback();
+        return;
+      } else {
+        const answer =
+          pathname === `/v1/identities/by-wallet/${made}` ||
+          pathname === `/v1/identities/${quietId}`
+            ? quietharbor()
+            : gatewayAnswer(pathname);
+        if (answer === undefined || answer === null) {
+          await route.fallback();
+          return;
+        }
+        data = moved(answer);
+      }
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { read: OPS_READ, data },
+      });
+    }
+  );
+}
+
+/**
+ * The chain slow to answer: each wallet's identity read fails the first
+ * time, and later tries get no answer while the page is open.
+ */
+async function routeSlowIdentityReads(page: Page) {
+  const asked = new Set<string>();
+  const closed = new Promise<void>((resolve) => {
+    page.once("close", () => resolve());
+  });
+  await page.route(
+    `${fixture.gateway}/v1/identities/by-wallet/*`,
+    async (route) => {
+      const url = route.request().url();
+      if (route.request().method() !== "GET") {
+        await route.fallback();
+        return;
+      }
+      if (!asked.has(url)) {
+        asked.add(url);
+        await route.fulfill({
+          status: 503,
+          headers: { "access-control-allow-origin": "*" },
+          // As the fixture answers while the chain is down.
+          json: { error: "unavailable" },
+        });
+        return;
+      }
+      await closed;
+      await route.abort().catch(() => {});
+    }
+  );
+}
+
+async function watch(
+  page: Page,
+  baseURL: string | undefined,
+  setup: {
+    readonly gateway?: GatewayState | undefined;
+    readonly profile?: StayCase["profile"];
+    readonly byWallet?: Readonly<Record<string, unknown>> | undefined;
+    readonly split?: boolean | undefined;
+    readonly slow?: boolean | undefined;
+    /** The chain's rule version; RULE_VERSION if not given. */
+    readonly ruleVersion?: number | undefined;
+    readonly api?: ApiExtra | undefined;
+  }
+) {
+  const ruleVersion = setup.ruleVersion ?? RULE_VERSION;
+  const consoleErrors: string[] = [];
+  const outsideHosts = new Set<string>();
+  const unknownGatewayPaths: string[] = [];
+  const identityReads: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      const where = message.location().url;
+      const fromGateway = where.startsWith(fixture.gateway);
+      const text = message.text().slice(0, 600);
+      // A failed load names what failed to load, without its query.
+      const loaded = text.startsWith("Failed to load resource")
+        ? ` (${where.split("?")[0]})`
+        : "";
+      consoleErrors.push(`${fromGateway ? "gateway: " : ""}${text}${loaded}`);
+    }
+  });
+  await page.addInitScript(traceEmptySvgSizes);
+  page.on("pageerror", (error) => {
+    consoleErrors.push(
+      `page error: ${error.message.replaceAll("\n", " ").slice(0, 1500)}`
+    );
+  });
+  page.on("request", (request) => {
+    if (
+      request.url().startsWith(`${fixture.gateway}/v1/identities/by-wallet/`)
+    ) {
+      identityReads.push(request.url());
+    }
+  });
+  await page.route("**/*", async (route) => {
+    const host = new URL(route.request().url()).hostname;
+    if (LOCAL_HOSTS.has(host)) {
+      await route.fallback();
+      return;
+    }
+    outsideHosts.add(host);
+    await route.abort("blockedbyclient");
+  });
+  await routeIdentityPageApi(page, baseURL, setup.profile, setup.api);
+  await routeIdentityPageGateway(page, unknownGatewayPaths, setup.gateway);
+  // A wallet's identity on the chain in place of the fixture's: added later,
+  // so it answers first; any other wallet goes on to the fixture.
+  const byWallet = setup.byWallet;
+  if (byWallet && setup.gateway !== "down") {
+    await page.route(
+      `${fixture.gateway}/v1/identities/by-wallet/*`,
+      async (route) => {
+        const wallet = new URL(route.request().url()).pathname
+          .split("/")
+          .pop()!
+          .toLowerCase();
+        if (route.request().method() !== "GET" || !(wallet in byWallet)) {
+          await route.fallback();
+          return;
+        }
+        const data = byWallet[wallet];
+        await route.fulfill(
+          data === null
+            ? {
+                status: 404,
+                headers: { "access-control-allow-origin": "*" },
+                json: {
+                  read: OPS_READ,
+                  error: { code: "not_found", message: "nothing at this path" },
+                },
+              }
+            : {
+                headers: { "access-control-allow-origin": "*" },
+                json: { read: OPS_READ, data },
+              }
+        );
+      }
+    );
+  }
+  // quietharbor's identity by its id, as the gateway answers it: a join
+  // request's card reads it to check the wallet that asked is one of its
+  // wallets. Added later than the fixture's routes, so it answers first.
+  await page.route(
+    (url) =>
+      url.href.startsWith(fixture.gateway) &&
+      url.pathname.toLowerCase() === `/v1/identities/${quiet.principalId}`,
+    async (route) => {
+      if (route.request().method() !== "GET" || setup.gateway === "down") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          read: OPS_READ,
+          data: gatewayAnswer(`/v1/identities/by-handle/${quiet.handle}`),
+        },
+      });
+    }
+  );
+  // The identity page fixture has no GET /v1/ops; the fees need the chain's
+  // currency from it. Answered as the gateway does at rule version 16.
+  await page.route(`${fixture.gateway}/v1/ops`, async (route) => {
+    if (route.request().method() === "OPTIONS" || setup.gateway === "down") {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        read: OPS_READ,
+        data: {
+          ruleVersion,
+          currencyAsset: ASSET_6529_ID,
+          rejoinWaitMs: 86_400_000,
+        },
+      },
+    });
+  });
+  // The node's status, which the fixture doesn't answer either: the fees'
+  // hints and the "Move $fake6529 to your identity" form need its rule
+  // version.
+  await page.route(`${fixture.gateway}/v1/status`, async (route) => {
+    if (route.request().method() !== "GET" || setup.gateway === "down") {
+      await route.fallback();
+      return;
+    }
+    const stamp = { network: fixture.networkId.toLowerCase() };
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        read: OPS_READ,
+        data: { finalized: stamp, head: stamp, ruleVersion },
+      },
+    });
+  });
+  // What northlight has given, as the chain keeps it per matter: the
+  // activity log's REP and NIC. Any other rater's budget goes on to the
+  // fixture.
+  const spentPath = (matter: string) =>
+    `/v1/state/0x0703${north.principalId
+      .slice(2)
+      .toLowerCase()
+      .padStart(64, "0")}${matter}`;
+  const spent = new Map([
+    [spentPath("01"), NORTH_GIVEN.rep],
+    [spentPath("02"), NORTH_GIVEN.nic],
+  ]);
+  await page.route(
+    (url) =>
+      url.href.startsWith(fixture.gateway) &&
+      spent.has(url.pathname.toLowerCase()),
+    async (route) => {
+      const pathname = new URL(route.request().url()).pathname.toLowerCase();
+      if (route.request().method() !== "GET" || setup.gateway === "down") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          read: OPS_READ,
+          data: {
+            key: pathname.slice("/v1/state/".length),
+            value: "0x01",
+            valueFields: { spent: spent.get(pathname) },
+          },
+        },
+      });
+    }
+  );
+  if (setup.split && setup.gateway !== "down") {
+    await routeSplitWallet(page);
+  }
+  if (setup.slow) {
+    await routeSlowIdentityReads(page);
+  }
+  const unexpected = () =>
+    consoleErrors.filter(
+      (text) =>
+        !SANDBOX_NOISE.some((pattern) => pattern.test(text)) &&
+        !/^gateway: .*status of 404/.test(text) &&
+        !(
+          (setup.gateway === "down" || setup.slow) &&
+          /status of 503/.test(text)
+        )
+    );
+  return {
+    consoleErrors,
+    outsideHosts,
+    unknownGatewayPaths,
+    identityReads,
+    unexpected,
+  };
+}
+
+async function overflowPx(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth
+  );
+}
+
+async function shoot(
+  page: Page,
+  base: string,
+  facts: readonly string[],
+  watched: Awaited<ReturnType<typeof watch>>
+) {
+  fs.mkdirSync(RENDER_DIR, { recursive: true });
+  // The first screen before the full page: a full-page capture resizes the
+  // window, which moves where a phone-sized page is scrolled.
+  await page.screenshot({
+    path: path.join(RENDER_DIR, `${base}-first.png`),
+    animations: "disabled",
+  });
+  await page.screenshot({
+    path: path.join(RENDER_DIR, `${base}-full.png`),
+    fullPage: true,
+    animations: "disabled",
+  });
+  const overflow = await overflowPx(page);
+  const errors = watched.unexpected();
+  const svgSizes = await emptySvgSizes(page);
+  writeIndex(
+    [
+      `${base}-full.png ${base}-first.png`,
+      ...facts,
+      `landed=${new URL(page.url()).pathname}${new URL(page.url()).hash}`,
+      `inner_width=${await page.evaluate(() => window.innerWidth)}`,
+      `overflow_px=${overflow}`,
+      `console_errors=${errors.length}`,
+      `outside_hosts=${[...watched.outsideHosts].join(",") || "none"}`,
+      `chain_identity_reads=${watched.identityReads.length}`,
+      `gateway_paths_without_fixture=${[...new Set(watched.unknownGatewayPaths)].join(",") || "none"}`,
+      `empty_svg_sizes=${svgSizes.length}`,
+    ].join(" | ")
+  );
+  for (const error of new Set(errors)) {
+    writeIndex(`  console: ${error}`);
+  }
+  for (const line of new Set(svgSizes)) {
+    writeIndex(`  svg: ${line}`);
+  }
+  expect.soft(errors, `console errors on ${base}`).toEqual([]);
+  expect
+    .soft(overflow, `horizontal overflow on ${base}`)
+    .toBeLessThanOrEqual(2);
+}
+
+/** The identity page has drawn, and the chain's reads are in. */
+/**
+ * The page has loaded and its chain reads have ended. With `readsEnd`
+ * false, as while the chain is slow, it doesn't wait for the reads.
+ */
+async function settleIdentityPage(page: Page, readsEnd = true) {
+  await page.waitForLoadState("load");
+  await expect(
+    page.getByRole("main").locator("[data-identity-coming]")
+  ).toBeVisible({ timeout: PAGE_TIMEOUT });
+  if (readsEnd) {
+    await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+      timeout: 30_000,
+    });
+  }
+  await page
+    .waitForLoadState("networkidle", { timeout: 10_000 })
+    .catch(() => {});
+}
+
+/** The section is shown and in the window, once any scroll to it ends. */
+async function expectSectionInView(page: Page, section: string) {
+  const target = page.locator(`[id="${section}"]`).filter({ visible: true });
+  await expect(target.first()).toBeVisible({ timeout: 120_000 });
+  await expect(target.first()).toBeInViewport({ timeout: 30_000 });
+  await page.waitForTimeout(1000);
+  return target.first().isVisible();
+}
+
+/** None of your identity's changes show. */
+async function expectNoOwnChanges(page: Page) {
+  // Long enough for the lazy parts to have loaded, had they been allowed.
+  await page.waitForTimeout(3000);
+  await expect(page.locator("[data-handle-links]")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Edit your details" })
+  ).toHaveCount(0);
+  await expect(page.getByText("Change your handle")).toHaveCount(0);
+  await expect(page.getByText("Balances for fees")).toHaveCount(0);
+  for (const id of [
+    "chain-identity-fees",
+    "chain-identity-session",
+    "chain-identity-handle",
+    "chain-identity-profile",
+    "chain-identity-rating",
+  ]) {
+    await expect(page.locator(`[id="${id}"]`)).toHaveCount(0);
+  }
+}
+
+const MOVE_LINK = "Your identity on the 6529 chain";
+
+/**
+ * The move notice's link to /network/identity, once the page has decided
+ * it: on your own page it is left out while /network/identity would open
+ * the same page again. Returns the fact for the INDEX.
+ */
+async function expectMoveNoticeLink(page: Page, linked: boolean) {
+  const notice = page.getByTestId("identity-move-notice");
+  await expect(notice).toBeVisible({ timeout: 120_000 });
+  const link = notice.getByRole("link", { name: MOVE_LINK });
+  if (linked) {
+    await expect(link).toHaveAttribute("href", "/network/identity", {
+      timeout: 60_000,
+    });
+    return "move_notice_link=/network/identity";
+  }
+  // Long enough for the own-page decision to have loaded and answered.
+  await page.waitForTimeout(3000);
+  await expect(link).toHaveCount(0);
+  return "move_notice_link=none";
+}
+
+const NORTH_BIO = "Collecting since 2021. Mostly Memes, some generative art.";
+
+/** The details form, open, shows the details document's fields. */
+async function expectDetailsFilled(page: Page) {
+  await expect(page.locator("#chain-profile-bio")).toHaveValue(NORTH_BIO, {
+    timeout: 60_000,
+  });
+  await expect(page.locator("#chain-profile-website")).toHaveValue(
+    "https://northlight.example"
+  );
+  return "details_form=filled_from_document";
+}
+
+/** The handle form's button, for an identity that has a handle. */
+async function expectChangeHandleButton(page: Page) {
+  const section = page.locator('[id="chain-identity-handle"]');
+  await expect(
+    section.getByRole("button", { name: "Change handle" })
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(
+    section.getByRole("button", { name: "Claim handle" })
+  ).toHaveCount(0);
+  return "handle_button=Change handle";
+}
+
+/** One line of the page's text, short, for the INDEX. */
+async function textOf(page: Page, selector: string): Promise<string> {
+  const found = page.locator(selector).filter({ visible: true });
+  if ((await found.count()) === 0) {
+    return "none";
+  }
+  return `"${(await found.first().innerText())
+    .replaceAll(/\s+/g, " ")
+    .trim()
+    .slice(0, 220)}"`;
+}
+
+/** A wallet as the page's lines show it: 0x1234…abcd. */
+const shortWallet = (wallet: string) =>
+  `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+
+/** The banner colours in northlight's details document. */
+const NORTH_BANNERS = ["#1f3a8a", "#0f766e"] as const;
+
+/**
+ * What follows the slow line once the tries are over: "read-error", the
+ * line that the chain couldn't be reached; "slow", nothing, as no answer
+ * comes; "page", whatever the page then shows (/network/identity with no
+ * wallet connected shows Connect wallet).
+ */
+type AfterTries = "read-error" | "slow" | "page";
+
+/**
+ * While the chain doesn't answer: Try again with the slow line once the
+ * first try has failed, then what `after` says. Seconds are counted from
+ * `since`.
+ */
+async function chainWaitFacts(
+  page: Page,
+  since: number,
+  after: AfterTries
+): Promise<string[]> {
+  const seconds = () => Math.round((Date.now() - since) / 1000);
+  const shown = (text: string) =>
+    page.getByText(text).filter({ visible: true }).first();
+  const tryAgain = page
+    .getByRole("button", { name: "Try again" })
+    .filter({ visible: true })
+    .first();
+  const facts: string[] = [];
+  const offered = await tryAgain
+    .waitFor({ state: "visible", timeout: 120_000 })
+    .then(
+      () => true,
+      () => false
+    );
+  expect.soft(offered, "Try again shows").toBe(true);
+  facts.push(
+    `try_again_after_s=${offered ? seconds() : "never"}`,
+    `slow_line=${(await shown(SLOW_LINE).isVisible()) ? "shown" : "none"}`
+  );
+  if (after === "page") {
+    return facts;
+  }
+  if (after === "slow") {
+    await page.waitForTimeout(15_000);
+    await expect.soft(shown(SLOW_LINE), "the slow line stays").toBeVisible();
+    await expect.soft(page.getByText(READ_ERROR_LINE)).toHaveCount(0);
+    facts.push(
+      `slow_line_15s_later=${(await shown(SLOW_LINE).isVisible()) ? "shown" : "none"}`
+    );
+    return facts;
+  }
+  const failed = await shown(READ_ERROR_LINE)
+    .waitFor({ state: "visible", timeout: 120_000 })
+    .then(
+      () => true,
+      () => false
+    );
+  expect.soft(failed, "the line that the chain couldn't be reached").toBe(true);
+  facts.push(`read_error_after_s=${failed ? seconds() : "never"}`);
+  return facts;
+}
+
+/**
+ * "Edit your details" open: the toggle shown selected, the form filled,
+ * and the banner colours as colour swatches, brought into view.
+ */
+async function openDetailsFacts(page: Page): Promise<string[]> {
+  const toggle = page
+    .getByRole("button", { name: "Edit your details" })
+    .filter({ visible: true })
+    .first();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const filled = await expectDetailsFilled(page);
+  const colours = page.locator('input[type="color"]').filter({
+    visible: true,
+  });
+  await expect(colours).toHaveCount(2, { timeout: 60_000 });
+  const values = await colours.evaluateAll((inputs) =>
+    inputs.map((input) => (input as HTMLInputElement).value)
+  );
+  expect.soft(values).toEqual([...NORTH_BANNERS]);
+  await colours.first().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  return [
+    filled,
+    `details_toggle_expanded=${await toggle.getAttribute("aria-expanded")}`,
+    `banner_colour_inputs=${values.join(",")}`,
+  ];
+}
+
+/**
+ * Waits for the balances card to explain both balances under `rules`, which
+ * it does only once the chain's rule version is known.
+ */
+async function expectFeeRules(
+  page: Page,
+  rules: keyof typeof FEE_HINTS
+): Promise<void> {
+  const card = page.locator('[id="chain-identity-summary"]');
+  await expect(card).toContainText(FEE_HINTS[rules].wallet, {
+    timeout: 120_000,
+  });
+  await expect(card).toContainText(FEE_HINTS[rules].identity);
+}
+
+/**
+ * The Wallets tab's fee section at the chain's rule version, where wallets
+ * pay the fees: the balances card says so, "Get $fake6529" is there, and
+ * there is no form to move $fake6529 to your identity.
+ */
+async function feeHintsFacts(page: Page): Promise<string[]> {
+  await expectFeeRules(page, "wallets");
+  const fees = page.locator('[id="chain-identity-fees"]');
+  await expect(
+    fees.getByRole("button", { name: "Get $fake6529" })
+  ).toBeVisible();
+  const forms = await page.locator("#chain-identity-move-amount").count();
+  expect
+    .soft(forms, "no form to move $fake6529 once wallets pay the fees")
+    .toBe(0);
+  await fees.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  return [
+    "fee_rules=wallets",
+    `move_form=${forms === 0 ? "none" : `${forms}_shown`}`,
+    `fee_section=${await textOf(page, '[id="chain-identity-fees"]')}`,
+  ];
+}
+
+/**
+ * The Wallets tab's "Move $fake6529 to your identity" form, at a rule
+ * version where identities held $fake6529: its amount field and two
+ * buttons, each inside the window.
+ */
+async function moveFormFacts(page: Page): Promise<string[]> {
+  await expectFeeRules(page, "identity");
+  const amount = page.locator("#chain-identity-move-amount");
+  await expect(amount).toBeVisible({ timeout: 60_000 });
+  const row = amount.locator("xpath=..");
+  const parts = [
+    amount,
+    row.getByRole("button", { name: "All", exact: true }),
+    row.getByRole("button", { name: "Move to identity" }),
+  ];
+  for (const part of parts) {
+    await expect(part).toBeVisible();
+  }
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+  const fits = boxes.every(
+    (box) => box !== null && box.x >= 0 && box.x + box.width <= width + 0.5
+  );
+  expect
+    .soft(fits, "the amount field and its buttons fit the window")
+    .toBe(true);
+  await amount.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  return [
+    "fee_rules=identity",
+    `move_form=amount,${await row.getByRole("button").count()}_buttons`,
+    `move_form_fits=${fits}`,
+    `move_form_x_width=${boxes
+      .map((box) =>
+        box ? `${Math.round(box.x)}+${Math.round(box.width)}` : "none"
+      )
+      .join(",")}`,
+  ];
+}
+
+/** Where your identity's changes sit, as the page shows them now. */
+async function ownChangesFacts(page: Page): Promise<string[]> {
+  return [
+    `signing_wallet=${await textOf(page, "[data-signing-wallet]")}`,
+    `own_tools_state=${await textOf(page, "[data-own-tools-state]")}`,
+    `connect_line=${await textOf(page, "[data-own-tools-connect]")}`,
+    `wallets_line=${await textOf(page, "[data-manage-wallets-line]")}`,
+    `wallets_line_links=${
+      (
+        await page
+          .locator("[data-manage-wallets-line] a")
+          .evaluateAll((links) =>
+            links.map((link) => link.getAttribute("href") ?? "")
+          )
+      ).join(",") || "none"
+    }`,
+    `balances_card=${await textOf(page, '[id="chain-identity-summary"]')}`,
+    `join_cards=${await page
+      .locator('[id="chain-identity-requests"] li')
+      .count()}`,
+    `move_notice=${await textOf(page, '[data-testid="identity-move-notice"]')}`,
+  ];
+}
+
+/** The header's links show under the name; the release link doesn't yet. */
+async function expectHeaderLinks(page: Page) {
+  const links = page.locator("[data-handle-links]").filter({ visible: true });
+  await expect(links.first()).toBeVisible({ timeout: 120_000 });
+  await expect(
+    links.first().getByRole("link", { name: "Change your handle" })
+  ).toBeVisible();
+  await expect(page.getByText("Release your handle")).toHaveCount(0);
+}
+
+for (const width of WIDTHS) {
+  test.describe(`at ${width.name}`, () => {
+    test.use({
+      viewport: width.viewport,
+      isMobile: width.mobile,
+      hasTouch: width.mobile,
+      deviceScaleFactor: 1,
+    });
+
+    for (const redirect of REDIRECTS) {
+      const fragment = redirect.section.replace("chain-identity-", "");
+      test(`/network/identity#${redirect.section} opens the identity page at its tab`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        test.setTimeout(PAGE_TIMEOUT * 3);
+        const watched = await watch(page, baseURL, {});
+        await hideNextDevOverlay(context);
+        await seedSession(context, north.primary);
+        const target = `/${north.handle}${redirect.tab}`;
+        await page.goto(`/network/identity#${redirect.section}`, {
+          timeout: PAGE_TIMEOUT,
+        });
+        await page.waitForURL(
+          (url) =>
+            url.pathname === target && url.hash === `#${redirect.section}`,
+          { timeout: PAGE_TIMEOUT }
+        );
+        await settleIdentityPage(page);
+        const inView = await expectSectionInView(page, redirect.section);
+        await expectHeaderLinks(page);
+        const extra: string[] = [await expectMoveNoticeLink(page, false)];
+        if (redirect.section === "chain-identity-handle") {
+          extra.push(await expectChangeHandleButton(page));
+        }
+        if (redirect.section === "chain-identity-profile") {
+          extra.push(await expectDetailsFilled(page));
+        }
+        await shoot(
+          page,
+          `redirect-${fragment}-${width.name}`,
+          [
+            `from=/network/identity#${redirect.section}`,
+            `expected=${target}#${redirect.section}`,
+            `section_in_view=${inView}`,
+            ...extra,
+          ],
+          watched
+        );
+      });
+    }
+
+    for (const stay of STAYS) {
+      test(`/network/identity stays as the create page: ${stay.name}`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        test.setTimeout(PAGE_TIMEOUT * 2);
+        const watched = await watch(page, baseURL, stay);
+        await hideNextDevOverlay(context);
+        if (stay.signedIn) {
+          await seedSession(context, north.primary);
+        } else {
+          await seedSignedOut(context);
+        }
+        if (stay.clock) {
+          await page.clock.setFixedTime(new Date(stay.clock));
+        }
+        const opened = Date.now();
+        await page.goto("/network/identity", { timeout: PAGE_TIMEOUT });
+        await expect(
+          page.getByRole("heading", { level: 1 }).first()
+        ).toBeVisible({ timeout: PAGE_TIMEOUT });
+        const waitFacts =
+          stay.slow || stay.gateway === "down"
+            ? await chainWaitFacts(page, opened, stay.slow ? "slow" : "page")
+            : [];
+        // The reads finish (a failed read after its retries), and the page
+        // decides.
+        await page
+          .waitForLoadState("networkidle", { timeout: 20_000 })
+          .catch(() => {});
+        await page.waitForTimeout(stay.gateway === "down" ? 15_000 : 5_000);
+        expect(new URL(page.url()).pathname).toBe("/network/identity");
+        await expect(page.getByText("Opening your identity page")).toHaveCount(
+          0
+        );
+        const says = (await page.getByRole("main").first().innerText())
+          .replaceAll(/\s+/g, " ")
+          .slice(0, 240);
+        await shoot(
+          page,
+          `stay-${stay.name}-${width.name}`,
+          [`from=/network/identity`, ...waitFacts, `page_says="${says}"`],
+          watched
+        );
+      });
+    }
+
+    for (const stay of CONNECTED_STAYS) {
+      test(`/network/identity stays, wallet connected: ${stay.name}`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        test.setTimeout(PAGE_TIMEOUT * 3);
+        const key = ScriptedWalletKey.random();
+        const me = key.address.toLowerCase();
+        await installScriptedWallet(context, key);
+        const identity = stay.onChain
+          ? {
+              ...(gatewayAnswer(
+                `/v1/identities/by-wallet/${north.primary}`
+              ) as Record<string, unknown> & { wallets: string[] }),
+            }
+          : null;
+        if (identity) {
+          identity.wallets = [...identity.wallets, me];
+        }
+        const watched = await watch(page, baseURL, {
+          gateway: stay.gateway,
+          byWallet: { [me]: identity },
+          api: {
+            pending: stay.join ? [heldJoinFor(me)] : [],
+            connected: { address: me, listed: stay.listed },
+          },
+        });
+        await routeAppKitHostedReads(page);
+        // The connect modal's WalletConnect and Browser Wallet rows get
+        // their images, as when AppKit's image host answers; the rest of
+        // that host stays blocked.
+        await routeAppKitConnectorImages(page);
+        await hideNextDevOverlay(context);
+        await seedSession(context, me, { id: null, handle: null });
+        await page.goto("/network/identity", { timeout: PAGE_TIMEOUT });
+        // Connect through the page's own Connect wallet.
+        const connectSection = page.locator('[id="chain-identity-connect"]');
+        await expect(connectSection).toBeVisible({ timeout: PAGE_TIMEOUT });
+        const option = page
+          .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
+          .or(page.getByRole("button", { name: SCRIPTED_WALLET_NAME }))
+          .first();
+        await expect(async () => {
+          if (!(await option.isVisible())) {
+            await connectSection
+              .getByRole("button", { name: "Connect wallet" })
+              .click({ timeout: 10_000 });
+          }
+          await expect(option).toBeVisible({ timeout: 20_000 });
+        }, "the wallet modal did not list the scripted wallet").toPass({
+          timeout: 180_000,
+          intervals: [1_000],
+        });
+        const connected = Date.now();
+        await option.click();
+        // With the chain down, the lines are timed from the connect, as the
+        // connected wallet's reads start then.
+        const stayFacts: string[] =
+          stay.gateway === "down"
+            ? await chainWaitFacts(page, connected, "read-error")
+            : [];
+        await expect(connectSection).toHaveCount(0, { timeout: PAGE_TIMEOUT });
+        // The reads finish (a failed read after its retries).
+        await page
+          .waitForLoadState("networkidle", { timeout: 20_000 })
+          .catch(() => {});
+        if (stay.gateway === "down") {
+          // The page's own line once its reads have failed after their
+          // tries, and its Try again. Not any role="alert": Next's route
+          // announcer is one too. Soft, so a page that never says it still
+          // has its picture taken.
+          const main = page.getByRole("main");
+          await expect
+            .soft(main.getByText(READ_ERROR_LINE))
+            .toBeVisible({ timeout: 180_000 });
+          await expect
+            .soft(main.getByRole("button", { name: "Try again" }))
+            .toBeVisible();
+          // Then the reads stop until someone asks again.
+          const readsAtLine = watched.identityReads.length;
+          await page.waitForTimeout(20_000);
+          stayFacts.push(
+            `chain_reads_at_line=${readsAtLine}`,
+            `chain_reads_20s_later=${watched.identityReads.length}`
+          );
+          expect
+            .soft(
+              watched.identityReads.length,
+              "the chain reads stop once the page says it didn't answer"
+            )
+            .toBe(readsAtLine);
+          await expect
+            .soft(main.getByText(READ_ERROR_LINE), "the line stays")
+            .toBeVisible();
+        } else if (stay.onChain) {
+          await expect(
+            page.locator('[id="chain-identity-handle"]')
+          ).toBeVisible({ timeout: 120_000 });
+        } else {
+          await expect(
+            page.getByRole("heading", { name: "Create your identity" })
+          ).toBeVisible({ timeout: 120_000 });
+          if (stay.join) {
+            // A join the page can check, asked by one of quietharbor's own
+            // wallets: it offers to sign it. Soft, so the card has its
+            // picture taken either way.
+            const card = page.locator('[id="chain-identity-requests"]');
+            await expect(card).toBeVisible({ timeout: 120_000 });
+            const review = card.getByRole("button", {
+              name: "Review and sign",
+            });
+            await expect
+              .soft(review, "the join is one the page can check")
+              .toBeVisible({ timeout: 120_000 });
+            await expect
+              .soft(card.getByText("isn't a wallet join this page can check"))
+              .toHaveCount(0);
+            await expect
+              .soft(card.getByText("A wallet that isn't one of"))
+              .toHaveCount(0);
+            stayFacts.push(
+              `join_review_and_sign=${(await review.isVisible()) ? "shown" : "not shown"}`
+            );
+          }
+        }
+        await page.waitForTimeout(3000);
+        expect(new URL(page.url()).pathname).toBe("/network/identity");
+        const says = (await page.getByRole("main").first().innerText())
+          .replaceAll(/\s+/g, " ")
+          .slice(0, 320);
+        await shoot(
+          page,
+          `stay-${stay.name}-${width.name}`,
+          [
+            "from=/network/identity",
+            "wallet=connected",
+            `join_cards=${await page
+              .locator('[id="chain-identity-requests"] li')
+              .count()}`,
+            ...stayFacts,
+            `page_says="${says}"`,
+          ],
+          watched
+        );
+      });
+    }
+
+    for (const view of PAGES) {
+      test(`identity page: ${view.name}`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        test.setTimeout(PAGE_TIMEOUT * 3);
+        const watched = await watch(page, baseURL, {
+          gateway: view.gateway,
+          split: view.split,
+          slow: view.slow,
+          ruleVersion:
+            view.fees === "move-form" ? IDENTITY_PAYS_RULE_VERSION : undefined,
+          api: view.join
+            ? { pending: [heldJoinFor(view.session!)] }
+            : undefined,
+        });
+        await hideNextDevOverlay(context);
+        if (view.session) {
+          await seedSession(context, view.session);
+        } else {
+          await seedSignedOut(context);
+        }
+        const opened = Date.now();
+        await page.goto(view.path, { timeout: PAGE_TIMEOUT });
+        // While the chain doesn't answer, the lines are timed from the
+        // start, before the page settles.
+        const waitFacts =
+          view.own && (view.slow || view.gateway === "down")
+            ? await chainWaitFacts(
+                page,
+                opened,
+                view.slow ? "slow" : "read-error"
+              )
+            : [];
+        await settleIdentityPage(page, !view.slow);
+        const facts = [`from=${view.path}`, `own=${view.own}`, ...waitFacts];
+        if (view.own && view.gateway === "not-on-chain") {
+          // No identity on the chain yet: no handle on it to change.
+          await page.waitForTimeout(3000);
+          await expect(page.locator("[data-handle-links]")).toHaveCount(0);
+          facts.push("header_handle_links=none");
+          if (view.path.endsWith("/wallets")) {
+            // The wallet is in no identity on the chain: it can't leave one.
+            await expect(
+              page.getByText(
+                `${north.handle} isn't on the 6529 chain yet, and this wallet isn't in any identity there. With this wallet you can make a new identity on the chain.`
+              )
+            ).toBeVisible({ timeout: 120_000 });
+            await expect(
+              page.getByRole("link", { name: "Make a new identity" })
+            ).toHaveAttribute("href", "/network/identity");
+            // quietharbor's request to add this wallet, as a card.
+            await expect(
+              page.locator('[id="chain-identity-requests"]')
+            ).toBeVisible({ timeout: 120_000 });
+            await expect(
+              page.getByRole("link", { name: "Leave this identity" })
+            ).toHaveCount(0);
+            facts.push("wallets_line=not-on-chain", "leave_link=none");
+          }
+        } else if (
+          view.own &&
+          (view.split || view.slow || view.gateway === "down")
+        ) {
+          // The wallet's own changes aren't here: the line says why.
+          await expect(
+            page
+              .locator(
+                "[data-manage-wallets-line], [data-own-tools-state], [data-own-tools-connect]"
+              )
+              .filter({ visible: true })
+              .first()
+          ).toBeVisible({ timeout: 120_000 });
+          if (view.split && !view.path.endsWith("/wallets")) {
+            // The Identity and Control tabs name the wallets to connect,
+            // never the one signed in.
+            const line = page
+              .locator("[data-own-tools-connect]")
+              .filter({ visible: true })
+              .first();
+            await expect(line).toBeVisible({ timeout: 120_000 });
+            const text = await line.innerText();
+            for (const wallet of [north.primary, north.validatorWallet]) {
+              expect.soft(text).toContain(shortWallet(wallet));
+            }
+            expect
+              .soft(text, "the line never names the wallet signed in")
+              .not.toContain(shortWallet(north.madeWallet));
+          }
+        } else if (view.own) {
+          await expectHeaderLinks(page);
+          if (view.path === `/${north.handle}`) {
+            for (const name of ["Edit your details", "Change your handle"]) {
+              const button = page.getByRole("button", { name });
+              await expect(button).toBeVisible({ timeout: 120_000 });
+              await expect(button).toHaveAttribute("aria-expanded", "false");
+            }
+            await expect(
+              page.locator('[id="chain-identity-rating"]')
+            ).toBeVisible();
+            facts.push(
+              `rep_left=${await textOf(page, '[id="chain-identity-rating"]')}`
+            );
+          }
+          if (view.openDetails) {
+            facts.push(...(await openDetailsFacts(page)));
+          }
+          if (view.fees === "hints") {
+            facts.push(...(await feeHintsFacts(page)));
+          } else if (view.fees === "move-form") {
+            facts.push(...(await moveFormFacts(page)));
+          }
+        } else {
+          await expectNoOwnChanges(page);
+          facts.push("own_changes_shown=none");
+        }
+        if (view.clickHeaderHandle) {
+          await page
+            .locator("[data-handle-links]")
+            .filter({ visible: true })
+            .first()
+            .getByRole("link", { name: "Change your handle" })
+            .click();
+          await page.waitForURL(
+            (url) =>
+              url.pathname === `/${north.handle}` &&
+              url.hash === "#chain-identity-handle",
+            { timeout: PAGE_TIMEOUT }
+          );
+          await settleIdentityPage(page);
+        }
+        if (view.section) {
+          facts.push(
+            `section=${view.section}`,
+            `section_in_view=${await expectSectionInView(page, view.section)}`
+          );
+        }
+        if (view.clickHeaderHandle) {
+          facts.push(await expectChangeHandleButton(page));
+        }
+        // Your own page, with your identity on the chain: /network/identity
+        // would open it again, so the notice doesn't link there.
+        facts.push(
+          await expectMoveNoticeLink(
+            page,
+            view.noticeLinked ?? !(view.own && view.gateway !== "not-on-chain")
+          )
+        );
+        if (view.own) {
+          facts.push(...(await ownChangesFacts(page)));
+        }
+        await shoot(page, `page-${view.name}-${width.name}`, facts, watched);
+      });
+    }
+  });
+}
