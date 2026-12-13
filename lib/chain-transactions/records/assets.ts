@@ -101,9 +101,8 @@ export const ASSETS_RECORDS: Readonly<Record<string, OpWords>> = {
     says: nftBurnSays,
     refused: ["NOT_FOUND", "UNIT_STATE", "INSUFFICIENT_HOLDING"],
     fields: {
-      // A class's index is small, but names the class: shown, not hidden
-      // as a code. The serial only for a numbered NFT, never its 0.
-      classIndex: { show: "number" },
+      // The sentence names the class, so its small index stays hidden as
+      // any other code. The serial only for a numbered NFT, never its 0.
       serial: { show: "number", when: (body) => body.int("serial") !== 0n },
     },
   },

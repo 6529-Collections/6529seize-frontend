@@ -17,8 +17,8 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
  * The burns' records in words. The review before signing shows a record's
  * sentence and none of its details, so each burn's sentence says what it
  * burns and how much, from the body alone; a body it can't read keeps the
- * plain sentence. The record's details show an NFT's class, and its serial
- * only for a numbered one.
+ * plain sentence. An NFT's class is named in the sentence only, and the
+ * record's details show its serial only for a numbered one.
  */
 
 const SCHEMAS = opSchemasOf(CHAIN_OPS);
@@ -146,9 +146,9 @@ describe("an NFT burn's record", () => {
     }
   });
 
-  it("shows the class in its details, and the serial only for a numbered NFT", () => {
+  it("keeps the class out of its details, and shows the serial only for a numbered NFT", () => {
     const plain = details(modelOf("NFT_BURN", alike, "final"));
-    expect(plain["Class"]).toBe("2");
+    expect(plain).not.toHaveProperty("Class");
     expect(plain).not.toHaveProperty("Serial");
     const numbered = details(
       modelOf(
@@ -157,7 +157,7 @@ describe("an NFT burn's record", () => {
         "final"
       )
     );
-    expect(numbered["Class"]).toBe("3");
+    expect(numbered).not.toHaveProperty("Class");
     expect(numbered["Serial"]).toBe("17");
   });
 });
