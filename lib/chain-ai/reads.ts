@@ -188,12 +188,17 @@ function providerFacts(data: unknown): ProviderFacts | null {
   };
 }
 
-/** A wallet's provider record; null for a wallet that isn't a provider. */
+/**
+ * A wallet's provider record; null for a wallet that isn't a provider,
+ * and for text that isn't an address, which is never read.
+ */
 export const readProvider = (
   wallet: string,
   signal?: AbortSignal
 ): Promise<Read<ProviderFacts>> =>
-  readOr(`/v1/providers/${lower(wallet)}`, providerFacts, signal);
+  isAddress(wallet)
+    ? readOr(`/v1/providers/${lower(wallet)}`, providerFacts, signal)
+    : Promise.resolve(null);
 
 /** Which provider a serving key serves (GET /v1/providers/keys/{key}). */
 export interface KeyOwnerFacts {
@@ -224,12 +229,17 @@ function keyOwnerFacts(data: unknown): KeyOwnerFacts | null {
       };
 }
 
-/** A serving key's owner; null for a key no provider ever listed. */
+/**
+ * A serving key's owner; null for a key no provider ever listed, and for
+ * text that isn't a 32-byte key, which is never read.
+ */
 export const readKeyOwner = (
   publicKey: string,
   signal?: AbortSignal
 ): Promise<Read<KeyOwnerFacts>> =>
-  readOr(`/v1/providers/keys/${lower(publicKey)}`, keyOwnerFacts, signal);
+  isWord(publicKey)
+    ? readOr(`/v1/providers/keys/${lower(publicKey)}`, keyOwnerFacts, signal)
+    : Promise.resolve(null);
 
 // ------------------------------------------------------------------ models
 
@@ -290,12 +300,17 @@ function modelFacts(data: unknown): ModelFacts | null {
   };
 }
 
-/** A model entry; null for an ID no entry has. */
+/**
+ * A model entry; null for an ID no entry has, and for text that isn't a
+ * 32-byte ID, which is never read.
+ */
 export const readModel = (
   modelId: string,
   signal?: AbortSignal
 ): Promise<Read<ModelFacts>> =>
-  readOr(`/v1/models/${lower(modelId)}`, modelFacts, signal);
+  isWord(modelId)
+    ? readOr(`/v1/models/${lower(modelId)}`, modelFacts, signal)
+    : Promise.resolve(null);
 
 // ---------------------------------------------------------------- channels
 

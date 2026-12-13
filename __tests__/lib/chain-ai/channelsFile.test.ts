@@ -140,6 +140,21 @@ describe("6529 AI's channels file", () => {
     expect(read?.unreadable).toBe(2);
   });
 
+  it("reads a close only with a 65-byte signature, as the chain takes one", () => {
+    expect(closed.providerSig).toMatch(/^0x[0-9a-f]{130}$/);
+    const read = readChannelsFile(
+      file(
+        [],
+        [
+          paying({
+            close: { ...paying().close, sig: closed.providerSig.slice(0, -2) },
+          }),
+        ]
+      )
+    );
+    expect(read).toEqual({ claims: [], closes: [], unreadable: 1 });
+  });
+
   it("refuses text that isn't the file", () => {
     expect(readChannelsFile("not json")).toBeNull();
     expect(readChannelsFile("[]")).toBeNull();

@@ -1,9 +1,10 @@
 import type { Hex } from "viem";
 
 import { encodeCe, toHex } from "@/lib/chain/codec/ce";
-import { TX_HEADER } from "@/lib/chain/codec/envelope";
+import { MAX_VALIDITY_MS, TX_HEADER } from "@/lib/chain/codec/envelope";
 import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainTypedData } from "@/lib/chain-identity/gateway";
+import { CLOCK_ROOM_MS } from "@/lib/chain-transactions/checkedDraft";
 
 import {
   MODEL_REGISTER,
@@ -293,12 +294,13 @@ export interface DraftLimits {
   readonly now: number;
 }
 
-/** The longest window from notBefore to expiresAt taken: a day, as 6529 AI allows. */
-const WINDOW_MOST_MS = 86_400_000n;
-/** The most the window opens ahead of this computer's clock: ten minutes. */
-const CLOCK_ROOM_MS = 600_000n;
+/** The most the window opens ahead of this computer's clock. */
+const OPENS_AHEAD_MS = BigInt(CLOCK_ROOM_MS);
 
-/** Whether notBefore to expiresAt is open at `now` and a day at most. */
+/**
+ * Whether notBefore to expiresAt is open at `now` and no longer than the
+ * chain takes: a day (envelope.ts `MAX_VALIDITY_MS`).
+ */
 function openNow(header: Json | null, now: bigint): boolean {
   const opens = header?.["notBefore"];
   const ends = header?.["expiresAt"];
@@ -306,9 +308,9 @@ function openNow(header: Json | null, now: bigint): boolean {
     typeof opens === "bigint" &&
     typeof ends === "bigint" &&
     opens < ends &&
-    opens <= now + CLOCK_ROOM_MS &&
+    opens <= now + OPENS_AHEAD_MS &&
     now < ends &&
-    ends - opens <= WINDOW_MOST_MS
+    ends - opens <= MAX_VALIDITY_MS
   );
 }
 
@@ -319,8 +321,9 @@ function openNow(header: Json | null, now: bigint): boolean {
  * the same as its decimal string.
  *
  * - salt: `domain.salt` is the file's network.
- * - body: `message.body` has the value of `draft.body` in every field,
- *   compared by the bytes the codec writes for each.
+ * - body: `primaryType` is the file's form, and `message.body` has the
+ *   value of `draft.body` in every field, compared by the bytes the codec
+ *   writes for each.
  * - header: `message.header` reads whole, with `authRef`, `sponsorRef`
  *   and `ethRefHash` zero, `ethRefNumber`, `nonceLane` and `tipPerRU` 0,
  *   and `feeMode` 3, the signer paying its own fee.
@@ -348,7 +351,8 @@ export function exportDraftProblem(
     ["salt", typeof salt === "string" && salt.toLowerCase() === file.network],
     [
       "body",
-      drafted !== null &&
+      typedData.primaryType === op.primaryType &&
+        drafted !== null &&
         toHex(encodeCe<CeType>(bodyType, drafted)) ===
           toHex(encodeCe<CeType>(bodyType, file.body)),
     ],

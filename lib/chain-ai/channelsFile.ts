@@ -61,6 +61,15 @@ const signature = (value: unknown): Hex | null =>
     ? (value.toLowerCase() as Hex)
     : null;
 
+/**
+ * A close's provider signature: 65 bytes only, since the chain refuses a
+ * close whose signature has any other length.
+ */
+const closeSignature = (value: unknown): Hex | null =>
+  typeof value === "string" && /^0x[0-9a-fA-F]{130}$/.test(value)
+    ? (value.toLowerCase() as Hex)
+    : null;
+
 /** A wallet as the file writes it: an address, or its 32-byte word. */
 function wallet(value: unknown): Hex | null {
   if (typeof value !== "string") {
@@ -138,7 +147,7 @@ function closeOf(entry: unknown): ChannelsFileClose | null {
   const provider = wallet(entry["provider"]);
   const finalPaid = whole(close["finalPaid"], 128);
   const validUntil = whole(close["validUntil"], 64);
-  const sig = signature(close["sig"]);
+  const sig = closeSignature(close["sig"]);
   if (
     channelId === null ||
     payer === null ||

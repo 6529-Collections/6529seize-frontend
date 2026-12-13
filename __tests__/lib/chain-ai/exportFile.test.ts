@@ -609,7 +609,7 @@ function drafted(
   edit(domain, header, body);
   return {
     domain,
-    primaryType: "Drafted",
+    primaryType: OPS[read(text(name)).form].primaryType,
     types: {},
     message: { header, body },
   } as unknown as ChainTypedData;
@@ -927,6 +927,24 @@ describe("the draft a chain API makes from an export file", () => {
         header["expiresAt"] = String(NOW);
       })
     ).toBe("header");
+  });
+
+  it("holds the primary type to the file's form, its body aside", () => {
+    const typed = drafted("model.json");
+    const file = read(text("model.json"));
+    for (const primaryType of [PROVIDER_REGISTER.primaryType, "Drafted"]) {
+      expect(exportDraftProblem(file, { ...typed, primaryType }, LIMITS)).toBe(
+        "body"
+      );
+    }
+    const grant = drafted("grant-form-1.json");
+    expect(
+      exportDraftProblem(
+        read(text("grant-form-1.json")),
+        { ...grant, primaryType: SERVING_GRANT_OWN.primaryType },
+        LIMITS
+      )
+    ).toBe("body");
   });
 
   it("holds the salt to the network the file names", () => {

@@ -201,6 +201,16 @@ describe("6529 AI's reads", () => {
     ).resolves.toBe("unknown");
   });
 
+  it("reads nothing for text that isn't an address, a key or an ID, and says none", async () => {
+    get.mockResolvedValue(modelJson());
+    await expect(readProvider("0x1234")).resolves.toBeNull();
+    await expect(readProvider(`${PROVIDER}/keys`)).resolves.toBeNull();
+    await expect(readKeyOwner(PROVIDER)).resolves.toBeNull();
+    await expect(readModel(`../${KEY}`)).resolves.toBeNull();
+    await expect(readModel(PROVIDER)).resolves.toBeNull();
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it("reads a channel's record by its state key", async () => {
     getState.mockResolvedValue(channelRecord() as never);
     const read = await readChannel(CHANNEL_1);
