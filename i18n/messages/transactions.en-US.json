@@ -471,5 +471,12 @@
   "transactions.refused.claim.tooMany": "That's more transfers than one claim takes. Nothing was claimed.",
   "transactions.refused.claim.fee": "These come to less than the claim's fee. Nothing was claimed.",
   "transactions.refused.claim.identityHeld": "This wallet's identity is on hold, so it can't claim now. Nothing was claimed.",
-  "transactions.refused.claim.principal": "A claim is signed by the wallet on its own, not for an identity. Nothing was claimed."
+  "transactions.refused.claim.principal": "A claim is signed by the wallet on its own, not for an identity. Nothing was claimed.",
+  "transactions.doLink.refused": "This link gives a {name} this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it.",
+  "transactions.doFile.tooBig": "This file is over {max}. Choose a smaller one.",
+  "transactions.doFile.unread": "This page can't read this file, so nothing was picked from it.",
+  "transactions.doFile.twice": "This file lists the same one twice, so nothing was picked from it.",
+  "transactions.doFile.empty": "This file has nothing in it to choose from. Choose another file.",
+  "transactions.doSign.unchecked": "This page couldn't check this draft, so nothing was signed. Try again in a moment.",
+  "transactions.doCheck.unchecked": "This page couldn't check this change with the 6529 chain, so it can't be signed yet. Try again in a moment."
 }

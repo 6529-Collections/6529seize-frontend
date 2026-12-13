@@ -29,16 +29,21 @@ import {
 import * as envelope from "@/lib/chain/codec/envelope";
 import * as typedDataTypes from "@/lib/chain-identity/typedDataTypes";
 import {
-  type CheckedDraft,
-  checkedDraft,
-  CLOCK_PROBLEM,
-  draftProblems,
-  type DraftAsk,
-  type DraftCheckContext,
   MORE_SIGNERS_PROBLEM,
   OTHER_ACTION_PROBLEM,
   OTHER_VERSION_PROBLEM,
+} from "@/lib/chain-transactions/askRefusal";
+import {
+  type CheckedDraft,
+  checkedDraft,
+  draftProblems,
+  NOT_YET_PROBLEM,
 } from "@/lib/chain-transactions/checkedDraft";
+import type {
+  DraftAsk,
+  DraftCheckContext,
+} from "@/lib/chain-transactions/draftAsk";
+import { CLOCK_PROBLEM } from "@/lib/chain-transactions/draftHeader";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import { type Cover, readNetwork } from "@/lib/chain-transactions/reads";
 import {
@@ -51,9 +56,13 @@ import {
   quote,
   signAndSubmit,
 } from "@/lib/chain-transactions/flow";
-import { CHAIN_OPS, type ChainOpCase } from "@/tests/support/chainOps";
+import {
+  CHAIN_OPS,
+  type ChainOpCase,
+  SCHEMA_REF,
+} from "@/tests/support/chainOps";
 import { FAMILY_OPS } from "@/lib/chain/codec/families";
-import type { FamilyOp } from "@/lib/chain/codec/families/types";
+import type { FamilyOp, OpFamily } from "@/lib/chain/codec/families/types";
 import {
   MERGE_VECTORS,
   OP_EXAMPLES,
@@ -64,6 +73,8 @@ import {
   EXAMPLE_BATCH_ROW,
   EXAMPLE_CHOICE_ROW,
   EXAMPLE_FAMILY,
+  EXAMPLE_PAYMENT,
+  EXAMPLE_PAYMENT_ROW,
   EXAMPLE_PROPOSE_ROW,
   withExampleFamily,
   type WithExample,
@@ -835,6 +846,10 @@ describe("a change more than the wallet's own key signs", () => {
       await expect(
         quote(() => ask, COVER, undefined, drafter)
       ).rejects.toMatchObject(refused);
+      // The sponsored ask alone, beside an own-fee ask the page signs.
+      await expect(
+        quote((c) => (c === null ? sendAsk() : ask), COVER, undefined, drafter)
+      ).rejects.toMatchObject(refused);
       expect(asked).toEqual([]);
     }
   );
@@ -1072,7 +1087,7 @@ describe("a variant body's form", () => {
             codec.opType,
             codec.primaryType,
             codec.body,
-            codec.opVersion
+            { opVersion: codec.opVersion }
           ),
         });
         const body = encodeCe(codec.body, tx.body as never);
@@ -1296,6 +1311,56 @@ function missingExamples(
     .map(([kind]) => kind);
 }
 
+/** The rule version the test list of operations (CHAIN_OPS) is from. */
+const LIST_RULE = 16;
+
+/** A row of the test list of operations. */
+type ChainRow = (typeof CHAIN_OPS)[number];
+
+/** The form a row lists: its primary type and body, or a case's. */
+interface OpForm {
+  readonly primaryType: string | null;
+  readonly body: unknown;
+}
+
+/**
+ * How `rows`, the rule version 16 list, give `op` (`name` in SIGNED_OPS):
+ * its row's form, and what is wrong. One the chain runs at 16 has a listed
+ * row. One it opens later (`fromRule`) has none listed, and a row of its
+ * own that opens at that rule version, copied from schema.rs at a
+ * validator commit (chainOps.ts `opensAt`, `SCHEMA_REF`).
+ */
+function rule16Listing(
+  name: string,
+  op: Signed,
+  rows: readonly ChainRow[]
+): { readonly problems: string[]; readonly form: OpForm | undefined } {
+  const later = (op.fromRule ?? 0) > LIST_RULE;
+  const own = rows.filter(
+    (r) => r.opType === op.codec.opType && r.opVersion === op.codec.opVersion
+  );
+  const problems: string[] = [];
+  if (later && own.some((r) => r.listed)) {
+    problems.push(`${name}: listed at rule version 16, which it opens after`);
+  }
+  const row = later
+    ? own.find((r) => r.opensAt?.ruleVersion === op.fromRule)
+    : own.find((r) => r.listed);
+  if (row?.name !== op.codec.name) {
+    return {
+      problems: [...problems, `${name}: no row of its own`],
+      form: undefined,
+    };
+  }
+  if (later && !SCHEMA_REF.test(row.opensAt?.from ?? "")) {
+    problems.push(`${name}: its row names no schema.rs ref`);
+  }
+  const [listed] = opSchemasOf([row]);
+  const key = formKey(op);
+  const form = key === null ? listed : listed?.cases.find((c) => c.key === key);
+  return { problems, form };
+}
+
 describe("every operation the page signs", () => {
   const ops = Object.entries(SIGNED_OPS) as [
     SignedOpName,
@@ -1331,19 +1396,55 @@ describe("every operation the page signs", () => {
   });
 
   it.each(ops)("%s: is listed so by a rule version 16 chain", (name, op) => {
-    const row = CHAIN_OPS.find(
-      (r) =>
-        r.listed &&
-        r.opType === op.codec.opType &&
-        r.opVersion === op.codec.opVersion
-    );
-    expect(row?.name).toBe(op.codec.name);
-    const [listed] = opSchemasOf(row === undefined ? [] : [row]);
-    const key = formKey(op);
-    const form =
-      key === null ? listed : listed?.cases.find((c) => c.key === key);
+    const { problems, form } = rule16Listing(name, op, CHAIN_OPS);
+    expect(problems).toEqual([]);
     expect(form?.primaryType).toBe(op.codec.primaryType);
     expect(form?.body).toEqual(pinnedBody(name));
+  });
+
+  it("catches an operation the chain opens later listed at rule version 16", () => {
+    // EXAMPLE_PAYMENT, made up: as the chain runs it now, and opening at
+    // rule version 18.
+    const now: Signed = { codec: EXAMPLE_PAYMENT, lanes: [3], optional: [] };
+    const later: Signed = { ...now, fromRule: 18 };
+    const unmarked: ChainRow = { ...EXAMPLE_PAYMENT_ROW, listed: false };
+    const row: ChainRow = {
+      ...EXAMPLE_PAYMENT_ROW,
+      listed: false,
+      opensAt: {
+        ruleVersion: 18,
+        from: "crates/chain-tx/src/schema.rs at 0123456789abcdef",
+      },
+    };
+    const problems = (o: Signed, rows: readonly ChainRow[]) =>
+      rule16Listing("EXAMPLE_PAYMENT", o, [...CHAIN_OPS, ...rows]).problems;
+    expect(problems(later, [row])).toEqual([]);
+    expect(problems(later, [{ ...row, listed: true }])).toEqual([
+      "EXAMPLE_PAYMENT: listed at rule version 16, which it opens after",
+    ]);
+    expect(problems(later, [row, EXAMPLE_PAYMENT_ROW])).toEqual([
+      "EXAMPLE_PAYMENT: listed at rule version 16, which it opens after",
+    ]);
+    expect(problems(later, [unmarked])).toEqual([
+      "EXAMPLE_PAYMENT: no row of its own",
+    ]);
+    // A ref must name a commit, by at least 9 hex digits: never a branch.
+    for (const from of [
+      "",
+      "crates/chain-tx/src/schema.rs at main",
+      "crates/chain-tx/src/schema.rs at release/1.2.3",
+      "crates/chain-tx/src/schema.rs at 01234567",
+      "crates/chain-tx/src/schema.rs at 0123456789ABCDEF",
+    ]) {
+      expect(
+        problems(later, [{ ...row, opensAt: { ruleVersion: 18, from } }])
+      ).toEqual(["EXAMPLE_PAYMENT: its row names no schema.rs ref"]);
+    }
+    // Opening at 16 or before, it must be listed there.
+    expect(problems(now, [row])).toEqual([
+      "EXAMPLE_PAYMENT: no row of its own",
+    ]);
+    expect(problems(now, [EXAMPLE_PAYMENT_ROW])).toEqual([]);
   });
 
   it.each(Object.entries({ ...FAMILY_FIXTURES.vectors, ...OP_TYPE_VECTORS }))(
@@ -1574,13 +1675,104 @@ const ASKS: readonly DraftAsk[] = [
   ...FAMILY_FIXTURES.asks.map((ask) => opAsk(ask.op, ask.body, ask.over)),
 ];
 
+describe("an operation the chain opens at a later rule version", () => {
+  // The made-up family's EXAMPLE_PAYMENT, opening at rule version 18.
+  const OPENS = 18;
+  const family: OpFamily = {
+    ...EXAMPLE_FAMILY,
+    ops: {
+      ...EXAMPLE_FAMILY.ops,
+      EXAMPLE_PAYMENT: {
+        ...EXAMPLE_FAMILY.ops.EXAMPLE_PAYMENT,
+        fromRule: OPENS,
+      },
+    },
+  };
+  const ask: DraftAsk = {
+    opType: "EXAMPLE_PAYMENT" as SignedOpName,
+    opVersion: 1,
+    principal: null,
+    keyType: 1,
+    signer: SIGNER,
+    nonceLane: 3,
+    body: { amount: "5", to: { id: word(TO) } },
+  };
+  const listed = CHAIN_OPS.filter((op) => op.listed);
+  /** Its draft check at rule version `rule`, against `rows` as GET /v1/ops. */
+  const problemsAt = (rule: number, rows: readonly unknown[]): string[] =>
+    withExampleFamily((loaded) => {
+      const signed = loaded.SIGNED_OPS["EXAMPLE_PAYMENT"] as Signed;
+      expect(signed.fromRule).toBe(OPENS);
+      const draft = nodeDraft(ask, {
+        header: { ruleVersion: rule },
+        signed,
+        types: loaded.pinnedTypes("ExamplePayment"),
+      });
+      return loaded.draftProblems(draft, ask, {
+        ...ctx,
+        ruleVersion: rule,
+        schemas: opSchemasOf(rows),
+      });
+    }, family);
+
+  it("is refused before it opens, whether or not the chain lists it", () => {
+    expect(problemsAt(LIST_RULE, listed)).toEqual([NOT_YET_PROBLEM]);
+    expect(problemsAt(LIST_RULE, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([
+      NOT_YET_PROBLEM,
+    ]);
+    expect(problemsAt(OPENS - 1, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([
+      NOT_YET_PROBLEM,
+    ]);
+  });
+
+  it("passes from the rule version it opens at, where the chain lists it", () => {
+    expect(problemsAt(OPENS, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([]);
+    expect(problemsAt(OPENS + 1, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([]);
+    expect(problemsAt(OPENS, listed)).toEqual([
+      "the chain doesn't take this kind of change",
+    ]);
+  });
+});
+
+/**
+ * The chain an ask is checked against: ctx, or for an operation the chain
+ * opens at a later rule version (`fromRule`), that rule version, with its
+ * row from schema.rs (`opensAt`) listed where it opens after 16.
+ */
+function chainFor(ask: DraftAsk): DraftCheckContext {
+  const { codec, fromRule } = SIGNED_OPS[ask.opType];
+  if (fromRule === undefined || fromRule <= ctx.ruleVersion) {
+    return ctx;
+  }
+  const opens = (r: ChainRow) =>
+    r.name === codec.name &&
+    r.opVersion === codec.opVersion &&
+    r.opensAt?.ruleVersion === fromRule;
+  return {
+    ...ctx,
+    ruleVersion: fromRule,
+    schemas: opSchemasOf(CHAIN_OPS.filter((r) => r.listed || opens(r))),
+  };
+}
+
 describe("a draft of another operation", () => {
   it.each(ASKS.map((ask) => [ask.opType, ask] as const))(
     "%s passes, with the page's own txId and bytes",
     (_name, ask) => {
-      const draft = nodeDraft(ask);
-      expect(draftProblems(draft, ask, ctx)).toEqual([]);
-      const checked = checkedDraft(draft, ask, ctx);
+      const { fromRule } = SIGNED_OPS[ask.opType];
+      if (fromRule !== undefined && fromRule > LIST_RULE) {
+        // Not open at rule version 16: refused there, before the list is read.
+        const early = nodeDraft(ask, { header: { ruleVersion: LIST_RULE } });
+        expect(
+          draftProblems(early, ask, { ...ctx, ruleVersion: LIST_RULE })
+        ).toEqual([NOT_YET_PROBLEM]);
+      }
+      const chain = chainFor(ask);
+      const draft = nodeDraft(ask, {
+        header: { ruleVersion: chain.ruleVersion },
+      });
+      expect(draftProblems(draft, ask, chain)).toEqual([]);
+      const checked = checkedDraft(draft, ask, chain);
       expect(checked.txId).toBe(draft.txId);
       expect(checked.draft.unsigned).toBe(draft.unsigned);
       expect(checked.typedData.message["header"]).toMatchObject({
