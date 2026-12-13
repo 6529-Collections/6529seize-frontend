@@ -418,9 +418,12 @@ describe("useChainPollSender", () => {
     expect(queueDrop.mock.calls[0]?.[0]).toMatchObject({
       drop: messageNamingPoll(drop(), receipt),
     });
-    expect(mockSetToast).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "warning" })
-    );
+    // The message is only queued, and the draft can land up to an hour on.
+    expect(mockSetToast).toHaveBeenCalledWith({
+      message:
+        "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is on its way. The poll shows on it if a block takes it within the hour.",
+      type: "warning",
+    });
   });
 
   it("sends the same poll with the same draft again when its message wasn't queued", async () => {

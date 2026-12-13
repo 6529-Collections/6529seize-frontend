@@ -50,7 +50,7 @@ const POLL_IN_FLIGHT =
 const POLL_DONE_NOTE =
   "Final in a few minutes. Then it shows on your message the next time the wave loads.";
 const POLL_PENDING =
-  "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is posted. The poll shows on it if a block takes it in the next few minutes.";
+  "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is on its way. The poll shows on it if a block takes it within the hour.";
 const MESSAGE_NOT_POSTED =
   "Your poll is on the 6529 Network, but its message wasn't posted. Send it again without changing it or leaving this page, and the same poll goes with it.";
 const MESSAGE_REFUSED_TITLE = "Your poll's message wasn't posted.";
