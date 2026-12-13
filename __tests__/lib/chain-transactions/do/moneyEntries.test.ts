@@ -60,6 +60,7 @@ const signal = new AbortController().signal;
 const ctx = (over: Partial<DoContext> = {}): DoContext => ({
   wallet: WALLET,
   identity: { id: IDENTITY, handle: "brightmoss" },
+  params: {},
   signal,
   ...over,
 });
@@ -205,6 +206,7 @@ describe("the money screens", () => {
     };
     expect(fund.items).toEqual([
       {
+        key: FUNDING,
         value: FUNDING,
         say: { words: "transactions.do.escrowFund.held", values: titleValues },
       },
@@ -215,6 +217,7 @@ describe("the money screens", () => {
     expect(escrowRead.mock.calls.map(([id]) => id)).toEqual([PRIZE]);
     expect(release.items).toEqual([
       {
+        key: PRIZE,
         value: PRIZE,
         say: { words: "transactions.do.escrowFund.prize", values: titleValues },
       },
@@ -299,6 +302,7 @@ describe("the money screens", () => {
     expect(sponsorshipsRead).toHaveBeenCalledWith(WALLET, signal);
     expect(end.items).toEqual([
       {
+        key: ALLOWANCE,
         value: ALLOWANCE,
         say: {
           words: "transactions.do.sponsorEnd.left",

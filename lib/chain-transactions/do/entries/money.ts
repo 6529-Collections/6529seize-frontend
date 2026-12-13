@@ -93,9 +93,13 @@ const amountIn = (body: DoBody): bigint | null => {
     : null;
 };
 
-/** A picker's rows as the pick field's items, each said by its title. */
+/**
+ * A picker's rows as the pick field's items, each said by its title and
+ * told apart by its id, which no two of a list share.
+ */
 const pickItems = (list: PickList) =>
   list.rows.map((row) => ({
+    key: lower(row.id),
     value: row.id,
     say: {
       words: row.title.key,
@@ -176,6 +180,14 @@ const escrowGuard =
       : refusalSay(ESCROW_ACTION_OP[action], verdict.refused);
   };
 
+/** Each action's row in rows.ts, whose screen it is. */
+const ESCROW_ACTION_ROW = {
+  fund: "escrowFund",
+  release: "escrowRelease",
+  refund: "escrowRefund",
+  cancel: "escrowCancel",
+} as const satisfies Readonly<Record<EscrowAction, string>>;
+
 /** A screen for `action` on one of the wallet's held payments. */
 function escrowEntry(
   action: EscrowAction,
@@ -188,6 +200,7 @@ function escrowEntry(
 ): DoEntry {
   return doEntry<EscrowReads>({
     op: ESCROW_ACTION_OP[action],
+    row: ESCROW_ACTION_ROW[action],
     slug,
     actor,
     reads: escrowReads(action),
@@ -200,6 +213,7 @@ function escrowEntry(
 /** Ending one of the sponsorships the wallet set. */
 const endSponsorship = doEntry<SponsorshipList>({
   op: "FEE_SPONSOR_REVOKE",
+  row: "sponsorEnd",
   slug: "end-sponsorship",
   actor: "wallet",
   reads: async (ctx) => {
