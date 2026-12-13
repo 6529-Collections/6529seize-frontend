@@ -203,8 +203,10 @@ once 6529.io's index lists them:
   The new version takes the entry's place, keeps its first submission time
   and starts with no votes; its voters get those votes back the next time
   they vote in that decision.
-  `SUBMISSION_EDIT_ON_CHAIN` (`lib/chain-waves/entryEditRelease.ts`) takes
-  `Edit` away again if it is set to false.
+  No validator release runs `SUBMISSION_EDIT` yet, so
+  `SUBMISSION_EDIT_ON_CHAIN` (`lib/chain-waves/entryEditRelease.ts`) is false
+  and the page offers no `Edit`. It turns true in the change that follows a
+  validator release that runs it.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.
