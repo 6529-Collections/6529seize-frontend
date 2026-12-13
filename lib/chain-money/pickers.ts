@@ -1,9 +1,8 @@
 import type { Hex } from "viem";
 
-import { formatDecimalString, formatUtcDateTime } from "@/i18n/format";
 import "@/i18n/namespaces/transactions";
-import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
+import type { DoSayValue } from "@/lib/chain-transactions/do/entry";
 
 import { escrowChoices, type EscrowAction } from "./escrowGuards";
 import type {
@@ -16,8 +15,9 @@ import { endChoices } from "./sponsorGuards";
 
 /**
  * The rows a picker offers: the wallet's escrows an action may apply to,
- * and the sponsorships it can end, each as words with their values. Every
- * amount is exact, all 18 places where it has them, never rounded.
+ * and the sponsorships it can end, each as words with their values. An
+ * amount or a time goes in as the value itself, never as text: the screen
+ * writes it, an amount exactly and a time in UTC (entry.ts `DoSayValue`).
  *
  * The escrow picker's words are keyed under `escrowFund`, the first row
  * that picks an escrow; the release, send-back and cancel rows share them.
@@ -25,7 +25,7 @@ import { endChoices } from "./sponsorGuards";
 
 export interface Words {
   readonly key: MessageKey;
-  readonly values?: Readonly<Record<string, string>>;
+  readonly values?: Readonly<Record<string, DoSayValue>>;
 }
 
 export interface PickRow {
@@ -40,50 +40,30 @@ export interface PickList {
   readonly notes: readonly Words[];
 }
 
-const DECIMALS = 18;
-const UNIT = 10n ** BigInt(DECIMALS);
+/** $fake6529 in base units. */
+const amount = (units: bigint): DoSayValue => ({ kind: "amount", units });
 
-/** $fake6529 in base units, exactly: "1,234.000000000000000001", "0.5". */
-export function exactAmount(locale: SupportedLocale, units: bigint): string {
-  const whole = units / UNIT;
-  const fraction = (units % UNIT)
-    .toString()
-    .padStart(DECIMALS, "0")
-    .replace(/0+$/, "");
-  return formatDecimalString(
-    locale,
-    fraction === "" ? whole.toString() : `${whole.toString()}.${fraction}`
-  );
-}
-
-/** A deadline or an end to the minute, in UTC, as the chain keeps time. */
-const dateOf = (locale: SupportedLocale, ms: number): string =>
-  formatUtcDateTime(locale, ms);
+/** A deadline or an end, with its time of day, as the chain keeps time. */
+const time = (ms: number): DoSayValue => ({ kind: "time", ms });
 
 /**
  * One of the wallet's escrows, as a picker shows it. The title alone, its
  * amount and deadline, tells it apart from the wallet's others.
  */
-function escrowPickRow(row: EscrowRow, locale: SupportedLocale): PickRow {
+function escrowPickRow(row: EscrowRow): PickRow {
   return {
     id: row.escrowId,
     title: {
       key: row.prize
         ? "transactions.do.escrowFund.prize"
         : "transactions.do.escrowFund.held",
-      values: {
-        target: exactAmount(locale, row.target),
-        date: dateOf(locale, row.deadline),
-      },
+      values: { target: amount(row.target), date: time(row.deadline) },
     },
     lines: [
       { key: `transactions.do.escrowFund.status.${row.status}` },
       {
         key: "transactions.do.escrowFund.funded",
-        values: {
-          funded: exactAmount(locale, row.funded),
-          target: exactAmount(locale, row.target),
-        },
+        values: { funded: amount(row.funded), target: amount(row.target) },
       },
       ...row.roles.map(
         (role): Words => ({ key: `transactions.do.escrowFund.role.${role}` })
@@ -101,11 +81,10 @@ export function escrowPickList(
   list: EscrowList,
   action: EscrowAction,
   now: number,
-  currency: Hex,
-  locale: SupportedLocale
+  currency: Hex
 ): PickList {
   const rows = escrowChoices(list.escrows, action, now, currency).map((row) =>
-    escrowPickRow(row, locale)
+    escrowPickRow(row)
   );
   const notes: Words[] = [];
   if (rows.length === 0) {
@@ -116,7 +95,7 @@ export function escrowPickList(
   } else if (list.skipped > 1) {
     notes.push({
       key: "transactions.do.escrowFund.skippedMany",
-      values: { count: String(list.skipped) },
+      values: { count: list.skipped },
     });
   }
   if (!list.complete) {
@@ -129,25 +108,22 @@ export function escrowPickList(
  * One of the wallet's sponsorships, as a picker shows it. The title alone,
  * what it has left and when it ends, tells it apart from the others.
  */
-function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
+function sponsorshipPickRow(s: Sponsorship): PickRow {
   const count = s.beneficiaries.length;
   return {
     id: s.allowanceId,
     title: {
       key: "transactions.do.sponsorEnd.left",
       values: {
-        left: exactAmount(locale, s.left),
-        total: exactAmount(locale, s.totalCap),
-        date: dateOf(locale, s.expiresAt),
+        left: amount(s.left),
+        total: amount(s.totalCap),
+        date: time(s.expiresAt),
       },
     },
     lines: [
       count === 1
         ? { key: "transactions.do.sponsorEnd.forOne" }
-        : {
-            key: "transactions.do.sponsorEnd.forMany",
-            values: { count: String(count) },
-          },
+        : { key: "transactions.do.sponsorEnd.forMany", values: { count } },
     ],
   };
 }
@@ -155,11 +131,10 @@ function sponsorshipPickRow(s: Sponsorship, locale: SupportedLocale): PickRow {
 /** The sponsorships `wallet` can end, and what to say under them. */
 export function sponsorshipPickList(
   list: SponsorshipList,
-  wallet: Hex,
-  locale: SupportedLocale
+  wallet: Hex
 ): PickList {
   const rows = endChoices(list.sponsorships, wallet).map((s) =>
-    sponsorshipPickRow(s, locale)
+    sponsorshipPickRow(s)
   );
   const notes: Words[] = [];
   if (rows.length === 0) {

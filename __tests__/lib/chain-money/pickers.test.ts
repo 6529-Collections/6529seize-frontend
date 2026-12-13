@@ -3,11 +3,9 @@
  */
 import type { Hex } from "viem";
 
-import { formatUtcDateTime } from "@/i18n/format";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import {
   escrowPickList,
-  exactAmount,
   sponsorshipPickList,
   type PickList,
 } from "@/lib/chain-money/pickers";
@@ -15,7 +13,8 @@ import type { EscrowRow, Sponsorship } from "@/lib/chain-money/reads";
 
 /**
  * The money pickers: which of the wallet's escrows and sponsorships each
- * offers, in words that exist, every amount exact.
+ * offers, in words that exist, each amount and time as the value itself
+ * for the screen to write.
  */
 
 const DAY = 86_400_000;
@@ -45,17 +44,8 @@ const row = (over: Partial<EscrowRow> = {}): EscrowRow => ({
   ...over,
 });
 
-describe("an amount in a picker", () => {
-  it.each([
-    [1n, "0.000000000000000001"],
-    [UNIT / 2n, "0.5"],
-    [UNIT, "1"],
-    [1_234_567n * UNIT + 1n, "1,234,567.000000000000000001"],
-    [0n, "0"],
-  ])("writes %s base units as %s, never rounded", (units, text) => {
-    expect(exactAmount("en-US", units)).toBe(text);
-  });
-});
+const amount = (units: bigint) => ({ kind: "amount", units });
+const time = (ms: number) => ({ kind: "time", ms });
 
 describe("the escrow picker", () => {
   it("lists the wallet's escrows an action may apply to, in words that exist", () => {
@@ -71,21 +61,22 @@ describe("the escrow picker", () => {
       },
       "fund",
       NOW,
-      CURRENCY,
-      "en-US"
+      CURRENCY
     );
     expect(list.rows.map((r) => r.id)).toEqual([`0x${"e5".repeat(32)}`]);
     expect(list.rows[0]?.title).toEqual({
       key: "transactions.do.escrowFund.held",
-      values: {
-        target: "1,234",
-        date: formatUtcDateTime("en-US", NOW + DAY),
+      values: { target: amount(1_234n * UNIT), date: time(NOW + DAY) },
+    });
+    expect(list.rows[0]?.lines).toEqual([
+      { key: "transactions.do.escrowFund.status.funding" },
+      {
+        key: "transactions.do.escrowFund.funded",
+        values: { funded: amount(UNIT + 1n), target: amount(1_234n * UNIT) },
       },
-    });
-    expect(list.rows[0]?.lines).toContainEqual({
-      key: "transactions.do.escrowFund.funded",
-      values: { funded: "1.000000000000000001", target: "1,234" },
-    });
+      { key: "transactions.do.escrowFund.role.funder" },
+      { key: "transactions.do.escrowFund.role.refund" },
+    ]);
     expect(list.notes).toEqual([]);
     expect(keysOf(list).filter((k) => !Object.hasOwn(messages, k))).toEqual([]);
   });
@@ -110,18 +101,20 @@ describe("the escrow picker", () => {
       },
       "fund",
       NOW,
-      CURRENCY,
-      "en-US"
+      CURRENCY
     );
+    // Each title's words and values, as the screen is given them.
     const titles = list.rows.map((r) =>
-      Object.entries(r.title.values ?? {}).reduce(
-        (text, [name, value]) => text.replace(`{${name}}`, value),
-        messages[r.title.key] ?? ""
+      JSON.stringify([r.title.key, r.title.values], (_name, value: unknown) =>
+        typeof value === "bigint" ? value.toString() : value
       )
     );
     expect(titles).toHaveLength(4);
     expect(new Set(titles).size).toBe(4);
-    expect(titles[3]).toMatch(/^Prize of 1,234 \$fake6529, deadline /);
+    expect(list.rows[3]?.title).toEqual({
+      key: "transactions.do.escrowFund.prize",
+      values: { target: amount(1_234n * UNIT), date: time(NOW + DAY) },
+    });
   });
 
   it("says when none fits, some can't be shown, or the list may be partial", () => {
@@ -129,15 +122,14 @@ describe("the escrow picker", () => {
       { identity: null, escrows: [row()], skipped: 2, complete: false },
       "release",
       NOW,
-      CURRENCY,
-      "en-US"
+      CURRENCY
     );
     expect(list.rows).toEqual([]);
     expect(list.notes).toEqual([
       { key: "transactions.do.escrowFund.none" },
       {
         key: "transactions.do.escrowFund.skippedMany",
-        values: { count: "2" },
+        values: { count: 2 },
       },
       { key: "transactions.do.escrowFund.incomplete" },
     ]);
@@ -180,35 +172,47 @@ describe("the sponsorship picker", () => {
     ...over,
   });
 
-  it("lists only the wallet's own, with what each has left exactly", () => {
+  it("lists only the wallet's own, with what each has left and whom it pays for", () => {
     const list = sponsorshipPickList(
       {
         sponsorships: [
           sponsorship(),
           sponsorship({ allowanceId: `0x${"b2".repeat(32)}`, sponsor: OTHER }),
+          sponsorship({
+            allowanceId: `0x${"c3".repeat(32)}`,
+            beneficiaries: [
+              { kind: "wallet", value: OTHER },
+              { kind: "wallet", value: WALLET },
+            ],
+          }),
         ],
         complete: true,
       },
-      WALLET,
-      "en-US"
+      WALLET
     );
-    expect(list.rows.map((r) => r.id)).toEqual([`0x${"a1".repeat(32)}`]);
+    expect(list.rows.map((r) => r.id)).toEqual([
+      `0x${"a1".repeat(32)}`,
+      `0x${"c3".repeat(32)}`,
+    ]);
     expect(list.rows[0]?.title).toEqual({
       key: "transactions.do.sponsorEnd.left",
       values: {
-        left: "4.999999999999999993",
-        total: "5",
-        date: formatUtcDateTime("en-US", NOW + 30 * DAY),
+        left: amount(5n * UNIT - 7n),
+        total: amount(5n * UNIT),
+        date: time(NOW + 30 * DAY),
       },
     });
+    expect(list.rows.map((r) => r.lines)).toEqual([
+      [{ key: "transactions.do.sponsorEnd.forOne" }],
+      [{ key: "transactions.do.sponsorEnd.forMany", values: { count: 2 } }],
+    ]);
     expect(keysOf(list).filter((k) => !Object.hasOwn(messages, k))).toEqual([]);
   });
 
   it("says when there is none to end", () => {
     const list = sponsorshipPickList(
       { sponsorships: [], complete: false },
-      WALLET,
-      "en-US"
+      WALLET
     );
     expect(list.notes.map((n) => n.key)).toEqual([
       "transactions.do.sponsorEnd.none",

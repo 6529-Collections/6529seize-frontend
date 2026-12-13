@@ -3,7 +3,6 @@
  */
 import type { Hex } from "viem";
 
-import { formatUtcDateTime } from "@/i18n/format";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   readEscrow,
@@ -33,11 +32,6 @@ jest.mock("@/lib/chain-money/reads", () => ({
   readEscrow: jest.fn(),
   readEscrowsFor: jest.fn(),
   readSponsorships: jest.fn(),
-}));
-
-jest.mock("@/i18n/locales", () => ({
-  ...jest.requireActual("@/i18n/locales"),
-  getBrowserLocale: () => "en-US",
 }));
 
 const escrowRead = readEscrow as jest.Mock;
@@ -162,6 +156,9 @@ const refused = (op: string, name: string) => ({
   words: `transactions.records.${op}.refused.${name}`,
 });
 
+const amount = (units: bigint) => ({ kind: "amount", units });
+const time = (ms: number) => ({ kind: "time", ms });
+
 beforeEach(() => {
   jest.spyOn(Date, "now").mockReturnValue(NOW);
   jest.spyOn(chainGateway, "getOps").mockResolvedValue({
@@ -200,15 +197,20 @@ describe("the money screens", () => {
     const fund = await screen("add-to-held-payment");
     expect(escrowsRead).toHaveBeenCalledWith(WALLET, signal);
     expect(escrowRead.mock.calls).toEqual([[FUNDING, signal]]);
-    const titleValues = {
-      target: "0.00000000000000001",
-      date: formatUtcDateTime("en-US", NOW + DAY),
-    };
+    const titleValues = { target: amount(10n), date: time(NOW + DAY) };
     expect(fund.items).toEqual([
       {
         key: FUNDING,
         value: FUNDING,
         say: { words: "transactions.do.escrowFund.held", values: titleValues },
+        lines: [
+          { words: "transactions.do.escrowFund.status.funding" },
+          {
+            words: "transactions.do.escrowFund.funded",
+            values: { funded: amount(4n), target: amount(10n) },
+          },
+          { words: "transactions.do.escrowFund.role.funder" },
+        ],
       },
     ]);
 
@@ -220,6 +222,13 @@ describe("the money screens", () => {
         key: PRIZE,
         value: PRIZE,
         say: { words: "transactions.do.escrowFund.prize", values: titleValues },
+        lines: [
+          { words: "transactions.do.escrowFund.status.active" },
+          {
+            words: "transactions.do.escrowFund.funded",
+            values: { funded: amount(10n), target: amount(10n) },
+          },
+        ],
       },
     ]);
   });
@@ -307,11 +316,12 @@ describe("the money screens", () => {
         say: {
           words: "transactions.do.sponsorEnd.left",
           values: {
-            left: "0.4",
-            total: "1",
-            date: formatUtcDateTime("en-US", NOW + 30 * DAY),
+            left: amount(4n * 10n ** 17n),
+            total: amount(10n ** 18n),
+            date: time(NOW + 30 * DAY),
           },
         },
+        lines: [{ words: "transactions.do.sponsorEnd.forOne" }],
       },
     ]);
     expect(end.guard({ allowanceId: ALLOWANCE })).toBeNull();

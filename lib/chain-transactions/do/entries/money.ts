@@ -1,6 +1,5 @@
 import type { Hex } from "viem";
 
-import { getBrowserLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
@@ -15,6 +14,7 @@ import {
   escrowPickList,
   sponsorshipPickList,
   type PickList,
+  type Words,
 } from "@/lib/chain-money/pickers";
 import {
   readEscrow,
@@ -34,6 +34,7 @@ import {
   type DoContext,
   type DoEntry,
   type DoField,
+  type DoPickItem,
   type DoSay,
 } from "../entry";
 
@@ -93,18 +94,23 @@ const amountIn = (body: DoBody): bigint | null => {
     : null;
 };
 
+/** A picker's words as the screen takes them. */
+const sayOf = (words: Words): DoSay => ({
+  words: words.key,
+  ...(words.values === undefined ? {} : { values: words.values }),
+});
+
 /**
- * A picker's rows as the pick field's items, each said by its title and
- * told apart by its id, which no two of a list share.
+ * A picker's rows as the pick field's items, each said by its title, with
+ * its other lines under it (its state, what is in it, the wallet's parts in
+ * it), and told apart by its id, which no two of a list share.
  */
-const pickItems = (list: PickList) =>
+const pickItems = (list: PickList): DoPickItem[] =>
   list.rows.map((row) => ({
     key: lower(row.id),
     value: row.id,
-    say: {
-      words: row.title.key,
-      ...(row.title.values === undefined ? {} : { values: row.title.values }),
-    },
+    say: sayOf(row.title),
+    lines: row.lines.map((line) => sayOf(line)),
   }));
 
 /** The record's words for the refusal the chain would give `op`. */
@@ -146,15 +152,7 @@ const escrowReads =
 const escrowPick = (action: EscrowAction): DoField<EscrowReads> => ({
   kind: "pick",
   items: (reads) =>
-    pickItems(
-      escrowPickList(
-        reads.list,
-        action,
-        Date.now(),
-        reads.currency,
-        getBrowserLocale()
-      )
-    ),
+    pickItems(escrowPickList(reads.list, action, Date.now(), reads.currency)),
 });
 
 /**
@@ -229,9 +227,7 @@ const endSponsorship = doEntry<SponsorshipList>({
       items: (list, ctx) =>
         ctx.wallet === null
           ? []
-          : pickItems(
-              sponsorshipPickList(list, ctx.wallet, getBrowserLocale())
-            ),
+          : pickItems(sponsorshipPickList(list, ctx.wallet)),
     },
   },
   guard: (body, list, ctx) => {
