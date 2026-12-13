@@ -280,6 +280,40 @@ describe("a file field", () => {
     });
   });
 
+  it("says so when a file has nothing in it to choose", async () => {
+    const onTyped = jest.fn();
+    render(<FileField onTyped={onTyped} />);
+    choose(textFile("\n\n").file);
+    expect(
+      await screen.findByText(
+        "This file has nothing in it to choose from. Choose another file."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(lastRead(onTyped)).toEqual({
+      problem: { words: "transactions.doFile.empty" },
+    });
+  });
+
+  it("refuses items the entry's own read got wrong as the entry's mistake", async () => {
+    // Each line's item sets another field, which an item of several can't.
+    const several: FileHow = {
+      kind: "file",
+      many: "any",
+      read: (text) =>
+        readWallets(text)?.map((item) => ({ ...item, sets: { day: 1 } })) ??
+        null,
+    };
+    const onTyped = jest.fn();
+    render(<FileField how={several} onTyped={onTyped} />);
+    choose(textFile(`${ONE}\n${TWO}\n`).file);
+    expect(
+      await screen.findByText("This page can't fill in this change yet.")
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(lastRead(onTyped, several)).toEqual(MISTAKE);
+  });
+
   it("refuses a file that isn't UTF-8 text without reading its items", async () => {
     const onTyped = jest.fn();
     render(<FileField onTyped={onTyped} />);

@@ -1,19 +1,17 @@
 import type { CeType } from "@/lib/chain/codec/schema";
 
-import { whole } from "../typedValues";
-
-import type { DoChoice, DoPickItem, DoSay } from "./entry";
+import type { DoPickItem, DoSay } from "./entry";
 import type { Parsed, Typed } from "./fieldValues";
 import type { FormField } from "./form";
 import { EMPTY, intValue } from "./leafValues";
-import { flagsProblems, flagsValue } from "./pickRules";
+import { flagsProblems, flagsTicked, flagsValue } from "./pickRules";
 import { pickedOf } from "./picks";
 
 /**
  * Two kinds of field, read here over the rules the screen runs
- * (pickRules.ts, fileItems.ts): flags, ticks that set one bit each, and a
- * file, read in the page and offered as a pick's items are. The screen
- * reads every other kind in fieldValues.ts and leafValues.ts.
+ * (pickRules.ts, picks.ts): flags, ticks that set one bit each, and a
+ * file, read in the page (fileItems.ts) and offered as a pick's items are.
+ * The screen reads every other kind in fieldValues.ts and leafValues.ts.
  */
 
 export type FlagsHow = Extract<FormField["how"], { kind: "flags" }>;
@@ -37,65 +35,49 @@ const MISTAKE: Parsed = {
 };
 
 /**
- * How a flags value that isn't a whole number of zero or more is ticked:
- * as no bit's value, so the field refuses it.
+ * How a value the field's bits can't make is ticked: as no bit's value,
+ * so the field refuses it rather than start from less than it was given.
  */
 const NOT_FLAGS = "not flags";
 
-/**
- * Whether a flags field's bits are the entry's mistake (pickRules.ts
- * flagsProblems): none, or not each one power of two, once.
- */
-export function badBits(bits: readonly DoChoice[]): boolean {
-  return flagsProblems(bits).length > 0;
-}
-
-/** Whether a bit is too big for the field: a uint holds its size, else none. */
-const tooWide = (bits: readonly DoChoice[], type: CeType): boolean => {
-  const width = BigInt(type.kind === "uint" ? type.bits : 0);
-  return bits.some(({ value }) => BigInt(value) >= 1n << width);
-};
+/** How many bits the field holds: a uint's size; none for any other type. */
+const widthOf = (type: CeType): number =>
+  type.kind === "uint" ? type.bits : 0;
 
 /**
  * The bitwise OR of the bits ticked (each bit's value, in decimal), as the
- * field's type takes it; nothing ticked is 0. Bits that aren't each one
- * bit once, or a bit the field can't hold, are the entry's mistake. So is
- * a tick that isn't one of the bits, which only a value the screen starts
- * from can give (the entry's prefill, a pick's sets): it is refused, never
- * dropped.
+ * field's type takes it (pickRules.ts flagsValue); nothing ticked is 0.
+ * Bits that aren't each one bit once, or a bit the field can't hold, are
+ * the entry's mistake (flagsProblems). So is a tick that isn't one of the
+ * bits, which only a value the form starts from can give: it is refused,
+ * never dropped.
  */
 export function flagsOf(typed: Typed, how: FlagsHow, type: CeType): Parsed {
   const { bits } = how;
-  if (badBits(bits) || tooWide(bits, type)) {
+  if (flagsProblems(bits, widthOf(type)).length > 0) {
     return MISTAKE;
   }
+  const byTick = new Map(bits.map((bit) => [String(bit.value), bit.value]));
   const ticked: readonly Typed[] = Array.isArray(typed) ? typed : [];
-  const values = bits.map((bit) => bit.value);
-  if (!ticked.every((tick) => values.some((v) => String(v) === tick))) {
-    return MISTAKE;
-  }
-  const on = values.filter((v) => ticked.includes(String(v)));
-  return { value: intValue(type, flagsValue(bits, on)) };
+  const value = flagsValue(
+    bits,
+    ticked.map(
+      (tick) =>
+        (typeof tick === "string" ? byTick.get(tick) : undefined) ?? Number.NaN
+    )
+  );
+  return value === null ? MISTAKE : { value: intValue(type, value) };
 }
 
 /**
- * A flags value as ticked: each bit it has set, in decimal, lowest first.
- * A bit the field's list doesn't have stays ticked, and a value that isn't
- * a whole number of zero or more is ticked as no bit at all, so the field
- * refuses either (flagsOf) rather than start from less than it was given.
+ * A body's flags value as ticked (pickRules.ts flagsTicked): each of the
+ * field's bits it sets, in decimal. A value that isn't a whole number of
+ * zero or more, or that sets a bit the field doesn't have, is ticked as no
+ * bit at all, so the field refuses it (flagsOf).
  */
-export function flagsTyped(value: unknown, _how: FlagsHow): Typed {
-  const n = whole(value);
-  if (n === null) {
-    return [NOT_FLAGS];
-  }
-  const ticked: string[] = [];
-  for (let bit = 1n; bit <= n; bit <<= 1n) {
-    if ((n & bit) !== 0n) {
-      ticked.push(bit.toString());
-    }
-  }
-  return ticked;
+export function flagsTyped(value: unknown, how: FlagsHow): Typed {
+  const ticked = flagsTicked(how.bits, value);
+  return ticked === null ? [NOT_FLAGS] : ticked.map(String);
 }
 
 /** Whether `typed` is a file field's: the file chosen, its items or its words. */

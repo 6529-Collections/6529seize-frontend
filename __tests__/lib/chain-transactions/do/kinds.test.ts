@@ -6,7 +6,6 @@ import { i64, u32, u64, u8, type CeType } from "@/lib/chain/codec/schema";
 import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
 import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
 import {
-  badBits,
   fileOf,
   flagsOf,
   flagsTyped,
@@ -41,7 +40,9 @@ const subsets = (values: readonly number[]): string[][] =>
 
 describe("a flags field's bits", () => {
   it("are fine when each is one power of two, once", () => {
-    expect(badBits(flags(1, 2, 2 ** 31, 2 ** 52).bits)).toBe(false);
+    expect(flagsOf([], flags(1, 2, 2 ** 31, 2 ** 52), u64)).toEqual({
+      value: "0",
+    });
   });
 
   it.each([
@@ -53,9 +54,8 @@ describe("a flags field's bits", () => {
     ["a fraction", [0.5, 1]],
     ["a value no number holds exactly", [2 ** 53, 1]],
   ])("are the entry's mistake with %s", (_case, values) => {
-    const how = flags(...values);
-    expect(badBits(how.bits)).toBe(true);
-    expect(flagsOf(["1"], how, u64)).toEqual(MISTAKE);
+    expect(flagsOf(["1"], flags(...values), u64)).toEqual(MISTAKE);
+    expect(flagsOf([], flags(...values), u64)).toEqual(MISTAKE);
   });
 
   it("are the entry's mistake when one is too big for its field", () => {
@@ -127,14 +127,14 @@ describe("a flags value as ticked", () => {
     expect(flagsTyped(0, how)).toEqual([]);
   });
 
-  it("keeps a bit the field doesn't have, so the field refuses it", () => {
+  it("refuses a value with a bit the field doesn't have, never dropping it", () => {
     const how = flags(1, 2, 4);
-    const typed = flagsTyped(17, how);
-    expect(typed).toEqual(["1", "16"]);
-    expect(flagsOf(typed, how, u8)).toEqual(MISTAKE);
+    expect(flagsOf(flagsTyped(17, how), how, u8)).toEqual(MISTAKE);
+    expect(flagsOf(flagsTyped("17", how), how, u8)).toEqual(MISTAKE);
+    expect(flagsOf(flagsTyped(5, how), how, u8)).toEqual({ value: 5 });
   });
 
-  it.each([[-1], [1.5], ["0x5"], ["five"], [null], [undefined]])(
+  it.each([[-1], [-1n], [1.5], ["0x5"], ["five"], [null], [undefined]])(
     "refuses %p, which isn't a whole number of zero or more",
     (value) => {
       const how = flags(1, 2, 4);

@@ -9,11 +9,12 @@ import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
 import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
 import { fileItems } from "@/lib/chain-transactions/do/fileItems";
 import {
-  badBits,
   isFileTyped,
   type FileHow,
+  type FileTyped,
   type FlagsHow,
 } from "@/lib/chain-transactions/do/kinds";
+import { flagsProblems } from "@/lib/chain-transactions/do/pickRules";
 
 import { DoPickInput, type KindInputProps } from "./DoInputs";
 import { choiceText } from "./doWords";
@@ -32,9 +33,32 @@ const keysOf = (typed: Typed): string[] => {
 };
 
 /**
+ * What a file field holds for what was read from the file named `name`:
+ * its items, with none picked yet; or why there are none, in the words for
+ * the person's file, or as the entry's own mistake.
+ */
+function fileTyped(
+  name: string,
+  read: Awaited<ReturnType<typeof fileItems>>
+): FileTyped {
+  if ("items" in read) {
+    return { name, picked: [], items: read.items };
+  }
+  if ("refused" in read) {
+    return { name, picked: [], problem: read.refused };
+  }
+  // TODO: name read.problems in the console with devFileProblems.
+  return {
+    name,
+    picked: [],
+    problem: { words: "transactions.doScreen.cantFill" },
+  };
+}
+
+/**
  * Ticks, one for each of the field's bits, in its words. Bits that aren't
  * each one bit once are the entry's mistake: no ticks show, and the field
- * says it can't be filled in (kinds.ts flagsOf). A tick the screen started
+ * says it can't be filled in (kinds.ts flagsOf). A tick the form started
  * from that isn't one of the bits stays, so the field goes on refusing it.
  */
 export function DoFlagsInput({
@@ -60,7 +84,7 @@ export function DoFlagsInput({
       aria-describedby={describedBy}
       className="tw-flex tw-flex-col tw-gap-2"
     >
-      {!badBits(how.bits) &&
+      {flagsProblems(how.bits).length === 0 &&
         how.bits.map((bit) => {
           const tick = String(bit.value);
           return (
@@ -122,11 +146,7 @@ export function DoFileInput({
       if (turn !== latest.current) {
         return;
       }
-      onChange(
-        "items" in read
-          ? { name: chosen.name, picked: [], items: read.items }
-          : { name: chosen.name, picked: [], problem: read.refused }
-      );
+      onChange(fileTyped(chosen.name, read));
     });
   };
   return (
