@@ -439,6 +439,7 @@ export type DoField<R = unknown> = DoFieldHow<R> & DoWhen;
  * (`places`, 0 for an asset counted in whole units), 0 to 18 either way
  * (`isPlaces`). An object, never a bare name or number, so a reader can't
  * take one for the other.
+ * @api
  */
 export type DoPlaces = { readonly field: string } | { readonly places: number };
 
