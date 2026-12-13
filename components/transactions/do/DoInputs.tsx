@@ -31,7 +31,7 @@ import { sayLine, sayText } from "./doWords";
  */
 
 /** What every input gets: its id, its words' locale, and whether the form is busy. */
-export interface InputBase {
+interface InputBase {
   readonly locale: SupportedLocale;
   readonly id: string;
   readonly busy: boolean;

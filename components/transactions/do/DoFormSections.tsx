@@ -25,7 +25,7 @@ import type { useDoForm } from "./useDoForm";
 type DoState = ReturnType<typeof useDoForm>;
 
 /** Whether the form takes no input: it is checking, signing or sending. */
-export const busyIn = (state: DoState): boolean =>
+const busyIn = (state: DoState): boolean =>
   state.phase.kind !== "form" && state.phase.kind !== "error";
 
 /**

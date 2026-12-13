@@ -73,6 +73,91 @@ function textsIn(field: FormField, typed: Typed): string[] {
     : [];
 }
 
+const isPick = (field: FormField): boolean =>
+  field.how.kind === "pick" || field.how.kind === "file";
+
+/** Whether a field is a pick or a file field, or a struct or list holding one. */
+function holdsPick(field: FormField): boolean {
+  return (
+    isPick(field) ||
+    (field.fields ?? []).some(holdsPick) ||
+    (field.item !== undefined && holdsPick(field.item))
+  );
+}
+
+/**
+ * One field's typed value with each pick and file field in it back to
+ * nothing picked, as one the body gives no value starts (typedOf.ts).
+ */
+function pickless(field: FormField, typed: Typed): Typed {
+  if (isPick(field)) {
+    return null;
+  }
+  const { fields, item } = field;
+  if (fields !== undefined) {
+    const own =
+      typeof typed === "object" && typed !== null && !Array.isArray(typed)
+        ? (typed as Readonly<Record<string, Typed>>)
+        : {};
+    return Object.fromEntries(
+      Object.entries(own).map(([name, inner]) => {
+        const at = fields.find((one) => one.name === name);
+        return [name, at === undefined ? inner : pickless(at, inner)];
+      })
+    );
+  }
+  if (item !== undefined && Array.isArray(typed)) {
+    return (typed as readonly Typed[]).map((row) => pickless(item, row));
+  }
+  return typed;
+}
+
+/**
+ * What stays typed when the person chooses another form: every pick and
+ * file field of the form left is emptied, shared or not, so nothing
+ * picked for one form signs in another; what the items picked set goes
+ * with them. A pick of the form's own is dropped, so the new form starts
+ * it from its own prefill; one inside a struct or a list row is emptied.
+ */
+export function typedForChoice(
+  fields: readonly FormField[],
+  typed: Readonly<Record<string, Typed>>
+): Record<string, Typed> {
+  const out: Record<string, Typed> = {};
+  for (const [name, value] of Object.entries(typed)) {
+    const field = fields.find((one) => one.name === name);
+    if (field === undefined || !holdsPick(field)) {
+      out[name] = value;
+    } else if (!isPick(field)) {
+      out[name] = pickless(field, value);
+    }
+  }
+  return out;
+}
+
+/**
+ * What stays typed when the chain switches the form (entry.ts `formOf`):
+ * the picks of the form left are dropped where the form now signing and
+ * the form first read both lack the field, and what their items set goes
+ * with them. A field either still has is kept, so the pick that decided
+ * the form stays.
+ */
+export function typedForSwitch(
+  left: readonly FormField[],
+  kept: readonly (readonly FormField[])[],
+  typed: Readonly<Record<string, Typed>>
+): Record<string, Typed> {
+  const still = new Set(kept.flatMap((fields) => fields.map((f) => f.name)));
+  const gone = new Set(
+    left
+      .filter((field) => holdsPick(field) && !still.has(field.name))
+      .map((field) => field.name)
+  );
+  return Object.fromEntries(
+    Object.entries(typed).filter(([name]) => !gone.has(name))
+  );
+}
+
 /** A field's label in words: its record's, else a plain stand-in. */
 export function labelOf(locale: SupportedLocale, key: MessageKey): string {
   return getSourceMessage(key) === undefined

@@ -46,7 +46,7 @@ const Card = ({
  * and its rule version has come (an operation the chain opens later names
  * the version it opens at).
  */
-export function servedNow(entry: DoEntry, facts: OpsFacts): boolean {
+function servedNow(entry: DoEntry, facts: OpsFacts): boolean {
   const op = SIGNED_OPS[entry.op];
   return (
     facts.names.has(op.codec.name) &&

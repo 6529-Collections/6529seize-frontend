@@ -34,7 +34,7 @@ export function entryShapes(
  * over the entry's, its prefill over the entry's, its guard after the
  * entry's, and its lane in place of the entry's.
  */
-export function entryAs(entry: DoEntry, op: SignedOpName): DoEntry {
+function entryAs(entry: DoEntry, op: SignedOpName): DoEntry {
   const form = entry.forms?.find((item) => item.op === op);
   if (form === undefined) {
     return entry;

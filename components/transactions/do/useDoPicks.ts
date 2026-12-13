@@ -129,7 +129,7 @@ export function devStartFlags(
   }
 }
 
-export interface PickOffers {
+interface PickOffers {
   /**
    * The items each pick field offers, by its path ("grantees[].who"); null
    * where the entry's items are its own mistake, so the field offers none.
@@ -180,7 +180,7 @@ export function pickOffers(
 }
 
 /** What the picks' own reads found, and whether each is in. */
-export interface PickFound {
+interface PickFound {
   readonly found: DoFound;
   /** Whether every read of an item picked is in. */
   readonly ready: boolean;

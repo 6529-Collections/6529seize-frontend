@@ -27,7 +27,7 @@ import { CURRENCY_DECIMALS, exactAmount, unitsOf } from "./units";
  */
 
 export const EMPTY: Parsed = { empty: true };
-export const WAITING: Parsed = { waiting: true };
+const WAITING: Parsed = { waiting: true };
 
 /** The screen's own words for a field's problem. */
 export const P = "transactions.doScreen.problem";
