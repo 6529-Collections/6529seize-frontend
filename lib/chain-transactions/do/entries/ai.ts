@@ -115,10 +115,15 @@ function modelItem(
     return { key: id, value: id, say: byId, lines };
   }
   if (entry !== null && entry.license !== null) {
-    lines.push({
-      words: "transactions.do.modelWithdraw.pick.license",
-      values: { license: entry.license },
-    });
+    // The node names licenseId 0 "OTHER": a license the manifest gives.
+    lines.push(
+      entry.license === "OTHER"
+        ? { words: "transactions.do.modelWithdraw.pick.licenseOther" }
+        : {
+            words: "transactions.do.modelWithdraw.pick.license",
+            values: { license: entry.license },
+          }
+    );
   }
   const unavailable =
     wallet === null

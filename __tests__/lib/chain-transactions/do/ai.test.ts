@@ -197,6 +197,15 @@ describe("withdrawing a model listing", () => {
     expect(item?.lines).toHaveLength(1);
   });
 
+  it("says Other for the license the node names OTHER", async () => {
+    kept.mockReturnValue([listing()]);
+    read.mockResolvedValue(facts({ license: "OTHER" }));
+    const [item] = (await itemsOf()).items;
+    expect(item?.lines?.[1]).toEqual({
+      words: "transactions.do.modelWithdraw.pick.licenseOther",
+    });
+  });
+
   const UNPICKABLE: readonly (readonly [
     string,
     Partial<ModelFacts>,
@@ -320,6 +329,7 @@ describe("withdrawing a model listing", () => {
       "transactions.do.modelWithdraw.pick.byId",
       "transactions.do.modelWithdraw.pick.listedAt",
       "transactions.do.modelWithdraw.pick.license",
+      "transactions.do.modelWithdraw.pick.licenseOther",
       "transactions.do.modelWithdraw.pick.unread",
       "transactions.do.modelWithdraw.pick.none",
       refused("NOT_FOUND").words,
