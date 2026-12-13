@@ -33,7 +33,7 @@ const UNREAD: FileItems = { refused: { words: "transactions.doFile.unread" } };
  * gives words and nothing to pick, so nothing from it can be signed.
  */
 export async function fileItems(
-  field: Pick<FileField, "read" | "many">,
+  field: Pick<FileField, "read" | "many" | "fills">,
   file: Blob
 ): Promise<FileItems> {
   if (file.size > DO_FILE_MAX_BYTES) {
@@ -57,6 +57,6 @@ export async function fileItems(
   if (new Set(items.map((item) => item.key)).size !== items.length) {
     return { refused: { words: "transactions.doFile.twice" } };
   }
-  const problems = pickItemsProblems(items, field.many);
+  const problems = pickItemsProblems(items, field.many, field.fills ?? []);
   return problems.length === 0 ? { items } : { problems };
 }

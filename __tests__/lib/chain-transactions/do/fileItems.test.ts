@@ -142,9 +142,15 @@ describe("a file field", () => {
     await expect(fileItems(setsMany, new Blob([ONE]))).resolves.toEqual({
       problems: [`${ONE}: sets other fields in a pick of several`],
     });
-    const setsOne = { read: setsMany.read };
+    const setsOne = { read: setsMany.read, fills: ["classIndex"] };
     await expect(fileItems(setsOne, new Blob([ONE]))).resolves.toMatchObject({
       items: [{ key: ONE, sets: { classIndex: 1 } }],
+    });
+    // A field the file's field doesn't fill is one the form shows.
+    await expect(
+      fileItems({ read: setsMany.read }, new Blob([ONE]))
+    ).resolves.toEqual({
+      problems: [`${ONE}: sets classIndex, which its field doesn't fill`],
     });
   });
 });

@@ -218,7 +218,8 @@ export interface DoChoice {
 /**
  * One item a `pick` or a `file` field offers: its value in the body, its
  * words, and any other body fields choosing it fills in. The screen
- * refuses a name in `sets` that the operation's body doesn't have.
+ * refuses a name in `sets` that the operation's body doesn't have, or that
+ * its field's `fills` doesn't name (pickRules.ts `pickItemsProblems`).
  */
 export interface DoPickItem {
   /**
