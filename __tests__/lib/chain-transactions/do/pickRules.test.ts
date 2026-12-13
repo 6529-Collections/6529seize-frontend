@@ -53,6 +53,52 @@ describe("a pick's items", () => {
       "class-0: sets other fields in a pick of several",
       "class-1: sets other fields in a pick of several",
     ]);
+    expect(pickItemsProblems(CLASSES, "any", [])).toEqual([
+      "class-0: sets other fields in a pick of several",
+      "class-1: sets other fields in a pick of several",
+    ]);
+  });
+
+  it("set only the fields their field fills, which the form never shows", () => {
+    expect(pickItemsProblems(CLASSES, undefined, ["classIndex"])).toEqual([]);
+    expect(pickItemsProblems(CLASSES, undefined, ["serial"])).toEqual([
+      "class-0: sets classIndex, which its field doesn't fill",
+      "class-1: sets classIndex, which its field doesn't fill",
+    ]);
+    // A field with no fills is given [], and then no item may set anything.
+    expect(pickItemsProblems(CLASSES, undefined, [])).toEqual([
+      "class-0: sets classIndex, which its field doesn't fill",
+      "class-1: sets classIndex, which its field doesn't fill",
+    ]);
+    const both: DoPickItem = {
+      key: "both",
+      value: WORK,
+      say,
+      sets: { classIndex: 0, serial: 7 },
+    };
+    expect(pickItemsProblems([both], undefined, ["classIndex"])).toEqual([
+      "both: sets serial, which its field doesn't fill",
+    ]);
+    expect(
+      pickItemsProblems([{ key: "none", value: WORK, say }], undefined, [])
+    ).toEqual([]);
+  });
+
+  it("carry what they found only in a pick of one, where it goes to found under the field's name", () => {
+    const network = { networkId: `0x${"cd".repeat(32)}`, signer: "wallet" };
+    const items: readonly DoPickItem[] = [
+      { key: "with", value: WORK, say, found: network },
+      { key: "without", value: WORK, say },
+    ];
+    expect(pickItemsProblems(items)).toEqual([]);
+    expect(pickItemsProblems(items, undefined, [])).toEqual([]);
+    // Picked, the item comes back whole, what it found with it.
+    expect(pickedItems(items, ["with"])).toEqual({ items: [items[0]] });
+    for (const many of ["any", "ordered"] as const) {
+      expect(pickItemsProblems(items, many)).toEqual([
+        "with: carries found in a pick of several",
+      ]);
+    }
   });
 
   it("are picked in their own order for any, in the order picked for ordered", () => {

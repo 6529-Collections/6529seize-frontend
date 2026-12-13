@@ -78,6 +78,32 @@ describe("a file field", () => {
     expect(readWallets).toHaveBeenCalledWith(`${ONE}\n${TWO}\n`);
   });
 
+  it("offers each item with what its line already says, for found when it is picked", async () => {
+    const withNetwork = {
+      read: (text: string): DoPickItem[] =>
+        text
+          .split("\n")
+          .filter((line) => line !== "")
+          .map((line) => {
+            const [wallet = "", network = ""] = line.split(" ");
+            return { key: wallet, value: wallet, say, found: { network } };
+          }),
+    };
+    await expect(
+      fileItems(withNetwork, new Blob([`${ONE} 1\n${TWO} 2\n`]))
+    ).resolves.toEqual({
+      items: [
+        { key: ONE, value: ONE, say, found: { network: "1" } },
+        { key: TWO, value: TWO, say, found: { network: "2" } },
+      ],
+    });
+    await expect(
+      fileItems({ ...withNetwork, many: "any" }, new Blob([`${ONE} 1\n`]))
+    ).resolves.toEqual({
+      problems: [`${ONE}: carries found in a pick of several`],
+    });
+  });
+
   it("doesn't read a file over 1 MB (1,048,576 bytes) at all", async () => {
     expect(DO_FILE_MAX_BYTES).toBe(1_048_576);
     const big = new Blob([new Uint8Array(DO_FILE_MAX_BYTES + 1)]);
@@ -142,9 +168,15 @@ describe("a file field", () => {
     await expect(fileItems(setsMany, new Blob([ONE]))).resolves.toEqual({
       problems: [`${ONE}: sets other fields in a pick of several`],
     });
-    const setsOne = { read: setsMany.read };
+    const setsOne = { read: setsMany.read, fills: ["classIndex"] };
     await expect(fileItems(setsOne, new Blob([ONE]))).resolves.toMatchObject({
       items: [{ key: ONE, sets: { classIndex: 1 } }],
+    });
+    // A field the file's field doesn't fill is one the form shows.
+    await expect(
+      fileItems({ read: setsMany.read }, new Blob([ONE]))
+    ).resolves.toEqual({
+      problems: [`${ONE}: sets classIndex, which its field doesn't fill`],
     });
   });
 });

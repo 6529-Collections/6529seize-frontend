@@ -11,13 +11,16 @@ import type { DoBody, DoChoice, DoMany, DoPickItem, DoSigner } from "./entry";
 
 /**
  * The entry's own mistakes in the items a pick or a file field offers:
- * an item with no key, a key two items share, or an item of a pick of
- * several that sets other fields. The screen refuses such a field as a
+ * an item with no key, a key two items share, an item of a pick of several
+ * that sets other fields or carries what it `found`, or, given the field's
+ * `fills` ([] where it has none), an item that sets a field its field
+ * doesn't fill, which the form shows. The screen refuses such a field as a
  * mistake in the entry, never as the person's.
  */
 export function pickItemsProblems(
   items: readonly DoPickItem[],
-  many?: DoMany
+  many?: DoMany,
+  fills?: readonly string[]
 ): string[] {
   const problems: string[] = [];
   const keys = new Set<string>();
@@ -28,8 +31,19 @@ export function pickItemsProblems(
       problems.push(`key ${item.key} twice`);
     }
     keys.add(item.key);
+    if (many !== undefined && item.found !== undefined) {
+      problems.push(`${item.key}: carries found in a pick of several`);
+    }
     if (many !== undefined && item.sets !== undefined) {
       problems.push(`${item.key}: sets other fields in a pick of several`);
+    } else if (fills !== undefined) {
+      problems.push(
+        ...Object.keys(item.sets ?? {})
+          .filter((name) => !fills.includes(name))
+          .map(
+            (name) => `${item.key}: sets ${name}, which its field doesn't fill`
+          )
+      );
     }
   }
   return problems;
