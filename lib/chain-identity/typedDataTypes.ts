@@ -446,7 +446,8 @@ function nestedFields(name: string): readonly Field[] | undefined {
  * The pinned types for `primaryType`, or null for one this site doesn't
  * sign: its header and body, and every nested struct the body uses,
  * however deep, in the order first named: the body's, field by field,
- * then theirs. The shared wallet vectors pin that order.
+ * then theirs, level by level. The shared wallet vectors pin that order
+ * for the body's own structs.
  */
 export function pinnedTypes(primaryType: string): PinnedTypes | null {
   const body = Object.hasOwn(BODIES, primaryType)

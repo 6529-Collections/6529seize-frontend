@@ -394,6 +394,47 @@ describe("the family files", () => {
     });
   });
 
+  it("pin the structs a body nests in the order first named, level by level", () => {
+    // A made-up body that branches: `a` and `b` each name a struct, and
+    // a's struct names a third. Level by level, b's struct comes before
+    // the one a's names.
+    const leaf = struct("ExampleTreeC", [["id", bytes32]]);
+    const tree = {
+      ops: {
+        EXAMPLE_TREE: {
+          codec: familyOperation(
+            "EXAMPLE_TREE",
+            0x09f4,
+            "ExampleTree",
+            struct("ExampleTreeBody", [
+              ["a", struct("ExampleTreeA", [["c", leaf]])],
+              ["b", struct("ExampleTreeB", [["amount", u64]])],
+            ])
+          ),
+          pinned: [
+            ["a", "ExampleTreeA"],
+            ["b", "ExampleTreeB"],
+          ],
+        },
+      },
+      nested: {
+        ExampleTreeA: [["c", "ExampleTreeC"]],
+        ExampleTreeB: [["amount", "uint64"]],
+        ExampleTreeC: [["id", "bytes32"]],
+      },
+    } as const satisfies OpFamily;
+    withExampleFamily(({ pinnedTypes: pins }) => {
+      expect(Object.keys(pins("ExampleTree") ?? {})).toEqual([
+        "ExampleTree",
+        "TxHeader",
+        "ExampleTreeBody",
+        "ExampleTreeA",
+        "ExampleTreeB",
+        "ExampleTreeC",
+      ]);
+    }, tree);
+  });
+
   it("add a variant body form by form, each with its case or its action", () => {
     withExampleFamily(({ SIGNED_OPS: signed, pinnedTypes: pins }) => {
       expect(signed["EXAMPLE_CHOICE_ONE"]?.codec).toBe(EXAMPLE_CHOICE_ONE);
