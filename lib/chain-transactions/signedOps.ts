@@ -34,12 +34,14 @@ import type { FamilyOp } from "@/lib/chain/codec/families/types";
  * in; and the body fields a page may leave out, which are sent as zero.
  * A form of a variant body that the action it carries picks also names
  * that action's opType and opVersion (families/types.ts `FamilyOp.pair`).
+ * One the chain opens at a later rule version names it (`FamilyOp.fromRule`).
  */
 interface SignedOp {
   readonly codec: OperationSchema;
   readonly lanes: readonly number[];
   readonly optional: readonly string[];
   readonly pair?: readonly [opType: number, opVersion: number];
+  readonly fromRule?: number;
 }
 
 /** The lanes every other change waits in: 0, 1 and 4 to 7, never 2 or 3. */
@@ -61,6 +63,7 @@ const fromFamilies = <const T extends Readonly<Record<string, FamilyOp>>>(
       {
         ...signed(op.codec, op.lanes, op.optional),
         ...(op.pair === undefined ? {} : { pair: op.pair }),
+        ...(op.fromRule === undefined ? {} : { fromRule: op.fromRule }),
       },
     ])
   ) as { readonly [K in keyof T]: SignedOp };
@@ -117,3 +120,16 @@ export const SIGNED_OPS = {
 } as const satisfies Readonly<Record<string, SignedOp>>;
 
 export type SignedOpName = keyof typeof SIGNED_OPS;
+
+/**
+ * Whether the chain doesn't take `op` yet at `ruleVersion`, the rule
+ * version GET /v1/ops gives (reads.ts `OpsFacts.ruleVersion`): true only
+ * for an operation the chain opens at a later rule version (`fromRule`),
+ * while `ruleVersion` is below that one. The draft check refuses it then,
+ * whatever the list says, and a screen for it says the chain doesn't take
+ * it yet.
+ */
+export function notOpenYet(op: SignedOpName, ruleVersion: number): boolean {
+  const { fromRule } = SIGNED_OPS[op];
+  return fromRule !== undefined && ruleVersion < fromRule;
+}

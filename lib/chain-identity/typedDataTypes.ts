@@ -411,8 +411,17 @@ export type PinnedTypes = Record<string, { name: string; type: string }[]>;
 const members = (fields: readonly Field[]) =>
   fields.map(([name, type]) => ({ name, type }));
 
-/** A field's type without its array marks: the struct it names, if any. */
-const baseOf = (type: string): string => type.replace(/(\[\d*\])+$/, "");
+/**
+ * A field's type without its array marks: the struct it names, if any.
+ * The marks come off one at a time, so no pattern repeats a repeat.
+ */
+function baseOf(type: string): string {
+  let base = type;
+  while (/\[\d*\]$/.test(base)) {
+    base = base.slice(0, base.lastIndexOf("["));
+  }
+  return base;
+}
 
 /** EIP-712's own types, which no nested struct's name may take. */
 const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;
@@ -436,7 +445,8 @@ function nestedFields(name: string): readonly Field[] | undefined {
 /**
  * The pinned types for `primaryType`, or null for one this site doesn't
  * sign: its header and body, and every nested struct the body uses,
- * however deep.
+ * however deep, in the order first named: the body's, field by field,
+ * then theirs. The shared wallet vectors pin that order.
  */
 export function pinnedTypes(primaryType: string): PinnedTypes | null {
   const body = Object.hasOwn(BODIES, primaryType)
@@ -454,7 +464,7 @@ export function pinnedTypes(primaryType: string): PinnedTypes | null {
     [`${primaryType}Body`]: members(body),
   };
   const pending = body.map(([, type]) => baseOf(type));
-  for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
+  for (let name = pending.shift(); name !== undefined; name = pending.shift()) {
     const nested = Object.hasOwn(types, name) ? undefined : nestedFields(name);
     if (nested !== undefined) {
       types[name] = members(nested);
