@@ -205,14 +205,12 @@ export type PolicyCancelBody = ValueOf<typeof POLICY_CANCEL_BODY>;
  * (wallet-api.js `LANES`): a lock and a recovery on the safety nonce lanes
  * 8 to 15, so a thief can't use up their numbers; a revoke on nonce lane 0
  * or a safety one; a stop on nonce lane 2, the solo stop's, or a safety
- * one; a wallet's rules on nonce lane 0. CAPABILITY_ACCEPT takes the
- * everyday ones.
+ * one; a wallet's rules on nonce lane 0. The rest take the everyday ones.
  */
 export const SAFETY_LANES: readonly number[] = [8, 9, 10, 11, 12, 13, 14, 15];
 
 export const WALLET_OP_LANES = {
   CAPABILITY_REVOKE: [0, ...SAFETY_LANES],
-  CAPABILITY_ACCEPT: [0, 1, 4, 5, 6, 7],
   WALLET_LOCK: SAFETY_LANES,
   POLICY_SET: [0],
   RECOVERY_START: SAFETY_LANES,

@@ -189,5 +189,14 @@ describe("a wallet's own operations", () => {
     expect(WALLET_OP_LANES.POLICY_CANCEL).toEqual([
       2, 8, 9, 10, 11, 12, 13, 14, 15,
     ]);
+    // Every other operation, an answer to a permission among them, takes
+    // the everyday lanes, which a family leaves out (checkedDraft.test.ts).
+    expect(Object.keys(WALLET_OP_LANES).sort()).toEqual([
+      "CAPABILITY_REVOKE",
+      "POLICY_CANCEL",
+      "POLICY_SET",
+      "RECOVERY_START",
+      "WALLET_LOCK",
+    ]);
   });
 });
