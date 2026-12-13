@@ -268,6 +268,27 @@ describe("the screens of a wallet's own rules", () => {
   );
 
   it.each(["set-signing-rules", "start-recovery"])(
+    "%s changes nothing while how long a change waits is unread",
+    async (slug) => {
+      const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
+      const body = entry(slug).prefill?.(reads, ctx(WHO.P)) ?? {};
+      const blind = { ...reads, policyDelayMs: null };
+      const delayUnread = { words: "transactions.do.rules.delayUnread" };
+      expect(guard(slug, body, blind)).toEqual(delayUnread);
+      expect(notes(slug, body, blind)).toEqual([]);
+      await expect(
+        entry(slug).check?.(body, blind, ctx(WHO.P), {})
+      ).resolves.toEqual(delayUnread);
+      // With the wait read, the same change is said and checked.
+      expect(guard(slug, body, reads)).not.toEqual(delayUnread);
+      // First rules apply at once, so they don't wait on the read.
+      const none = { rules: null, wallet: WHO.P, policyDelayMs: null };
+      const first = entry(slug).prefill?.(none, ctx(WHO.P)) ?? {};
+      expect(guard(slug, first, none)).not.toEqual(delayUnread);
+    }
+  );
+
+  it.each(["set-signing-rules", "start-recovery"])(
     "%s changes nothing when the rules name a member the page can't show",
     async (slug) => {
       // An id that holds no address: the page can't name that member.

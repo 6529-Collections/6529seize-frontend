@@ -166,15 +166,26 @@ function rulesBody({ rules, wallet }: OwnRules): DoBody | null {
 /** The rules name a member the page can't show (`rulesBody`). */
 const UNSHOWN: DoSay = { words: "transactions.do.rules.unshown" };
 
+/** How long a change to the rules waits didn't read (GET /v1/ops). */
+const DELAY_UNREAD: DoSay = { words: "transactions.do.rules.delayUnread" };
+
 /**
  * Why the rules and recovery screens can't check a change at all: the
- * rules didn't read, or they name a member the page can't show.
+ * rules didn't read, they name a member the page can't show, or, for a
+ * wallet with rules, how long a change waits didn't read, so the screen
+ * couldn't say when it applies.
  */
 function rulesUnread(reads: OwnRules): DoSay | null {
   if (reads.rules === "unknown") {
     return UNREAD;
   }
-  return reads.rules !== null && rulesBody(reads) === null ? UNSHOWN : null;
+  if (reads.rules === null) {
+    return null;
+  }
+  if (rulesBody(reads) === null) {
+    return UNSHOWN;
+  }
+  return reads.policyDelayMs === null ? DELAY_UNREAD : null;
 }
 
 /** The members the rules in force name, in their places. */
