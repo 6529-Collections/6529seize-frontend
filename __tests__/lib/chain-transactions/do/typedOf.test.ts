@@ -117,6 +117,39 @@ describe("typedOf", () => {
     expect(typedOf(pick, TOKEN, {}, back(two))).toBeNull();
   });
 
+  it("types an amount at its places: the entry's number, the field it names, or $fake6529's", () => {
+    const places = leaf("cap", u64, {
+      kind: "amount",
+      decimals: { places: 6 },
+    });
+    expect(typedOf(places, "1500000", {}, back())).toBe("1.5");
+    const named = leaf("cap", u64, {
+      kind: "amount",
+      decimals: { field: "decimals" },
+    });
+    expect(typedOf(named, "1500000", {}, back())).toBeNull();
+    expect(typedOf(named, "1500000", { decimals: 19 }, back())).toBeNull();
+    expect(typedOf(named, "1500000", { decimals: 3 }, back())).toBe("1,500");
+    // $fake6529 keeps its 18 places, whatever places the entry gives.
+    const units = { places: 0 };
+    const asset = (id: Hex, value: string) =>
+      typedOf(
+        leaf("count", u128, {
+          kind: "amount",
+          asset: "assetId",
+          decimals: units,
+        }),
+        value,
+        { assetId: id },
+        back()
+      );
+    expect(asset(CURRENCY, "5000000000000000000")).toBe("5");
+    expect(asset(CURRENCY, "2500000000000000000")).toBe("2.5");
+    expect(asset(TOKEN, "2500000000000000000")).toBe(
+      "2,500,000,000,000,000,000"
+    );
+  });
+
   it("leaves out fields the values don't name", () => {
     expect(Object.keys(typedFrom(FIELDS, { count: 3 }, back()))).toEqual([
       "count",

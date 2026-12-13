@@ -120,7 +120,9 @@ export function DoFlagsInput({
  * the reads finish. A file that can't be read gives no items, and its
  * words show under the field (kinds.ts fileOf). Items the entry's own
  * `read` got wrong are its mistake: the field refuses, and the console
- * names the entry (`slug`), the field (`path`) and each mistake.
+ * names the entry (`slug`), the field (`path`) and each mistake. An item
+ * may carry what it found only where the field is at the body's top
+ * (`top`).
  */
 export function DoFileInput({
   locale,
@@ -133,11 +135,14 @@ export function DoFileInput({
   onPick,
   slug,
   path,
+  top,
 }: KindInputProps & {
   readonly how: FileHow;
   readonly onPick?: (item: DoPickItem) => void;
   readonly slug: string;
   readonly path: string;
+  /** Whether the field is at the body's top, with no struct or row above it. */
+  readonly top: boolean;
 }) {
   const file = isFileTyped(typed) ? typed : null;
   const latest = useRef(0);
@@ -148,7 +153,7 @@ export function DoFileInput({
     }
     latest.current += 1;
     const turn = latest.current;
-    void fileItems(how, chosen).then((read) => {
+    void fileItems({ ...how, top }, chosen).then((read) => {
       if (turn !== latest.current) {
         return;
       }

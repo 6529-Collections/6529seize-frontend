@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import type { Hex } from "viem";
 
 import { useSetTitle } from "@/contexts/TitleContext";
@@ -24,6 +24,7 @@ import { txKey, useTxBase } from "../useTxBase";
 
 import { DoForm } from "./DoForm";
 import { helpText, sayText } from "./doWords";
+import { devStartProblems } from "./useDoPicks";
 
 /** A plain card with one sentence. */
 const Card = ({
@@ -102,11 +103,21 @@ function DoReads({
   // nothing themselves: their context keeps a signal never aborted.
   const begun = useMemo(() => {
     const data = start.data;
-    return data === undefined || "refused" in data
+    return data === undefined || "refused" in data || "problems" in data
       ? null
       : { ...data, ctx: { ...data.ctx, signal: STILL } };
   }, [start.data]);
-  if (form.unfilled.length > 0) {
+  // The entry's own mistakes at the start: named once in development.
+  const startProblems =
+    start.data !== undefined && "problems" in start.data
+      ? start.data.problems
+      : null;
+  useEffect(() => {
+    if (startProblems !== null) {
+      devStartProblems(entry.slug, startProblems);
+    }
+  }, [entry.slug, startProblems]);
+  if (form.unfilled.length > 0 || startProblems !== null) {
     return (
       <Card data="cant-fill">
         {t(locale, "transactions.doScreen.cantFill")}

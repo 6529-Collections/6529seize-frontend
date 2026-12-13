@@ -56,6 +56,7 @@ function Field({
     <DoFieldInput
       field={field}
       at="model"
+      top
       typed={null}
       onChange={onChange}
       env={

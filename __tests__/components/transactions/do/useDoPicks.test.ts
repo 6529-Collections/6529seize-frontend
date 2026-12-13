@@ -150,6 +150,39 @@ describe("pickOffers", () => {
     }
   );
 
+  it("takes what an item found only at the body's top, where its pick has no read of its own", () => {
+    const carrying = [item("a", 1, { found: { line: 1 } })];
+    const top = pickField("id", carrying);
+    const withRead: FormField = {
+      ...pickField("own", carrying),
+      how: {
+        kind: "pick",
+        items: () => carrying,
+        read: () => Promise.resolve(null),
+      },
+    };
+    const inRow = pickField("row", carrying);
+    const rows: FormField = {
+      ...pickField("rows", []),
+      type: list(u32, 4),
+      how: { kind: "list", item: inRow.how },
+      item: { ...inRow, path: "rows[]" },
+    };
+    const offers = pickOffers(
+      "test-entry",
+      [formOf(top, withRead, rows)],
+      null,
+      CTX
+    );
+    expect(offers.items.get("id")).toBe(carrying);
+    expect(offers.items.get("own")).toBeNull();
+    expect(offers.items.get("rows[]")).toBeNull();
+    expect(logged.mock.calls.map(([text]) => text as string)).toEqual([
+      `/transactions/do/test-entry: the items of the pick "own" can't be offered: a: carries found where its field can't take it`,
+      `/transactions/do/test-entry: the items of the pick "rows[]" can't be offered: a: carries found where its field can't take it`,
+    ]);
+  });
+
   it("holds each pick to the rules on its own", () => {
     const good = pickField("id", [item("a", 1)]);
     const bad = pickField("ids", [item("x", 1), item("x", 2)], "any");

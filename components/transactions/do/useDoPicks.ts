@@ -15,6 +15,7 @@ import {
   flagsProblems,
   flagsTicked,
   pickItemsProblems,
+  takesFound,
 } from "@/lib/chain-transactions/do/pickRules";
 import { pickKey } from "@/lib/chain-transactions/do/picks";
 
@@ -63,6 +64,23 @@ export const devFileProblems = (
   path: string,
   problems: readonly string[]
 ): void => devItemsProblems(slug, `the file field "${path}"`, problems);
+
+/**
+ * The same, for the entry's own mistakes the screen's start found
+ * (linkParams.ts entryStart, its `problems`, such as a preset that ticks
+ * a flag its field doesn't offer). The screen shows only that it can't
+ * fill in this change, never the person's mistake.
+ */
+export function devStartProblems(
+  slug: string,
+  problems: readonly string[]
+): void {
+  if (problems.length > 0) {
+    devError(
+      `/transactions/do/${slug}: the screen can't start: ${problems.join("; ")}`
+    );
+  }
+}
 
 /**
  * How many bits a flags field holds: a uint's size (a u8's is 8); none
@@ -159,6 +177,8 @@ export function pickOffers(
 ): PickOffers {
   const items = new Map<string, readonly DoPickItem[] | null>();
   const notes = new Map<string, readonly DoSay[]>();
+  // The forms' own fields, with no struct or list row above them.
+  const top = new Set(forms.flatMap((form) => form.fields));
   for (const field of forms.flatMap((form) => allFields(form.fields))) {
     const { how } = field;
     const bitProblems =
@@ -172,7 +192,12 @@ export function pickOffers(
       continue;
     }
     const offered = how.items(reads, ctx);
-    const problems = pickItemsProblems(offered, how.many, how.fills ?? []);
+    const problems = pickItemsProblems(
+      offered,
+      how.many,
+      how.fills ?? [],
+      takesFound(how, top.has(field))
+    );
     devItemsProblems(slug, `the pick "${field.path}"`, problems);
     items.set(field.path, problems.length > 0 ? null : offered);
     notes.set(field.path, how.notes?.(reads, ctx) ?? []);
@@ -194,8 +219,9 @@ interface PickFound {
  * The reads of the items picked (entry.ts pick `read`): one per pick at
  * the body's top level that picks one, run once it is picked and again
  * when the pick changes. What they find goes to the entry as `found`,
- * over what the items picked carry themselves (`carried`, bodyOf
- * `found`): a pick's own read wins.
+ * beside what the items picked carry themselves (`carried`, bodyOf
+ * `found`). A pick with its own read takes no carried `found`
+ * (pickRules.ts takesFound), so the two never meet under one name.
  */
 export function usePickFound(
   slug: string,

@@ -108,6 +108,7 @@ export function DoFields({
           key={field.name}
           field={field}
           at={field.name}
+          top
           typed={typed[field.name] ?? null}
           onChange={(next) =>
             edit(() => setTyped((prev) => ({ ...prev, [field.name]: next })))

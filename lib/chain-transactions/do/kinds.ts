@@ -7,7 +7,12 @@ import type { DoPickItem, DoSay } from "./entry";
 import type { Parsed, Typed } from "./fieldValues";
 import type { FormField } from "./form";
 import { EMPTY, intValue, P, say } from "./leafValues";
-import { flagsProblems, flagsTicked, flagsValue } from "./pickRules";
+import {
+  flagsProblems,
+  flagsTicked,
+  flagsValue,
+  takesFound,
+} from "./pickRules";
 import { pickedOf } from "./picks";
 import { typedWord } from "./typedWord";
 
@@ -102,15 +107,22 @@ export const isFileTyped = (typed: Typed): typed is FileTyped =>
 /**
  * The items picked from a file field's file, read as a pick's are
  * (pickedOf): nothing until a file is chosen, and a file that can't be
- * read gives its words, so nothing from it can be signed.
+ * read gives its words, so nothing from it can be signed. What its items
+ * found counts only where the field is at the body's top (`top`).
  */
-export function fileOf(typed: Typed, how: FileHow, _at: string): Parsed {
+export function fileOf(typed: Typed, how: FileHow, top: boolean): Parsed {
   if (!isFileTyped(typed)) {
     return EMPTY;
   }
   return "problem" in typed
     ? { problem: typed.problem }
-    : pickedOf(typed.picked, typed.items, how.many, how.fills ?? []);
+    : pickedOf(
+        typed.picked,
+        typed.items,
+        how.many,
+        how.fills ?? [],
+        takesFound(how, top)
+      );
 }
 
 /**
