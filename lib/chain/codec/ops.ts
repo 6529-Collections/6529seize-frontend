@@ -547,19 +547,28 @@ function operation<const B extends StructType>(
 }
 
 /**
+ * A family operation's version (1 unless given) and, for one case of a
+ * variant body, its case.
+ */
+export interface FamilyForm {
+  readonly opVersion?: number;
+  readonly variantCase?: number;
+}
+
+/**
  * An operation a family file declares (./families), with the code and
- * version the chain's schema registry gives it (version 1 unless given),
- * so a family adds its operations in its own file and leaves the tables
- * here as they are. The version is written into the transaction's bytes,
- * and so is `variantCase`, given for one case of a variant body.
+ * version the chain's schema registry gives it (`form.opVersion`, 1 unless
+ * given), so a family adds its operations in its own file and leaves the
+ * tables here as they are. The version is written into the transaction's
+ * bytes, and so is `form.variantCase`, given for one case of a variant
+ * body.
  */
 export function familyOperation<const B extends StructType>(
   name: string,
   opType: number,
   primaryType: string,
   body: B,
-  opVersion = 1,
-  variantCase?: number
+  { opVersion = 1, variantCase }: FamilyForm = {}
 ): OperationSchema<B> {
   return {
     opType,
@@ -621,7 +630,7 @@ export const PENDING_CLAIM = operation(
 );
 
 // The Transactions page's other screens. These are encoded for the page's
-// own copy of a draft (lib/chain-transactions/checkedDraft.ts) and aren't in
+// own copy of a draft (lib/chain-transactions/ownDraft.ts) and aren't in
 // OPERATIONS: the codec has no body rules for them, so it doesn't decode them.
 export const PROFILE_REPLACE = operation(
   "PROFILE_REPLACE",

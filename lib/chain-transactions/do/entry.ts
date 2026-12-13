@@ -52,7 +52,7 @@ export interface DoEntry<R = unknown> {
   /**
    * The wallet the change is signed as, when the connected wallet signs as
    * a member of that wallet's own rules: the draft names it as the signer
-   * and the connected wallet as entry 0's key (checkedDraft.ts
+   * and the connected wallet as entry 0's key (draftAsk.ts
    * `DraftAsk.member`). Null, or left out, for the connected wallet itself.
    */
   readonly signsAs?: (body: DoBody, reads: R, ctx: DoContext) => Hex | null;
@@ -181,7 +181,7 @@ export type DoConfirm<R = unknown> =
  * identity IDENTITY_MERGE merges), who signs in it, and in words. The
  * screen sorts each role's wallets ascending, leaves out entry 0's own,
  * and puts the roles one after another in the order given here
- * (checkedDraft.ts `DraftAsk.signers`).
+ * (draftAsk.ts `DraftAsk.signers`).
  */
 export interface DoSigner<R = unknown> {
   readonly role: number;

@@ -1,4 +1,4 @@
-import type { DraftAsk } from "@/lib/chain-transactions/checkedDraft";
+import type { DraftAsk } from "@/lib/chain-transactions/draftAsk";
 import type { SignedOpName } from "@/lib/chain-transactions/signedOps";
 
 import type { TxExample, TypeVector } from "../signedOpVectors";

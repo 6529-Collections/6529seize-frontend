@@ -32,6 +32,11 @@ export type ChainOpCase =
  * validator messages, which have no primary type and so no row there. The
  * Transactions sandbox serves the listed ones, and the rows test reads
  * every one, so an operation without a row of its own shows as one.
+ *
+ * An operation the chain opens after rule version 16 (its family's
+ * `fromRule`) has a row marked "not served" that names, in `opensAt`, that
+ * rule version and the crates/chain-tx/src/schema.rs it is copied from, at
+ * a named 6529 validator ref. Such a row is never listed.
  */
 export const CHAIN_OPS: readonly {
   readonly opType: number;
@@ -44,6 +49,7 @@ export const CHAIN_OPS: readonly {
     readonly cases: readonly ChainOpCase[];
   } | null;
   readonly listed: boolean;
+  readonly opensAt?: { readonly ruleVersion: number; readonly from: string };
 }[] = [
   {
     opType: 0x0101,
