@@ -33,8 +33,9 @@ const UNREAD: FileItems = { refused: { words: "transactions.doFile.unread" } };
  * `read` must take its text, without throwing, and find something in it
  * to choose; a file that lists one item twice gives none. Each of those
  * gives words and nothing to pick, so nothing from it can be signed.
- * `top` says whether the field is at the body's top level, where a file
- * that picks one may carry what its items found (`DoPickItem.found`).
+ * `top` says whether the field is at the body's top level, the only
+ * place a file that picks one takes what its items found
+ * (`DoPickItem.found`).
  */
 export async function fileItems(
   field: Pick<FileField, "read" | "many" | "fills"> & { readonly top: boolean },

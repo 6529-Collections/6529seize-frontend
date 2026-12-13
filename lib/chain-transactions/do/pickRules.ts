@@ -61,9 +61,10 @@ export function pickItemsProblems(
  * (`DoPickItem.found`): only at the body's top (`top`), picking one, and,
  * for a pick, with no `read` of its own, whose result `found` holds under
  * the field's name already. `found` goes under the field's name alone, so
- * a field nested in a struct or a list could put one row's wallet under
- * another's. A file field's `read`, which turns its text into items, is
- * no such read.
+ * a field nested in a list has one name for all its rows, and one row's
+ * wallet stands for every row's; in a struct, its name can be another
+ * field's at the top. A file field's `read`, which turns its text into
+ * items, is no such read.
  */
 export function takesFound(
   field: {
