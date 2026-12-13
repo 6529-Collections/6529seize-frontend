@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 
+import "@/i18n/namespaces/transactions";
 import { CAPABILITY_GRANT_BODY } from "@/lib/chain/codec/ops";
 import {
   CAPABILITY_ACCEPT_BODY,

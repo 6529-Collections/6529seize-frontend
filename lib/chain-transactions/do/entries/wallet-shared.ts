@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import { SHARED_CREATE_BODY } from "@/lib/chain/codec/sharedOps";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { isRecord } from "@/lib/chain-transactions/typedValues";

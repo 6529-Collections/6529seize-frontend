@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import { ZERO32 } from "@/lib/chain/codec/envelope";
 import {
   CANCEL_KIND,
