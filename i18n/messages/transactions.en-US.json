@@ -320,6 +320,7 @@
   "transactions.do.execute.startsWait": "Its rules are met but for a wait. This starts the wait, and it can be carried out once the wait ends.",
   "transactions.do.execute.noShared": "Open this from the shared wallet's page. Its link names the shared wallet whose proposal you carry out.",
   "transactions.do.execute.unread": "The page couldn't read this proposal from the 6529 chain, so it can't check it yet. Try again in a moment.",
+  "transactions.do.execute.notFound": "The 6529 chain has no open proposal with this id that the page can carry out.",
   "transactions.do.lock.lede": "If a device is lost, any one member can lock the wallet at once. While it's locked, its everyday signer can't pay or change anything alone. A lock by one member ends after 7 days unless the members who sign its payments confirm it, and only they can unlock it.",
   "transactions.do.lock.state.none": "This wallet isn't locked.",
   "transactions.do.lock.state.one": "{member} locked this wallet on {since}. The lock ends on {lapse} unless the members who sign its payments confirm it.",

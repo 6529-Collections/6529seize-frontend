@@ -365,10 +365,15 @@ export const WALLET_SHARED_ENTRIES: readonly DoEntry[] = [
       const say = said(proposalExecuteSay(proposal, Date.now()));
       return say === null ? [] : [say];
     },
-    guard: (_body, _reads, _ctx, found) => {
+    guard: (body, _reads, _ctx, found) => {
       const proposal = found["proposalId"];
       if (proposal === "unknown") {
         return { words: "transactions.do.execute.unread" };
+      }
+      // An id picked, or from a link, that names no proposal in a form the
+      // page reads: nothing it could check, so nothing to sign.
+      if (proposal === null && typeof body["proposalId"] === "string") {
+        return { words: "transactions.do.execute.notFound" };
       }
       if (!isProposal(proposal)) {
         return null;

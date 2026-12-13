@@ -667,6 +667,15 @@ describe("the screen that carries out a proposal", () => {
       guard("carry-out-proposal", body, reads, { proposalId: "unknown" })
     ).toEqual({ words: "transactions.do.execute.unread" });
   });
+
+  it("refuses an id the 6529 chain has no proposal for", () => {
+    const body = { proposalId: `0x${"77".repeat(32)}` };
+    expect(
+      guard("carry-out-proposal", body, reads, { proposalId: null })
+    ).toEqual({ words: "transactions.do.execute.notFound" });
+    // Nothing picked yet: nothing to refuse.
+    expect(guard("carry-out-proposal", {}, reads, {})).toBeNull();
+  });
 });
 
 describe("the screens of an identity's permissions", () => {
