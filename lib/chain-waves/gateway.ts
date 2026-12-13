@@ -22,6 +22,11 @@ export interface ChainDecision {
   readonly waveId: Hex;
   readonly configVersion: number;
   readonly status: "draft" | "published" | "ended" | "archived";
+  /**
+   * "settling" for a decision archived while a result was due, until that
+   * result is counted. Absent from gateways that don't say.
+   */
+  readonly phase?: "open" | "settling";
   readonly kind: "rank" | "approve";
   /** DecisionConfig by field name; 64-bit values as decimal strings. */
   readonly config: Readonly<Record<string, unknown>>;
@@ -122,6 +127,11 @@ interface ChainWaveRights {
   readonly active: boolean;
   readonly waveOpen: boolean;
   readonly isManager: boolean;
+  /**
+   * A manager, or the holder of a live MODERATOR grant in the wave: who
+   * may disqualify its entries. Absent from gateways that don't say.
+   */
+  readonly isModerator?: boolean;
 }
 
 /** A group on the 6529 Network: its id and current version. */
@@ -129,6 +139,43 @@ export interface ChainGroup {
   readonly groupId: Hex;
   readonly legacyId: string | null;
   readonly version: number;
+}
+
+/** A clause of a group's current definition, as the gateway spells it. */
+export interface ChainGroupRecordClause {
+  /** "tdh", "rep" or "nic". */
+  readonly metric: string;
+  readonly category?:
+    | { readonly id?: string | null }
+    | string
+    | null
+    | undefined;
+  readonly rater?: string | null | undefined;
+  /** A decimal string or a safe integer. */
+  readonly min: string | number;
+  readonly max: string | number;
+}
+
+/** A person a group lists, as the gateway spells it. */
+export interface ChainGroupRecordMember {
+  /** "principal" (a 32-byte id) or "address" (a wallet). */
+  readonly kind: string | number;
+  readonly value: string;
+}
+
+/** A group with what a GROUP_REPLACE checks: its controller and lists. */
+export interface ChainGroupRecord extends ChainGroup {
+  readonly controller: Hex;
+  readonly definition: {
+    /** People listed in the chain's stored list, not inline: import only. */
+    readonly storedIncludes: number;
+    readonly storedExcludes: number;
+    /** "LIST_ONLY" or "ALL_CLAUSES", or the mode's number. */
+    readonly predicateMode?: string | number | undefined;
+    readonly clauses?: readonly ChainGroupRecordClause[] | undefined;
+    readonly includes?: readonly ChainGroupRecordMember[] | undefined;
+    readonly excludes?: readonly ChainGroupRecordMember[] | undefined;
+  };
 }
 
 interface ChainPollBallot {
@@ -188,6 +235,13 @@ export const wavesGateway = {
 
   getGroup: (groupId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainGroup | null>(`/v1/groups/${lower(groupId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
+
+  getGroupRecord: (groupId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainGroupRecord | null>(`/v1/groups/${lower(groupId)}`, {
       signal,
       query: HEAD,
       nullOn404: true,

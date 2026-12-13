@@ -54,10 +54,12 @@ A drop the v2 API types as a chat post but references as a decision entry
 (`competition_entry`) is an entry before its decision is read, and stays one
 if that read fails. In its wave and on its own page, its delete is a
 withdrawal or is refused as above, never 6529.io's delete. Once its wave
-moves it can't be edited there on any route: the edit menu doesn't offer
-it, the composer's up-arrow edit skips it, and a curation's Edit post link
-says: An entry can't be edited on this site in a wave that moves to the
-6529 Network. The other surfaces above keep the staying default for it too.
+moves, 6529.io's own edit is closed for it on every route. The edit menu
+doesn't offer it, and the composer's up-arrow edit skips it. A curation's
+Edit post link says: An entry can't be edited on this site in a wave that
+moves to the 6529 Network. Its author edits it on the 6529 Network instead,
+from the entry's own page (Entries, below). The other surfaces above keep
+the staying default for it too.
 
 The browser's request guard follows the same rule: it refuses a write only
 for a wave a page has read as moving, and a new wave.
@@ -190,6 +192,21 @@ once 6529.io's index lists them:
   disqualified. Where the page doesn't know the entry's state yet, the
   network's own record is read before any wallet prompt, and a withdrawal
   it wouldn't take is refused there with a plain line; nothing is signed.
+- From rule version 17, the author edits an active entry in its first 15
+  minutes with `SUBMISSION_EDIT`: `Edit` on the entry's own page opens its
+  form. The page offers `Edit` only on the author's own entry made on the
+  6529 Network, while it is in the running and inside its 15 minutes. An
+  entry brought over from 6529.io never shows it. Before any wallet prompt,
+  saving reads the entry and its decision on the chain again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
+  The new version takes the entry's place, keeps its first submission time
+  and starts with no votes; its voters get those votes back the next time
+  they vote in that decision.
+  No validator release runs `SUBMISSION_EDIT` yet, so
+  `SUBMISSION_EDIT_ON_CHAIN` (`lib/chain-waves/entryEditRelease.ts`) is false
+  and the page offers no `Edit`. It turns true in the change that follows a
+  validator release that runs it.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.
@@ -234,8 +251,8 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.
-- The wallet signs and pays the fee in $fake6529. Once a block holds the
-  change, a toast says: Saved on the 6529 Network. 6529.io shows the change
+- The wallet signs the change, which costs a fee in $fake6529. Once a block
+  holds it, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror
   copies the wave from the network.
 - The wave's groups (view, chat, admin), chat on or off and picture can't be
@@ -286,6 +303,46 @@ by the browser key), from the decision's Settings:
   shows as `Your pause: Failed` or, for a resume or an archive,
   `Your decision change: Failed`, with the same reasons.
 
+Disqualifying an entry, signed by the connected wallet (never by the browser
+key), from the drop menu and the mobile menu:
+
+- A wave manager or moderator, as the 6529 Network reads the connected
+  wallet's identity, sees `Disqualify` on someone else's entry in the
+  running. A gateway that doesn't say who moderates still says who manages,
+  and a manager can disqualify. The item isn't offered for a winner, for the
+  viewer's own entry, which its author withdraws instead, or for an entry
+  the page's decision lookup says was withdrawn or disqualified.
+- The dialog asks for a reason of up to 500 characters. The page stores the
+  reason document in the 6529 Network's document store, then sends
+  `MODERATION_DECIDE` with action 1 (disqualify), the wave's policy version,
+  the entry and its version, and a commitment to that document. The network
+  keeps only the commitment, a fingerprint of the document, and not where
+  the document is stored, so nothing on the network leads a reader to the
+  reason. The page doesn't show the reason to anyone yet: not the entrant,
+  and not the moderator once the dialog closes. A disqualification doesn't
+  end: the entry can't win, and each voter gets their votes on it back with
+  their next vote in the decision.
+- Before the wallet prompt, the page reads the entry, its decision, its wave
+  and the wallet's rights on the network. An entry no longer in the running,
+  a result being counted, a closed wave, or a wallet that neither manages
+  nor moderates the wave gets a line saying so, and nothing is signed. In
+  6529 Desktop the action says it doesn't work there yet.
+- The network refuses a disqualification in a block from a published
+  decision's next result time until that result is counted, and still takes
+  the fee. Less than a minute before that time, the page refuses before
+  anything is signed. Otherwise the draft expires at that time, or an hour
+  after the page asks for it when that comes first. The page always sets
+  this expiry itself, as it does for an entry edit, and a draft the gateway
+  gives a later expiry isn't signed. A block holds a draft only before it
+  expires, so every draft the page signs has at least a minute to land, and
+  none can land after the result time. An ended decision counts no more
+  results. An archived one counts at most the result that was due when it
+  was archived, and the page refuses while it does, as above. So neither
+  one's result time limits the expiry.
+- Once a block holds it, a toast says `Entry disqualified.` and the wave's
+  drops reload. The page doesn't remove the entry itself: it shows the entry
+  as 6529.io's index lists it.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
 settings and admin post deletion go there from this site. Other wave settings can't be changed
@@ -293,8 +350,10 @@ here yet. Chat keeps working. Waves and decisions made outside 6529.io show
 here once their documents reach the 6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
-and archive, deleting someone else's entry, new waves and decisions, and new
-polls stay paused until their own changes reach this site.
+and archive, new waves and decisions, and new polls stay paused until their
+own changes reach this site. So does deleting someone else's entry: a wave
+manager or moderator disqualifies it instead.
+
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
@@ -359,6 +418,8 @@ the entry page's lines: the write-check refusals
 menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
 `withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
 recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
+The `Disqualify` item and its dialog (`chainIdentity.waves.disqualify.*`)
+are en-US only, like the rest of the `chainIdentity` namespace.
 The moved wave's settings lines, refusals and toasts (`waves.chainSettings.*`,
 in the `wave-chain-settings` namespace) are en-US only as well; that debt,
 and the shared 6529 Network messages these toasts can still show in English,
