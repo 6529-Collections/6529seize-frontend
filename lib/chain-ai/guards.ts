@@ -264,8 +264,8 @@ const OPENING_LATE_MS = DRAFT_VALID_MS;
 
 /**
  * The most this computer's clock runs ahead of the chain's that the draft
- * check allows (checkedDraft.ts): the longest lifetime is kept that far
- * inside.
+ * check allows (draftHeader.ts `CLOCK_ROOM_MS`, which only the draft check
+ * imports): the longest lifetime is kept that far inside.
  */
 const CLOCK_AHEAD_MS = 600_000;
 

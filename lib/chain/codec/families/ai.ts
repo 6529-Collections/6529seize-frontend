@@ -152,8 +152,7 @@ export const SERVING_GRANT_POST = familyOperation(
     ["anchorMix", bytes32],
     ["signature", SIGNATURE],
   ]),
-  1,
-  1
+  { variantCase: 1 }
 );
 
 /**
@@ -174,8 +173,7 @@ export const SERVING_GRANT_OWN = familyOperation(
     ["postBefore", u64],
     ["postBeforeSeconds", u64],
   ]),
-  1,
-  2
+  { variantCase: 2 }
 );
 
 /** 0x1010: a buyer locks an amount for one provider until an end date. */
