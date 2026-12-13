@@ -1,0 +1,538 @@
+/**
+ * @jest-environment node
+ */
+import type { Hex } from "viem";
+
+import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
+import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
+import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
+import { ZERO32 } from "@/lib/chain/codec/envelope";
+import type { PolicySet2Body } from "@/lib/chain/codec/walletOps";
+import {
+  CANCEL_KIND,
+  LOCK_ACTION,
+  POLICY_SET_2,
+} from "@/lib/chain/codec/walletOps";
+import { WALLET_ENTRIES } from "@/lib/chain-transactions/do/entries/wallet";
+import type {
+  DoBody,
+  DoContext,
+  DoEntry,
+  DoFound,
+  DoSay,
+} from "@/lib/chain-transactions/do/entry";
+import { refusalKey } from "@/lib/chain-transactions/records";
+import type {
+  GrantRead,
+  IdentityKeysRead,
+} from "@/lib/chain-transactions/wallet/grants";
+import { shortAddress } from "@/lib/chain-transactions/wallet/members";
+import { SOLO_STOP_LANE } from "@/lib/chain-transactions/wallet/policyChange";
+import { policyReadOf } from "@/lib/chain-transactions/wallet/policyCheck";
+import {
+  type ProposalRead,
+  type ProposalRow,
+  readWalletFacts,
+} from "@/lib/chain-transactions/wallet/shared";
+import type {
+  WalletPending,
+  WalletRulesRead,
+} from "@/lib/chain-transactions/wallet/walletRules";
+
+jest.mock("@/lib/chain-transactions/wallet/shared", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/wallet/shared"),
+  readWalletFacts: jest.fn(),
+}));
+
+/**
+ * The wallet group's /transactions/do screens (entries/wallet.ts), as
+ * each reads a wallet's rules, a shared wallet's proposals or an
+ * identity's permissions, and says before any draft what the chain would
+ * refuse; against the validator's vectors for the default rules (P an
+ * everyday wallet, B a recovery wallet, R a recovery contact) and the
+ * two-signer rules of P and B, with P named to stop a recovery alone.
+ */
+
+const T = 1_800_000_000_000;
+const DAY = 86_400_000;
+
+const word = (address: string): Hex =>
+  `0x${"00".repeat(12)}${address.slice(2)}`;
+const time = (ms: number) => ({ kind: "time", ms }) as const;
+
+const policyOf = (bytes: string): PolicySet2Body =>
+  decodeCe(POLICY_SET_2.body, hexBytes(bytes));
+
+const DEFAULT = policyOf(VECTORS.policy.default);
+const TWO = policyOf(VECTORS.policy.twoSigners);
+
+/** The wallet's rules as GET /v1/wallets/{wallet} serves them. */
+function rulesOf(
+  policy: PolicySet2Body,
+  more: {
+    readonly pending?: { kind: WalletPending["kind"]; appliesAtMs: number };
+    readonly lastSoloStopMs?: number;
+    readonly lock?: WalletRulesRead["lock"];
+  } = {}
+): WalletRulesRead {
+  const read = policyReadOf(policy);
+  return {
+    wallet: WHO.P,
+    timeMs: T,
+    balance: 0n,
+    policy: read,
+    lock: more.lock ?? null,
+    cooldown: [],
+    pending:
+      more.pending === undefined ? null : { ...more.pending, policy: read },
+    lastSoloStopMs: more.lastSoloStopMs ?? 0,
+    soloStopAgainAtMs: null,
+  };
+}
+
+function entry(slug: string): DoEntry {
+  const found = WALLET_ENTRIES.find((e) => e.slug === slug);
+  if (found === undefined) {
+    throw new Error(`no entry ${slug}`);
+  }
+  return found;
+}
+
+const ctx = (
+  wallet: string | null,
+  params: Readonly<Record<string, string>> = {}
+): DoContext => ({
+  wallet: wallet as Hex | null,
+  identity: null,
+  params,
+  signal: new AbortController().signal,
+});
+
+const guard = (
+  slug: string,
+  body: DoBody,
+  reads: unknown,
+  found: DoFound = {}
+): DoSay | null => entry(slug).guard?.(body, reads, ctx(WHO.P), found) ?? null;
+
+const notes = (
+  slug: string,
+  body: DoBody,
+  reads: unknown,
+  found: DoFound = {}
+): readonly DoSay[] =>
+  entry(slug).notes?.(body, reads, ctx(WHO.P), found) ?? [];
+
+/** What a fixed field is set to before the draft. */
+function fixed(slug: string, name: string, body: DoBody, reads: unknown) {
+  const field = entry(slug).fields?.[name];
+  if (field?.kind !== "fixed") {
+    throw new Error(`${slug}: ${name} isn't fixed`);
+  }
+  return field.value(body, reads, ctx(WHO.P));
+}
+
+/** A pick field's items, and its lines about the list. */
+function pick(slug: string, name: string, reads: unknown) {
+  const field = entry(slug).fields?.[name];
+  if (field?.kind !== "pick") {
+    throw new Error(`${slug}: ${name} isn't a pick`);
+  }
+  return {
+    items: field.items(reads, ctx(WHO.P)),
+    notes: field.notes?.(reads, ctx(WHO.P)) ?? [],
+  };
+}
+
+beforeAll(() => {
+  jest.useFakeTimers({ now: T });
+});
+
+afterAll(() => {
+  jest.useRealTimers();
+});
+
+describe("the screens of a wallet's own rules", () => {
+  const unread = { rules: "unknown", wallet: WHO.P, policyDelayMs: null };
+
+  it.each([
+    "lock-wallet",
+    "set-signing-rules",
+    "cancel-waiting-change",
+    "start-recovery",
+  ])("%s says the rules didn't read, so it can't check", (slug) => {
+    expect(guard(slug, { action: LOCK_ACTION.LOCK, kind: 1 }, unread)).toEqual({
+      words: "transactions.do.member.unread",
+    });
+  });
+
+  it("lets one member lock at once, and refuses a wallet that isn't one", () => {
+    const reads = {
+      rules: rulesOf(DEFAULT),
+      wallet: WHO.P,
+      policyDelayMs: DAY,
+    };
+    const lock = { action: LOCK_ACTION.LOCK };
+    expect(guard("lock-wallet", lock, reads)).toBeNull();
+    expect(guard("lock-wallet", lock, { ...reads, wallet: WHO.X })).toEqual({
+      words: "transactions.records.refused.KEY_NOT_BOUND",
+    });
+    expect(guard("lock-wallet", lock, { ...reads, rules: null })).toEqual({
+      words: "transactions.do.lock.noRules",
+    });
+  });
+
+  it("starts on unlocking a locked wallet, and says who locked it and until when", () => {
+    const rules = rulesOf(DEFAULT, {
+      lock: {
+        locker: WHO.P,
+        confirmed: false,
+        sinceMs: T - DAY,
+        lapseAtMs: T + 6 * DAY,
+      },
+    });
+    const reads = { rules, wallet: WHO.P, policyDelayMs: DAY };
+    expect(entry("lock-wallet").prefill?.(reads, ctx(WHO.P))).toEqual({
+      action: LOCK_ACTION.UNLOCK,
+    });
+    expect(notes("lock-wallet", {}, reads)).toEqual([
+      {
+        words: "transactions.do.lock.state.one",
+        values: {
+          member: shortAddress(WHO.P),
+          since: time(T - DAY),
+          lapse: time(T + 6 * DAY),
+        },
+      },
+    ]);
+  });
+
+  it("starts a wallet with no rules on rules it signs alone, in force at once", () => {
+    const none = { rules: null, wallet: WHO.P, policyDelayMs: DAY };
+    const first = entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
+    expect(first).toEqual({
+      version: 2,
+      members: [{ kind: 1, id: word(WHO.P) }],
+      nodes: [
+        { class: 1, op: 1, inputs: [], arg: "0x00" },
+        { class: 2, op: 1, inputs: [], arg: "0x00" },
+      ],
+      dailyLimit: 0n,
+      recoveryDelayDays: 7,
+      soloStop: 255,
+    });
+    expect(guard("set-signing-rules", first, none)).toBeNull();
+    expect(notes("set-signing-rules", first, none)).toEqual([
+      { words: "transactions.do.rules.first" },
+    ]);
+  });
+
+  it.each(["set-signing-rules", "start-recovery"])(
+    "%s keeps the rules' members in their places",
+    (slug) => {
+      const reads = {
+        rules: rulesOf(DEFAULT),
+        wallet: WHO.P,
+        policyDelayMs: DAY,
+      };
+      const now = entry(slug).prefill?.(reads, ctx(WHO.P)) ?? {};
+      const members = now["members"] as readonly unknown[];
+      expect(members.length).toBeGreaterThan(1);
+      expect(guard(slug, { ...now, members: members.slice(1) }, reads)).toEqual(
+        {
+          words: "transactions.do.rules.sameCount",
+          values: { count: members.length },
+        }
+      );
+    }
+  );
+
+  it("stops a recovery by the member named for it on that member's own nonce lane", () => {
+    const reads = {
+      rules: rulesOf(TWO, {
+        pending: { kind: "recovery", appliesAtMs: T + 7 * DAY },
+      }),
+      wallet: WHO.P,
+      policyDelayMs: DAY,
+    };
+    const nonce = entry("cancel-waiting-change").lane;
+    const nonceOf = (r: object) =>
+      typeof nonce === "function" ? nonce({ kind: 2 }, r) : nonce;
+    expect(nonceOf(reads)).toBe(SOLO_STOP_LANE);
+    expect(nonceOf({ ...reads, wallet: WHO.B })).toBe(8);
+    expect(entry("cancel-waiting-change").prefill?.(reads, ctx(WHO.P))).toEqual(
+      { kind: CANCEL_KIND.RECOVERY, proposalId: ZERO32 }
+    );
+    expect(notes("cancel-waiting-change", {}, reads)).toEqual([
+      {
+        words: "transactions.do.stop.recovery",
+        values: { time: time(T + 7 * DAY) },
+      },
+      {
+        words: "transactions.do.stop.solo",
+        values: { member: shortAddress(WHO.P) },
+      },
+    ]);
+    expect(
+      guard("cancel-waiting-change", { kind: CANCEL_KIND.RECOVERY }, reads)
+    ).toBeNull();
+  });
+
+  it("says when the member named for it can stop a recovery alone again", () => {
+    const reads = {
+      rules: rulesOf(TWO, {
+        pending: { kind: "recovery", appliesAtMs: T + 7 * DAY },
+        lastSoloStopMs: T - DAY,
+      }),
+      wallet: WHO.P,
+      policyDelayMs: DAY,
+    };
+    expect(
+      guard("cancel-waiting-change", { kind: CANCEL_KIND.RECOVERY }, reads)
+    ).toEqual({
+      words: "transactions.do.stop.soloWait",
+      values: { member: shortAddress(WHO.P), time: time(T + 29 * DAY) },
+    });
+  });
+});
+
+describe("the screen that makes a shared wallet", () => {
+  const facts = jest.mocked(readWalletFacts);
+  const creator = {
+    wallet: WHO.P,
+    proven: true,
+    identity: `0x${"11".repeat(32)}`,
+  };
+  const members = (...who: readonly string[]) => ({
+    members: who.map((w) => ({ kind: 1, id: word(w) })),
+  });
+
+  it("gives every member a say in its payments and its rules", () => {
+    expect(
+      fixed("create-shared-wallet", "nodes", members(WHO.P), { creator })
+    ).toEqual([
+      { class: 1, op: 1, inputs: [], arg: "0x00" },
+      { class: 2, op: 1, inputs: [], arg: "0x00" },
+    ]);
+    expect(
+      fixed("create-shared-wallet", "nodes", members(WHO.P, WHO.B), {
+        creator,
+      })
+    ).toEqual([
+      { class: 1, op: 1, inputs: [], arg: "0x00" },
+      { class: 1, op: 1, inputs: [], arg: "0x01" },
+      { class: 1, op: 2, inputs: [0, 1], arg: "0x" },
+      { class: 2, op: 1, inputs: [], arg: "0x00" },
+      { class: 2, op: 1, inputs: [], arg: "0x01" },
+      { class: 2, op: 2, inputs: [0, 1], arg: "0x" },
+    ]);
+  });
+
+  it("refuses a member twice, and a wallet in no identity", () => {
+    const shared = members(WHO.P, WHO.B);
+    expect(guard("create-shared-wallet", shared, { creator })).toBeNull();
+    expect(
+      guard("create-shared-wallet", members(WHO.P, WHO.P), { creator })
+    ).toEqual({
+      words: "transactions.do.shared.refused.members",
+      values: { count: 16 },
+    });
+    expect(
+      guard("create-shared-wallet", shared, {
+        creator: { ...creator, identity: null },
+      })
+    ).toEqual({ words: "transactions.do.shared.noIdentity" });
+  });
+
+  it("names a member that has never signed, at review", async () => {
+    const shared = members(WHO.P, WHO.B);
+    const check = entry("create-shared-wallet").check;
+    facts.mockImplementation(async (wallet) => ({
+      wallet: wallet.toLowerCase(),
+      proven: wallet.toLowerCase() !== WHO.B,
+      identity: null,
+    }));
+    await expect(check?.(shared, { creator }, ctx(WHO.P), {})).resolves.toEqual(
+      {
+        words: "transactions.do.shared.unproven",
+        values: { member: shortAddress(WHO.B) },
+      }
+    );
+    facts.mockResolvedValue("unknown");
+    await expect(check?.(shared, { creator }, ctx(WHO.P), {})).resolves.toEqual(
+      { words: "transactions.do.shared.unread" }
+    );
+  });
+});
+
+describe("the screen that carries out a proposal", () => {
+  const row: ProposalRow = {
+    proposalId: `0x${"ab".repeat(32)}`,
+    schemaVersion: 2,
+    account: `0x${"cd".repeat(32)}`,
+    closed: null,
+    pair: { opType: 0x0105, opVersion: 1, kind: "changeRules" },
+    creator: WHO.P,
+    createdMs: T - DAY,
+    expiresMs: T + DAY,
+    queuedMs: 0,
+    memberApprovals: 2,
+    actionHash: null,
+    payment: null,
+  };
+  const ended = {
+    ...row,
+    proposalId: `0x${"ef".repeat(32)}`,
+    closed: "cancelled" as const,
+  };
+  const reads = { account: row.account, proposals: [row, ended] };
+  const found = (execute: ProposalRead["execute"]): DoFound => ({
+    proposalId: { ...row, members: [], execute, action: null },
+  });
+
+  it("offers the shared wallet's proposals, a closed one as closed", () => {
+    const { items } = pick("carry-out-proposal", "proposalId", reads);
+    expect(items.map((i) => [i.key, i.unavailable?.words ?? null])).toEqual([
+      [row.proposalId, null],
+      [ended.proposalId, "transactions.do.approve.pick.closed.cancelled"],
+    ]);
+    expect(
+      pick("carry-out-proposal", "proposalId", {
+        account: null,
+        proposals: null,
+      }).notes
+    ).toEqual([{ words: "transactions.do.execute.noShared" }]);
+  });
+
+  it("names the action of the proposal picked", () => {
+    const body = { proposalId: row.proposalId };
+    expect(fixed("carry-out-proposal", "opType", body, reads)).toBe(0x0105);
+    expect(fixed("carry-out-proposal", "opVersion", body, reads)).toBe(1);
+  });
+
+  it("refuses one whose rules aren't met, and says what carrying one out does", () => {
+    const body = { proposalId: row.proposalId };
+    expect(guard("carry-out-proposal", body, reads, found("notYet"))).toEqual({
+      words: "transactions.do.execute.notYet",
+    });
+    expect(
+      guard("carry-out-proposal", body, reads, found("carriesOut"))
+    ).toBeNull();
+    expect(
+      notes("carry-out-proposal", body, reads, found("carriesOut"))
+    ).toEqual([{ words: "transactions.do.execute.carriesOut" }]);
+    expect(
+      guard("carry-out-proposal", body, reads, { proposalId: "unknown" })
+    ).toEqual({ words: "transactions.do.execute.unread" });
+  });
+});
+
+describe("the screens of an identity's permissions", () => {
+  const principal: Hex = `0x${"11".repeat(32)}`;
+  const currency: Hex = `0x${"0c".repeat(32)}`;
+  const grant: GrantRead = {
+    grantId: `0x${"33".repeat(32)}`,
+    version: 4,
+    grantor: principal,
+    granteeKind: 1,
+    grantee: word(WHO.B),
+    ops: [0x0102],
+    flags: 0,
+    budgets: [],
+    notBefore: 0,
+    expiresAt: T + DAY,
+    status: "active",
+    live: true,
+    createdHeight: 10,
+  };
+  const keysWith = (grants: readonly GrantRead[]): IdentityKeysRead => ({
+    principalId: principal,
+    timeMs: T,
+    keys: grants.map((g) => ({
+      keyId: g.grantee,
+      keyType: 1,
+      status: "active" as const,
+      grant: g,
+    })),
+    more: false,
+  });
+
+  it("gives a wallet a permission with a fee limit, and refuses what the chain would", () => {
+    const reads = {
+      keys: keysWith([]),
+      wallets: [WHO.P],
+      currencyAsset: currency,
+    };
+    const body = {
+      grantee: word(WHO.B),
+      ops: [0x0102],
+      expiresAt: BigInt(T + 30 * DAY),
+    };
+    expect(fixed("give-permission", "budgets", body, reads)).toEqual([
+      { kind: 4, assetId: currency, limit: 10n ** 18n },
+    ]);
+    expect(guard("give-permission", body, reads)).toBeNull();
+    expect(guard("give-permission", { ...body, ops: [0x0701] }, reads)).toEqual(
+      { words: "transactions.do.permit.refused.ratingLimit" }
+    );
+    const bound = refusalKey("CAPABILITY_GRANT", { name: "ADDRESS_BOUND" });
+    expect(bound).not.toBeNull();
+    expect(
+      guard("give-permission", { ...body, grantee: word(WHO.P) }, reads)
+    ).toEqual({ words: bound });
+    expect(
+      guard("give-permission", body, { ...reads, currencyAsset: null })
+    ).toEqual({ words: "transactions.do.permit.unread" });
+  });
+
+  it("accepts the permission a link names, at the version read", () => {
+    const grantId: Hex = `0x${"22".repeat(32)}`;
+    const held = { active: true, version: 3, expiresAtMs: T + DAY };
+    const reads = { grantId, grant: held, listedOps: [] };
+    expect(fixed("accept-permission", "expectedVersion", {}, reads)).toBe(3);
+    expect(guard("accept-permission", {}, reads)).toEqual({
+      words: "transactions.do.permitAccept.notYet",
+    });
+    expect(
+      guard(
+        "accept-permission",
+        {},
+        { ...reads, listedOps: ["CAPABILITY_ACCEPT"] }
+      )
+    ).toBeNull();
+    expect(guard("accept-permission", {}, { ...reads, grant: null })).toEqual({
+      words: "transactions.do.permitAccept.noGrant",
+    });
+  });
+
+  it("ends a permission it gave, at the version read", () => {
+    const reads = {
+      keys: keysWith([grant]),
+      wallets: [],
+      currencyAsset: null,
+    };
+    const { items } = pick("end-permission", "grantId", reads);
+    expect(items).toEqual([
+      {
+        key: grant.grantId,
+        value: grant.grantId,
+        say: {
+          words: "transactions.do.permitEnd.pick.wallet",
+          values: { wallet: shortAddress(WHO.B) },
+        },
+        lines: [
+          {
+            words: "transactions.do.permitEnd.pick.ends",
+            values: { time: time(T + DAY) },
+          },
+        ],
+      },
+    ]);
+    const body = { grantId: grant.grantId };
+    expect(fixed("end-permission", "expectedVersion", body, reads)).toBe(4);
+    expect(guard("end-permission", body, reads)).toBeNull();
+    expect(
+      pick("end-permission", "grantId", { ...reads, keys: keysWith([]) }).notes
+    ).toEqual([{ words: "transactions.do.permitEnd.pick.empty" }]);
+  });
+});

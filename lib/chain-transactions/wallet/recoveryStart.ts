@@ -261,10 +261,13 @@ const DO_KEYS: Readonly<Partial<Record<RecoveryStartProblem, MessageKey>>> = {
   STOP_NEEDED: "transactions.do.recovery.stopNeeded",
 };
 
-export function recoveryStartGuard(
-  locale: SupportedLocale,
+/**
+ * The do screen's words for a recovery the chain would refuse, and the
+ * member they name, if any; null when the chain would take it.
+ */
+export function recoveryStartRefusal(
   input: RecoveryStartInput
-): Say | null {
+): { readonly key: MessageKey; readonly member: RuleMember | null } | null {
   const found = recoveryStartFound(input);
   if (found === null) {
     return null;
@@ -272,10 +275,23 @@ export function recoveryStartGuard(
   const { problem, member } = found;
   if (problem === "KEY_NOT_BOUND") {
     const key = refusalKey("RECOVERY_START", { name: problem });
-    return key === null ? null : { tone: "bad", key };
+    return key === null ? null : { key, member: null };
   }
-  const key =
-    DO_KEYS[problem] ?? walletPolicyFaultKey(problem as WalletPolicyFault);
+  return {
+    key: DO_KEYS[problem] ?? walletPolicyFaultKey(problem as WalletPolicyFault),
+    member,
+  };
+}
+
+export function recoveryStartGuard(
+  locale: SupportedLocale,
+  input: RecoveryStartInput
+): Say | null {
+  const refusal = recoveryStartRefusal(input);
+  if (refusal === null) {
+    return null;
+  }
+  const { key, member } = refusal;
   return member === null
     ? { tone: "bad", key }
     : { tone: "bad", key, values: { member: memberName(locale, member) } };

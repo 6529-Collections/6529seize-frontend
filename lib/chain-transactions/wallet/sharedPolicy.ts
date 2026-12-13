@@ -9,7 +9,7 @@ import type { Say } from "@/lib/chain-transactions/send";
 import { memberName } from "./members";
 import { runsOf, wordAddress } from "./policyCheck";
 import { MEMBER_KIND, RULE_CLASS } from "./policyRules";
-import type { RuleNode } from "./policyRules";
+import type { RuleMember, RuleNode } from "./policyRules";
 import type { WalletFacts } from "./shared";
 
 /**
@@ -560,36 +560,61 @@ export const sharedCreateProblem = (
   input: SharedCreateInput
 ): SharedCreateProblem | null => sharedCreateFound(input)?.problem ?? null;
 
-/** The do screen's words for a new shared wallet's first problem. */
-export function sharedCreateGuard(
-  locale: SupportedLocale,
-  input: SharedCreateInput
-): Say | null {
+/**
+ * A new shared wallet's first problem in the do screen's words, with the
+ * member it names, if any; null when the chain would take it.
+ */
+export function sharedCreateRefusal(input: SharedCreateInput): {
+  readonly say: Say;
+  readonly member: RuleMember | null;
+} | null {
   const found = sharedCreateFound(input);
   if (found === null) {
     return null;
   }
   const { problem, index } = found;
   if (problem === "UNREAD") {
-    return { tone: "dim", key: "transactions.do.shared.unread" };
+    return {
+      say: { tone: "dim", key: "transactions.do.shared.unread" },
+      member: null,
+    };
   }
   if (problem === "NO_IDENTITY") {
-    return { tone: "bad", key: "transactions.do.shared.noIdentity" };
+    return {
+      say: { tone: "bad", key: "transactions.do.shared.noIdentity" },
+      member: null,
+    };
   }
   if (problem === "UNPROVEN") {
     const id = input.body.members[index ?? 0]?.id ?? "";
-    const member = {
-      index: index ?? 0,
-      kind: MEMBER_KIND.WALLET,
-      address: wordAddress(id),
-    };
     return {
-      tone: "bad",
-      key: "transactions.do.shared.unproven",
-      values: { member: memberName(locale, member) },
+      say: { tone: "bad", key: "transactions.do.shared.unproven" },
+      member: {
+        index: index ?? 0,
+        kind: MEMBER_KIND.WALLET,
+        address: wordAddress(id),
+      },
     };
   }
-  return faultSay(problem, input.rules ?? SHARED_POLICY_RULES);
+  return {
+    say: faultSay(problem, input.rules ?? SHARED_POLICY_RULES),
+    member: null,
+  };
+}
+
+/** The do screen's words for a new shared wallet's first problem. */
+export function sharedCreateGuard(
+  locale: SupportedLocale,
+  input: SharedCreateInput
+): Say | null {
+  const refusal = sharedCreateRefusal(input);
+  if (refusal === null) {
+    return null;
+  }
+  const { say, member } = refusal;
+  return member === null
+    ? say
+    : { ...say, values: { member: memberName(locale, member) } };
 }
 
 function faultSay(fault: SharedPolicyFault, rules: SharedPolicyRules): Say {
