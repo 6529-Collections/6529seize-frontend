@@ -290,6 +290,15 @@ describe("GET /v1/escrows/for/{address}", () => {
     expect(await readEscrowsFor(FUNDER)).toMatchObject({ complete: false });
   });
 
+  it("keeps the pages read when a later one isn't served, and says some may be missing", async () => {
+    get.mockResolvedValueOnce(page([row], "0xc1")).mockResolvedValueOnce(null);
+    expect(await readEscrowsFor(FUNDER)).toMatchObject({
+      complete: false,
+      escrows: [{ escrowId: ESCROW }],
+    });
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("is unknown for another wallet's list, or a later page it can't read", async () => {
     get.mockResolvedValueOnce({
       ...page([row]),
@@ -417,6 +426,32 @@ describe("GET /v1/sponsors", () => {
       complete: false,
     });
     expect(get).toHaveBeenCalledTimes(10);
+  });
+
+  it("stops at 100 sponsorships, and says the list may be missing some", async () => {
+    const rows = (from: number) =>
+      Array.from({ length: 60 }, (_, i) => ({
+        ...allowance,
+        allowanceId: `0x${(from + i).toString(16).padStart(64, "0")}`,
+      }));
+    get
+      .mockResolvedValueOnce(page(rows(0), "0xc1"))
+      .mockResolvedValueOnce(page(rows(60), "0xc2"));
+    const list = await readSponsorships(FUNDER);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(list).toMatchObject({ complete: false });
+    expect(list !== "unknown" && list?.sponsorships.length).toBe(100);
+  });
+
+  it("keeps the pages read when a later one isn't served, and says some may be missing", async () => {
+    get
+      .mockResolvedValueOnce(page([allowance], "0xc1"))
+      .mockResolvedValueOnce(null);
+    expect(await readSponsorships(FUNDER)).toMatchObject({
+      complete: false,
+      sponsorships: [{ allowanceId: ALLOWANCE }],
+    });
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it("is unknown when a listed one is another wallet's", async () => {

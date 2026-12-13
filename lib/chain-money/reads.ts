@@ -81,7 +81,13 @@ interface ListPages {
  * page's `data`, the next read from the page before's `next` cursor
  * (`after`), until the list ends, its pages hold LIST_ROWS_MOST rows,
  * LIST_PAGES_MOST pages are read, or `rows` can't count a page's rows.
- * Null when the gateway doesn't serve the list.
+ * Null when the gateway doesn't serve the list. A later page the gateway
+ * doesn't serve ends the list there, cut.
+ *
+ * Each page reads the head as it is when that page is asked for: the
+ * route takes no height to hold the pages to (chain-api `routes.rs`
+ * `at_of`, release 0.31.12), so a list can mix heads. The list only
+ * offers rows; a screen acts on what its own read of the picked one says.
  */
 async function readPages(
   path: string,
@@ -381,7 +387,10 @@ export interface EscrowList {
   /** The identity the wallet is in at the read, or null. */
   readonly identity: Hex | null;
   readonly escrows: readonly EscrowRow[];
-  /** Rows this page can't read (a status it doesn't know yet), left out. */
+  /**
+   * Rows, on any of the pages read, that this page can't read (a status
+   * it doesn't know yet), left out.
+   */
   readonly skipped: number;
   /**
    * False when some of the wallet's escrows may be missing: the node's
@@ -595,7 +604,7 @@ export async function readSponsorship(
     : "unknown";
 }
 
-/** `GET /v1/sponsors/by-sponsor/{address}`, its first page, checked. */
+/** `GET /v1/sponsors/by-sponsor/{address}`, page after page, checked. */
 export interface SponsorshipList {
   readonly sponsorships: readonly Sponsorship[];
   /**
