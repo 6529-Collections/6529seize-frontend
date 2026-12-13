@@ -5,7 +5,11 @@ import type { Hex } from "viem";
 
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { readModel, type ModelFacts } from "@/lib/chain-ai/reads";
-import { AI_ENTRIES } from "@/lib/chain-transactions/do/entries/ai";
+import { DO_ENTRIES } from "@/lib/chain-transactions/do/entries";
+import {
+  AI_ENTRIES,
+  WITHDRAW_MODEL,
+} from "@/lib/chain-transactions/do/entries/ai";
 import type {
   DoContext,
   DoEntry,
@@ -26,9 +30,10 @@ import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import { AI_VECTORS } from "../../chain-ai/fixtures/aiOpVectors";
 
 /**
- * The ai group's /transactions/do screens: withdrawing a model listing.
- * The models it offers, what it reads, and the refusals it sees before any
- * draft, in the record's own words for the chain's.
+ * The ai group's /transactions/do entries: withdrawing a model listing,
+ * written but not on the page yet. The models it offers, what it reads,
+ * and the refusals it sees before any draft, in the record's own words
+ * for the chain's.
  */
 
 jest.mock("@/lib/chain-ai/reads", () => ({
@@ -87,14 +92,6 @@ const facts = (over: Partial<ModelFacts> = {}): ModelFacts => ({
   ...over,
 });
 
-const entryOf = (slug: string): DoEntry => {
-  const entry = AI_ENTRIES.find((e) => e.slug === slug);
-  if (entry === undefined) {
-    throw new Error(`no entry ${slug}`);
-  }
-  return entry;
-};
-
 const pickOf = (entry: DoEntry, name: string) => {
   const field: DoField | undefined = entry.fields?.[name];
   if (field?.kind !== "pick") {
@@ -119,7 +116,7 @@ beforeEach(() => {
 });
 
 describe("withdrawing a model listing", () => {
-  const withdraw = entryOf("withdraw-model");
+  const withdraw = WITHDRAW_MODEL;
   const pick = pickOf(withdraw, "modelId");
   const reads = withdraw.reads as NonNullable<DoEntry["reads"]>;
   const itemsOf = async (wallet: Hex | null = WALLET) => {
@@ -130,7 +127,7 @@ describe("withdrawing a model listing", () => {
   const guard = (found: DoFound, body = { modelId: MODEL_ID }) =>
     withdraw.guard?.(body, {}, ctx(), found);
 
-  it("signs MODEL_WITHDRAW for the wallet itself, from its row, at an address of its own", () => {
+  it("signs MODEL_WITHDRAW for the wallet itself, at an address of its own", () => {
     expect(withdraw).toMatchObject({
       op: "MODEL_WITHDRAW",
       row: "modelWithdraw",
@@ -139,14 +136,16 @@ describe("withdrawing a model listing", () => {
     });
     expect(withdraw.lane).toBeUndefined();
     expect(SIGNED_OPS.MODEL_WITHDRAW.lanes).toContain(0);
+    expect(withdraw.confirm).toBeUndefined();
+  });
+
+  it("isn't on the page yet: its row still points to the 6529 validator app", () => {
+    expect(AI_ENTRIES).toEqual([]);
+    expect(DO_ENTRIES.some((e) => e.slug === "withdraw-model")).toBe(false);
     const row = offeredGroups(new Set(["MODEL_WITHDRAW"]), true)
       .flatMap((g) => g.rows)
       .find((r) => r.id === "modelWithdraw");
-    expect(row?.where).toEqual({
-      kind: "screen",
-      href: "/transactions/do/withdraw-model",
-    });
-    expect(withdraw.confirm).toBeUndefined();
+    expect(row?.where).toEqual({ kind: "validatorApp" });
   });
 
   it("offers each model the wallet listed from this browser, by its number on the list", async () => {

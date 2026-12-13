@@ -167,8 +167,14 @@ function withdrawRefusal(
   );
 }
 
-/** Withdraw a model listing: one this wallet listed from this browser. */
-const WITHDRAW_MODEL = doEntry<WithdrawReads>({
+/**
+ * This entry takes off the list a model that this wallet listed from
+ * this browser. It isn't on the page yet. A wallet lists a model only in
+ * the 6529 validator app today, so this browser keeps no listing to
+ * offer. It joins AI_ENTRIES, and its row opens it, when a screen here
+ * lists one.
+ */
+export const WITHDRAW_MODEL = doEntry<WithdrawReads>({
   op: "MODEL_WITHDRAW",
   row: "modelWithdraw",
   slug: "withdraw-model",
@@ -201,4 +207,5 @@ const WITHDRAW_MODEL = doEntry<WithdrawReads>({
   },
 });
 
-export const AI_ENTRIES: readonly DoEntry[] = [WITHDRAW_MODEL];
+/** The ai group's screens on the page: none yet (see WITHDRAW_MODEL). */
+export const AI_ENTRIES: readonly DoEntry[] = [];
