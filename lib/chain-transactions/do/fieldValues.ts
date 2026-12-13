@@ -335,8 +335,34 @@ function valueOf(
 }
 
 /**
- * A leaf field's value, with its document, its pick's sets and the kind
- * it writes beside it noted on the way.
+ * What the item picked sets and carries, noted for the body; false where
+ * the pick sits inside a struct or a list row, which is refused: a pick's
+ * sets name body fields, and what its item carries goes under its field's
+ * name, so only a pick at the top of the body can have either.
+ */
+function notePicked(
+  field: FormField,
+  read: { readonly sets?: DoBody; readonly found?: unknown },
+  at: string,
+  walk: Walk
+): boolean {
+  if (read.sets === undefined && read.found === undefined) {
+    return true;
+  }
+  if (at.includes(".")) {
+    walk.problems.set(at, { words: "transactions.doScreen.cantFill" });
+    return false;
+  }
+  Object.assign(walk.sets, read.sets ?? {});
+  if (read.found !== undefined) {
+    walk.found[field.name] = read.found;
+  }
+  return true;
+}
+
+/**
+ * A leaf field's value, with its document, its pick's sets and what its
+ * item carries, and the kind it writes beside it noted on the way.
  */
 function leafValue(
   field: FormField,
@@ -353,18 +379,8 @@ function leafValue(
     if (read.beside !== undefined) {
       siblings[read.beside.field] = read.beside.value;
     }
-    if (read.sets !== undefined || read.found !== undefined) {
-      // A pick's sets name body fields, and what its item carries goes
-      // under its field's name, so only a pick at the top of the body can
-      // have either; one inside a struct or a list row is refused.
-      if (at.includes(".")) {
-        walk.problems.set(at, { words: "transactions.doScreen.cantFill" });
-        return undefined;
-      }
-      Object.assign(walk.sets, read.sets ?? {});
-      if (read.found !== undefined) {
-        walk.found[field.name] = read.found;
-      }
+    if (!notePicked(field, read, at, walk)) {
+      return undefined;
     }
     return read.value;
   }
