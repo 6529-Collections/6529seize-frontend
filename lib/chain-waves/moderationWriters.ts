@@ -15,7 +15,12 @@ import { getCheckedDecision, resolveLatestEntry } from "./entryGateway";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { wavesGateway, type ChainDecision } from "./gateway";
 import { moderationDisqualify, type ModerationSubject } from "./moderationOps";
-import { identityOfWallet, walletSigning, type ChainSigning } from "./signing";
+import {
+  assertGatewayReady,
+  identityOfWallet,
+  walletSigning,
+  type ChainSigning,
+} from "./signing";
 
 /**
  * Disqualifying an entry on the 6529 Network: MODERATION_DECIDE, signed by
@@ -44,7 +49,7 @@ const WAVE_CLOSED =
 const NOT_ACTIVE =
   "This entry is no longer in the running, so it can't be disqualified.";
 const COUNTING =
-  "This decision is counting its result. Try again in a few minutes.";
+  "This decision's result hasn't been counted yet, so this can't change until it is.";
 const RESULT_SOON =
   "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
 const LATE_DRAFT =
@@ -240,6 +245,8 @@ export async function disqualifyChainEntry(
     refuse(IN_DESKTOP);
   }
   const reason = checkedReason(input.reason);
+  // Before any read, and before the reason document is stored.
+  await assertGatewayReady(signal);
   const moderator = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
   if (entry.status !== "active") {

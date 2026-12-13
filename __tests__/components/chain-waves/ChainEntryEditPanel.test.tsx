@@ -25,9 +25,6 @@ import { wavesGateway } from "@/lib/chain-waves/gateway";
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
-jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
-  useIsDesktopBrowserWallet: () => false,
-}));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: { getDoc: jest.fn(), getIdentityByWallet: jest.fn() },

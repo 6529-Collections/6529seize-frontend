@@ -54,10 +54,12 @@ A drop the v2 API types as a chat post but references as a decision entry
 (`competition_entry`) is an entry before its decision is read, and stays one
 if that read fails. In its wave and on its own page, its delete is a
 withdrawal or is refused as above, never 6529.io's delete. Once its wave
-moves it can't be edited there on any route: the edit menu doesn't offer
-it, the composer's up-arrow edit skips it, and a curation's Edit post link
-says: An entry can't be edited on this site in a wave that moves to the
-6529 Network. The other surfaces above keep the staying default for it too.
+moves, 6529.io's own edit is closed for it on every route. The edit menu
+doesn't offer it, and the composer's up-arrow edit skips it. A curation's
+Edit post link says: An entry can't be edited on this site in a wave that
+moves to the 6529 Network. Its author edits it on the 6529 Network instead,
+from the entry's own page (Entries, below). The other surfaces above keep
+the staying default for it too.
 
 The browser's request guard follows the same rule: it refuses a write only
 for a wave a page has read as moving, and a new wave.
@@ -190,6 +192,21 @@ once 6529.io's index lists them:
   disqualified. Where the page doesn't know the entry's state yet, the
   network's own record is read before any wallet prompt, and a withdrawal
   it wouldn't take is refused there with a plain line; nothing is signed.
+- From rule version 17, the author edits an active entry in its first 15
+  minutes with `SUBMISSION_EDIT`: `Edit` on the entry's own page opens its
+  form. The page offers `Edit` only on the author's own entry made on the
+  6529 Network, while it is in the running and inside its 15 minutes. An
+  entry brought over from 6529.io never shows it. Before any wallet prompt,
+  saving reads the entry and its decision on the chain again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
+  The new version takes the entry's place, keeps its first submission time
+  and starts with no votes; its voters get those votes back the next time
+  they vote in that decision.
+  No validator release runs `SUBMISSION_EDIT` yet, so
+  `SUBMISSION_EDIT_ON_CHAIN` (`lib/chain-waves/entryEditRelease.ts`) is false
+  and the page offers no `Edit`. It turns true in the change that follows a
+  validator release that runs it.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.
@@ -234,8 +251,8 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.
-- The wallet signs and pays the fee in $fake6529. Once a block holds the
-  change, a toast says: Saved on the 6529 Network. 6529.io shows the change
+- The wallet signs the change, which costs a fee in $fake6529. Once a block
+  holds it, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror
   copies the wave from the network.
 - The wave's groups (view, chat, admin), chat on or off and picture can't be
