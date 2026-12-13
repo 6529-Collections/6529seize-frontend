@@ -197,6 +197,22 @@ describe("GET /v1/assets/by-wallet/{a}", () => {
     expect(await readHeldTokens("0x12")).toBe("unknown");
     expect(get).not.toHaveBeenCalled();
   });
+
+  it("is unknown for a list that names one token twice, in any case", async () => {
+    get.mockResolvedValue([heldRow(MADE, "95"), heldRow(OTHER, "7")]);
+    expect(await readHeldTokens(WALLET)).not.toBe("unknown");
+    get.mockResolvedValue([
+      heldRow(MADE, "95"),
+      heldRow(OTHER, "7"),
+      heldRow(MADE, "3"),
+    ]);
+    expect(await readHeldTokens(WALLET)).toBe("unknown");
+    get.mockResolvedValue([
+      heldRow(MADE, "95"),
+      heldRow(`0x${"0A".repeat(32)}`, "3"),
+    ]);
+    expect(await readHeldTokens(WALLET)).toBe("unknown");
+  });
 });
 
 describe("one token's balance", () => {

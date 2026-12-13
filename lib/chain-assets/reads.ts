@@ -169,11 +169,11 @@ export interface HeldTokens {
   readonly partial: boolean;
 }
 
-/** The by-wallet read's rows, checked; null when any row doesn't fit. */
-function heldTokensOf(
-  data: unknown,
-  limit = HELD_PAGE
-): HeldTokens | null {
+/**
+ * The by-wallet read's rows, checked; null when any row doesn't fit or
+ * one token shows twice, since a wallet holds one amount of each.
+ */
+function heldTokensOf(data: unknown, limit = HELD_PAGE): HeldTokens | null {
   if (data === null) {
     return { rows: [], partial: false };
   }
@@ -184,7 +184,11 @@ function heldTokensOf(
   if (rows.includes(null)) {
     return null;
   }
-  return { rows: rows as HeldToken[], partial: rows.length >= limit };
+  const held = rows as HeldToken[];
+  if (new Set(held.map((row) => row.assetId)).size !== held.length) {
+    return null;
+  }
+  return { rows: held, partial: held.length >= limit };
 }
 
 /**

@@ -63,6 +63,7 @@ function burnGuard(body: DoBody, { held }: BurnReads): DoSay | null {
 /** Burn a token: some of a token the wallet holds, destroyed for good. */
 const BURN_TOKENS = doEntry<BurnReads>({
   op: "ASSET_BURN",
+  row: "tokenBurn",
   slug: "burn-tokens",
   actor: "wallet",
   reads: async ({ wallet, signal }) => ({
@@ -75,6 +76,7 @@ const BURN_TOKENS = doEntry<BurnReads>({
         held === "unknown"
           ? []
           : burnPicks(held).map((pick) => ({
+              key: pick.assetId,
               value: pick.assetId,
               say: { words: pick.label, values: pick.values },
             })),

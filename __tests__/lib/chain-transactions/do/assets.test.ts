@@ -12,6 +12,7 @@ import type {
   DoEntry,
   DoField,
 } from "@/lib/chain-transactions/do/entry";
+import { pickItemsProblems } from "@/lib/chain-transactions/do/pickRules";
 import { refusalKey } from "@/lib/chain-transactions/records/index";
 import { offeredGroups } from "@/lib/chain-transactions/rows";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
@@ -38,6 +39,7 @@ const CURRENCY = word("00");
 const ctx = (wallet: Hex | null = WALLET): DoContext => ({
   wallet,
   identity: null,
+  params: {},
   signal: new AbortController().signal,
 });
 
@@ -94,6 +96,7 @@ describe("burning a token", () => {
       .flatMap((g) => g.rows)
       .find((r) => r.op === "ASSET_BURN");
     expect(row?.id).toBe("tokenBurn");
+    expect(burn.row).toBe(row?.id);
     expect(row?.where).toEqual({
       kind: "screen",
       href: "/transactions/do/burn-tokens",
@@ -142,6 +145,8 @@ describe("burning a token", () => {
     }
     const items = field.items({ held: held() }, ctx());
     expect(items.map((item) => item.value)).toEqual([MEME, MOSS]);
+    expect(items.map((item) => item.key)).toEqual([MEME, MOSS]);
+    expect(pickItemsProblems(items)).toEqual([]);
     expect(items[0]?.say).toEqual({
       words: "transactions.do.token.pick.held",
       values: { amount: "12.34", symbol: "MEME", id: "0x0a0a…0a0a" },
