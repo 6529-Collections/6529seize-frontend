@@ -12,7 +12,9 @@ import {
   valueFromSigned,
 } from "@/lib/chain-ai/picks";
 import { readProvider } from "@/lib/chain-ai/reads";
+import { typedWord } from "@/lib/chain-transactions/do/typedWord";
 import type { OpRecord } from "@/lib/chain-transactions/opRecords";
+import { TYPED_WORDS } from "@/tests/support/typedWords";
 
 import { AI_VECTORS, CHANNEL_1 } from "./fixtures/aiOpVectors";
 
@@ -52,6 +54,14 @@ describe("6529 AI's picks", () => {
     expect(pastedId(CHANNEL_1.slice(2))).toBeNull();
     expect(pastedId(`${CHANNEL_1.slice(0, -1)}g`)).toBeNull();
   });
+
+  it.each(TYPED_WORDS)(
+    "reads %j as %j, as every field that takes a 32-byte value does",
+    (text, word) => {
+      expect(pastedId(text)).toBe(word);
+      expect(pastedId(text)).toBe(typedWord(text));
+    }
+  );
 
   it("turns a signed body back into the codec's values", () => {
     expect(valueFromSigned(MODEL_REGISTER_BODY, signedListing)).toEqual(

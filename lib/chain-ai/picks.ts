@@ -8,6 +8,7 @@ import type {
   StructType,
   UintType,
 } from "@/lib/chain/codec/schema";
+import { typedWord } from "@/lib/chain-transactions/do/typedWord";
 import type { OpRecord } from "@/lib/chain-transactions/opRecords";
 
 import {
@@ -26,13 +27,12 @@ import { readProvider, type ProviderFacts, type Read } from "./reads";
  * chosen model, channel or provider before any wallet signs.
  */
 
-const WORD = /^0x[0-9a-f]{64}$/;
-
-/** A 32-byte ID as pasted: 64 hex digits after 0x, any case, spaces around. */
-export function pastedId(text: string): Hex | null {
-  const id = text.trim().toLowerCase();
-  return WORD.test(id) ? (id as Hex) : null;
-}
+/**
+ * A 32-byte ID as pasted: 64 hex digits after 0x, any case, spaces around,
+ * by the one rule every field that takes such a value reads it by
+ * (lib/chain-transactions/do/typedWord.ts).
+ */
+export const pastedId = (text: string): Hex | null => typedWord(text);
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
