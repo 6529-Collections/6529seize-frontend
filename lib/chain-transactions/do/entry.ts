@@ -157,8 +157,9 @@ export type DoActor = "identity" | "wallet";
 export type DoParams = Readonly<Record<string, string>>;
 
 /**
- * What each pick's own `read` found, by the pick field's name, once its
- * item is picked; a pick with no `read`, or none picked yet, isn't here.
+ * What each pick's own `read` found, or the item picked's own `found`, by
+ * the pick or file field's name, once its item is picked; a field with
+ * neither, or none picked yet, isn't here.
  */
 export type DoFound = Readonly<Record<string, unknown>>;
 
@@ -239,6 +240,14 @@ export interface DoPickItem {
   readonly unavailable?: DoSay;
   /** The other body fields this choice sets, by name. */
   readonly sets?: DoBody;
+  /**
+   * What the item already holds that the screen would otherwise read once
+   * it is picked (a file's wallet, its network and who signs for it): it
+   * goes to `found` under the field's name, as a pick's own `read` result
+   * does. Only for a pick of one at the body's top, and never on a field
+   * with a `read`.
+   */
+  readonly found?: unknown;
 }
 
 /**

@@ -84,6 +84,23 @@ describe("a pick's items", () => {
     ).toEqual([]);
   });
 
+  it("carry what they found only in a pick of one, where it goes to found under the field's name", () => {
+    const network = { networkId: `0x${"cd".repeat(32)}`, signer: "wallet" };
+    const items: readonly DoPickItem[] = [
+      { key: "with", value: WORK, say, found: network },
+      { key: "without", value: WORK, say },
+    ];
+    expect(pickItemsProblems(items)).toEqual([]);
+    expect(pickItemsProblems(items, undefined, [])).toEqual([]);
+    // Picked, the item comes back whole, what it found with it.
+    expect(pickedItems(items, ["with"])).toEqual({ items: [items[0]] });
+    for (const many of ["any", "ordered"] as const) {
+      expect(pickItemsProblems(items, many)).toEqual([
+        "with: carries found in a pick of several",
+      ]);
+    }
+  });
+
   it("are picked in their own order for any, in the order picked for ordered", () => {
     const items: readonly DoPickItem[] = ["a", "b", "c"].map((key) => ({
       key,
