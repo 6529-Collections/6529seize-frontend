@@ -12,8 +12,8 @@ import {
   memberProof,
   SHARED_NODE as N,
   SHARED_POLICY_RULES,
-  sharedCreateGuard,
   sharedCreateProblem,
+  sharedCreateRefusal,
   sharedPolicyFault,
   sharedPolicyFaultKey,
   sharedPolicyGuard,
@@ -505,29 +505,29 @@ describe("a new shared wallet's members", () => {
   ] as const)("%s", (_name, more, problem) => {
     const given = input(more as Partial<SharedCreateInput>);
     expect(sharedCreateProblem(given)).toBe(problem);
-    const line = sharedCreateGuard("en-US", given);
-    expect(line === null).toBe(problem === null);
-    if (line !== null) {
-      expect(messages[line.key]).toBeDefined();
+    const refusal = sharedCreateRefusal(given);
+    expect(refusal === null).toBe(problem === null);
+    if (refusal !== null) {
+      expect(messages[refusal.say.key]).toBeDefined();
     }
   });
 
   it("says which member, and how many members a shared wallet takes", () => {
-    const line = sharedCreateGuard("en-US", input({}));
-    expect(line?.key).toBe("transactions.do.shared.unproven");
-    expect(line?.values?.["member"]).toEqual(expect.stringContaining("59b0"));
-    const count = sharedCreateGuard(
-      "en-US",
+    const unproven = sharedCreateRefusal(input({}));
+    expect(unproven?.say.key).toBe("transactions.do.shared.unproven");
+    expect(unproven?.member?.address).toBe(WHO.R);
+    const count = sharedCreateRefusal(
       input({ body: { ...body, members: [] } })
     );
     expect(count).toEqual({
-      tone: "bad",
-      key: "transactions.do.shared.refused.members",
-      values: { count: 16 },
+      say: {
+        tone: "bad",
+        key: "transactions.do.shared.refused.members",
+        values: { count: 16 },
+      },
+      member: null,
     });
-    expect(sharedCreateGuard("en-US", input({ creator: null }))?.tone).toBe(
-      "dim"
-    );
+    expect(sharedCreateRefusal(input({ creator: null }))?.say.tone).toBe("dim");
   });
 
   it("has words for every fault", () => {

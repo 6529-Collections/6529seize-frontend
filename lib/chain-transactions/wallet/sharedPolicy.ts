@@ -1,4 +1,3 @@
-import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { encodeCe } from "@/lib/chain/codec/ce";
@@ -6,7 +5,6 @@ import type { SharedCreateBody } from "@/lib/chain/codec/sharedOps";
 import { SHARED_CREATE_BODY } from "@/lib/chain/codec/sharedOps";
 import type { Say } from "@/lib/chain-transactions/send";
 
-import { memberName } from "./members";
 import { runsOf, wordAddress } from "./policyCheck";
 import { MEMBER_KIND, RULE_CLASS } from "./policyRules";
 import type { RuleMember, RuleNode } from "./policyRules";
@@ -600,21 +598,6 @@ export function sharedCreateRefusal(input: SharedCreateInput): {
     say: faultSay(problem, input.rules ?? SHARED_POLICY_RULES),
     member: null,
   };
-}
-
-/** The do screen's words for a new shared wallet's first problem. */
-export function sharedCreateGuard(
-  locale: SupportedLocale,
-  input: SharedCreateInput
-): Say | null {
-  const refusal = sharedCreateRefusal(input);
-  if (refusal === null) {
-    return null;
-  }
-  const { say, member } = refusal;
-  return member === null
-    ? say
-    : { ...say, values: { member: memberName(locale, member) } };
 }
 
 function faultSay(fault: SharedPolicyFault, rules: SharedPolicyRules): Say {

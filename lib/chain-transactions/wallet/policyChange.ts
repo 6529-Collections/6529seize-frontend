@@ -1,4 +1,3 @@
-import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { ZERO32 } from "@/lib/chain/codec/envelope";
@@ -7,10 +6,8 @@ import type {
   PolicySet2Body,
 } from "@/lib/chain/codec/walletOps";
 import { CANCEL_KIND, SAFETY_LANES } from "@/lib/chain/codec/walletOps";
-import { msText } from "@/lib/chain-transactions/records/format";
 import type { Say } from "@/lib/chain-transactions/send";
 
-import { signerName } from "./members";
 import {
   policyReadOf,
   strengthens,
@@ -31,13 +28,12 @@ import { refusalWords } from "./refusals";
 import type { WalletPolicyRead, WalletRulesRead } from "./walletRules";
 
 /**
- * A change to a wallet's own rules (POLICY_SET at opVersion 2), a stop of
- * a waiting change (POLICY_CANCEL), and a permission taken back by a
- * wallet with rules (CAPABILITY_REVOKE), as the 6529 chain judges who
- * signs them (chain-tx `wallet_rules.rs`, `judge`, `lane_rule`) and what
- * their handlers do (chain-exec `wallet.rs`, `policy_set` and
- * `policy_cancel`), over the wallet's rules as the page read them. Each
- * is signed with principal zero; helpers sign the first two, not a revoke.
+ * A change to a wallet's own rules (POLICY_SET at opVersion 2) and a stop
+ * of a waiting change (POLICY_CANCEL), as the 6529 chain judges who signs
+ * them (chain-tx `wallet_rules.rs`, `judge`, `lane_rule`) and what their
+ * handlers do (chain-exec `wallet.rs`, `policy_set` and `policy_cancel`),
+ * over the wallet's rules as the page read them. Each is signed with
+ * principal zero, and a helper may sign either.
  */
 
 /** How often the member named for it can stop a recovery alone. */
@@ -269,38 +265,6 @@ export const waitsKey = (timing: {
     : "transactions.do.rules.waits";
 };
 
-/** The change's timing in lines for the confirm. */
-export function policySetFacts(
-  locale: SupportedLocale,
-  timing: PolicySetTiming
-): readonly Say[] {
-  if (timing.atOnce) {
-    const lines: Say[] = [
-      {
-        tone: "ok",
-        key: timing.first
-          ? "transactions.do.rules.first"
-          : "transactions.do.rules.atOnce",
-      },
-    ];
-    if (timing.dropsWaiting) {
-      lines.push({ tone: "dim", key: "transactions.do.rules.drops" });
-    }
-    return lines;
-  }
-  const lines: Say[] = [
-    {
-      tone: "warn",
-      key: waitsKey(timing),
-      values: { time: msText(locale, BigInt(timing.appliesAtMs)) },
-    },
-  ];
-  if (timing.replacesWaiting) {
-    lines.push({ tone: "dim", key: "transactions.do.rules.replaces" });
-  }
-  return lines;
-}
-
 /**
  * `policyDelayMs` from the answer of GET /v1/ops: how long a looser
  * change waits; null when it doesn't read.
@@ -440,133 +404,4 @@ export function policyCancelProblem(
   }
   const wanted = body.kind === CANCEL_KIND.RECOVERY ? "recovery" : "weakening";
   return waiting === wanted ? null : "NOT_FOUND";
-}
-
-/** The member the rules name to stop a recovery alone, named; null for none. */
-function soloStopName(
-  locale: SupportedLocale,
-  policy: WalletPolicyRead
-): string | null {
-  const solo =
-    policy.soloStop === null ? undefined : policy.members[policy.soloStop];
-  const address = solo?.address ?? null;
-  return address === null ? null : signerName(locale, policy.members, address);
-}
-
-export function policyCancelGuard(
-  locale: SupportedLocale,
-  input: PolicyCancelInput
-): Say | null {
-  const problem = policyCancelProblem(input);
-  const { rules, nowMs } = input;
-  if (problem === "SOLO_WAIT" && rules !== null) {
-    return {
-      tone: "bad",
-      key: "transactions.do.stop.soloWait",
-      values: {
-        member: soloStopName(locale, policyAt(rules, nowMs)) ?? "",
-        time: msText(locale, BigInt(rules.lastSoloStopMs + SOLO_STOP_EVERY_MS)),
-      },
-    };
-  }
-  if (problem === null) {
-    return null;
-  }
-  if (problem === "KIND") {
-    return { tone: "bad", key: "transactions.do.stop.kind" };
-  }
-  if (problem === "SIGNATURE_LIST") {
-    return { tone: "bad", key: SIGNED_TWICE };
-  }
-  return refused("POLICY_CANCEL", problem);
-}
-
-/**
- * What waits, in lines for the cancel screen: the change or recovery and
- * when it applies, and whether the member named for it can stop a
- * recovery alone, now or from when.
- */
-export function policyCancelFacts(
-  locale: SupportedLocale,
-  rules: WalletRulesRead | null,
-  nowMs: number
-): readonly Say[] {
-  const waiting = rules === null ? null : waitingAt(rules, nowMs);
-  if (rules === null || waiting === null || rules.pending === null) {
-    return [{ tone: "dim", key: "transactions.do.stop.none" }];
-  }
-  const time = (ms: number) => msText(locale, BigInt(ms));
-  const lines: Say[] = [
-    {
-      tone: "warn",
-      key:
-        waiting === "recovery"
-          ? "transactions.do.stop.recovery"
-          : "transactions.do.stop.weakening",
-      values: { time: time(rules.pending.appliesAtMs) },
-    },
-  ];
-  const member = soloStopName(locale, policyAt(rules, nowMs));
-  if (waiting === "recovery" && member !== null) {
-    lines.push(
-      soloStopFree(rules, nowMs)
-        ? {
-            tone: "dim",
-            key: "transactions.do.stop.solo",
-            values: { member },
-          }
-        : {
-            tone: "dim",
-            key: "transactions.do.stop.soloAgain",
-            values: {
-              member,
-              time: time(rules.lastSoloStopMs + SOLO_STOP_EVERY_MS),
-            },
-          }
-    );
-  }
-  return lines;
-}
-
-// ------------------------------------------------------------ CAPABILITY_REVOKE
-
-/**
- * A permission taken back by a wallet with rules of its own, as its rules
- * judge the signers: any one member that is not a helper, or a minimal
- * set of the MONEY rule; on nonce lanes 8 to 15, signers that meet
- * POLICY, RECOVERY or the stop rule. Null when they can sign it; a wallet
- * with no rules signs alone with its own key.
- */
-export function walletRevokeProblem(input: {
-  readonly rules: WalletRulesRead | null;
-  readonly signers: readonly string[];
-  readonly nonceLane: number;
-  readonly nowMs: number;
-}): "KEY_NOT_BOUND" | "SIGNATURE_LIST" | "SIGNER_THRESHOLD" | null {
-  const { rules, signers, nonceLane, nowMs } = input;
-  if (rules === null) {
-    return signers.length > 1 ? "SIGNATURE_LIST" : null;
-  }
-  const policy = policyAt(rules, nowMs);
-  const signed = signerSet(policy.members, signers, false);
-  if (!signed.ok) {
-    return signed.problem;
-  }
-  if (!laneAllows(policy, signed.set, nonceLane)) {
-    return "SIGNER_THRESHOLD";
-  }
-  const alone = signers.length === 1;
-  return alone || meetsMinimal(policy.nodes, RULE_CLASS.MONEY, signed.set)
-    ? null
-    : "SIGNER_THRESHOLD";
-}
-
-export function walletRevokeGuard(
-  input: Parameters<typeof walletRevokeProblem>[0]
-): Say | null {
-  const problem = walletRevokeProblem(input);
-  if (problem === "SIGNATURE_LIST") {
-    return { tone: "bad", key: SIGNED_TWICE };
-  }
-  return problem === null ? null : refused("CAPABILITY_REVOKE", problem);
 }

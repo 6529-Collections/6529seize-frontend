@@ -92,6 +92,7 @@ function rulesOf(
     readonly pending?: { kind: WalletPending["kind"]; appliesAtMs: number };
     readonly lastSoloStopMs?: number;
     readonly lock?: WalletRulesRead["lock"];
+    readonly cooldown?: WalletRulesRead["cooldown"];
   } = {}
 ): WalletRulesRead {
   const read = policyReadOf(policy);
@@ -101,7 +102,7 @@ function rulesOf(
     balance: 0n,
     policy: read,
     lock: more.lock ?? null,
-    cooldown: [],
+    cooldown: more.cooldown ?? [],
     pending:
       more.pending === undefined ? null : { ...more.pending, policy: read },
     lastSoloStopMs: more.lastSoloStopMs ?? 0,
@@ -233,6 +234,167 @@ describe("the screens of a wallet's own rules", () => {
         },
       },
     ]);
+  });
+
+  it("says who waits to lock alone again, soonest first", () => {
+    const lock = {
+      locker: WHO.R,
+      confirmed: false,
+      sinceMs: T - DAY,
+      lapseAtMs: T + 6 * DAY,
+    };
+    const rules = rulesOf(DEFAULT, {
+      lock,
+      cooldown: [
+        { member: WHO.P, untilMs: T + 5 * DAY },
+        { member: WHO.B, untilMs: T + 2 * DAY },
+        // A wait already over isn't said.
+        { member: WHO.X, untilMs: T },
+      ],
+    });
+    expect(
+      notes("lock-wallet", {}, { rules, wallet: WHO.P, policyDelayMs: DAY })
+    ).toEqual([
+      {
+        words: "transactions.do.lock.state.one",
+        values: {
+          member: shortAddress(WHO.R),
+          since: time(T - DAY),
+          lapse: time(T + 6 * DAY),
+        },
+      },
+      {
+        words: "transactions.do.lock.waits",
+        values: { member: shortAddress(WHO.B), time: time(T + 2 * DAY) },
+      },
+      {
+        words: "transactions.do.lock.waits",
+        values: { member: shortAddress(WHO.P), time: time(T + 5 * DAY) },
+      },
+    ]);
+  });
+
+  it("says a waiting recovery holds a lock past its end, and a confirmed lock stays", () => {
+    const lock = {
+      locker: WHO.R,
+      confirmed: false,
+      sinceMs: T - 8 * DAY,
+      lapseAtMs: T - DAY,
+    };
+    const lines = (rules: WalletRulesRead | null) =>
+      notes("lock-wallet", {}, { rules, wallet: WHO.P, policyDelayMs: DAY });
+    const recovery = { kind: "recovery" as const, appliesAtMs: T + DAY };
+    expect(lines(rulesOf(DEFAULT, { lock, pending: recovery }))).toEqual([
+      {
+        words: "transactions.do.lock.state.held",
+        values: { member: shortAddress(WHO.R), since: time(T - 8 * DAY) },
+      },
+    ]);
+    // With no recovery waiting it has ended, and its locker waits 7 days
+    // from its end.
+    expect(lines(rulesOf(DEFAULT, { lock }))).toEqual([
+      { words: "transactions.do.lock.state.none" },
+      {
+        words: "transactions.do.lock.waits",
+        values: { member: shortAddress(WHO.R), time: time(T + 6 * DAY) },
+      },
+    ]);
+    const firm = { ...lock, confirmed: true, lapseAtMs: null };
+    expect(lines(rulesOf(DEFAULT, { lock: firm }))).toEqual([
+      {
+        words: "transactions.do.lock.state.confirmed",
+        values: { since: time(T - 8 * DAY) },
+      },
+    ]);
+    expect(lines(rulesOf(DEFAULT))).toEqual([
+      { words: "transactions.do.lock.state.none" },
+    ]);
+    expect(lines(null)).toEqual([]);
+  });
+
+  it("says when a change of rules applies, and what it does to one that waits", () => {
+    const own = (rules: WalletRulesRead, wallet: string = WHO.P) => ({
+      rules,
+      wallet,
+      policyDelayMs: 2 * DAY,
+      ruleVersion: 17,
+    });
+    const withLimit = (
+      by: (limit: bigint) => bigint,
+      r: ReturnType<typeof own>
+    ) => {
+      const now = entry("set-signing-rules").prefill?.(r, ctx(WHO.P)) ?? {};
+      const body = { ...now, dailyLimit: by(now["dailyLimit"] as bigint) };
+      return notes("set-signing-rules", body, r);
+    };
+    const lower = (limit: bigint) => limit / 2n;
+    const higher = (limit: bigint) => limit * 2n;
+    const weakening = rulesOf(DEFAULT, {
+      pending: { kind: "weakening", appliesAtMs: T + DAY },
+    });
+    const waits = {
+      words: "transactions.do.rules.waits",
+      values: { time: time(T + 2 * DAY) },
+    };
+    expect(withLimit(lower, own(rulesOf(DEFAULT)))).toEqual([
+      { words: "transactions.do.rules.atOnce" },
+    ]);
+    expect(withLimit(lower, own(weakening))).toEqual([
+      { words: "transactions.do.rules.atOnce" },
+      { words: "transactions.do.rules.drops" },
+    ]);
+    expect(withLimit(higher, own(rulesOf(DEFAULT)))).toEqual([waits]);
+    expect(withLimit(higher, own(weakening))).toEqual([
+      waits,
+      { words: "transactions.do.rules.replaces" },
+    ]);
+    // A recovery contact's change waits, though it only makes the rules
+    // stricter.
+    expect(withLimit(lower, own(rulesOf(DEFAULT), WHO.R))).toEqual([
+      { ...waits, words: "transactions.do.rules.waits.helper" },
+    ]);
+  });
+
+  it("says when a recovery applies, by who starts it, and what it takes the place of", () => {
+    const lines = (rules: WalletRulesRead, wallet: string) =>
+      notes("start-recovery", {}, { rules, wallet, policyDelayMs: 2 * DAY });
+    const normal = {
+      words: "transactions.do.recovery.normal",
+      values: { time: time(T + 7 * DAY) },
+    };
+    expect(lines(rulesOf(DEFAULT), WHO.B)).toEqual([normal]);
+    // A recovery contact alone waits twice the rules' days.
+    expect(lines(rulesOf(DEFAULT), WHO.R)).toEqual([
+      {
+        words: "transactions.do.recovery.helpers",
+        values: { time: time(T + 14 * DAY) },
+      },
+    ]);
+    for (const kind of ["recovery", "weakening"] as const) {
+      const rules = rulesOf(DEFAULT, {
+        pending: { kind, appliesAtMs: T + DAY },
+      });
+      expect(lines(rules, WHO.B)).toEqual([
+        normal,
+        { words: `transactions.do.recovery.replaces.${kind}` },
+      ]);
+    }
+    // P isn't named in the recovery rule: the screen refuses it, by name,
+    // and says no wait.
+    expect(lines(rulesOf(DEFAULT), WHO.P)).toEqual([]);
+    const reads = {
+      rules: rulesOf(DEFAULT),
+      wallet: WHO.P,
+      policyDelayMs: DAY,
+    };
+    const body = entry("start-recovery").prefill?.(reads, ctx(WHO.P)) ?? {};
+    expect(guard("start-recovery", body, reads)).toEqual({
+      words: "transactions.do.recovery.notNamed",
+      values: { member: shortAddress(WHO.P) },
+    });
+    expect(
+      guard("start-recovery", body, { ...reads, wallet: WHO.B })
+    ).toBeNull();
   });
 
   it("starts a wallet with no rules on rules it signs alone, in force at once", () => {
@@ -578,6 +740,59 @@ describe("the screens of a wallet's own rules", () => {
       words: "transactions.do.stop.soloWait",
       values: { member: shortAddress(WHO.P), time: time(T + 29 * DAY) },
     });
+    expect(notes("cancel-waiting-change", {}, reads)).toEqual([
+      {
+        words: "transactions.do.stop.recovery",
+        values: { time: time(T + 7 * DAY) },
+      },
+      {
+        words: "transactions.do.stop.soloAgain",
+        values: { member: shortAddress(WHO.P), time: time(T + 29 * DAY) },
+      },
+    ]);
+  });
+
+  it("says each stop the chain would refuse, and what waits or that nothing does", () => {
+    const reads = (rules: WalletRulesRead | null, wallet: string = WHO.P) => ({
+      rules,
+      wallet,
+      policyDelayMs: DAY,
+    });
+    const stop = (kind: number, r: ReturnType<typeof reads>) =>
+      guard("cancel-waiting-change", { kind }, r);
+    const recovery = rulesOf(DEFAULT, {
+      pending: { kind: "recovery", appliesAtMs: T + 7 * DAY },
+    });
+    const notFound = {
+      words: "transactions.records.POLICY_CANCEL.refused.NOT_FOUND",
+    };
+    expect(stop(CANCEL_KIND.RECOVERY, reads(recovery))).toBeNull();
+    expect(stop(CANCEL_KIND.CONTROL, reads(recovery))).toEqual({
+      words: "transactions.do.stop.kind",
+    });
+    // P meets the default rules' stop rule alone, but no looser change
+    // waits; and a wallet with no rules has nothing waiting.
+    expect(stop(CANCEL_KIND.WEAKENING, reads(recovery))).toEqual(notFound);
+    expect(stop(CANCEL_KIND.WEAKENING, reads(null))).toEqual(notFound);
+    expect(stop(CANCEL_KIND.RECOVERY, reads(recovery, WHO.X))).toEqual({
+      words: "transactions.records.refused.KEY_NOT_BOUND",
+    });
+    // B alone doesn't meet the stop rule, and isn't named to stop alone.
+    expect(stop(CANCEL_KIND.RECOVERY, reads(recovery, WHO.B))).toEqual({
+      words: "transactions.records.refused.SIGNER_THRESHOLD",
+    });
+    const weakening = rulesOf(DEFAULT, {
+      pending: { kind: "weakening", appliesAtMs: T + 2 * DAY },
+    });
+    expect(notes("cancel-waiting-change", {}, reads(weakening))).toEqual([
+      {
+        words: "transactions.do.stop.weakening",
+        values: { time: time(T + 2 * DAY) },
+      },
+    ]);
+    expect(notes("cancel-waiting-change", {}, reads(rulesOf(DEFAULT)))).toEqual(
+      [{ words: "transactions.do.stop.none" }]
+    );
   });
 });
 

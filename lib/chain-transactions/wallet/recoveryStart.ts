@@ -1,11 +1,7 @@
-import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { RecoveryStart2Body } from "@/lib/chain/codec/walletOps";
-import { msText } from "@/lib/chain-transactions/records/format";
-import type { Say } from "@/lib/chain-transactions/send";
 
-import { memberName } from "./members";
 import { walletPolicyFault, walletPolicyFaultKey } from "./policyCheck";
 import type { WalletPolicyFault } from "./policyCheck";
 import { policyAt, waitingAt } from "./policyChange";
@@ -282,20 +278,6 @@ export function recoveryStartRefusal(
   };
 }
 
-export function recoveryStartGuard(
-  locale: SupportedLocale,
-  input: RecoveryStartInput
-): Say | null {
-  const refusal = recoveryStartRefusal(input);
-  if (refusal === null) {
-    return null;
-  }
-  const { key, member } = refusal;
-  return member === null
-    ? { tone: "bad", key }
-    : { tone: "bad", key, values: { member: memberName(locale, member) } };
-}
-
 /** When a recovery these signers start applies, and what it replaces. */
 interface RecoveryStartTiming {
   readonly delay: RecoveryDelay;
@@ -326,34 +308,4 @@ export function recoveryStartTiming(input: {
     appliesAtMs: nowMs + recoveryDelayMs(policy, check.delay, policyDelayMs),
     replaces: waitingAt(rules, nowMs),
   };
-}
-
-const DELAY_KEYS: Readonly<Record<RecoveryDelay, MessageKey>> = {
-  fast: "transactions.do.recovery.fast",
-  helpers: "transactions.do.recovery.helpers",
-  normal: "transactions.do.recovery.normal",
-};
-
-/** The recovery's wait, and what it replaces, in lines for the screen. */
-export function recoveryStartFacts(
-  locale: SupportedLocale,
-  timing: RecoveryStartTiming
-): readonly Say[] {
-  const lines: Say[] = [
-    {
-      tone: "warn",
-      key: DELAY_KEYS[timing.delay],
-      values: { time: msText(locale, BigInt(timing.appliesAtMs)) },
-    },
-  ];
-  if (timing.replaces !== null) {
-    lines.push({
-      tone: "dim",
-      key:
-        timing.replaces === "recovery"
-          ? "transactions.do.recovery.replaces.recovery"
-          : "transactions.do.recovery.replaces.weakening",
-    });
-  }
-  return lines;
 }

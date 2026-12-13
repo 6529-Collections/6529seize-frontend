@@ -14,7 +14,6 @@ import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
 import { LOCK_ACTION, POLICY_SET_2 } from "@/lib/chain/codec/walletOps";
 import {
   lockAt,
-  lockFacts,
   lockWaitUntil,
   walletLockGuard,
   walletLockProblem,
@@ -284,53 +283,5 @@ describe("what the page says", () => {
         nowMs: 2_000,
       })
     ).toBeNull();
-  });
-
-  it("says who locked, until when, and who waits", () => {
-    const day = 86_400_000;
-    const read = readOf(
-      {
-        lock: ["R", 0, 1764720000000, 1764720000000 + 7 * day],
-        cooldown: [["B", 1764720000000 + 3 * day]],
-        pending: null,
-      },
-      1764720000000
-    );
-    const lines = lockFacts("en-US", read, 1764720000000 + day);
-    expect(lines.map((l) => l.key)).toEqual([
-      "transactions.do.lock.state.one",
-      "transactions.do.lock.waits",
-    ]);
-    expect(lines[0]?.values?.["member"]).toBe(
-      "Recovery contact 0x59b0f1…a1419f"
-    );
-    expect(lines[1]?.values?.["member"]).toBe("Wallet 0xfa1967…76aa97");
-    for (const line of lines) {
-      expect(messages[line.key]).toBeDefined();
-    }
-  });
-
-  it("says a waiting recovery holds the lock, and a confirmed lock stays", () => {
-    const held = readOf(
-      {
-        lock: ["R", 0, 1770768000000, 1771372800000],
-        cooldown: [],
-        pending: [2, 1772064000000],
-      },
-      1770854400000
-    );
-    expect(lockFacts("en-US", held, 1771632000000).map((l) => l.key)).toEqual([
-      "transactions.do.lock.state.held",
-    ]);
-    const firm = readOf(
-      { lock: ["P", 1, 1765670400000, 0], cooldown: [], pending: null },
-      1765670400000
-    );
-    expect(lockFacts("en-US", firm, 1769904000000).map((l) => l.key)).toEqual([
-      "transactions.do.lock.state.confirmed",
-    ]);
-    expect(lockFacts("en-US", readOf(NOTHING, 0), 1).map((l) => l.key)).toEqual(
-      ["transactions.do.lock.state.none"]
-    );
   });
 });

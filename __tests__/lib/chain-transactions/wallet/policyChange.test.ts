@@ -10,19 +10,15 @@ import { CANCEL_KIND, POLICY_SET_2 } from "@/lib/chain/codec/walletOps";
 import { policyReadOf } from "@/lib/chain-transactions/wallet/policyCheck";
 import {
   isSoloStop,
-  policyCancelFacts,
-  policyCancelGuard,
   policyCancelPrefill,
   policyCancelProblem,
   policyDelayMsOf,
-  policySetFacts,
   policySetGuard,
   policySetProblem,
   policySetTiming,
   ruleVersionOf,
   SOLO_STOP_LANE,
-  walletRevokeGuard,
-  walletRevokeProblem,
+  waitsKey,
 } from "@/lib/chain-transactions/wallet/policyChange";
 import type {
   WalletPending,
@@ -30,11 +26,12 @@ import type {
 } from "@/lib/chain-transactions/wallet/walletRules";
 
 /**
- * A change of a wallet's rules, a cancel of a waiting change, and a
- * permission taken back by a wallet with rules, as the page judges them
- * before any draft, against the validator's vectors for the default rules
- * (P an everyday wallet, B a recovery wallet, R a recovery contact) and
- * the two-signer rules of P and B, with P named to stop a recovery alone.
+ * A change of a wallet's rules and a cancel of a waiting change, as the
+ * page judges them before any draft, against the validator's vectors for
+ * the default rules (P an everyday wallet, B a recovery wallet, R a
+ * recovery contact) and the two-signer rules of P and B, with P named to
+ * stop a recovery alone. What each screen says is tested on its screen
+ * (do/walletEntries.test.ts).
  */
 
 const messages = EN_US_MESSAGES as Readonly<Record<string, string>>;
@@ -243,28 +240,13 @@ describe("a change of the wallet's rules", () => {
         replacesWaiting: true,
       }
     );
-    const helper = timing(lower, rulesOf(DEFAULT), [WHO.P, WHO.R]);
-    expect(helper).toEqual({
+    expect(timing(lower, rulesOf(DEFAULT), [WHO.P, WHO.R])).toEqual({
       atOnce: false,
       appliesAtMs: T + delay,
       byHelper: true,
       byStop: false,
       replacesWaiting: false,
     });
-    const lines = policySetFacts("en-US", helper);
-    expect(lines.map((line) => line.key)).toEqual([
-      "transactions.do.rules.waits.helper",
-    ]);
-    expect(lines[0]?.values?.["time"]).toEqual(expect.any(String));
-    for (const t of [
-      timing(DEFAULT, null, [WHO.P]),
-      timing(lower, rulesOf(DEFAULT, weakening), [WHO.P, WHO.B]),
-      timing(higher, rulesOf(DEFAULT, weakening), [WHO.P, WHO.B]),
-    ]) {
-      for (const line of policySetFacts("en-US", t)) {
-        expect(messages[line.key]).toBeDefined();
-      }
-    }
   });
 
   it("reads how long a looser change waits from the chain's figures", () => {
@@ -331,10 +313,7 @@ describe("a change of the wallet's rules", () => {
       for (const version of [17, 18, null]) {
         expect(policySetTiming(at(version))).toEqual(waits);
       }
-      const lines = policySetFacts("en-US", waits);
-      expect(lines.map((line) => line.key)).toEqual([
-        "transactions.do.rules.waits.stop",
-      ]);
+      expect(waitsKey(waits)).toBe("transactions.do.rules.waits.stop");
       expect(messages["transactions.do.rules.waits.stop"]).toBeDefined();
     });
 
@@ -475,109 +454,27 @@ describe("a cancel of a waiting change", () => {
     expect(SOLO_STOP_LANE).toBeLessThan(8);
   });
 
-  it("says each refusal, and what waits, in words the page has", () => {
+  it("names each refusal", () => {
     const T = 1_800_000_000_000;
     const rules = rulesOf(TWO, {
       pending: { kind: "recovery", appliesAtMs: T + DAY },
       lastSoloStopMs: T - DAY,
     });
-    const guard = (kind: number, signers: string[]) =>
-      policyCancelGuard("en-US", {
+    const problem = (kind: number, signers: string[]) =>
+      policyCancelProblem({
         body: { kind },
         rules,
         signers,
         nonceLane: 0,
         nowMs: T,
       });
-    const wait = guard(CANCEL_KIND.RECOVERY, [WHO.P]);
-    expect(wait?.key).toBe("transactions.do.stop.soloWait");
-    expect(wait?.values?.["member"]).toMatch(/^Wallet 0xf699be/);
-    expect(guard(CANCEL_KIND.CONTROL, [WHO.P])?.key).toBe(
-      "transactions.do.stop.kind"
+    expect(problem(CANCEL_KIND.RECOVERY, [WHO.P])).toBe("SOLO_WAIT");
+    expect(problem(CANCEL_KIND.CONTROL, [WHO.P])).toBe("KIND");
+    expect(problem(CANCEL_KIND.WEAKENING, [WHO.P, WHO.B])).toBe("NOT_FOUND");
+    expect(problem(CANCEL_KIND.RECOVERY, [WHO.P, WHO.P])).toBe(
+      "SIGNATURE_LIST"
     );
-    expect(guard(CANCEL_KIND.WEAKENING, [WHO.P, WHO.B])?.key).toBe(
-      "transactions.records.POLICY_CANCEL.refused.NOT_FOUND"
-    );
-    expect(guard(CANCEL_KIND.RECOVERY, [WHO.P, WHO.P])?.key).toBe(
-      "transactions.do.member.signedTwice"
-    );
-    expect(guard(CANCEL_KIND.RECOVERY, [WHO.X])?.key).toBe(
-      "transactions.records.refused.KEY_NOT_BOUND"
-    );
-    expect(guard(CANCEL_KIND.RECOVERY, [WHO.P, WHO.B])).toBeNull();
-    const facts = policyCancelFacts("en-US", rules, T);
-    expect(facts.map((line) => line.key)).toEqual([
-      "transactions.do.stop.recovery",
-      "transactions.do.stop.soloAgain",
-    ]);
-    const free = rulesOf(TWO, {
-      pending: { kind: "recovery", appliesAtMs: T + DAY },
-    });
-    expect(policyCancelFacts("en-US", free, T).map((l) => l.key)).toEqual([
-      "transactions.do.stop.recovery",
-      "transactions.do.stop.solo",
-    ]);
-    expect(policyCancelFacts("en-US", null, T).map((l) => l.key)).toEqual([
-      "transactions.do.stop.none",
-    ]);
-    for (const key of [
-      "transactions.do.stop.soloWait",
-      "transactions.do.stop.kind",
-      "transactions.do.stop.recovery",
-      "transactions.do.stop.weakening",
-      "transactions.do.stop.solo",
-      "transactions.do.stop.soloAgain",
-      "transactions.do.stop.none",
-      "transactions.records.POLICY_CANCEL.refused.NOT_FOUND",
-      "transactions.records.refused.KEY_NOT_BOUND",
-      "transactions.records.refused.SIGNER_THRESHOLD",
-    ]) {
-      expect(messages[key]).toBeDefined();
-    }
-  });
-});
-
-describe("a permission taken back by a wallet with rules", () => {
-  it.each(VECTORS.signers.filter((c) => c.operation === "revoke"))(
-    "$id: $expect",
-    (vector) => {
-      const problem = walletRevokeProblem({
-        rules: rulesOf(DEFAULT),
-        signers: who(vector.signers),
-        nonceLane: 0,
-        nowMs: 0,
-      });
-      expect(outcome(problem)).toBe(vector.expect);
-    }
-  );
-
-  it("takes one member alone or the payment signers, and on the safety nonce lanes only those who keep the rules", () => {
-    const rules = rulesOf(DEFAULT);
-    const problem = (signers: string[], nonceLane: number) =>
-      walletRevokeProblem({ rules, signers, nonceLane, nowMs: 0 });
-    expect(problem([WHO.P, WHO.B], 0)).toBeNull();
-    expect(problem([WHO.P], 8)).toBe("SIGNER_THRESHOLD");
-    expect(problem([WHO.B], 8)).toBeNull();
-    expect(problem([WHO.B, WHO.R], 0)).toBe("KEY_NOT_BOUND");
-    expect(
-      walletRevokeProblem({
-        rules: null,
-        signers: [WHO.P],
-        nonceLane: 0,
-        nowMs: 0,
-      })
-    ).toBeNull();
-    const line = walletRevokeGuard({
-      rules,
-      signers: [WHO.P],
-      nonceLane: 8,
-      nowMs: 0,
-    });
-    expect(line?.key).toBe("transactions.records.refused.SIGNER_THRESHOLD");
-    expect(messages[line?.key ?? ""]).toBeDefined();
-    expect(
-      walletRevokeGuard({ rules, signers: [WHO.R], nonceLane: 0, nowMs: 0 })
-        ?.key
-    ).toBe("transactions.records.refused.KEY_NOT_BOUND");
+    expect(problem(CANCEL_KIND.RECOVERY, [WHO.X])).toBe("KEY_NOT_BOUND");
+    expect(problem(CANCEL_KIND.RECOVERY, [WHO.P, WHO.B])).toBeNull();
   });
 });

@@ -12,9 +12,8 @@ import { RULE_CLASS } from "@/lib/chain-transactions/wallet/policyRules";
 import {
   recoveryDelayMs,
   recoveryMembers,
-  recoveryStartFacts,
-  recoveryStartGuard,
   recoveryStartProblem,
+  recoveryStartRefusal,
   recoveryStartTiming,
   startersCheck,
   startersOf,
@@ -231,7 +230,7 @@ describe("a recovery's refusals, in the chain's order and in words", () => {
       signers: ["P"],
       problem: "NOT_NAMED",
       key: "transactions.do.recovery.notNamed",
-      member: /^Wallet 0xf699be/,
+      member: /^0xf699be/,
     },
     {
       name: "starters who don't meet the rule (ALL of B and R, B alone)",
@@ -248,7 +247,7 @@ describe("a recovery's refusals, in the chain's order and in words", () => {
       signers: ["P", "B", "R"],
       problem: "NOT_NEEDED",
       key: "transactions.do.recovery.notNeeded",
-      member: /^Wallet 0xf699be/,
+      member: /^0xf699be/,
     },
     {
       name: "a waiting change, and starters who can't cancel it",
@@ -276,19 +275,18 @@ describe("a recovery's refusals, in the chain's order and in words", () => {
       nowMs: T,
     };
     expect(recoveryStartProblem(input)).toBe(c.problem);
-    const line = recoveryStartGuard("en-US", input);
-    expect(line?.key ?? null).toBe(c.key);
+    const refusal = recoveryStartRefusal(input);
+    expect(refusal?.key ?? null).toBe(c.key);
     if (c.key !== null) {
-      expect(line?.tone).toBe("bad");
       expect(messages[c.key]).toBeDefined();
     }
-    expect(line?.values?.["member"]).toEqual(
+    expect(refusal?.member?.address ?? undefined).toEqual(
       c.member === undefined ? undefined : expect.stringMatching(c.member)
     );
   });
 });
 
-describe("a recovery's wait, in lines for the screen", () => {
+describe("a recovery's wait", () => {
   const timing = (signers: string[], rules: WalletRulesRead | null) =>
     recoveryStartTiming({
       rules,
@@ -317,35 +315,13 @@ describe("a recovery's wait, in lines for the screen", () => {
     expect(timing(["P"], rules)).toBeNull();
     expect(timing(["X"], rules)).toBeNull();
     expect(timing(["B"], null)).toBeNull();
-
-    const keys = (signers: string[], read: WalletRulesRead) => {
-      const t = timing(signers, read);
-      return t === null ? null : recoveryStartFacts("en-US", t);
-    };
-    const each = [
-      keys(["B"], rules),
-      keys(["R"], rules),
-      keys(["B", "R"], rules),
-      keys(["B"], rulesOf(DEFAULT_READ, waiting("recovery"))),
-      keys(["B"], rulesOf(DEFAULT_READ, waiting("weakening"))),
-    ];
-    expect(each.map((lines) => lines?.map((line) => line.key))).toEqual([
-      ["transactions.do.recovery.normal"],
-      ["transactions.do.recovery.helpers"],
-      ["transactions.do.recovery.fast"],
-      [
-        "transactions.do.recovery.normal",
-        "transactions.do.recovery.replaces.recovery",
-      ],
-      [
-        "transactions.do.recovery.normal",
-        "transactions.do.recovery.replaces.weakening",
-      ],
-    ]);
-    for (const line of each.flatMap((lines) => lines ?? [])) {
-      expect(messages[line.key]).toBeDefined();
+    for (const kind of ["recovery", "weakening"] as const) {
+      expect(timing(["B"], rulesOf(DEFAULT_READ, waiting(kind)))).toEqual({
+        delay: "normal",
+        appliesAtMs: T + 7 * DAY,
+        replaces: kind,
+      });
     }
-    expect(each[0]?.[0]?.values?.["time"]).toEqual(expect.any(String));
   });
 
   it("names who can start one, and fills in the starters from the signers", () => {

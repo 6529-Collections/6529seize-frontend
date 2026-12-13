@@ -1,11 +1,8 @@
-import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { LOCK_ACTION } from "@/lib/chain/codec/walletOps";
-import { msText } from "@/lib/chain-transactions/records/format";
 import type { Say } from "@/lib/chain-transactions/send";
 
-import { signerName } from "./members";
 import { meetsMinimal, membersIn, RULE_CLASS, signerSet } from "./policyRules";
 import type {
   WalletCooldown,
@@ -142,65 +139,6 @@ export function walletLockProblem(input: {
     return "LOCK_REFUSED";
   }
   return null;
-}
-
-const timeText = (locale: SupportedLocale, ms: number): string =>
-  msText(locale, BigInt(ms));
-
-/**
- * The lock as it stands at `nowMs`, and who waits to lock alone again, in
- * lines for the lock screen: who locked and when, when an unconfirmed lock
- * ends, and when each waiting member may lock again.
- */
-export function lockFacts(
-  locale: SupportedLocale,
-  rules: WalletRulesRead,
-  nowMs: number
-): readonly Say[] {
-  const state = lockAt(rules, nowMs);
-  const { members } = rules.policy;
-  const { lock } = state;
-  const recoveryWaits =
-    rules.pending?.kind === "recovery" && rules.pending.appliesAtMs > nowMs;
-  const lines: Say[] = [];
-  if (lock === null) {
-    lines.push({ tone: "dim", key: "transactions.do.lock.state.none" });
-  } else if (lock.confirmed) {
-    lines.push({
-      tone: "warn",
-      key: "transactions.do.lock.state.confirmed",
-      values: { since: timeText(locale, lock.sinceMs) },
-    });
-  } else {
-    const member = signerName(locale, members, lock.locker);
-    const since = timeText(locale, lock.sinceMs);
-    lines.push(
-      recoveryWaits || lock.lapseAtMs === null
-        ? {
-            tone: "warn",
-            key: "transactions.do.lock.state.held",
-            values: { member, since },
-          }
-        : {
-            tone: "warn",
-            key: "transactions.do.lock.state.one",
-            values: { member, since, lapse: timeText(locale, lock.lapseAtMs) },
-          }
-    );
-  }
-  for (const entry of [...state.cooldown].sort(
-    (a, b) => a.untilMs - b.untilMs
-  )) {
-    lines.push({
-      tone: "dim",
-      key: "transactions.do.lock.waits",
-      values: {
-        member: signerName(locale, members, entry.member),
-        time: timeText(locale, entry.untilMs),
-      },
-    });
-  }
-  return lines;
 }
 
 /**
