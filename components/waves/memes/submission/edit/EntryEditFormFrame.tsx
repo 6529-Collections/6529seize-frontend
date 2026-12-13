@@ -12,6 +12,8 @@ interface EntryEditFormFrameProps {
   readonly error: string | null;
   /** A calm outcome that isn't an error (a declined signature). */
   readonly notice?: string | null | undefined;
+  /** The edit goes to the 6529 Network, where signing it pays a fee. */
+  readonly onNetwork?: boolean | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly children: ReactNode;
@@ -26,6 +28,7 @@ export function EntryEditFormFrame({
   confirmation,
   error,
   notice = null,
+  onNetwork = false,
   onConfirm,
   onCancel,
   children,
@@ -51,6 +54,7 @@ export function EntryEditFormFrame({
       {confirmation && (
         <EntryEditResetVotesConfirmation
           voterCount={confirmation.voterCount}
+          onNetwork={onNetwork}
           onConfirm={onConfirm}
           onCancel={onCancel}
         />
