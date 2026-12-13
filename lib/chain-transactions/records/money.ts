@@ -201,7 +201,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       "ESCROW_PAST_DEADLINE",
       "OVERBOOKED",
       "INSUFFICIENT_BALANCE",
-      // From rule version 17, a wallet with a daily spending rule can't
+      // From rule version 17, a wallet with a daily limit can't
       // pay more than its rolling window allows at once (chain-exec
       // `holds.rs` step 9, 0x042F, the amount's field).
       "OVER_WINDOW",

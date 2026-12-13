@@ -97,7 +97,7 @@
   "transactions.records.ESCROW_FUND.refused.ESCROW_PAST_DEADLINE": "This held payment's deadline has passed, so nothing more can go in.",
   "transactions.records.ESCROW_FUND.refused.OVERBOOKED": "That's more than this held payment still needs. A fully funded one takes no more.",
   "transactions.records.ESCROW_FUND.refused.INSUFFICIENT_BALANCE": "This wallet doesn't hold enough $fake6529 for this amount plus the fee. Add less, or put more $fake6529 in this wallet first.",
-  "transactions.records.ESCROW_FUND.refused.OVER_WINDOW": "This wallet's daily spending rule doesn't allow this much right now. Add less, or try again later.",
+  "transactions.records.ESCROW_FUND.refused.OVER_WINDOW": "This is more than this wallet's daily limit allows right now. Add less, or wait until the daily limit refills.",
   "transactions.records.ESCROW_RELEASE.label": "Held payment",
   "transactions.records.ESCROW_RELEASE.did": "paid out a held payment",
   "transactions.records.ESCROW_RELEASE.ask": "pay out a held payment",
