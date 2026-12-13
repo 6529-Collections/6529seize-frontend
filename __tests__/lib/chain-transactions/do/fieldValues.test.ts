@@ -1,0 +1,374 @@
+/**
+ * @jest-environment node
+ */
+import type { Hex } from "viem";
+
+import type { MessageKey } from "@/i18n/messages";
+import {
+  address,
+  bool,
+  bytes,
+  bytes32,
+  i64,
+  list,
+  set,
+  string,
+  struct,
+  u16,
+  u32,
+  u64,
+  u128,
+  u8,
+  type CeType,
+} from "@/lib/chain/codec/schema";
+import type { DoField } from "@/lib/chain-transactions/do/entry";
+import {
+  bodyOf,
+  itemKey,
+  sharedKey,
+  type AccountAnswer,
+  type PickOffer,
+  type Typed,
+  type ValueContext,
+} from "@/lib/chain-transactions/do/fieldValues";
+import type { FormField } from "@/lib/chain-transactions/do/form";
+import { docCid } from "@/lib/chain-waves/docs";
+
+/**
+ * Reading a /transactions/do body from what was typed (fieldValues.ts):
+ * every kind of field writes the value its codec type takes, or says in
+ * words what is wrong; a pick's items are told apart by their keys, never
+ * by their values, and the body gets what the item picked sets.
+ */
+
+const CURRENCY: Hex = `0x${"0e".repeat(32)}`;
+const WALLET = "0x1111111111111111111111111111111111111111";
+const ID: Hex = `0x${"ab".repeat(32)}`;
+
+const leaf = (
+  name: string,
+  type: CeType,
+  how: DoField,
+  optional = false
+): FormField => ({
+  name,
+  path: name,
+  type,
+  how,
+  label: `transactions.fields.${name}` as MessageKey,
+  optional,
+});
+
+const ctxWith = (
+  over: Partial<ValueContext> = {},
+  answers: Readonly<Record<string, AccountAnswer>> = {}
+): ValueContext => ({
+  currency: CURRENCY,
+  lookup: (text) => answers[text],
+  picks: () => [],
+  ...over,
+});
+
+const read = (
+  fields: readonly FormField[],
+  typed: Readonly<Record<string, Typed>>,
+  ctx: ValueContext = ctxWith()
+) => bodyOf(fields, typed, ctx);
+
+describe("bodyOf: leaf kinds", () => {
+  it("writes small integers as numbers and wide ones as digits", () => {
+    const fields = [
+      leaf("small", u32, { kind: "number" }),
+      leaf("wide", u64, { kind: "number" }),
+      leaf("signed", i64, { kind: "number" }),
+    ];
+    const reading = read(fields, {
+      small: "1,024",
+      wide: "18446744073709551615",
+      signed: "-5",
+    });
+    expect(reading.problems.size).toBe(0);
+    expect(reading.body).toEqual({
+      small: 1024,
+      wide: "18446744073709551615",
+      signed: "-5",
+    });
+  });
+
+  it("says a number is out of the field's range in words", () => {
+    const fields = [leaf("n", u8, { kind: "number", min: 1n, max: 64n })];
+    expect(read(fields, { n: "0" }).problems.get("n")).toEqual({
+      words: "transactions.doScreen.problem.atLeast",
+      values: { min: "1" },
+    });
+    expect(read(fields, { n: "65" }).problems.get("n")).toEqual({
+      words: "transactions.doScreen.problem.atMost",
+      values: { max: "64" },
+    });
+    expect(read(fields, { n: "1.5" }).problems.get("n")?.words).toBe(
+      "transactions.doScreen.problem.whole"
+    );
+  });
+
+  it("reads an amount of the currency in base units and says limits in $fake6529", () => {
+    const fields = [leaf("amount", u128, { kind: "amount", min: 10n ** 18n })];
+    expect(read(fields, { amount: "2.5" }).body).toEqual({
+      amount: "2500000000000000000",
+    });
+    expect(read(fields, { amount: "0.5" }).problems.get("amount")).toEqual({
+      words: "transactions.doScreen.problem.atLeast",
+      values: { min: "1 $fake6529" },
+    });
+  });
+
+  it("reads an amount of another asset as whole units, once the asset is read", () => {
+    const token: Hex = `0x${"0f".repeat(32)}`;
+    const fields = [
+      leaf("count", u64, { kind: "amount", asset: "assetId" }),
+      leaf("assetId", bytes32, { kind: "fixed", value: () => token }),
+    ];
+    // The asset isn't in the body yet: the amount waits.
+    expect(read(fields, { count: "3" }).waiting).toEqual(["count"]);
+    const withAsset = [
+      leaf("count", u64, { kind: "amount", asset: "assetId" }),
+      leaf("assetId", bytes32, { kind: "wallet" }),
+    ];
+    const tokenWallet = "0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f";
+    const reading = read(withAsset, { count: "3", assetId: tokenWallet });
+    expect(reading.body["count"]).toBe("3");
+  });
+
+  it("reads dates as UTC days, seconds and milliseconds", () => {
+    const fields = [
+      leaf("day", u32, { kind: "day" }),
+      leaf("s", u64, { kind: "timeS" }),
+      leaf("ms", u64, { kind: "timeMs" }),
+    ];
+    const reading = read(fields, {
+      day: "2026-12-13",
+      s: "2026-12-13T01:30",
+      ms: "2026-12-13T01:30:15",
+    });
+    expect(reading.problems.size).toBe(0);
+    expect(reading.body).toEqual({
+      day: Date.UTC(2026, 11, 13) / 86_400_000,
+      s: String(Date.UTC(2026, 11, 13, 1, 30) / 1000),
+      ms: String(Date.UTC(2026, 11, 13, 1, 30, 15)),
+    });
+    expect(read(fields, { day: "2026-02-30" }).problems.get("day")?.words).toBe(
+      "transactions.doScreen.problem.date"
+    );
+    expect(read(fields, { s: "2026-12-13" }).problems.get("s")?.words).toBe(
+      "transactions.doScreen.problem.dateTime"
+    );
+  });
+
+  it("writes a wallet as its address, or its word in a 32-byte field", () => {
+    const fields = [
+      leaf("to", address, { kind: "wallet" }),
+      leaf("word", bytes32, { kind: "wallet" }),
+    ];
+    expect(read(fields, { to: WALLET, word: WALLET }).body).toEqual({
+      to: WALLET,
+      word: `0x${"0".repeat(24)}${WALLET.slice(2)}`,
+    });
+    expect(read(fields, { to: "0x12" }).problems.get("to")?.words).toBe(
+      "transactions.doScreen.problem.wallet"
+    );
+  });
+
+  it("writes an identity by handle once it is looked up, and waits until then", () => {
+    const fields = [leaf("who", bytes32, { kind: "identity" })];
+    expect(read(fields, { who: "@punk" }).waiting).toEqual(["who"]);
+    const found = read(
+      fields,
+      { who: "@punk" },
+      ctxWith({}, {
+        "@punk": {
+          handle: {
+            principalId: ID,
+            kind: "identity",
+            status: "active",
+            handle: "punk",
+            anchor: ID,
+            primary: WALLET as Hex,
+            wallets: [WALLET as Hex],
+            profile: null,
+          },
+        },
+      })
+    );
+    expect(found.body).toEqual({ who: ID });
+    const none = read(fields, { who: "@nobody" }, ctxWith({}, { "@nobody": { handle: null } }));
+    expect(none.problems.get("who")).toEqual({
+      words: "transactions.send.to.noHandle",
+      values: { handle: "@nobody" },
+    });
+  });
+
+  it("writes a tick as 1 or 0, or a boolean for a bool", () => {
+    const fields = [
+      leaf("flag", u8, { kind: "yesNo" }),
+      leaf("on", bool, { kind: "yesNo" }),
+    ];
+    expect(read(fields, { flag: true, on: false }).body).toEqual({
+      flag: 1,
+      on: false,
+    });
+  });
+
+  it("refuses text longer than its field holds, in UTF-8 bytes", () => {
+    const fields = [leaf("name", string(4), { kind: "text" })];
+    expect(read(fields, { name: "abcd" }).body).toEqual({ name: "abcd" });
+    expect(read(fields, { name: "abcé" }).problems.get("name")).toEqual({
+      words: "transactions.doScreen.problem.tooLong",
+      values: { max: 4 },
+    });
+  });
+
+  it("names a document by its fingerprint and keeps its bytes for the store", () => {
+    const fields = [leaf("doc", bytes(64), { kind: "document" })];
+    const docBytes = new TextEncoder().encode("hello");
+    const reading = read(fields, { doc: { name: null, bytes: docBytes } });
+    expect(reading.body).toEqual({ doc: docCid(docBytes) });
+    expect(reading.docs).toEqual([docBytes]);
+    expect(read(fields, { doc: { kept: "0x1234" } }).body).toEqual({
+      doc: "0x1234",
+    });
+  });
+
+  it("writes kinds of transaction as their codes, sorted, without repeats", () => {
+    const fields = [leaf("ops", set(u16, 8), { kind: "ops" })];
+    expect(read(fields, { ops: ["0x0b02", "0x0101", "0x0101"] }).body).toEqual({
+      ops: [0x0101, 0x0b02],
+    });
+  });
+
+  it("lists every required field left empty, and leaves optional ones out", () => {
+    const fields = [
+      leaf("a", u32, { kind: "number" }),
+      leaf("b", u32, { kind: "number" }, true),
+    ];
+    const reading = read(fields, {});
+    expect(reading.empty).toEqual(["a"]);
+    expect(reading.body).toEqual({});
+  });
+});
+
+describe("bodyOf: structs and lists", () => {
+  const grantee = struct("Grantee", [
+    ["kind", u8],
+    ["id", bytes32],
+  ]);
+  const granteeField: FormField = {
+    ...leaf("grantees", list(grantee, 2), {
+      kind: "list",
+      item: { kind: "struct", fields: {} },
+    }),
+    maxItems: 2,
+    item: {
+      ...leaf("grantees", grantee, { kind: "struct", fields: {} }),
+      path: "grantees[]",
+      fields: [
+        {
+          ...leaf("kind", u8, {
+            kind: "choice",
+            choices: [{ value: 1, words: "transactions.doScreen.choose" }],
+          }),
+          path: "grantees[].kind",
+        },
+        { ...leaf("id", bytes32, { kind: "wallet" }), path: "grantees[].id" },
+      ],
+    },
+  };
+
+  it("reads each row's fields at its own place", () => {
+    const reading = read([granteeField], {
+      grantees: [
+        { kind: "1", id: WALLET },
+        { kind: "2", id: "nope" },
+      ],
+    });
+    expect(reading.problems.get("grantees.1.kind")?.words).toBe(
+      "transactions.doScreen.problem.pickOne"
+    );
+    expect(reading.problems.get("grantees.1.id")?.words).toBe(
+      "transactions.doScreen.problem.wallet"
+    );
+    expect(reading.problems.has("grantees.0.id")).toBe(false);
+  });
+
+  it("refuses more rows than the list holds", () => {
+    const row = { kind: "1", id: WALLET };
+    const reading = read([granteeField], { grantees: [row, row, row] });
+    expect(reading.problems.get("grantees")).toEqual({
+      words: "transactions.doScreen.problem.tooMany",
+      values: { max: 2 },
+    });
+  });
+});
+
+describe("bodyOf: picks", () => {
+  const TOKEN: Hex = `0x${"00".repeat(31)}07`;
+  const items: readonly PickOffer[] = [
+    { key: "first", value: TOKEN, sets: { expiry: 100 } },
+    { key: "second", value: TOKEN, sets: { expiry: 200 } },
+  ];
+  const fields = [leaf("tokenId", bytes32, { kind: "pick", items: () => [] })];
+  const ctx = ctxWith({ picks: () => items });
+
+  it("tells two items with the same value apart by their keys", () => {
+    expect(itemKey(items[0] as PickOffer)).toBe("first");
+    expect(itemKey(items[1] as PickOffer)).toBe("second");
+    const second = read(fields, { tokenId: "second" }, ctx);
+    expect(second.body).toEqual({ tokenId: TOKEN });
+    expect(second.sets).toEqual({ expiry: 200 });
+    const first = read(fields, { tokenId: "first" }, ctx);
+    expect(first.sets).toEqual({ expiry: 100 });
+  });
+
+  it("keys an item without a key by its value with what it sets, never its value alone", () => {
+    const a: PickOffer = { value: TOKEN, sets: { expiry: 100 } };
+    const b: PickOffer = { value: TOKEN, sets: { expiry: 200 } };
+    expect(itemKey(a)).not.toBe(itemKey(b));
+    expect(sharedKey([a, b])).toBeNull();
+  });
+
+  it("refuses a pick whose items share a key", () => {
+    const twins: readonly PickOffer[] = [
+      { key: "same", value: TOKEN },
+      { key: "same", value: `0x${"00".repeat(31)}08` },
+    ];
+    expect(sharedKey(twins)).toBe("same");
+    const reading = read(fields, { tokenId: "same" }, ctxWith({ picks: () => twins }));
+    expect(reading.problems.get("tokenId")?.words).toBe(
+      "transactions.doScreen.cantFill"
+    );
+    expect(reading.body).toEqual({});
+  });
+
+  it("asks again when the item picked is gone from a refreshed read", () => {
+    const reading = read(fields, { tokenId: "third" }, ctx);
+    expect(reading.problems.get("tokenId")?.words).toBe(
+      "transactions.doScreen.problem.pickOne"
+    );
+  });
+
+  it("refuses what a pick inside a list row sets", () => {
+    const rowPick: FormField = {
+      ...leaf("rows", list(bytes32, 4), {
+        kind: "list",
+        item: { kind: "pick", items: () => [] },
+      }),
+      item: {
+        ...leaf("rows", bytes32, { kind: "pick", items: () => [] }),
+        path: "rows[]",
+      },
+    };
+    const reading = read([rowPick], { rows: ["second"] }, ctx);
+    expect(reading.problems.get("rows.0")?.words).toBe(
+      "transactions.doScreen.cantFill"
+    );
+    expect(reading.sets).toEqual({});
+  });
+});

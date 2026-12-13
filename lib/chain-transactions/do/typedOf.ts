@@ -1,0 +1,233 @@
+import type { Hex } from "viem";
+
+import { plainAmount } from "../send";
+
+import type { DoBody } from "./entry";
+import {
+  itemKey,
+  pickKey,
+  type PickOffer,
+  type Typed,
+} from "./fieldValues";
+import type { FormField } from "./form";
+
+/** What turning a value back into typing needs. */
+export interface TypedContext {
+  /** The network's currency (GET /v1/ops). */
+  readonly currency: Hex | null;
+  /** The items a pick field offers now, by its path ("grantees[].who"). */
+  readonly picks: (path: string) => readonly PickOffer[];
+}
+
+/**
+ * A body value as the person would have typed it, so that a value the
+ * screen starts with (the entry's prefill, a link's values, what a pick
+ * sets) is read and checked exactly as typing it would be (fieldValues.ts
+ * bodyOf). A value that can't be what the field takes gives nothing typed,
+ * and the field asks for it.
+ */
+
+const DAY_MS = 86_400_000;
+const ADDRESS_WORD = /^0x0{24}([0-9a-f]{40})$/;
+const ADDRESS = /^0x[0-9a-f]{40}$/;
+const WORD = /^0x[0-9a-f]{64}$/;
+
+const lowerText = (value: unknown): string | null =>
+  typeof value === "string" ? value.toLowerCase() : null;
+
+/** A whole number from a body value: a safe number, a bigint or its digits. */
+function whole(value: unknown): bigint | null {
+  if (typeof value === "bigint") {
+    return value;
+  }
+  if (typeof value === "number" && Number.isSafeInteger(value)) {
+    return BigInt(value);
+  }
+  return typeof value === "string" && /^-?\d{1,78}$/.test(value)
+    ? BigInt(value)
+    : null;
+}
+
+/** A wallet's address from itself or its 32-byte word. */
+function addressOf(value: unknown): string | null {
+  const text = lowerText(value);
+  if (text === null) {
+    return null;
+  }
+  if (ADDRESS.test(text)) {
+    return text;
+  }
+  return ADDRESS_WORD.exec(text)?.[1] === undefined
+    ? null
+    : `0x${text.slice(26)}`;
+}
+
+/** A UTC date (and time) as a date field takes it. */
+function dateText(ms: number, withTime: boolean): string {
+  const iso = new Date(ms).toISOString();
+  return withTime ? iso.slice(0, 16) : iso.slice(0, 10);
+}
+
+function dateTyped(kind: "day" | "timeS" | "timeMs", value: unknown): Typed {
+  const n = whole(value);
+  if (n === null || n < 0n) {
+    return null;
+  }
+  const scale = { day: DAY_MS, timeS: 1000, timeMs: 1 }[kind];
+  const ms = Number(n) * scale;
+  return Number.isSafeInteger(ms) && ms <= 8_640_000_000_000_000
+    ? dateText(ms, kind !== "day")
+    : null;
+}
+
+function accountTyped(value: unknown): Typed {
+  const text = lowerText(value);
+  if (text === null) {
+    return null;
+  }
+  return addressOf(text) ?? (WORD.test(text) ? text : null);
+}
+
+function amountTyped(
+  field: FormField,
+  value: unknown,
+  body: DoBody,
+  currency: Hex | null
+): Typed {
+  const n = whole(value);
+  if (n === null || field.how.kind !== "amount") {
+    return null;
+  }
+  const asset =
+    field.how.asset === undefined ? currency : lowerText(body[field.how.asset]);
+  return asset !== null && asset === currency ? plainAmount(n) : n.toString();
+}
+
+const opCode = (n: bigint): string =>
+  `0x${n.toString(16).padStart(4, "0")}`;
+
+function opsTyped(value: unknown): Typed {
+  if (Array.isArray(value)) {
+    return value.flatMap((v) => {
+      const n = whole(v);
+      return n === null ? [] : [opCode(n)];
+    });
+  }
+  const n = whole(value);
+  return n === null ? null : opCode(n);
+}
+
+/**
+ * The item a pick value names, by its key: only where one item has that
+ * value. Where two do (the same work in two classes, say), the value alone
+ * can't say which, and the person picks.
+ */
+function pickTyped(
+  field: FormField,
+  value: unknown,
+  ctx: TypedContext
+): Typed {
+  if (value === undefined) {
+    return null;
+  }
+  const key = pickKey(value);
+  const items = ctx.picks(field.path).filter((i) => pickKey(i.value) === key);
+  const [only] = items;
+  return items.length === 1 && only !== undefined ? itemKey(only) : null;
+}
+
+function leafTyped(
+  field: FormField,
+  value: unknown,
+  body: DoBody,
+  ctx: TypedContext
+): Typed {
+  const { how } = field;
+  const { currency } = ctx;
+  switch (how.kind) {
+    case "yesNo":
+      return value === true || whole(value) === 1n;
+    case "ops":
+      return opsTyped(value);
+    case "document": {
+      const cid = lowerText(value);
+      return cid !== null && /^0x[0-9a-f]+$/.test(cid) && cid !== "0x"
+        ? { kept: cid as Hex }
+        : null;
+    }
+    case "pick":
+      return pickTyped(field, value, ctx);
+    case "wallet":
+      return addressOf(value);
+    case "identity":
+    case "account":
+      return accountTyped(value);
+    case "amount":
+      return amountTyped(field, value, body, currency);
+    case "number":
+    case "choice":
+      return whole(value)?.toString() ?? null;
+    case "day":
+    case "timeS":
+    case "timeMs":
+      return dateTyped(how.kind, value);
+    case "text":
+    case "handle":
+      return typeof value === "string" ? value : null;
+    // Never typed: the screen sets a fixed field, and a struct or a list
+    // is typed field by field (typedOf).
+    case "fixed":
+    case "struct":
+    case "list":
+      return null;
+  }
+}
+
+/** What would have been typed for `value` in `field`. */
+export function typedOf(
+  field: FormField,
+  value: unknown,
+  body: DoBody,
+  ctx: TypedContext
+): Typed {
+  if (field.fields !== undefined) {
+    const own =
+      typeof value === "object" && value !== null && !Array.isArray(value)
+        ? (value as DoBody)
+        : {};
+    return Object.fromEntries(
+      field.fields.map((inner) => [
+        inner.name,
+        typedOf(inner, own[inner.name], own, ctx),
+      ])
+    );
+  }
+  if (field.item !== undefined) {
+    const item = field.item;
+    return Array.isArray(value)
+      ? value.map((row) => typedOf(item, row, body, ctx))
+      : [];
+  }
+  return leafTyped(field, value, body, ctx);
+}
+
+/**
+ * The typed form for `values` (a body, or part of one): each named field
+ * that the form shows, as it would have been typed. Fields the form
+ * doesn't show are left out. `body` is the whole body the values sit in,
+ * where an amount reads the asset another field names.
+ */
+export function typedFrom(
+  fields: readonly FormField[],
+  values: DoBody,
+  ctx: TypedContext,
+  body: DoBody = values
+): Record<string, Typed> {
+  const out: Record<string, Typed> = {};
+  for (const field of fields) {
+    if (Object.hasOwn(values, field.name)) {
+      out[field.name] = typedOf(field, values[field.name], body, ctx);
+    }
+  }
+  return out;
+}

@@ -1,0 +1,278 @@
+import type { MessageKey } from "@/i18n/messages";
+import { eip712TypeName } from "@/lib/chain/codec/eip712";
+import type { CeType, StructType } from "@/lib/chain/codec/schema";
+
+import { wordsFor } from "../records";
+import { fieldLabel, fieldSpec } from "../records/fields";
+import type { FieldSpec } from "../records/types";
+import { SIGNED_OPS } from "../signedOps";
+
+import type { DoEntry, DoField } from "./entry";
+
+/**
+ * The form a /transactions/do screen shows for an entry: one field for
+ * each field of its operation's body, in the body's order, filled as the
+ * entry says (`fields`), else as the field's record shows it (its display
+ * kind, records/fields.ts), else left out where the operation lets a page
+ * leave it out (signedOps.ts `optional`), which sends it as zero. A body
+ * field none of these fills is named in `unfilled`, and the screen
+ * refuses to sign until the entry fills it.
+ */
+
+/** One field of the form, down to a struct's fields and a list's item. */
+export interface FormField {
+  /** Its name in the body, or in the struct that holds it. */
+  readonly name: string;
+  /** Where it sits: "scope.flags", "grantees[].id". */
+  readonly path: string;
+  /** Its type in the codec, an optional's own type unwrapped. */
+  readonly type: CeType;
+  readonly how: DoField;
+  /** Its label: the record's word for the field. */
+  readonly label: MessageKey;
+  /** Whether it may be left empty, which sends it as zero. */
+  readonly optional: boolean;
+  /** A struct's fields, filled the same way. */
+  readonly fields?: readonly FormField[];
+  /** A list's item, filled the same way. */
+  readonly item?: FormField;
+  /** A list's most rows: the entry's `maxItems` and the codec's, the lower. */
+  readonly maxItems?: number;
+}
+
+export interface Form {
+  readonly fields: readonly FormField[];
+  /** Body fields left out, sent as zero. */
+  readonly left: readonly string[];
+  /**
+   * Body fields only a pick's `sets` can fill: the entry has a pick, and
+   * nothing else fills them. A pick that doesn't set one is refused.
+   */
+  readonly fromPick: readonly string[];
+  /** Fields nothing fills, by path: the entry can't be signed as written. */
+  readonly unfilled: readonly string[];
+}
+
+const unwrap = (type: CeType): CeType =>
+  type.kind === "optional" ? type.inner : type;
+
+const isWord = (type: CeType): boolean =>
+  type.kind === "bytesN" && type.size === 32;
+
+/** A money field's asset: the field the record names, else the body's. */
+function moneyAsset(
+  spec: FieldSpec,
+  names: ReadonlySet<string>
+): string | undefined {
+  if (spec.asset !== undefined) {
+    return spec.asset;
+  }
+  return ["assetId", "payAsset"].find((name) => names.has(name));
+}
+
+/** How a field is filled from its record's display kind; null for none. */
+function byShow(
+  spec: FieldSpec,
+  type: CeType,
+  names: ReadonlySet<string>
+): DoField | null {
+  switch (spec.show) {
+    case "account":
+      if (type.kind === "address") {
+        return { kind: "wallet" };
+      }
+      return isWord(type) ? { kind: "account" } : null;
+    case "amount":
+      return { kind: "amount" };
+    case "money": {
+      const asset = moneyAsset(spec, names);
+      return asset === undefined ? { kind: "amount" } : { kind: "amount", asset };
+    }
+    case "units":
+    case "number":
+    case "signed":
+      return { kind: "number" };
+    case "timeMs":
+    case "timeS":
+    case "day":
+    case "text":
+    case "handle":
+    case "document":
+    case "ops":
+      return { kind: spec.show };
+    case "yesNo":
+    case "bool":
+      return { kind: "yesNo" };
+    case "enum":
+      return spec.words === undefined
+        ? null
+        : {
+            kind: "choice",
+            choices: Object.entries(spec.words).map(([value, words]) => ({
+              value: Number(value),
+              words,
+            })),
+          };
+    // An ID, an asset, a list the record counts or a field it hides says
+    // nothing of how it is typed: its entry says, or it is left out as
+    // optional, or the screen can't fill it in.
+    case "id":
+    case "asset":
+    case "count":
+    case "hidden":
+      return null;
+  }
+}
+
+/**
+ * How a field is filled from its record's display kind, where that kind
+ * fits its type: a struct or a list is filled as its entry says, except a
+ * list of kinds of transaction.
+ */
+function byShowFitting(
+  spec: FieldSpec,
+  type: CeType,
+  names: ReadonlySet<string>
+): DoField | null {
+  const how = byShow(spec, type, names);
+  return how !== null && fits(how.kind, type) ? how : null;
+}
+
+const isInt = (type: CeType): boolean =>
+  type.kind === "uint" || type.kind === "int";
+
+/** Whether a kind of field can write a value of `type`. */
+function fits(kind: DoField["kind"], type: CeType): boolean {
+  switch (kind) {
+    case "wallet":
+      return type.kind === "address" || isWord(type);
+    case "account":
+    case "identity":
+      return isWord(type);
+    case "text":
+    case "handle":
+      return type.kind === "string";
+    case "document":
+      return type.kind === "bytes";
+    case "yesNo":
+      return type.kind === "bool" || isInt(type);
+    case "ops":
+      return (
+        isInt(type) ||
+        ((type.kind === "list" || type.kind === "set") && isInt(type.item))
+      );
+    case "amount":
+    case "number":
+    case "day":
+    case "timeS":
+    case "timeMs":
+    case "choice":
+      return isInt(type);
+    case "struct":
+    case "list":
+    case "pick":
+    case "fixed":
+      return false;
+  }
+}
+
+const SHARED_LABEL = (name: string): MessageKey =>
+  `transactions.fields.${name}` as MessageKey;
+
+/** A struct's own fields, each filled as `declared` says, else by its name. */
+function structFields(
+  path: string,
+  type: StructType,
+  declared: Readonly<Record<string, DoField>>,
+  unfilled: string[]
+): FormField[] {
+  const names = new Set(type.fields.map(([name]) => name));
+  return type.fields.flatMap(([name, raw]) => {
+    const inner = unwrap(raw);
+    const spec = fieldSpec({ name, type: eip712TypeName(raw) }, undefined);
+    const how = declared[name] ?? byShowFitting(spec, inner, names);
+    if (how === null) {
+      unfilled.push(`${path}.${name}`);
+      return [];
+    }
+    return [
+      fieldOf({
+        name,
+        path: `${path}.${name}`,
+        type: inner,
+        how,
+        label: SHARED_LABEL(name),
+        optional: false,
+        unfilled,
+      }),
+    ];
+  });
+}
+
+/** A form field, its struct's fields and its list's item resolved too. */
+function fieldOf(input: {
+  readonly name: string;
+  readonly path: string;
+  readonly type: CeType;
+  readonly how: DoField;
+  readonly label: MessageKey;
+  readonly optional: boolean;
+  readonly unfilled: string[];
+}): FormField {
+  const { name, path, type, how, label, optional, unfilled } = input;
+  const base = { name, path, type, how, label, optional };
+  if (how.kind === "struct" && type.kind === "struct") {
+    return { ...base, fields: structFields(path, type, how.fields, unfilled) };
+  }
+  if (how.kind === "list" && (type.kind === "list" || type.kind === "set")) {
+    const itemType = unwrap(type.item);
+    return {
+      ...base,
+      maxItems: Math.min(how.maxItems ?? type.max, type.max),
+      item: fieldOf({
+        name,
+        path: `${path}[]`,
+        type: itemType,
+        how: how.item,
+        label,
+        optional: false,
+        unfilled,
+      }),
+    };
+  }
+  return base;
+}
+
+/** The form for `entry`: its operation's body, field by field. */
+export function formOf(entry: DoEntry): Form {
+  const signed = SIGNED_OPS[entry.op];
+  const { codec } = signed;
+  const own = wordsFor(codec.name)?.fields;
+  const names = new Set(codec.body.fields.map(([name]) => name));
+  const hasPick = Object.values(entry.fields ?? {}).some(
+    (field) => field.kind === "pick"
+  );
+  const fields: FormField[] = [];
+  const left: string[] = [];
+  const fromPick: string[] = [];
+  const unfilled: string[] = [];
+  for (const [name, raw] of codec.body.fields) {
+    const type = unwrap(raw);
+    const spec = fieldSpec({ name, type: eip712TypeName(raw) }, own);
+    const optional = signed.optional.includes(name);
+    const how = entry.fields?.[name] ?? byShowFitting(spec, type, names);
+    if (how !== null) {
+      const label = fieldLabel({ name, type: eip712TypeName(raw) }, spec);
+      fields.push(
+        fieldOf({ name, path: name, type, how, label, optional, unfilled })
+      );
+    } else if (optional) {
+      left.push(name);
+    } else if (hasPick) {
+      fromPick.push(name);
+    } else {
+      unfilled.push(name);
+    }
+  }
+  return { fields, left, fromPick, unfilled };
+}

@@ -1,0 +1,120 @@
+/**
+ * @jest-environment node
+ */
+import type { Hex } from "viem";
+
+import type { MessageKey } from "@/i18n/messages";
+import {
+  address,
+  bytes,
+  bytes32,
+  set,
+  u128,
+  u16,
+  u32,
+  u64,
+  u8,
+  type CeType,
+} from "@/lib/chain/codec/schema";
+import type { DoField } from "@/lib/chain-transactions/do/entry";
+import {
+  bodyOf,
+  type PickOffer,
+} from "@/lib/chain-transactions/do/fieldValues";
+import type { FormField } from "@/lib/chain-transactions/do/form";
+import {
+  typedFrom,
+  typedOf,
+  type TypedContext,
+} from "@/lib/chain-transactions/do/typedOf";
+
+/**
+ * A value the screen starts with (an entry's prefill, a link's values,
+ * what a pick sets) becomes what would have been typed (typedOf.ts), and
+ * is read back exactly as typing it would be: the same value, or the
+ * field asks for it.
+ */
+
+const CURRENCY: Hex = `0x${"0e".repeat(32)}`;
+const WALLET: Hex = "0x1111111111111111111111111111111111111111";
+const TOKEN: Hex = `0x${"00".repeat(31)}07`;
+
+const leaf = (name: string, type: CeType, how: DoField): FormField => ({
+  name,
+  path: name,
+  type,
+  how,
+  label: `transactions.fields.${name}` as MessageKey,
+  optional: false,
+});
+
+const back = (items: readonly PickOffer[] = []): TypedContext => ({
+  currency: CURRENCY,
+  picks: () => items,
+});
+
+const FIELDS: readonly FormField[] = [
+  leaf("amount", u128, { kind: "amount" }),
+  leaf("count", u32, { kind: "number" }),
+  leaf("day", u32, { kind: "day" }),
+  leaf("at", u64, { kind: "timeS" }),
+  leaf("to", address, { kind: "wallet" }),
+  leaf("word", bytes32, { kind: "wallet" }),
+  leaf("flag", u8, { kind: "yesNo" }),
+  leaf("ops", set(u16, 8), { kind: "ops" }),
+  leaf("doc", bytes(64), { kind: "document" }),
+];
+
+describe("typedOf", () => {
+  it("reads back every value it types, unchanged", () => {
+    const values = {
+      amount: "2500000000000000000",
+      count: 7,
+      day: 20_800,
+      at: "1798761600",
+      to: WALLET,
+      word: `0x${"0".repeat(24)}${WALLET.slice(2)}`,
+      flag: 1,
+      ops: [0x0101, 0x0b02],
+      doc: "0x1234",
+    };
+    const typed = typedFrom(FIELDS, values, back());
+    expect(typed["amount"]).toBe("2.5");
+    expect(typed["at"]).toBe("2027-01-01T00:00");
+    expect(typed["word"]).toBe(WALLET);
+    const reading = bodyOf(FIELDS, typed, {
+      currency: CURRENCY,
+      lookup: () => undefined,
+      picks: () => [],
+    });
+    expect(reading.problems.size).toBe(0);
+    expect(reading.body).toEqual(values);
+  });
+
+  it("types nothing for a value the field can't take, so the field asks", () => {
+    expect(typedOf(leaf("to", address, { kind: "wallet" }), "nope", {}, back())).toBeNull();
+    expect(typedOf(leaf("n", u32, { kind: "number" }), 1.5, {}, back())).toBeNull();
+    expect(typedOf(leaf("day", u32, { kind: "day" }), -1, {}, back())).toBeNull();
+  });
+
+  it("picks the item a value names only where one item has it", () => {
+    const pick = leaf("tokenId", bytes32, { kind: "pick", items: () => [] });
+    const one: readonly PickOffer[] = [
+      { key: "only", value: TOKEN },
+      { key: "other", value: `0x${"00".repeat(31)}08` },
+    ];
+    expect(typedOf(pick, TOKEN, {}, back(one))).toBe("only");
+    const two: readonly PickOffer[] = [
+      { key: "first", value: TOKEN, sets: { expiry: 100 } },
+      { key: "second", value: TOKEN, sets: { expiry: 200 } },
+    ];
+    // Two items share the value: the value alone can't say which.
+    expect(typedOf(pick, TOKEN, {}, back(two))).toBeNull();
+  });
+
+  it("leaves out fields the values don't name", () => {
+    expect(Object.keys(typedFrom(FIELDS, { count: 3 }, back()))).toEqual([
+      "count",
+    ]);
+  });
+});
