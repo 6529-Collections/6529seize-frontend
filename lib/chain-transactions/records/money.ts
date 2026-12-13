@@ -205,6 +205,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   CHANNEL_OPEN: {
     group: "money",
     refused: [
+      "FIELD_RULE",
       "FIELD_BOUND",
       "BAD_EXPIRY",
       "NOT_FOUND",

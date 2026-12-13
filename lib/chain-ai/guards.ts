@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import { DRAFT_VALID_MS } from "@/lib/chain-identity/delegationTerm";
+import { CLOCK_ROOM_MS } from "@/lib/chain-transactions/checkedDraft";
 
 import type {
   ChannelClaimBody,
@@ -264,10 +265,9 @@ const OPENING_LATE_MS = DRAFT_VALID_MS;
 
 /**
  * The most this computer's clock runs ahead of the chain's that the draft
- * check allows (draftHeader.ts `CLOCK_ROOM_MS`, which only the draft check
- * imports): the longest lifetime is kept that far inside.
+ * check allows: the longest lifetime is kept that far inside.
  */
-const CLOCK_AHEAD_MS = 600_000;
+const CLOCK_AHEAD_MS = CLOCK_ROOM_MS;
 
 /**
  * Step 6's deposits, then the handler's check 1, the end date within the
@@ -294,18 +294,22 @@ function channelTermsRefusal(
 }
 
 /**
- * CHANNEL_OPEN: the amount within the deposits and the end date within the
- * lifetimes (`channelLimitsOf` of the channel rules read), then the
- * handler's checks 2 to 7: the provider listed and taking requests,
- * offering AI answers (bit 0 of its offers), with serving keys, the
- * payment key none of the provider's own, and the payer's $fake6529
- * enough for the amount once the fee limit is set aside. `keyOwner` is the
- * read of a keyType 2 key's owner; `balance` the signing wallet's
- * $fake6529.
+ * CHANNEL_OPEN's refusals, in the chain's order. Step 6 comes first: the
+ * provider isn't the signing wallet, and the amount is within the
+ * deposits. Then the handler's check 1: the end date is within the
+ * lifetimes (`channelLimitsOf` of the channel rules read). Then its
+ * checks 2 to 7. The provider is listed and taking requests, offers AI
+ * answers (bit 0 of its offers) and has serving keys. The payment key is
+ * none of the provider's own, and the payer's $fake6529 covers the amount
+ * once the fee limit is set aside.
+ *
+ * `signer` is the signing wallet; `keyOwner` the read of a keyType 2
+ * key's owner; `balance` the signing wallet's $fake6529.
  */
 export function channelOpenRefusal(
   body: ChannelOpenBody,
   reads: {
+    readonly signer: string;
     readonly provider: Read<ProviderFacts>;
     readonly keyOwner: Read<KeyOwnerFacts>;
     readonly balance: Read<bigint>;
@@ -314,6 +318,9 @@ export function channelOpenRefusal(
     readonly rules: Read<ChannelRules>;
   }
 ): AiRefusal | null {
+  if (same(body.provider, wordOfAddress(reads.signer))) {
+    return refuse("FIELD_RULE", "provider");
+  }
   const terms = channelTermsRefusal(
     body,
     channelLimitsOf(reads.rules),

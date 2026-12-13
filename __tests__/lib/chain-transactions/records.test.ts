@@ -94,6 +94,7 @@ const CHAIN_RESULTS = new Set([
   "OVER_DEPOSIT",
   "BAD_VOUCHER_SIG",
   "FIELD_BOUND",
+  "FIELD_RULE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

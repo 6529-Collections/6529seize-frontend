@@ -339,6 +339,7 @@ describe("CHANNEL_OPEN", () => {
   const reads = (
     over: Partial<Parameters<typeof channelOpenRefusal>[1]> = {}
   ): Parameters<typeof channelOpenRefusal>[1] => ({
+    signer: PAYER,
     provider: provider({ status: "active" }),
     keyOwner: null,
     balance: 5_000_000_000_000_000_000n + FEE,
@@ -356,6 +357,20 @@ describe("CHANNEL_OPEN", () => {
 
   it("takes a channel to a provider that answers AI requests", () => {
     expect(channelOpenRefusal(open(), reads())).toBeNull();
+  });
+
+  it("refuses a channel to the paying wallet itself, before its terms", () => {
+    const own = reads({ signer: PROVIDER.toUpperCase().replace("0X", "0x") });
+    expect(channelOpenRefusal(open(), own)).toEqual(
+      refused("FIELD_RULE", "provider")
+    );
+    const late = open({ expiresAt: BigInt(NOW + HOUR), amount: 1n });
+    expect(channelOpenRefusal(late, own)).toEqual(
+      refused("FIELD_RULE", "provider")
+    );
+    expect(channelOpenRefusal(late, reads())).toEqual(
+      refused("FIELD_BOUND", "amount")
+    );
   });
 
   it("checks against the channel rules read, or rule version 15's lifetimes from a node without it", () => {
