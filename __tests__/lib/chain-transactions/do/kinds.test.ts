@@ -1,0 +1,213 @@
+/**
+ * @jest-environment node
+ */
+import type { MessageKey } from "@/i18n/messages";
+import { i64, u32, u64, u8, type CeType } from "@/lib/chain/codec/schema";
+import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
+import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
+import {
+  fileOf,
+  flagsOf,
+  flagsTyped,
+  isFileTyped,
+  type FileHow,
+  type FileTyped,
+  type FlagsHow,
+} from "@/lib/chain-transactions/do/kinds";
+
+/**
+ * The flags and file fields of a /transactions/do form
+ * (lib/chain-transactions/do/kinds.ts): ticks that write the bitwise OR of
+ * their bits, and a file's items picked as a pick's are. Made-up data: no
+ * chain has these flags, files or wallets.
+ */
+
+const words = "transactions.groups.assets" as MessageKey;
+const say = { words };
+const MISTAKE = { problem: { words: "transactions.doScreen.cantFill" } };
+
+const flags = (...values: number[]): FlagsHow => ({
+  kind: "flags",
+  bits: values.map((value) => ({ value, words })),
+});
+
+/** Every subset of `values`, each as ticks, lowest bit first. */
+const subsets = (values: readonly number[]): string[][] =>
+  values.reduce<string[][]>(
+    (all, value) => [...all, ...all.map((s) => [...s, String(value)])],
+    [[]]
+  );
+
+describe("a flags field's bits", () => {
+  it("are fine when each is one power of two, once", () => {
+    expect(flagsOf([], flags(1, 2, 2 ** 31, 2 ** 52), u64)).toEqual({
+      value: "0",
+    });
+  });
+
+  it.each([
+    ["none", []],
+    ["a bit twice", [4, 4]],
+    ["a zero", [0, 1]],
+    ["a value that isn't one bit", [1, 3]],
+    ["a negative bit", [-2, 1]],
+    ["a fraction", [0.5, 1]],
+    ["a value no number holds exactly", [2 ** 53, 1]],
+  ])("are the entry's mistake with %s", (_case, values) => {
+    expect(flagsOf(["1"], flags(...values), u64)).toEqual(MISTAKE);
+    expect(flagsOf([], flags(...values), u64)).toEqual(MISTAKE);
+  });
+
+  it("are the entry's mistake when one is too big for its field", () => {
+    expect(flagsOf([], flags(1, 128), u8)).toEqual({ value: 0 });
+    expect(flagsOf([], flags(1, 256), u8)).toEqual(MISTAKE);
+    expect(flagsOf([], flags(2 ** 31), u32)).toEqual({ value: 0 });
+    expect(flagsOf([], flags(2 ** 32), u32)).toEqual(MISTAKE);
+    // Bits are never a signed integer's.
+    expect(flagsOf([], flags(1, 2), i64)).toEqual(MISTAKE);
+  });
+});
+
+describe("a flags field's value", () => {
+  it("is the bitwise OR of the bits ticked", () => {
+    const how = flags(1, 2, 8);
+    expect(flagsOf(["2", "8"], how, u8)).toEqual({ value: 10 });
+    expect(flagsOf(["8", "1"], how, u8)).toEqual({ value: 9 });
+    // A bit ticked twice is in the value once: an OR, never a sum.
+    expect(flagsOf(["8", "8"], how, u8)).toEqual({ value: 8 });
+  });
+
+  it("is 0 with nothing ticked", () => {
+    expect(flagsOf([], flags(1, 2), u8)).toEqual({ value: 0 });
+    expect(flagsOf(null, flags(1, 2), u8)).toEqual({ value: 0 });
+  });
+
+  it("keeps a high bit whole, as the field's type takes it", () => {
+    expect(flagsOf(["2147483648", "1"], flags(1, 2 ** 31), u32)).toEqual({
+      value: 2_147_483_649,
+    });
+    expect(flagsOf(["1099511627776", "1"], flags(1, 2 ** 40), u64)).toEqual({
+      value: "1099511627777",
+    });
+  });
+
+  it("refuses a tick that isn't one of the bits, never dropping it", () => {
+    const how = flags(1, 2, 4);
+    expect(flagsOf(["1", "16"], how, u8)).toEqual(MISTAKE);
+    expect(flagsOf(["1.0"], how, u8)).toEqual(MISTAKE);
+    expect(flagsOf([true], how, u8)).toEqual(MISTAKE);
+  });
+});
+
+describe("a flags value as ticked", () => {
+  it.each([
+    ["u8", u8, [1, 2, 128]],
+    ["u32", u32, [1, 4, 2 ** 31]],
+    ["u64", u64, [1, 2 ** 40, 2 ** 52]],
+  ] as const)(
+    "round-trips the value of every set of ticks (%s)",
+    (_name, type: CeType, values) => {
+      const how = flags(...values);
+      for (const ticks of subsets(values)) {
+        const read = flagsOf(ticks, how, type);
+        if (!("value" in read)) {
+          throw new Error(`no value for ${ticks.join(",")}`);
+        }
+        expect(flagsTyped(read.value, how)).toEqual(ticks);
+        expect(flagsOf(flagsTyped(read.value, how), how, type)).toEqual(read);
+      }
+    }
+  );
+
+  it("reads a value given as a number, a bigint or its digits", () => {
+    const how = flags(1, 4);
+    expect(flagsTyped(5, how)).toEqual(["1", "4"]);
+    expect(flagsTyped(5n, how)).toEqual(["1", "4"]);
+    expect(flagsTyped("5", how)).toEqual(["1", "4"]);
+    expect(flagsTyped(0, how)).toEqual([]);
+  });
+
+  it("refuses a value with a bit the field doesn't have, never dropping it", () => {
+    const how = flags(1, 2, 4);
+    expect(flagsOf(flagsTyped(17, how), how, u8)).toEqual(MISTAKE);
+    expect(flagsOf(flagsTyped("17", how), how, u8)).toEqual(MISTAKE);
+    expect(flagsOf(flagsTyped(5, how), how, u8)).toEqual({ value: 5 });
+  });
+
+  it.each([[-1], [-1n], [1.5], ["0x5"], ["five"], [null], [undefined]])(
+    "refuses %p, which isn't a whole number of zero or more",
+    (value) => {
+      const how = flags(1, 2, 4);
+      expect(flagsOf(flagsTyped(value, how), how, u8)).toEqual(MISTAKE);
+    }
+  );
+});
+
+describe("a file field", () => {
+  const wallet = (n: string) => `0x${n.repeat(20)}`;
+  const item = (key: string, extra: Partial<DoPickItem> = {}): DoPickItem => ({
+    key,
+    value: wallet(key),
+    say,
+    ...extra,
+  });
+  const ITEMS = [item("01"), item("02"), item("03")];
+  const file = (picked: readonly string[], items = ITEMS): FileTyped => ({
+    name: "wallets.txt",
+    picked,
+    items,
+  });
+  const one: FileHow = { kind: "file", read: () => ITEMS };
+  const inFileOrder: FileHow = { ...one, many: "any" };
+  const inPickOrder: FileHow = { ...one, many: "ordered" };
+
+  it("tells a file field's own value from any other", () => {
+    expect(isFileTyped(file([]))).toBe(true);
+    const refused: Typed = { name: "a.txt", picked: [], problem: say };
+    expect(isFileTyped(refused)).toBe(true);
+    expect(isFileTyped(null)).toBe(false);
+    expect(isFileTyped(["01"])).toBe(false);
+    expect(isFileTyped({ picked: [] })).toBe(false);
+    expect(isFileTyped({ name: "a.txt", items: [] })).toBe(false);
+  });
+
+  it("is empty until a file is chosen, and until one of its items is picked", () => {
+    expect(fileOf(null, one, "who")).toEqual({ empty: true });
+    expect(fileOf(file([]), one, "who")).toEqual({ empty: true });
+  });
+
+  it("gives a refused file's words, so nothing from it can be signed", () => {
+    const unread = { words: "transactions.doFile.unread" as MessageKey };
+    const refused: Typed = { name: "a.bin", picked: [], problem: unread };
+    expect(fileOf(refused, one, "who")).toEqual({ problem: unread });
+  });
+
+  it("gives the one item picked, and what it sets", () => {
+    const sets = { classIndex: 1 };
+    const items = [item("01"), item("02", { sets })];
+    expect(fileOf(file(["01"], items), one, "who")).toEqual({
+      value: wallet("01"),
+    });
+    expect(fileOf(file(["02"], items), one, "who")).toEqual({
+      value: wallet("02"),
+      sets,
+    });
+    expect(fileOf(file(["01", "02"], items), one, "who")).toEqual({
+      problem: { words: "transactions.doScreen.problem.pickOne" },
+    });
+  });
+
+  it("lists several in the file's order for any, in the order picked for ordered", () => {
+    expect(fileOf(file(["03", "01"]), inFileOrder, "who")).toEqual({
+      value: [wallet("01"), wallet("03")],
+    });
+    expect(fileOf(file(["03", "01"]), inPickOrder, "who")).toEqual({
+      value: [wallet("03"), wallet("01")],
+    });
+  });
+
+  it("refuses items sharing a key as the entry's mistake", () => {
+    const twice = [item("01"), item("01")];
+    expect(fileOf(file(["01"], twice), one, "who")).toEqual(MISTAKE);
+  });
+});
