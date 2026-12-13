@@ -6,7 +6,12 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 let mockPollSend: jest.Mock | null = null;
 let mockPollStage: string | null = null;
 
+// Only the hook is replaced; useDropEnqueue still asks the module's own
+// isChatPollDrop whether a send carries a new poll.
 jest.mock("@/components/waves/create-drop-content/useChainPollSender", () => ({
+  ...jest.requireActual(
+    "@/components/waves/create-drop-content/useChainPollSender"
+  ),
   useChainPollSender: () => ({ stage: mockPollStage, send: mockPollSend }),
 }));
 
