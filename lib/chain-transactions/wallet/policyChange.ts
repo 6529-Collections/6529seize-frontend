@@ -90,7 +90,7 @@ const SIGNED_TWICE: MessageKey = "transactions.do.member.signedTwice";
 
 // ------------------------------------------------------------ POLICY_SET
 
-export interface PolicySetInput {
+interface PolicySetInput {
   readonly body: PolicySet2Body;
   /** The wallet's rules; null for a wallet with none yet. */
   readonly rules: WalletRulesRead | null;
@@ -110,7 +110,7 @@ export interface PolicySetInput {
  * Whether an identity's rules name the wallet, and whether each new member
  * has signed on the chain before, are the chain's to say.
  */
-export type PolicySetProblem =
+type PolicySetProblem =
   | WalletPolicyFault
   | "FIRST_ALONE"
   | "KEY_NOT_BOUND"
@@ -165,7 +165,7 @@ export function policySetGuard(input: PolicySetInput): Say | null {
 }
 
 /** When a change the chain takes applies. */
-export type PolicySetTiming =
+type PolicySetTiming =
   | {
       readonly atOnce: true;
       /** The wallet's first rules. */
@@ -304,7 +304,7 @@ export function isSoloStop(
   );
 }
 
-export interface PolicyCancelInput {
+interface PolicyCancelInput {
   readonly body: Pick<PolicyCancelBody, "kind">;
   readonly rules: WalletRulesRead | null;
   readonly signers: readonly string[];
@@ -327,7 +327,7 @@ export interface PolicyCancelInput {
  * - SOLO_WAIT: the solo stop, less than 30 days after the last;
  * - NOT_FOUND: nothing of that kind waits.
  */
-export type PolicyCancelProblem =
+type PolicyCancelProblem =
   | "KIND"
   | "KEY_NOT_BOUND"
   | "SIGNATURE_LIST"

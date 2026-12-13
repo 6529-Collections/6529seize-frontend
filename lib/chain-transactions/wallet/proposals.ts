@@ -109,7 +109,7 @@ export interface ProposalAnswerInput {
  *   proposed a change of rules closes it, and only while no other member
  *   approved it.
  */
-export type ProposalAnswerProblem =
+type ProposalAnswerProblem =
   | "KEY_NOT_BOUND"
   | "SIGNATURE_LIST"
   | "SIGNER_THRESHOLD"
@@ -216,7 +216,7 @@ export function proposalAnswerGuard(input: ProposalAnswerInput): Say | null {
 // ------------------------------------------------------------ PROPOSAL_EXECUTE
 
 /** Why carrying it out would be refused (CLOSED, NOT_YET), or null. */
-export function proposalExecuteProblem(
+function proposalExecuteProblem(
   proposal: ProposalRead,
   nowMs: number
 ): "CLOSED" | "NOT_YET" | null {
@@ -271,7 +271,7 @@ export interface ProposalCreateInput {
  * - NOT_MEMBER: a change of rules by a wallet that isn't a member;
  * - ONE_OPEN: a change of rules by a member that has one open already.
  */
-export type ProposalCreateProblem =
+type ProposalCreateProblem =
   | "NO_RULES"
   | "NO_RECOVERY_RULE"
   | "PAYMENTS_DIRECT"

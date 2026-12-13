@@ -101,7 +101,7 @@ function nodeOf(value: unknown): RuleNode | null {
 }
 
 /** `policy_json` of a shared wallet's rules, read from its flat `body`. */
-export function sharedPolicyOf(value: unknown): SharedPolicyRead | null {
+function sharedPolicyOf(value: unknown): SharedPolicyRead | null {
   const body = isRecord(value) ? value["body"] : null;
   const rules = isRecord(value) ? value["rules"] : null;
   if (!isRecord(body) || !byte(body["version"]) || !Array.isArray(rules)) {
@@ -194,25 +194,6 @@ export function sharedAccountOf(data: unknown): SharedAccountRead | null {
     balance,
     nextNonce,
   };
-}
-
-/**
- * A shared wallet at the head: null when no shared wallet has that id
- * (404); "unknown" when the node can't read it or the answer doesn't read.
- */
-export async function readSharedAccount(
-  account: string,
-  signal?: AbortSignal
-): Promise<SharedAccountRead | null | "unknown"> {
-  try {
-    const data = await chainGatewayGet<unknown>(
-      `/v1/shared/${account.toLowerCase()}`,
-      { signal, query: { at: "head" }, nullOn404: true }
-    );
-    return data === null ? null : (sharedAccountOf(data) ?? "unknown");
-  } catch {
-    return "unknown";
-  }
 }
 
 // ------------------------------------------------------------ proposals
@@ -331,7 +312,7 @@ function pairOf(value: unknown): ProposalRow["pair"] | null {
 }
 
 /** One row of GET /v1/shared/{account}/proposals; null if it doesn't read. */
-export function proposalRowOf(value: unknown): ProposalRow | null {
+function proposalRowOf(value: unknown): ProposalRow | null {
   if (!isRecord(value)) {
     return null;
   }

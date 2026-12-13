@@ -482,7 +482,7 @@ export const sharedPolicyFaultKey = (fault: SharedPolicyFault): MessageKey =>
   `transactions.do.shared.refused.${FAULT_WORDS[fault]}` as MessageKey;
 
 /** Why one of the members can't be added yet, and which. */
-export interface MemberProof {
+interface MemberProof {
   /** UNPROVEN: it has never signed; UNREAD: the page hasn't read it yet. */
   readonly problem: "UNPROVEN" | "UNREAD";
   readonly index: number;
@@ -531,7 +531,7 @@ export interface SharedCreateInput {
  * identity; a member that has never signed (0x2206). UNREAD while a
  * wallet it names isn't read yet.
  */
-export type SharedCreateProblem =
+type SharedCreateProblem =
   | SharedPolicyFault
   | "NO_IDENTITY"
   | "UNPROVEN"

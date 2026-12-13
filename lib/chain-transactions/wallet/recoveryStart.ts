@@ -49,7 +49,7 @@ const MAX_MEMBERS = 16;
  *   is a recovery contact;
  * - `normal`: the rules' `recoveryDelayDays`.
  */
-export type RecoveryDelay = "fast" | "helpers" | "normal";
+type RecoveryDelay = "fast" | "helpers" | "normal";
 
 /** The members in a set, by index, ascending. */
 const indexesOf = (set: number): number[] =>
@@ -75,7 +75,7 @@ const recoveryMet = (policy: WalletPolicyRead, set: number): boolean =>
   meets(policy.nodes, RULE_CLASS.RECOVERY, set);
 
 /** How long `starters` would wait; the set has to meet the RECOVERY rule. */
-export function recoveryDelayOf(
+function recoveryDelayOf(
   policy: WalletPolicyRead,
   starters: number
 ): RecoveryDelay {
@@ -119,7 +119,7 @@ export const recoveryMembers = (
  * the fast wait. One that only turns a recovery contacts' wait into the
  * rules' own wait isn't needed. `index` names the member at fault.
  */
-export type StartersCheck =
+type StartersCheck =
   | { readonly ok: true; readonly delay: RecoveryDelay }
   | {
       readonly ok: false;
@@ -171,7 +171,7 @@ export function startersOf(
   return signed.ok ? signed.set : null;
 }
 
-export interface RecoveryStartInput {
+interface RecoveryStartInput {
   readonly body: RecoveryStart2Body;
   /** The wallet's rules; null for a wallet with none. */
   readonly rules: WalletRulesRead | null;
@@ -194,7 +194,7 @@ export interface RecoveryStartInput {
  *   has to.
  * All but the first two and the signer list are the chain's 0x0212.
  */
-export type RecoveryStartProblem =
+type RecoveryStartProblem =
   | WalletPolicyFault
   | "STARTERS"
   | "NO_RULE"
@@ -298,7 +298,7 @@ export function recoveryStartGuard(
 }
 
 /** When a recovery these signers start applies, and what it replaces. */
-export interface RecoveryStartTiming {
+interface RecoveryStartTiming {
   readonly delay: RecoveryDelay;
   readonly appliesAtMs: number;
   /** The kind of change it takes the place of, if one waits. */

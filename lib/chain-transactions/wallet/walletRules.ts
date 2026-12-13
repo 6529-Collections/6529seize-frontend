@@ -126,7 +126,7 @@ function nodeOf(value: unknown): RuleNode | null {
 }
 
 /** A Policy v2 as `policy_json` writes it; null if any part doesn't read. */
-export function walletPolicyOf(value: unknown): WalletPolicyRead | null {
+function walletPolicyOf(value: unknown): WalletPolicyRead | null {
   if (!isRecord(value)) {
     return null;
   }

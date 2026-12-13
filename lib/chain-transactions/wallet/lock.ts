@@ -26,10 +26,10 @@ import type {
  */
 
 /** A locker whose lock ended waits this long (`LOCK_COOLDOWN_MS`). */
-export const LOCK_COOLDOWN_MS = 7 * 86_400_000;
+const LOCK_COOLDOWN_MS = 7 * 86_400_000;
 
 /** The lock and who waits, as they stand at a time after the read. */
-export interface LockState {
+interface LockState {
   /** The lock in force; null when nothing is locked. */
   readonly lock: WalletLock | null;
   /** The members still waiting, each once, at its latest time. */

@@ -318,7 +318,7 @@ export function capabilityRevokeGuard(
 }
 
 /** The most session keys an identity holds (rule set `maxSessionKeys`). */
-export const MAX_SESSION_KEYS = 64;
+const MAX_SESSION_KEYS = 64;
 /** The longest a key's grant may run (rule set `maxSessionLifetimeMs`). */
 export const MAX_GRANT_MS = 365 * 86_400_000;
 

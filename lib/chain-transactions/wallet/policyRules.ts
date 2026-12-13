@@ -162,7 +162,7 @@ export function memberOf(
 }
 
 /** The signers as a set of members, or why the chain would refuse them. */
-export type SignerSet =
+type SignerSet =
   | { readonly ok: true; readonly set: number; readonly helpers: boolean }
   | {
       readonly ok: false;
