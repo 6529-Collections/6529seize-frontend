@@ -400,6 +400,7 @@
   "transactions.do.rules.fields.kind.choices.3": "Recovery contact",
   "transactions.do.rules.fields.soloStop.choices.none": "No one",
   "transactions.do.rules.sameCount": "The rules name members by their place in the list, so it keeps its {count} members. Replace a member where it stands.",
+  "transactions.do.rules.soloStopMoved": "You changed member {number}. Pick again who can stop a recovery alone.",
   "transactions.do.shared.lede": "Creates a shared wallet for your identity: a wallet its member wallets hold together. Its rules say which members approve its payments, changes to the rules, and a recovery.",
   "transactions.do.shared.noIdentity": "A shared wallet is created by a wallet in an identity, and this wallet isn't in one.",
   "transactions.do.shared.unproven": "{member} has never signed on the 6529 chain. A wallet signs a transaction there before it can be a member.",

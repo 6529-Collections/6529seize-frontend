@@ -247,6 +247,32 @@ describe("the screens of a wallet's own rules", () => {
     }
   );
 
+  it.each(["set-signing-rules", "start-recovery"])(
+    "%s asks for a new pick when the member picked to stop a recovery alone is replaced",
+    (slug) => {
+      const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
+      const now = entry(slug).prefill?.(reads, ctx(WHO.P)) ?? {};
+      expect(now["soloStop"]).toBe(0);
+      const members = now["members"] as readonly Record<string, unknown>[];
+      const at = (place: number, wallet: string) =>
+        members.map((m, i) => (i === place ? { ...m, id: word(wallet) } : m));
+      // P, picked at place 1, is replaced by X: the pick would name X.
+      expect(guard(slug, { ...now, members: at(0, WHO.X) }, reads)).toEqual({
+        words: "transactions.do.rules.soloStopMoved",
+        values: { number: 1 },
+      });
+      // Another member replaced, or no one picked: the pick stands.
+      for (const body of [
+        { ...now, members: at(1, WHO.X) },
+        { ...now, members: at(0, WHO.X), soloStop: 255 },
+      ]) {
+        expect(guard(slug, body, reads)?.words).not.toBe(
+          "transactions.do.rules.soloStopMoved"
+        );
+      }
+    }
+  );
+
   it("stops a recovery by the member named for it on that member's own nonce lane", () => {
     const reads = {
       rules: rulesOf(TWO, {

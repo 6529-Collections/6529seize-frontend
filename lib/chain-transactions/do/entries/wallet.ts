@@ -175,6 +175,35 @@ function sameCount(body: DoBody, reads: OwnRules): DoSay | null {
     : null;
 }
 
+/** A member's id word, lowercase; null where it has none. */
+const memberId = (member: unknown): string | null =>
+  isRecord(member) && typeof member["id"] === "string"
+    ? member["id"].toLowerCase()
+    : null;
+
+/**
+ * Who can stop a recovery alone is picked from the members in force, by
+ * their place in the list. When the member at the picked place is
+ * replaced, the place would name the new wallet, which wasn't the one
+ * picked, so the person picks again.
+ */
+function soloStopMoved(body: DoBody, reads: OwnRules): DoSay | null {
+  const at = whole(body["soloStop"]);
+  if (at === null || at === BigInt(WALLET_POLICY_LIMITS.SOLO_STOP_NONE)) {
+    return null;
+  }
+  const place = Number(at);
+  const members = body["members"];
+  const picked = memberId(membersNow(reads)[place]);
+  const signed = Array.isArray(members) ? memberId(members[place]) : null;
+  return picked !== null && picked === signed
+    ? null
+    : {
+        words: "transactions.do.rules.soloStopMoved",
+        values: { number: place + 1 },
+      };
+}
+
 /** The member who can stop a recovery alone, or no one. */
 function soloStopItems(reads: OwnRules): readonly DoPickItem[] {
   const items: DoPickItem[] = [];
@@ -557,6 +586,10 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
       if (count !== null) {
         return count;
       }
+      const moved = soloStopMoved(body, reads);
+      if (moved !== null) {
+        return moved;
+      }
       const typed = bodyAs(
         POLICY_SET_2_BODY,
         withFixed(RULES_FIELDS, body, reads, ctx)
@@ -607,6 +640,10 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
       const count = rules === null ? null : sameCount(body, reads);
       if (count !== null) {
         return count;
+      }
+      const moved = soloStopMoved(body, reads);
+      if (moved !== null) {
+        return moved;
       }
       const typed = bodyAs(
         RECOVERY_START_2_BODY,
