@@ -211,6 +211,18 @@ export interface DoSay {
   readonly values?: Readonly<Record<string, DoSayValue>>;
 }
 
+/**
+ * Whether `value` is words as an entry gives them: an object whose `words`
+ * is text. The screen holds what an entry's check and its look before
+ * signing give back to this, and takes anything else as no answer, so
+ * nothing is signed on it (reviewCheck.ts, signCheck.ts).
+ */
+export const isSay = (value: unknown): value is DoSay =>
+  typeof value === "object" &&
+  value !== null &&
+  "words" in value &&
+  typeof value.words === "string";
+
 /** What every screen knows before it reads anything else. */
 export interface DoContext {
   /** The connected wallet, lowercase; null before one is connected. */

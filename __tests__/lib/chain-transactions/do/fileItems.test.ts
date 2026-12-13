@@ -117,7 +117,7 @@ describe("a file field", () => {
     const big = new Blob([new Uint8Array(DO_FILE_MAX_BYTES + 1)]);
     const arrayBuffer = jest.spyOn(big, "arrayBuffer");
     await expect(fileItems(field, big)).resolves.toEqual({
-      refused: { words: "transactions.doFile.tooBig", values: { max: "1 MB" } },
+      refused: { words: "transactions.doFile.tooBig" },
     });
     expect(arrayBuffer).not.toHaveBeenCalled();
     expect(readWallets).not.toHaveBeenCalled();
@@ -136,6 +136,15 @@ describe("a file field", () => {
       expect(read).toEqual(UNREAD);
       expect("items" in read).toBe(false);
     }
+    // A read that takes any text at all still gets none from bytes that
+    // aren't UTF-8: the page never swaps a byte it can't read for another.
+    const anyText = {
+      top: true,
+      read: (text: string): DoPickItem[] => [{ key: "k", value: text, say }],
+    };
+    await expect(
+      fileItems(anyText, new Blob([new Uint8Array([0x61, 0xff, 0x62])]))
+    ).resolves.toEqual(UNREAD);
     const throws = {
       top: true,
       read: (): DoPickItem[] => JSON.parse("{") as DoPickItem[],

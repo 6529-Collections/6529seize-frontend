@@ -41,9 +41,7 @@ export async function fileItems(
   file: Blob
 ): Promise<FileItems> {
   if (file.size > DO_FILE_MAX_BYTES) {
-    return {
-      refused: { words: "transactions.doFile.tooBig", values: { max: "1 MB" } },
-    };
+    return { refused: { words: "transactions.doFile.tooBig" } };
   }
   let items: readonly DoPickItem[] | null;
   try {

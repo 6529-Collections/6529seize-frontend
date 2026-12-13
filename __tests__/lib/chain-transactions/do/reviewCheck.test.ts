@@ -16,6 +16,10 @@ import { reviewCheck } from "@/lib/chain-transactions/do/reviewCheck";
  */
 
 const TAKEN: DoSay = { words: "transactions.groups.assets" };
+const UNCHECKED = {
+  kind: "unchecked",
+  say: { words: "transactions.doCheck.unchecked" },
+};
 
 const ctxFor = (signal: AbortSignal): DoContext => ({
   wallet: null,
@@ -65,10 +69,18 @@ describe("an entry's check at review", () => {
     };
     await expect(
       reviewCheck(failing, {}, null, running(), {})
-    ).resolves.toEqual({
-      kind: "unchecked",
-      say: { words: "transactions.doCheck.unchecked" },
-    });
+    ).resolves.toEqual(UNCHECKED);
+  });
+
+  it("says it couldn't check when it gives neither null nor words, so nothing is signed", async () => {
+    // What a check written around its types could give: none of these is
+    // clear, and none is a refusal in words.
+    for (const answer of [undefined, {}, { words: 5 }, "taken", 0]) {
+      const odd = { check: () => Promise.resolve(answer as DoSay | null) };
+      await expect(reviewCheck(odd, {}, null, running(), {})).resolves.toEqual(
+        UNCHECKED
+      );
+    }
   });
 
   it("never shows an answer about a body the person has since changed", async () => {
