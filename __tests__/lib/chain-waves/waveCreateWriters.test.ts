@@ -505,6 +505,34 @@ describe("createChainWave", () => {
     expect(stored()).toContain('"chat":{"enabled":false');
   });
 
+  it.each([
+    ["a wave", null],
+    ["a subwave", PARENT_CHAIN],
+  ])(
+    "refuses %s with chat off and no admin group before anything is read, uploaded or signed",
+    async (_kind, parentWaveId) => {
+      // Its post group would be the zero group: anyone, for posting.
+      const failure: unknown = await createChainWave(
+        config,
+        WALLET,
+        input({
+          chatEnabled: false,
+          parentWaveId,
+          parentIsSubwave: false,
+          groups: { read: null, post: CHAT_GROUP, admin: null },
+        })
+      ).catch((error: unknown) => error);
+      expect((failure as Error).message).toBe(
+        "To turn chat off, choose an admin group. Or keep chat on."
+      );
+      expect(identityByWallet).not.toHaveBeenCalled();
+      expect(groupRead).not.toHaveBeenCalled();
+      expect(uploads).not.toHaveBeenCalled();
+      expect(uploadDoc).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
   it("makes a subwave of a top-level wave its signer manages, naming the parent's 6529.io id", async () => {
     run.mockResolvedValueOnce(inBlock);
     await createChainWave(

@@ -42,6 +42,8 @@ const PARENT_NOT_ON_CHAIN =
   "This wave isn't on the 6529 Network, so a subwave can't be made in it here.";
 const PARENT_CLOSED = "This wave is closed, so it can't get a new subwave.";
 const PARENT_IS_SUBWAVE = "A subwave can't have subwaves of its own.";
+const CHAT_OFF_NO_ADMIN =
+  "To turn chat off, choose an admin group. Or keep chat on.";
 const NOT_PARENT_MANAGER =
   "Only this wave's managers on the 6529 Network can add a subwave to it.";
 const RIGHTS_UNKNOWN =
@@ -177,7 +179,8 @@ async function assertNoWavePending(
 /**
  * The wave's groups, by 6529.io's group ids; null is no group: everyone
  * for `read` and `post`, only the creator for `admin`. `post` is the chat
- * group, used while chat is on.
+ * group, used while chat is on. With chat off, `admin` posts, so it can't
+ * be null.
  */
 export interface NewWaveGroups {
   readonly read: string | null;
@@ -348,6 +351,12 @@ async function createChainWaveOnce(
   if (subwave && input.parentIsSubwave === true) {
     refuse(PARENT_IS_SUBWAVE);
   }
+  // With chat off the post group is the admin group. With no admin group
+  // it would be the zero group, which the chain reads as anyone for
+  // posting (isMember, P61 1.15). The import kept such waves on 6529.io.
+  if (!input.chatEnabled && input.groups.admin === null) {
+    refuse(CHAT_OFF_NO_ADMIN);
+  }
   // Before any read or upload, and before the document is stored.
   await assertGatewayReady(signal, { signed: again });
   await assertNoWavePending(walletId, signal);
@@ -361,6 +370,7 @@ async function createChainWaveOnce(
   ]);
   // With chat off the wave's post group is its admin group, as the import
   // gave the waves it brought in; turning chat on later opens it to them.
+  // Chat off with no admin group was refused above.
   const postGroup = chatGroup ?? adminGroup;
   if (input.parentWaveId !== null) {
     await checkParent(input.parentWaveId, creator.principalId, signal);

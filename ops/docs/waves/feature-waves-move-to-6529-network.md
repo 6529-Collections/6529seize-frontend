@@ -356,13 +356,17 @@ browser key), from Create Wave and from New subwave:
   version, or none. Who can see this wave is its read group; who can post
   is its chat group while chat is on, and its admin group while chat is off;
   who manages it is its admin group. With no admin group, `Only me`, the
-  identity that made the wave manages it alone. The form makes no group:
-  the groups step, and a group's create button, say: New groups can't be
-  made here for a wave on the 6529 Network yet. Pick an existing group, or
-  leave it empty. A group the network doesn't have yet, or an admin group
-  that lets everyone in, gets a line saying so, and nothing is uploaded or
-  signed. In a subwave, an empty admin group takes the parent's, so there
-  the line says to choose another group.
+  identity that made the wave manages it alone. With chat off, the wave
+  needs an admin group: with none, the post group would be the zero group,
+  which the 6529 Network reads as anyone for posting, and the network has no
+  group for nobody yet. Create then says: To turn chat off, choose an admin
+  group. Or keep chat on. Nothing is read, uploaded or signed.
+  The form makes no group: the groups step, and a group's create button,
+  say: New groups can't be made here for a wave on the 6529 Network yet.
+  Pick an existing group, or leave it empty. A group the network doesn't
+  have yet, or an admin group that lets everyone in, gets a line saying
+  so, and nothing is uploaded or signed. In a subwave, an empty admin group
+  takes the parent's, so there the line says to choose another group.
 - The description holds text and media only. A title, mentions, NFT links,
   quoted posts or attachments get a line saying so before anything is
   uploaded.
