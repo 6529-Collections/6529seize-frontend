@@ -6,7 +6,8 @@ import { pickedItems, pickItemsProblems } from "./pickRules";
 /**
  * Reading what a pick holds (entry.ts `DoField` "pick", and a file field's
  * items, which a pick offers the same way): the keys picked, held to the
- * pick rules (pickRules.ts), become the body's value and what it sets.
+ * pick rules (pickRules.ts), become the body's value, what it sets and
+ * what the item picked carries for the entry (`found`).
  */
 
 /** A stable key for a value, bigints included. */
@@ -62,9 +63,11 @@ export function pickedOf(
     if (item === undefined) {
       return EMPTY;
     }
-    return item.sets === undefined
-      ? { value: item.value }
-      : { value: item.value, sets: item.sets };
+    return {
+      value: item.value,
+      ...(item.sets === undefined ? {} : { sets: item.sets }),
+      ...(item.found === undefined ? {} : { found: item.found }),
+    };
   }
   return { value: chosen.map((item) => item.value) };
 }

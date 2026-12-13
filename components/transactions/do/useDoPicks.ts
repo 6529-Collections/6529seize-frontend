@@ -193,13 +193,16 @@ interface PickFound {
 /**
  * The reads of the items picked (entry.ts pick `read`): one per pick at
  * the body's top level that picks one, run once it is picked and again
- * when the pick changes. What they find goes to the entry as `found`.
+ * when the pick changes. What they find goes to the entry as `found`,
+ * over what the items picked carry themselves (`carried`, bodyOf
+ * `found`): a pick's own read wins.
  */
 export function usePickFound(
   slug: string,
   form: Form,
   body: DoBody,
-  ctx: DoContext
+  ctx: DoContext,
+  carried: DoFound
 ): PickFound {
   const asked = form.fields.flatMap((field) => {
     const { how } = field;
@@ -220,7 +223,7 @@ export function usePickFound(
       retry: 1,
     })),
   });
-  const found: Record<string, unknown> = {};
+  const found: Record<string, unknown> = { ...carried };
   asked.forEach(({ name }, i) => {
     const result = results[i];
     if (result?.isSuccess === true) {

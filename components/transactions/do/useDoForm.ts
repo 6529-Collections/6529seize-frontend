@@ -106,7 +106,13 @@ function useDoReading(input: {
 }) {
   const { entry, shapes, start, chosen, typed, reads, ctx, values } = input;
   const first = bodyOf(start.form.fields, typed, values);
-  const found = usePickFound(entry.slug, start.form, first.body, ctx);
+  const found = usePickFound(
+    entry.slug,
+    start.form,
+    first.body,
+    ctx,
+    first.found
+  );
   const signed = formSigned(entry, chosen, first.body, reads, found.found);
   const decidedShape = signed === null ? null : shapeOf(shapes, signed);
   const shape = decidedShape ?? start;

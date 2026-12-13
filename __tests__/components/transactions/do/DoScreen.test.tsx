@@ -266,6 +266,26 @@ const named = (key: string, value: unknown) => ({
   },
 });
 
+describe("DoScreen: what the item picked carries", () => {
+  it("gives the entry what the item picked carries, under its field's name", async () => {
+    renderScreen(
+      entryWith({
+        fields: {
+          ...ALL_FIXED,
+          tokenId: {
+            kind: "pick",
+            items: () => [{ ...named("a", DO_TOKEN), found: "carried" }],
+          },
+        },
+        guard: (_body, _reads, _ctx, found) =>
+          found["tokenId"] === "carried" ? NO : null,
+      })
+    );
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    expect(await screen.findByText(NO_TEXT)).toBeInTheDocument();
+  });
+});
+
 describe("DoScreen: choosing the form", () => {
   it("empties every pick when the person chooses another form, a pick both share too", async () => {
     renderScreen(

@@ -426,6 +426,27 @@ describe("bodyOf: picks", () => {
     }
   });
 
+  it("keeps what the item picked carries under its field's name, and refuses it in a row", () => {
+    const carrying: readonly DoPickItem[] = [
+      { key: "w", value: TOKEN, say: SAY, found: { network: 1 } },
+    ];
+    const picks = ctxWith({ picks: () => carrying });
+    const reading = read(fields, { tokenId: "w" }, picks);
+    expect(reading.body).toEqual({ tokenId: TOKEN });
+    expect(reading.found).toEqual({ tokenId: { network: 1 } });
+    expect(read(fields, {}, picks).found).toEqual({});
+    const inRow: DoField = { kind: "pick", items: () => [] };
+    const rowPick: FormField = {
+      ...leaf("rows", list(bytes32, 4), { kind: "list", item: inRow }),
+      item: { ...leaf("rows", bytes32, inRow), path: "rows[]" },
+    };
+    const rows = read([rowPick], { rows: ["w"] }, picks);
+    expect(rows.problems.get("rows.0")?.words).toBe(
+      "transactions.doScreen.cantFill"
+    );
+    expect(rows.found).toEqual({});
+  });
+
   it("refuses what a pick inside a list row sets", () => {
     const inRow: DoField = {
       kind: "pick",
