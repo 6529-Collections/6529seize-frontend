@@ -1,0 +1,294 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import DoScreen from "@/components/transactions/do/DoScreen";
+import type { MessageKey } from "@/i18n/messages";
+import type {
+  DoEntry,
+  DoField,
+  DoSay,
+} from "@/lib/chain-transactions/do/entry";
+import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
+import {
+  DELEGATION_TEST_ENTRY,
+  DO_COLLECTION,
+  DO_OTHER_WALLET,
+  DO_TOKEN,
+  DO_WALLET,
+} from "@/tests/support/doScreenEntries";
+
+/**
+ * A /transactions/do screen (DoScreen.tsx) from its entry: a link's value
+ * the entry refuses stops it before anything is read; the entry's check
+ * of the body shows where it stands, and no draft is asked for until it
+ * is clear; a read of the item picked that fails says so, with Try again.
+ */
+
+let mockSearch = new URLSearchParams();
+let mockWallet: string | null = DO_WALLET;
+const mockQuote = jest.fn((_input: { readonly key: string | null }) => ({
+  data: undefined,
+  isPending: true,
+  isError: false,
+  error: null,
+  refetch: jest.fn(),
+}));
+const mockBase = {
+  ready: true,
+  open: true,
+  wallet: DO_WALLET,
+  connected: DO_WALLET,
+  ops: {
+    data: {
+      ruleVersion: 99,
+      currencyAsset: `0x${"0e".repeat(32)}`,
+      maxValidityMs: 600_000,
+      names: new Set([SIGNED_OPS.DELEGATION_SET.codec.name]),
+      schemas: [],
+    },
+    isError: false,
+    isPending: false,
+    refetch: jest.fn(),
+  },
+  network: { data: null },
+  identity: {
+    data: null,
+    isError: false,
+    isPending: false,
+    refetch: jest.fn(),
+  },
+};
+
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => mockSearch,
+  useRouter: () => ({ push: jest.fn() }),
+}));
+jest.mock("wagmi", () => ({
+  useAccount: () => ({}),
+  useConfig: () => ({}),
+}));
+jest.mock("@/components/transactions/useTxBase", () => ({
+  ...jest.requireActual("@/components/transactions/useTxBase"),
+  useTxBase: () => ({ ...mockBase, wallet: mockWallet }),
+}));
+jest.mock("@/components/transactions/do/doFlow", () => ({
+  ...jest.requireActual("@/components/transactions/do/doFlow"),
+  useDoQuote: (input: { readonly key: string | null }) => mockQuote(input),
+}));
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: () => ({
+    address: DO_WALLET,
+    seizeConnect: jest.fn(),
+  }),
+}));
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/hooks/device-signing/useMinuteClock", () => ({
+  useMinuteClock: () => Date.UTC(2026, 11, 11, 12, 0),
+}));
+
+const fixed = (value: unknown): DoField => ({
+  kind: "fixed",
+  value: () => value,
+});
+
+/** Every field of the body set by the screen: the form is filled at once. */
+const ALL_FIXED: Readonly<Record<string, DoField>> = {
+  collection: fixed(DO_COLLECTION),
+  delegate: fixed(DO_OTHER_WALLET),
+  useCase: fixed(1),
+  allTokens: fixed(0),
+  tokenId: fixed(DO_TOKEN),
+  expiry: fixed("1798761600"),
+};
+
+/** The entry's own words when its check refuses. */
+const NO: DoSay = {
+  words: "transactions.doScreen.problem.handle" as MessageKey,
+};
+const NO_TEXT = "A handle is 3 to 15 letters, digits or underscores.";
+const ONLY: DoSay = { words: "transactions.doScreen.field" as MessageKey };
+
+const entryWith = (more: Partial<DoEntry>): DoEntry => ({
+  ...DELEGATION_TEST_ENTRY,
+  fields: ALL_FIXED,
+  ...more,
+});
+
+/** The key of the last draft the fee probe was asked for; null for none. */
+const lastQuoteKey = (): string | null =>
+  mockQuote.mock.calls.at(-1)?.[0].key ?? null;
+
+function renderScreen(entry: DoEntry) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <DoScreen entry={entry} />
+    </QueryClientProvider>
+  );
+}
+
+beforeEach(() => {
+  mockSearch = new URLSearchParams();
+  mockWallet = DO_WALLET;
+  mockQuote.mockClear();
+});
+
+describe("DoScreen: a link's values", () => {
+  it("stops at a value the entry refuses, before anything is read", () => {
+    const reads = jest.fn(() => Promise.resolve(null));
+    mockSearch = new URLSearchParams("wave=abc");
+    renderScreen(
+      entryWith({ reads, query: { wave: (value) => /^\d+$/.test(value) } })
+    );
+    expect(
+      screen.getByText(
+        "This link gives a wave this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
+      )
+    ).toBeInTheDocument();
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it("stops at a refused value even before a wallet signs in", () => {
+    mockWallet = null;
+    mockSearch = new URLSearchParams("wave=abc");
+    renderScreen(
+      entryWith({ query: { wave: (value) => /^\d+$/.test(value) } })
+    );
+    expect(
+      screen.getByText(
+        "This link gives a wave this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("reads with a value the entry takes", async () => {
+    const reads = jest.fn(() => Promise.resolve(null));
+    mockSearch = new URLSearchParams("wave=42");
+    renderScreen(
+      entryWith({ reads, query: { wave: (value) => /^\d+$/.test(value) } })
+    );
+    await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
+    expect(reads.mock.calls[0]).toEqual([
+      expect.objectContaining({ params: { wave: "42" } }),
+    ]);
+  });
+});
+
+describe("DoScreen: the entry's check before signing", () => {
+  it("says it is checking, then shows the entry's words when it refuses, and asks for no draft", async () => {
+    const check = jest.fn(() => Promise.resolve(NO));
+    renderScreen(entryWith({ check }));
+    expect(
+      await screen.findByText("Checking this change…")
+    ).toBeInTheDocument();
+    expect(await screen.findByText(NO_TEXT)).toBeInTheDocument();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(lastQuoteKey()).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
+  it("asks for the draft's fee once the check is clear", async () => {
+    const check = jest.fn(() => Promise.resolve(null));
+    renderScreen(entryWith({ check }));
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(lastQuoteKey()).not.toBeNull());
+    expect(screen.queryByText("Checking this change…")).not.toBeInTheDocument();
+  });
+
+  it("says it couldn't check when the check fails, and Try again checks again", async () => {
+    const check = jest
+      .fn<Promise<DoSay | null>, []>()
+      .mockRejectedValueOnce(new Error("read failed"))
+      .mockResolvedValue(null);
+    renderScreen(entryWith({ check }));
+    expect(
+      await screen.findByText(
+        "This page couldn't check this change with the 6529 chain, so it can't be signed yet. Try again in a moment."
+      )
+    ).toBeInTheDocument();
+    expect(lastQuoteKey()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(lastQuoteKey()).not.toBeNull());
+  });
+});
+
+describe("DoScreen: reading the item picked", () => {
+  it("says the read failed, asks for no draft, and Try again reads it again", async () => {
+    const read = jest
+      .fn<Promise<unknown>, []>()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue({ ok: true });
+    const entry = entryWith({
+      fields: {
+        ...ALL_FIXED,
+        tokenId: {
+          kind: "pick",
+          items: () => [{ key: "only", value: DO_TOKEN, say: ONLY }],
+          read,
+        },
+      },
+      prefill: () => ({ tokenId: DO_TOKEN }),
+    });
+    renderScreen(entry);
+    expect(
+      await screen.findByText(
+        "We couldn't look up the one you chose.",
+        {},
+        { timeout: 4000 }
+      )
+    ).toBeInTheDocument();
+    expect(lastQuoteKey()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(3));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("We couldn't look up the one you chose.")
+      ).not.toBeInTheDocument()
+    );
+    await waitFor(() => expect(lastQuoteKey()).not.toBeNull());
+  });
+});
+
+describe("DoScreen: a file field's item", () => {
+  it("fills a field the form shows with what the item picked sets", async () => {
+    const PICKED: DoSay = {
+      words: "transactions.doScreen.signers.head" as MessageKey,
+    };
+    const entry = entryWith({
+      fields: {
+        ...ALL_FIXED,
+        useCase: {
+          kind: "choice",
+          choices: [
+            { value: 1, words: "transactions.records.words.scopeIdentity" },
+            { value: 2, words: "transactions.records.words.scopeWallet" },
+          ],
+        },
+        tokenId: {
+          kind: "file",
+          read: () => [
+            { key: "a", value: DO_TOKEN, say: PICKED, sets: { useCase: 2 } },
+          ],
+        },
+      },
+    });
+    renderScreen(entry);
+    const input = await screen.findByLabelText(/^Token/);
+    const bytes = new TextEncoder().encode("a\n");
+    const file = new File([bytes], "tokens.txt");
+    Object.defineProperty(file, "arrayBuffer", {
+      value: () => Promise.resolve(bytes.buffer),
+    });
+    expect(screen.queryByDisplayValue("One wallet")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.click(await screen.findByLabelText("Also signing"));
+    expect(await screen.findByDisplayValue("One wallet")).toBeInTheDocument();
+  });
+});
