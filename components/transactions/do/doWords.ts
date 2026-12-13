@@ -16,10 +16,7 @@ import type { Say } from "@/lib/chain-transactions/send";
  */
 
 /** One value an entry says, as the screen writes it. */
-export function sayValue(
-  locale: SupportedLocale,
-  value: DoSayValue
-): string | number {
+function sayValue(locale: SupportedLocale, value: DoSayValue): string | number {
   if (typeof value === "string" || typeof value === "number") {
     return value;
   }
@@ -32,7 +29,7 @@ export function sayValue(
 }
 
 /** An entry's values, each written as the screen writes it. */
-export const sayValues = (
+const sayValues = (
   locale: SupportedLocale,
   values: DoSay["values"]
 ): Readonly<Record<string, string | number>> =>

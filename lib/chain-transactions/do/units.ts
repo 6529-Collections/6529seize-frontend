@@ -26,7 +26,7 @@ export function exactAmount(
 }
 
 /** A typed amount's reading: its base units, or the words for its problem. */
-export type UnitsRead =
+type UnitsRead =
   | { readonly units: bigint }
   | { readonly problem: string; readonly values?: { readonly places: number } };
 
