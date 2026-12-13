@@ -75,6 +75,29 @@ export function submissionWithdraw(body: Json): BodyResult {
 }
 
 /**
+ * SUBMISSION_EDIT (0x060C, rule version 17): the entry's author replaces
+ * its content. Fields 1 and 2 are SUBMISSION_WITHDRAW's, 3 and 4
+ * SUBMISSION_CREATE's, and the same rules hold: the entry is named, the
+ * version is 1 or more, the manifest is a non-zero commitment and the
+ * content is a CID. The chain checks the author, the entry's status and the
+ * 15 minutes at its handler, with the fee charged, which is why the
+ * website caps the header's expiresAt at the window's end.
+ */
+export function submissionEdit(body: Json): BodyResult {
+  const entry = word(body["entryId"]);
+  const manifest = word(body["manifestHash"]);
+  cid(body["contentCid"]);
+  if (
+    isZeroWord(entry) ||
+    uint(body["expectedVersion"], 32) < 1n ||
+    isZeroWord(manifest)
+  ) {
+    return fail();
+  }
+  return { title: "SubmissionEdit", summary: { entry } };
+}
+
+/**
  * SETTLEMENT_REQUEST (0x0609): counts at most `maxEntries` entries of a
  * decision's due result `occurrence` (counted from 0). The decision is not
  * zero and at least one entry is counted (the chain's step 6), and the

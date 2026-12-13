@@ -215,7 +215,9 @@ describe("every row", () => {
     // The wave pages sign these through lib/chain-waves: entries and their
     // withdrawal (entryWriters.ts), votes and poll answers (writers.ts), a
     // decision made and opened (decisionWriters.ts), and a decision paused,
-    // let go on and archived (decisionAdminWriters.ts).
+    // let go on and archived (decisionAdminWriters.ts), a wave's rules and
+    // groups (waveSettings.ts), an entry disqualified (moderationWriters.ts),
+    // and a group made or changed in place (groupWriters.ts).
     const onWaves = [
       "VOTE_SET",
       "SUBMISSION_CREATE",
@@ -226,6 +228,10 @@ describe("every row", () => {
       "WAVE_PAUSE_SET",
       "WAVE_PAUSE_REMOVE",
       "DECISION_ARCHIVE",
+      "WAVE_POLICY_REPLACE",
+      "MODERATION_DECIDE",
+      "GROUP_CREATE",
+      "GROUP_REPLACE",
     ];
     for (const op of onWaves) {
       expect(rows.find((r) => r.op === op)?.where).toEqual({

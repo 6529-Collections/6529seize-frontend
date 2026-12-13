@@ -56,6 +56,7 @@ export default function GroupAssignmentDialog({
   onClose,
   onChange,
   onCreateGroup,
+  onReplaceGroup,
 }: {
   readonly title: string;
   readonly description: string;
@@ -88,6 +89,10 @@ export default function GroupAssignmentDialog({
     | undefined;
   readonly onCreateGroup?:
     | ((payload: ApiCreateGroup) => Promise<ApiGroupDetails | null>)
+    | undefined;
+  /** Changes the selected group itself; see the panel's option. */
+  readonly onReplaceGroup?:
+    | ((payload: ApiCreateGroup) => Promise<boolean>)
     | undefined;
 }) {
   const mobilePage = useContext(MobilePageContext);
@@ -182,6 +187,7 @@ export default function GroupAssignmentDialog({
       startMode={startMode}
       onChange={onChange}
       onCreateGroup={onCreateGroup}
+      onReplaceGroup={onReplaceGroup}
     />
   );
   if (contentError) {
