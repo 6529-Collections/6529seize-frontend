@@ -152,17 +152,35 @@ function firstRules(wallet: Hex | null): DoBody {
   };
 }
 
-/** The rules in force as a body to start from; the first rules for none. */
-function rulesBody({ rules, wallet }: OwnRules): DoBody {
+/**
+ * The rules in force as a body to start from; the first rules for a
+ * wallet with none. Null where a member of the rules in force has an id
+ * that holds no address: the page can't show it, so it changes nothing.
+ */
+function rulesBody({ rules, wallet }: OwnRules): DoBody | null {
   if (rules === null || rules === "unknown") {
     return firstRules(wallet);
   }
-  return policyBodyOf(policyAt(rules, Date.now())) ?? firstRules(wallet);
+  return policyBodyOf(policyAt(rules, Date.now()));
+}
+
+/** The rules name a member the page can't show (`rulesBody`). */
+const UNSHOWN: DoSay = { words: "transactions.do.rules.unshown" };
+
+/**
+ * Why the rules and recovery screens can't check a change at all: the
+ * rules didn't read, or they name a member the page can't show.
+ */
+function rulesUnread(reads: OwnRules): DoSay | null {
+  if (reads.rules === "unknown") {
+    return UNREAD;
+  }
+  return reads.rules !== null && rulesBody(reads) === null ? UNSHOWN : null;
 }
 
 /** The members the rules in force name, in their places. */
 const membersNow = (reads: OwnRules): readonly unknown[] => {
-  const members = rulesBody(reads)["members"];
+  const members = rulesBody(reads)?.["members"];
   return Array.isArray(members) ? members : [];
 };
 
@@ -229,8 +247,9 @@ async function membersCheck(
   ctx: DoContext
 ): Promise<DoSay | null> {
   const { rules, wallet } = reads;
-  if (rules === "unknown" || wallet === null) {
-    return UNREAD;
+  const unread = rulesUnread(reads);
+  if (unread !== null || rules === "unknown" || wallet === null) {
+    return unread ?? UNREAD;
   }
   const before = rules === null ? [] : policyAt(rules, Date.now()).members;
   const members = body["members"];
@@ -334,7 +353,7 @@ const RULES_FIELDS: Readonly<Record<string, DoField<OwnRules>>> = {
   // The rules' shape stays as it is in force; its members change in place.
   nodes: {
     kind: "fixed",
-    value: (_body, reads) => rulesBody(reads)["nodes"],
+    value: (_body, reads) => rulesBody(reads)?.["nodes"] ?? [],
   },
   dailyLimit: { kind: "amount" },
   recoveryDelayDays: {
@@ -405,6 +424,7 @@ function rulesNotes(full: DoBody, reads: OwnRules): DoSay[] {
   if (
     typed === null ||
     rules === "unknown" ||
+    rulesUnread(reads) !== null ||
     (rules !== null && policyDelayMs === null)
   ) {
     return [];
@@ -539,7 +559,11 @@ function stopGuard(body: DoBody, reads: OwnRules): DoSay | null {
 /** When a recovery applies, and what it takes the place of. */
 function recoveryNotes(reads: OwnRules): DoSay[] {
   const { rules, wallet, policyDelayMs } = reads;
-  if (rules === "unknown" || policyDelayMs === null) {
+  if (
+    rules === "unknown" ||
+    rulesUnread(reads) !== null ||
+    policyDelayMs === null
+  ) {
     return [];
   }
   const timing = recoveryStartTiming({
@@ -651,14 +675,15 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     slug: "set-signing-rules",
     actor: "wallet",
     reads: readOwnRules,
-    prefill: rulesBody,
+    prefill: (reads) => rulesBody(reads) ?? {},
     fields: RULES_FIELDS,
     notes: (body, reads, ctx) =>
       rulesNotes(withFixed(RULES_FIELDS, body, reads, ctx), reads),
     guard: (body, reads, ctx) => {
       const { rules, wallet } = reads;
-      if (rules === "unknown") {
-        return UNREAD;
+      const unread = rulesUnread(reads);
+      if (unread !== null || rules === "unknown") {
+        return unread ?? UNREAD;
       }
       const count = rules === null ? null : sameCount(body, reads);
       if (count !== null) {
@@ -708,13 +733,14 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     actor: "wallet",
     lane: SAFETY_LANE,
     reads: readOwnRules,
-    prefill: rulesBody,
+    prefill: (reads) => rulesBody(reads) ?? {},
     fields: RECOVERY_FIELDS,
     notes: (_body, reads) => recoveryNotes(reads),
     guard: (body, reads, ctx) => {
       const { rules, wallet } = reads;
-      if (rules === "unknown") {
-        return UNREAD;
+      const unread = rulesUnread(reads);
+      if (unread !== null || rules === "unknown") {
+        return unread ?? UNREAD;
       }
       const count = rules === null ? null : sameCount(body, reads);
       if (count !== null) {

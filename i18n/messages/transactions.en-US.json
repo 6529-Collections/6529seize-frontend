@@ -403,6 +403,7 @@
   "transactions.do.rules.soloStopMoved": "You changed member {number}. Pick again who can stop a recovery alone.",
   "transactions.do.rules.newHelper": "{member} would be a new recovery contact. A new recovery contact has to sign as well, and this page can't ask it to yet.",
   "transactions.do.rules.unreadMembers": "The page couldn't read the new members from the 6529 chain, so it can't check this change yet. Try again in a moment.",
+  "transactions.do.rules.unshown": "This wallet's rules name a member the page can't show, so they can't be changed here.",
   "transactions.do.shared.lede": "Creates a shared wallet for your identity: a wallet its member wallets hold together. Its rules say which members approve its payments, changes to the rules, and a recovery.",
   "transactions.do.shared.noIdentity": "A shared wallet is created by a wallet in an identity, and this wallet isn't in one.",
   "transactions.do.shared.unproven": "{member} has never signed on the 6529 chain. A wallet signs a transaction there before it can be a member.",

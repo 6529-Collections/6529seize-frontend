@@ -262,6 +262,29 @@ describe("the screens of a wallet's own rules", () => {
   );
 
   it.each(["set-signing-rules", "start-recovery"])(
+    "%s changes nothing when the rules name a member the page can't show",
+    async (slug) => {
+      // An id that holds no address: the page can't name that member.
+      const odd: PolicySet2Body = {
+        ...TWO,
+        members: [TWO.members[0], { kind: 2, id: `0x${"11".repeat(32)}` }],
+      };
+      const reads = { rules: rulesOf(odd), wallet: WHO.P, policyDelayMs: DAY };
+      // No start from first rules: a wallet that has rules keeps them.
+      expect(entry(slug).prefill?.(reads, ctx(WHO.P))).toEqual({});
+      const none = { rules: null, wallet: WHO.P, policyDelayMs: DAY };
+      const first = entry(slug).prefill?.(none, ctx(WHO.P)) ?? {};
+      const unshown = { words: "transactions.do.rules.unshown" };
+      expect(guard(slug, first, reads)).toEqual(unshown);
+      expect(guard(slug, {}, reads)).toEqual(unshown);
+      expect(notes(slug, first, reads)).toEqual([]);
+      await expect(
+        entry(slug).check?.(first, reads, ctx(WHO.P), {})
+      ).resolves.toEqual(unshown);
+    }
+  );
+
+  it.each(["set-signing-rules", "start-recovery"])(
     "%s asks for a new pick when the member picked to stop a recovery alone is replaced",
     (slug) => {
       const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
