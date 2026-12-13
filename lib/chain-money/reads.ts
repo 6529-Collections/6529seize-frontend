@@ -84,10 +84,11 @@ interface ListPages {
  * Null when the gateway doesn't serve the list. A later page the gateway
  * doesn't serve ends the list there, cut.
  *
- * Each page reads the head as it is when that page is asked for: the
- * route takes no height to hold the pages to (chain-api `routes.rs`
- * `at_of`, release 0.31.12), so a list can mix heads. The list only
- * offers rows; a screen acts on what its own read of the picked one says.
+ * Each page reads the head as it is when that page is asked for, so a
+ * list can mix heads. The route could hold later pages to the first
+ * page's height (`?height=N`, chain-api `routes.rs` pinned_views), but
+ * the list only offers rows: a screen acts on its own read of the
+ * picked one.
  */
 async function readPages(
   path: string,
