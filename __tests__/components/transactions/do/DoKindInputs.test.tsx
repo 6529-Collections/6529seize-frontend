@@ -188,6 +188,8 @@ function FileField({
         }}
         how={how}
         {...(onPick === undefined ? {} : { onPick })}
+        slug="test-entry"
+        path="who"
       />
       <div id="file-below">
         <DoFieldNote
@@ -295,7 +297,7 @@ describe("a file field", () => {
     });
   });
 
-  it("refuses items the entry's own read got wrong as the entry's mistake", async () => {
+  it("refuses items the entry's own read got wrong, and names them in the console", async () => {
     // Each line's item sets another field, which an item of several can't.
     const several: FileHow = {
       kind: "file",
@@ -304,6 +306,7 @@ describe("a file field", () => {
         readWallets(text)?.map((item) => ({ ...item, sets: { day: 1 } })) ??
         null,
     };
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     const onTyped = jest.fn();
     render(<FileField how={several} onTyped={onTyped} />);
     choose(textFile(`${ONE}\n${TWO}\n`).file);
@@ -312,6 +315,11 @@ describe("a file field", () => {
     ).toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(lastRead(onTyped, several)).toEqual(MISTAKE);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(
+      `/transactions/do/test-entry: the items of the file field "who" can't be offered: ${ONE}: sets other fields in a pick of several; ${TWO}: sets other fields in a pick of several`
+    );
+    logged.mockRestore();
   });
 
   it("refuses a file that isn't UTF-8 text without reading its items", async () => {

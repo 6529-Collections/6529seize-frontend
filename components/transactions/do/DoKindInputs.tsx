@@ -18,6 +18,7 @@ import { flagsProblems } from "@/lib/chain-transactions/do/pickRules";
 
 import { DoPickInput, type KindInputProps } from "./DoInputs";
 import { choiceText } from "./doWords";
+import { devFileProblems } from "./useDoPicks";
 
 /**
  * The inputs of two kinds of field: flags, a tick for each bit, and a
@@ -47,7 +48,6 @@ function fileTyped(
   if ("refused" in read) {
     return { name, picked: [], problem: read.refused };
   }
-  // TODO: name read.problems in the console with devFileProblems.
   return {
     name,
     picked: [],
@@ -118,7 +118,9 @@ export function DoFlagsInput({
  * (fileItems.ts), and its items to pick as a pick's are, which may fill in
  * other fields too (`onPick`). Only the file chosen last is kept, however
  * the reads finish. A file that can't be read gives no items, and its
- * words show under the field (kinds.ts fileOf).
+ * words show under the field (kinds.ts fileOf). Items the entry's own
+ * `read` got wrong are its mistake: the field refuses, and the console
+ * names the entry (`slug`), the field (`path`) and each mistake.
  */
 export function DoFileInput({
   locale,
@@ -129,9 +131,13 @@ export function DoFileInput({
   onChange,
   how,
   onPick,
+  slug,
+  path,
 }: KindInputProps & {
   readonly how: FileHow;
   readonly onPick?: (item: DoPickItem) => void;
+  readonly slug?: string;
+  readonly path?: string;
 }) {
   const file = isFileTyped(typed) ? typed : null;
   const latest = useRef(0);
@@ -145,6 +151,9 @@ export function DoFileInput({
     void fileItems(how, chosen).then((read) => {
       if (turn !== latest.current) {
         return;
+      }
+      if ("problems" in read && slug !== undefined && path !== undefined) {
+        devFileProblems(slug, path, read.problems);
       }
       onChange(fileTyped(chosen.name, read));
     });
