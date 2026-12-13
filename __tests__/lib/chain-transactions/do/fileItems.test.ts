@@ -10,8 +10,8 @@ import { pickedItems } from "@/lib/chain-transactions/do/pickRules";
 
 /**
  * A file field's items (lib/chain-transactions/do/fileItems.ts): a file of
- * wallets, one a line, read in the page. Made-up data: these wallets hold
- * nothing on any chain.
+ * wallets, one a line, read in the page and sent nowhere. Made-up data:
+ * these wallets hold nothing on any chain.
  */
 
 const say = { words: "transactions.groups.assets" } as const;
@@ -30,7 +30,41 @@ const ONE = `0x${"01".repeat(20)}`;
 const TWO = `0x${"02".repeat(20)}`;
 const UNREAD = { refused: { words: "transactions.doFile.unread" } };
 
+/** Every way a page could send a file on: none may be called. */
+const network = { fetch: jest.fn(), xhr: jest.fn(), beacon: jest.fn() };
+const saved = new Map<string, PropertyDescriptor | undefined>();
+const replace = (name: string, value: unknown) => {
+  saved.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+  Object.defineProperty(globalThis, name, {
+    value,
+    configurable: true,
+    writable: true,
+  });
+};
+
+beforeAll(() => {
+  replace("fetch", network.fetch);
+  replace("XMLHttpRequest", network.xhr);
+  replace("navigator", { sendBeacon: network.beacon });
+});
+
+afterAll(() => {
+  for (const [name, descriptor] of saved) {
+    if (descriptor === undefined) {
+      Reflect.deleteProperty(globalThis, name);
+    } else {
+      Object.defineProperty(globalThis, name, descriptor);
+    }
+  }
+});
+
 beforeEach(() => readWallets.mockClear());
+
+afterEach(() => {
+  expect(network.fetch).not.toHaveBeenCalled();
+  expect(network.xhr).not.toHaveBeenCalled();
+  expect(network.beacon).not.toHaveBeenCalled();
+});
 
 describe("a file field", () => {
   it("offers the file's items, each by its own key, from UTF-8 text", async () => {
@@ -44,18 +78,47 @@ describe("a file field", () => {
     expect(readWallets).toHaveBeenCalledWith(`${ONE}\n${TWO}\n`);
   });
 
-  it("doesn't read a file over 1 MB at all", async () => {
+  it("offers each item with what its line already says, for found when it is picked", async () => {
+    const withNetwork = {
+      read: (text: string): DoPickItem[] =>
+        text
+          .split("\n")
+          .filter((line) => line !== "")
+          .map((line) => {
+            const [wallet = "", network = ""] = line.split(" ");
+            return { key: wallet, value: wallet, say, found: { network } };
+          }),
+    };
+    await expect(
+      fileItems(withNetwork, new Blob([`${ONE} 1\n${TWO} 2\n`]))
+    ).resolves.toEqual({
+      items: [
+        { key: ONE, value: ONE, say, found: { network: "1" } },
+        { key: TWO, value: TWO, say, found: { network: "2" } },
+      ],
+    });
+    await expect(
+      fileItems({ ...withNetwork, many: "any" }, new Blob([`${ONE} 1\n`]))
+    ).resolves.toEqual({
+      problems: [`${ONE}: carries found in a pick of several`],
+    });
+  });
+
+  it("doesn't read a file over 1 MB (1,048,576 bytes) at all", async () => {
+    expect(DO_FILE_MAX_BYTES).toBe(1_048_576);
     const big = new Blob([new Uint8Array(DO_FILE_MAX_BYTES + 1)]);
+    const arrayBuffer = jest.spyOn(big, "arrayBuffer");
     await expect(fileItems(field, big)).resolves.toEqual({
       refused: { words: "transactions.doFile.tooBig", values: { max: "1 MB" } },
     });
+    expect(arrayBuffer).not.toHaveBeenCalled();
     expect(readWallets).not.toHaveBeenCalled();
     const atMost = new Blob([ONE, " ".repeat(DO_FILE_MAX_BYTES - ONE.length)]);
     await expect(fileItems(field, atMost)).resolves.toEqual(UNREAD);
     expect(readWallets).toHaveBeenCalledTimes(1);
   });
 
-  it("shows words and offers nothing for a bad file, so nothing from it can be signed", async () => {
+  it("shows words and offers nothing for a file it can't read, so nothing from it can be signed", async () => {
     const bad = [
       new Blob([new Uint8Array([0x30, 0x78, 0xff, 0xfe])]),
       new Blob([`${ONE}\nnot a wallet\n`]),
@@ -69,9 +132,51 @@ describe("a file field", () => {
       read: (): DoPickItem[] => JSON.parse("{") as DoPickItem[],
     };
     await expect(fileItems(throws, new Blob(["{"]))).resolves.toEqual(UNREAD);
-    const twice = await fileItems(field, new Blob([`${ONE}\n${ONE}\n`]));
-    expect(twice).toEqual({ refused: { words: "transactions.doFile.twice" } });
+    const unreadable = new Blob([ONE]);
+    jest
+      .spyOn(unreadable, "arrayBuffer")
+      .mockRejectedValue(new Error("the file went away"));
+    await expect(fileItems(field, unreadable)).resolves.toEqual(UNREAD);
     // With no items, there is nothing a pick can take.
     expect(pickedItems([], [ONE])).toEqual({ problem: "gone" });
+  });
+
+  it("says a file with nothing in it to choose has nothing, and one that lists one twice gives none", async () => {
+    for (const text of ["", "\n\n"]) {
+      await expect(fileItems(field, new Blob([text]))).resolves.toEqual({
+        refused: { words: "transactions.doFile.empty" },
+      });
+    }
+    const twice = await fileItems(field, new Blob([`${ONE}\n${ONE}\n`]));
+    expect(twice).toEqual({ refused: { words: "transactions.doFile.twice" } });
+  });
+
+  it("gives the entry's own mistakes in the items its read makes, never a pick", async () => {
+    const keyless = {
+      read: (text: string): DoPickItem[] =>
+        text.split("\n").map((line) => ({ key: "", value: line, say })),
+    };
+    await expect(fileItems(keyless, new Blob([ONE]))).resolves.toEqual({
+      problems: ["an item with no key"],
+    });
+    const setsMany = {
+      many: "any" as const,
+      read: (text: string): DoPickItem[] => [
+        { key: text, value: text, say, sets: { classIndex: 1 } },
+      ],
+    };
+    await expect(fileItems(setsMany, new Blob([ONE]))).resolves.toEqual({
+      problems: [`${ONE}: sets other fields in a pick of several`],
+    });
+    const setsOne = { read: setsMany.read, fills: ["classIndex"] };
+    await expect(fileItems(setsOne, new Blob([ONE]))).resolves.toMatchObject({
+      items: [{ key: ONE, sets: { classIndex: 1 } }],
+    });
+    // A field the file's field doesn't fill is one the form shows.
+    await expect(
+      fileItems({ read: setsMany.read }, new Blob([ONE]))
+    ).resolves.toEqual({
+      problems: [`${ONE}: sets classIndex, which its field doesn't fill`],
+    });
   });
 });

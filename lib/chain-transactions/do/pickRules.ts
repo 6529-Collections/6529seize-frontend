@@ -11,13 +11,16 @@ import type { DoBody, DoChoice, DoMany, DoPickItem, DoSigner } from "./entry";
 
 /**
  * The entry's own mistakes in the items a pick or a file field offers:
- * an item with no key, a key two items share, or an item of a pick of
- * several that sets other fields. The screen refuses such a field as a
+ * an item with no key, a key two items share, an item of a pick of several
+ * that sets other fields or carries what it `found`, or, given the field's
+ * `fills` ([] where it has none), an item that sets a field its field
+ * doesn't fill, which the form shows. The screen refuses such a field as a
  * mistake in the entry, never as the person's.
  */
 export function pickItemsProblems(
   items: readonly DoPickItem[],
-  many?: DoMany
+  many?: DoMany,
+  fills?: readonly string[]
 ): string[] {
   const problems: string[] = [];
   const keys = new Set<string>();
@@ -28,8 +31,19 @@ export function pickItemsProblems(
       problems.push(`key ${item.key} twice`);
     }
     keys.add(item.key);
+    if (many !== undefined && item.found !== undefined) {
+      problems.push(`${item.key}: carries found in a pick of several`);
+    }
     if (many !== undefined && item.sets !== undefined) {
       problems.push(`${item.key}: sets other fields in a pick of several`);
+    } else if (fills !== undefined) {
+      problems.push(
+        ...Object.keys(item.sets ?? {})
+          .filter((name) => !fills.includes(name))
+          .map(
+            (name) => `${item.key}: sets ${name}, which its field doesn't fill`
+          )
+      );
     }
   }
   return problems;
@@ -88,9 +102,14 @@ const oneBit = (value: number): boolean =>
 
 /**
  * The entry's own mistakes in a flags field's bits: none given, a value
- * that isn't a single bit, or a bit given twice.
+ * that isn't a single bit (zero, negative, not a whole number, or past a
+ * number's exact range), a bit given twice, or, given the field's `width`
+ * in bits (a u8's is 8), a bit the field can't hold.
  */
-export function flagsProblems(bits: readonly DoChoice[]): string[] {
+export function flagsProblems(
+  bits: readonly DoChoice[],
+  width?: number
+): string[] {
   if (bits.length === 0) {
     return ["no flags"];
   }
@@ -101,20 +120,64 @@ export function flagsProblems(bits: readonly DoChoice[]): string[] {
       problems.push(`${value} isn't one bit`);
     } else if (seen.has(value)) {
       problems.push(`bit ${value} twice`);
+    } else if (width !== undefined && BigInt(value) >= 1n << BigInt(width)) {
+      problems.push(`bit ${value} doesn't fit ${width} bits`);
     }
     seen.add(value);
   }
   return problems;
 }
 
-/** The body's value for the flags ticked: the bitwise OR of their bits. */
-export const flagsValue = (
+/**
+ * The body's value for the flags ticked: the bitwise OR of their bits, in
+ * bigint. Null where a value ticked isn't one of `bits`: the screen never
+ * drops a flag it doesn't know.
+ */
+export function flagsValue(
   bits: readonly DoChoice[],
   ticked: readonly number[]
-): bigint =>
-  bits
-    .filter((bit) => ticked.includes(bit.value))
-    .reduce((all, bit) => all | BigInt(bit.value), 0n);
+): bigint | null {
+  const known = new Set(bits.map((bit) => bit.value));
+  if (!ticked.every((value) => known.has(value))) {
+    return null;
+  }
+  return ticked.reduce((all, value) => all | BigInt(value), 0n);
+}
+
+/** A whole number as a bigint, a safe integer or decimal digits; else null. */
+function wholeOf(value: unknown): bigint | null {
+  if (typeof value === "bigint") {
+    return value;
+  }
+  if (typeof value === "number" && Number.isSafeInteger(value)) {
+    return BigInt(value);
+  }
+  if (typeof value === "string" && /^\d{1,40}$/.test(value)) {
+    return BigInt(value);
+  }
+  return null;
+}
+
+/**
+ * The flags a body's value ticks, from `bits` in their order: a whole
+ * number of at least zero, as a bigint, a number or decimal digits. Null
+ * where it isn't one, or sets a bit that isn't one of `bits`. A link's
+ * value (`DoEntry.preset`) that gives null is refused as the link's;
+ * one an entry fills in itself (`prefill`) is the entry's mistake.
+ */
+export function flagsTicked(
+  bits: readonly DoChoice[],
+  value: unknown
+): number[] | null {
+  const whole = wholeOf(value);
+  if (whole === null || whole < 0n) {
+    return null;
+  }
+  const ticked = bits
+    .map((bit) => bit.value)
+    .filter((bit) => (whole & BigInt(bit)) !== 0n);
+  return flagsValue(bits, ticked) === whole ? ticked : null;
+}
 
 /**
  * The wallets that sign in one co-signing role, or why there are none

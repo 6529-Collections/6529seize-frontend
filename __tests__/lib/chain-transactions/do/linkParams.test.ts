@@ -120,4 +120,44 @@ describe("a link to a /transactions/do screen", () => {
     );
     expect("params" in passed && Object.isFrozen(passed.params)).toBe(true);
   });
+
+  it("is refused, before anything is read, where its preset ticks a flag the field doesn't offer", async () => {
+    const reads = jest.fn(() => Promise.resolve(null));
+    const flags = {
+      kind: "flags",
+      bits: [
+        { value: 1, words: "transactions.groups.assets" },
+        { value: 2, words: "transactions.groups.assets" },
+      ],
+    } as const;
+    const entry = doEntry({
+      op: "PTDH_GRANT",
+      row: "grant",
+      slug: "grant",
+      actor: "identity",
+      query: { mode: (value: string) => /^\d{1,3}$/.test(value) },
+      fields: { scope: { kind: "struct", fields: { flags } } },
+      reads,
+      preset: (params: DoParams) =>
+        params["mode"] === undefined
+          ? { scope: { flags: 8n } }
+          : { scope: { flags: params["mode"] } },
+    });
+    const start = (query: string) =>
+      entryStart(entry, new URLSearchParams(query), BASE);
+    await expect(start("mode=3")).resolves.toMatchObject({
+      values: { scope: { flags: "3" } },
+    });
+    expect(reads).toHaveBeenCalledTimes(1);
+    for (const [query, name] of [
+      ["mode=4", "mode"],
+      ["mode=7", "mode"],
+      ["", "scope.flags"],
+    ]) {
+      await expect(start(query ?? "")).resolves.toEqual({
+        refused: { words: "transactions.doLink.refused", values: { name } },
+      });
+    }
+    expect(reads).toHaveBeenCalledTimes(1);
+  });
 });

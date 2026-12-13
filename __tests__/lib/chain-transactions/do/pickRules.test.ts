@@ -10,6 +10,7 @@ import type {
 } from "@/lib/chain-transactions/do/entry";
 import {
   flagsProblems,
+  flagsTicked,
   flagsValue,
   pickedItems,
   pickItemsProblems,
@@ -52,6 +53,52 @@ describe("a pick's items", () => {
       "class-0: sets other fields in a pick of several",
       "class-1: sets other fields in a pick of several",
     ]);
+    expect(pickItemsProblems(CLASSES, "any", [])).toEqual([
+      "class-0: sets other fields in a pick of several",
+      "class-1: sets other fields in a pick of several",
+    ]);
+  });
+
+  it("set only the fields their field fills, which the form never shows", () => {
+    expect(pickItemsProblems(CLASSES, undefined, ["classIndex"])).toEqual([]);
+    expect(pickItemsProblems(CLASSES, undefined, ["serial"])).toEqual([
+      "class-0: sets classIndex, which its field doesn't fill",
+      "class-1: sets classIndex, which its field doesn't fill",
+    ]);
+    // A field with no fills is given [], and then no item may set anything.
+    expect(pickItemsProblems(CLASSES, undefined, [])).toEqual([
+      "class-0: sets classIndex, which its field doesn't fill",
+      "class-1: sets classIndex, which its field doesn't fill",
+    ]);
+    const both: DoPickItem = {
+      key: "both",
+      value: WORK,
+      say,
+      sets: { classIndex: 0, serial: 7 },
+    };
+    expect(pickItemsProblems([both], undefined, ["classIndex"])).toEqual([
+      "both: sets serial, which its field doesn't fill",
+    ]);
+    expect(
+      pickItemsProblems([{ key: "none", value: WORK, say }], undefined, [])
+    ).toEqual([]);
+  });
+
+  it("carry what they found only in a pick of one, where it goes to found under the field's name", () => {
+    const network = { networkId: `0x${"cd".repeat(32)}`, signer: "wallet" };
+    const items: readonly DoPickItem[] = [
+      { key: "with", value: WORK, say, found: network },
+      { key: "without", value: WORK, say },
+    ];
+    expect(pickItemsProblems(items)).toEqual([]);
+    expect(pickItemsProblems(items, undefined, [])).toEqual([]);
+    // Picked, the item comes back whole, what it found with it.
+    expect(pickedItems(items, ["with"])).toEqual({ items: [items[0]] });
+    for (const many of ["any", "ordered"] as const) {
+      expect(pickItemsProblems(items, many)).toEqual([
+        "with: carries found in a pick of several",
+      ]);
+    }
   });
 
   it("are picked in their own order for any, in the order picked for ordered", () => {
@@ -83,15 +130,37 @@ describe("a flags field", () => {
   const bits = (...values: number[]): DoChoice[] =>
     values.map((value) => ({ value, words: "transactions.groups.assets" }));
 
-  it("writes the bitwise OR of the bits ticked", () => {
+  it("writes the bitwise OR of the bits ticked, in bigint", () => {
     const flags = bits(1, 2, 8);
     expect(flagsProblems(flags)).toEqual([]);
     expect(flagsValue(flags, [2, 8])).toBe(10n);
     expect(flagsValue(flags, [])).toBe(0n);
+    // A bit ticked twice is still one bit: OR, never a sum (8n) or XOR (0n).
+    expect(flagsValue(flags, [8, 8])).toBe(8n);
     expect(flagsValue(bits(2 ** 40, 1), [2 ** 40, 1])).toBe(2n ** 40n + 1n);
   });
 
-  it("refuses a bit given twice, a value that isn't one bit, and no bits", () => {
+  it("refuses a ticked value that isn't one of its bits, never dropping it", () => {
+    expect(flagsValue(bits(1, 2), [4])).toBeNull();
+    expect(flagsValue(bits(1, 2), [1, 3])).toBeNull();
+    expect(flagsValue(bits(1, 2), [2, 1])).toBe(3n);
+  });
+
+  it("reads back from a body's value the bits it ticks, or refuses it", () => {
+    const flags = bits(1, 2, 8);
+    for (const value of [10n, 10, "10"]) {
+      expect(flagsTicked(flags, value)).toEqual([2, 8]);
+    }
+    expect(flagsTicked(flags, 0)).toEqual([]);
+    for (const value of [16, 4n, 11 + 4, -1, -1n, 1.5, "0x0a", "", "1e1"]) {
+      expect(flagsTicked(flags, value)).toBeNull();
+    }
+    for (const value of [undefined, null, [2, 8], { flags: 10 }, true]) {
+      expect(flagsTicked(flags, value)).toBeNull();
+    }
+  });
+
+  it("refuses a bit given twice, a value that isn't one bit, no bits, and a bit its field can't hold", () => {
     expect(flagsProblems(bits(4, 4))).toEqual(["bit 4 twice"]);
     expect(flagsProblems(bits(0, 3, -2, 0.5, 2 ** 53))).toEqual([
       "0 isn't one bit",
@@ -101,6 +170,11 @@ describe("a flags field", () => {
       `${2 ** 53} isn't one bit`,
     ]);
     expect(flagsProblems([])).toEqual(["no flags"]);
+    // A u8 holds bits 1 to 128.
+    expect(flagsProblems(bits(1, 128, 256), 8)).toEqual([
+      "bit 256 doesn't fit 8 bits",
+    ]);
+    expect(flagsProblems(bits(1, 128, 256))).toEqual([]);
   });
 });
 

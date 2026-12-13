@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import type { ChainTypedData } from "@/lib/chain-identity/gateway";
 
 import type { SignedOpName } from "../signedOps";
 
@@ -134,6 +135,23 @@ export interface DoEntry<R = unknown> {
     ctx: DoContext,
     found: DoFound
   ) => Promise<DoSay | null>;
+  /**
+   * A last look at the draft itself, after the page has checked the chain's
+   * draft against the body (checkedDraft.ts) and before the wallet is asked
+   * to sign: the typed data the wallet shows, with the body, the reads,
+   * the context with the fee limit and clock the draft was checked against
+   * (DoSignContext), and what was found. Null to sign; else its refusal in
+   * words, and nothing is signed. It fails closed: a throw, or anything but
+   * null or words, means the draft couldn't be checked, and nothing is
+   * signed (signCheck.ts).
+   */
+  readonly beforeSign?: (
+    typedData: ChainTypedData,
+    body: DoBody,
+    reads: R,
+    ctx: DoSignContext,
+    found: DoFound
+  ) => DoSay | null;
   /** For a change that can't be undone: what the person confirms first. */
   readonly confirm?: DoConfirm<R>;
   /**
@@ -157,8 +175,9 @@ export type DoActor = "identity" | "wallet";
 export type DoParams = Readonly<Record<string, string>>;
 
 /**
- * What each pick's own `read` found, by the pick field's name, once its
- * item is picked; a pick with no `read`, or none picked yet, isn't here.
+ * What each pick's own `read` found, or the item picked's own `found`, by
+ * the pick or file field's name, once its item is picked; a field with
+ * neither, or none picked yet, isn't here.
  */
 export type DoFound = Readonly<Record<string, unknown>>;
 
@@ -207,6 +226,17 @@ export interface DoContext {
 }
 
 /**
+ * The context at Sign (`DoEntry.beforeSign`): the screen's, with the
+ * figures the page checked the draft against (checkedDraft.ts).
+ */
+export interface DoSignContext extends DoContext {
+  /** The fee limit the page showed before Sign, in base units. */
+  readonly mostFee: bigint | null;
+  /** This computer's clock, ms. */
+  readonly now: number;
+}
+
+/**
  * One choice of a `choice` field, or one flag of a `flags` field: its
  * value in the body, and its words.
  */
@@ -218,7 +248,8 @@ export interface DoChoice {
 /**
  * One item a `pick` or a `file` field offers: its value in the body, its
  * words, and any other body fields choosing it fills in. The screen
- * refuses a name in `sets` that the operation's body doesn't have.
+ * refuses a name in `sets` that the operation's body doesn't have, or that
+ * its field's `fills` doesn't name (pickRules.ts `pickItemsProblems`).
  */
 export interface DoPickItem {
   /**
@@ -238,6 +269,14 @@ export interface DoPickItem {
   readonly unavailable?: DoSay;
   /** The other body fields this choice sets, by name. */
   readonly sets?: DoBody;
+  /**
+   * What the item already holds that the screen would otherwise read once
+   * it is picked (a file's wallet, its network and who signs for it): it
+   * goes to `found` under the field's name, as a pick's own `read` result
+   * does. Only for a pick of one at the body's top, and never on a field
+   * with a `read`.
+   */
+  readonly found?: unknown;
 }
 
 /**
@@ -249,6 +288,14 @@ export interface DoPickItem {
  * other field.
  */
 export type DoMany = "any" | "ordered";
+
+/**
+ * The other body fields a pick's or a file's items set (`DoPickItem.sets`),
+ * by name, at the field's own level of the body. The form never shows
+ * them: they come from the item picked. None is a field the entry fills
+ * itself, and a pick of several fills none.
+ */
+type DoFills = readonly string[];
 
 /**
  * How one body field is filled in:
@@ -265,7 +312,12 @@ export type DoMany = "any" | "ordered";
  * - choice: one of `choices`; yesNo: a tick, as 1 or 0;
  * - flags: ticks, one bit each; the body gets the bitwise OR of the bits
  *   ticked;
- * - text and handle: text, within the codec's length;
+ * - text and handle: text, within the codec's length; text into a bytes
+ *   field with an encoding of its own (a binary multiaddr) is what its
+ *   `bytes` gives;
+ * - word: a 32-byte value typed or pasted, 0x and 64 hex digits in any
+ *   case, spaces around it dropped; the body gets it in lower case
+ *   (typedWord.ts);
  * - document: a file or pasted text; the body gets its IPFS CID, or empty
  *   bytes for none where the field may be left `empty`;
  * - ops: kinds of transaction;
@@ -276,8 +328,8 @@ export type DoMany = "any" | "ordered";
  *   beneficiaries), the screen sorts the rows as the set takes them, by
  *   their encoded bytes (codec/ce.ts `sortSetEntries`), and refuses a row
  *   given twice;
- * - pick: one or several of the items the entry's reads give, which may
- *   fill in other fields too;
+ * - pick: one or several of the items the entry's reads give; one may
+ *   fill in other fields too, which the form never shows (`fills`);
  * - file: one or several of the items read from a file the person chooses,
  *   offered as a pick's are;
  * - fixed: set by the screen, never typed, from what the person filled in
@@ -292,7 +344,7 @@ export type DoMany = "any" | "ordered";
  * - a wallet into a 32-byte field is its address word: twelve zero bytes,
  *   then the address's twenty (chain-identity/state.ts `addressWord`);
  * - text into a bytes field is the UTF-8 of the text as typed, with no
- *   normalising.
+ *   normalising, unless the field gives its own `bytes`.
  */
 export type DoField<R = unknown> = DoFieldHow<R> & DoWhen;
 
@@ -313,9 +365,19 @@ type DoFieldHow<R> =
         | "timeS"
         | "timeMs"
         | "yesNo"
-        | "text"
         | "handle"
-        | "ops";
+        | "ops"
+        | "word";
+    }
+  | {
+      readonly kind: "text";
+      /**
+       * For a bytes field whose bytes aren't the text's UTF-8 (a binary
+       * multiaddr): the bytes the text encodes to, or null where the text
+       * isn't one, which the field refuses as it refuses any text it
+       * can't take. Left out, the body gets the text.
+       */
+      readonly bytes?: (text: string) => Hex | null;
     }
   | {
       readonly kind: "account";
@@ -372,6 +434,7 @@ type DoFieldHow<R> =
       readonly kind: "pick";
       readonly items: (reads: R, ctx: DoContext) => readonly DoPickItem[];
       readonly many?: DoMany;
+      readonly fills?: DoFills;
       /**
        * Lines about the list as a whole: why there is nothing to pick, or
        * that some aren't shown.
@@ -395,6 +458,7 @@ type DoFieldHow<R> =
        */
       readonly read: (text: string) => readonly DoPickItem[] | null;
       readonly many?: DoMany;
+      readonly fills?: DoFills;
     }
   | {
       readonly kind: "fixed";

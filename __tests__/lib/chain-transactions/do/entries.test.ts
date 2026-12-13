@@ -30,7 +30,8 @@ import {
  * signs an operation the page signs, from a row of its own that opens its
  * own address (a slug in plain words), asks for a lane its operation waits
  * in, names only fields its body has, down to a nested struct's, fills
- * each in a way its codec type takes, names only signature roles its
+ * each in a way its codec type takes, lets a pick fill only fields the
+ * form doesn't show, names only signature roles its
  * operation takes, and keeps its forms to forms of one operation. What an
  * entry's functions give (a pick's items, a lane or a form the body
  * decides) is checked when the screen runs (pickRules.ts).
@@ -44,6 +45,12 @@ interface RowLink {
 }
 
 type Signed = WithExample["SIGNED_OPS"];
+
+/**
+ * The fields a made-up entry fills: always given, since an optional
+ * property can't be passed undefined (exactOptionalPropertyTypes).
+ */
+type EntryFields = NonNullable<DoEntry["fields"]>;
 
 /** Every row of the Transactions page, for every operation it could list. */
 const PAGE_ROWS: readonly RowLink[] = offeredGroups(
@@ -154,6 +161,69 @@ const manyProblems = (at: string, many: unknown, type: CeType): string[] =>
     ? [`${at} picks several into one value`]
     : [];
 
+/**
+ * The fields a pick's or a file's items fill: each a field beside it, named
+ * once, that the form doesn't show and the screen doesn't set; none for a
+ * pick of several, whose items set nothing.
+ */
+function fillsProblems(
+  level: Level,
+  at: string,
+  {
+    fills,
+    many,
+  }: { readonly fills?: readonly string[]; readonly many?: unknown }
+): string[] {
+  const problems: string[] =
+    many !== undefined && fills !== undefined && fills.length > 0
+      ? [`${at} picks several, so fills nothing`]
+      : [];
+  const seen = new Set<string>();
+  for (const name of fills ?? []) {
+    if (seen.has(name)) {
+      problems.push(`${at} fills ${name} twice`);
+    }
+    seen.add(name);
+    if (!level.types.has(name)) {
+      problems.push(`${at} fills ${name}, which isn't beside it`);
+    }
+    if (Object.hasOwn(level.filled, name)) {
+      problems.push(
+        level.filled[name]?.kind === "fixed"
+          ? `${at} fills ${name}, which the screen sets too`
+          : `${at} fills ${name}, which the form shows`
+      );
+    }
+  }
+  return problems;
+}
+
+/** A field two picks' items fill, at one level of the body. */
+function filledTwiceProblems(
+  level: Level,
+  prefix: string,
+  fields: Readonly<Record<string, DoField>>
+): string[] {
+  const filler = new Map<string, string>();
+  const problems: string[] = [];
+  for (const [name, field] of Object.entries(fields)) {
+    const fills =
+      field.kind === "pick" || field.kind === "file" ? field.fills : undefined;
+    for (const filled of new Set(fills)) {
+      const first = filler.get(filled);
+      if (first === undefined) {
+        filler.set(filled, name);
+      } else {
+        const path = prefix === "" ? filled : `${prefix}.${filled}`;
+        problems.push(
+          `${level.label}: ${path} is filled by both ${first} and ${name}`
+        );
+      }
+    }
+  }
+  return problems;
+}
+
 /** Problems with the field at `path`, filled as `field`, of codec `type`. */
 function fieldProblems(
   level: Level,
@@ -192,15 +262,10 @@ function fieldProblems(
     case "flags":
       return [
         ...(inner.kind === "uint" ? [] : [`${at} isn't a whole number`]),
-        ...flagsProblems(field.bits).map((p) => `${at}: ${p}`),
-        ...field.bits
-          .filter(
-            ({ value }) =>
-              inner.kind === "uint" &&
-              Number.isSafeInteger(value) &&
-              BigInt(value) >= 1n << BigInt(inner.bits)
-          )
-          .map(({ value }) => `${at}: bit ${value} doesn't fit its field`),
+        ...flagsProblems(
+          field.bits,
+          inner.kind === "uint" ? inner.bits : undefined
+        ).map((p) => `${at}: ${p}`),
       ];
     case "pick":
       return [
@@ -208,9 +273,23 @@ function fieldProblems(
         ...(field.read !== undefined && (!level.top || field.many !== undefined)
           ? [`${at} reads its item, but isn't one pick at the body's top`]
           : []),
+        ...fillsProblems(level, at, field),
       ];
     case "file":
-      return manyProblems(at, field.many, inner);
+      return [
+        ...manyProblems(at, field.many, inner),
+        ...fillsProblems(level, at, field),
+      ];
+    case "word":
+      return inner.kind === "bytesN" && inner.size === 32
+        ? []
+        : [`${at} isn't a 32-byte word`];
+    case "text":
+      return field.bytes !== undefined &&
+        inner.kind !== "bytes" &&
+        inner.kind !== "bytesN"
+        ? [`${at} encodes its text to bytes, but isn't a bytes field`]
+        : [];
     case "document":
       return field.empty === true && inner.kind !== "bytes"
         ? [`${at} can't be left empty`]
@@ -226,13 +305,16 @@ function fieldsProblems(
   prefix: string,
   fields: Readonly<Record<string, DoField>>
 ): string[] {
-  return Object.entries(fields).flatMap(([name, field]) => {
-    const path = prefix === "" ? name : `${prefix}.${name}`;
-    const type = level.types.get(name);
-    return type === undefined
-      ? [`${level.label}: no field ${path}`]
-      : fieldProblems(level, path, field, type);
-  });
+  return [
+    ...Object.entries(fields).flatMap(([name, field]) => {
+      const path = prefix === "" ? name : `${prefix}.${name}`;
+      const type = level.types.get(name);
+      return type === undefined
+        ? [`${level.label}: no field ${path}`]
+        : fieldProblems(level, path, field, type);
+    }),
+    ...filledTwiceProblems(level, prefix, fields),
+  ];
 }
 
 /** Its address: a slug of plain words, no spec word, not its op's name. */
@@ -610,7 +692,7 @@ describe("the /transactions/do entries", () => {
   });
 
   it("write an account into a 32-byte word, its kind only in a u8 beside it, by codes of their own, read an amount's places and asset beside it, and flag one bit each that fits", () => {
-    const grant = (row: string, fields: DoEntry["fields"]): DoEntry =>
+    const grant = (row: string, fields: EntryFields): DoEntry =>
       doEntry({
         op: "PTDH_GRANT",
         row,
@@ -625,10 +707,7 @@ describe("the /transactions/do entries", () => {
         { value: 4, words: "transactions.groups.money" },
       ],
     } as const;
-    const grantee = (
-      id: DoField,
-      kind?: DoField
-    ): NonNullable<DoEntry["fields"]> => ({
+    const grantee = (id: DoField, kind?: DoField): EntryFields => ({
       grantees: {
         kind: "list",
         item: {
@@ -701,7 +780,7 @@ describe("the /transactions/do entries", () => {
       "grant-onecode: grantees[].id gives both kinds one code",
       "grant-flagbits: scope.flags: 3 isn't one bit",
       "grant-flagbits: scope.flags: bit 4 twice",
-      "grant-flagbits: scope.flags: bit 256 doesn't fit its field",
+      "grant-flagbits: scope.flags: bit 256 doesn't fit 8 bits",
       "grant-flagsinlist: grantees isn't a whole number",
       "grant-placesaway: amounts[] reads endDay, which isn't beside it",
       "grant-assetaway: endDay reads assetId, which isn't beside it",
@@ -710,7 +789,7 @@ describe("the /transactions/do entries", () => {
 
   it("pick several only into a list, read a picked item only at the body's top, and leave a document empty only in bytes", () => {
     const items = () => [];
-    const grant = (row: string, fields: DoEntry["fields"]): DoEntry =>
+    const grant = (row: string, fields: EntryFields): DoEntry =>
       doEntry({
         op: "PTDH_GRANT",
         row,
@@ -745,6 +824,96 @@ describe("the /transactions/do entries", () => {
       "grant-readmany: amounts reads its item, but isn't one pick at the body's top",
       "grant-readdeep: scope.flags reads its item, but isn't one pick at the body's top",
       "grant-emptyday: endDay can't be left empty",
+    ]);
+  });
+
+  it("fill from a pick only fields beside it that the form doesn't show, type a word only into a 32-byte one, and encode text only into bytes", () => {
+    const items = () => [];
+    const grant = (row: string, fields: EntryFields): DoEntry =>
+      doEntry({
+        op: "PTDH_GRANT",
+        row,
+        slug: `grant-${row.toLowerCase()}`,
+        actor: "identity",
+        fields,
+      });
+    const create = (row: string, fields: EntryFields): DoEntry =>
+      doEntry({
+        op: "IDENTITY_CREATE",
+        row,
+        slug: `create-${row.toLowerCase()}`,
+        actor: "wallet",
+        fields,
+      });
+    const encode = () => null;
+    const entries = [
+      grant("good", {
+        endDay: { kind: "pick", items, fills: ["amounts"] },
+        scope: {
+          kind: "struct",
+          fields: {
+            flags: { kind: "file", read: () => [], fills: ["categories"] },
+          },
+        },
+        grantees: {
+          kind: "list",
+          item: { kind: "struct", fields: { id: { kind: "word" } } },
+        },
+      }),
+      grant("fillsShown", {
+        endDay: { kind: "pick", items, fills: ["amounts"] },
+        amounts: { kind: "number" },
+      }),
+      grant("fillsItself", {
+        endDay: { kind: "pick", items, fills: ["endDay"] },
+      }),
+      grant("fillsSet", {
+        endDay: { kind: "pick", items, fills: ["amounts"] },
+        amounts: { kind: "fixed", value: () => [] },
+      }),
+      grant("fillsShownDeep", {
+        scope: {
+          kind: "struct",
+          fields: {
+            flags: { kind: "pick", items, fills: ["waves"] },
+            waves: { kind: "list", item: { kind: "word" } },
+          },
+        },
+      }),
+      grant("fillsAway", {
+        endDay: { kind: "file", read: () => [], fills: ["assetId", "flags"] },
+      }),
+      grant("fillsTwice", {
+        endDay: { kind: "pick", items, fills: ["amounts", "amounts"] },
+      }),
+      grant("fillsMany", {
+        amounts: { kind: "pick", items, many: "any", fills: ["endDay"] },
+      }),
+      grant("twoFill", {
+        endDay: { kind: "pick", items, fills: ["amounts"] },
+        grantees: { kind: "pick", items, fills: ["amounts"] },
+      }),
+      grant("wordDay", { endDay: { kind: "word" } }),
+      create("made", {
+        profileDocCid: { kind: "text", bytes: encode },
+        legacyId: { kind: "text", bytes: encode },
+      }),
+      create("wordShort", { legacyId: { kind: "word" } }),
+      create("handleBytes", { handle: { kind: "text", bytes: encode } }),
+    ];
+    expect(entryProblems(entries, rowsFor(entries))).toEqual([
+      "grant-fillsshown: endDay fills amounts, which the form shows",
+      "grant-fillsitself: endDay fills endDay, which the form shows",
+      "grant-fillsset: endDay fills amounts, which the screen sets too",
+      "grant-fillsshowndeep: scope.flags fills waves, which the form shows",
+      "grant-fillsaway: endDay fills assetId, which isn't beside it",
+      "grant-fillsaway: endDay fills flags, which isn't beside it",
+      "grant-fillstwice: endDay fills amounts twice",
+      "grant-fillsmany: amounts picks several, so fills nothing",
+      "grant-twofill: amounts is filled by both endDay and grantees",
+      "grant-wordday: endDay isn't a 32-byte word",
+      "create-wordshort: legacyId isn't a 32-byte word",
+      "create-handlebytes: handle encodes its text to bytes, but isn't a bytes field",
     ]);
   });
 
