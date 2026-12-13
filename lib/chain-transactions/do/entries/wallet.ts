@@ -987,8 +987,6 @@ const REVOKE_FIELDS: Readonly<Record<string, DoField<GrantScreenReads>>> = {
     kind: "fixed",
     value: (body, reads) => pickedGrantVersion(body, reads),
   },
-  // Only a merge's end of a permission names a cutoff; 0 names none.
-  p2pSeqCutoff: { kind: "fixed", value: () => 0n },
 };
 
 export const WALLET_ENTRIES: readonly DoEntry[] = [
