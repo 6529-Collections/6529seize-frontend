@@ -30,7 +30,11 @@ import {
  * transaction's record gives the chain's own.
  */
 
-/** The record's words for the refusal the chain would give `op`; null for none. */
+/**
+ * The record's words for the refusal the chain would give `op`; null for
+ * none. A refusal the record has no words for still stops the signing,
+ * said as one the page couldn't check.
+ */
 function refusalSay(
   op: string,
   refusal: { readonly name: string } | null
@@ -39,7 +43,7 @@ function refusalSay(
     return null;
   }
   const words = refusalKey(op, { name: refusal.name });
-  return words === null ? null : { words };
+  return { words: words ?? "transactions.doCheck.unchecked" };
 }
 
 /** A body field holding a 32-byte ID; null until it holds one. */

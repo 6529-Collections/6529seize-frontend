@@ -44,9 +44,14 @@ jest.mock("@/lib/chain-transactions/opRecords", () => ({
   ...jest.requireActual("@/lib/chain-transactions/opRecords"),
   readOpRecords: jest.fn(),
 }));
+jest.mock("@/lib/chain-transactions/records", () => {
+  const actual = jest.requireActual("@/lib/chain-transactions/records");
+  return { ...actual, refusalKey: jest.fn(actual.refusalKey) };
+});
 
 const read = readModel as jest.Mock;
 const kept = readOpRecords as jest.Mock;
+const wordsFor = refusalKey as jest.Mock;
 const messages = EN_US_MESSAGES as Readonly<Record<string, string>>;
 
 const WALLET: Hex = "0x6813eb9362372eef6200f3b1dbc3f819671cba69";
@@ -266,6 +271,19 @@ describe("withdrawing a model listing", () => {
     );
     expect(guard({ modelId: facts({ modelId: SECOND_ID }) })).toEqual(
       refused("NOT_FOUND")
+    );
+  });
+
+  it("still refuses, as unchecked, a refusal the record has no words for", () => {
+    wordsFor.mockReturnValueOnce(null);
+    expect(guard({ modelId: facts({ status: "withdrawn" }) })).toEqual({
+      words: "transactions.doCheck.unchecked",
+    });
+    expect(wordsFor).toHaveBeenLastCalledWith("MODEL_WITHDRAW", {
+      name: "TARGET_INACTIVE",
+    });
+    expect(messages["transactions.doCheck.unchecked"]).toEqual(
+      expect.any(String)
     );
   });
 
