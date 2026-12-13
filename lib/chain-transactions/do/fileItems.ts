@@ -1,4 +1,5 @@
 import type { DoField, DoPickItem, DoSay } from "./entry";
+import { pickItemsProblems } from "./pickRules";
 
 /**
  * A file field's items (entry.ts `DoField` "file"): the file a person
@@ -6,13 +7,19 @@ import type { DoField, DoPickItem, DoSay } from "./entry";
  * into items the way a pick offers them.
  */
 
-/** The largest file a file field reads: 1 MB. */
+/** The largest file a file field reads: 1 MB, 1,048,576 bytes. */
 export const DO_FILE_MAX_BYTES = 1024 * 1024;
 
-/** A file's items, or the words the screen shows instead of any. */
+/**
+ * A file's items; or the words the screen shows instead of any, for what
+ * is in the person's file; or, for items the entry's `read` made wrong,
+ * its mistakes (pickRules.ts `pickItemsProblems`), which the screen
+ * shows as the entry's, never the person's. Only items can be picked.
+ */
 type FileItems =
   | { readonly items: readonly DoPickItem[] }
-  | { readonly refused: DoSay };
+  | { readonly refused: DoSay }
+  | { readonly problems: readonly string[] };
 
 type FileField = Extract<DoField, { readonly kind: "file" }>;
 
@@ -20,13 +27,13 @@ const UNREAD: FileItems = { refused: { words: "transactions.doFile.unread" } };
 
 /**
  * The items `file` gives `field`. A file over DO_FILE_MAX_BYTES isn't read
- * at all. Its bytes must be UTF-8 (a byte-order mark is dropped), `read`
- * must take its text, and each item must have a key of its own: a file
- * that lists one twice gives none. Anything else gives words and nothing
- * to pick, so nothing from it can be signed.
+ * at all. Its bytes must be UTF-8 (a byte-order mark is dropped), and
+ * `read` must take its text, without throwing, and find something in it
+ * to choose; a file that lists one item twice gives none. Each of those
+ * gives words and nothing to pick, so nothing from it can be signed.
  */
 export async function fileItems(
-  field: Pick<FileField, "read">,
+  field: Pick<FileField, "read" | "many">,
   file: Blob
 ): Promise<FileItems> {
   if (file.size > DO_FILE_MAX_BYTES) {
@@ -44,8 +51,12 @@ export async function fileItems(
   if (items === null) {
     return UNREAD;
   }
-  const keys = new Set(items.map((item) => item.key));
-  return keys.size === items.length
-    ? { items }
-    : { refused: { words: "transactions.doFile.twice" } };
+  if (items.length === 0) {
+    return { refused: { words: "transactions.doFile.empty" } };
+  }
+  if (new Set(items.map((item) => item.key)).size !== items.length) {
+    return { refused: { words: "transactions.doFile.twice" } };
+  }
+  const problems = pickItemsProblems(items, field.many);
+  return problems.length === 0 ? { items } : { problems };
 }
