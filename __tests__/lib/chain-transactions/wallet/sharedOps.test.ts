@@ -26,7 +26,9 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
 /**
  * The bodies of a shared wallet's operations are the validator's: the same
  * types and type hashes as its proposal-action vectors list, and the same
- * fields, and forms, as GET /v1/ops serves.
+ * fields, and forms, as GET /v1/ops serves. The chain names each body type
+ * `<primaryType>Body`, and the type hash carries that name, so each name is
+ * checked too: SHARED_CREATE's has no vector to pin it.
  */
 
 /** `<Op>(TxHeader header,<Op>Body body)`. */
@@ -91,10 +93,12 @@ describe("a shared wallet's bodies", () => {
     );
     expect(row?.name).toBe(name);
     expect(row?.primaryType).toBe(op.primaryType);
+    const bodyType = `${op.primaryType}Body`;
+    expect(op.body.name).toBe(bodyType);
     const fields = (row?.body ?? []).map((f) => `${f.type} ${f.name}`);
     expect(encodeType(op.body)).toMatch(
       new RegExp(
-        `^${op.body.name}\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
+        `^${bodyType}\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
       )
     );
   });
@@ -116,10 +120,12 @@ describe("a shared wallet's bodies", () => {
       expect(pair).not.toBeNull();
       const op = forms[pair ?? "Transfer"];
       expect(op.primaryType).toBe(c.primaryType);
+      const bodyType = `${c.primaryType}Body`;
+      expect(op.body.name).toBe(bodyType);
       const fields = c.body.map((f) => `${f.type} ${f.name}`);
       expect(encodeType(op.body)).toMatch(
         new RegExp(
-          `^${op.body.name}\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
+          `^${bodyType}\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
         )
       );
     }
