@@ -5,6 +5,7 @@ import type { Hex } from "viem";
 
 import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
 import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
+import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
 import { ZERO32 } from "@/lib/chain/codec/envelope";
 import type { PolicyNode, PolicySet2Body } from "@/lib/chain/codec/walletOps";
@@ -996,5 +997,53 @@ describe("the screens of an identity's permissions", () => {
       words: "transactions.do.permitEnd.pick.ended",
       values: { time: time(T - DAY) },
     });
+  });
+});
+
+describe("what each screen's opening words promise", () => {
+  const messages = EN_US_MESSAGES as Readonly<Record<string, string>>;
+
+  it("gives a permission only to a wallet, with fees up to 1 $fake6529", () => {
+    const lede = messages["transactions.do.permit.lede"];
+    expect(lede).toContain("another wallet");
+    expect(lede).toContain("up to 1 $fake6529 on fees");
+    expect(lede).not.toMatch(/app|device|limits you set/);
+    // The screen fixes both: a wallet's own key, and one fee limit of 1.
+    const reads = { keys: null, wallets: [], currencyAsset: ZERO32 };
+    expect(fixed("give-permission", "granteeKeyType", {}, reads)).toBe(1);
+    expect(fixed("give-permission", "budgets", {}, reads)).toEqual([
+      { kind: 4, assetId: ZERO32, limit: 10n ** 18n },
+    ]);
+    // Nothing on the screen adds a rating limit, so none is asked for.
+    expect(messages["transactions.do.permit.refused.ratingLimit"]).not.toMatch(
+      /limit/
+    );
+  });
+
+  it("changes a wallet's members and figures, and keeps which members sign what", () => {
+    expect(messages["transactions.do.rules.lede"]).toContain(
+      "Which members sign what stays as it is."
+    );
+    const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
+    expect(fixed("set-signing-rules", "nodes", {}, reads)).toEqual(
+      policyReadOf(TWO).nodes
+    );
+  });
+
+  it("makes a shared wallet whose every member approves", () => {
+    expect(messages["transactions.do.shared.lede"]).toContain(
+      "Every member approves each payment and each change to its rules."
+    );
+  });
+
+  it("says when a change applies without naming blocks", () => {
+    for (const key of [
+      "transactions.do.permitEnd.lede",
+      "transactions.do.rules.first",
+      "transactions.do.rules.atOnce",
+    ]) {
+      expect(messages[key]).toContain("once the 6529 chain takes");
+      expect(messages[key]).not.toMatch(/block/);
+    }
   });
 });

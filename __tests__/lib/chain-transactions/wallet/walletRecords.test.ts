@@ -22,7 +22,7 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
  * The records of a wallet's own transactions say what was signed, in the
  * sentence the check before signing shows: the wallet a permission goes
  * to and its fee limit; the members of new rules, of a recovery and of a
- * shared wallet, each by its whole address, and who may stop a recovery
+ * shared wallet, each by its whole address, and who can stop a recovery
  * alone, by the member at that place in the new rules; whether a lock
  * locks or unlocks; and which waiting thing a cancel cancels.
  */
@@ -192,16 +192,16 @@ describe("a permission given to a wallet", () => {
 });
 
 describe("a wallet's new signing rules", () => {
-  it("say before signing each member by its whole address, and who may stop a recovery alone", () => {
+  it("say before signing each member by its whole address, and who can stop a recovery alone", () => {
     expect(sentence(review("POLICY_SET", TWO))).toBe(
-      `set new signing rules with these members: Wallet ${WHO.P} and Wallet ${WHO.B}. Wallet ${WHO.P} may stop a recovery alone`
+      `set new signing rules with these members: Wallet ${WHO.P} and Wallet ${WHO.B}. Wallet ${WHO.P} can stop a recovery alone`
     );
     expect(sentence(review("POLICY_SET", DEFAULT))).toBe(
-      `set new signing rules with these members: Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}. No one may stop a recovery alone`
+      `set new signing rules with these members: Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}. No one can stop a recovery alone`
     );
   });
 
-  it("name who may stop a recovery alone by the new member at that place", () => {
+  it("name who can stop a recovery alone by the new member at that place", () => {
     // Member 1 replaced in place: the place names the new wallet.
     const members = TWO["members"] as readonly Record<string, unknown>[];
     const replaced = {
@@ -209,17 +209,17 @@ describe("a wallet's new signing rules", () => {
       members: [{ ...members[0], id: word(WHO.X) }, members[1]],
     };
     expect(sentence(review("POLICY_SET", replaced))).toBe(
-      `set new signing rules with these members: Wallet ${WHO.X} and Wallet ${WHO.B}. Wallet ${WHO.X} may stop a recovery alone`
+      `set new signing rules with these members: Wallet ${WHO.X} and Wallet ${WHO.B}. Wallet ${WHO.X} can stop a recovery alone`
     );
     expect(details(model("POLICY_SET", 2, replaced))["soloStop"]).toBe(
       `Wallet ${WHO.X}`
     );
   });
 
-  it("list the members in the record, and who may stop a recovery alone", () => {
+  it("list the members in the record, and who can stop a recovery alone", () => {
     const m = model("POLICY_SET", 2, DEFAULT, "final");
     expect(sentence(m)).toBe(
-      `set new signing rules with these members: Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}. No one may stop a recovery alone. A looser rule waits before it applies`
+      `set new signing rules with these members: Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}. No one can stop a recovery alone. A looser rule waits before it applies`
     );
     expect(details(m)).toMatchObject({
       members: `Wallet ${WHO.P}, Wallet ${WHO.B}, and Recovery contact ${WHO.R}`,
@@ -252,7 +252,7 @@ describe("a recovery of a wallet", () => {
 
   it("says before signing which members control the wallet once it applies", () => {
     expect(sentence(review("RECOVERY_START", recovery))).toBe(
-      `start a recovery. Once it applies, these members control the wallet: Wallet ${WHO.P} and Wallet ${WHO.B}. Wallet ${WHO.P} may stop a later recovery alone`
+      `start a recovery. Once it applies, these members control the wallet: Wallet ${WHO.P} and Wallet ${WHO.B}. Wallet ${WHO.P} can stop a later recovery alone`
     );
   });
 
