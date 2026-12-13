@@ -15,10 +15,7 @@ import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { DoEntry } from "@/lib/chain-transactions/do/entry";
 import { entryBySlug } from "@/lib/chain-transactions/do/entryBySlug";
 import { formOf } from "@/lib/chain-transactions/do/form";
-import {
-  entryStart,
-  linkParams,
-} from "@/lib/chain-transactions/do/linkParams";
+import { entryStart, linkParams } from "@/lib/chain-transactions/do/linkParams";
 import type { OpsFacts } from "@/lib/chain-transactions/reads";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 
@@ -177,9 +174,7 @@ export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
 
   // A link's value the entry refuses stops the screen before anything is read.
   if ("refused" in link) {
-    return frame(
-      <Card data="bad-link">{sayText(locale, link.refused)}</Card>
-    );
+    return frame(<Card data="bad-link">{sayText(locale, link.refused)}</Card>);
   }
   if (!ready) {
     return frame(<TxStatus locale={locale} kind="loading" />);

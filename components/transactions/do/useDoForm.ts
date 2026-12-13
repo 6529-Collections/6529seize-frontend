@@ -32,7 +32,10 @@ import {
 } from "@/lib/chain-transactions/do/forms";
 import { typedFrom } from "@/lib/chain-transactions/do/typedOf";
 import type { Cover, OpsFacts } from "@/lib/chain-transactions/reads";
-import { SIGNED_OPS, type SignedOpName } from "@/lib/chain-transactions/signedOps";
+import {
+  SIGNED_OPS,
+  type SignedOpName,
+} from "@/lib/chain-transactions/signedOps";
 
 import { useAccountLookups } from "../useTxBase";
 
