@@ -3,10 +3,11 @@ import type { CeType } from "@/lib/chain/codec/schema";
 import { whole } from "../typedValues";
 
 import type { DoChoice, DoPickItem, DoSay } from "./entry";
-import { pickedOf, type Parsed, type Typed } from "./fieldValues";
+import type { Parsed, Typed } from "./fieldValues";
 import type { FormField } from "./form";
 import { EMPTY, intValue } from "./leafValues";
 import { flagsProblems, flagsValue } from "./pickRules";
+import { pickedOf } from "./picks";
 
 /**
  * Two kinds of field, read here over the rules the screen runs

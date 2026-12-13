@@ -333,6 +333,13 @@ describe("a file field", () => {
     expect(lastRead(onTyped)).toEqual({ value: TWO });
   });
 
+  it("tells the person their file stays in the browser, and how big it can be", () => {
+    render(<FileField onTyped={jest.fn()} />);
+    expect(screen.getByLabelText("Wallets")).toHaveAccessibleDescription(
+      "Your file is read in your browser and never uploaded. It can be up to 1 MB of text."
+    );
+  });
+
   it("clears its choice when clicked, so a file fixed and chosen again is read again", () => {
     render(<FileField onTyped={jest.fn()} />);
     const input = screen.getByLabelText("Wallets");

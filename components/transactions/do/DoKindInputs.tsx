@@ -2,6 +2,7 @@
 
 import { useRef, type ChangeEvent } from "react";
 
+import { CHAIN_HINT_CLASS } from "@/components/chain-identity/chainIdentityUi";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
@@ -135,7 +136,7 @@ export function DoFileInput({
         type="file"
         className="tw-text-sm tw-text-iron-200"
         disabled={busy}
-        aria-describedby={describedBy}
+        aria-describedby={`${id}-local ${describedBy}`}
         onClick={(event) => {
           // Browsers send no change for the same file chosen again, as it
           // would be after the person fixes it; cleared, it is read again.
@@ -144,6 +145,9 @@ export function DoFileInput({
         }}
         onChange={onFile}
       />
+      <p id={`${id}-local`} className={CHAIN_HINT_CLASS}>
+        {t(locale, "transactions.doScreen.file.local")}
+      </p>
       {file !== null && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-200">
           {t(locale, "transactions.doScreen.document.file", {
