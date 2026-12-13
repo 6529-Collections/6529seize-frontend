@@ -15,6 +15,7 @@ import {
   pickedItems,
   pickItemsProblems,
   signerWallets,
+  takesFound,
 } from "@/lib/chain-transactions/do/pickRules";
 
 /**
@@ -34,7 +35,7 @@ const CLASSES: readonly DoPickItem[] = [
 
 describe("a pick's items", () => {
   it("stay apart by key when they share a value, and picking the second gives the second", () => {
-    expect(pickItemsProblems(CLASSES)).toEqual([]);
+    expect(pickItemsProblems(CLASSES, undefined, undefined, true)).toEqual([]);
     const picked = pickedItems(CLASSES, ["class-1"]);
     expect(picked).toEqual({ items: [CLASSES[1]] });
     // A read that refreshes the list in another order keeps the same pick.
@@ -43,30 +44,37 @@ describe("a pick's items", () => {
 
   it("are refused as the entry's mistake when a key is missing or shared, or an item of several sets fields", () => {
     expect(
-      pickItemsProblems([
-        { key: "", value: 1, say },
-        { key: "a", value: 1, say },
-        { key: "a", value: 2, say },
-      ])
+      pickItemsProblems(
+        [
+          { key: "", value: 1, say },
+          { key: "a", value: 1, say },
+          { key: "a", value: 2, say },
+        ],
+        undefined,
+        undefined,
+        true
+      )
     ).toEqual(["an item with no key", "key a twice"]);
-    expect(pickItemsProblems(CLASSES, "any")).toEqual([
+    expect(pickItemsProblems(CLASSES, "any", undefined, false)).toEqual([
       "class-0: sets other fields in a pick of several",
       "class-1: sets other fields in a pick of several",
     ]);
-    expect(pickItemsProblems(CLASSES, "any", [])).toEqual([
+    expect(pickItemsProblems(CLASSES, "any", [], false)).toEqual([
       "class-0: sets other fields in a pick of several",
       "class-1: sets other fields in a pick of several",
     ]);
   });
 
   it("set only the fields their field fills, which the form never shows", () => {
-    expect(pickItemsProblems(CLASSES, undefined, ["classIndex"])).toEqual([]);
-    expect(pickItemsProblems(CLASSES, undefined, ["serial"])).toEqual([
+    expect(pickItemsProblems(CLASSES, undefined, ["classIndex"], true)).toEqual(
+      []
+    );
+    expect(pickItemsProblems(CLASSES, undefined, ["serial"], true)).toEqual([
       "class-0: sets classIndex, which its field doesn't fill",
       "class-1: sets classIndex, which its field doesn't fill",
     ]);
     // A field with no fills is given [], and then no item may set anything.
-    expect(pickItemsProblems(CLASSES, undefined, [])).toEqual([
+    expect(pickItemsProblems(CLASSES, undefined, [], true)).toEqual([
       "class-0: sets classIndex, which its field doesn't fill",
       "class-1: sets classIndex, which its field doesn't fill",
     ]);
@@ -76,11 +84,16 @@ describe("a pick's items", () => {
       say,
       sets: { classIndex: 0, serial: 7 },
     };
-    expect(pickItemsProblems([both], undefined, ["classIndex"])).toEqual([
+    expect(pickItemsProblems([both], undefined, ["classIndex"], true)).toEqual([
       "both: sets serial, which its field doesn't fill",
     ]);
     expect(
-      pickItemsProblems([{ key: "none", value: WORK, say }], undefined, [])
+      pickItemsProblems(
+        [{ key: "none", value: WORK, say }],
+        undefined,
+        [],
+        true
+      )
     ).toEqual([]);
   });
 
@@ -90,15 +103,45 @@ describe("a pick's items", () => {
       { key: "with", value: WORK, say, found: network },
       { key: "without", value: WORK, say },
     ];
-    expect(pickItemsProblems(items)).toEqual([]);
-    expect(pickItemsProblems(items, undefined, [])).toEqual([]);
+    expect(pickItemsProblems(items, undefined, undefined, true)).toEqual([]);
+    expect(pickItemsProblems(items, undefined, [], true)).toEqual([]);
     // Picked, the item comes back whole, what it found with it.
     expect(pickedItems(items, ["with"])).toEqual({ items: [items[0]] });
     for (const many of ["any", "ordered"] as const) {
-      expect(pickItemsProblems(items, many)).toEqual([
+      expect(pickItemsProblems(items, many, undefined, false)).toEqual([
         "with: carries found in a pick of several",
       ]);
     }
+  });
+
+  it("carry what they found only where their field can take it", () => {
+    const network = { networkId: `0x${"cd".repeat(32)}`, signer: "wallet" };
+    const items: readonly DoPickItem[] = [
+      { key: "with", value: WORK, say, found: network },
+      { key: "without", value: WORK, say },
+    ];
+    const read = async (): Promise<unknown> => null;
+    // A pick or a file of one at the body's top takes it; a file's own
+    // read, which turns its text into items, is no read of the item.
+    expect(takesFound({ kind: "pick" }, true)).toBe(true);
+    expect(takesFound({ kind: "file", read }, true)).toBe(true);
+    // Nested in a struct or a list, found under the field's name could
+    // put one row's wallet under another's; a pick with its own read has
+    // that read's result under its name; a pick of several takes none.
+    const cannot = [
+      takesFound({ kind: "pick" }, false),
+      takesFound({ kind: "file", read }, false),
+      takesFound({ kind: "pick", read }, true),
+      takesFound({ kind: "pick", many: "any" }, true),
+      takesFound({ kind: "file", many: "ordered", read }, true),
+    ];
+    expect(cannot).toEqual([false, false, false, false, false]);
+    expect(pickItemsProblems(items, undefined, [], false)).toEqual([
+      "with: carries found where its field can't take it",
+    ]);
+    expect(
+      pickItemsProblems([items[1] as DoPickItem], undefined, [], false)
+    ).toEqual([]);
   });
 
   it("are picked in their own order for any, in the order picked for ordered", () => {

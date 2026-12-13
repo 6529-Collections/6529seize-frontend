@@ -273,8 +273,10 @@ export interface DoPickItem {
    * What the item already holds that the screen would otherwise read once
    * it is picked (a file's wallet, its network and who signs for it): it
    * goes to `found` under the field's name, as a pick's own `read` result
-   * does. Only for a pick of one at the body's top, and never on a field
-   * with a `read`.
+   * does. Only for an item of a pick or file field that picks one at the
+   * body's top; never on a pick field with its own `read` (a file field's
+   * `read`, which turns its text into items, doesn't count). The screen
+   * refuses it anywhere else (pickRules.ts `pickItemsProblems`).
    */
   readonly found?: unknown;
 }

@@ -1,7 +1,7 @@
 import "@/i18n/namespaces/transactions";
 
 import type { DoField, DoPickItem, DoSay } from "./entry";
-import { pickItemsProblems } from "./pickRules";
+import { pickItemsProblems, takesFound } from "./pickRules";
 
 /**
  * A file field's items (entry.ts `DoField` "file"): the file a person
@@ -33,9 +33,11 @@ const UNREAD: FileItems = { refused: { words: "transactions.doFile.unread" } };
  * `read` must take its text, without throwing, and find something in it
  * to choose; a file that lists one item twice gives none. Each of those
  * gives words and nothing to pick, so nothing from it can be signed.
+ * `top` says whether the field is at the body's top level, where a file
+ * that picks one may carry what its items found (`DoPickItem.found`).
  */
 export async function fileItems(
-  field: Pick<FileField, "read" | "many" | "fills">,
+  field: Pick<FileField, "read" | "many" | "fills"> & { readonly top: boolean },
   file: Blob
 ): Promise<FileItems> {
   if (file.size > DO_FILE_MAX_BYTES) {
@@ -59,6 +61,11 @@ export async function fileItems(
   if (new Set(items.map((item) => item.key)).size !== items.length) {
     return { refused: { words: "transactions.doFile.twice" } };
   }
-  const problems = pickItemsProblems(items, field.many, field.fills ?? []);
+  const problems = pickItemsProblems(
+    items,
+    field.many,
+    field.fills ?? [],
+    takesFound({ kind: "file", many: field.many }, field.top)
+  );
   return problems.length === 0 ? { items } : { problems };
 }

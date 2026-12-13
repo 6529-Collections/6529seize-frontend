@@ -24,7 +24,7 @@ const readWallets = jest.fn((text: string): DoPickItem[] | null => {
     ? lines.map((line) => ({ key: line, value: line, say }))
     : null;
 });
-const field = { read: readWallets };
+const field = { read: readWallets, top: true };
 
 const ONE = `0x${"01".repeat(20)}`;
 const TWO = `0x${"02".repeat(20)}`;
@@ -80,6 +80,7 @@ describe("a file field", () => {
 
   it("offers each item with what its line already says, for found when it is picked", async () => {
     const withNetwork = {
+      top: true,
       read: (text: string): DoPickItem[] =>
         text
           .split("\n")
@@ -101,6 +102,13 @@ describe("a file field", () => {
       fileItems({ ...withNetwork, many: "any" }, new Blob([`${ONE} 1\n`]))
     ).resolves.toEqual({
       problems: [`${ONE}: carries found in a pick of several`],
+    });
+    // Nested in a struct or a list, found under the field's name could
+    // put one row's network under another's, so the field takes none.
+    await expect(
+      fileItems({ ...withNetwork, top: false }, new Blob([`${ONE} 1\n`]))
+    ).resolves.toEqual({
+      problems: [`${ONE}: carries found where its field can't take it`],
     });
   });
 
@@ -129,6 +137,7 @@ describe("a file field", () => {
       expect("items" in read).toBe(false);
     }
     const throws = {
+      top: true,
       read: (): DoPickItem[] => JSON.parse("{") as DoPickItem[],
     };
     await expect(fileItems(throws, new Blob(["{"]))).resolves.toEqual(UNREAD);
@@ -153,6 +162,7 @@ describe("a file field", () => {
 
   it("gives the entry's own mistakes in the items its read makes, never a pick", async () => {
     const keyless = {
+      top: true,
       read: (text: string): DoPickItem[] =>
         text.split("\n").map((line) => ({ key: "", value: line, say })),
     };
@@ -160,6 +170,7 @@ describe("a file field", () => {
       problems: ["an item with no key"],
     });
     const setsMany = {
+      top: true,
       many: "any" as const,
       read: (text: string): DoPickItem[] => [
         { key: text, value: text, say, sets: { classIndex: 1 } },
@@ -168,13 +179,13 @@ describe("a file field", () => {
     await expect(fileItems(setsMany, new Blob([ONE]))).resolves.toEqual({
       problems: [`${ONE}: sets other fields in a pick of several`],
     });
-    const setsOne = { read: setsMany.read, fills: ["classIndex"] };
+    const setsOne = { top: true, read: setsMany.read, fills: ["classIndex"] };
     await expect(fileItems(setsOne, new Blob([ONE]))).resolves.toMatchObject({
       items: [{ key: ONE, sets: { classIndex: 1 } }],
     });
     // A field the file's field doesn't fill is one the form shows.
     await expect(
-      fileItems({ read: setsMany.read }, new Blob([ONE]))
+      fileItems({ top: true, read: setsMany.read }, new Blob([ONE]))
     ).resolves.toEqual({
       problems: [`${ONE}: sets classIndex, which its field doesn't fill`],
     });

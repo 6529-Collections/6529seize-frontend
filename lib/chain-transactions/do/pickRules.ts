@@ -12,15 +12,20 @@ import type { DoBody, DoChoice, DoMany, DoPickItem, DoSigner } from "./entry";
 /**
  * The entry's own mistakes in the items a pick or a file field offers:
  * an item with no key, a key two items share, an item of a pick of several
- * that sets other fields or carries what it `found`, or, given the field's
- * `fills` ([] where it has none), an item that sets a field its field
- * doesn't fill, which the form shows. The screen refuses such a field as a
- * mistake in the entry, never as the person's.
+ * that sets other fields or carries what it `found`, an item that carries
+ * `found` where its field can't take it, or, given the field's `fills`
+ * ([] where it has none), an item that sets a field its field doesn't
+ * fill, which the form shows. The screen refuses such a field as a mistake
+ * in the entry, never as the person's.
+ *
+ * `foundTakes` says whether the field can take an item's `found`
+ * (`takesFound`).
  */
 export function pickItemsProblems(
   items: readonly DoPickItem[],
-  many?: DoMany,
-  fills?: readonly string[]
+  many: DoMany | undefined,
+  fills: readonly string[] | undefined,
+  foundTakes: boolean
 ): string[] {
   const problems: string[] = [];
   const keys = new Set<string>();
@@ -33,6 +38,8 @@ export function pickItemsProblems(
     keys.add(item.key);
     if (many !== undefined && item.found !== undefined) {
       problems.push(`${item.key}: carries found in a pick of several`);
+    } else if (!foundTakes && item.found !== undefined) {
+      problems.push(`${item.key}: carries found where its field can't take it`);
     }
     if (many !== undefined && item.sets !== undefined) {
       problems.push(`${item.key}: sets other fields in a pick of several`);
@@ -47,6 +54,30 @@ export function pickItemsProblems(
     }
   }
   return problems;
+}
+
+/**
+ * Whether a pick or file field can take what its items found
+ * (`DoPickItem.found`): only at the body's top (`top`), picking one, and,
+ * for a pick, with no `read` of its own, whose result `found` holds under
+ * the field's name already. `found` goes under the field's name alone, so
+ * a field nested in a struct or a list could put one row's wallet under
+ * another's. A file field's `read`, which turns its text into items, is
+ * no such read.
+ */
+export function takesFound(
+  field: {
+    readonly kind: "pick" | "file";
+    readonly many?: DoMany | undefined;
+    readonly read?: unknown;
+  },
+  top: boolean
+): boolean {
+  return (
+    top &&
+    field.many === undefined &&
+    (field.kind === "file" || field.read === undefined)
+  );
 }
 
 /** The items picked, or why the pick doesn't stand as it is. */
