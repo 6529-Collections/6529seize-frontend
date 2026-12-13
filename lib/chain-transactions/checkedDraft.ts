@@ -23,7 +23,7 @@ import {
 } from "./draftHeader";
 import { schemaFor } from "./opSchema";
 import { DOMAIN_FIELDS, filledBody, ownUnsigned, pageTyped } from "./ownDraft";
-import { notOpenYet, SIGNED_OPS, type SignedOpName } from "./signedOps";
+import { SIGNED_OPS, type SignedOpName } from "./signedOps";
 import {
   canonValue,
   exactKeys,
@@ -194,10 +194,10 @@ function listingProblems(
   types: PinnedTypes,
   ctx: DraftCheckContext
 ): string[] {
-  if (notOpenYet(ask.opType, ctx.ruleVersion)) {
+  const op = SIGNED_OPS[ask.opType];
+  if (op.fromRule !== undefined && ctx.ruleVersion < op.fromRule) {
     return [NOT_YET_PROBLEM];
   }
-  const op = SIGNED_OPS[ask.opType];
   const { codec } = op;
   const listed = schemaFor(ctx.schemas, codec.opType, ask.opVersion);
   if (listed?.opVersion !== ask.opVersion) {
