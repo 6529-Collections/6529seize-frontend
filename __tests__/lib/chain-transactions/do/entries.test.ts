@@ -878,6 +878,40 @@ describe("the /transactions/do entries", () => {
     ]);
   });
 
+  it("write an account's kind only in a field no pick's item fills", () => {
+    const transfer = (row: string, fields: EntryFields): DoEntry =>
+      doEntry({
+        op: "BALANCE_TRANSFER",
+        row,
+        slug: `transfer-${row.toLowerCase()}`,
+        actor: "wallet",
+        fields,
+      });
+    const recipient: DoField = {
+      kind: "account",
+      kinds: { field: "recipientKind", identity: 1, wallet: 2 },
+    };
+    const items = () => [];
+    const entries = [
+      transfer("kindOwn", {
+        recipient,
+        assetId: { kind: "pick", items, fills: ["memo"] },
+      }),
+      transfer("kindPicked", {
+        recipient,
+        assetId: { kind: "pick", items, fills: ["recipientKind"] },
+      }),
+      transfer("kindFiled", {
+        recipient,
+        assetId: { kind: "file", read: () => [], fills: ["recipientKind"] },
+      }),
+    ];
+    expect(entryProblems(entries, rowsFor(entries))).toEqual([
+      "transfer-kindpicked: recipient writes its kind in recipientKind, which is filled too",
+      "transfer-kindfiled: recipient writes its kind in recipientKind, which is filled too",
+    ]);
+  });
+
   it("pick several only into a list, read a picked item only at the body's top, and leave a document empty only in bytes", () => {
     const items = () => [];
     const grant = (row: string, fields: EntryFields): DoEntry =>
