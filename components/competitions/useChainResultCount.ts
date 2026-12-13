@@ -97,9 +97,16 @@ export function useChainResultCount({
   const [fee, setFee] = useState<bigint | null>(null);
   const [sentUntil, setSentUntil] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
-  // The clock matters only while a sent count waits for a block.
+  // The clock matters only while a sent count waits for a block, and stops
+  // once that wait is over.
   useVisibleInterval(
-    () => setNow(Date.now()),
+    () => {
+      const current = Date.now();
+      setNow(current);
+      setSentUntil((until) =>
+        until !== null && current >= until ? null : until
+      );
+    },
     sentUntil === null ? null : CLOCK_TICK_MS
   );
   const head = settlement.data ?? null;

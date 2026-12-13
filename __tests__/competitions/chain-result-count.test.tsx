@@ -257,3 +257,49 @@ it("holds the action while a sent count waits for a block", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
 });
+
+it("stops its clock once a sent count's wait is over", async () => {
+  jest.useFakeTimers({ now: NOW });
+  const started = jest.spyOn(globalThis, "setInterval");
+  const stopped = jest.spyOn(globalThis, "clearInterval");
+  try {
+    const until = NOW + 10_000;
+    count.mockImplementation(async (_config, _wallet, input) => {
+      input.onSigned?.(TX, until);
+      throw new ChainOperationError(
+        "timeout",
+        "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again."
+      );
+    });
+    show();
+    await openDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    const line = await screen.findByText(
+      "Your count is waiting for a block.",
+      { exact: false }
+    );
+    // The clock ticks every 15 seconds while the count waits.
+    const clocks = started.mock.calls.flatMap((call, index) =>
+      call[1] === 15_000 ? [started.mock.results[index]?.value] : []
+    );
+    expect(clocks.length).toBeGreaterThan(0);
+    expect(stopped).not.toHaveBeenCalledWith(clocks.at(-1));
+
+    // Its first tick is past the wait: the line goes, the action comes
+    // back, and the clock stops.
+    await act(async () => {
+      jest.advanceTimersByTime(15_000);
+    });
+    expect(line).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Count the result" })
+    ).toBeEnabled();
+    for (const clock of clocks) {
+      expect(stopped).toHaveBeenCalledWith(clock);
+    }
+  } finally {
+    started.mockRestore();
+    stopped.mockRestore();
+    jest.useRealTimers();
+  }
+});
