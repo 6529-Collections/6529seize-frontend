@@ -223,6 +223,23 @@ const memberId = (member: unknown): string | null =>
     : null;
 
 /**
+ * A wallet's first rules apply at once, and their rules for payments and
+ * for changes name member 1 alone (`firstRules`). So the wallet stays
+ * member 1, as a wallet: replaced, it would sign itself out of its own
+ * rules.
+ */
+function firstKeepsWallet(body: DoBody, wallet: Hex | null): DoSay | null {
+  const members = body["members"];
+  const first: unknown = Array.isArray(members) ? members[0] : undefined;
+  const kind = isRecord(first) ? whole(first["kind"]) : null;
+  const kept =
+    wallet === null ||
+    (memberId(first) === addressWord(wallet) &&
+      kind === BigInt(MEMBER_KIND.WALLET));
+  return kept ? null : { words: "transactions.do.rules.firstKeep" };
+}
+
+/**
  * Who can stop a recovery alone is picked from the members in force, by
  * their place in the list. When the member at the picked place is
  * replaced, the place would name the new wallet, which wasn't the one
@@ -754,9 +771,14 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
       if (unread !== null || rules === "unknown") {
         return unread ?? UNREAD;
       }
-      const count = rules === null ? null : sameCount(body, reads, nowMs);
-      if (count !== null) {
-        return count;
+      // The members a change can name: the wallet itself first, in its
+      // first rules; else the members in force, each in its place.
+      const listed =
+        rules === null
+          ? firstKeepsWallet(body, wallet)
+          : sameCount(body, reads, nowMs);
+      if (listed !== null) {
+        return listed;
       }
       const moved = soloStopMoved(body, reads, nowMs);
       if (moved !== null) {

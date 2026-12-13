@@ -417,6 +417,41 @@ describe("the screens of a wallet's own rules", () => {
     ]);
   });
 
+  it("keeps the wallet as member 1 of its first rules, which sign its payments", () => {
+    const none = { rules: null, wallet: WHO.P, policyDelayMs: DAY };
+    const first = entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
+    const keep = { words: "transactions.do.rules.firstKeep" };
+    const withFirst = (member: unknown, ...more: unknown[]) => ({
+      ...first,
+      members: [member, ...more],
+    });
+    // Replaced, or made a recovery contact, it would sign itself out.
+    expect(
+      guard("set-signing-rules", withFirst({ kind: 1, id: word(WHO.B) }), none)
+    ).toEqual(keep);
+    expect(
+      guard("set-signing-rules", withFirst({ kind: 3, id: word(WHO.P) }), none)
+    ).toEqual(keep);
+    expect(
+      guard(
+        "set-signing-rules",
+        withFirst({ kind: 1, id: word(WHO.B) }, { kind: 1, id: word(WHO.P) }),
+        none
+      )
+    ).toEqual(keep);
+    // Its id in capitals is the same wallet.
+    expect(
+      guard(
+        "set-signing-rules",
+        withFirst({
+          kind: 1,
+          id: word(WHO.P).toUpperCase().replace("0X", "0x"),
+        }),
+        none
+      )
+    ).toBeNull();
+  });
+
   it.each(["set-signing-rules", "start-recovery"])(
     "%s keeps the rules' members in their places",
     (slug) => {
