@@ -423,7 +423,7 @@
   "transactions.record.stepInBlock": "In a block",
   "transactions.record.stepFinal": "Final",
 
-  "transactions.do.model.lede": "Lists an AI model on the chain, with the details from its registry entry and manifest. Your wallet signs and pays the fee. While the model is listed, only your wallet can withdraw it.",
+  "transactions.do.model.lede": "Lists an AI model on the chain, with the details from its registry entry and manifest. Your wallet signs, which costs a fee in $fake6529. While the model is listed, only your wallet can withdraw it.",
   "transactions.do.model.fields.kind.help": "A model, or an agent image.",
   "transactions.do.model.fields.inputs.help": "What the model takes in: text, images, audio or video.",
   "transactions.do.model.fields.outputs.help": "What the model gives back, such as text, embeddings or images.",
@@ -458,7 +458,7 @@
   "transactions.do.payClaim.fields.channelId.help": "The channel to claim from, as the channels file lists it.",
   "transactions.do.payClose.lede": "The payer ends a paid channel early with the close the provider signed. The provider gets what it charged, and the rest comes back at once. Choose the channels file from 6529 AI's data folder: chain/channels.json.",
   "transactions.do.payClose.fields.channelId.help": "The channel to close, as the channels file lists it.",
-  "transactions.do.provider.lede": "Lists this wallet as a 6529 AI provider: what it offers, a document about it, and how to reach it. This wallet signs, pays the fee and is the provider from then on.",
+  "transactions.do.provider.lede": "Lists this wallet as a 6529 AI provider: what it offers, a document about it, and how to reach it. This wallet signs, which costs a fee in $fake6529. It is the provider from then on.",
   "transactions.do.provider.fields.offers.help": "What the provider offers: AI answers, virtual machines, hosting, IPFS storage or internet access.",
   "transactions.do.provider.fields.classes.help": "Which kinds of AI answers it gives, as 6529 AI names them. Only for a provider that offers AI answers.",
   "transactions.do.provider.fields.docCid.help": "A document about the provider. It's uploaded or pasted, and its IPFS address goes on the chain.",
