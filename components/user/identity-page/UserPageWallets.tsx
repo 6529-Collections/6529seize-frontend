@@ -356,12 +356,17 @@ function ManageWallets({
     ...(signedIn ? [signedIn] : []),
     ...(otherIdentity ? signedInIdentity.wallets : []),
   ]);
+  // After "This wallet is in another identity on the 6529 chain.", the
+  // line doesn't name the chain a second time.
   const switchTo =
     toConnect.length > 0
-      ? t(locale, "identityPage.wallets.switchTo", {
-          name,
-          wallets: walletList(toConnect),
-        })
+      ? t(
+          locale,
+          otherIdentity
+            ? "identityPage.wallets.otherIdentitySwitchTo"
+            : "identityPage.wallets.switchTo",
+          { name, wallets: walletList(toConnect) }
+        )
       : "";
   let line = switchTo;
   let link: { readonly href: string; readonly label: string } | null = null;

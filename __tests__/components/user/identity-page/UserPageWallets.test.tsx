@@ -185,8 +185,12 @@ beforeEach(() => {
 
 /** The line the Wallets tab shows where your wallet changes would be. */
 const manageLine = () => document.querySelector("[data-manage-wallets-line]");
-/** The wallets to connect, once northlight's made wallet is elsewhere. */
-const SWITCH_TO = `To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02.`;
+/**
+ * The wallets to connect, once northlight's made wallet is elsewhere: after
+ * "This wallet is in another identity on the 6529 chain.", so it doesn't
+ * name the chain again.
+ */
+const SWITCH_TO = `To add a wallet or leave this identity, connect one of northlight's wallets: 0x5eed…a1b2, 0xa1c4…9f02.`;
 
 describe("WalletShortcuts", () => {
   it("shows no buttons at all while the Transactions page is off", () => {
@@ -540,6 +544,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(manageLine()).toHaveTextContent(
       `This wallet is in another identity on the 6529 chain. ${SWITCH_TO}`
     );
+    expect(manageLine()?.textContent?.match(/6529 chain/g)).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Open this wallet's identity" })
     ).toHaveAttribute("href", "/network/identity#chain-identity-wallets");

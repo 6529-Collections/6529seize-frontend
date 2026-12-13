@@ -74,6 +74,7 @@
   "identityPage.wallets.manageHeading": "Add or remove wallets",
   "identityPage.wallets.switchTo": "To add a wallet or leave this identity, connect one of {name}'s wallets on the 6529 chain: {wallets}.",
   "identityPage.wallets.otherIdentity": "This wallet is in another identity on the 6529 chain.",
+  "identityPage.wallets.otherIdentitySwitchTo": "To add a wallet or leave this identity, connect one of {name}'s wallets: {wallets}.",
   "identityPage.wallets.otherIdentityLink": "Open this wallet's identity",
   "identityPage.wallets.notOnChain": "{name} isn't on the 6529 chain yet, and this wallet isn't in any identity there. With this wallet you can make a new identity on the chain.",
   "identityPage.wallets.createLink": "Make a new identity",
