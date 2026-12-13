@@ -23,7 +23,8 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
  * sentence the check before signing shows: the wallet a permission goes
  * to and its fee limit; the members of new rules, of a recovery and of a
  * shared wallet, each by its whole address, and who may stop a recovery
- * alone, by the member at that place in the new rules.
+ * alone, by the member at that place in the new rules; whether a lock
+ * locks or unlocks; and which waiting thing a cancel cancels.
  */
 
 const SCHEMAS = opSchemasOf(CHAIN_OPS);
@@ -311,5 +312,70 @@ describe("a new shared wallet", () => {
     expect(details(model("SHARED_CREATE", 1, anyOne))["members"]).toBe(
       `Wallet ${WHO.P} and Wallet ${WHO.B}`
     );
+  });
+});
+
+describe("a wallet's lock", () => {
+  it("says before signing whether it locks or unlocks, and in the record", () => {
+    expect(sentence(review("WALLET_LOCK", { action: 1 }))).toBe(
+      "lock this wallet"
+    );
+    expect(sentence(review("WALLET_LOCK", { action: 2 }))).toBe(
+      "unlock this wallet"
+    );
+    expect(sentence(model("WALLET_LOCK", 1, { action: 1 }, "final"))).toBe(
+      "locked this wallet"
+    );
+    expect(sentence(model("WALLET_LOCK", 1, { action: 2 }, "final"))).toBe(
+      "unlocked this wallet"
+    );
+  });
+
+  it("keeps the plain sentence for an action it doesn't know", () => {
+    expect(sentence(review("WALLET_LOCK", { action: 3 }))).toBe(
+      "turn its wallet's lock on or off"
+    );
+  });
+});
+
+describe("a wallet's cancel of what waits", () => {
+  const zero = `0x${"00".repeat(32)}`;
+
+  it("says before signing which waiting thing it cancels, and in the record", () => {
+    expect(
+      sentence(review("POLICY_CANCEL", { kind: 1, proposalId: zero }))
+    ).toBe("cancel the waiting change that loosens the rules");
+    expect(
+      sentence(review("POLICY_CANCEL", { kind: 2, proposalId: zero }))
+    ).toBe("cancel the waiting recovery");
+    expect(
+      sentence(
+        model("POLICY_CANCEL", 1, { kind: 1, proposalId: zero }, "final")
+      )
+    ).toBe("cancelled the waiting change that would have loosened the rules");
+    expect(
+      sentence(
+        model("POLICY_CANCEL", 1, { kind: 2, proposalId: zero }, "final")
+      )
+    ).toBe("cancelled the waiting recovery");
+  });
+
+  it("keeps the plain sentence for a proposal or a change of control", () => {
+    const proposal = `0x${"9a".repeat(32)}`;
+    for (const kind of [3, 4]) {
+      expect(
+        sentence(review("POLICY_CANCEL", { kind, proposalId: proposal }))
+      ).toBe("cancel a waiting change or proposal");
+    }
+  });
+
+  it("shows a proposal it names, and no zero one", () => {
+    const proposal = `0x${"9a".repeat(32)}`;
+    expect(
+      details(model("POLICY_CANCEL", 1, { kind: 3, proposalId: proposal }))
+    ).toMatchObject({ proposalId: proposal });
+    expect(
+      details(model("POLICY_CANCEL", 1, { kind: 2, proposalId: zero }))
+    ).not.toHaveProperty("proposalId");
   });
 });

@@ -182,17 +182,26 @@ describe("the screens of a wallet's own rules", () => {
     });
   });
 
-  it("starts on unlocking a locked wallet, and says who locked it and until when", () => {
-    const rules = rulesOf(DEFAULT, {
-      lock: {
-        locker: WHO.P,
-        confirmed: false,
-        sinceMs: T - DAY,
-        lapseAtMs: T + 6 * DAY,
-      },
-    });
+  it("starts on confirming a lock one member holds, and says who locked it and until when", () => {
+    const lock = {
+      locker: WHO.P,
+      confirmed: false,
+      sinceMs: T - DAY,
+      lapseAtMs: T + 6 * DAY,
+    };
+    const rules = rulesOf(DEFAULT, { lock });
     const reads = { rules, wallet: WHO.P, policyDelayMs: DAY };
     expect(entry("lock-wallet").prefill?.(reads, ctx(WHO.P))).toEqual({
+      action: LOCK_ACTION.LOCK,
+    });
+    // Only a confirmed lock starts on unlocking.
+    const confirmed = {
+      ...reads,
+      rules: rulesOf(DEFAULT, {
+        lock: { ...lock, confirmed: true, lapseAtMs: null },
+      }),
+    };
+    expect(entry("lock-wallet").prefill?.(confirmed, ctx(WHO.P))).toEqual({
       action: LOCK_ACTION.UNLOCK,
     });
     expect(notes("lock-wallet", {}, reads)).toEqual([

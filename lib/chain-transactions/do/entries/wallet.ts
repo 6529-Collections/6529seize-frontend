@@ -539,11 +539,14 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
     actor: "wallet",
     lane: SAFETY_LANE,
     reads: readOwnRules,
+    // Unlock only a confirmed lock. A lock one member holds alone is
+    // confirmed by locking again, the step a member who signs payments
+    // takes for safety, so the screen starts there.
     prefill: ({ rules }) => ({
       action:
         rules !== null &&
         rules !== "unknown" &&
-        lockAt(rules, Date.now()).lock !== null
+        lockAt(rules, Date.now()).lock?.confirmed === true
           ? LOCK_ACTION.UNLOCK
           : LOCK_ACTION.LOCK,
     }),

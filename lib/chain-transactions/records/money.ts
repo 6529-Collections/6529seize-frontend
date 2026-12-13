@@ -7,6 +7,7 @@ import {
   bodyReader,
   type BodyReader,
   type FieldSpec,
+  isZeroWord,
   type OpWords,
   type RecordPart,
   type RecordSay,
@@ -50,6 +51,18 @@ const PROPOSAL_KINDS = new Map<bigint, string>([
 ]);
 
 const KIND_VARIANTS = [...PROPOSAL_KINDS.values()];
+
+/** POLICY_CANCEL's kinds a sentence names (walletOps CANCEL_KIND). */
+const CANCEL_KINDS = new Map<bigint, string>([
+  [1n, "weakening"],
+  [2n, "recovery"],
+]);
+
+/** WALLET_LOCK's actions (walletOps LOCK_ACTION). */
+const LOCK_ACTIONS = new Map<bigint, string>([
+  [1n, "lock"],
+  [2n, "unlock"],
+]);
 
 const APPROVAL_VARIANTS = ["approve", "withdraw", "cancel"].flatMap((act) => [
   act,
@@ -175,6 +188,20 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   POLICY_CANCEL: {
     group: "money",
     refused: ["NOT_FOUND"],
+    // What it cancels, by its kind: 1 a change that loosens the rules, 2 a
+    // recovery. A proposal (3) and a change of control (4) keep the plain
+    // sentence, and a wallet's own cancel names no proposal.
+    variants: ["weakening", "recovery"],
+    says: (body) => {
+      const kind = CANCEL_KINDS.get(body.int("kind") ?? 0n);
+      return kind === undefined ? null : say(kind, {});
+    },
+    fields: {
+      proposalId: {
+        show: "id",
+        when: (body) => !isZeroWord(body.word("proposalId") ?? ""),
+      },
+    },
   },
   RECOVERY_START: {
     group: "money",
@@ -221,6 +248,12 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
   WALLET_LOCK: {
     group: "money",
     refused: ["LOCK_REFUSED"],
+    // Which of the two it signs, by its action.
+    variants: ["lock", "unlock"],
+    says: (body) => {
+      const action = LOCK_ACTIONS.get(body.int("action") ?? 0n);
+      return action === undefined ? null : say(action, {});
+    },
   },
   PROPOSAL_CREATE: {
     group: "money",
