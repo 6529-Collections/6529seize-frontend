@@ -28,7 +28,7 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
     "This changed on the 6529 Network since you opened it. Try again.",
   WAVE_CLOSED: "This wave is closed.",
   RESULT_PENDING:
-    "This decision is counting its result. Try again in a few minutes.",
+    "This decision's result hasn't been counted yet, so this can't change until it is.",
   VOTING_CLOSED: "Voting is closed in this decision.",
   OVER_CREDIT: "You don't have enough voting credit for this vote.",
   NEGATIVE_FORBIDDEN: "Negative votes aren't allowed in this decision.",
@@ -66,6 +66,7 @@ export type ChainWavesWrite =
   | "withdrawal"
   | "disqualify"
   | "edit"
+  | "group"
   | "decision"
   | "decisionAdmin"
   | "settings";
@@ -103,7 +104,8 @@ const BY_WRITE: Readonly<
     STALE_VERSION:
       "This changed on the 6529 Network since you opened it. Reload the page.",
     DECISION_LIMIT: "This wave has as many decisions as it can hold.",
-    GROUP_NOT_FOUND: "A group this decision uses isn't on the 6529 Network yet.",
+    GROUP_NOT_FOUND:
+      "A group this decision uses isn't on the 6529 Network yet.",
     CATEGORY_NOT_FOUND:
       "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
     TARGET_INACTIVE:
@@ -154,6 +156,23 @@ const BY_WRITE: Readonly<
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be disqualified.",
   },
+  // GROUP_CREATE and GROUP_REPLACE (P40 7.1, 7.2): 0x2401 for a group
+  // that isn't there, 0x1004 for a signer who isn't its controller,
+  // 0x1001 for its version, 0x100C NO_CHANGE, 0x100F for a controller
+  // that isn't active and 0x2703 for a REP category.
+  group: {
+    NOT_FOUND: "This group isn't on the 6529 Network.",
+    GROUP_NOT_FOUND: "This group isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only the identity that controls this group on the 6529 Network can change it.",
+    STALE_VERSION:
+      "This group changed on the 6529 Network since you opened it. Reload the page.",
+    NO_CHANGE: "This group already is what you set, so nothing changed.",
+    TARGET_INACTIVE:
+      "Your identity on the 6529 Network isn't active, so it can't control a group.",
+    CATEGORY_NOT_FOUND:
+      "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
+  },
   // SUBMISSION_EDIT (rule version 17): its handler's checks, and the
   // refusals before it that an edit can meet.
   edit: {
@@ -167,7 +186,7 @@ const BY_WRITE: Readonly<
     DECISION_NOT_OPEN:
       "This decision isn't taking entries, so its entries can't be edited.",
     RESULT_PENDING:
-      "This decision is counting its result. Try again in a few minutes.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     PARTICIPATION_CLOSED:
       "This decision isn't taking entries right now, so its entries can't be edited.",
     NOT_ELIGIBLE:

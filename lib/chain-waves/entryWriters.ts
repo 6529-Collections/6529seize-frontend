@@ -39,6 +39,7 @@ import type { ChainDecision, ChainEntry } from "./gateway";
 import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 import {
+  assertGatewayReady,
   identityOfWallet,
   runChainWrite,
   walletSigning,
@@ -251,6 +252,11 @@ export async function writeChainEntry(
       "An entry can't carry a poll on the 6529 Network yet."
     );
   }
+  // A drop the composer had the wallet sign is already signed: a hold
+  // here says nothing was sent.
+  await assertGatewayReady(signal, {
+    signed: Boolean(input.request.signature),
+  });
   const author = await identityOfWallet(wallet, signal);
   const decision = await resolveEntryDecision(
     {
@@ -329,6 +335,7 @@ export async function writeChainWithdrawal(
   signal?: AbortSignal
 ): Promise<void> {
   input.onStage?.("preparing");
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
   if (lower(entry.author) !== lower(author.principalId)) {
@@ -348,7 +355,7 @@ export async function writeChainWithdrawal(
   if ((await getCheckedDecision(entry.decisionId, signal)).due) {
     throw new ChainOperationError(
       "rejected",
-      "This decision is counting its result. Try again in a few minutes."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
   }
   await sendWalletWrite(
@@ -377,8 +384,6 @@ export const EDIT_PENDING =
   "Your edit was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you edit it again.";
 const EDIT_NOT_ON_CHAIN =
   "The 6529 Network doesn't take entry edits yet. Try again once it does.";
-export const EDIT_IN_DESKTOP =
-  "Editing an entry doesn't work in 6529 Desktop. Nothing was signed. Open this entry on 6529.io in your web browser to edit it.";
 const EDIT_NOT_AUTHOR = "Only the entry's author can edit it.";
 const EDIT_NOT_NATIVE =
   "This entry was brought over from 6529.io, so it can't be edited.";
@@ -507,9 +512,7 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
  * its first version's id across edits), with an expiresAt no
  * later than the edit window's end, nor than a counted decision's next
  * result time, and nothing signed within a minute of that time. Never a
- * session key: the chain refuses
- * an edit from one. In 6529 Desktop, whose wallet doesn't sign an edit,
- * it stops before anything is read or signed. It signs nothing once a
+ * session key: the chain refuses an edit from one. It signs nothing once a
  * version other than `openedOn` is the latest, before the consent and
  * again just before the draft.
  */
@@ -528,8 +531,6 @@ export async function writeChainEntryEdit(
       fields: EntryFields,
       prompt: ChainWalletPrompt
     ) => Promise<EntryConsent | null>;
-    /** The wallet signs through 6529 Desktop's browser forwarding. */
-    readonly inDesktop?: boolean | undefined;
     readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   },
   signal?: AbortSignal
@@ -543,15 +544,17 @@ export async function writeChainEntryEdit(
       "UNKNOWN_VERSION"
     );
   }
-  if (input.inDesktop === true) {
-    throw new ChainOperationError("rejected", EDIT_IN_DESKTOP);
-  }
   if (input.request.poll) {
     throw new ChainOperationError(
       "rejected",
       "An entry can't carry a poll on the 6529 Network yet."
     );
   }
+  // A drop the composer had the wallet sign is already signed: a hold
+  // here says nothing was sent.
+  await assertGatewayReady(signal, {
+    signed: Boolean(input.request.signature),
+  });
   const author = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
   assertOpenedOn(entry, input.openedOn);

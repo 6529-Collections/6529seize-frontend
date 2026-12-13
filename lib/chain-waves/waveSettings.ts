@@ -10,11 +10,11 @@ import {
   type ChainEntryStage,
 } from "./entryWriters";
 import type { ChainWave } from "./gateway";
-import { isChainId, resolveWave } from "./ids";
+import { isChainId, resolveGroup, resolveWave } from "./ids";
 import { chainGroupIdOf } from "./groupIds";
 import { WaveSettingsRefusal } from "./settingsRefusal";
 import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
-import { identityOfWallet, walletSigning } from "./signing";
+import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
 import {
   editWaveDocument,
   readWaveDocument,
@@ -56,6 +56,7 @@ interface ChainWaveManager {
 
 const HEAD = { at: "head" } as const;
 const ZERO_ID = /^0x0{64}$/i;
+const ZERO_GROUP_ID: Hex = `0x${"0".repeat(64)}`;
 const CID_BYTES = /^0x01[0-9a-f]{70,72}$/i;
 const lower = (value: string): string => value.toLowerCase();
 
@@ -295,6 +296,8 @@ export async function writeChainWaveSettings(
   signal?: AbortSignal
 ): Promise<ChainWaveSettingsReceipt> {
   input.onStage?.("preparing");
+  // Before any read, and before the new settings document is stored.
+  await assertGatewayReady(signal);
   const identity = await identityOfWallet(wallet, signal);
   const wave = hubOf(await resolveWave(input.waveId, signal));
   if (wave.status !== "open") {
@@ -352,6 +355,158 @@ export async function writeChainWaveSettings(
         readGroup: current.readGroup,
         postGroup: current.postGroup,
         adminGroup: current.adminGroup,
+        metadataCid,
+      }),
+    walletSigning(config, wallet),
+    {
+      pending: () => new ChainEntryPendingError(SETTINGS_PENDING, null),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.waveId },
+    }
+  );
+  return { changed: true, txId: draft.txId, metadataCid };
+}
+
+/** Which of a moved wave's groups a change sets. */
+export type ChainWaveGroupRole = "read" | "post" | "admin";
+
+/** A wave's groups after a change: `roles` set to `group`. */
+const withGroup = (
+  wave: ChainWaveHub,
+  roles: readonly ChainWaveGroupRole[],
+  group: ChainGroupRef
+) => ({
+  readGroup: roles.includes("read") ? group : wave.readGroup,
+  postGroup: roles.includes("post") ? group : wave.postGroup,
+  adminGroup: roles.includes("admin") ? group : wave.adminGroup,
+});
+
+/**
+ * Changes which group a moved wave uses for reading, posting or managing:
+ * WAVE_POLICY_REPLACE with those groups set and the document unchanged.
+ * `groupId` is 6529.io's id of the group, or its chain id, or null for
+ * none (everyone may read or post; nobody manages through a group). The
+ * wave follows the group's current version, as every group 6529.io sets.
+ * Checks what the chain would refuse before the wallet is asked: a
+ * closed wave, a signer who isn't a manager, an admin group change by
+ * anyone but the controller (WAVE_POLICY_REPLACE check 3), and a group
+ * that isn't on the 6529 Network (0x2401). Returns once a block holds it.
+ */
+export async function writeChainWaveGroup(
+  config: Config,
+  wallet: Hex,
+  input: {
+    readonly waveId: string;
+    readonly roles: readonly ChainWaveGroupRole[];
+    readonly groupId: string | null;
+    readonly on6529io: WaveOn6529io;
+    /**
+     * Whether the wallet is 6529 Desktop's forwarding. Its page refuses a
+     * WAVE_POLICY_REPLACE whose groups aren't the wave's own, so the
+     * change stops here, before anything is read.
+     */
+    readonly inDesktop?: boolean | undefined;
+    readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+  },
+  signal?: AbortSignal
+): Promise<ChainWaveSettingsReceipt> {
+  if (input.inDesktop === true) {
+    throw new WaveSettingsRefusal(
+      "inDesktop",
+      "6529 Desktop can't change a wave's groups on the 6529 Network yet, so nothing was signed. Open this wave on 6529.io in your web browser to change them."
+    );
+  }
+  input.onStage?.("preparing");
+  // Before any read.
+  await assertGatewayReady(signal);
+  const identity = await identityOfWallet(wallet, signal);
+  const wave = hubOf(await resolveWave(input.waveId, signal));
+  if (wave.status !== "open") {
+    throw new WaveSettingsRefusal("closed", "This wave is closed.");
+  }
+  const { manager, controller } = await managerOf(
+    wave,
+    identity.principalId,
+    signal
+  );
+  if (manager === null) {
+    throw new WaveSettingsRefusal(
+      "unconfirmed",
+      "The 6529 Network couldn't confirm that you can change this wave's settings. Try again in a minute."
+    );
+  }
+  if (!manager) {
+    throw new WaveSettingsRefusal(
+      "notManager",
+      "This site lets this wave's controller and the members of its admin group on the 6529 Network change its settings."
+    );
+  }
+  if (input.roles.includes("admin") && !controller) {
+    throw new WaveSettingsRefusal(
+      "notController",
+      "Only this wave's controller on the 6529 Network can change its admin group."
+    );
+  }
+  if (wave.metadataCid === null) {
+    throw new WaveSettingsRefusal(
+      "noDocument",
+      "This wave has no document on the 6529 Network for this site to change."
+    );
+  }
+  const doc = readWaveDocument(
+    await chainGateway.getDoc(wave.metadataCid, signal),
+    wave.metadataCid
+  );
+  assertMatches(wave, doc, input.on6529io);
+  let group: ChainGroupRef = { groupId: ZERO_GROUP_ID, version: 0 };
+  if (input.groupId !== null) {
+    const found = await resolveGroup(
+      chainGroupIdOf(input.groupId),
+      signal
+    ).catch((error: unknown) => {
+      // Not found is the one answer that names the group; any other
+      // failure is the gateway's, and says so.
+      if (error instanceof ChainOperationError && error.reason === "rejected") {
+        throw new WaveSettingsRefusal(
+          "groupNotOnChain",
+          "That group isn't on the 6529 Network, so a wave there can't use it."
+        );
+      }
+      throw error;
+    });
+    group = { groupId: lower(found.groupId) as Hex, version: 0 };
+  }
+  const groups = withGroup(wave, input.roles, group);
+  if (
+    sameRef(groups.readGroup, wave.readGroup) &&
+    sameRef(groups.postGroup, wave.postGroup) &&
+    sameRef(groups.adminGroup, wave.adminGroup)
+  ) {
+    return { changed: false, txId: null, metadataCid: wave.metadataCid };
+  }
+  // Another manager's change since the first read would be replaced
+  // without being seen: stop instead, so the page shows it first.
+  const current = hubOf(await resolveWave(input.waveId, signal));
+  if (
+    current.version !== wave.version ||
+    current.metadataCid !== wave.metadataCid ||
+    !sameRef(current.readGroup, wave.readGroup) ||
+    !sameRef(current.postGroup, wave.postGroup) ||
+    !sameRef(current.adminGroup, wave.adminGroup)
+  ) {
+    throw new WaveSettingsRefusal(
+      "stale",
+      "This wave's settings changed on the 6529 Network just now. Check them and try again."
+    );
+  }
+  const metadataCid = wave.metadataCid;
+  const draft = await sendWalletWrite(
+    (actor) =>
+      wavePolicyReplace(identity.principalId, actor, {
+        waveId: current.waveId,
+        expectedVersion: current.version,
+        ...groups,
         metadataCid,
       }),
     walletSigning(config, wallet),

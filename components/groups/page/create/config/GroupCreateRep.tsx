@@ -17,6 +17,7 @@ import RepCategorySearch, {
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
 import { useState } from "react";
 import PositiveOnlyToggle from "./rep/PositiveOnlyToggle";
+import { useNetworkGroup } from "@/components/groups/assignment/networkGroupContext";
 
 export default function GroupCreateRep({
   rep,
@@ -26,6 +27,14 @@ export default function GroupCreateRep({
   readonly setRep: (rep: ApiCreateGroupDescription["rep"]) => void;
 }) {
   const [positiveOnly, setPositiveOnly] = useState(false);
+  // A group on the 6529 Network counts REP received, so the giver stays
+  // the giver: no choice of direction. REP given, loaded from 6529.io,
+  // keeps the choice shown so it can be changed.
+  const networkGroup = useNetworkGroup();
+  const givenSet =
+    Boolean(rep.user_identity) &&
+    rep.direction === ApiGroupFilterDirection.Sent;
+  const showDirection = !networkGroup || givenSet;
 
   const IDENTITY_LABEL: Record<ApiGroupFilterDirection, string> = {
     [ApiGroupFilterDirection.Received]: "From Identity",
@@ -51,7 +60,13 @@ export default function GroupCreateRep({
               setPositiveOnly={setPositiveOnly}
             />
           </div>
-          {rep.user_identity && rep.direction && (
+          {networkGroup && givenSet && (
+            <p className={`tw-mb-4 ${GROUP_CREATE_DESCRIPTION_STYLES}`}>
+              On the 6529 Network a REP limit counts REP received. Choose
+              &ldquo;Rep from&rdquo; to save the group.
+            </p>
+          )}
+          {showDirection && rep.user_identity && rep.direction !== null && (
             <div className="tw-mb-4">
               <GroupCreateDirection
                 direction={rep.direction}
@@ -66,7 +81,13 @@ export default function GroupCreateRep({
               identity={rep.user_identity}
               label={identityLabel}
               setIdentity={(identity) =>
-                setRep({ ...rep, user_identity: identity })
+                setRep({
+                  ...rep,
+                  user_identity: identity,
+                  ...(networkGroup
+                    ? { direction: ApiGroupFilterDirection.Received }
+                    : {}),
+                })
               }
             />
             <RepCategorySearch
