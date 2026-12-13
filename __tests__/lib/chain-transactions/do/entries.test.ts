@@ -46,6 +46,12 @@ interface RowLink {
 
 type Signed = WithExample["SIGNED_OPS"];
 
+/**
+ * The fields a made-up entry fills: always given, since an optional
+ * property can't be passed undefined (exactOptionalPropertyTypes).
+ */
+type EntryFields = NonNullable<DoEntry["fields"]>;
+
 /** Every row of the Transactions page, for every operation it could list. */
 const PAGE_ROWS: readonly RowLink[] = offeredGroups(
   new Set([
@@ -658,7 +664,7 @@ describe("the /transactions/do entries", () => {
   });
 
   it("write an account into a 32-byte word, its kind only in a u8 beside it, by codes of their own, read an amount's places and asset beside it, and flag one bit each that fits", () => {
-    const grant = (row: string, fields: DoEntry["fields"]): DoEntry =>
+    const grant = (row: string, fields: EntryFields): DoEntry =>
       doEntry({
         op: "PTDH_GRANT",
         row,
@@ -673,10 +679,7 @@ describe("the /transactions/do entries", () => {
         { value: 4, words: "transactions.groups.money" },
       ],
     } as const;
-    const grantee = (
-      id: DoField,
-      kind?: DoField
-    ): NonNullable<DoEntry["fields"]> => ({
+    const grantee = (id: DoField, kind?: DoField): EntryFields => ({
       grantees: {
         kind: "list",
         item: {
@@ -758,7 +761,7 @@ describe("the /transactions/do entries", () => {
 
   it("pick several only into a list, read a picked item only at the body's top, and leave a document empty only in bytes", () => {
     const items = () => [];
-    const grant = (row: string, fields: DoEntry["fields"]): DoEntry =>
+    const grant = (row: string, fields: EntryFields): DoEntry =>
       doEntry({
         op: "PTDH_GRANT",
         row,
@@ -798,7 +801,7 @@ describe("the /transactions/do entries", () => {
 
   it("fill from a pick only fields beside it that the form doesn't show, type a word only into a 32-byte one, and encode text only into bytes", () => {
     const items = () => [];
-    const grant = (row: string, fields: DoEntry["fields"]): DoEntry =>
+    const grant = (row: string, fields: EntryFields): DoEntry =>
       doEntry({
         op: "PTDH_GRANT",
         row,
@@ -806,7 +809,7 @@ describe("the /transactions/do entries", () => {
         actor: "identity",
         fields,
       });
-    const create = (row: string, fields: DoEntry["fields"]): DoEntry =>
+    const create = (row: string, fields: EntryFields): DoEntry =>
       doEntry({
         op: "IDENTITY_CREATE",
         row,

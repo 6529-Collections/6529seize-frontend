@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import type { ChainTypedData } from "@/lib/chain-identity/gateway";
 
 import type { SignedOpName } from "../signedOps";
 
@@ -134,6 +135,23 @@ export interface DoEntry<R = unknown> {
     ctx: DoContext,
     found: DoFound
   ) => Promise<DoSay | null>;
+  /**
+   * A last look at the draft itself, after the page has checked the chain's
+   * draft against the body (checkedDraft.ts) and before the wallet is asked
+   * to sign: the typed data the wallet shows, with the body, the reads,
+   * the context with the fee limit and clock the draft was checked against
+   * (DoSignContext), and what was found. Null to sign; else its refusal in
+   * words, and nothing is signed. It fails closed: a throw, or anything but
+   * null or words, means the draft couldn't be checked, and nothing is
+   * signed (signCheck.ts).
+   */
+  readonly beforeSign?: (
+    typedData: ChainTypedData,
+    body: DoBody,
+    reads: R,
+    ctx: DoSignContext,
+    found: DoFound
+  ) => DoSay | null;
   /** For a change that can't be undone: what the person confirms first. */
   readonly confirm?: DoConfirm<R>;
   /**
@@ -157,8 +175,9 @@ export type DoActor = "identity" | "wallet";
 export type DoParams = Readonly<Record<string, string>>;
 
 /**
- * What each pick's own `read` found, by the pick field's name, once its
- * item is picked; a pick with no `read`, or none picked yet, isn't here.
+ * What each pick's own `read` found, or the item picked's own `found`, by
+ * the pick or file field's name, once its item is picked; a field with
+ * neither, or none picked yet, isn't here.
  */
 export type DoFound = Readonly<Record<string, unknown>>;
 
@@ -207,6 +226,17 @@ export interface DoContext {
 }
 
 /**
+ * The context at Sign (`DoEntry.beforeSign`): the screen's, with the
+ * figures the page checked the draft against (checkedDraft.ts).
+ */
+export interface DoSignContext extends DoContext {
+  /** The fee limit the page showed before Sign, in base units. */
+  readonly mostFee: bigint | null;
+  /** This computer's clock, ms. */
+  readonly now: number;
+}
+
+/**
  * One choice of a `choice` field, or one flag of a `flags` field: its
  * value in the body, and its words.
  */
@@ -218,7 +248,8 @@ export interface DoChoice {
 /**
  * One item a `pick` or a `file` field offers: its value in the body, its
  * words, and any other body fields choosing it fills in. The screen
- * refuses a name in `sets` that the operation's body doesn't have.
+ * refuses a name in `sets` that the operation's body doesn't have, or that
+ * its field's `fills` doesn't name (pickRules.ts `pickItemsProblems`).
  */
 export interface DoPickItem {
   /**
@@ -238,6 +269,14 @@ export interface DoPickItem {
   readonly unavailable?: DoSay;
   /** The other body fields this choice sets, by name. */
   readonly sets?: DoBody;
+  /**
+   * What the item already holds that the screen would otherwise read once
+   * it is picked (a file's wallet, its network and who signs for it): it
+   * goes to `found` under the field's name, as a pick's own `read` result
+   * does. Only for a pick of one at the body's top, and never on a field
+   * with a `read`.
+   */
+  readonly found?: unknown;
 }
 
 /**
