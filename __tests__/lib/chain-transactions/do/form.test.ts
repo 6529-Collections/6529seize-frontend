@@ -68,6 +68,22 @@ describe("formOf", () => {
     }
   });
 
+  it("reads a money field of another asset in base units, as its record shows it", () => {
+    const entry = doEntry({
+      op: "BALANCE_TRANSFER",
+      row: "send",
+      slug: "money-asset",
+      actor: "wallet",
+    });
+    const amount = formOf(entry).fields.find((f) => f.name === "amount");
+    // $fake6529 keeps its 18 places wherever the asset is the currency.
+    expect(amount?.how).toEqual({
+      kind: "amount",
+      asset: "assetId",
+      decimals: { places: 0 },
+    });
+  });
+
   it("labels a field with its record's word", () => {
     const from = formOf(MERGE_TEST_ENTRY).fields.find((f) => f.name === "from");
     expect(from?.label).toBe("transactions.records.IDENTITY_MERGE.fields.from");

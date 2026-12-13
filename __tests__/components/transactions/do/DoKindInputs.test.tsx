@@ -162,17 +162,23 @@ function FileField({
   how = ONE_OF,
   start = null,
   busy = false,
+  path = "who",
+  top = true,
   onTyped,
   onPick,
 }: {
   readonly how?: FileHow;
   readonly start?: Typed;
   readonly busy?: boolean;
+  /** The field's place in the form ("rows[]" in a list's row). */
+  readonly path?: string;
+  /** Whether the field is at the body's top, with no struct or row above it. */
+  readonly top?: boolean;
   readonly onTyped: (typed: Typed) => void;
   readonly onPick?: (item: DoPickItem) => void;
 }) {
   const [typed, setTyped] = useState<Typed>(start);
-  const read = fileOf(typed, how, "who");
+  const read = fileOf(typed, how, top);
   return (
     <>
       <label htmlFor="file">Wallets</label>
@@ -189,7 +195,8 @@ function FileField({
         how={how}
         {...(onPick === undefined ? {} : { onPick })}
         slug="test-entry"
-        path="who"
+        path={path}
+        top={top}
       />
       <div id="file-below">
         <DoFieldNote
@@ -209,7 +216,7 @@ const choose = (file: File) =>
 
 /** The last value the field held, read as the body reads it. */
 const lastRead = (onTyped: jest.Mock, how: FileHow = ONE_OF) =>
-  fileOf(onTyped.mock.lastCall?.[0] as Typed, how, "who");
+  fileOf(onTyped.mock.lastCall?.[0] as Typed, how, true);
 
 describe("a file field", () => {
   let fetchSpy: jest.SpyInstance;
@@ -322,6 +329,42 @@ describe("a file field", () => {
     logged.mockRestore();
   });
 
+  it("takes what a file's items found only at the body's top", async () => {
+    const carrying: FileHow = {
+      kind: "file",
+      read: (text) =>
+        readWallets(text)?.map((item) => ({ ...item, found: { line: 1 } })) ??
+        null,
+    };
+    const onTop = jest.fn();
+    const { unmount } = render(<FileField how={carrying} onTyped={onTop} />);
+    choose(textFile(`${ONE}\n`).file);
+    fireEvent.click(await screen.findByRole("radio", { name: /first/ }));
+    expect(lastRead(onTop, carrying)).toEqual({
+      value: ONE,
+      found: { line: 1 },
+    });
+    unmount();
+
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    const inRow = jest.fn();
+    render(
+      <FileField how={carrying} path="rows[]" top={false} onTyped={inRow} />
+    );
+    choose(textFile(`${ONE}\n`).file);
+    expect(
+      await screen.findByText("This page can't fill in this change yet.")
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(fileOf(inRow.mock.lastCall?.[0] as Typed, carrying, false)).toEqual(
+      MISTAKE
+    );
+    expect(logged).toHaveBeenCalledWith(
+      `/transactions/do/test-entry: the items of the file field "rows[]" can't be offered: ${ONE}: carries found where its field can't take it`
+    );
+    logged.mockRestore();
+  });
+
   it("refuses a file that isn't UTF-8 text without reading its items", async () => {
     const onTyped = jest.fn();
     render(<FileField onTyped={onTyped} />);
@@ -344,10 +387,7 @@ describe("a file field", () => {
     expect(big.arrayBuffer).not.toHaveBeenCalled();
     expect(readWallets).not.toHaveBeenCalled();
     expect(lastRead(onTyped)).toEqual({
-      problem: {
-        words: "transactions.doFile.tooBig",
-        values: { max: "1 MB" },
-      },
+      problem: { words: "transactions.doFile.tooBig" },
     });
   });
 

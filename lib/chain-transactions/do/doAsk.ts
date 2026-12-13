@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 
 import type { DraftAsk, SignerRole } from "../draftAsk";
 import type { Cover } from "../reads";

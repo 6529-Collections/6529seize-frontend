@@ -167,7 +167,7 @@ describe("DoScreen: a link's values", () => {
     );
     expect(
       screen.getByText(
-        "This link gives a wave this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
+        "This link has something this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
       )
     ).toBeInTheDocument();
     expect(reads).not.toHaveBeenCalled();
@@ -181,7 +181,7 @@ describe("DoScreen: a link's values", () => {
     );
     expect(
       screen.getByText(
-        "This link gives a wave this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
+        "This link has something this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it."
       )
     ).toBeInTheDocument();
   });
@@ -196,6 +196,36 @@ describe("DoScreen: a link's values", () => {
     expect(reads.mock.calls[0]).toEqual([
       expect.objectContaining({ params: { wave: "42" } }),
     ]);
+  });
+
+  it("can't fill in a change whose own preset is wrong, reads nothing and names it in the console", async () => {
+    const reads = jest.fn(() => Promise.resolve(null));
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    renderScreen(
+      entryWith({
+        reads,
+        fields: {
+          ...ALL_FIXED,
+          useCase: {
+            kind: "flags",
+            bits: [
+              { value: 1, words: "transactions.where.coming" as MessageKey },
+              { value: 2, words: "transactions.where.onPages" as MessageKey },
+            ],
+          },
+        },
+        preset: () => ({ useCase: 4 }),
+      })
+    );
+    expect(
+      await screen.findByText("This page can't fill in this change yet.")
+    ).toBeInTheDocument();
+    expect(reads).not.toHaveBeenCalled();
+    expect(mockQuote).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledWith(
+      "/transactions/do/test-delegation: the screen can't start: preset gives useCase a flag it doesn't offer, or no whole number"
+    );
+    logged.mockRestore();
   });
 });
 
@@ -228,7 +258,7 @@ describe("DoScreen: the entry's check before signing", () => {
     renderScreen(entryWith({ check }));
     expect(
       await screen.findByText(
-        "This page couldn't check this change with the 6529 chain, so it can't be signed yet. Try again in a moment."
+        "This page couldn't check this change with the 6529 Network, so it can't be signed yet. Try again in a moment."
       )
     ).toBeInTheDocument();
     expect(lastQuoteKey()).toBeNull();
@@ -498,7 +528,7 @@ describe("DoScreen: Sign", () => {
     await toSign();
     expect(
       await screen.findByText(
-        "This page couldn't check this draft, so nothing was signed. Try again in a moment."
+        "This page couldn't check this change before your wallet signs it, so nothing was signed. Try again in a moment."
       )
     ).toBeInTheDocument();
     expect(mockSign).not.toHaveBeenCalled();

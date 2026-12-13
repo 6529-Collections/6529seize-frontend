@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/transactions";
+
 import { parseAmount } from "../send";
 
 /**

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import "@/i18n/namespaces/transactions";
 import type {
   DoBody,
   DoContext,

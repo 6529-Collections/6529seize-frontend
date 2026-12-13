@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import { eip712TypeName } from "@/lib/chain/codec/eip712";
 import type { CeType, StructType } from "@/lib/chain/codec/schema";
 
@@ -89,10 +90,13 @@ function byShow(
     case "amount":
       return { kind: "amount" };
     case "money": {
+      // A record reads no asset's places, so it shows another asset's
+      // amount in base units: the form reads it the same way, and
+      // $fake6529 keeps its 18 places (amountScale).
       const asset = moneyAsset(spec, names);
       return asset === undefined
         ? { kind: "amount" }
-        : { kind: "amount", asset };
+        : { kind: "amount", asset, decimals: { places: 0 } };
     }
     case "units":
     case "number":

@@ -120,19 +120,83 @@ describe("bodyOf: leaf kinds", () => {
 
   it("reads an amount of another asset as whole units, once the asset is read", () => {
     const token: Hex = `0x${"0f".repeat(32)}`;
+    const units = { places: 0 };
     const fields = [
-      leaf("count", u64, { kind: "amount", asset: "assetId" }),
+      leaf("count", u64, { kind: "amount", asset: "assetId", decimals: units }),
       leaf("assetId", bytes32, { kind: "fixed", value: () => token }),
     ];
     // The asset isn't in the body yet: the amount waits.
     expect(read(fields, { count: "3" }).waiting).toEqual(["count"]);
     const withAsset = [
-      leaf("count", u64, { kind: "amount", asset: "assetId" }),
+      leaf("count", u64, { kind: "amount", asset: "assetId", decimals: units }),
       leaf("assetId", bytes32, { kind: "wallet" }),
     ];
     const tokenWallet = "0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f";
     const reading = read(withAsset, { count: "3", assetId: tokenWallet });
     expect(reading.body["count"]).toBe("3");
+  });
+
+  it("reads an amount at the places the entry gives as a number, with no other field", () => {
+    const fields = [
+      leaf("cap", u64, { kind: "amount", decimals: { places: 6 }, min: 1n }),
+    ];
+    // Places given as a number read no body field, so nothing waits.
+    const reading = read(fields, { cap: "1.5" });
+    expect(reading.waiting).toEqual([]);
+    expect(reading.body).toEqual({ cap: "1500000" });
+    expect(read(fields, { cap: "0.0000001" }).problems.get("cap")).toEqual({
+      words: "transactions.doScreen.problem.places",
+      values: { places: 6 },
+    });
+  });
+
+  it("waits for the field that gives an amount's places to hold 0 to 18", () => {
+    const fields = [
+      leaf("cap", u64, { kind: "amount", decimals: { field: "places" } }),
+      leaf("places", u8, { kind: "number" }),
+    ];
+    expect(read(fields, { cap: "1.5" }).waiting).toEqual(["cap"]);
+    expect(read(fields, { cap: "1.5", places: "19" }).waiting).toEqual(["cap"]);
+    const reading = read(fields, { cap: "1.5", places: "2" });
+    expect(reading.waiting).toEqual([]);
+    expect(reading.body).toEqual({ cap: "150", places: 2 });
+  });
+
+  it("writes a token's limits in its own units, never in $fake6529", () => {
+    const fields = [
+      leaf("cap", u64, {
+        kind: "amount",
+        decimals: { places: 6 },
+        min: 2_000_000n,
+      }),
+    ];
+    expect(read(fields, { cap: "1" }).problems.get("cap")).toEqual({
+      words: "transactions.doScreen.problem.atLeast",
+      values: { min: "2" },
+    });
+  });
+
+  it("reads an amount of an asset that is the currency at 18 places, whatever places the entry gives", () => {
+    const fields = [
+      leaf("amount", u128, {
+        kind: "amount",
+        asset: "assetId",
+        decimals: { places: 0 },
+        min: 10n ** 18n,
+      }),
+      leaf("assetId", bytes32, { kind: "word" }),
+    ];
+    const reading = read(fields, { amount: "5", assetId: CURRENCY });
+    expect(reading.body["amount"]).toBe("5000000000000000000");
+    expect(
+      read(fields, { amount: "2.5", assetId: CURRENCY }).body["amount"]
+    ).toBe("2500000000000000000");
+    expect(
+      read(fields, { amount: "0.5", assetId: CURRENCY }).problems.get("amount")
+    ).toEqual({
+      words: "transactions.doScreen.problem.atLeast",
+      values: { min: "1 $fake6529" },
+    });
   });
 
   it("reads dates as UTC days, seconds and milliseconds", () => {
@@ -445,6 +509,30 @@ describe("bodyOf: picks", () => {
       "transactions.doScreen.cantFill"
     );
     expect(rows.found).toEqual({});
+  });
+
+  it("refuses an item that carries what it found where its pick has a read of its own", () => {
+    const carrying: readonly DoPickItem[] = [
+      { key: "w", value: TOKEN, say: SAY, found: { network: 1 } },
+    ];
+    // The pick's own read finds under the field's name: the item can't.
+    const ownRead = [
+      leaf("tokenId", bytes32, {
+        kind: "pick",
+        items: () => [],
+        read: () => Promise.resolve({ network: 2 }),
+      }),
+    ];
+    const reading = read(
+      ownRead,
+      { tokenId: "w" },
+      ctxWith({ picks: () => carrying })
+    );
+    expect(reading.problems.get("tokenId")?.words).toBe(
+      "transactions.doScreen.cantFill"
+    );
+    expect(reading.body).toEqual({});
+    expect(reading.found).toEqual({});
   });
 
   it("refuses what a pick inside a list row sets", () => {

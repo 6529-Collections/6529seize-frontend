@@ -195,51 +195,61 @@ describe("a file field", () => {
   });
 
   it("is empty until a file is chosen, and until one of its items is picked", () => {
-    expect(fileOf(null, one, "who")).toEqual({ empty: true });
-    expect(fileOf(file([]), one, "who")).toEqual({ empty: true });
+    expect(fileOf(null, one, true)).toEqual({ empty: true });
+    expect(fileOf(file([]), one, true)).toEqual({ empty: true });
   });
 
   it("gives a refused file's words, so nothing from it can be signed", () => {
     const unread = { words: "transactions.doFile.unread" as MessageKey };
     const refused: Typed = { name: "a.bin", picked: [], problem: unread };
-    expect(fileOf(refused, one, "who")).toEqual({ problem: unread });
+    expect(fileOf(refused, one, true)).toEqual({ problem: unread });
   });
 
   it("gives the one item picked, and what it sets", () => {
     const sets = { classIndex: 1 };
     const items = [item("01"), item("02", { sets })];
     const fills: FileHow = { ...one, fills: ["classIndex"] };
-    expect(fileOf(file(["01"], items), fills, "who")).toEqual({
+    expect(fileOf(file(["01"], items), fills, true)).toEqual({
       value: wallet("01"),
     });
-    expect(fileOf(file(["02"], items), fills, "who")).toEqual({
+    expect(fileOf(file(["02"], items), fills, true)).toEqual({
       value: wallet("02"),
       sets,
     });
-    expect(fileOf(file(["01", "02"], items), fills, "who")).toEqual({
+    expect(fileOf(file(["01", "02"], items), fills, true)).toEqual({
       problem: { words: "transactions.doScreen.problem.pickOne" },
     });
   });
 
   it("refuses an item that sets a field its file field doesn't fill, as the entry's mistake", () => {
     const items = [item("01"), item("02", { sets: { classIndex: 1 } })];
-    expect(fileOf(file(["01"], items), one, "who")).toEqual(MISTAKE);
+    expect(fileOf(file(["01"], items), one, true)).toEqual(MISTAKE);
     const other: FileHow = { ...one, fills: ["day"] };
-    expect(fileOf(file(["01"], items), other, "who")).toEqual(MISTAKE);
+    expect(fileOf(file(["01"], items), other, true)).toEqual(MISTAKE);
   });
 
   it("lists several in the file's order for any, in the order picked for ordered", () => {
-    expect(fileOf(file(["03", "01"]), inFileOrder, "who")).toEqual({
+    expect(fileOf(file(["03", "01"]), inFileOrder, true)).toEqual({
       value: [wallet("01"), wallet("03")],
     });
-    expect(fileOf(file(["03", "01"]), inPickOrder, "who")).toEqual({
+    expect(fileOf(file(["03", "01"]), inPickOrder, true)).toEqual({
       value: [wallet("03"), wallet("01")],
     });
   });
 
   it("refuses items sharing a key as the entry's mistake", () => {
     const twice = [item("01"), item("01")];
-    expect(fileOf(file(["01"], twice), one, "who")).toEqual(MISTAKE);
+    expect(fileOf(file(["01"], twice), one, true)).toEqual(MISTAKE);
+  });
+
+  it("gives what an item found only at the body's top, and refuses it in a row", () => {
+    const found = { line: 2 };
+    const items = [item("01", { found }), item("02")];
+    expect(fileOf(file(["01"], items), one, true)).toEqual({
+      value: wallet("01"),
+      found,
+    });
+    expect(fileOf(file(["02"], items), one, false)).toEqual(MISTAKE);
   });
 });
 

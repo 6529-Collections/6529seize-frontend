@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import type { CeType } from "@/lib/chain/codec/schema";
 import { addressWord } from "@/lib/chain-identity/state";
 import { docCid } from "@/lib/chain-waves/docs";
@@ -8,7 +9,7 @@ import { docCid } from "@/lib/chain-waves/docs";
 import { checksumOk, handleOf } from "../send";
 import { whole } from "../typedValues";
 
-import type { DoBody } from "./entry";
+import { isPlaces, type DoBody } from "./entry";
 import type {
   DocKept,
   DocTyped,
@@ -261,10 +262,53 @@ export function accountOf(
 
 type AmountHow = Extract<FormField["how"], { kind: "amount" }>;
 
+/** Whether an amount is of $fake6529, and its decimal places. */
+interface AmountScale {
+  readonly currency: boolean;
+  readonly places: number;
+}
+
 /**
- * An amount in base units: of the network's currency (18 places), of an
- * asset with the places another field gives, or a whole count of another
- * asset's units; its limits written in its own units.
+ * An amount's scale (entry.ts `DoPlaces`). With an asset, the amount is
+ * $fake6529 where that asset is the network's currency, and then has its
+ * 18 places whatever the entry gives. Without one, it is $fake6529 unless
+ * the entry gives places (a token's cap, in the token's own). The entry's
+ * places are its number, or the whole number in the body field it names,
+ * 0 to 18 (`isPlaces`). Null until the asset is in the body and that
+ * field holds such a number, and for an asset whose places the entry left
+ * out, so no amount is read at places its asset doesn't have.
+ */
+export function amountScale(
+  how: AmountHow,
+  body: DoBody,
+  currency: string | null
+): AmountScale | null {
+  let isCurrency = how.decimals === undefined;
+  if (how.asset !== undefined) {
+    const asset = body[how.asset];
+    if (typeof asset !== "string") {
+      return null;
+    }
+    isCurrency =
+      currency !== null && asset.toLowerCase() === currency.toLowerCase();
+  }
+  // $fake6529 keeps its 18 places, whatever the entry gives.
+  if (isCurrency) {
+    return { currency: true, places: CURRENCY_DECIMALS };
+  }
+  const given = how.decimals;
+  if (given === undefined) {
+    return null;
+  }
+  const read = "places" in given ? given.places : whole(body[given.field]);
+  const places = typeof read === "bigint" ? Number(read) : read;
+  return isPlaces(places) ? { currency: false, places } : null;
+}
+
+/**
+ * An amount in base units, at its scale (amountScale): $fake6529's 18
+ * places, or the places the entry gives its asset; its limits written in
+ * its own units.
  */
 export function amountOf(
   text: string,
@@ -273,20 +317,11 @@ export function amountOf(
   body: DoBody,
   ctx: ValueContext
 ): Parsed {
-  const asset = how.asset === undefined ? ctx.currency : body[how.asset];
-  if (typeof asset !== "string") {
+  const scale = amountScale(how, body, ctx.currency);
+  if (scale === null) {
     return WAITING;
   }
-  const currency =
-    ctx.currency !== null && asset.toLowerCase() === ctx.currency;
-  let decimals = currency ? CURRENCY_DECIMALS : 0;
-  if (how.decimals !== undefined) {
-    const given = whole(body[how.decimals]);
-    if (given === null) {
-      return WAITING;
-    }
-    decimals = Number(given);
-  }
+  const { currency, places: decimals } = scale;
   const limits = {
     ...(how.min === undefined ? {} : { min: how.min }),
     ...(how.max === undefined ? {} : { max: how.max }),

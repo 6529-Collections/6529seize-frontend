@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import { sortSetEntries } from "@/lib/chain/codec/ce";
 import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
@@ -8,6 +9,7 @@ import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { DoBody, DoPickItem, DoSay } from "./entry";
 import type { FormField } from "./form";
 import { fileOf, flagsOf, textBytesOf, wordOf, type FileTyped } from "./kinds";
+import { takesFound } from "./pickRules";
 import { pickedOf, pickKey } from "./picks";
 import {
   accountOf,
@@ -100,11 +102,21 @@ export type Parsed =
   | { readonly waiting: true }
   | { readonly empty: true };
 
+/**
+ * Where a field's value goes in the body: its place ("grantees.0.id"),
+ * and whether it is one of the body's own fields, with no struct or list
+ * row above it (`top`).
+ */
+interface Place {
+  readonly at: string;
+  readonly top: boolean;
+}
+
 /** One leaf field's reading. */
 function leafOf(
   field: FormField,
   typed: Typed,
-  at: string,
+  { at, top }: Place,
   body: DoBody,
   ctx: ValueContext
 ): Parsed {
@@ -119,11 +131,17 @@ function leafOf(
     case "document":
       return documentOf(typed, how.empty === true);
     case "pick":
-      return pickedOf(typed, ctx.picks(at), how.many, how.fills ?? []);
+      return pickedOf(
+        typed,
+        ctx.picks(at),
+        how.many,
+        how.fills ?? [],
+        takesFound(how, top)
+      );
     case "flags":
       return flagsOf(typed, how, type);
     case "file":
-      return fileOf(typed, how, at);
+      return fileOf(typed, how, top);
     case "wallet":
       return withText(typed, (text) => walletOf(text, type));
     case "identity":
@@ -268,14 +286,15 @@ function rowsOf(
     });
   }
   const values = rows.map((row, i) =>
-    valueOf(item, row, `${at}.${i}`, siblings, walk)
+    valueOf(item, row, { at: `${at}.${i}`, top: false }, siblings, walk)
   );
   return setOrder(field.type, values);
 }
 
 /**
  * Fields read in order: the rest; then amounts whose asset or places
- * another field gives; then those the body may hide.
+ * another field gives (places given as a number need no other field);
+ * then those the body may hide.
  */
 const readOrder = (field: FormField): number => {
   const { how } = field;
@@ -283,23 +302,30 @@ const readOrder = (field: FormField): number => {
     return 2;
   }
   return how.kind === "amount" &&
-    (how.asset !== undefined || how.decimals !== undefined)
+    (how.asset !== undefined ||
+      (how.decimals !== undefined && "field" in how.decimals))
     ? 1
     : 0;
 };
 
-/** A struct's fields, each read in order into its own record. */
+/**
+ * A struct's fields, each read in order into its own record (`out`): the
+ * body's own fields, or those of the struct at `parent`.
+ */
 function structOf(
   fields: readonly FormField[],
   typed: Typed,
-  at: string,
   walk: Walk,
-  out: Record<string, unknown> = {}
+  out: Record<string, unknown>,
+  parent?: string
 ): Record<string, unknown> {
   const own = recordOf(typed);
   const ordered = [...fields].sort((a, b) => readOrder(a) - readOrder(b));
   for (const inner of ordered) {
-    const place = at === "" ? inner.name : `${at}.${inner.name}`;
+    const place: Place =
+      parent === undefined
+        ? { at: inner.name, top: true }
+        : { at: `${parent}.${inner.name}`, top: false };
     const value = valueOf(inner, own[inner.name] ?? null, place, out, walk);
     if (value !== undefined) {
       out[inner.name] = value;
@@ -316,22 +342,23 @@ function structOf(
 function valueOf(
   field: FormField,
   typed: Typed,
-  at: string,
+  place: Place,
   siblings: Record<string, unknown>,
   walk: Walk
 ): unknown {
+  const { at } = place;
   const { when, otherwise } = field.how;
   if (when !== undefined && !when(siblings)) {
     walk.hidden.push(at);
     return otherwise(siblings);
   }
   if (field.fields !== undefined) {
-    return structOf(field.fields, typed, at, walk);
+    return structOf(field.fields, typed, walk, {}, at);
   }
   if (field.item !== undefined) {
     return rowsOf({ ...field, item: field.item }, typed, at, siblings, walk);
   }
-  return leafValue(field, typed, at, siblings, walk);
+  return leafValue(field, typed, place, siblings, walk);
 }
 
 /**
@@ -343,13 +370,13 @@ function valueOf(
 function notePicked(
   field: FormField,
   read: { readonly sets?: DoBody; readonly found?: unknown },
-  at: string,
+  { at, top }: Place,
   walk: Walk
 ): boolean {
   if (read.sets === undefined && read.found === undefined) {
     return true;
   }
-  if (at.includes(".")) {
+  if (!top) {
     walk.problems.set(at, { words: "transactions.doScreen.cantFill" });
     return false;
   }
@@ -367,11 +394,12 @@ function notePicked(
 function leafValue(
   field: FormField,
   typed: Typed,
-  at: string,
+  place: Place,
   siblings: Record<string, unknown>,
   walk: Walk
 ): unknown {
-  const read = leafOf(field, typed, at, siblings, walk.ctx);
+  const { at } = place;
+  const read = leafOf(field, typed, place, siblings, walk.ctx);
   if ("value" in read) {
     if (read.doc !== undefined) {
       walk.docs.push(read.doc);
@@ -379,7 +407,7 @@ function leafValue(
     if (read.beside !== undefined) {
       siblings[read.beside.field] = read.beside.value;
     }
-    if (!notePicked(field, read, at, walk)) {
+    if (!notePicked(field, read, place, walk)) {
       return undefined;
     }
     return read.value;
@@ -415,7 +443,7 @@ export function bodyOf(
     found: {},
     hidden: [],
   };
-  structOf(fields, typed, "", walk, walk.body);
+  structOf(fields, typed, walk, walk.body);
   return {
     body: walk.body,
     problems: walk.problems,

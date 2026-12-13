@@ -5,7 +5,8 @@ import type { Typed } from "./fieldValues";
 import { pickKey } from "./picks";
 import type { FormField } from "./form";
 import { flagsTyped } from "./kinds";
-import { CURRENCY_DECIMALS, exactAmount } from "./units";
+import { amountScale } from "./leafValues";
+import { exactAmount } from "./units";
 
 /** What turning a value back into typing needs. */
 export interface TypedContext {
@@ -124,16 +125,8 @@ function amountTyped(
   if (n === null || how.kind !== "amount") {
     return null;
   }
-  const asset = how.asset === undefined ? currency : lowerText(body[how.asset]);
-  let decimals = asset !== null && asset === currency ? CURRENCY_DECIMALS : 0;
-  if (how.decimals !== undefined) {
-    const given = whole(body[how.decimals]);
-    if (given === null) {
-      return null;
-    }
-    decimals = Number(given);
-  }
-  return exactAmount(n, decimals);
+  const scale = amountScale(how, body, currency);
+  return scale === null ? null : exactAmount(n, scale.places);
 }
 
 const opCode = (n: bigint): string => `0x${n.toString(16).padStart(4, "0")}`;

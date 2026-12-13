@@ -97,6 +97,7 @@ function accountKind(field: FormField): "identity" | "wallet" | "account" {
 function LeafInput({
   field,
   at,
+  top,
   id,
   describedBy,
   typed,
@@ -105,6 +106,7 @@ function LeafInput({
 }: {
   readonly field: FormField;
   readonly at: string;
+  readonly top: boolean;
   readonly id: string;
   readonly describedBy: string;
   readonly typed: Typed;
@@ -134,7 +136,13 @@ function LeafInput({
       );
     case "file":
       return (
-        <DoFileInput {...base} how={how} slug={env.slug} path={field.path} />
+        <DoFileInput
+          {...base}
+          how={how}
+          slug={env.slug}
+          path={field.path}
+          top={top}
+        />
       );
     case "pick":
       return (
@@ -217,6 +225,7 @@ function ListRows({
           <DoFieldInput
             field={field.item}
             at={`${at}.${i}`}
+            top={false}
             typed={row}
             onChange={(next) =>
               onChange(rows.map((r, j) => (j === i ? next : r)))
@@ -260,17 +269,21 @@ function ListRows({
  * One field of the form: its label (the record's word), the input its
  * kind takes, the entry's help for it (or the shape it is typed in), and
  * its problem in words. A struct's fields and a list's rows are fields of
- * their own. A field the screen sets itself shows nothing.
+ * their own, never at the body's top (`top`). A field the screen sets
+ * itself shows nothing.
  */
 export function DoFieldInput({
   field,
   at,
+  top,
   typed,
   onChange,
   env,
 }: {
   readonly field: FormField;
   readonly at: string;
+  /** Whether the field is one of the body's own, with no struct or row above it. */
+  readonly top: boolean;
   readonly typed: Typed;
   readonly onChange: (typed: Typed) => void;
   readonly env: FieldEnv;
@@ -296,6 +309,7 @@ export function DoFieldInput({
             key={inner.name}
             field={inner}
             at={`${at}.${inner.name}`}
+            top={false}
             typed={own[inner.name] ?? null}
             onChange={(next) => onChange({ ...own, [inner.name]: next })}
             env={env}
@@ -322,6 +336,7 @@ export function DoFieldInput({
         <LeafInput
           field={field}
           at={at}
+          top={top}
           id={id}
           describedBy={below}
           typed={typed}
