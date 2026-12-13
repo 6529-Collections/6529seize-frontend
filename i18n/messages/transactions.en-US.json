@@ -385,6 +385,7 @@
   "transactions.do.rules.drops": "The looser change that was waiting won't apply.",
   "transactions.do.rules.waits": "This change loosens the rules, so it applies on {time}. Until then, the members who can cancel a change can cancel it.",
   "transactions.do.rules.waits.helper": "A recovery contact signs this change, so it applies on {time}. Until then, the members who can cancel a change can cancel it.",
+  "transactions.do.rules.waits.stop": "This change makes the rules stricter, but it changes who can cancel a change, so it applies on {time}. Until then, the members who can cancel a change now can cancel it.",
   "transactions.do.rules.replaces": "It takes the place of the change that's already waiting.",
   "transactions.do.rules.firstAlone": "A wallet sets its first signing rules alone, so no other member signs.",
   "transactions.do.rules.refused.members": "The rules need from 1 to 16 members, each a wallet or a recovery contact, and each listed once.",

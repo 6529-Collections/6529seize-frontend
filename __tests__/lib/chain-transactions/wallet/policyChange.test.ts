@@ -5,7 +5,10 @@ import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
 import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
-import type { PolicySet2Body } from "@/lib/chain/codec/walletOps";
+import type {
+  PolicyNode,
+  PolicySet2Body,
+} from "@/lib/chain/codec/walletOps";
 import { CANCEL_KIND, POLICY_SET_2 } from "@/lib/chain/codec/walletOps";
 import { policyReadOf } from "@/lib/chain-transactions/wallet/policyCheck";
 import {
@@ -19,6 +22,7 @@ import {
   policySetGuard,
   policySetProblem,
   policySetTiming,
+  ruleVersionOf,
   SOLO_STOP_LANE,
   walletRevokeGuard,
   walletRevokeProblem,
@@ -108,6 +112,7 @@ describe("a change of the wallet's rules", () => {
         rules: rulesOf(DEFAULT),
         signers: who(vector.signers),
         nowMs: T,
+        ruleVersion: 17,
       });
       expect(outcome(problem)).toBe(vector.expect);
     }
@@ -122,7 +127,7 @@ describe("a change of the wallet's rules", () => {
   it("refuses a looser change while a recovery waits, but not a stricter one", () => {
     const rules = rulesOf(DEFAULT, recovery);
     const by = (body: PolicySet2Body, signers: string[]) =>
-      policySetProblem({ body, rules, signers, nowMs: T });
+      policySetProblem({ body, rules, signers, nowMs: T, ruleVersion: 17 });
     expect(by(higher, [WHO.P, WHO.B])).toBe("RECOVERY_PENDING");
     expect(by(lower, [WHO.P, WHO.B])).toBeNull();
     // A recovery contact's signature makes even a stricter change wait.
@@ -134,12 +139,13 @@ describe("a change of the wallet's rules", () => {
         rules,
         signers: [WHO.P, WHO.B],
         nowMs: T + 7 * DAY,
+        ruleVersion: 17,
       })
     ).toBeNull();
   });
 
   it("has a wallet set its first rules alone, and checks the rules first", () => {
-    const first = { rules: null, nowMs: T };
+    const first = { rules: null, nowMs: T, ruleVersion: 17 };
     expect(
       policySetProblem({ ...first, body: DEFAULT, signers: [WHO.P] })
     ).toBe(null);
@@ -182,12 +188,24 @@ describe("a change of the wallet's rules", () => {
         ],
       ];
     for (const [body, read, signers, key] of cases) {
-      const line = policySetGuard({ body, rules: read, signers, nowMs: T });
+      const line = policySetGuard({
+        body,
+        rules: read,
+        signers,
+        nowMs: T,
+        ruleVersion: 17,
+      });
       expect(line).toEqual({ tone: "bad", key });
       expect(messages[key]).toBeDefined();
     }
     expect(
-      policySetGuard({ body: lower, rules, signers: [WHO.P, WHO.B], nowMs: T })
+      policySetGuard({
+        body: lower,
+        rules,
+        signers: [WHO.P, WHO.B],
+        nowMs: T,
+        ruleVersion: 17,
+      })
     ).toBeNull();
   });
 
@@ -201,7 +219,14 @@ describe("a change of the wallet's rules", () => {
       rules: WalletRulesRead | null,
       signers: string[]
     ) =>
-      policySetTiming({ body, rules, signers, nowMs: T, policyDelayMs: delay });
+      policySetTiming({
+        body,
+        rules,
+        signers,
+        nowMs: T,
+        policyDelayMs: delay,
+        ruleVersion: 17,
+      });
     expect(timing(DEFAULT, null, [WHO.P])).toEqual({
       atOnce: true,
       first: true,
@@ -217,6 +242,7 @@ describe("a change of the wallet's rules", () => {
         atOnce: false,
         appliesAtMs: T + delay,
         byHelper: false,
+        byStop: false,
         replacesWaiting: true,
       }
     );
@@ -225,6 +251,7 @@ describe("a change of the wallet's rules", () => {
       atOnce: false,
       appliesAtMs: T + delay,
       byHelper: true,
+      byStop: false,
       replacesWaiting: false,
     });
     const lines = policySetFacts("en-US", helper);
@@ -248,6 +275,106 @@ describe("a change of the wallet's rules", () => {
     expect(policyDelayMsOf({ policyDelayMs: 172_800_000 })).toBeNull();
     expect(policyDelayMsOf({})).toBeNull();
     expect(policyDelayMsOf(null)).toBeNull();
+  });
+
+  it("reads the rule version from the chain's figures", () => {
+    expect(ruleVersionOf({ ruleVersion: 17 })).toBe(17);
+    for (const data of [{ ruleVersion: "17" }, { ruleVersion: -1 }, {}, null]) {
+      expect(ruleVersionOf(data)).toBeNull();
+    }
+  });
+
+  describe("from rule version 17, a change of who can cancel", () => {
+    // The default rules' STOP rule is P, or B and R together; this one is
+    // P alone. Every set that meets it met the old one, so it only
+    // strengthens, but who can cancel a change is no longer the same.
+    const stopNodes = DEFAULT.nodes.filter((n) => n.class === 5);
+    const pAlone: PolicyNode = { class: 5, op: 1, inputs: [], arg: "0x00" };
+    const stricterStop: PolicySet2Body = {
+      ...DEFAULT,
+      nodes: [...DEFAULT.nodes.filter((n) => n.class !== 5), pAlone],
+    };
+    const delay = 2 * DAY;
+    const recovery = {
+      pending: { kind: "recovery" as const, appliesAtMs: T + 7 * DAY },
+    };
+    const at = (
+      ruleVersion: number | null,
+      body: PolicySet2Body = stricterStop,
+      policy: PolicySet2Body = DEFAULT
+    ) => ({
+      body,
+      rules: rulesOf(policy),
+      signers: [WHO.P, WHO.B],
+      nowMs: T,
+      policyDelayMs: delay,
+      ruleVersion,
+    });
+    const waits = {
+      atOnce: false,
+      appliesAtMs: T + delay,
+      byHelper: false,
+      byStop: true,
+      replacesWaiting: false,
+    };
+
+    it("applies at once at rule version 16", () => {
+      expect(stopNodes).toHaveLength(5);
+      expect(policySetTiming(at(16))).toEqual({
+        atOnce: true,
+        first: false,
+        dropsWaiting: false,
+      });
+      expect(
+        policySetProblem({ ...at(16), rules: rulesOf(DEFAULT, recovery) })
+      ).toBeNull();
+    });
+
+    it("waits at rule version 17, or when the version didn't read", () => {
+      for (const version of [17, 18, null]) {
+        expect(policySetTiming(at(version))).toEqual(waits);
+      }
+      const lines = policySetFacts("en-US", waits);
+      expect(lines.map((line) => line.key)).toEqual([
+        "transactions.do.rules.waits.stop",
+      ]);
+      expect(messages["transactions.do.rules.waits.stop"]).toBeDefined();
+    });
+
+    it("is refused while a recovery waits, in plain words", () => {
+      const input = { ...at(17), rules: rulesOf(DEFAULT, recovery) };
+      expect(policySetProblem(input)).toBe("RECOVERY_PENDING");
+      const key = "transactions.records.POLICY_SET.refused.RECOVERY_PENDING";
+      expect(policySetGuard(input)).toEqual({ tone: "bad", key });
+      expect(messages[key]).not.toMatch(/looser/);
+    });
+
+    it("doesn't wait for a wallet with no EVERYDAY rule", () => {
+      const plain = (body: PolicySet2Body): PolicySet2Body => ({
+        ...body,
+        nodes: body.nodes.filter((n) => n.class !== 4),
+      });
+      expect(
+        policySetTiming(at(17, plain(stricterStop), plain(DEFAULT)))
+      ).toMatchObject({ atOnce: true });
+    });
+
+    it("doesn't wait when who can cancel stays the same", () => {
+      const lower = { ...DEFAULT, dailyLimit: DEFAULT.dailyLimit / 2n };
+      expect(policySetTiming(at(17, lower))).toMatchObject({ atOnce: true });
+      // The same members in other places meet the same rule.
+      const swap = (i: number) => [1, 0, 2][i] ?? i;
+      const swapped: PolicySet2Body = {
+        ...DEFAULT,
+        members: DEFAULT.members.map((m, i) => DEFAULT.members[swap(i)] ?? m),
+        nodes: DEFAULT.nodes.map((n) =>
+          n.op === 1 ? { ...n, arg: `0x0${swap(Number(n.arg))}` } : n
+        ),
+      };
+      expect(policySetTiming(at(17, lower, swapped))).toMatchObject({
+        atOnce: true,
+      });
+    });
   });
 });
 

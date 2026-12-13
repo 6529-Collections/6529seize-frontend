@@ -139,6 +139,31 @@ export const stopClass = (nodes: readonly RuleNode[]): number =>
     ? RULE_CLASS.STOP
     : RULE_CLASS.POLICY;
 
+/**
+ * The rule that stops a waiting change (`stopClass`) as text to compare,
+ * each MEMBER node read as its member's kind and address, as chain-tx
+ * `holds::stop_bytes` reads it: the same rule over the same members gives
+ * the same text, wherever they sit in the list.
+ */
+export function stopRuleText(
+  members: readonly RuleMember[],
+  nodes: readonly RuleNode[]
+): string {
+  return JSON.stringify(
+    runOf(nodes, stopClass(nodes)).map((node) => {
+      const k = node.op === NODE.MEMBER ? firstByte(node.arg) : null;
+      const member = members.find((m) => m.index === k);
+      return [
+        node.op,
+        node.inputs,
+        member === undefined
+          ? node.arg.toLowerCase()
+          : [member.kind, member.address],
+      ];
+    })
+  );
+}
+
 /** How many members a set holds. */
 export function membersIn(signed: number): number {
   let count = 0;

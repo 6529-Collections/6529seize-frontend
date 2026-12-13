@@ -7,7 +7,10 @@ import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
 import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
 import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
 import { ZERO32 } from "@/lib/chain/codec/envelope";
-import type { PolicySet2Body } from "@/lib/chain/codec/walletOps";
+import type {
+  PolicyNode,
+  PolicySet2Body,
+} from "@/lib/chain/codec/walletOps";
 import {
   CANCEL_KIND,
   LOCK_ACTION,
@@ -40,15 +43,20 @@ import {
   readNamedByIdentity,
   readWalletFacts,
 } from "@/lib/chain-transactions/wallet/shared";
-import type {
-  WalletPending,
-  WalletRulesRead,
+import {
+  readWalletRulesOf,
+  type WalletPending,
+  type WalletRulesRead,
 } from "@/lib/chain-transactions/wallet/walletRules";
 
 jest.mock("@/lib/chain-transactions/wallet/shared", () => ({
   ...jest.requireActual("@/lib/chain-transactions/wallet/shared"),
   readWalletFacts: jest.fn(),
   readNamedByIdentity: jest.fn(),
+}));
+jest.mock("@/lib/chain-transactions/wallet/walletRules", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/wallet/walletRules"),
+  readWalletRulesOf: jest.fn(),
 }));
 jest.mock("@/lib/chain-transactions/wallet/grants", () => ({
   ...jest.requireActual("@/lib/chain-transactions/wallet/grants"),
@@ -266,6 +274,91 @@ describe("the screens of a wallet's own rules", () => {
       );
     }
   );
+
+  describe("from rule version 17, a change of who can cancel", () => {
+    // Rules that treat P and B alike, so swapping them only strengthens;
+    // but the rule that cancels a change now names B first, and from rule
+    // version 17 that waits for a wallet with an EVERYDAY rule. Either
+    // member meets POLICY alone, so P signs the change alone.
+    const ALL = 2;
+    const ANY = 3;
+    const both = (ruleClass: number, op: number): PolicyNode[] => [
+      { class: ruleClass, op: 1, inputs: [], arg: "0x00" },
+      { class: ruleClass, op: 1, inputs: [], arg: "0x01" },
+      { class: ruleClass, op, inputs: [0, 1], arg: "0x" },
+    ];
+    const ALIKE: PolicySet2Body = {
+      ...TWO,
+      soloStop: 255,
+      nodes: [
+        ...both(1, ALL),
+        ...both(2, ANY),
+        ...both(3, ANY),
+        ...both(4, ANY),
+        ...both(5, ALL),
+      ],
+    };
+    const reads = (ruleVersion: number | null) => ({
+      rules: rulesOf(ALIKE),
+      wallet: WHO.P,
+      policyDelayMs: DAY,
+      ruleVersion,
+    });
+    const swapped = (r: ReturnType<typeof reads>): DoBody => {
+      const now = entry("set-signing-rules").prefill?.(r, ctx(WHO.P)) ?? {};
+      const [p, b] = now["members"] as readonly unknown[];
+      return { ...now, members: [b, p] };
+    };
+    const timingLines = (ruleVersion: number | null) => {
+      const r = reads(ruleVersion);
+      return notes("set-signing-rules", swapped(r), r).map((l) => l.words);
+    };
+
+    it("says it applies at once at rule version 16, and waits at 17", () => {
+      expect(timingLines(16)).toEqual(["transactions.do.rules.atOnce"]);
+      expect(timingLines(17)).toEqual(["transactions.do.rules.waits.stop"]);
+      // A rule version that didn't read is taken as the later rules.
+      expect(timingLines(null)).toEqual(["transactions.do.rules.waits.stop"]);
+    });
+
+    it("is refused while a recovery waits only from rule version 17", () => {
+      const waiting = (ruleVersion: number) => ({
+        ...reads(ruleVersion),
+        rules: rulesOf(ALIKE, {
+          pending: { kind: "recovery", appliesAtMs: T + 30 * DAY },
+        }),
+      });
+      const body = swapped(reads(17));
+      expect(guard("set-signing-rules", body, waiting(16))).toBeNull();
+      expect(guard("set-signing-rules", body, waiting(17))).toEqual({
+        words: "transactions.records.POLICY_SET.refused.RECOVERY_PENDING",
+      });
+    });
+
+    it("reads the rule version with how long a change waits", async () => {
+      const own = jest.mocked(readWalletRulesOf).mockResolvedValue(null);
+      const ops = jest
+        .spyOn(chainGateway, "getOps")
+        .mockResolvedValue({ ruleVersion: 17, policyDelayMs: `${DAY}` } as never);
+      const read = () => entry("set-signing-rules").reads?.(ctx(WHO.P));
+      try {
+        await expect(read()).resolves.toEqual({
+          rules: null,
+          wallet: WHO.P,
+          policyDelayMs: DAY,
+          ruleVersion: 17,
+        });
+        ops.mockRejectedValue(new Error("offline"));
+        await expect(read()).resolves.toMatchObject({
+          policyDelayMs: null,
+          ruleVersion: null,
+        });
+      } finally {
+        own.mockReset();
+        ops.mockRestore();
+      }
+    });
+  });
 
   it.each(["set-signing-rules", "start-recovery"])(
     "%s changes nothing while how long a change waits is unread",

@@ -22,8 +22,10 @@ import {
   meets,
   meetsMinimal,
   RULE_CLASS,
+  runOf,
   signerSet,
   stopClass,
+  stopRuleText,
 } from "./policyRules";
 import { refusalWords } from "./refusals";
 import type { WalletPolicyRead, WalletRulesRead } from "./walletRules";
@@ -97,6 +99,37 @@ interface PolicySetInput {
   /** The key addresses that sign, entry 0's first. */
   readonly signers: readonly string[];
   readonly nowMs: number;
+  /**
+   * The rule version at the head (GET /v1/ops); null when it didn't read,
+   * which is judged as rule version 17 or later, so a change that may
+   * wait is never said to apply at once.
+   */
+  readonly ruleVersion: number | null;
+}
+
+/** The rule version from which a change of who can cancel can wait. */
+const STOP_WAITS_FROM = 17;
+
+/**
+ * Whether a change waits even though it only strengthens the rules: from
+ * rule version 17, for a wallet with an EVERYDAY rule, a change of who
+ * meets the rule that stops a waiting change, so whoever meets MONEY
+ * can't take away at once the members who can cancel what they started
+ * (chain-exec `wallet.rs` `policy_set`, chain-tx `holds::stop_changes`).
+ */
+function stopWaits(
+  now: WalletPolicyRead,
+  next: WalletPolicyRead,
+  ruleVersion: number | null
+): boolean {
+  const before17 =
+    typeof ruleVersion === "number" && ruleVersion < STOP_WAITS_FROM;
+  return (
+    !before17 &&
+    runOf(now.nodes, RULE_CLASS.EVERYDAY).length > 0 &&
+    stopRuleText(now.members, now.nodes) !==
+      stopRuleText(next.members, next.nodes)
+  );
 }
 
 /**
@@ -108,7 +141,7 @@ interface PolicySetInput {
  * - SIGNER_THRESHOLD: the signers aren't a minimal set of the POLICY rule;
  * - RECOVERY_PENDING: a recovery waits, and this change would wait too.
  * Whether an identity's rules name the wallet, and whether each new member
- * has signed on the chain before, are the chain's to say.
+ * has signed on the chain before, are read at review (entries/wallet.ts).
  */
 type PolicySetProblem =
   | WalletPolicyFault
@@ -121,7 +154,7 @@ type PolicySetProblem =
 export function policySetProblem(
   input: PolicySetInput
 ): PolicySetProblem | null {
-  const { body, rules, signers, nowMs } = input;
+  const { body, rules, signers, nowMs, ruleVersion } = input;
   const fault = walletPolicyFault(body);
   if (fault !== null) {
     return fault;
@@ -137,7 +170,11 @@ export function policySetProblem(
   if (!meetsMinimal(policy.nodes, RULE_CLASS.POLICY, signed.set)) {
     return "SIGNER_THRESHOLD";
   }
-  const atOnce = !signed.helpers && strengthens(policy, policyReadOf(body));
+  const next = policyReadOf(body);
+  const atOnce =
+    !signed.helpers &&
+    strengthens(policy, next) &&
+    !stopWaits(policy, next, ruleVersion);
   return waitingAt(rules, nowMs) === "recovery" && !atOnce
     ? "RECOVERY_PENDING"
     : null;
@@ -178,39 +215,59 @@ type PolicySetTiming =
       readonly appliesAtMs: number;
       /** It waits because a helper signs, though it only strengthens. */
       readonly byHelper: boolean;
+      /**
+       * It waits because it changes who can cancel a change, though it
+       * only strengthens and no helper signs (`stopWaits`).
+       */
+      readonly byStop: boolean;
       /** A looser change was waiting, and this one takes its place. */
       readonly replacesWaiting: boolean;
     };
 
 /**
  * When the change applies: a wallet's first rules, and a change that only
- * strengthens the rules and no helper signs, at once; any other waits
+ * strengthens the rules, that no helper signs and that doesn't wait for a
+ * change of who can cancel (`stopWaits`), at once; any other waits
  * `policyDelayMs` (GET /v1/ops), taking the place of a looser change that
- * waits. A waiting recovery stays. Rule version 17's held payments add one
- * more wait (a change of who can cancel, for a wallet with an everyday
- * rule), which this doesn't judge.
+ * waits. A waiting recovery stays.
  */
 export function policySetTiming(
   input: PolicySetInput & { readonly policyDelayMs: number }
 ): PolicySetTiming {
-  const { body, rules, signers, nowMs, policyDelayMs } = input;
+  const { body, rules, signers, nowMs, policyDelayMs, ruleVersion } = input;
   if (rules === null) {
     return { atOnce: true, first: true, dropsWaiting: false };
   }
   const policy = policyAt(rules, nowMs);
+  const next = policyReadOf(body);
   const signed = signerSet(policy.members, signers, true);
   const helpers = signed.ok && signed.helpers;
-  const strong = strengthens(policy, policyReadOf(body));
+  const strong = strengthens(policy, next);
+  const byStop = strong && !helpers && stopWaits(policy, next, ruleVersion);
   const looser = waitingAt(rules, nowMs) === "weakening";
-  return strong && !helpers
+  return strong && !helpers && !byStop
     ? { atOnce: true, first: false, dropsWaiting: looser }
     : {
         atOnce: false,
         appliesAtMs: nowMs + policyDelayMs,
-        byHelper: strong,
+        byHelper: strong && helpers,
+        byStop,
         replacesWaiting: looser,
       };
 }
+
+/** Why a change waits, in the line that says until when. */
+export const waitsKey = (timing: {
+  readonly byHelper: boolean;
+  readonly byStop: boolean;
+}): MessageKey => {
+  if (timing.byHelper) {
+    return "transactions.do.rules.waits.helper";
+  }
+  return timing.byStop
+    ? "transactions.do.rules.waits.stop"
+    : "transactions.do.rules.waits";
+};
 
 /** The change's timing in lines for the confirm. */
 export function policySetFacts(
@@ -234,9 +291,7 @@ export function policySetFacts(
   const lines: Say[] = [
     {
       tone: "warn",
-      key: timing.byHelper
-        ? "transactions.do.rules.waits.helper"
-        : "transactions.do.rules.waits",
+      key: waitsKey(timing),
       values: { time: msText(locale, BigInt(timing.appliesAtMs)) },
     },
   ];
@@ -260,6 +315,17 @@ export function policyDelayMsOf(data: unknown): number | null {
   }
   const ms = Number(value);
   return Number.isSafeInteger(ms) ? ms : null;
+}
+
+/** `ruleVersion` from the answer of GET /v1/ops; null when it doesn't read. */
+export function ruleVersionOf(data: unknown): number | null {
+  if (typeof data !== "object" || data === null) {
+    return null;
+  }
+  const value = (data as Readonly<Record<string, unknown>>)["ruleVersion"];
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
 }
 
 // ------------------------------------------------------------ POLICY_CANCEL

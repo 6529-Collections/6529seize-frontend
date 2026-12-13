@@ -21,9 +21,11 @@ import {
   policyDelayMsOf,
   policySetGuard,
   policySetTiming,
+  ruleVersionOf,
   SOLO_STOP_EVERY_MS,
   SOLO_STOP_LANE,
   waitingAt,
+  waitsKey,
 } from "@/lib/chain-transactions/wallet/policyChange";
 import {
   policyBodyOf,
@@ -104,18 +106,25 @@ interface OwnRules {
   readonly wallet: Hex | null;
   /** How long a looser change waits (GET /v1/ops); null when unread. */
   readonly policyDelayMs: number | null;
+  /**
+   * The rule version at the head (GET /v1/ops); null when unread, which
+   * the timing judges as the later rules (policyChange.ts `stopWaits`).
+   */
+  readonly ruleVersion: number | null;
 }
 
 async function readOwnRules(ctx: DoContext): Promise<OwnRules> {
   const { wallet, signal } = ctx;
-  const [rules, policyDelayMs] = await Promise.all([
+  const [rules, ops] = await Promise.all([
     wallet === null ? ("unknown" as const) : readWalletRulesOf(wallet, signal),
-    chainGateway
-      .getOps(signal)
-      .then((ops) => policyDelayMsOf(ops))
-      .catch(() => null),
+    chainGateway.getOps(signal).catch(() => null),
   ]);
-  return { rules, wallet, policyDelayMs };
+  return {
+    rules,
+    wallet,
+    policyDelayMs: policyDelayMsOf(ops),
+    ruleVersion: ruleVersionOf(ops),
+  };
 }
 
 /** A rule's node that names one member, by its place (policyRules.ts). */
@@ -445,6 +454,7 @@ function rulesNotes(full: DoBody, reads: OwnRules): DoSay[] {
     signers: signersOf(wallet),
     nowMs: Date.now(),
     policyDelayMs: policyDelayMs ?? 0,
+    ruleVersion: reads.ruleVersion,
   });
   if (timing.atOnce) {
     const lines: DoSay[] = [
@@ -460,12 +470,7 @@ function rulesNotes(full: DoBody, reads: OwnRules): DoSay[] {
     return lines;
   }
   const lines: DoSay[] = [
-    {
-      words: timing.byHelper
-        ? "transactions.do.rules.waits.helper"
-        : "transactions.do.rules.waits",
-      values: { time: time(timing.appliesAtMs) },
-    },
+    { words: waitsKey(timing), values: { time: time(timing.appliesAtMs) } },
   ];
   if (timing.replacesWaiting) {
     lines.push({ words: "transactions.do.rules.replaces" });
@@ -715,6 +720,7 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
               rules,
               signers: signersOf(wallet),
               nowMs: Date.now(),
+              ruleVersion: reads.ruleVersion,
             })
           );
     },
