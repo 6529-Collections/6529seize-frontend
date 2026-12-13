@@ -28,6 +28,7 @@ import {
   readSponsorships,
   type EscrowFacts,
   type EscrowList,
+  type Sponsorship,
   type SponsorshipList,
 } from "@/lib/chain-money/reads";
 import { revokeRefusal } from "@/lib/chain-money/sponsorGuards";
@@ -45,6 +46,7 @@ import {
   type DoFound,
   type DoPickItem,
   type DoSay,
+  type DoSayValue,
   type DoSignContext,
 } from "../entry";
 
@@ -395,6 +397,116 @@ function fundBeforeSign(
   return say;
 }
 
+/** $fake6529 in base units, as words take an amount. */
+const units = (value: bigint): DoSayValue => ({ kind: "amount", units: value });
+
+/**
+ * Whom paying out `facts` pays, and how much: each payee's wallet, or a
+ * prize's places, whose winners take them, and any share a prize pays no
+ * one going back. `will`, for adding to one, says it as what happens once
+ * it's paid out, and says where what isn't goes back.
+ */
+function payoutSays(facts: EscrowFacts, will: boolean): DoSay[] {
+  const says = facts.payouts.map(
+    (payout): DoSay =>
+      payout.payee === null
+        ? {
+            words: will
+              ? "transactions.do.escrowFund.says.willPayPlace"
+              : "transactions.do.escrowFund.says.paysPlace",
+            values: { rank: payout.rank, amount: units(payout.amount) },
+          }
+        : {
+            words: will
+              ? "transactions.do.escrowFund.says.willPay"
+              : "transactions.do.escrowFund.says.pays",
+            values: { wallet: payout.payee, amount: units(payout.amount) },
+          }
+  );
+  return will || facts.prize
+    ? [
+        ...says,
+        {
+          words: "transactions.do.escrowFund.says.rest",
+          values: { wallet: facts.refundTo },
+        },
+      ]
+    : says;
+}
+
+/** Sending `facts` back, or cancelling it: all it holds goes back. */
+const backSays = (facts: EscrowFacts): DoSay[] => [
+  facts.funded > 0n
+    ? {
+        words: "transactions.do.escrowFund.says.back",
+        values: { amount: units(facts.funded), wallet: facts.refundTo },
+      }
+    : { words: "transactions.do.escrowFund.says.nothingBack" },
+];
+
+/** Adding `amount` to `facts`, once it is an amount the payment takes. */
+const addSays = (facts: EscrowFacts, amount: bigint | null): DoSay[] =>
+  amount !== null && amount > 0n && facts.funded + amount <= facts.target
+    ? [
+        {
+          words: "transactions.do.escrowFund.says.adds",
+          values: {
+            amount: units(amount),
+            after: units(facts.funded + amount),
+            target: units(facts.target),
+          },
+        },
+      ]
+    : [];
+
+/** What each action does with the picked payment's money. */
+const ESCROW_SAYS = {
+  fund: (facts, body) => [
+    ...addSays(facts, amountIn(body)),
+    ...payoutSays(facts, true),
+  ],
+  release: (facts) => payoutSays(facts, false),
+  refund: (facts) => backSays(facts),
+  cancel: (facts) => backSays(facts),
+} as const satisfies Readonly<
+  Record<EscrowAction, (facts: EscrowFacts, body: DoBody) => DoSay[]>
+>;
+
+/**
+ * Where the money goes, said beside the form, from the picked payment's
+ * own read. The check before signing shows the record's sentence and the
+ * values the wallet signs, the payment's id among them, but not whom it
+ * pays or where its money goes back, so the screen says that here.
+ */
+const escrowSays =
+  (action: EscrowAction) =>
+  (
+    body: DoBody,
+    _reads: EscrowReads,
+    _ctx: DoContext,
+    found: DoFound
+  ): readonly DoSay[] => {
+    const facts = pickedFacts(body, found);
+    return facts === null ? [] : ESCROW_SAYS[action](facts, body);
+  };
+
+/**
+ * Ending `s`: whom it stops paying fees for, and that the rest of its
+ * amount comes back, as much as was left at the list's read.
+ */
+const endSays = (s: Sponsorship): DoSay[] => [
+  s.beneficiaries.length === 1
+    ? { words: "transactions.do.sponsorEnd.says.endsOne" }
+    : {
+        words: "transactions.do.sponsorEnd.says.endsMany",
+        values: { count: s.beneficiaries.length },
+      },
+  {
+    words: "transactions.do.sponsorEnd.says.left",
+    values: { left: units(s.left) },
+  },
+];
+
 /**
  * Whom `action` acts for: the identity where the chain has the picked
  * payment's controlling identity sign through one of its wallets; else
@@ -446,6 +558,7 @@ function escrowEntry(
     actor: escrowActor(action),
     reads: escrowReads(action),
     fields: { escrowId: escrowPick(action), ...more.fields },
+    notes: escrowSays(action),
     guard: escrowGuard(action),
     ...(more.confirm === undefined ? {} : { confirm: more.confirm }),
     ...(more.beforeSign === undefined ? {} : { beforeSign: more.beforeSign }),
@@ -480,6 +593,11 @@ const endSponsorship = doEntry<SponsorshipList>({
           ? []
           : pickNotes(sponsorshipPickList(list, ctx.wallet)),
     },
+  },
+  notes: (body, list) => {
+    const id = idIn(body, "allowanceId");
+    const picked = list.sponsorships.find((s) => s.allowanceId === id);
+    return picked === undefined ? [] : endSays(picked);
   },
   guard: (body, list, ctx) => {
     const id = idIn(body, "allowanceId");

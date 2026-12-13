@@ -161,8 +161,8 @@ function entry(slug: string): DoEntry {
 /**
  * An entry's reads for `c`, then its pick's items and the notes under
  * them; and for a body, what the pick's own read finds once an item is
- * picked, as the screen runs it, with the guard's word and whom the change
- * acts for.
+ * picked, as the screen runs it, with what the screen says beside the
+ * form, the guard's word and whom the change acts for.
  */
 async function screen(slug: string, c: DoContext = ctx()) {
   const e = entry(slug);
@@ -184,6 +184,8 @@ async function screen(slug: string, c: DoContext = ctx()) {
     items: pick?.kind === "pick" ? pick.items(reads, c) : [],
     notes: pick?.kind === "pick" ? (pick.notes?.(reads, c) ?? []) : [],
     found,
+    says: async (body: DoBody) =>
+      e.notes?.(body, reads, c, await found(body)) ?? [],
     guard: async (body: DoBody) =>
       e.guard?.(body, reads, c, await found(body)) ?? null,
     actor: async (body: DoBody) =>
@@ -612,16 +614,160 @@ describe("the money screens", () => {
         lines: [{ words: "transactions.do.sponsorEnd.forOne" }],
       },
     ]);
-    expect(end.guard({ allowanceId: ALLOWANCE })).toBeNull();
+    expect(await end.guard({ allowanceId: ALLOWANCE })).toBeNull();
 
     const switched = await screen("end-sponsorship", ctx({ wallet: OTHER }));
     expect(switched.items).toEqual([]);
-    expect(switched.guard({ allowanceId: ALLOWANCE })).toEqual(
+    expect(await switched.guard({ allowanceId: ALLOWANCE })).toEqual(
       refused("FEE_SPONSOR_REVOKE", "NOT_AUTHORIZED_FOR_OBJECT")
     );
 
     const away = await screen("end-sponsorship", ctx({ wallet: null }));
     expect(away.items).toEqual([]);
-    expect(away.guard({ allowanceId: ALLOWANCE })).toBeNull();
+    expect(await away.guard({ allowanceId: ALLOWANCE })).toBeNull();
+  });
+
+  it("say beside the form, before signing, where the picked payment's money goes", async () => {
+    const says = (words: string, values?: Record<string, unknown>) =>
+      values === undefined
+        ? { words: `transactions.do.escrowFund.says.${words}` }
+        : { words: `transactions.do.escrowFund.says.${words}`, values };
+
+    // Adding to one: what it then holds, whom it pays once paid out, and
+    // where what it doesn't pay goes back.
+    const fund = await screen("add-to-held-payment");
+    expect(await fund.says({})).toEqual([]);
+    expect(await fund.says({ escrowId: FUNDING })).toEqual([
+      says("willPay", { wallet: OTHER, amount: amount(10n) }),
+      says("rest", { wallet: WALLET }),
+    ]);
+    expect(await fund.says({ escrowId: FUNDING, amount: 6n })).toEqual([
+      says("adds", {
+        amount: amount(6n),
+        after: amount(10n),
+        target: amount(10n),
+      }),
+      says("willPay", { wallet: OTHER, amount: amount(10n) }),
+      says("rest", { wallet: WALLET }),
+    ]);
+    // An amount the payment can't take says nothing of what it then holds.
+    expect(await fund.says({ escrowId: FUNDING, amount: 7n })).toHaveLength(2);
+
+    // Paying one out: each payee and its amount; a prize's places, and
+    // where a share no winner takes goes.
+    const REFUND = `0x${"5e".repeat(20)}` as Hex;
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(
+        facts(id, {
+          status: "active",
+          funded: 10n,
+          refundTo: REFUND,
+          payouts: [
+            { rank: 0, payee: OTHER, amount: 7n },
+            { rank: 0, payee: WALLET, amount: 3n },
+          ],
+        })
+      )
+    );
+    const release = await screen(
+      "pay-out-held-payment",
+      ctx({ wallet: OTHER })
+    );
+    expect(await release.says({ escrowId: FUNDING })).toEqual([
+      says("pays", { wallet: OTHER, amount: amount(7n) }),
+      says("pays", { wallet: WALLET, amount: amount(3n) }),
+    ]);
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(
+        facts(id, {
+          prize: true,
+          controller: null,
+          status: "active",
+          funded: 10n,
+          refundTo: REFUND,
+          payouts: [
+            { rank: 1, payee: null, amount: 6n },
+            { rank: 2, payee: null, amount: 4n },
+          ],
+        })
+      )
+    );
+    expect(await release.says({ escrowId: PRIZE })).toEqual([
+      says("paysPlace", { rank: 1, amount: amount(6n) }),
+      says("paysPlace", { rank: 2, amount: amount(4n) }),
+      says("rest", { wallet: REFUND }),
+    ]);
+    const prizeFund = await screen("add-to-held-payment");
+    expect(await prizeFund.says({ escrowId: PRIZE })).toEqual([
+      says("willPayPlace", { rank: 1, amount: amount(6n) }),
+      says("willPayPlace", { rank: 2, amount: amount(4n) }),
+      says("rest", { wallet: REFUND }),
+    ]);
+
+    // Sending one back or cancelling it: all it holds, to its refund
+    // wallet, or nothing when nothing was put in.
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(facts(id, { funded: 4n, refundTo: REFUND }))
+    );
+    for (const slug of ["send-held-payment-back", "cancel-held-payment"]) {
+      const s = await screen(slug);
+      expect(await s.says({ escrowId: FUNDING })).toEqual([
+        says("back", { amount: amount(4n), wallet: REFUND }),
+      ]);
+    }
+    escrowRead.mockImplementation((id: Hex) =>
+      Promise.resolve(facts(id, { funded: 0n }))
+    );
+    const empty = await screen("cancel-held-payment");
+    expect(await empty.says({ escrowId: FUNDING })).toEqual([
+      says("nothingBack"),
+    ]);
+
+    // Nothing is said of a payment the read finds gone, or another's.
+    escrowRead.mockResolvedValue(null);
+    expect(await empty.says({ escrowId: FUNDING })).toEqual([]);
+    expect(
+      entry("pay-out-held-payment").notes?.(
+        { escrowId: FUNDING },
+        release.reads,
+        ctx(),
+        { escrowId: facts(PAID) }
+      )
+    ).toEqual([]);
+  });
+
+  it("say beside the form, before signing, whom a sponsorship stops paying for and what comes back", async () => {
+    const end = await screen("end-sponsorship");
+    expect(await end.says({})).toEqual([]);
+    expect(await end.says({ allowanceId: ALLOWANCE })).toEqual([
+      { words: "transactions.do.sponsorEnd.says.endsOne" },
+      {
+        words: "transactions.do.sponsorEnd.says.left",
+        values: { left: amount(4n * 10n ** 17n) },
+      },
+    ]);
+    sponsorshipsRead.mockResolvedValue({
+      sponsorships: [
+        sponsorship({
+          beneficiaries: [
+            { kind: "identity", value: IDENTITY },
+            { kind: "wallet", value: OTHER },
+          ],
+        }),
+      ],
+      complete: true,
+    });
+    const two = await screen("end-sponsorship");
+    expect(await two.says({ allowanceId: ALLOWANCE.toUpperCase() })).toEqual([
+      {
+        words: "transactions.do.sponsorEnd.says.endsMany",
+        values: { count: 2 },
+      },
+      {
+        words: "transactions.do.sponsorEnd.says.left",
+        values: { left: amount(4n * 10n ** 17n) },
+      },
+    ]);
+    expect(await two.says({ allowanceId: `0x${"b2".repeat(32)}` })).toEqual([]);
   });
 });
