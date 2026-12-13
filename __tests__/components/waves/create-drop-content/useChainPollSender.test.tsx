@@ -548,6 +548,40 @@ describe("useChainPollSender", () => {
     }
   );
 
+  it.each([
+    [
+      "without its reply when the message it replied to is gone",
+      new Error("Invalid reply. Drop parent/1 doesn't exist"),
+      undefined,
+    ],
+    [
+      "with its reply when 6529.io refused it for another reason",
+      new Error("Request failed with status 500"),
+      { drop_id: "parent", drop_part_id: 1 },
+    ],
+  ])("posts a reply's message again %s", async (_name, refusal, replyTo) => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    const reply = drop({ reply_to: { drop_id: "parent", drop_part_id: 1 } });
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf(reply));
+    });
+    act(() => {
+      (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(refusal);
+    });
+    const offer = mockSetToast.mock.calls.at(-1)?.[0] as AppToastInput;
+
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    const again = queueDrop.mock.calls[1]?.[0] as DropMutationBody;
+    expect(again.drop.reply_to).toEqual(replyTo);
+    expect(again.drop.metadata).toEqual(
+      messageNamingPoll(reply, receipt).metadata
+    );
+  });
+
   it("sends the same poll with its draft after 6529.io refused the message", async () => {
     write.mockResolvedValueOnce(receipt);
     const { queueDrop, hook } = render();

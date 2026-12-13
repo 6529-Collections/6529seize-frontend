@@ -43,6 +43,7 @@ import {
 import { PROFILE_SUSPENDED_ERROR_CODE } from "@/services/api/content-moderation-api";
 import { getDropSubmissionErrorContent } from "./drop-submission-error.helpers";
 import type { DropMutationBody } from "./drop-submission.types";
+import { isReplyTargetUnavailableError } from "./reply-target-unavailable";
 
 /** The composer's first line while a poll is made. */
 export const CHAIN_POLL_PREPARING = "Getting your poll ready.";
@@ -110,6 +111,12 @@ export function withoutPoll<T extends Pick<ApiCreateDropRequest, "poll">>(
   delete copy.poll;
   return copy;
 }
+
+/** The same message as a post of its own, not a reply. */
+const withoutReply = (drop: ApiCreateDropRequest): ApiCreateDropRequest => {
+  const { reply_to: _replyTo, ...post } = drop;
+  return post;
+};
 
 /**
  * The chat message 6529.io posts for a poll made on the 6529 Network: the
@@ -291,8 +298,16 @@ function offerPostAgain(
         if (queue.kept.get(made.key) === made) {
           queue.kept.delete(made.key);
         }
-        // Its first copy on the page was removed when it was refused.
-        const again = { ...body, dropId: null };
+        // Its first copy on the page was removed when it was refused. A
+        // reply to a message that is gone is refused the same way each
+        // time, so it goes without the reply, as the restored draft does.
+        const again = {
+          ...body,
+          drop: isReplyTargetUnavailableError(error)
+            ? withoutReply(body.drop)
+            : body.drop,
+          dropId: null,
+        };
         if (!queuePollMessage(queue, again, made, attempt + 1)) {
           offerPostAgain(queue, again, made, attempt + 1, null);
         }
