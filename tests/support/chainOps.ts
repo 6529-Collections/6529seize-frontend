@@ -44,7 +44,8 @@ export const SCHEMA_REF = /schema\.rs at [0-9a-f]{9,40}\b/;
  * `fromRule`) has a row marked "not served" that names, in `opensAt`, that
  * rule version and the crates/chain-tx/src/schema.rs it is copied from, at
  * a 6529 validator commit (at least 9 hex digits; SCHEMA_REF). Such a row
- * is never listed.
+ * is never listed, and is the row of an operation the page signs from that
+ * rule version, unless it says why no screen does (`noScreen`).
  */
 export const CHAIN_OPS: readonly {
   readonly opType: number;
@@ -57,7 +58,16 @@ export const CHAIN_OPS: readonly {
     readonly cases: readonly ChainOpCase[];
   } | null;
   readonly listed: boolean;
-  readonly opensAt?: { readonly ruleVersion: number; readonly from: string };
+  readonly opensAt?: {
+    readonly ruleVersion: number;
+    readonly from: string;
+    /**
+     * Why no screen of the page signs it, for an operation the page never
+     * offers (one a client sends by itself, say). Left out, the page signs
+     * it from `ruleVersion` (SIGNED_OPS `fromRule`).
+     */
+    readonly noScreen?: string;
+  };
 }[] = [
   {
     opType: 0x0101,
