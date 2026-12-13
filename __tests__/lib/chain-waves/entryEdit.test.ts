@@ -97,11 +97,11 @@ describe("the Edit action's gate", () => {
     expect(chainTakesEdits(null)).toBe(false);
   });
 
-  it("ships with entry edits off: no validator release runs SUBMISSION_EDIT yet", () => {
+  it("ships with entry edits on: the validator release runs SUBMISSION_EDIT", () => {
     const release = jest.requireActual<
       typeof import("@/lib/chain-waves/entryEditRelease")
     >("@/lib/chain-waves/entryEditRelease");
-    expect(release.SUBMISSION_EDIT_ON_CHAIN).toBe(false);
+    expect(release.SUBMISSION_EDIT_ON_CHAIN).toBe(true);
   });
 
   it("offers no Edit to anyone but the author, nor with no identity", () => {

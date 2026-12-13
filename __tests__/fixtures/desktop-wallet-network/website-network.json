@@ -1,5 +1,5 @@
 {
-  "sha256": "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655",
+  "sha256": "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60",
   "canonical": {
     "delegation": {
       "collections": [
@@ -1449,6 +1449,102 @@
           },
           {
             "name": "expectedConfigVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "manifestHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "contentCid",
+            "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "SubmissionEdit": {
+        "SubmissionEdit": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "SubmissionEditBody"
+          }
+        ],
+        "SubmissionEditBody": [
+          {
+            "name": "entryId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedVersion",
             "type": "uint32"
           },
           {

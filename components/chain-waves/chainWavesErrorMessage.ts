@@ -66,6 +66,7 @@ export type ChainWavesWrite =
   | "withdrawal"
   | "disqualify"
   | "edit"
+  | "group"
   | "decision"
   | "decisionAdmin"
   | "settings"
@@ -155,6 +156,23 @@ const BY_WRITE: Readonly<
     SUBJECT_NOT_IN_WAVE: "This entry isn't in this wave.",
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be disqualified.",
+  },
+  // GROUP_CREATE and GROUP_REPLACE (P40 7.1, 7.2): 0x2401 for a group
+  // that isn't there, 0x1004 for a signer who isn't its controller,
+  // 0x1001 for its version, 0x100C NO_CHANGE, 0x100F for a controller
+  // that isn't active and 0x2703 for a REP category.
+  group: {
+    NOT_FOUND: "This group isn't on the 6529 Network.",
+    GROUP_NOT_FOUND: "This group isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only the identity that controls this group on the 6529 Network can change it.",
+    STALE_VERSION:
+      "This group changed on the 6529 Network since you opened it. Reload the page.",
+    NO_CHANGE: "This group already is what you set, so nothing changed.",
+    TARGET_INACTIVE:
+      "Your identity on the 6529 Network isn't active, so it can't control a group.",
+    CATEGORY_NOT_FOUND:
+      "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
   },
   // POLL_CREATE's checks in a block: 0x1002 for a wave not on the chain,
   // 0x2501 for a closed wave, 0x1004 for a signer who doesn't manage it,

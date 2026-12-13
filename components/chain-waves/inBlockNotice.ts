@@ -37,6 +37,8 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   DecisionArchive: "decisionChange",
   WavePolicyReplace: "settings",
   ModerationDecide: "disqualify",
+  GroupCreate: "group",
+  GroupReplace: "group",
   PollCreate: "poll",
 };
 
@@ -53,6 +55,7 @@ const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
   decisionChange: "decisionAdmin",
   settings: "settings",
   disqualify: "disqualify",
+  group: "group",
   poll: "poll",
 };
 

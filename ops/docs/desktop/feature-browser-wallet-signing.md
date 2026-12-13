@@ -39,6 +39,8 @@ your browser wallet too:
   6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
+- Editing an entry in its first 15 minutes on such a wave, from the 6529
+  Desktop release whose host forwards entry edits. The ship order is below.
 - Settling a decision's result once it is due (counting its votes), in 6529
   Desktop 0.1.0-rc.6 and later, whenever the website asks your wallet to sign
   one. Your wallet sends the settle on its own behalf, not for your identity,
@@ -205,6 +207,23 @@ then 0.1.0-rc.6 is built with the website pinned at a commit that has both;
 then 6529.io deploys at any time. If 0.1.0-rc.6 ships without the cancel, the
 lines here and in the help that say the cancel goes to the browser page from
 0.1.0-rc.6 come out.
+
+Ship order for the entry edit (`SubmissionEdit`):
+
+1. This change merges.
+2. The 6529 Desktop change adds `SubmissionEdit` to its host's table, with the
+   same body check and this website's fixtures.
+3. The next 6529 Desktop release is built with the website pinned at a commit
+   that has both.
+
+Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
+change first. The release check refuses a website copy that has this table
+without the host change, so the next 6529 Desktop release bundles this change
+only together with it. Until that release, 6529 Desktop shows **Continue in
+your browser** for an entry edit. Another website change adds WavePauseSet,
+WavePauseRemove and DecisionArchive to the same table. The two land in either
+order: whichever lands second regenerates the fixtures and the table hash, and
+the 6529 Desktop host changes follow the same order.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and group or decision settings are not sent this way: they show

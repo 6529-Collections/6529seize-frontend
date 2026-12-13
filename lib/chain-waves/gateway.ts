@@ -146,6 +146,43 @@ export interface ChainGroup {
   readonly version: number;
 }
 
+/** A clause of a group's current definition, as the gateway spells it. */
+export interface ChainGroupRecordClause {
+  /** "tdh", "rep" or "nic". */
+  readonly metric: string;
+  readonly category?:
+    | { readonly id?: string | null }
+    | string
+    | null
+    | undefined;
+  readonly rater?: string | null | undefined;
+  /** A decimal string or a safe integer. */
+  readonly min: string | number;
+  readonly max: string | number;
+}
+
+/** A person a group lists, as the gateway spells it. */
+export interface ChainGroupRecordMember {
+  /** "principal" (a 32-byte id) or "address" (a wallet). */
+  readonly kind: string | number;
+  readonly value: string;
+}
+
+/** A group with what a GROUP_REPLACE checks: its controller and lists. */
+export interface ChainGroupRecord extends ChainGroup {
+  readonly controller: Hex;
+  readonly definition: {
+    /** People listed in the chain's stored list, not inline: import only. */
+    readonly storedIncludes: number;
+    readonly storedExcludes: number;
+    /** "LIST_ONLY" or "ALL_CLAUSES", or the mode's number. */
+    readonly predicateMode?: string | number | undefined;
+    readonly clauses?: readonly ChainGroupRecordClause[] | undefined;
+    readonly includes?: readonly ChainGroupRecordMember[] | undefined;
+    readonly excludes?: readonly ChainGroupRecordMember[] | undefined;
+  };
+}
+
 interface ChainPollBallot {
   readonly cid: Hex;
   readonly selection: number;
@@ -207,6 +244,13 @@ export const wavesGateway = {
 
   getGroup: (groupId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainGroup | null>(`/v1/groups/${lower(groupId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
+
+  getGroupRecord: (groupId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainGroupRecord | null>(`/v1/groups/${lower(groupId)}`, {
       signal,
       query: HEAD,
       nullOn404: true,
