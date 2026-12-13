@@ -28,6 +28,10 @@ const SCHEMAS = opSchemasOf(CHAIN_OPS);
 
 /** The chain's result names (chain-tx codes.rs) that records give words to. */
 const CHAIN_RESULTS = new Set([
+  // Step 6's bound on a field, codes.rs 0x0109: ESCROW_FUND's amount of 0 or
+  // above the supply cap (chain-tx escrow.rs check_fund, line 333, release
+  // 0.31.12).
+  "FIELD_BOUND",
   "IDENTITY_HELD",
   "WALLET_LOCKED",
   "FEE_UNCOVERED",
