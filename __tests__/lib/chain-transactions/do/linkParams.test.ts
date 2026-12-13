@@ -55,19 +55,24 @@ const BASE = {
   signal: new AbortController().signal,
 } as const;
 
+const REFUSED = { words: "transactions.doLink.refused" };
+
 describe("a link to a /transactions/do screen", () => {
   it("never brings a name the entry doesn't declare to its reads", async () => {
     const seen: Seen = {};
+    // Names every object has by inheritance are no entry's own either.
     const start = await entryStart(
       offerEntry(seen),
-      new URLSearchParams(`work=${WORK}&handle=someone&admin=1`),
+      new URLSearchParams(
+        `work=${WORK}&handle=someone&admin=1&toString=1&constructor=1&__proto__=1`
+      ),
       BASE
     );
     expect(seen.reads).toEqual({ work: WORK });
     expect("ctx" in start && start.ctx.params).toEqual({ work: WORK });
   });
 
-  it("with a value its check refuses, gives the screen's words and reads nothing", async () => {
+  it("with a value its check refuses, gives the screen's words, which repeat nothing from the link, and reads nothing", async () => {
     const seen: Seen = {};
     for (const query of [
       "work=0x12",
@@ -76,14 +81,29 @@ describe("a link to a /transactions/do screen", () => {
     ]) {
       await expect(
         entryStart(offerEntry(seen), new URLSearchParams(query), BASE)
-      ).resolves.toEqual({
-        refused: {
-          words: "transactions.doLink.refused",
-          values: { name: "work" },
-        },
-      });
+      ).resolves.toEqual({ refused: REFUSED });
     }
     expect(seen).toEqual({});
+  });
+
+  it("is refused where its check throws, as where it refuses, or passes anything but true", () => {
+    const throwing = {
+      query: {
+        work: (value: string): boolean => {
+          throw new Error(`can't check ${value}`);
+        },
+      },
+    };
+    const loose = { query: { work: (value: string) => value as never } };
+    for (const entry of [throwing, loose]) {
+      expect(linkParams(entry, new URLSearchParams(`work=${WORK}`))).toEqual({
+        refused: REFUSED,
+      });
+    }
+    // A link without the name runs no check at all.
+    expect(linkParams(throwing, new URLSearchParams("other=1"))).toEqual({
+      params: {},
+    });
   });
 
   it("with a value its check passes, reaches the reads, the guard and the preset, over the prefill", async () => {
@@ -149,15 +169,52 @@ describe("a link to a /transactions/do screen", () => {
       values: { scope: { flags: "3" } },
     });
     expect(reads).toHaveBeenCalledTimes(1);
-    for (const [query, name] of [
-      ["mode=4", "mode"],
-      ["mode=7", "mode"],
-      ["", "scope.flags"],
-    ]) {
-      await expect(start(query ?? "")).resolves.toEqual({
-        refused: { words: "transactions.doLink.refused", values: { name } },
-      });
+    for (const query of ["mode=4", "mode=7"]) {
+      await expect(start(query)).resolves.toEqual({ refused: REFUSED });
     }
+    // With no params, the preset's value came from the entry alone: the
+    // entry's mistake, never the link's.
+    await expect(start("")).resolves.toEqual({
+      problems: [
+        "preset gives scope.flags a flag it doesn't offer, or no whole number",
+      ],
+    });
     expect(reads).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts the form from the entry's prefill, its starting form's over it, and the link's preset over both", async () => {
+    const entry = doEntry({
+      op: "HANDLE_RELEASE",
+      row: "release",
+      slug: "offer-version",
+      actor: "identity",
+      query: { work: isWork },
+      reads: () => Promise.resolve(null),
+      prefill: () => ({ handle: "entry", note: "entry", kept: "entry" }),
+      preset: (params: DoParams) => ({ handle: params["work"] ?? "" }),
+      forms: [
+        {
+          op: "HANDLE_RELEASE",
+          say: { words: "transactions.groups.assets" },
+          prefill: () => ({ handle: "form", note: "form", extra: "form" }),
+        },
+        {
+          op: "HANDLE_CLAIM",
+          say: { words: "transactions.groups.assets" },
+          prefill: () => ({ other: "not the starting form" }),
+        },
+      ],
+    });
+    const start = await entryStart(
+      entry,
+      new URLSearchParams(`work=${WORK}`),
+      BASE
+    );
+    expect("values" in start && start.values).toEqual({
+      handle: WORK,
+      note: "form",
+      kept: "entry",
+      extra: "form",
+    });
   });
 });
