@@ -1138,26 +1138,36 @@ async function expectNoOwnChanges(page: Page) {
 }
 
 const MOVE_LINK = "Your identity on the 6529 chain";
+/** The link's name where /network/identity shows the wallet's other identity. */
+const MOVE_LINK_THIS_WALLET = "This wallet's identity on the 6529 chain";
 
 /**
  * The move notice's link to /network/identity, once the page has decided
  * it: on your own page it is left out while /network/identity would open
- * the same page again. Returns the fact for the INDEX.
+ * the same page again. Returns the facts for the INDEX.
  */
-async function expectMoveNoticeLink(page: Page, linked: boolean) {
+async function expectMoveNoticeLink(
+  page: Page,
+  linked: boolean,
+  name: string = MOVE_LINK
+): Promise<string[]> {
   const notice = page.getByTestId("identity-move-notice");
   await expect(notice).toBeVisible({ timeout: 120_000 });
-  const link = notice.getByRole("link", { name: MOVE_LINK });
   if (linked) {
-    await expect(link).toHaveAttribute("href", "/network/identity", {
-      timeout: 60_000,
-    });
-    return "move_notice_link=/network/identity";
+    await expect(notice.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      "/network/identity",
+      { timeout: 60_000 }
+    );
+    return [
+      "move_notice_link=/network/identity",
+      `move_notice_link_name="${name}"`,
+    ];
   }
   // Long enough for the own-page decision to have loaded and answered.
   await page.waitForTimeout(3000);
-  await expect(link).toHaveCount(0);
-  return "move_notice_link=none";
+  await expect(notice.getByRole("link")).toHaveCount(0);
+  return ["move_notice_link=none"];
 }
 
 const NORTH_BIO = "Collecting since 2021. Mostly Memes, some generative art.";
@@ -1284,12 +1294,22 @@ async function openDetailsFacts(page: Page): Promise<string[]> {
     inputs.map((input) => (input as HTMLInputElement).value)
   );
   expect.soft(values).toEqual([...NORTH_BANNERS]);
+  // Both colours are set, so each has its Clear button beside it.
+  const clears: string[] = [];
+  for (const name of ["Clear banner color 1", "Clear banner color 2"]) {
+    const clear = page
+      .getByRole("button", { name, exact: true })
+      .filter({ visible: true });
+    await expect(clear).toHaveCount(1, { timeout: 60_000 });
+    clears.push(`"${(await clear.innerText()).trim()}"`);
+  }
   await colours.first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   return [
     filled,
     `details_toggle_expanded=${await toggle.getAttribute("aria-expanded")}`,
     `banner_colour_inputs=${values.join(",")}`,
+    `banner_clear_buttons=${clears.join(",")}`,
   ];
 }
 
@@ -1374,8 +1394,19 @@ async function moveFormFacts(page: Page): Promise<string[]> {
 
 /** Where your identity's changes sit, as the page shows them now. */
 async function ownChangesFacts(page: Page): Promise<string[]> {
+  // The section the "Signs with" line sits in, by its id.
+  const signing = page
+    .locator("[data-signing-wallet]")
+    .filter({ visible: true });
+  const signingIn =
+    (await signing.count()) === 0
+      ? "none"
+      : await signing
+          .first()
+          .evaluate((line) => line.closest("section")?.id || "no-section");
   return [
     `signing_wallet=${await textOf(page, "[data-signing-wallet]")}`,
+    `signing_wallet_in=${signingIn}`,
     `own_tools_state=${await textOf(page, "[data-own-tools-state]")}`,
     `connect_line=${await textOf(page, "[data-own-tools-connect]")}`,
     `wallets_line=${await textOf(page, "[data-manage-wallets-line]")}`,
@@ -1438,7 +1469,7 @@ for (const width of WIDTHS) {
         await settleIdentityPage(page);
         const inView = await expectSectionInView(page, redirect.section);
         await expectHeaderLinks(page);
-        const extra: string[] = [await expectMoveNoticeLink(page, false)];
+        const extra: string[] = await expectMoveNoticeLink(page, false);
         if (redirect.section === "chain-identity-handle") {
           extra.push(await expectChangeHandleButton(page));
         }
@@ -1799,10 +1830,11 @@ for (const width of WIDTHS) {
         // Your own page, with your identity on the chain: /network/identity
         // would open it again, so the notice doesn't link there.
         facts.push(
-          await expectMoveNoticeLink(
+          ...(await expectMoveNoticeLink(
             page,
-            view.noticeLinked ?? !(view.own && view.gateway !== "not-on-chain")
-          )
+            view.noticeLinked ?? !(view.own && view.gateway !== "not-on-chain"),
+            view.split ? MOVE_LINK_THIS_WALLET : MOVE_LINK
+          ))
         );
         if (view.own) {
           facts.push(...(await ownChangesFacts(page)));
