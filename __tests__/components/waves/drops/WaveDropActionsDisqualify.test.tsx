@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
 import { invalidateChainEntryQueries } from "@/components/chain-waves/useChainEntryWriters";
@@ -367,9 +373,12 @@ describe("the disqualify confirmation", () => {
   });
 
   it("says when the waiting result can't be read, and reads it again", async () => {
-    jest
-      .mocked(readSettlement)
-      .mockRejectedValueOnce(new Error("The gateway didn't answer."));
+    let failRead: (error: Error) => void = () => undefined;
+    jest.mocked(readSettlement).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        failRead = reject;
+      })
+    );
     jest
       .mocked(disqualifyChainEntry)
       .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
@@ -377,6 +386,13 @@ describe("the disqualify confirmation", () => {
     typeReason("Not the artist's own work.");
     fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
 
+    // While the read is under way, nothing says it failed.
+    await waitFor(() => expect(readSettlement).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    await act(async () => {
+      failRead(new Error("The gateway didn't answer."));
+    });
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Where this decision's result stands couldn't be read from the 6529 Network, so it can't be counted from here yet. Try again."
     );
