@@ -36,6 +36,34 @@ const devError = (text: string): void => {
   }
 };
 
+/**
+ * In development, the console names the entry's mistakes in the items a
+ * field would offer (pickRules.ts pickItemsProblems): the entry, the
+ * field and each mistake. Nothing where there are none.
+ */
+function devItemsProblems(
+  slug: string,
+  field: string,
+  problems: readonly string[]
+): void {
+  if (problems.length > 0) {
+    devError(
+      `/transactions/do/${slug}: the items of ${field} can't be offered: ${problems.join("; ")}`
+    );
+  }
+}
+
+/**
+ * The same, for the items a file gave a file field (fileItems.ts, its
+ * `problems`): mistakes of the entry's `read`, never of the person's file.
+ * The field offers none of them and refuses, as a pick does.
+ */
+export const devFileProblems = (
+  slug: string,
+  path: string,
+  problems: readonly string[]
+): void => devItemsProblems(slug, `the file field "${path}"`, problems);
+
 /** How many bits a field's whole number holds (a u8's is 8), if it is one. */
 function widthOf(field: FormField): number | undefined {
   const type = field.type.kind === "optional" ? field.type.inner : field.type;
@@ -140,11 +168,7 @@ export function pickOffers(
     }
     const offered = how.items(reads, ctx);
     const problems = pickItemsProblems(offered, how.many);
-    if (problems.length > 0) {
-      devError(
-        `/transactions/do/${slug}: the items of the pick "${field.path}" can't be offered: ${problems.join("; ")}`
-      );
-    }
+    devItemsProblems(slug, `the pick "${field.path}"`, problems);
     items.set(field.path, problems.length > 0 ? null : offered);
     notes.set(field.path, how.notes?.(reads, ctx) ?? []);
   }
