@@ -81,7 +81,7 @@ const ADMIN_GROUP = "admins-5Fq2wRt8yU3iO9pA1sD4fG";
 
 const groupRead = chainGatewayGet as jest.Mock;
 const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
-const txRead = chainGateway.getTx as jest.Mock;
+const txRead = chainGateway.readTx as jest.Mock;
 const uploadDoc = chainGateway.uploadDoc as jest.Mock;
 const run = runOperation as jest.Mock;
 const waves = wavesGateway as jest.Mocked<typeof wavesGateway>;
@@ -248,7 +248,15 @@ describe("making a wave on the 6529 Network refuses before any upload", () => {
     expect(upload).toHaveBeenCalledTimes(1);
 
     jest.clearAllMocks();
-    txRead.mockResolvedValue({ status: "pending" });
+    // The node still holds it in its pool.
+    txRead.mockResolvedValue({
+      tx: { status: "pending" },
+      heights: {
+        headHeight: 75_402,
+        finalizedHeight: 75_400,
+        finalizedTime: Date.now(),
+      },
+    });
     await expect(create()).resolves.toEqual({
       kind: "pending",
       message:

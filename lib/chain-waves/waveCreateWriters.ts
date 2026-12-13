@@ -147,11 +147,13 @@ export function forgetPendingWaves(): void {
 }
 
 /**
- * Refuses while this wallet's last new wave may still land. The chain's
- * read of it decides, even past the time it could land, since it may have
- * landed just before. In a block: said once and forgotten, so a second
- * wave is a choice. Refused, or past the time it could land and not in a
- * block: forgotten. Still waiting, or unknown to the node: refused.
+ * Refuses while this wallet's last new wave may still land. The node's
+ * read of it decides, every time. In a block: said once and forgotten, so
+ * a second wave is a choice. Refused by the chain: forgotten. Past its
+ * time: forgotten, but only when the node holds it in neither a block nor
+ * its pool and the node's own finalized time is at or past `until`, as the
+ * in-block follower decides (inBlock.ts). This computer's clock doesn't
+ * count, since it can run ahead. Otherwise refused.
  */
 async function assertNoWavePending(
   walletId: string,
@@ -161,12 +163,16 @@ async function assertNoWavePending(
   if (last === undefined) {
     return;
   }
-  const tx = await chainGateway.getTx(last.txId, signal);
+  const { tx, heights } = await chainGateway.readTx(last.txId, signal);
   if (tx?.status === "in_block" || tx?.status === "final") {
     pendingWaves.delete(walletId);
     throw new LastWaveMadeError(createdWaveId(last.txId));
   }
-  if (tx?.status === "failed" || last.until <= Date.now()) {
+  const pastExpiry =
+    tx === null &&
+    heights.finalizedTime !== null &&
+    heights.finalizedTime >= last.until;
+  if (tx?.status === "failed" || pastExpiry) {
     pendingWaves.delete(walletId);
     return;
   }
@@ -433,9 +439,11 @@ function once<T>(make: () => Promise<T>): () => Promise<T> {
  * what WAVE_CREATE would: a group the chain doesn't hold, an admin group
  * that lets everyone in, and for a subwave a parent that isn't on the 6529
  * Network, is closed, is itself a subwave, or that the identity doesn't
- * manage. In 6529 Desktop, whose wallet forwarding doesn't list the
- * operation, it stops before anything is read or uploaded. While this
- * wallet's last new wave may still land, it refuses another.
+ * manage. It also refuses chat off with no admin group, whose post group
+ * would let anyone post, before anything is read. In 6529 Desktop, whose
+ * wallet forwarding doesn't list the operation, it stops before anything
+ * is read or uploaded. While this wallet's last new wave may still land,
+ * it refuses another.
  */
 export function createChainWave(
   config: Config,

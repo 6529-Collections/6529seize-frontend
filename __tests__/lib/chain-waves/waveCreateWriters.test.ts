@@ -98,8 +98,18 @@ const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
 const uploadDoc = chainGateway.uploadDoc as jest.Mock;
 const groupRead = chainGatewayGet as jest.Mock;
 const run = runOperation as jest.Mock;
-const txRead = chainGateway.getTx as jest.Mock;
+const txRead = chainGateway.readTx as jest.Mock;
 const actor = { kind: "wallet", address: WALLET } as const;
+
+/**
+ * The node's read of the last wave: the transaction as it holds it, or
+ * null, with the node's finalized time (null when its answer gave none).
+ */
+const nodeSays = (tx: unknown, finalizedTime: number | null = NOW) =>
+  txRead.mockResolvedValue({
+    tx,
+    heights: { headHeight: 75_402, finalizedHeight: 75_400, finalizedTime },
+  });
 
 const inBlock = {
   draft: {
@@ -828,7 +838,7 @@ describe("createChainWave", () => {
     );
 
     identityByWallet.mockClear();
-    txRead.mockResolvedValue({ status: "pending" });
+    nodeSays({ status: "pending" });
     const again = await createChainWave(config, WALLET, input()).catch(
       (error: unknown) => error
     );
@@ -847,7 +857,7 @@ describe("createChainWave", () => {
     await sendPending();
     // 30 seconds later a block holds it.
     clock.mockReturnValue(NOW + 30_000);
-    txRead.mockResolvedValue({ status: "in_block", height: 75_401 });
+    nodeSays({ status: "in_block", height: 75_401 });
     const landed = await createChainWave(config, WALLET, input()).catch(
       (error: unknown) => error
     );
@@ -869,7 +879,7 @@ describe("createChainWave", () => {
 
   it("forgets a last wave the chain refused", async () => {
     await sendPending();
-    txRead.mockResolvedValue({
+    nodeSays({
       status: "failed",
       result: { code: 9220, name: "GROUP_NOT_FOUND", detail: 0 },
     });
@@ -879,27 +889,89 @@ describe("createChainWave", () => {
     ).resolves.toMatchObject({ txId: TX });
   });
 
-  it.each([
-    ["still waiting", { status: "pending" }],
-    ["unknown to the node", null],
+  // The last wave can land until NOW + 600_000 (its draft's expiresAt).
+  it.each<[string, unknown, number | null]>([
+    ["the node holds it in its pool", { status: "pending" }, NOW + 599_000],
+    [
+      "the node holds it nowhere, before its finalized time reaches the end",
+      null,
+      NOW + 599_000,
+    ],
+    [
+      "the node holds it nowhere, and its answer gives no finalized time",
+      null,
+      null,
+    ],
   ])(
-    "forgets a last wave past the time it could land, %s, once the chain says no block holds it",
-    async (_state, tx) => {
+    "by the node's time, still refuses the last wave past this computer's end for it: %s",
+    async (_state, tx, finalizedTime) => {
       await sendPending();
+      // This computer's clock runs ahead of the chain.
       clock.mockReturnValue(NOW + 600_001);
-      txRead.mockResolvedValue(tx);
+      nodeSays(tx, finalizedTime);
       run.mockResolvedValueOnce(inBlock);
-      await expect(
-        createChainWave(config, WALLET, input())
-      ).resolves.toMatchObject({ txId: TX });
+      const again = await createChainWave(config, WALLET, input()).catch(
+        (error: unknown) => error
+      );
+      // Not a second paid wave while the first can still land.
+      expect(again).toBeInstanceOf(WavePendingError);
+      expect(again).toMatchObject({ txId: TX });
       expect(txRead).toHaveBeenCalledWith(TX, undefined);
+      expect(uploads).not.toHaveBeenCalled();
+      expect(run).toHaveBeenCalledTimes(1);
     }
   );
+
+  it("by the node's time, forgets the last wave it holds nowhere once its finalized time reaches the end, though this computer's clock is behind", async () => {
+    await sendPending();
+    clock.mockReturnValue(NOW);
+    nodeSays(null, NOW + 600_000);
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(txRead).toHaveBeenCalledWith(TX, undefined);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the last wave when its read fails past the end, then says it is made once a block holds it", async () => {
+    await sendPending();
+    clock.mockReturnValue(NOW + 600_001);
+    txRead.mockRejectedValue(new Error("offline"));
+    await expect(createChainWave(config, WALLET, input())).rejects.toThrow();
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
+
+    nodeSays({ status: "in_block", height: 75_401 }, NOW + 600_001);
+    const landed = await createChainWave(config, WALLET, input()).catch(
+      (error: unknown) => error
+    );
+    expect(landed).toBeInstanceOf(LastWaveMadeError);
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses chat off with no admin group before it reads the last wave", async () => {
+    await sendPending();
+    txRead.mockClear();
+    const failure: unknown = await createChainWave(
+      config,
+      WALLET,
+      input({
+        chatEnabled: false,
+        groups: { read: null, post: CHAT_GROUP, admin: null },
+      })
+    ).catch((error: unknown) => error);
+    expect((failure as Error).message).toBe(
+      "To turn chat off, choose an admin group. Or keep chat on."
+    );
+    expect(txRead).not.toHaveBeenCalled();
+  });
 
   it("reads a last wave past the time it could land that landed just before, as made", async () => {
     await sendPending();
     clock.mockReturnValue(NOW + 600_001);
-    txRead.mockResolvedValue({ status: "in_block", height: 75_401 });
+    nodeSays({ status: "in_block", height: 75_401 }, NOW + 600_001);
     const landed = await createChainWave(config, WALLET, input()).catch(
       (error: unknown) => error
     );
