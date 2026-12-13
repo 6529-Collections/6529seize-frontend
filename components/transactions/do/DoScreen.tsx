@@ -130,8 +130,6 @@ function DoReads({
     <DoForm
       locale={locale}
       entry={entry}
-      rowId={entry.row}
-      form={form}
       reads={reads.data}
       ctx={ctx}
       facts={facts}

@@ -1,6 +1,32 @@
 import type { SignedOpName } from "../signedOps";
 
 import type { DoActor, DoBody, DoContext, DoEntry, DoFound } from "./entry";
+import { formOf, type Form } from "./form";
+
+/** One form an entry signs: the entry as that form, and its fields. */
+export interface EntryShape {
+  readonly op: SignedOpName;
+  readonly entry: DoEntry;
+  readonly form: Form;
+}
+
+/**
+ * Every form an entry signs, by operation: its own first, then each of
+ * its `forms` in their order.
+ */
+export function entryShapes(
+  entry: DoEntry
+): ReadonlyMap<SignedOpName, EntryShape> {
+  const ops = [entry.op, ...(entry.forms ?? []).map((item) => item.op)];
+  const shapes = new Map<SignedOpName, EntryShape>();
+  for (const op of ops) {
+    if (!shapes.has(op)) {
+      const as = entryAs(entry, op);
+      shapes.set(op, { op, entry: as, form: formOf(as) });
+    }
+  }
+  return shapes;
+}
 
 /**
  * An entry with more than one form of its operation's body (entry.ts
