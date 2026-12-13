@@ -257,7 +257,9 @@ describe("IdentityOwnTools on the Identity tab", () => {
       .mocked(useChainIdentityData)
       .mockReturnValue(chainData(chain.quietharbor) as never);
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
-    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+    expect(
+      document.querySelector("[data-own-tools-connect]")
+    ).toHaveTextContent(
       "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
     );
     expect(
@@ -273,7 +275,9 @@ describe("IdentityOwnTools on the Identity tab", () => {
         chainData(madeWalletInQuietharbor().quietharbor) as never
       );
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
-    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+    expect(
+      document.querySelector("[data-own-tools-connect]")
+    ).toHaveTextContent(
       "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
     );
   });
@@ -286,7 +290,9 @@ describe("IdentityOwnTools on the Identity tab", () => {
       .mockReturnValue(settled(chain.northlight) as never);
     jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
-    expect(document.querySelector("[data-own-tools-connect]")).toHaveTextContent(
+    expect(
+      document.querySelector("[data-own-tools-connect]")
+    ).toHaveTextContent(
       "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
     );
   });

@@ -168,9 +168,9 @@ it("says changes open at the switch-on, and reads nothing, before it", () => {
 
 describe("while the 6529 chain doesn't answer", () => {
   it("says it couldn't reach the chain once the last try failed, and Try again reads again", async () => {
-    gateway["getIdentityByWallet"]!
-      .mockRejectedValueOnce(new Error("gateway down"))
-      .mockResolvedValue(null);
+    gateway["getIdentityByWallet"]!.mockRejectedValueOnce(
+      new Error("gateway down")
+    ).mockResolvedValue(null);
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
@@ -187,8 +187,9 @@ describe("while the 6529 chain doesn't answer", () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
     });
-    gateway["getIdentityByWallet"]!
-      .mockRejectedValueOnce(new Error("gateway down"))
+    gateway["getIdentityByWallet"]!.mockRejectedValueOnce(
+      new Error("gateway down")
+    )
       // The next try doesn't answer: Try again doesn't wait for it.
       .mockReturnValueOnce(new Promise(() => undefined))
       .mockResolvedValue(null);
@@ -212,9 +213,7 @@ it("asks for a wallet first", () => {
   mockAddress = undefined;
   render(<ChainIdentityPage />);
   expect(
-    screen.getByText(
-      "Connect a wallet to see its identity on the 6529 chain."
-    )
+    screen.getByText("Connect a wallet to see its identity on the 6529 chain.")
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Connect wallet" })
