@@ -359,8 +359,9 @@ browser key), from Create Wave and from New subwave:
   identity that made the wave manages it alone. With chat off, the wave
   needs an admin group. With none, the post group would be the zero group,
   which the 6529 Network reads as anyone for posting. The network has no
-  group for nobody yet. Create then says: To turn chat off, choose an admin
-  group. Or keep chat on. Nothing is read, uploaded or signed.
+  shared group for nobody yet, and the form can't make one. Create then
+  says: To turn chat off, choose an admin group. Or keep chat on. Nothing
+  is read, uploaded or signed.
   The form makes no group: the groups step, and a group's create button,
   say: New groups can't be made here for a wave on the 6529 Network yet.
   Pick an existing group, or leave it empty. A group the network doesn't
