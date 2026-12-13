@@ -93,6 +93,9 @@ const CHAIN_RESULTS = new Set([
   "ESCROW_CONDITION_UNMET",
   "ESCROW_PAST_DEADLINE",
   "ESCROW_ASSET_RETIRED",
+  // Delayed large payments' window, 0x042F (chain-tx codes.rs, rule
+  // version 17).
+  "OVER_WINDOW",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
@@ -277,6 +280,12 @@ describe("the words of every transaction's record", () => {
     expect(
       refusalKey("RATING_SET", { code: "0x0109", name: "FIELD_BOUND" })
     ).toBeNull();
+    expect(
+      refusalKey("ESCROW_FUND", { code: "0x042f", name: "OVER_WINDOW" })
+    ).toBe("transactions.records.ESCROW_FUND.refused.OVER_WINDOW");
+    expect(has("transactions.records.ESCROW_FUND.refused.OVER_WINDOW")).toBe(
+      true
+    );
     expect(refusalKey(null, null)).toBeNull();
   });
 
