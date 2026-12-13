@@ -93,6 +93,8 @@ const CHAIN_RESULTS = new Set([
   "COVENANT_BANNED",
   "CLASS_RULE",
   "DRAFT_EXPIRED",
+  "INSUFFICIENT_HOLDING",
+  "UNIT_STATE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

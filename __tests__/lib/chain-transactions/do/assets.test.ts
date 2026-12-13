@@ -11,16 +11,19 @@ import type {
   DoContext,
   DoEntry,
   DoField,
+  DoParams,
 } from "@/lib/chain-transactions/do/entry";
+import { linkParams } from "@/lib/chain-transactions/do/linkParams";
 import { pickItemsProblems } from "@/lib/chain-transactions/do/pickRules";
 import { refusalKey } from "@/lib/chain-transactions/records/index";
 import { offeredGroups } from "@/lib/chain-transactions/rows";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
+import type { WalletHoldingRow } from "@/lib/identity-page/walletHoldings";
 
 /**
- * The assets group's /transactions/do screens: burning a token. What it
- * reads, the tokens it offers, and the refusals it sees before any draft,
- * in the record's own words for the chain's.
+ * The assets group's /transactions/do screens: burning a token, and
+ * burning NFTs. What each reads, what it offers, and the refusals it sees
+ * before any draft, in the record's own words for the chain's.
  */
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
@@ -36,10 +39,13 @@ const MEME = word("0a");
 const MOSS = word("0b");
 const CURRENCY = word("00");
 
-const ctx = (wallet: Hex | null = WALLET): DoContext => ({
+const ctx = (
+  wallet: Hex | null = WALLET,
+  params: DoParams = {}
+): DoContext => ({
   wallet,
   identity: null,
-  params: {},
+  params,
   signal: new AbortController().signal,
 });
 
@@ -169,18 +175,18 @@ describe("burning a token", () => {
       "transactions.records.ASSET_BURN.refused.INSUFFICIENT_BALANCE"
     );
     const reads = { held: held() };
-    expect(guard({ assetId: MEME, amount: 1235n }, reads, ctx())).toEqual({
+    expect(guard({ assetId: MEME, amount: 1235n }, reads, ctx(), {})).toEqual({
       words: over,
     });
     for (const amount of [1234n, "1234", 1234, "1"]) {
-      expect(guard({ assetId: MEME, amount }, reads, ctx())).toBeNull();
+      expect(guard({ assetId: MEME, amount }, reads, ctx(), {})).toBeNull();
     }
-    expect(guard({ assetId: MEME, amount: "1235" }, reads, ctx())).toEqual({
+    expect(guard({ assetId: MEME, amount: "1235" }, reads, ctx(), {})).toEqual({
       words: over,
     });
     // Nothing picked or typed yet: the screen asks for the field itself.
-    expect(guard({ assetId: MEME }, reads, ctx())).toBeNull();
-    expect(guard({ amount: 1n }, reads, ctx())).toBeNull();
+    expect(guard({ assetId: MEME }, reads, ctx(), {})).toBeNull();
+    expect(guard({ amount: 1n }, reads, ctx(), {})).toBeNull();
   });
 
   it("says when the wallet holds nothing to burn, or the read failed", () => {
@@ -188,15 +194,17 @@ describe("burning a token", () => {
     if (guard === undefined) {
       throw new Error("no guard");
     }
-    expect(guard({}, { held: "unknown" }, ctx())).toEqual({
+    expect(guard({}, { held: "unknown" }, ctx(), {})).toEqual({
       words: "transactions.do.token.heldUnread",
     });
     const none = held({ rows: held().rows.slice(0, 1) });
-    expect(guard({}, { held: none }, ctx())).toEqual({
+    expect(guard({}, { held: none }, ctx(), {})).toEqual({
       words: "transactions.do.tokenBurn.pick.none",
     });
     // A full page may leave a token out, so it doesn't say there is none.
-    expect(guard({}, { held: { ...none, partial: true } }, ctx())).toBeNull();
+    expect(
+      guard({}, { held: { ...none, partial: true } }, ctx(), {})
+    ).toBeNull();
     for (const key of [
       "transactions.do.token.heldUnread",
       "transactions.do.tokenBurn.pick.none",
@@ -205,5 +213,260 @@ describe("burning a token", () => {
     ]) {
       expect(messages[key]).toEqual(expect.any(String));
     }
+  });
+});
+
+describe("burning NFTs", () => {
+  const burn = entryOf("burn-nfts");
+  const WORK_A = word("0d");
+  const WORK_B = word("0e");
+
+  const holding = (
+    workId: Hex,
+    classIndex: number,
+    over: Partial<WalletHoldingRow> = {}
+  ): WalletHoldingRow => ({
+    workId,
+    classIndex,
+    numbered: false,
+    quantity: 5n,
+    locked: 0n,
+    granted: 0n,
+    contentVersion: 1,
+    ...over,
+  });
+
+  // Work A: class 1 with 5 free, class 2 with 7 of which 3 are listed.
+  // Work B: a numbered class 1, and a class 3 whose units are all listed.
+  const ALL_LISTED = holding(WORK_B, 3, { quantity: 4n, locked: 4n });
+  const ROWS = [
+    holding(WORK_A, 1),
+    holding(WORK_A, 2, { quantity: 7n, locked: 3n }),
+    holding(WORK_B, 1, { numbered: true, quantity: 2n, contentVersion: null }),
+    ALL_LISTED,
+  ];
+  const reads = (
+    rows: readonly WalletHoldingRow[] = ROWS,
+    partial = false
+  ) => ({
+    held: { rows, partial },
+  });
+
+  const pickField = () => {
+    const field = fieldOf(burn, "workId");
+    if (field.kind !== "pick") {
+      throw new Error("workId isn't a pick");
+    }
+    return field;
+  };
+  const guardOf = () => {
+    const guard = burn.guard;
+    if (guard === undefined) {
+      throw new Error("no guard");
+    }
+    return guard;
+  };
+  const OVER = "transactions.records.NFT_BURN.refused.INSUFFICIENT_HOLDING";
+
+  it("signs NFT_BURN for the wallet itself, behind a tick, from its row", () => {
+    expect(burn.op).toBe("NFT_BURN");
+    expect(burn.actor).toBe("wallet");
+    expect(burn.lane).toBeUndefined();
+    expect(SIGNED_OPS.NFT_BURN.lanes).toContain(0);
+    expect(burn.confirm).toEqual({
+      kind: "tick",
+      words: "transactions.do.nftBurn.confirm",
+    });
+    const row = offeredGroups(new Set(["NFT_BURN"]), true)
+      .flatMap((g) => g.rows)
+      .find((r) => r.op === "NFT_BURN");
+    expect(row?.id).toBe("nftBurn");
+    expect(burn.row).toBe(row?.id);
+    expect(row?.where).toEqual({
+      kind: "screen",
+      href: "/transactions/do/burn-nfts",
+    });
+    expect(pickField().fills).toEqual(["classIndex"]);
+    const serial = fieldOf(burn, "serial");
+    expect(serial.kind).toBe("fixed");
+    if (serial.kind === "fixed") {
+      expect(serial.value({}, reads(), ctx())).toBe(0n);
+    }
+    expect(fieldOf(burn, "quantity")).toEqual({ kind: "number", min: 1n });
+  });
+
+  it("reads every page of what the connected wallet holds, and nothing without one", async () => {
+    get.mockResolvedValueOnce({
+      holdings: [
+        {
+          workId: WORK_A,
+          classIndex: 1,
+          numbered: false,
+          quantity: "5",
+          locked: "0",
+          granted: "0",
+          contentVersion: 1,
+        },
+      ],
+      more: false,
+    });
+    await expect(burn.reads?.(ctx())).resolves.toEqual({
+      held: { rows: [holding(WORK_A, 1)], partial: false },
+    });
+    expect(get).toHaveBeenCalledWith(
+      `/v1/holdings/by-wallet/${WALLET}`,
+      expect.objectContaining({
+        query: expect.objectContaining({ at: "head" }),
+      })
+    );
+    get.mockReset();
+    await expect(burn.reads?.(ctx(null))).resolves.toEqual({
+      held: "unknown",
+    });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("keys each class it offers by work and class, and the second class of a work signs the second", () => {
+    const items = pickField().items(reads(), ctx());
+    expect(items.map((item) => item.key)).toEqual([
+      `${WORK_A}:1`,
+      `${WORK_A}:2`,
+      `${WORK_B}:1`,
+    ]);
+    expect(items.map((item) => item.value)).toEqual([WORK_A, WORK_A, WORK_B]);
+    expect(pickItemsProblems(items, undefined, ["classIndex"])).toEqual([]);
+    const [first, second] = items;
+    expect(first?.key).not.toBe(second?.key);
+    expect(second?.sets).toEqual({ classIndex: 2 });
+    expect(second?.say).toEqual({
+      words: "transactions.do.nftBurn.pick.alike",
+      values: { count: "4", class: "2", id: "0x0d0d…0d0d" },
+    });
+    // The body the second item gives is the second class's: its 4 free
+    // units burn, a 5th doesn't, though the first class has 5 free.
+    const body = (quantity: bigint) => ({
+      workId: second?.value,
+      ...second?.sets,
+      serial: 0n,
+      quantity,
+    });
+    expect(body(4n)).toMatchObject({ workId: WORK_A, classIndex: 2 });
+    expect(guardOf()(body(4n), reads(), ctx(), {})).toBeNull();
+    expect(guardOf()(body(5n), reads(), ctx(), {})).toEqual({ words: OVER });
+    expect(pickField().items({ held: "unknown" }, ctx())).toEqual([]);
+  });
+
+  it("offers a numbered class but refuses it in plain words, and refuses more than is free in the record's words", () => {
+    const items = pickField().items(reads(), ctx());
+    expect(items[2]?.say.words).toBe("transactions.do.nftBurn.pick.numbered");
+    expect(items[2]?.unavailable).toEqual({
+      words: "transactions.do.nftBurn.numbered",
+    });
+    expect(items.slice(0, 2).map((item) => item.unavailable)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    const guard = guardOf();
+    expect(
+      guard(
+        { workId: WORK_B, classIndex: 1, serial: 0n, quantity: 1n },
+        reads(),
+        ctx(),
+        {}
+      )
+    ).toEqual({ words: "transactions.do.nftBurn.numbered" });
+    expect(refusalKey("NFT_BURN", { name: "INSUFFICIENT_HOLDING" })).toBe(OVER);
+    for (const quantity of [5n, "5", 5, "1"]) {
+      expect(
+        guard({ workId: WORK_A, classIndex: 1, quantity }, reads(), ctx(), {})
+      ).toBeNull();
+    }
+    const upper = `0x${"0D".repeat(32)}`;
+    for (const classIndex of [1, 1n, "1"]) {
+      expect(
+        guard({ workId: upper, classIndex, quantity: 6n }, reads(), ctx(), {})
+      ).toEqual({ words: OVER });
+    }
+    // Nothing picked or typed yet: the screen asks for the field itself.
+    expect(
+      guard({ workId: WORK_A, classIndex: 1 }, reads(), ctx(), {})
+    ).toBeNull();
+    expect(guard({ quantity: 1n }, reads(), ctx(), {})).toBeNull();
+  });
+
+  it("says when the wallet holds nothing it can burn, or the read failed", () => {
+    const guard = guardOf();
+    expect(guard({}, { held: "unknown" }, ctx(), {})).toEqual({
+      words: "transactions.do.nftBurn.heldUnread",
+    });
+    const listed = [ALL_LISTED];
+    expect(pickField().items(reads(listed), ctx())).toEqual([]);
+    expect(guard({}, reads(listed), ctx(), {})).toEqual({
+      words: "transactions.do.nftBurn.pick.none",
+    });
+    // A read cut short may leave a class out, so it doesn't say there is none.
+    expect(guard({}, reads(listed, true), ctx(), {})).toBeNull();
+    expect(pickField().notes?.(reads(listed, true), ctx())).toEqual([
+      { words: "transactions.do.nftBurn.pick.more" },
+    ]);
+    for (const key of [
+      "transactions.do.nftBurn.lede",
+      "transactions.do.nftBurn.pick.alike",
+      "transactions.do.nftBurn.pick.numbered",
+      "transactions.do.nftBurn.pick.none",
+      "transactions.do.nftBurn.pick.more",
+      "transactions.do.nftBurn.pick.link",
+      "transactions.do.nftBurn.pick.linkNone",
+      "transactions.do.nftBurn.heldUnread",
+      "transactions.do.nftBurn.numbered",
+      "transactions.do.nftBurn.confirm",
+      "transactions.records.NFT_BURN.refused.NOT_FOUND",
+      "transactions.records.NFT_BURN.refused.UNIT_STATE",
+      OVER,
+    ]) {
+      expect(messages[key]).toEqual(expect.any(String));
+    }
+  });
+
+  it("takes a link's work and class, and lists only what the link names", () => {
+    const link = linkParams(burn, [
+      ["work", WORK_A],
+      ["class", "2"],
+      ["other", "dropped"],
+    ]);
+    expect(link).toEqual({ params: { work: WORK_A, class: "2" } });
+    for (const [name, value] of [
+      ["work", "0x12"],
+      ["class", "0"],
+      ["class", "02"],
+      ["class", "256"],
+    ] as const) {
+      expect(linkParams(burn, [[name, value]])).toEqual({
+        refused: { words: "transactions.doLink.refused", values: { name } },
+      });
+    }
+    expect(linkParams(burn, [["class", "255"]])).toEqual({
+      params: { class: "255" },
+    });
+    expect(burn.preset?.({ work: `0x${"0D".repeat(32)}` })).toEqual({
+      workId: WORK_A,
+    });
+    expect(burn.preset?.({})).toEqual({});
+
+    const field = pickField();
+    const keys = (params: DoParams) =>
+      field.items(reads(), ctx(WALLET, params)).map((item) => item.key);
+    expect(keys({ work: WORK_A, class: "2" })).toEqual([`${WORK_A}:2`]);
+    expect(keys({ work: WORK_A })).toEqual([`${WORK_A}:1`, `${WORK_A}:2`]);
+    expect(keys({ class: "2" })).toHaveLength(3);
+    const notes = (params: DoParams) =>
+      field.notes?.(reads(), ctx(WALLET, params));
+    expect(notes({})).toEqual([]);
+    expect(notes({ work: WORK_A })).toEqual([
+      { words: "transactions.do.nftBurn.pick.link" },
+    ]);
+    expect(notes({ work: word("ff") })).toEqual([
+      { words: "transactions.do.nftBurn.pick.linkNone" },
+    ]);
   });
 });

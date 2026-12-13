@@ -1,10 +1,24 @@
 import "@/i18n/namespaces/transactions";
-import { tokenBurnAmountGuard } from "@/lib/chain-assets/guards";
+import {
+  nftBurnQuantityGuard,
+  tokenBurnAmountGuard,
+} from "@/lib/chain-assets/guards";
+import { nftBurnPicks, type NftBurnPick } from "@/lib/chain-assets/nftPicks";
 import { burnPicks } from "@/lib/chain-assets/pickers";
 import { readHeldTokens, type HeldTokens } from "@/lib/chain-assets/reads";
+import {
+  readHoldingRows,
+  type WalletHoldingRow,
+} from "@/lib/identity-page/walletHoldings";
 
 import type { Say } from "../../send";
-import { doEntry, type DoBody, type DoEntry, type DoSay } from "../entry";
+import {
+  doEntry,
+  type DoBody,
+  type DoEntry,
+  type DoParams,
+  type DoSay,
+} from "../entry";
 
 /**
  * The /transactions/do screens of the page's assets group (rows.ts), each
@@ -87,4 +101,140 @@ const BURN_TOKENS = doEntry<BurnReads>({
   confirm: { kind: "tick", words: "transactions.do.tokenBurn.confirm" },
 });
 
-export const ASSETS_ENTRIES: readonly DoEntry[] = [BURN_TOKENS];
+interface NftBurnReads {
+  /** What the connected wallet holds of each class of each work. */
+  readonly held:
+    | { readonly rows: readonly WalletHoldingRow[]; readonly partial: boolean }
+    | "unknown";
+}
+
+const WORK_ID = /^0x[0-9a-fA-F]{64}$/;
+/** A class's index as a link gives it: 1 to 255, no leading zero. */
+const CLASS_INDEX = /^(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-5])$/;
+
+const NUMBERED: DoSay = { words: "transactions.do.nftBurn.numbered" };
+
+/**
+ * The picks a link to the screen names: the classes of its `work`, or
+ * only its `class` of that work where it gives one
+ * (/transactions/do/burn-nfts?work=0x…&class=2). Without a work, all.
+ */
+function linkedPicks(
+  picks: readonly NftBurnPick[],
+  params: DoParams
+): readonly NftBurnPick[] {
+  const work = params["work"]?.toLowerCase();
+  const index = params["class"];
+  return work === undefined
+    ? picks
+    : picks.filter(
+        (p) =>
+          p.workId === work &&
+          (index === undefined || p.classIndex === Number(index))
+      );
+}
+
+/** Lines about the list: that a link narrows it, and that a read left some out. */
+function nftBurnNotes(
+  held: NftBurnReads["held"],
+  params: DoParams
+): readonly DoSay[] {
+  if (held === "unknown") {
+    return [];
+  }
+  const picks = nftBurnPicks(held.rows);
+  const notes: DoSay[] = [];
+  if (params["work"] !== undefined && picks.length > 0) {
+    notes.push({
+      words:
+        linkedPicks(picks, params).length === 0
+          ? "transactions.do.nftBurn.pick.linkNone"
+          : "transactions.do.nftBurn.pick.link",
+    });
+  }
+  if (held.partial) {
+    notes.push({ words: "transactions.do.nftBurn.pick.more" });
+  }
+  return notes;
+}
+
+/**
+ * Why the wallet can't burn what the form holds, as the chain would
+ * refuse it; null when it can, or before a class and a quantity are given.
+ * The class is the body's own work and class, never an item's place in the
+ * list. A numbered class is offered but can't be burned here yet: its
+ * units are burned one by one, by number.
+ */
+function nftBurnGuard(body: DoBody, { held }: NftBurnReads): DoSay | null {
+  if (held === "unknown") {
+    return { words: "transactions.do.nftBurn.heldUnread" };
+  }
+  const picks = nftBurnPicks(held.rows);
+  if (picks.length === 0 && !held.partial) {
+    return { words: "transactions.do.nftBurn.pick.none" };
+  }
+  const work = body["workId"];
+  const index = unitsOf(body["classIndex"]);
+  const pick = picks.find(
+    (p) =>
+      typeof work === "string" &&
+      p.workId === work.toLowerCase() &&
+      index === BigInt(p.classIndex)
+  );
+  if (pick === undefined) {
+    return null;
+  }
+  if (pick.numbered) {
+    return NUMBERED;
+  }
+  const quantity = unitsOf(body["quantity"]);
+  return quantity === null
+    ? null
+    : sayOf(nftBurnQuantityGuard(pick.free, quantity));
+}
+
+/**
+ * Burn NFTs: alike units of one class of a work, from the wallet that
+ * holds them, destroyed for good. A link can name the work, and its class.
+ */
+const BURN_NFTS = doEntry<NftBurnReads>({
+  op: "NFT_BURN",
+  row: "nftBurn",
+  slug: "burn-nfts",
+  actor: "wallet",
+  query: {
+    work: (value) => WORK_ID.test(value),
+    class: (value) => CLASS_INDEX.test(value),
+  },
+  reads: async ({ wallet, signal }) => ({
+    held: wallet === null ? "unknown" : await readHoldingRows(wallet, signal),
+  }),
+  preset: (params) => {
+    const work = params["work"];
+    return work === undefined ? {} : { workId: work.toLowerCase() };
+  },
+  fields: {
+    workId: {
+      kind: "pick",
+      items: ({ held }, { params }) =>
+        held === "unknown"
+          ? []
+          : linkedPicks(nftBurnPicks(held.rows), params).map((pick) => ({
+              key: pick.key,
+              value: pick.workId,
+              say: { words: pick.label, values: pick.values },
+              sets: { classIndex: pick.classIndex },
+              ...(pick.numbered ? { unavailable: NUMBERED } : {}),
+            })),
+      fills: ["classIndex"],
+      notes: ({ held }, { params }) => nftBurnNotes(held, params),
+    },
+    // Alike units only: a numbered class's units are picked by number.
+    serial: { kind: "fixed", value: () => 0n },
+    quantity: { kind: "number", min: 1n },
+  },
+  guard: nftBurnGuard,
+  confirm: { kind: "tick", words: "transactions.do.nftBurn.confirm" },
+});
+
+export const ASSETS_ENTRIES: readonly DoEntry[] = [BURN_TOKENS, BURN_NFTS];

@@ -37,7 +37,10 @@ export const ASSETS_RECORDS: Readonly<Record<string, OpWords>> = {
   WORK_CREATE: { group: "assets" },
   NFT_MINT: { group: "assets" },
   NFT_TRANSFER: { group: "assets" },
-  NFT_BURN: { group: "assets" },
+  NFT_BURN: {
+    group: "assets",
+    refused: ["NOT_FOUND", "UNIT_STATE", "INSUFFICIENT_HOLDING"],
+  },
   CREATOR_ACCEPT: {
     group: "assets",
     refused: [

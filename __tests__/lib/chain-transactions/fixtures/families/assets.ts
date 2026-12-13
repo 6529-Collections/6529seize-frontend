@@ -103,6 +103,11 @@ export const ASSETS_FIXTURES: FamilyFixtures = {
         perMintMax: 0,
       },
     },
+    {
+      op: "NFT_BURN",
+      body: { workId: WORK, classIndex: 2, serial: "0", quantity: "3" },
+      over: { principal: null },
+    },
   ],
   lanes: {},
   vectors: {
@@ -112,6 +117,7 @@ export const ASSETS_FIXTURES: FamilyFixtures = {
     COLLECTION_CREATE: typeOf("COLLECTION_CREATE"),
     CREATOR_ACCEPT: typeOf("CREATOR_ACCEPT"),
     CLASS_ADD: typeOf("CLASS_ADD"),
+    NFT_BURN: typeOf("NFT_BURN"),
   },
   examples: {},
 };

@@ -96,6 +96,18 @@ export function tokenBurnAmountGuard(held: bigint, units: bigint): Say | null {
 }
 
 /**
+ * Burning `quantity` alike NFTs of one class, where `free` is what the
+ * wallet holds of it that isn't in a listing (nftPicks.ts `freeUnits`):
+ * the chain refuses more than that. Null when it covers them.
+ */
+export function nftBurnQuantityGuard(
+  free: bigint,
+  quantity: bigint
+): Say | null {
+  return quantity > free ? refused("NFT_BURN", "INSUFFICIENT_HOLDING") : null;
+}
+
+/**
  * Making a token costs `fee` $fake6529 beside the transaction's fee, from
  * the signing wallet; `spendable` is what it holds past the most the
  * transaction's fee can be. Null when it covers the cost.

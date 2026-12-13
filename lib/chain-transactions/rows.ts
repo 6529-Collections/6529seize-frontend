@@ -161,7 +161,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("assets", "sell", "ORDER_CREATE", APP),
     row("assets", "buy", "ORDER_FILL", APP),
     row("assets", "sellCancel", "ORDER_CANCEL", APP),
-    row("assets", "nftBurn", "NFT_BURN", APP),
+    row("assets", "nftBurn", "NFT_BURN", screen("/transactions/do/burn-nfts")),
     row("assets", "collection", "COLLECTION_CREATE", APP),
     row("assets", "work", "WORK_CREATE", APP),
     row("assets", "accept", "CREATOR_ACCEPT", APP),

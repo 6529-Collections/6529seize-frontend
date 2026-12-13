@@ -378,8 +378,8 @@ const RESALE_TERMS_PINS: readonly PinnedField[] = [
 
 /**
  * The operations the page signs so far: a token made, issued and burned;
- * a collection made; a creator's answer to a draft work; and a class added
- * to a work.
+ * a collection made; a creator's answer to a draft work; a class added to
+ * a work; and NFTs a wallet holds, burned.
  */
 export const ASSETS_FAMILY = {
   ops: {
@@ -450,6 +450,15 @@ export const ASSETS_FAMILY = {
         ["saleFloor", "uint128"],
         ["resale", "ResaleTerms"],
         ["perMintMax", "uint32"],
+      ],
+    },
+    NFT_BURN: {
+      codec: NFT_BURN,
+      pinned: [
+        ["workId", "bytes32"],
+        ["classIndex", "uint8"],
+        ["serial", "uint64"],
+        ["quantity", "uint64"],
       ],
     },
   },
