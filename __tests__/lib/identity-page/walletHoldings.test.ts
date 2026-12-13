@@ -1,3 +1,5 @@
+import type { Hex } from "viem";
+
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
   holdingRowOf,
@@ -13,7 +15,7 @@ const get = jest.mocked(chainGatewayGet);
 
 /** A made-up wallet, in mixed case: the read asks for it in lower case. */
 const WALLET = "0x51A7e3C09b2d4F6a8E1c3B5d7F9a2C4e6B8d0F13";
-const work = (byte: string) => `0x${byte.repeat(32)}`;
+const work = (byte: string): Hex => `0x${byte.repeat(32)}`;
 
 /** A holdings row as the gateway gives it, with `over` changed. */
 const row = (over: Record<string, unknown> = {}) => ({
