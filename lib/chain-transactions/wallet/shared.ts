@@ -510,6 +510,71 @@ export function walletFactsOf(data: unknown): WalletFacts | null {
   return { wallet, proven: data["proven"], identity };
 }
 
+/**
+ * The members' addresses of an identity's rules as GET /v1/policy/{id}
+ * serves them (chain-api `policy_json`): null for no rules, or for none
+ * waiting; undefined where it doesn't read.
+ */
+function memberAddressesOf(
+  policy: unknown
+): readonly string[] | null | undefined {
+  if (policy === null) {
+    return null;
+  }
+  const members = isRecord(policy) ? policy["members"] : undefined;
+  if (!Array.isArray(members)) {
+    return undefined;
+  }
+  const out: string[] = [];
+  for (const member of members as readonly unknown[]) {
+    const wallet = isRecord(member) ? address(member["address"]) : null;
+    if (wallet === null) {
+      return undefined;
+    }
+    out.push(wallet);
+  }
+  return out;
+}
+
+/**
+ * Whether an identity's signing rules, in force or waiting, name a wallet
+ * (GET /v1/policy/{identity}). A wallet they name can't take rules of its
+ * own (chain-exec `wallet.rs`, `named_by_identity_policy`: 0x2212
+ * POLICY_ON_MEMBER). False for an identity with no rules; "unknown" when
+ * the read fails or doesn't read.
+ */
+export async function readNamedByIdentity(
+  identity: string,
+  wallet: string,
+  signal?: AbortSignal
+): Promise<boolean | "unknown"> {
+  try {
+    const data = await chainGatewayGet<unknown>(
+      `/v1/policy/${identity.toLowerCase()}`,
+      { signal, query: { at: "head" }, nullOn404: true }
+    );
+    if (data === null) {
+      return false;
+    }
+    if (!isRecord(data)) {
+      return "unknown";
+    }
+    const pending = data["pending"];
+    const inForce = memberAddressesOf(data["policy"] ?? undefined);
+    const waiting =
+      pending === null
+        ? null
+        : memberAddressesOf(isRecord(pending) ? pending["policy"] : undefined);
+    if (inForce === undefined || waiting === undefined) {
+      return "unknown";
+    }
+    const wanted = wallet.toLowerCase();
+    return [...(inForce ?? []), ...(waiting ?? [])].includes(wanted);
+  } catch {
+    return "unknown";
+  }
+}
+
 /** A wallet's facts at the head; "unknown" when the read fails. */
 export async function readWalletFacts(
   wallet: string,

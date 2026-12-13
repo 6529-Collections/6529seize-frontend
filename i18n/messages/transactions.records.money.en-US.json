@@ -32,6 +32,7 @@
   "transactions.records.POLICY_SET.fields.soloStop.none": "No one",
   "transactions.records.POLICY_SET.fields.soloStop.member": "Member {number}",
   "transactions.records.POLICY_SET.refused.RECOVERY_PENDING": "A recovery is waiting, so looser rules can't be set until it applies or is cancelled.",
+  "transactions.records.POLICY_SET.refused.POLICY_ON_MEMBER": "A wallet can't have signing rules of its own while an identity's signing rules name it.",
   "transactions.records.POLICY_SET.refused.MEMBER_UNPROVEN": "A new member had never signed on the 6529 chain, and didn't sign this change either.",
   "transactions.records.POLICY_CANCEL.label": "Cancelled change",
   "transactions.records.POLICY_CANCEL.did": "cancelled a waiting change or proposal",

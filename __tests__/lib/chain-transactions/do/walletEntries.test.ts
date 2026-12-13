@@ -28,10 +28,14 @@ import type {
 } from "@/lib/chain-transactions/wallet/grants";
 import { shortAddress } from "@/lib/chain-transactions/wallet/members";
 import { SOLO_STOP_LANE } from "@/lib/chain-transactions/wallet/policyChange";
-import { policyReadOf } from "@/lib/chain-transactions/wallet/policyCheck";
+import {
+  policyReadOf,
+  wordAddress,
+} from "@/lib/chain-transactions/wallet/policyCheck";
 import {
   type ProposalRead,
   type ProposalRow,
+  readNamedByIdentity,
   readWalletFacts,
 } from "@/lib/chain-transactions/wallet/shared";
 import type {
@@ -42,6 +46,7 @@ import type {
 jest.mock("@/lib/chain-transactions/wallet/shared", () => ({
   ...jest.requireActual("@/lib/chain-transactions/wallet/shared"),
   readWalletFacts: jest.fn(),
+  readNamedByIdentity: jest.fn(),
 }));
 
 /**
@@ -281,6 +286,102 @@ describe("the screens of a wallet's own rules", () => {
       }
     }
   );
+
+  describe("at review, what the chain reads of the members", () => {
+    const facts = jest.mocked(readWalletFacts);
+    const named = jest.mocked(readNamedByIdentity);
+    const IDENTITY = `0x${"11".repeat(32)}`;
+    const check = (slug: string, body: DoBody, reads: unknown) =>
+      entry(slug).check?.(body, reads, ctx(WHO.P), {});
+    /** Each wallet's facts: proven unless listed, in no identity. */
+    const factsOf =
+      (unproven: readonly string[] = [], identity: string | null = null) =>
+      async (wallet: string) => ({
+        wallet: wallet.toLowerCase(),
+        proven: !unproven.includes(wallet.toLowerCase()),
+        identity,
+      });
+
+    beforeEach(() => {
+      facts.mockReset();
+      named.mockReset();
+    });
+
+    it.each([
+      ["set-signing-rules", "POLICY_SET"],
+      ["start-recovery", "RECOVERY_START"],
+    ])(
+      "%s reads only a new member, and refuses one that has never signed",
+      async (slug, op) => {
+        const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
+        const now = entry(slug).prefill?.(reads, ctx(WHO.P)) ?? {};
+        const members = now["members"] as readonly Record<string, unknown>[];
+        const body = {
+          ...now,
+          members: [members[0], { ...members[1], id: word(WHO.X) }],
+        };
+        facts.mockImplementation(factsOf());
+        await expect(check(slug, body, reads)).resolves.toBeNull();
+        expect(facts.mock.calls.map(([w]) => w)).toEqual([WHO.X]);
+        facts.mockImplementation(factsOf([WHO.X]));
+        await expect(check(slug, body, reads)).resolves.toEqual({
+          words: `transactions.records.${op}.refused.MEMBER_UNPROVEN`,
+        });
+        facts.mockResolvedValue("unknown");
+        await expect(check(slug, body, reads)).resolves.toEqual({
+          words: "transactions.do.rules.unreadMembers",
+        });
+      }
+    );
+
+    it("refuses a new recovery contact, which has to sign as well", async () => {
+      const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
+      const now = entry("set-signing-rules").prefill?.(reads, ctx(WHO.P)) ?? {};
+      const members = now["members"] as readonly Record<string, unknown>[];
+      // B kept as a wallet but made a recovery contact counts as new too.
+      for (const [member, who] of [
+        [{ kind: 3, id: word(WHO.X) }, WHO.X],
+        [{ ...members[1], kind: 3 }, WHO.B],
+      ] as const) {
+        expect(wordAddress(String(member.id))).toBe(who);
+        facts.mockImplementation(factsOf());
+        await expect(
+          check(
+            "set-signing-rules",
+            { ...now, members: [members[0], member] },
+            reads
+          )
+        ).resolves.toEqual({
+          words: "transactions.do.rules.newHelper",
+          values: { member: shortAddress(who) },
+        });
+      }
+    });
+
+    it("refuses a wallet's first rules while its identity's rules name it", async () => {
+      const none = { rules: null, wallet: WHO.P, policyDelayMs: DAY };
+      const first = entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
+      facts.mockImplementation(factsOf());
+      await expect(check("set-signing-rules", first, none)).resolves.toBeNull();
+      expect(named).not.toHaveBeenCalled();
+      facts.mockImplementation(factsOf([], IDENTITY));
+      named.mockResolvedValue(false);
+      await expect(check("set-signing-rules", first, none)).resolves.toBeNull();
+      expect(named).toHaveBeenCalledWith(IDENTITY, WHO.P, expect.anything());
+      named.mockResolvedValue(true);
+      await expect(check("set-signing-rules", first, none)).resolves.toEqual({
+        words: "transactions.records.POLICY_SET.refused.POLICY_ON_MEMBER",
+      });
+      named.mockResolvedValue("unknown");
+      await expect(check("set-signing-rules", first, none)).resolves.toEqual({
+        words: "transactions.do.rules.unreadMembers",
+      });
+      facts.mockResolvedValue("unknown");
+      await expect(check("set-signing-rules", first, none)).resolves.toEqual({
+        words: "transactions.do.rules.unreadMembers",
+      });
+    });
+  });
 
   it("stops a recovery by the member named for it on that member's own nonce lane", () => {
     const reads = {

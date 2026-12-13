@@ -42,6 +42,10 @@ import {
   startersOf,
 } from "@/lib/chain-transactions/wallet/recoveryStart";
 import {
+  readNamedByIdentity,
+  readWalletFacts,
+} from "@/lib/chain-transactions/wallet/shared";
+import {
   readWalletRulesOf,
   type WalletRulesRead,
 } from "@/lib/chain-transactions/wallet/walletRules";
@@ -202,6 +206,77 @@ function soloStopMoved(body: DoBody, reads: OwnRules): DoSay | null {
         words: "transactions.do.rules.soloStopMoved",
         values: { number: place + 1 },
       };
+}
+
+/** The members of new rules couldn't be read, so they can't be checked. */
+const MEMBERS_UNREAD: DoSay = { words: "transactions.do.rules.unreadMembers" };
+
+/**
+ * At review, what the chain reads of new rules' members (chain-exec
+ * `wallet.rs`, `needed` and `first_policy_set`), each read once:
+ * - a member that is new, or of a new kind, and doesn't sign needs its own
+ *   signature (a NEW_SIGNER entry) when it is a recovery contact, or when
+ *   it has never signed on the 6529 chain (MEMBER_UNPROVEN). The page
+ *   gathers no such signature, so it refuses both;
+ * - a wallet's first rules are refused while its identity's rules, in
+ *   force or waiting, name it (POLICY_ON_MEMBER).
+ * A read that fails refuses, so nothing unchecked goes to the wallet.
+ */
+async function membersCheck(
+  op: "POLICY_SET" | "RECOVERY_START",
+  body: DoBody,
+  reads: OwnRules,
+  ctx: DoContext
+): Promise<DoSay | null> {
+  const { rules, wallet } = reads;
+  if (rules === "unknown" || wallet === null) {
+    return UNREAD;
+  }
+  const before = rules === null ? [] : policyAt(rules, Date.now()).members;
+  const members = body["members"];
+  const fresh = new Set<string>();
+  for (const member of Array.isArray(members) ? members : []) {
+    const id = memberId(member);
+    const address = id === null ? null : wordAddress(id);
+    const kind = isRecord(member) ? whole(member["kind"]) : null;
+    const kept = before.some(
+      (m) => m.address === address && BigInt(m.kind) === kind
+    );
+    if (address === null || kept || address === wallet) {
+      continue;
+    }
+    if (kind === BigInt(MEMBER_KIND.HELPER)) {
+      return {
+        words: "transactions.do.rules.newHelper",
+        values: { member: shortAddress(address) },
+      };
+    }
+    fresh.add(address);
+  }
+  for (const address of fresh) {
+    const facts = await readWalletFacts(address, ctx.signal);
+    if (facts === "unknown") {
+      return MEMBERS_UNREAD;
+    }
+    if (!facts.proven) {
+      return refusedAs(op, "MEMBER_UNPROVEN");
+    }
+  }
+  if (rules !== null) {
+    return null;
+  }
+  const own = await readWalletFacts(wallet, ctx.signal);
+  if (own === "unknown") {
+    return MEMBERS_UNREAD;
+  }
+  if (own.identity === null) {
+    return null;
+  }
+  const named = await readNamedByIdentity(own.identity, wallet, ctx.signal);
+  if (named === "unknown") {
+    return MEMBERS_UNREAD;
+  }
+  return named ? refusedAs("POLICY_SET", "POLICY_ON_MEMBER") : null;
 }
 
 /** The member who can stop a recovery alone, or no one. */
@@ -608,6 +683,7 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
             })
           );
     },
+    check: (body, reads, ctx) => membersCheck("POLICY_SET", body, reads, ctx),
   }),
   doEntry<OwnRules>({
     op: "POLICY_CANCEL",
@@ -671,6 +747,8 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
             values: { member: memberText(refusal.member) },
           };
     },
+    check: (body, reads, ctx) =>
+      membersCheck("RECOVERY_START", body, reads, ctx),
   }),
   ...WALLET_SHARED_ENTRIES,
   ...WALLET_PERMISSION_ENTRIES,

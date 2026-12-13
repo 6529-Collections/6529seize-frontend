@@ -183,7 +183,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       ),
       soloStop: soloStop("transactions.records.POLICY_SET.fields.soloStop"),
     },
-    refused: ["RECOVERY_PENDING", "MEMBER_UNPROVEN"],
+    refused: ["RECOVERY_PENDING", "MEMBER_UNPROVEN", "POLICY_ON_MEMBER"],
   },
   POLICY_CANCEL: {
     group: "money",
