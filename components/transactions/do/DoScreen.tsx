@@ -1,0 +1,211 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useMemo, type ReactNode } from "react";
+import type { Hex } from "viem";
+
+import { useSetTitle } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
+import type { ChainIdentity } from "@/lib/chain-identity/gateway";
+import type { DoContext, DoEntry } from "@/lib/chain-transactions/do/entry";
+import { entryBySlug } from "@/lib/chain-transactions/do/entryBySlug";
+import { formOf } from "@/lib/chain-transactions/do/form";
+import type { OpsFacts } from "@/lib/chain-transactions/reads";
+import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
+
+import { TX_CARD, TX_LINK, TxFrame, TxSignIn, TxStatus } from "../txUi";
+import { txKey, useTxBase } from "../useTxBase";
+
+import { DoForm } from "./DoForm";
+import { helpText } from "./doWords";
+
+/** A plain card with one sentence. */
+const Card = ({ data, children }: { readonly data: string; readonly children: ReactNode }) => (
+  <p
+    className={`${TX_CARD} tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200`}
+    {...{ [`data-${data}`]: "" }}
+  >
+    {children}
+  </p>
+);
+
+/**
+ * Whether the chain runs the entry's operation yet: GET /v1/ops lists it,
+ * and its rule version has come (an operation the chain opens later names
+ * the version it opens at).
+ */
+export function servedNow(entry: DoEntry, facts: OpsFacts): boolean {
+  const op = SIGNED_OPS[entry.op] as {
+    readonly codec: { readonly name: string };
+    readonly fromRule?: number;
+  };
+  return (
+    facts.names.has(op.codec.name) &&
+    (op.fromRule === undefined || facts.ruleVersion >= op.fromRule)
+  );
+}
+
+/** Never aborted: for the entry's checks, which read nothing. */
+const STILL = new AbortController().signal;
+
+/**
+ * Once the chain's facts and the identity are in: the entry's reads, then
+ * its form (DoForm).
+ */
+function DoReads({
+  locale,
+  entry,
+  rowId,
+  facts,
+  wallet,
+  connected,
+  identity,
+  networkId,
+}: {
+  readonly locale: SupportedLocale;
+  readonly entry: DoEntry;
+  readonly rowId: string | null;
+  readonly facts: OpsFacts;
+  readonly wallet: Hex;
+  readonly connected: Hex | null;
+  readonly identity: ChainIdentity | null;
+  readonly networkId: Hex | null;
+}) {
+  const form = useMemo(() => formOf(entry), [entry]);
+  const id = identity?.principalId ?? null;
+  const handle = identity?.handle ?? null;
+  const ctx = useMemo<DoContext>(
+    () => ({
+      wallet,
+      identity: id === null ? null : { id, handle },
+      signal: STILL,
+    }),
+    [wallet, id, handle]
+  );
+  const reads = useQuery({
+    queryKey: txKey("do-reads", entry.slug, wallet, id),
+    queryFn: ({ signal }) =>
+      entry.reads === undefined
+        ? Promise.resolve(null)
+        : entry.reads({ ...ctx, signal }),
+    staleTime: 15_000,
+    retry: 1,
+  });
+  if (form.unfilled.length > 0) {
+    return (
+      <Card data="cant-fill">{t(locale, "transactions.doScreen.cantFill")}</Card>
+    );
+  }
+  if (reads.isError) {
+    return (
+      <TxStatus
+        locale={locale}
+        kind="error"
+        onRetry={() => void reads.refetch()}
+      />
+    );
+  }
+  if (reads.isPending) {
+    return <TxStatus locale={locale} kind="loading" />;
+  }
+  return (
+    // A read that refreshes changes what the picks offer, never what the
+    // person has typed: the form starts from the first read only.
+    <DoForm
+      locale={locale}
+      entry={entry}
+      rowId={rowId}
+      form={form}
+      reads={reads.data}
+      ctx={ctx}
+      facts={facts}
+      networkId={networkId}
+      connected={connected}
+    />
+  );
+}
+
+/**
+ * /transactions/do/{slug}: the screen for one kind of change, from its
+ * entry (entry.ts). Its title is the Transactions page row that opens it;
+ * its fields, checks and signers are the entry's; the check before
+ * signing, the signing and the record afterwards are every screen's.
+ */
+export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
+  const locale = useBrowserLocale();
+  const row = entryBySlug(entry.slug, [entry])?.row ?? null;
+  const title =
+    row === null
+      ? t(locale, "transactions.doScreen.title")
+      : t(locale, row.name, row.values ?? {});
+  useSetTitle(title);
+  const { ready, open, wallet, connected, ops, network, identity } =
+    useTxBase();
+  const lede =
+    helpText(locale, row?.id ?? null, "lede") ??
+    (row === null ? undefined : t(locale, row.line, row.values ?? {}));
+  const frame = (body: ReactNode) => (
+    <TxFrame locale={locale} title={title} lede={lede}>
+      {body}
+    </TxFrame>
+  );
+
+  if (!ready) {
+    return frame(<TxStatus locale={locale} kind="loading" />);
+  }
+  if (!open) {
+    return frame(<TxStatus locale={locale} kind="closed" />);
+  }
+  if (wallet === null) {
+    return frame(<TxSignIn locale={locale} />);
+  }
+  if (ops.isError || identity.isError || ops.data === null) {
+    return frame(
+      <TxStatus
+        locale={locale}
+        kind="error"
+        onRetry={() => {
+          void ops.refetch();
+          void identity.refetch();
+        }}
+      />
+    );
+  }
+  if (ops.isPending || identity.isPending) {
+    return frame(<TxStatus locale={locale} kind="loading" />);
+  }
+  if (!servedNow(entry, ops.data)) {
+    return frame(
+      <Card data="not-served">{t(locale, "transactions.doScreen.notYet")}</Card>
+    );
+  }
+  if (entry.actor === "identity" && identity.data === null) {
+    return frame(
+      <Card data="no-identity">
+        {tRich(locale, "transactions.doScreen.noIdentityCard", {
+          link: (
+            <Link key="link" href="/network/identity" className={TX_LINK}>
+              {t(locale, "transactions.noIdentity.link")}
+            </Link>
+          ),
+        })}
+      </Card>
+    );
+  }
+  return frame(
+    <DoReads
+      locale={locale}
+      entry={entry}
+      rowId={row?.id ?? null}
+      facts={ops.data}
+      wallet={wallet}
+      connected={connected}
+      identity={identity.data}
+      networkId={network.data ?? null}
+    />
+  );
+}

@@ -34,13 +34,18 @@ import type { RequestRead, SendPhase } from "./sendFlow";
 
 /** The parts of the Send screen that only show what it has worked out. */
 
-/** A quoted fee: about and at most, then who pays it. */
+/**
+ * A quoted fee: about and at most, then who pays it: a sponsorship, or the
+ * signer, in `own`'s words (a transfer's, by default).
+ */
 export function FeeLines({
   locale,
   shown,
+  own = "transactions.send.fee.own",
 }: {
   readonly locale: SupportedLocale;
   readonly shown: Quote;
+  readonly own?: MessageKey | undefined;
 }) {
   return (
     <>
@@ -52,7 +57,7 @@ export function FeeLines({
       </p>
       <p className={CHAIN_HINT_CLASS}>
         {shown.cover === null
-          ? t(locale, "transactions.send.fee.own")
+          ? t(locale, own)
           : t(locale, "transactions.send.fee.sponsored", {
               sponsor: shortHex(shown.cover.sponsor),
             })}

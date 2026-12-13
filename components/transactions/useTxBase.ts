@@ -10,6 +10,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { chainGateway } from "@/lib/chain-identity/gateway";
+import type { AccountAnswer } from "@/lib/chain-transactions/do/fieldValues";
 import {
   readAccountKind,
   readHeld,
@@ -46,6 +47,64 @@ export function answerOf<T>(read: {
   return read.isError ? "unknown" : read.data;
 }
 
+/** The handle typed, or null for an address, an ID or no handle. */
+const handleTyped = (typed: string): string | null =>
+  /^0x/i.test(typed.trim()) ? null : handleOf(typed.trim());
+
+/** The 64-digit account typed, lowercase; null for anything else. */
+const accountTyped = (typed: string): string | null =>
+  /^0x[0-9a-fA-F]{64}$/.test(typed.trim()) ? typed.trim().toLowerCase() : null;
+
+/** The read of the identity a handle names. */
+const handleQuery = (handle: string | null) => ({
+  queryKey: txKey("handle", handle),
+  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+    readIdentityByHandle(handle as string, signal),
+  enabled: handle !== null,
+  staleTime: 30_000,
+});
+
+/** The read of what a 64-digit account is. */
+const accountQuery = (account: string | null) => ({
+  queryKey: txKey("account", account),
+  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+    readAccountKind(account as string, signal),
+  enabled: account !== null,
+  staleTime: 30_000,
+});
+
+/**
+ * useAccountLookup for a form with several such fields: what each text
+ * typed is, by the text trimmed, asked once typing stops. A text the
+ * typing hasn't settled on has no answer yet.
+ */
+export function useAccountLookups(
+  typed: readonly string[]
+): ReadonlyMap<string, AccountAnswer> {
+  const now = [...new Set(typed.map((text) => text.trim()))].sort();
+  const settled = new Set(useDebouncedValue(now.join("\n"), 300).split("\n"));
+  const asked = now.filter((text) => settled.has(text));
+  const handles = asked.map(handleTyped);
+  const accounts = asked.map(accountTyped);
+  const handleReads = useQueries({ queries: handles.map(handleQuery) });
+  const accountReads = useQueries({ queries: accounts.map(accountQuery) });
+  const out = new Map<string, AccountAnswer>();
+  asked.forEach((text, i) => {
+    const handleRead = handleReads[i];
+    const handle =
+      handles[i] === null || handleRead === undefined
+        ? undefined
+        : answerOf(handleRead);
+    const accountKind =
+      accounts[i] === null ? undefined : accountReads[i]?.data;
+    out.set(text, {
+      ...(handle === undefined ? {} : { handle }),
+      ...(accountKind === undefined ? {} : { accountKind }),
+    });
+  });
+  return out;
+}
+
 /**
  * What a handle or a 64-digit account typed in a field is, asked once
  * typing stops: the identity a handle names (undefined while asked, or
@@ -53,23 +112,11 @@ export function answerOf<T>(read: {
  */
 export function useAccountLookup(typed: string) {
   const settled = useDebouncedValue(typed.trim(), 300);
-  const handle = /^0x/i.test(settled) ? null : handleOf(settled);
-  const handleRead = useQuery({
-    queryKey: txKey("handle", handle),
-    queryFn: ({ signal }) => readIdentityByHandle(handle as string, signal),
-    enabled: handle !== null,
-    staleTime: 30_000,
-  });
-  const account = /^0x[0-9a-fA-F]{64}$/.test(settled)
-    ? settled.toLowerCase()
-    : null;
-  const accountRead = useQuery({
-    queryKey: txKey("account", account),
-    queryFn: ({ signal }) => readAccountKind(account as string, signal),
-    enabled: account !== null,
-    staleTime: 30_000,
-  });
-  const typedHandle = /^0x/i.test(typed.trim()) ? null : handleOf(typed);
+  const handle = handleTyped(settled);
+  const handleRead = useQuery(handleQuery(handle));
+  const account = accountTyped(settled);
+  const accountRead = useQuery(accountQuery(account));
+  const typedHandle = handleTyped(typed);
   return {
     handle:
       typedHandle === null || typedHandle !== handle

@@ -29,7 +29,7 @@ jest.mock("@/components/providers/metadata", () => ({
 jest.mock("@/lib/identity-page/switches", () => ({
   isTransactionsPageOn: () => mockPageOn,
 }));
-jest.mock("@/app/transactions/do/[slug]/DoScreenStub", () => ({
+jest.mock("@/components/transactions/do/DoScreen", () => ({
   __esModule: true,
   default: (props: unknown) => {
     mockScreen(props);

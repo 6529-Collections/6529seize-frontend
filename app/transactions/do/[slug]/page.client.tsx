@@ -1,8 +1,7 @@
 "use client";
 
+import DoScreen from "@/components/transactions/do/DoScreen";
 import { entryBySlug } from "@/lib/chain-transactions/do/entryBySlug";
-
-import DoScreen from "./DoScreenStub";
 
 /**
  * The screen /transactions/do/{slug} opens, looked up again in the browser:
