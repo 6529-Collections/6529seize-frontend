@@ -289,12 +289,22 @@ describe("writeChainPollCreate", () => {
     [
       "a TDH day whose next day has begun but not yet applied",
       () => gateway.getTdhDay.mockResolvedValue(TDH_DAY - 1),
-      "The daily TDH update is running on the 6529 Network. A poll sent now could fail and still take its fee. Try again in a little while. Nothing was signed.",
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
+    ],
+    [
+      "a TDH day still in force 10 minutes into the next UTC day",
+      () => clock.mockReturnValue(NEXT_TDH_DAY_AT + 10 * MINUTE),
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
+    ],
+    [
+      "a TDH day still in force as the next UTC day starts",
+      () => clock.mockReturnValue(NEXT_TDH_DAY_AT),
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
     ],
     [
       "a TDH day that may change within 5 minutes",
       () => clock.mockReturnValue(NEXT_TDH_DAY_AT - 5 * MINUTE),
-      "The daily TDH update is running on the 6529 Network.",
+      "The 6529 Network's daily TDH update is due at 00:00 UTC, which leaves too little time for a poll sent now. Try again after the update. Nothing was signed.",
     ],
     [
       "a poll too long for 6529.io to read",
@@ -303,9 +313,9 @@ describe("writeChainPollCreate", () => {
       { question: "x".repeat(256 * 1024) },
     ],
     [
-      "a chain with no TDH day",
+      "a chain with no TDH day (the gateway's 404)",
       () => gateway.getTdhDay.mockResolvedValue(null),
-      "The 6529 Network hasn't had its first daily TDH update yet, so it can't take polls.",
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
     ],
   ] as [string, () => unknown, string, Record<string, unknown>?][])(
     "refuses %s before anything is stored or signed",
@@ -336,6 +346,43 @@ describe("writeChainPollCreate", () => {
     ).resolves.toMatchObject({ txId: TX });
   });
 
+  it("names the chain's TDH day, not the day of the page's clock", async () => {
+    // A page whose clock runs behind the chain's: it is still the day
+    // before on the page.
+    gateway.getTdhDay.mockResolvedValue(TDH_DAY + 1);
+    run.mockResolvedValueOnce(inBlock());
+    await writeChainPollCreate(config, WALLET, input());
+    expect(sentRequest()?.body).toMatchObject({ snapshotDay: TDH_DAY + 1 });
+  });
+
+  it("drafts to expire when the next TDH day can apply, when that comes first", async () => {
+    clock.mockReturnValue(NEXT_TDH_DAY_AT - 30 * MINUTE);
+    run.mockResolvedValueOnce(inBlock(NEXT_TDH_DAY_AT));
+    await writeChainPollCreate(config, WALLET, input());
+    expect(sentRequest()?.expiresAt).toBe(NEXT_TDH_DAY_AT);
+  });
+
+  it("refuses a draft the gateway gives an expiry past the TDH day's end, before the wallet signs", async () => {
+    clock.mockReturnValue(NEXT_TDH_DAY_AT - 30 * MINUTE);
+    draftExpiring(NEXT_TDH_DAY_AT + 1);
+    await expect(writeChainPollCreate(config, WALLET, input())).rejects.toThrow(
+      "The 6529 Network gateway drafted this poll to expire later than the page asked."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the next UTC day starts while the document is stored", async () => {
+    clock.mockReturnValue(NEXT_TDH_DAY_AT - 6 * MINUTE);
+    uploadDoc.mockImplementationOnce(async () => {
+      clock.mockReturnValue(NEXT_TDH_DAY_AT + MINUTE);
+      return {};
+    });
+    await expect(writeChainPollCreate(config, WALLET, input())).rejects.toThrow(
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("refuses when the TDH day may change while the document is stored", async () => {
     clock.mockReturnValue(NEXT_TDH_DAY_AT - 6 * MINUTE);
     uploadDoc.mockImplementationOnce(async () => {
@@ -343,7 +390,7 @@ describe("writeChainPollCreate", () => {
       return {};
     });
     await expect(writeChainPollCreate(config, WALLET, input())).rejects.toThrow(
-      "The daily TDH update is running on the 6529 Network."
+      "The 6529 Network's daily TDH update is due at 00:00 UTC"
     );
     expect(run).not.toHaveBeenCalled();
   });
@@ -535,20 +582,31 @@ describe("chainPollDraftRefusal", () => {
 });
 
 describe("the close time and the draft's expiry", () => {
-  it("keeps every close the page takes within the chain's rule", () => {
-    for (const closeTime of [
-      NOW + MIN_POLL_OPEN_MS,
-      NOW + 30 * MINUTE,
-      NOW + HOUR,
-      NOW + 7 * DAY,
-      NOW + 30 * DAY,
-    ]) {
-      expect(() => checkPollCloseTime(closeTime, NOW)).not.toThrow();
-      const expiresAt = pollExpiresAt(closeTime, NOW);
-      // The chain: closeTime at or after expiresAt, at most 30 days after.
-      expect(closeTime).toBeGreaterThanOrEqual(expiresAt);
-      expect(closeTime - expiresAt).toBeLessThanOrEqual(30 * DAY);
-      expect(expiresAt).toBeLessThanOrEqual(NOW + HOUR);
+  it.each([
+    ["in the middle of the TDH day", NOW],
+    [
+      "just over 5 minutes before the next TDH day can apply",
+      NEXT_TDH_DAY_AT - 5 * MINUTE - 1,
+    ],
+  ])(
+    "keeps every close the page takes within the chain's rule, %s",
+    (_name, now) => {
+      for (const closeTime of [
+        now + MIN_POLL_OPEN_MS,
+        now + 30 * MINUTE,
+        now + HOUR,
+        now + 7 * DAY,
+        now + 30 * DAY,
+      ]) {
+        expect(() => checkPollCloseTime(closeTime, now)).not.toThrow();
+        const expiresAt = pollExpiresAt(closeTime, now, TDH_DAY);
+        // The chain: closeTime at or after expiresAt, at most 30 days after.
+        expect(closeTime).toBeGreaterThanOrEqual(expiresAt);
+        expect(closeTime - expiresAt).toBeLessThanOrEqual(30 * DAY);
+        expect(expiresAt).toBeLessThanOrEqual(now + HOUR);
+        expect(expiresAt).toBeLessThanOrEqual(NEXT_TDH_DAY_AT);
+        expect(expiresAt).toBeGreaterThan(now);
+      }
     }
-  });
+  );
 });

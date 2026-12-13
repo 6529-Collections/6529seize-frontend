@@ -368,6 +368,25 @@ describe("useChainPollSender", () => {
     expect(description).toContain("Your poll is still here.");
   });
 
+  it("adds that nothing was sent when the 6529 Network doesn't have today's TDH yet", async () => {
+    write.mockRejectedValueOnce(
+      new ChainOperationError(
+        "rejected",
+        "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes."
+      )
+    );
+    const { queueDrop, hook } = render();
+
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+
+    expect(queueDrop).not.toHaveBeenCalled();
+    expect(mockSetToast.mock.calls[0]?.[0]?.description).toBe(
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes. Nothing was sent. Your poll is still here."
+    );
+  });
+
   it("says nothing when the wallet prompt is declined", async () => {
     write.mockRejectedValueOnce(
       Object.assign(new Error("User rejected the request."), { code: 4001 })

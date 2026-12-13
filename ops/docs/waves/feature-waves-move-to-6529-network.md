@@ -371,11 +371,17 @@ only once 6529.io's API takes messages naming such polls (its
   polls, the wallet's rights and the TDH day in force. A closed wave, a
   wallet that doesn't manage the wave, a wave with 16 open polls, or a
   document over 256 KiB gets a line saying so, and nothing is signed. So
-  does a poll sent from 5 minutes before the next TDH day can begin until
-  it does: a block that runs the poll under the next day refuses it and
-  keeps its fee. The draft expires within the hour, or at the closing time
-  when that is sooner, so the network's rule that a poll closes at or after
-  its draft's expiry always holds.
+  does a poll sent in the 5 minutes before 00:00 UTC, when the next TDH day
+  can begin. From 00:00 UTC until the network applies that day, the line is
+  `The 6529 Network doesn't have today's TDH yet, so it can't take polls.
+  Try again in a few minutes.` A network with no TDH day yet gets the same
+  line. The day the poll names is the one the network has applied, never
+  the page's clock.
+- The draft expires within the hour, at the closing time, or at 00:00 UTC
+  ending the TDH day the poll names, whichever is sooner. A block that ran
+  the poll under the next TDH day would refuse it and keep its fee, and no
+  block can take the draft after that 00:00. The network's rule that a poll
+  closes at or after its draft's expiry also holds.
 - Once a block holds the poll, the message posts through 6529.io's send
   queue without the poll, with two metadata rows naming it: `chain_poll`
   (the poll's id) and `chain_poll_document` (the document's CID). 6529.io

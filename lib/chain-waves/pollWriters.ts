@@ -55,10 +55,10 @@ const CLOSES_TOO_LATE = "A poll can stay open for at most 30 days.";
 const WAVE_CLOSED = "This wave is closed, so it can't take new polls.";
 const NOT_MANAGER = "Only the wave's creator and admins can make polls here.";
 const TOO_MANY_OPEN = `This wave already has ${MAX_OPEN_POLLS} open polls. Wait for one to close.`;
-const NO_TDH_DAY =
-  "The 6529 Network hasn't had its first daily TDH update yet, so it can't take polls.";
-const TDH_UPDATE_RUNNING =
-  "The daily TDH update is running on the 6529 Network. A poll sent now could fail and still take its fee. Try again in a little while. Nothing was signed.";
+const TDH_NOT_ON_CHAIN =
+  "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.";
+const TDH_UPDATE_DUE =
+  "The 6529 Network's daily TDH update is due at 00:00 UTC, which leaves too little time for a poll sent now. Try again after the update. Nothing was signed.";
 const TOO_LONG =
   "This poll is too long to store. Shorten the message or the choices. Nothing was signed.";
 const LATE_DRAFT =
@@ -75,23 +75,41 @@ const DAY_MS = 86_400_000;
 
 /**
  * How long before the next TDH day can apply a poll is no longer sent:
- * the wallet prompt and the block take a while.
+ * the draft expires then (pollExpiresAt), and the wallet prompt and the
+ * block take a while.
  */
 const TDH_UPDATE_MARGIN_MS = 5 * 60_000;
 
 /**
- * Whether the next TDH day can apply before a poll drafted now lands. A
- * poll names the day in force, and a block that runs it under the next
- * day refuses it (STALE_VERSION) and still takes its fee. Day N + 1 can
- * apply in any block from the start of its UTC day (TDH_DAILY_APPLY,
- * with tdhApplyFromMs 0 since rule version 5), and day N stays in force
- * until it does.
+ * When the TDH day after `dayInForce` can apply: the start of its UTC day.
+ * Day N + 1 can apply in any block from then (TDH_DAILY_APPLY, with
+ * tdhApplyFromMs 0 since rule version 5), and day N stays in force until
+ * it does, which can be later.
  */
-const tdhUpdateDue = (dayInForce: number, nowMs: number): boolean =>
-  nowMs >= (dayInForce + 1) * DAY_MS - TDH_UPDATE_MARGIN_MS;
+const nextTdhDayFrom = (dayInForce: number): number =>
+  (dayInForce + 1) * DAY_MS;
 
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
+};
+
+/**
+ * Refuses a poll when the next TDH day could apply before a block takes
+ * it. A poll names the day in force, and a block that runs it under the
+ * next day refuses it (STALE_VERSION) and still takes its fee.
+ * - From the start of the next day's UTC day, that day can apply in any
+ *   block.
+ * - In the 5 minutes before, the draft, which expires then (pollExpiresAt),
+ *   leaves too little time for the wallet and a block.
+ */
+const checkTdhDay = (dayInForce: number, nowMs: number): void => {
+  const nextDayFrom = nextTdhDayFrom(dayInForce);
+  if (nowMs >= nextDayFrom) {
+    refuse(TDH_NOT_ON_CHAIN);
+  }
+  if (nowMs >= nextDayFrom - TDH_UPDATE_MARGIN_MS) {
+    refuse(TDH_UPDATE_DUE);
+  }
 };
 
 /**
@@ -182,13 +200,22 @@ export function chainPollDraftRefusal(
 }
 
 /**
- * The draft's expiresAt: the gateway's usual hour, or the close time when
- * that comes first. The chain takes a poll only when it closes at or after
- * its draft's expiry, and at most 30 days after it; checkPollCloseTime has
- * kept the close time within 30 days of now, so both hold.
+ * The draft's expiresAt: whichever comes first of the gateway's usual
+ * hour, the close time and the start of the next TDH day's UTC day.
+ * - A block takes a draft only before it expires, and the next TDH day
+ *   applies only in a block from the start of its UTC day. So the poll
+ *   never runs under a day it doesn't name.
+ * - The chain takes a poll only when it closes at or after its draft's
+ *   expiry, and at most 30 days after it. checkPollCloseTime has kept the
+ *   close time within 30 days of now, and checkTdhDay the next day's start
+ *   more than 5 minutes ahead, so both hold.
  */
-export const pollExpiresAt = (closeTime: number, nowMs: number): number =>
-  Math.min(closeTime, nowMs + DRAFT_VALID_MS);
+export const pollExpiresAt = (
+  closeTime: number,
+  nowMs: number,
+  snapshotDay: number
+): number =>
+  Math.min(closeTime, nowMs + DRAFT_VALID_MS, nextTdhDayFrom(snapshotDay));
 
 /**
  * The wallet's signing, refusing a draft that expires after `latestMs`
@@ -242,10 +269,11 @@ export interface ChainPollReceipt {
  * rights there, the wave's open polls and the TDH day in force, at the
  * head, and refuses what POLL_CREATE's checks would: a wave not OPEN, a
  * signer who doesn't manage it, 16 open polls, choices or a close time
- * outside the chain's bounds, or a TDH day about to change (tdhUpdateDue).
- * The draft expires within the hour, or at the close time when that is
- * sooner (pollExpiresAt), and a later drafted expiry is refused before the
- * wallet signs. In 6529 Desktop, whose wallet forwarding doesn't list the
+ * outside the chain's bounds, or a TDH day about to change or already
+ * past its UTC day (checkTdhDay). The draft expires within the hour, or at
+ * the close time or the end of the poll's TDH day when either is sooner
+ * (pollExpiresAt), and a later drafted expiry is refused before the wallet
+ * signs. In 6529 Desktop, whose wallet forwarding doesn't list the
  * operation yet, it stops before anything is read or signed. Throws
  * ChainPollPendingError for a poll signed and sent that no block held in
  * time.
@@ -289,13 +317,13 @@ export async function writeChainPollCreate(
   if (open >= MAX_OPEN_POLLS) {
     refuse(TOO_MANY_OPEN);
   }
+  // The day the chain has applied, never the page's clock: the chain can
+  // apply a day later than the start of its UTC day.
   const snapshotDay = await wavesGateway.getTdhDay(signal);
   if (snapshotDay === null || snapshotDay < 1) {
-    return refuse(NO_TDH_DAY);
+    return refuse(TDH_NOT_ON_CHAIN);
   }
-  if (tdhUpdateDue(snapshotDay, Date.now())) {
-    refuse(TDH_UPDATE_RUNNING);
-  }
+  checkTdhDay(snapshotDay, Date.now());
   const document = pollDocument({
     nonceWord: freshDocNonce(),
     waveId: wave.waveId,
@@ -314,10 +342,8 @@ export async function writeChainPollCreate(
   // checked again.
   const now = Date.now();
   checkPollCloseTime(input.closeTime, now);
-  if (tdhUpdateDue(snapshotDay, now)) {
-    refuse(TDH_UPDATE_RUNNING);
-  }
-  const expiresAt = pollExpiresAt(input.closeTime, now);
+  checkTdhDay(snapshotDay, now);
+  const expiresAt = pollExpiresAt(input.closeTime, now, snapshotDay);
   const receiptOf = (txId: Hex): ChainPollReceipt => ({
     pollId: createdPollId(txId),
     txId,
