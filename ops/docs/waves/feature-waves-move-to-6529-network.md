@@ -251,8 +251,8 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.
-- The wallet signs and pays the fee in $fake6529. Once a block holds the
-  change, a toast says: Saved on the 6529 Network. 6529.io shows the change
+- The wallet signs the change, which costs a fee in $fake6529. Once a block
+  holds it, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror
   copies the wave from the network.
 - The wave's groups (view, chat, admin), chat on or off and picture can't be
