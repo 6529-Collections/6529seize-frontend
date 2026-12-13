@@ -163,7 +163,11 @@ export default function ProposalPicker({
                     value={id}
                     checked={checked}
                     disabled={!open}
-                    onChange={() => onChange(row)}
+                    onChange={() => {
+                      if (open) {
+                        onChange(row);
+                      }
+                    }}
                     className="tw-mt-1.5 tw-shrink-0"
                   />
                   <span className="tw-min-w-0">
