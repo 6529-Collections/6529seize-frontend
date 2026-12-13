@@ -248,7 +248,7 @@
   "transactions.rows.assets.edition.name": "Add an edition",
   "transactions.rows.assets.edition.line": "The original, an edition or proofs of one of your identity's works. A wallet in your identity signs.",
   "transactions.rows.assets.token.name": "Make a token",
-  "transactions.rows.assets.token.line": "A new token your identity issues. Your wallet signs and pays a fee to make it.",
+  "transactions.rows.assets.token.line": "A new token your identity issues. A wallet in your identity signs, and making it costs $fake6529 beside the fee.",
   "transactions.rows.assets.tokenMint.name": "Issue more of a token",
   "transactions.rows.assets.tokenMint.line": "More of a token your identity made, to any wallet. Your wallet signs.",
   "transactions.rows.assets.tokenBurn.name": "Burn a token",
