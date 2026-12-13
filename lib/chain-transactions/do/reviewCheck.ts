@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/transactions";
+
 import type { DoBody, DoContext, DoEntry, DoFound, DoSay } from "./entry";
 
 /**
