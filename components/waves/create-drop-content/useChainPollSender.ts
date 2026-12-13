@@ -146,26 +146,14 @@ interface MadePoll {
   readonly receipt: ChainPollReceipt;
 }
 
-/**
- * The poll already made for a draft, for its next send: the one kept
- * last, or one whose message 6529.io refused. Null when none was made.
- */
-function keptPollFor(
-  key: string,
-  latest: MadePoll | null,
-  refused: ReadonlySet<MadePoll>
-): MadePoll | null {
-  if (latest?.key === key) {
-    return latest;
-  }
-  return Array.from(refused).find((kept) => kept.key === key) ?? null;
-}
-
 interface PollMessageQueue {
   readonly queueDrop: (body: DropMutationBody) => boolean;
   readonly setToast: (input: AppToastInput) => void;
-  /** The poll made whose message isn't posted, for its draft's next send. */
-  readonly madeRef: { current: MadePoll | null };
+  /**
+   * The polls made whose message isn't posted, by their draft (pollKeyOf),
+   * each for its own draft's next send.
+   */
+  readonly kept: Map<string, MadePoll>;
   /**
    * The polls whose message 6529.io refused and that aren't posted again
    * yet, each with its own Post again toast. A poll sent after them leaves
@@ -211,7 +199,7 @@ function offerPostAgain(
 ): void {
   const toastId = `chain-poll-message-${made.receipt.pollId.toLowerCase()}-${attempt}`;
   queue.refused.add(made);
-  queue.madeRef.current = made;
+  queue.kept.set(made.key, made);
   queue.setToast({
     type: "warning",
     title: MESSAGE_REFUSED_TITLE,
@@ -223,8 +211,8 @@ function offerPostAgain(
         if (!queue.refused.delete(made)) {
           return;
         }
-        if (queue.madeRef.current === made) {
-          queue.madeRef.current = null;
+        if (queue.kept.get(made.key) === made) {
+          queue.kept.delete(made.key);
         }
         // Its first copy on the page was removed when it was refused.
         const again = { ...body, dropId: null };
@@ -331,8 +319,9 @@ export function useChainPollSender({
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const inFlightRef = useRef(false);
-  // A poll made whose message wasn't posted, for the next send of its draft.
-  const madeRef = useRef<MadePoll | null>(null);
+  // The polls made whose message wasn't posted, by draft, each for the next
+  // send of its own draft.
+  const keptRef = useRef<Map<string, MadePoll>>(new Map());
   // Polls whose message 6529.io refused, until they are posted again.
   const refusedRef = useRef<Set<MadePoll>>(new Set());
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
@@ -343,7 +332,7 @@ export function useChainPollSender({
       // The wave, by 6529.io's id.
       const waveId = body.drop.wave_id;
       const key = pollKeyOf(body.drop);
-      const made = keptPollFor(key, madeRef.current, refusedRef.current);
+      const made = keptRef.current.get(key) ?? null;
       let receipt: ChainPollReceipt;
       let inBlock = true;
       // Whether the signed poll went to the 6529 Network.
@@ -386,19 +375,24 @@ export function useChainPollSender({
       }
       const madePoll: MadePoll = made ?? { key, receipt };
       const queued = queuePollMessage(
-        { queueDrop, setToast, madeRef, refused: refusedRef.current },
+        {
+          queueDrop,
+          setToast,
+          kept: keptRef.current,
+          refused: refusedRef.current,
+        },
         body,
         madePoll
       );
       if (!queued) {
         // The draft stays, and its next send posts this poll's message.
-        madeRef.current = madePoll;
+        keptRef.current.set(key, madePoll);
         setToast({ message: MESSAGE_NOT_POSTED, type: "warning" });
         return false;
       }
-      // Another draft's kept poll stays kept for that draft.
-      if (madeRef.current === madePoll) {
-        madeRef.current = null;
+      // Other drafts' kept polls stay kept for those drafts.
+      if (keptRef.current.get(key) === madePoll) {
+        keptRef.current.delete(key);
       }
       // A Post again toast for this poll's message posts nothing more.
       refusedRef.current.delete(madePoll);

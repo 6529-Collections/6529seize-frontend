@@ -613,6 +613,51 @@ describe("useChainPollSender", () => {
     );
   });
 
+  it("keeps each draft's poll when the queue refuses two drafts' messages in turn", async () => {
+    const other: ChainPollReceipt = {
+      ...receipt,
+      pollId: `0x${"EF".repeat(32)}`,
+      txId: `0x${"c4".repeat(32)}`,
+    };
+    const changed = drop({
+      client_drop_id: "1c8e5b2f-3d40-4e6f-9a01-b2c3d4e5f607",
+      poll: {
+        options: new Set(["Red", "Green"]),
+        multichoice: true,
+        anonymous: true,
+        only_droppers_can_respond: false,
+        closing_time: CLOSE,
+      },
+    });
+    write.mockResolvedValueOnce(receipt).mockResolvedValueOnce(other);
+    const queueDrop = jest.fn((_body: DropMutationBody) => false);
+    const { hook } = render(queueDrop);
+    // Neither message is queued.
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf(changed));
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+
+    // Each draft, sent again, posts its own poll's message, with no new poll.
+    queueDrop.mockReturnValue(true);
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf(changed));
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[2]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+    expect((queueDrop.mock.calls[3]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(changed, other)
+    );
+  });
+
   it("keeps a draft's poll for its next send while another draft's message posts", async () => {
     const other: ChainPollReceipt = {
       ...receipt,
