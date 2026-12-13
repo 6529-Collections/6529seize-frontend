@@ -879,13 +879,34 @@ describe("createChainWave", () => {
     ).resolves.toMatchObject({ txId: TX });
   });
 
-  it("forgets a last wave past the time it could land, without asking", async () => {
+  it.each([
+    ["still waiting", { status: "pending" }],
+    ["unknown to the node", null],
+  ])(
+    "forgets a last wave past the time it could land, %s, once the chain says no block holds it",
+    async (_state, tx) => {
+      await sendPending();
+      clock.mockReturnValue(NOW + 600_001);
+      txRead.mockResolvedValue(tx);
+      run.mockResolvedValueOnce(inBlock);
+      await expect(
+        createChainWave(config, WALLET, input())
+      ).resolves.toMatchObject({ txId: TX });
+      expect(txRead).toHaveBeenCalledWith(TX, undefined);
+    }
+  );
+
+  it("reads a last wave past the time it could land that landed just before, as made", async () => {
     await sendPending();
     clock.mockReturnValue(NOW + 600_001);
-    run.mockResolvedValueOnce(inBlock);
-    await expect(
-      createChainWave(config, WALLET, input())
-    ).resolves.toMatchObject({ txId: TX });
-    expect(txRead).not.toHaveBeenCalled();
+    txRead.mockResolvedValue({ status: "in_block", height: 75_401 });
+    const landed = await createChainWave(config, WALLET, input()).catch(
+      (error: unknown) => error
+    );
+    // Not a second paid wave: the one it made, to open.
+    expect(landed).toBeInstanceOf(LastWaveMadeError);
+    expect(landed).toMatchObject({ waveId: createdWaveId(TX) });
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });

@@ -148,9 +148,10 @@ export function forgetPendingWaves(): void {
 
 /**
  * Refuses while this wallet's last new wave may still land. The chain's
- * read of it decides. Still waiting, or unknown to the node: refused. In a
- * block: said once and forgotten, so a second wave is a choice. Refused,
- * or past the time it could land: forgotten.
+ * read of it decides, even past the time it could land, since it may have
+ * landed just before. In a block: said once and forgotten, so a second
+ * wave is a choice. Refused, or past the time it could land and not in a
+ * block: forgotten. Still waiting, or unknown to the node: refused.
  */
 async function assertNoWavePending(
   walletId: string,
@@ -160,18 +161,14 @@ async function assertNoWavePending(
   if (last === undefined) {
     return;
   }
-  if (last.until <= Date.now()) {
-    pendingWaves.delete(walletId);
-    return;
-  }
   const tx = await chainGateway.getTx(last.txId, signal);
-  if (tx?.status === "failed") {
-    pendingWaves.delete(walletId);
-    return;
-  }
   if (tx?.status === "in_block" || tx?.status === "final") {
     pendingWaves.delete(walletId);
     throw new LastWaveMadeError(createdWaveId(last.txId));
+  }
+  if (tx?.status === "failed" || last.until <= Date.now()) {
+    pendingWaves.delete(walletId);
+    return;
   }
   throw new WavePendingError(LAST_WAVE_PENDING, last.txId);
 }
