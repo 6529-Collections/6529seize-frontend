@@ -154,7 +154,7 @@ async function screen(slug: string, c: DoContext = ctx()) {
   return {
     reads,
     items: pick?.kind === "pick" ? pick.items(reads, c) : [],
-    guard: (body: DoBody) => e.guard?.(body, reads, c) ?? null,
+    guard: (body: DoBody) => e.guard?.(body, reads, c, {}) ?? null,
   };
 }
 
