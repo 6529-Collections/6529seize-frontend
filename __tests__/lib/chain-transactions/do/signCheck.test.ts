@@ -1,0 +1,103 @@
+/**
+ * @jest-environment node
+ */
+import type { ChainTypedData } from "@/lib/chain-identity/gateway";
+import type {
+  DoContext,
+  DoEntry,
+  DoSay,
+} from "@/lib/chain-transactions/do/entry";
+import { signCheck } from "@/lib/chain-transactions/do/signCheck";
+
+/**
+ * An entry's last look at the draft before the wallet is asked to sign
+ * (lib/chain-transactions/do/signCheck.ts): null signs, words refuse, and
+ * anything else, a throw included, signs nothing. Made-up data: no chain
+ * has this draft.
+ */
+
+const TYPED: ChainTypedData = {
+  domain: { name: "6529 Network", version: "1", salt: `0x${"ab".repeat(32)}` },
+  primaryType: "HandleRelease",
+  types: { HandleRelease: [{ name: "handle", type: "string" }] },
+  message: { handle: "made-up" },
+};
+const BODY = { handle: "made-up" };
+const READS = { title: "made-up reads" };
+const FOUND = { wallet: { network: "made-up" } };
+const CTX: DoContext = {
+  wallet: null,
+  identity: null,
+  params: {},
+  signal: new AbortController().signal,
+};
+const CHECKED = { mostFee: 1_250_000n, clock: 1_900_000_000_000 };
+const LOOK = {
+  typedData: TYPED,
+  body: BODY,
+  reads: READS,
+  ctx: CTX,
+  found: FOUND,
+  checked: CHECKED,
+};
+const WORDS: DoSay = { words: "transactions.doCheck.unchecked" };
+const UNCHECKED = {
+  kind: "unchecked",
+  say: { words: "transactions.doSign.unchecked" },
+};
+
+const check = (beforeSign: DoEntry["beforeSign"]) =>
+  signCheck({ beforeSign }, LOOK);
+
+describe("an entry's look at the draft before it is signed", () => {
+  it("signs where the entry has none, or gives null", () => {
+    expect(signCheck({}, LOOK)).toEqual({ kind: "sign" });
+    expect(check(() => null)).toEqual({ kind: "sign" });
+  });
+
+  it("sees the typed data, body, reads and found, with the fee limit and clock the draft was checked against", () => {
+    const beforeSign = jest.fn(() => null);
+    check(beforeSign);
+    expect(beforeSign).toHaveBeenCalledTimes(1);
+    expect(beforeSign).toHaveBeenCalledWith(
+      TYPED,
+      BODY,
+      READS,
+      { ...CTX, mostFee: 1_250_000n, now: 1_900_000_000_000 },
+      FOUND
+    );
+  });
+
+  it("refuses in the entry's words, and nothing is signed", () => {
+    expect(check(() => WORDS)).toEqual({ kind: "refused", say: WORDS });
+    const withValues: DoSay = {
+      words: "transactions.doFile.tooBig",
+      values: { max: "1 MB" },
+    };
+    expect(check(() => withValues)).toEqual({
+      kind: "refused",
+      say: withValues,
+    });
+  });
+
+  it("fails closed: a throw signs nothing", () => {
+    expect(
+      check(() => {
+        throw new Error("the read behind it failed");
+      })
+    ).toEqual(UNCHECKED);
+  });
+
+  it.each([
+    undefined,
+    false,
+    0,
+    "",
+    "transactions.doCheck.unchecked",
+    {},
+    { words: 1 },
+    Promise.resolve(null),
+  ])("fails closed: an answer of %p signs nothing", (answer) => {
+    expect(check(() => answer as unknown as DoSay | null)).toEqual(UNCHECKED);
+  });
+});

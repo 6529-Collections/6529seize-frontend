@@ -448,5 +448,6 @@
   "transactions.doFile.unread": "This page can't read this file, so nothing was picked from it.",
   "transactions.doFile.twice": "This file lists the same one twice, so nothing was picked from it.",
   "transactions.doFile.empty": "This file has nothing in it to choose from. Choose another file.",
+  "transactions.doSign.unchecked": "This page couldn't check this draft, so nothing was signed. Try again in a moment.",
   "transactions.doCheck.unchecked": "This page couldn't check this change with the 6529 chain, so it can't be signed yet. Try again in a moment."
 }

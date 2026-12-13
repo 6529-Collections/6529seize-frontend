@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
+import type { ChainTypedData } from "@/lib/chain-identity/gateway";
 
 import type { SignedOpName } from "../signedOps";
 
@@ -134,6 +135,23 @@ export interface DoEntry<R = unknown> {
     ctx: DoContext,
     found: DoFound
   ) => Promise<DoSay | null>;
+  /**
+   * A last look at the draft itself, after the page has checked the chain's
+   * draft against the body (checkedDraft.ts) and before the wallet is asked
+   * to sign: the typed data the wallet shows, with the body, the reads,
+   * the context with the fee limit and clock the draft was checked against
+   * (DoSignContext), and what was found. Null to sign; else its refusal in
+   * words, and nothing is signed. It fails closed: a throw, or anything but
+   * null or words, means the draft couldn't be checked, and nothing is
+   * signed (signCheck.ts).
+   */
+  readonly beforeSign?: (
+    typedData: ChainTypedData,
+    body: DoBody,
+    reads: R,
+    ctx: DoSignContext,
+    found: DoFound
+  ) => DoSay | null;
   /** For a change that can't be undone: what the person confirms first. */
   readonly confirm?: DoConfirm<R>;
   /**
@@ -205,6 +223,17 @@ export interface DoContext {
   /** The link's values the entry declares, each checked; else empty. */
   readonly params: DoParams;
   readonly signal: AbortSignal;
+}
+
+/**
+ * The context at Sign (`DoEntry.beforeSign`): the screen's, with the
+ * figures the page checked the draft against (checkedDraft.ts).
+ */
+export interface DoSignContext extends DoContext {
+  /** The fee limit the page showed before Sign, in base units. */
+  readonly mostFee: bigint | null;
+  /** This computer's clock, ms. */
+  readonly now: number;
 }
 
 /**
