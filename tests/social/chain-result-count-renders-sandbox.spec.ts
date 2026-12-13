@@ -288,7 +288,11 @@ test.describe("Counting a decision's result @auth @local-only", () => {
     consoleErrors = [];
     page.on("console", (message) => {
       if (message.type() === "error") {
-        consoleErrors.push(message.text());
+        // A resource that failed to load names its URL only here.
+        const { url } = message.location();
+        consoleErrors.push(
+          url === "" ? message.text() : `${message.text()} (${url})`
+        );
       }
     });
     await page.route("**/api/open-graph**", (route) =>
