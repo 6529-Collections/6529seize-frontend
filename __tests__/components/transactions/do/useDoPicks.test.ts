@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { MessageKey } from "@/i18n/messages";
-import { list, u32, type CeType } from "@/lib/chain/codec/schema";
+import { list, u32, u8, type CeType } from "@/lib/chain/codec/schema";
 import type {
   DoContext,
   DoMany,
@@ -11,7 +11,11 @@ import type {
 import { bodyOf } from "@/lib/chain-transactions/do/fieldValues";
 import type { Form, FormField } from "@/lib/chain-transactions/do/form";
 
-import { pickOffers } from "@/components/transactions/do/useDoPicks";
+import {
+  devStartFlags,
+  pickOffers,
+  startFlagsProblems,
+} from "@/components/transactions/do/useDoPicks";
 
 /**
  * The items an entry's read gives a pick are held to the pick rules as
@@ -143,5 +147,91 @@ describe("pickOffers", () => {
     expect(offers.items.get("id")).toHaveLength(1);
     expect(offers.items.get("ids")).toBeNull();
     expect(logged).toHaveBeenCalledTimes(1);
+  });
+
+  it("names a flag the field's width can't hold, and nothing for one it can", () => {
+    const fits = pickOffers(
+      "test-entry",
+      [formOf(flagsField("perms", u8, [1, 2, 128]))],
+      null,
+      CTX
+    );
+    expect(fits.items.size).toBe(0);
+    expect(logged).not.toHaveBeenCalled();
+    pickOffers(
+      "test-entry",
+      [formOf(flagsField("perms", u8, [1, 256]))],
+      null,
+      CTX
+    );
+    expect(logged).toHaveBeenCalledTimes(1);
+    const [text] = logged.mock.calls[0] as [string];
+    expect(text).toContain("/transactions/do/test-entry");
+    expect(text).toContain('"perms"');
+    expect(text).toContain("bit 256 doesn't fit 8 bits");
+  });
+});
+
+const BIT_WORDS = "transactions.fields.perms" as MessageKey;
+
+function flagsField(
+  name: string,
+  type: CeType,
+  bits: readonly number[]
+): FormField {
+  return {
+    name,
+    path: name,
+    type,
+    how: {
+      kind: "flags",
+      bits: bits.map((value) => ({ value, words: BIT_WORDS })),
+    },
+    label: `transactions.fields.${name}` as MessageKey,
+    optional: false,
+  };
+}
+
+describe("startFlagsProblems", () => {
+  const perms = flagsField("perms", u8, [1, 2]);
+
+  it("names a flags field whose starting value ticks a flag it doesn't offer", () => {
+    expect(startFlagsProblems([perms], { perms: 5 })).toEqual(["perms"]);
+    expect(startFlagsProblems([perms], { perms: "x" })).toEqual(["perms"]);
+  });
+
+  it("names none where each value ticks only flags the field offers", () => {
+    expect(startFlagsProblems([perms], { perms: 3 })).toEqual([]);
+    expect(startFlagsProblems([perms], { perms: "0" })).toEqual([]);
+    expect(startFlagsProblems([perms], {})).toEqual([]);
+  });
+
+  it("looks inside a struct and each row of a list", () => {
+    const row: FormField = {
+      ...flagsField("rows", list(u8, 4), []),
+      how: { kind: "list", item: { kind: "flags", bits: [] } },
+      item: { ...perms, path: "rows[]" },
+    };
+    const group: FormField = {
+      ...flagsField("group", u8, []),
+      how: { kind: "struct", fields: {} },
+      fields: [{ ...perms, path: "group.perms" }],
+    };
+    expect(
+      startFlagsProblems([row, group], {
+        rows: [1, 4, 2],
+        group: { perms: 8 },
+      })
+    ).toEqual(["rows[]", "group.perms"]);
+  });
+
+  it("logs each one in development, naming the entry", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    devStartFlags("test-entry", [perms], { perms: 4 });
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0]?.[0]).toContain(
+      '/transactions/do/test-entry: the prefill of "perms"'
+    );
+    logged.mockRestore();
   });
 });
