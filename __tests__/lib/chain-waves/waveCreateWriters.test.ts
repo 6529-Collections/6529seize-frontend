@@ -808,14 +808,14 @@ describe("createChainWave", () => {
   });
 
   /** A first wave the wallet signed that no block held in time. */
-  const sendPending = async () => {
+  const sendPending = async (signed: unknown = inBlock.draft) => {
     run.mockImplementationOnce(
       async (
         _request: unknown,
         _type: unknown,
         signer: { sign: (draft: unknown) => Promise<unknown> }
       ) => {
-        await signer.sign(inBlock.draft);
+        await signer.sign(signed);
         throw new ChainOperationError("timeout", "Stopped waiting.");
       }
     );
@@ -893,6 +893,11 @@ describe("createChainWave", () => {
   it.each<[string, unknown, number | null]>([
     ["the node holds it in its pool", { status: "pending" }, NOW + 599_000],
     [
+      "the node holds it in its pool, though its finalized time reaches the end",
+      { status: "pending" },
+      NOW + 600_000,
+    ],
+    [
       "the node holds it nowhere, before its finalized time reaches the end",
       null,
       NOW + 599_000,
@@ -932,6 +937,27 @@ describe("createChainWave", () => {
     ).resolves.toMatchObject({ txId: TX });
     expect(txRead).toHaveBeenCalledWith(TX, undefined);
     expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a last wave whose draft gives no end, however late the node's time", async () => {
+    await sendPending({
+      txId: TX,
+      typedData: { primaryType: "WaveCreate", message: { header: {} } },
+    });
+    // A day on, by this computer's clock and by the node's.
+    clock.mockReturnValue(NOW + 86_400_000);
+    nodeSays(null, NOW + 86_400_000);
+    run.mockResolvedValueOnce(inBlock);
+    const again = await createChainWave(config, WALLET, input()).catch(
+      (error: unknown) => error
+    );
+    // Not a second paid wave: a block, the chain's refusal or a reload ends
+    // the wait, not a clock.
+    expect(again).toBeInstanceOf(WavePendingError);
+    expect(again).toMatchObject({ txId: TX });
+    expect(txRead).toHaveBeenCalledWith(TX, undefined);
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the last wave when its read fails past the end, then says it is made once a block holds it", async () => {

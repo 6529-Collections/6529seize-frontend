@@ -112,9 +112,6 @@ const groupMissing = (role: WaveGroupRole, subwave: boolean): string =>
 const adminEveryone = (subwave: boolean): string =>
   `The wave's admin group lets everyone in, so it can't manage a wave. ${nextStep("admin", subwave)}`;
 
-/** How long the gateway drafts a write to live when it isn't told. */
-const DRAFT_VALID_MS = 3_600_000;
-
 const lower = (value: string): string => value.toLowerCase();
 
 const refuse = (sentence: string): never => {
@@ -123,8 +120,8 @@ const refuse = (sentence: string): never => {
 
 /**
  * Each wallet's last new wave, sent without a block holding it yet, and
- * until when it can still land: a second Create before it lands or can't
- * could make two waves. Kept per tab.
+ * until when it can still land, with no end when its draft gives none: a
+ * second Create before it lands or can't could make two waves. Kept per tab.
  */
 const pendingWaves = new Map<
   string,
@@ -152,8 +149,9 @@ export function forgetPendingWaves(): void {
  * a second wave is a choice. Refused by the chain: forgotten. Past its
  * time: forgotten, but only when the node holds it in neither a block nor
  * its pool and the node's own finalized time is at or past `until`, as the
- * in-block follower decides (inBlock.ts). This computer's clock doesn't
- * count, since it can run ahead. Otherwise refused.
+ * in-block follower decides (inBlock.ts). A wave with no end is never past
+ * its time. This computer's clock doesn't count, since it can run ahead.
+ * Otherwise refused.
  */
 async function assertNoWavePending(
   walletId: string,
@@ -404,9 +402,11 @@ async function createChainWaveOnce(
     walletSigning(config, wallet),
     {
       pending: (txId, expiresAt) => {
+        // A draft that gives no end gets none, not one from this computer's
+        // clock. A block, the chain's refusal or a reload ends the wait.
         pendingWaves.set(walletId, {
           txId,
-          until: expiresAt ?? Date.now() + DRAFT_VALID_MS,
+          until: expiresAt ?? Number.POSITIVE_INFINITY,
         });
         return new WavePendingError(WAVE_PENDING, txId);
       },
