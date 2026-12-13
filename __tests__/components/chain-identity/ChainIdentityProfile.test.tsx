@@ -141,6 +141,51 @@ it("picks the banner colours with a colour picker, the hex kept only as its valu
   });
 });
 
+it("takes a banner colour off with Clear, and saves the field empty", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["banner1", "#1F3A8A"]]),
+    },
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+  const first = await screen.findByLabelText("Banner color 1");
+  const second = screen.getByLabelText("Banner color 2");
+  await waitFor(() => expect(first).toHaveValue("#1f3a8a"));
+  const save = screen.getByRole("button", { name: "Save details" });
+  // Only a colour that is set has Clear.
+  expect(
+    screen.queryByRole("button", { name: "Clear banner color 2" })
+  ).not.toBeInTheDocument();
+  // A colour picked here and cleared again is no change.
+  fireEvent.change(second, { target: { value: "#223344" } });
+  expect(save).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Clear banner color 2" }));
+  expect(second).toHaveAccessibleDescription("Not set");
+  expect(save).toBeDisabled();
+  const clear = screen.getByRole("button", { name: "Clear banner color 1" });
+  expect(clear).toHaveTextContent("Clear");
+  fireEvent.click(clear);
+  expect(first).toHaveAccessibleDescription("Not set");
+  expect(
+    screen.queryByRole("button", { name: "Clear banner color 1" })
+  ).not.toBeInTheDocument();
+  expect(save).toBeEnabled();
+  fireEvent.click(save);
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
+  const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
+    string,
+    string
+  >;
+  expect(Object.fromEntries(fields)).toEqual({ banner1: "" });
+});
+
 it("keeps save off until a field differs from the saved profile: it would still cost a fee", async () => {
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: {

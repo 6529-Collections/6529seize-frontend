@@ -54,6 +54,12 @@ const LABEL_KEYS = {
   banner2: "chainIdentity.profile.banner2",
 } as const;
 
+/** The name of each colour's Clear button, for a screen reader. */
+const CLEAR_KEYS = {
+  banner1: "chainIdentity.profile.banner1Clear",
+  banner2: "chainIdentity.profile.banner2Clear",
+} as const;
+
 /** A colour the picker can show: "#1f3a8a". */
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -194,7 +200,18 @@ export default function ChainIdentityProfile({
               );
             }}
           />
-          {hasColor ? null : (
+          {hasColor ? (
+            // A colour set is taken off by saving the field empty.
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={t(locale, CLEAR_KEYS[key])}
+              disabled={action.busy || !current.data}
+              onClick={() => set(key, "")}
+            >
+              {t(locale, "chainIdentity.profile.colorClear")}
+            </Button>
+          ) : (
             <span id={noneId} className={CHAIN_HINT_CLASS}>
               {t(locale, "chainIdentity.profile.colorNone")}
             </span>
