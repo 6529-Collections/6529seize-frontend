@@ -309,6 +309,9 @@ test.describe("Counting a decision's result @auth @local-only", () => {
   }, testInfo) => {
     await answerGateway(page);
     await answerCompetitionApi(page);
+    // The dialog slides and fades in. With reduced motion it opens in
+    // place, so its picture shows it whole.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const size of SIZES) {
       await page.setViewportSize(size);
       await page.goto(`/waves/${WAVE}/decisions/alpha?tab=rules`);
@@ -339,8 +342,14 @@ test.describe("Counting a decision's result @auth @local-only", () => {
       await expect(dialog).toContainText(
         "This result has 28 entries left to count. One count takes up to 16 of them, so it needs about 2 counts. Each one is signed and pays its own fee."
       );
+      // The text is there before the dialog is: wait until its buttons
+      // are on screen.
+      await expect(
+        dialog.getByRole("button", { name: "Confirm", exact: true })
+      ).toBeInViewport();
       await page.screenshot({
         path: testInfo.outputPath(`count-dialog-${size.width}.png`),
+        animations: "disabled",
       });
     }
   });
