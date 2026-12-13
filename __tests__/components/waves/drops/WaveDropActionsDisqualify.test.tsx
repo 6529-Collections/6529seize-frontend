@@ -289,6 +289,7 @@ describe("the disqualify confirmation", () => {
   });
 
   it("offers to count a result that is waiting, then disqualifies again", async () => {
+    // One count takes fewer entries than the result holds.
     jest.mocked(readSettlement).mockResolvedValue({
       decisionId: DECISION,
       counted: true,
@@ -297,7 +298,7 @@ describe("the disqualify confirmation", () => {
       resultTime: 0,
       activeEntries: 40,
       scored: 0,
-      perRequest: 50,
+      perRequest: 16,
     });
     jest.mocked(countChainResult).mockResolvedValue({
       decisionId: DECISION,
@@ -328,7 +329,11 @@ describe("the disqualify confirmation", () => {
     const action = await screen.findByRole("button", {
       name: "Count the result",
     });
-    // Once counted, the next result isn't due.
+    expect(dialog).toHaveTextContent(
+      "This result has 40 entries left to count. One count takes up to 16 of them, so it needs about 3 counts."
+    );
+    // Once counted, the next result isn't due, and nothing of it is
+    // counted yet.
     jest.mocked(readSettlement).mockResolvedValue({
       decisionId: DECISION,
       counted: true,
@@ -337,7 +342,7 @@ describe("the disqualify confirmation", () => {
       resultTime: 0,
       activeEntries: 40,
       scored: 0,
-      perRequest: 50,
+      perRequest: 16,
     });
     fireEvent.click(action);
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -349,6 +354,8 @@ describe("the disqualify confirmation", () => {
       )
     );
     expect(dialog).not.toHaveTextContent("waiting to be counted");
+    // The next result's entries aren't left over from this count.
+    expect(dialog).not.toHaveTextContent("entries left to count");
     expect(
       screen.queryByRole("button", { name: "Count the result" })
     ).toBeNull();

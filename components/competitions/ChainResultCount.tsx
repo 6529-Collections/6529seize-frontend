@@ -46,14 +46,16 @@ export function countProgress(
 
 /**
  * That the result needs more than one count, and about how many, each
- * signed and paid on its own; null when one does it, or when the gateway
- * doesn't say how many entries one count takes.
+ * signed and paid on its own; null when one does it, when the gateway
+ * doesn't say how many entries one count takes, or when no result is due.
+ * Once a count closes the result, the read gives the next one, which
+ * isn't due and has nothing counted yet.
  */
 export function countsNeeded(
   locale: SupportedLocale,
   head: ChainSettlement | null
 ): string | null {
-  if (head === null) {
+  if (head?.due !== true) {
     return null;
   }
   if (head.perRequest === null || !needsMoreThanOne(head)) {
