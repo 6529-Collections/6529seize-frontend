@@ -7,12 +7,14 @@ import {
   CAPABILITY_REVOKE_BODY,
 } from "@/lib/chain/codec/walletOps";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { readGrant } from "@/lib/chain-identity/state";
+import { recordKey, wordsFor } from "@/lib/chain-transactions/records";
 import {
   capabilityAcceptGuard,
   capabilityGrantGuard,
   capabilityRevokeGuard,
+  type GrantOffer,
   type IdentityKeysRead,
+  readGrantOffer,
   readIdentityKeys,
   revocableGrants,
 } from "@/lib/chain-transactions/wallet/grants";
@@ -69,25 +71,86 @@ interface AcceptReads {
   /** The permission's id, lowercase; null for a link that names none. */
   readonly grantId: Hex | null;
   /** Null for none; "unknown" when it didn't read. */
-  readonly grant: Awaited<ReturnType<typeof readGrant>> | "unknown";
+  readonly grant: GrantOffer | null | "unknown";
+  /** The handle of the identity that gave it; null for none or unread. */
+  readonly grantorHandle: string | null;
   /** The operations GET /v1/ops lists, by name. */
   readonly listedOps: readonly string[];
+  /** The same operations' names, by their codes. */
+  readonly opNames: Readonly<Record<number, string>>;
 }
 
 async function readAccept(ctx: DoContext): Promise<AcceptReads> {
   const { params, signal } = ctx;
   const grantId = (params["grant"]?.toLowerCase() ?? null) as Hex | null;
   const [grant, ops] = await Promise.all([
-    grantId === null
-      ? null
-      : readGrant(grantId, Date.now(), signal).catch(() => "unknown" as const),
+    grantId === null ? null : readGrantOffer(grantId, signal),
     chainGateway.getOps(signal).catch(() => null),
   ]);
+  const grantorHandle =
+    grant === null || grant === "unknown"
+      ? null
+      : await chainGateway
+          .getIdentity(grant.grantor, signal)
+          .then((found) => found?.handle ?? null)
+          .catch(() => null);
+  const listed = ops?.ops ?? [];
   return {
     grantId,
     grant,
-    listedOps: (ops?.ops ?? []).map((op) => op.name),
+    grantorHandle,
+    listedOps: listed.map((op) => op.name),
+    opNames: Object.fromEntries(listed.map((op) => [op.opType, op.name])),
   };
+}
+
+/** A kind of transaction a permission covers, by its record's label. */
+function kindSay(code: number, opNames: AcceptReads["opNames"]): DoSay {
+  const name = opNames[code] ?? null;
+  return name !== null && wordsFor(name) !== null
+    ? { words: recordKey(name, "label") }
+    : {
+        words: "transactions.do.permitAccept.kind.other",
+        values: { code: `0x${code.toString(16).padStart(4, "0")}` },
+      };
+}
+
+/**
+ * What a person accepts, kept on screen above the review: who gave the
+ * permission, each kind of transaction it covers, and when it starts and
+ * ends.
+ */
+function acceptNotes(reads: AcceptReads): DoSay[] {
+  const { grant, grantorHandle } = reads;
+  if (grant === null || grant === "unknown") {
+    return [];
+  }
+  const count = grant.ops.length;
+  const lines: DoSay[] = [
+    {
+      words: "transactions.do.permitAccept.from",
+      values: { identity: grantorHandle ?? grant.grantor },
+    },
+    count === 1
+      ? { words: "transactions.do.permitAccept.kinds.one" }
+      : { words: "transactions.do.permitAccept.kinds", values: { count } },
+    ...grant.ops.map((code) => kindSay(code, reads.opNames)),
+  ];
+  if (grant.notBefore > Date.now()) {
+    lines.push({
+      words: "transactions.do.permitAccept.starts",
+      values: { time: time(grant.notBefore) },
+    });
+  }
+  lines.push(
+    grant.expiresAt > 0
+      ? {
+          words: "transactions.do.permitAccept.ends",
+          values: { time: time(grant.expiresAt) },
+        }
+      : { words: "transactions.do.permitAccept.noEnd" }
+  );
+  return lines;
 }
 
 /** A fee limit of one $fake6529, in base units. */
@@ -276,6 +339,7 @@ export const WALLET_PERMISSION_ENTRIES: readonly DoEntry[] = [
     query: { grant: isWord },
     reads: readAccept,
     fields: ACCEPT_FIELDS,
+    notes: (_body, reads) => acceptNotes(reads),
     guard: (body, reads, ctx) => {
       const { grantId, grant, listedOps } = reads;
       if (grantId === null || grant === null) {

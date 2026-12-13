@@ -7,6 +7,7 @@ import type { Hex } from "viem";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { LaterOpType, OpType } from "@/lib/chain/codec/ops";
 import type { CapabilityGrantBody } from "@/lib/chain/codec/ops";
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   capabilityAcceptGuard,
   capabilityGrantGuard,
@@ -14,9 +15,11 @@ import {
   capabilityRevokePrefill,
   capabilityRevokeProblem,
   grantOf,
+  grantOfferOf,
   grantStateProblem,
   identityKeysOf,
   MAX_GRANT_MS,
+  readGrantOffer,
   revocableGrants,
   type GrantReads,
   type IdentityKeysRead,
@@ -420,5 +423,66 @@ describe("answering a permission", () => {
     expect(
       capabilityAcceptGuard(answer, { listedOps: ["CAPABILITY_ACCEPT"] })
     ).toBeNull();
+  });
+
+  // As chain-api `json.rs` writes the record: integers to 32 bits as
+  // numbers, wider ones as decimal strings.
+  const fields = {
+    version: 3,
+    grantor: OTHER.toUpperCase().replace("0X", "0x"),
+    granteeKind: 2,
+    grantee: ME,
+    ops: [0x0102, 0x0701],
+    flags: 0,
+    scopes: [],
+    budgets: [],
+    notBefore: "0",
+    expiresAt: "1800000000000",
+    acceptMode: 1,
+    status: 1,
+  };
+
+  it("reads the whole grant a person is asked to accept", () => {
+    expect(grantOfferOf(fields)).toEqual({
+      version: 3,
+      grantor: OTHER,
+      ops: [0x0102, 0x0701],
+      notBefore: 0,
+      expiresAt: 1_800_000_000_000,
+    });
+    for (const broken of [
+      { ...fields, grantor: "0x12" },
+      { ...fields, ops: ["0x0102"] },
+      { ...fields, expiresAt: "soon" },
+      { ...fields, version: undefined },
+      null,
+    ]) {
+      expect(grantOfferOf(broken)).toBeNull();
+    }
+  });
+
+  it("reads it by its id from its state record, and says when it can't", async () => {
+    const getState = jest.spyOn(chainGateway, "getState");
+    const id = `0x${"11".repeat(32)}` as Hex;
+    try {
+      getState.mockResolvedValue({ key: id, value: "0x", valueFields: fields });
+      await expect(readGrantOffer(id)).resolves.toMatchObject({ version: 3 });
+      expect(getState).toHaveBeenCalledWith(
+        `0x0301${"11".repeat(32)}`,
+        undefined
+      );
+      getState.mockResolvedValue({ key: id, value: null, valueFields: null });
+      await expect(readGrantOffer(id)).resolves.toBeNull();
+      getState.mockResolvedValue({
+        key: id,
+        value: "0x",
+        valueFields: { ...fields, ops: "all" },
+      });
+      await expect(readGrantOffer(id)).resolves.toBe("unknown");
+      getState.mockRejectedValue(new Error("offline"));
+      await expect(readGrantOffer(id)).resolves.toBe("unknown");
+    } finally {
+      getState.mockRestore();
+    }
   });
 });

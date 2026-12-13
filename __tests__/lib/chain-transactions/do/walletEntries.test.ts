@@ -27,6 +27,7 @@ import { refusalKey } from "@/lib/chain-transactions/records";
 import {
   type GrantRead,
   type IdentityKeysRead,
+  readGrantOffer,
   readIdentityKeys,
 } from "@/lib/chain-transactions/wallet/grants";
 import { shortAddress } from "@/lib/chain-transactions/wallet/members";
@@ -58,6 +59,7 @@ jest.mock("@/lib/chain-transactions/wallet/walletRules", () => ({
 }));
 jest.mock("@/lib/chain-transactions/wallet/grants", () => ({
   ...jest.requireActual("@/lib/chain-transactions/wallet/grants"),
+  readGrantOffer: jest.fn(),
   readIdentityKeys: jest.fn(),
 }));
 
@@ -893,7 +895,13 @@ describe("the screens of an identity's permissions", () => {
 
   it("accepts the permission a link names, at the version read", () => {
     const grantId: Hex = `0x${"22".repeat(32)}`;
-    const held = { active: true, version: 3, expiresAtMs: T + DAY };
+    const held = {
+      version: 3,
+      grantor: principal,
+      ops: [0x0102],
+      notBefore: 0,
+      expiresAt: T + DAY,
+    };
     const reads = { grantId, grant: held, listedOps: [] };
     expect(fixed("accept-permission", "expectedVersion", {}, reads)).toBe(3);
     expect(guard("accept-permission", {}, reads)).toEqual({
@@ -909,6 +917,79 @@ describe("the screens of an identity's permissions", () => {
     expect(guard("accept-permission", {}, { ...reads, grant: null })).toEqual({
       words: "transactions.do.permitAccept.noGrant",
     });
+  });
+
+  it("shows who gave the permission, each kind it covers, and when it ends", async () => {
+    const grantId: Hex = `0x${"22".repeat(32)}`;
+    const offer = {
+      version: 3,
+      grantor: principal,
+      ops: [0x0102, 0x0999],
+      notBefore: Date.now() + DAY,
+      expiresAt: Date.now() + 30 * DAY,
+    };
+    const offered = jest.mocked(readGrantOffer).mockResolvedValue(offer);
+    const ops = jest.spyOn(chainGateway, "getOps").mockResolvedValue({
+      ops: [{ opType: 0x0102, name: "HANDLE_CLAIM" }],
+    } as never);
+    const found = jest
+      .spyOn(chainGateway, "getIdentity")
+      .mockResolvedValue({ handle: "giver" } as never);
+    const link = ctx(WHO.P, { grant: grantId });
+    try {
+      const reads = await entry("accept-permission").reads?.(link);
+      expect(offered).toHaveBeenCalledWith(grantId, link.signal);
+      expect(found).toHaveBeenCalledWith(principal, link.signal);
+      expect(notes("accept-permission", {}, reads)).toEqual([
+        {
+          words: "transactions.do.permitAccept.from",
+          values: { identity: "giver" },
+        },
+        { words: "transactions.do.permitAccept.kinds", values: { count: 2 } },
+        { words: "transactions.records.HANDLE_CLAIM.label" },
+        {
+          words: "transactions.do.permitAccept.kind.other",
+          values: { code: "0x0999" },
+        },
+        {
+          words: "transactions.do.permitAccept.starts",
+          values: { time: time(offer.notBefore) },
+        },
+        {
+          words: "transactions.do.permitAccept.ends",
+          values: { time: time(offer.expiresAt) },
+        },
+      ]);
+      // With no handle the identity's whole id names it; no end says so.
+      found.mockRejectedValue(new Error("offline"));
+      offered.mockResolvedValue({
+        ...offer,
+        ops: [0x0102],
+        notBefore: 0,
+        expiresAt: 0,
+      });
+      const plain = await entry("accept-permission").reads?.(link);
+      expect(notes("accept-permission", {}, plain)).toEqual([
+        {
+          words: "transactions.do.permitAccept.from",
+          values: { identity: principal },
+        },
+        { words: "transactions.do.permitAccept.kinds.one" },
+        { words: "transactions.records.HANDLE_CLAIM.label" },
+        { words: "transactions.do.permitAccept.noEnd" },
+      ]);
+      // A grant that didn't read shows nothing, and the guard says why.
+      offered.mockResolvedValue("unknown");
+      const unread = await entry("accept-permission").reads?.(link);
+      expect(notes("accept-permission", {}, unread)).toEqual([]);
+      expect(guard("accept-permission", {}, unread)).toEqual({
+        words: "transactions.do.permit.unread",
+      });
+    } finally {
+      offered.mockReset();
+      ops.mockRestore();
+      found.mockRestore();
+    }
   });
 
   it("ends a permission it gave, at the version read", () => {

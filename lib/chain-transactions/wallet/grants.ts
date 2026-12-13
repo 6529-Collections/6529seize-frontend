@@ -8,7 +8,7 @@ import type {
   CapabilityAcceptBody,
   CapabilityRevokeBody,
 } from "@/lib/chain/codec/walletOps";
-import { chainGatewayGet } from "@/lib/chain-identity/gateway";
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import type { Say } from "@/lib/chain-transactions/send";
 
 import { refusalWords } from "./refusals";
@@ -227,6 +227,80 @@ export async function readIdentityKeys(
       { signal, query: { at: "head" }, nullOn404: true }
     );
     return data === null ? null : (identityKeysOf(data) ?? "unknown");
+  } catch {
+    return "unknown";
+  }
+}
+
+/** A grant as its state record holds it: what a person accepting it sees. */
+export interface GrantOffer {
+  /** The version an answer names, so the chain refuses it if it changed. */
+  readonly version: number;
+  /** The identity that gave it. */
+  readonly grantor: Hex;
+  /** The kinds of transaction it covers, by their codes. */
+  readonly ops: readonly number[];
+  readonly notBefore: number;
+  readonly expiresAt: number;
+}
+
+/** A record's integer: a JSON number to 32 bits, a decimal string past. */
+const recordInt = (value: unknown): number | null => {
+  const n =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return whole(n) ? n : null;
+};
+
+/**
+ * A grant's state record (`Capability[grantId]`, chain-exec
+ * `typed::accounts`) as chain-api `json.rs` writes its fields; null if
+ * any part a person is shown doesn't read.
+ */
+export function grantOfferOf(fields: unknown): GrantOffer | null {
+  if (!isRecord(fields)) {
+    return null;
+  }
+  const version = recordInt(fields["version"]);
+  const grantor = word(fields["grantor"]);
+  const ops = fields["ops"];
+  const notBefore = recordInt(fields["notBefore"]);
+  const expiresAt = recordInt(fields["expiresAt"]);
+  if (
+    version === null ||
+    grantor === null ||
+    !Array.isArray(ops) ||
+    !ops.every(whole) ||
+    notBefore === null ||
+    expiresAt === null
+  ) {
+    return null;
+  }
+  return { version, grantor, ops, notBefore, expiresAt };
+}
+
+/** The family of a grant's state record (`Capability`, 0x0301). */
+const CAPABILITY_FAMILY = "0301";
+
+/**
+ * The grant with this id, read whole at the head: null for none;
+ * "unknown" when the node can't answer or the record doesn't read.
+ */
+export async function readGrantOffer(
+  grantId: Hex,
+  signal?: AbortSignal
+): Promise<GrantOffer | null | "unknown"> {
+  const id = word(grantId);
+  if (id === null) {
+    return "unknown";
+  }
+  try {
+    const record = await chainGateway.getState(
+      `0x${CAPABILITY_FAMILY}${id.slice(2)}`,
+      signal
+    );
+    return record.valueFields === null
+      ? null
+      : (grantOfferOf(record.valueFields) ?? "unknown");
   } catch {
     return "unknown";
   }
