@@ -4,13 +4,28 @@ import type { MessageKey } from "@/i18n/messages";
 import { sortSetEntries } from "@/lib/chain/codec/ce";
 import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
-import { addressWord } from "@/lib/chain-identity/state";
-import { docCid } from "@/lib/chain-waves/docs";
 
-import { checksumOk, handleOf, parseAmount, plainAmount } from "../send";
-
-import type { DoBody, DoSay } from "./entry";
+import type { DoBody, DoMany, DoSay } from "./entry";
 import type { FormField } from "./form";
+import { fileOf, flagsOf, type FileTyped } from "./kinds";
+import {
+  accountOf,
+  amountOf,
+  dateValue,
+  documentOf,
+  EMPTY,
+  identityOf,
+  isDocKept,
+  isDocTyped,
+  opsOf,
+  P,
+  say,
+  textOf,
+  textValue,
+  walletOf,
+  wholeNumber,
+  withText,
+} from "./leafValues";
 
 /**
  * What the person typed or picked, field by field, and the body it makes.
@@ -42,6 +57,7 @@ export type Typed =
   | null
   | DocTyped
   | DocKept
+  | FileTyped
   | readonly Typed[]
   | { readonly [name: string]: Typed };
 
@@ -63,12 +79,13 @@ export interface ValueContext {
 
 /**
  * One item a pick offers, as reading the body needs it: its key (unique
- * among the pick's items), its value, and the other body fields choosing
- * it fills in.
+ * among the pick's items), its value, why it can't be picked now if it
+ * can't, and the other body fields choosing it fills in.
  */
 export interface PickOffer {
-  readonly key?: string;
+  readonly key: string;
   readonly value: unknown;
+  readonly unavailable?: DoSay;
   readonly sets?: DoBody;
 }
 
@@ -82,258 +99,12 @@ export type Parsed =
       readonly doc?: Uint8Array;
       /** What the item picked sets in other fields. */
       readonly sets?: DoBody;
+      /** A value it writes in a field beside it: an account's kind. */
+      readonly beside?: { readonly field: string; readonly value: number };
     }
   | { readonly problem: DoSay }
   | { readonly waiting: true }
   | { readonly empty: true };
-
-const EMPTY: Parsed = { empty: true };
-const WAITING: Parsed = { waiting: true };
-
-const say = (
-  words: string,
-  values?: Readonly<Record<string, string | number>>
-): Parsed => ({
-  problem: {
-    words: words as MessageKey,
-    ...(values === undefined ? {} : { values }),
-  },
-});
-
-const P = "transactions.doScreen.problem";
-
-const isDocTyped = (typed: Typed): typed is DocTyped =>
-  typeof typed === "object" &&
-  typed !== null &&
-  !Array.isArray(typed) &&
-  "bytes" in typed;
-
-const isDocKept = (typed: Typed): typed is DocKept =>
-  typeof typed === "object" &&
-  typed !== null &&
-  !Array.isArray(typed) &&
-  "kept" in typed;
-
-const textOf = (typed: Typed): string =>
-  typeof typed === "string" ? typed.trim() : "";
-
-/** An integer as the body takes it for `type`. */
-const intValue = (type: CeType, n: bigint): number | string =>
-  (type.kind === "uint" || type.kind === "int") && type.bits <= 32
-    ? Number(n)
-    : n.toString();
-
-/** The range an integer type holds. */
-function intRange(type: CeType): { readonly min: bigint; readonly max: bigint } {
-  if (type.kind === "int") {
-    const half = 1n << BigInt(type.bits - 1);
-    return { min: -half, max: half - 1n };
-  }
-  const bits = type.kind === "uint" ? type.bits : 256;
-  return { min: 0n, max: (1n << BigInt(bits)) - 1n };
-}
-
-/**
- * A whole number typed, within the type's range and the field's. `show`
- * writes a limit as the person reads it (an amount of $fake6529 in
- * $fake6529, not its base units).
- */
-function wholeNumber(
-  text: string,
-  type: CeType,
-  limits: { readonly min?: bigint; readonly max?: bigint },
-  show: (n: bigint) => string = (n) => n.toString()
-): Parsed {
-  const plain = text.replace(/,/g, "");
-  if (!/^-?\d{1,78}$/.test(plain)) {
-    return say(`${P}.whole`);
-  }
-  const n = BigInt(plain);
-  const range = intRange(type);
-  const min = limits.min !== undefined && limits.min > range.min ? limits.min : range.min;
-  const max = limits.max !== undefined && limits.max < range.max ? limits.max : range.max;
-  if (n < min) {
-    return say(`${P}.atLeast`, { min: show(min) });
-  }
-  if (n > max) {
-    return say(`${P}.atMost`, { max: show(max) });
-  }
-  return { value: intValue(type, n) };
-}
-
-/** An amount of the network's currency as the person reads it. */
-const currencyText = (units: bigint): string => `${plainAmount(units)} $fake6529`;
-
-const DAY_MS = 86_400_000;
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TIME = /^(\d{2}):(\d{2})$/;
-const TIME_S = /^(\d{2}):(\d{2}):(\d{2})$/;
-
-/** A date typed as YYYY-MM-DD, or with a time, read as UTC; null if not one. */
-function utcMs(text: string, withTime: boolean): number | null {
-  const [day = "", time, extra] = text.split("T");
-  const date = DATE.exec(day);
-  if (date === null || extra !== undefined || withTime !== (time !== undefined)) {
-    return null;
-  }
-  const clock =
-    time === undefined ? ["", "0", "0", "0"] : (TIME.exec(time) ?? TIME_S.exec(time));
-  if (clock === null) {
-    return null;
-  }
-  const [, y, mo, d] = date;
-  const [, h = "0", mi = "0", s = "0"] = clock;
-  const ms = Date.UTC(
-    Number(y),
-    Number(mo) - 1,
-    Number(d),
-    Number(h),
-    Number(mi),
-    Number(s)
-  );
-  const back = new Date(ms);
-  return back.getUTCDate() === Number(d) && back.getUTCMonth() === Number(mo) - 1
-    ? ms
-    : null;
-}
-
-function dateValue(
-  kind: "day" | "timeS" | "timeMs",
-  text: string,
-  type: CeType
-): Parsed {
-  const ms = utcMs(text, kind !== "day");
-  if (ms === null) {
-    return say(kind === "day" ? `${P}.date` : `${P}.dateTime`);
-  }
-  let n: bigint;
-  if (kind === "day") {
-    n = BigInt(Math.floor(ms / DAY_MS));
-  } else if (kind === "timeS") {
-    n = BigInt(Math.floor(ms / 1000));
-  } else {
-    n = BigInt(ms);
-  }
-  const { min, max } = intRange(type);
-  return n < min || n > max ? say(`${P}.dateRange`) : { value: intValue(type, n) };
-}
-
-const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-const ID = /^0x[0-9a-fA-F]{64}$/;
-const ZERO_ADDRESS = /^0x0{40}$/;
-
-/** A wallet's address as the body takes it: itself, or its 32-byte word. */
-const walletValue = (address: string, type: CeType): Hex => {
-  const lower = address.toLowerCase() as Hex;
-  return type.kind === "address" ? lower : addressWord(lower);
-};
-
-function walletOf(text: string, type: CeType): Parsed {
-  if (!ADDRESS.test(text)) {
-    return say(`${P}.wallet`);
-  }
-  if (!checksumOk(text)) {
-    return say("transactions.send.to.checksum");
-  }
-  if (ZERO_ADDRESS.test(text)) {
-    return say("transactions.send.to.zero");
-  }
-  return { value: walletValue(text, type) };
-}
-
-/** An identity, by handle or by its 64-digit ID, as its ID. */
-function identityOf(text: string, ctx: ValueContext): Parsed {
-  if (ID.test(text)) {
-    const answer = ctx.lookup(text);
-    if (answer?.accountKind === undefined) {
-      return WAITING;
-    }
-    return answer.accountKind === null
-      ? say(`${P}.noIdentity`)
-      : { value: text.toLowerCase() };
-  }
-  const handle = handleOf(text);
-  if (handle === null) {
-    return say(`${P}.identity`);
-  }
-  const found = ctx.lookup(text)?.handle;
-  if (found === undefined) {
-    return WAITING;
-  }
-  if (found === "unknown") {
-    return say("transactions.send.to.handleUnanswered");
-  }
-  return found === null
-    ? say("transactions.send.to.noHandle", { handle: `@${handle}` })
-    : { value: found.principalId.toLowerCase() };
-}
-
-/** An identity or a wallet, as the person chooses: a handle, an ID or an address. */
-function accountOf(text: string, type: CeType, ctx: ValueContext): Parsed {
-  if (ADDRESS.test(text)) {
-    return walletOf(text, type);
-  }
-  if (!ID.test(text) && handleOf(text) === null) {
-    return say(`${P}.account`);
-  }
-  return identityOf(text, ctx);
-}
-
-/** An amount of the network's currency (18 places), or a whole count of units. */
-function amountOf(
-  text: string,
-  type: CeType,
-  how: Extract<FormField["how"], { kind: "amount" }>,
-  body: DoBody,
-  ctx: ValueContext
-): Parsed {
-  const asset = how.asset === undefined ? ctx.currency : body[how.asset];
-  if (typeof asset !== "string") {
-    return WAITING;
-  }
-  const limits = {
-    ...(how.min === undefined ? {} : { min: how.min }),
-    ...(how.max === undefined ? {} : { max: how.max }),
-  };
-  if (ctx.currency === null || asset.toLowerCase() !== ctx.currency) {
-    return wholeNumber(text, type, { min: 1n, ...limits });
-  }
-  const read = parseAmount(text);
-  if ("problem" in read) {
-    return { problem: { words: read.problem } };
-  }
-  return wholeNumber(read.units.toString(), type, limits, currencyText);
-}
-
-const utf8Length = (text: string): number =>
-  new TextEncoder().encode(text).length;
-
-function textValue(kind: "text" | "handle", text: string, type: CeType): Parsed {
-  if (kind === "handle") {
-    const handle = handleOf(text);
-    return handle === null ? say(`${P}.handle`) : { value: handle };
-  }
-  const max = type.kind === "string" ? type.max : Infinity;
-  return utf8Length(text) > max ? say(`${P}.tooLong`, { max }) : { value: text };
-}
-
-/** Kinds of transaction, by code ("0x0901"); a set's sorted, without repeats. */
-function opsOf(typed: Typed, type: CeType): Parsed {
-  const many = type.kind === "list" || type.kind === "set";
-  const texts = Array.isArray(typed) ? typed.map(textOf) : [textOf(typed)];
-  const codes = [
-    ...new Set(
-      texts.filter((t) => /^0x[0-9a-f]{4}$/i.test(t)).map((t) => Number(t))
-    ),
-  ].sort((a, b) => a - b);
-  if (codes.length === 0) {
-    return EMPTY;
-  }
-  if (many) {
-    return { value: codes };
-  }
-  return codes.length === 1 ? { value: codes[0] } : say(`${P}.pickOne`);
-}
 
 /** A stable key for a value, bigints included. */
 export const pickKey = (value: unknown): string =>
@@ -341,64 +112,72 @@ export const pickKey = (value: unknown): string =>
     typeof v === "bigint" ? `${v.toString()}n` : v
   );
 
-/**
- * What tells a pick's items apart: the key its entry gives it, else its
- * value with what it sets. Never the value alone: two items with the same
- * value that set different fields are different choices.
- */
-export const itemKey = (item: PickOffer): string =>
-  // Temporary: remove this fallback once DoPickItem's `key` is required.
-  item.key ?? pickKey([item.value, item.sets ?? null]);
-
 /** A key two of a pick's items share, or null when each is its own. */
 export function sharedKey(items: readonly PickOffer[]): string | null {
   const seen = new Set<string>();
   for (const item of items) {
-    const key = itemKey(item);
-    if (seen.has(key)) {
-      return key;
+    if (seen.has(item.key)) {
+      return item.key;
     }
-    seen.add(key);
+    seen.add(item.key);
   }
   return null;
 }
 
-/** A document: one already kept, or a file or text given now. */
-function documentOf(typed: Typed): Parsed {
-  if (isDocKept(typed)) {
-    return { value: typed.kept };
+/** The keys a pick holds: one, or several in the order picked. */
+const keysOf = (typed: Typed): string[] => {
+  if (Array.isArray(typed)) {
+    return (typed as readonly Typed[]).map(textOf).filter((key) => key !== "");
   }
-  return isDocTyped(typed) && typed.bytes.length > 0
-    ? { value: docCid(typed.bytes), doc: typed.bytes }
-    : EMPTY;
-}
+  const key = textOf(typed);
+  return key === "" ? [] : [key];
+};
 
 /**
- * The item picked, by its key, with what it sets. A pick whose items
- * share a key is the entry's mistake, and the field refuses.
+ * The items picked, by their keys, and what they set: one item, or
+ * several (`many`) listed in the items' order ("any") or in the order
+ * picked ("ordered"). A pick whose items share a key is the entry's
+ * mistake, and the field refuses; so is an item of several that sets
+ * another field. An item that can't be picked now says why.
  */
-function pickedOf(typed: Typed, items: readonly PickOffer[]): Parsed {
+export function pickedOf(
+  typed: Typed,
+  items: readonly PickOffer[],
+  many: DoMany | undefined
+): Parsed {
   if (sharedKey(items) !== null) {
     return { problem: { words: "transactions.doScreen.cantFill" } };
   }
-  const key = textOf(typed);
-  if (key === "") {
+  const keys = keysOf(typed);
+  if (keys.length === 0) {
     return EMPTY;
   }
-  const item = items.find((i) => itemKey(i) === key);
-  if (item === undefined) {
+  const picked = keys.map((key) => items.find((item) => item.key === key));
+  const gone = picked.some((item) => item === undefined);
+  const chosen = picked.filter((item) => item !== undefined);
+  const blocked = chosen.find((item) => item.unavailable !== undefined);
+  if (gone || (many === undefined && chosen.length > 1)) {
     return say(`${P}.pickOne`);
   }
-  return item.sets === undefined
-    ? { value: item.value }
-    : { value: item.value, sets: item.sets };
+  if (blocked?.unavailable !== undefined) {
+    return { problem: blocked.unavailable };
+  }
+  if (many === undefined) {
+    const [item] = chosen;
+    if (item === undefined) {
+      return EMPTY;
+    }
+    return item.sets === undefined
+      ? { value: item.value }
+      : { value: item.value, sets: item.sets };
+  }
+  if (chosen.some((item) => item.sets !== undefined)) {
+    return { problem: { words: "transactions.doScreen.cantFill" } };
+  }
+  const listed =
+    many === "ordered" ? chosen : items.filter((item) => chosen.includes(item));
+  return { value: listed.map((item) => item.value) };
 }
-
-/** A typed field's reading: empty when nothing is typed. */
-const withText = (typed: Typed, read: (text: string) => Parsed): Parsed => {
-  const text = textOf(typed);
-  return text === "" ? EMPTY : read(text);
-};
 
 /** One leaf field's reading. */
 function leafOf(
@@ -417,15 +196,19 @@ function leafOf(
     case "ops":
       return opsOf(typed, type);
     case "document":
-      return documentOf(typed);
+      return documentOf(typed, how.empty === true);
     case "pick":
-      return pickedOf(typed, ctx.picks(at));
+      return pickedOf(typed, ctx.picks(at), how.many);
+    case "flags":
+      return flagsOf(typed, how, type);
+    case "file":
+      return fileOf(typed, how, at);
     case "wallet":
       return withText(typed, (text) => walletOf(text, type));
     case "identity":
       return withText(typed, (text) => identityOf(text, ctx));
     case "account":
-      return withText(typed, (text) => accountOf(text, type, ctx));
+      return withText(typed, (text) => accountOf(text, type, how, ctx));
     case "amount":
       return withText(typed, (text) => amountOf(text, type, how, body, ctx));
     case "number":
@@ -471,6 +254,8 @@ export interface BodyReading {
    * themselves each time, so the body always matches the pick.
    */
   readonly sets: DoBody;
+  /** Fields the body says aren't typed (`when`), set from it instead. */
+  readonly hidden: readonly string[];
 }
 
 interface Walk {
@@ -481,6 +266,7 @@ interface Walk {
   readonly empty: string[];
   readonly docs: Uint8Array[];
   readonly sets: Record<string, unknown>;
+  readonly hidden: string[];
 }
 
 const recordOf = (typed: Typed): Readonly<Record<string, Typed>> =>
@@ -536,7 +322,7 @@ function rowsOf(
   field: FormField & { readonly item: FormField },
   typed: Typed,
   at: string,
-  siblings: DoBody,
+  siblings: Record<string, unknown>,
   walk: Walk
 ): unknown[] {
   const { item } = field;
@@ -551,21 +337,60 @@ function rowsOf(
   return setOrder(field.type, values);
 }
 
-/** One field's value, a struct's and a list's included; undefined when not read. */
+/**
+ * Fields read in order: the rest; then amounts whose asset or places
+ * another field gives; then those the body may hide.
+ */
+const readOrder = (field: FormField): number => {
+  const { how } = field;
+  if (how.when !== undefined) {
+    return 2;
+  }
+  return how.kind === "amount" &&
+    (how.asset !== undefined || how.decimals !== undefined)
+    ? 1
+    : 0;
+};
+
+/** A struct's fields, each read in order into its own record. */
+function structOf(
+  fields: readonly FormField[],
+  typed: Typed,
+  at: string,
+  walk: Walk,
+  out: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const own = recordOf(typed);
+  const ordered = [...fields].sort((a, b) => readOrder(a) - readOrder(b));
+  for (const inner of ordered) {
+    const place = at === "" ? inner.name : `${at}.${inner.name}`;
+    const value = valueOf(inner, own[inner.name] ?? null, place, out, walk);
+    if (value !== undefined) {
+      out[inner.name] = value;
+    }
+  }
+  return out;
+}
+
+/**
+ * One field's value, a struct's and a list's included; undefined when not
+ * read. A field the body says isn't typed (`when`) takes the value the
+ * body gives it (`otherwise`), and shows nothing.
+ */
 function valueOf(
   field: FormField,
   typed: Typed,
   at: string,
-  siblings: DoBody,
+  siblings: Record<string, unknown>,
   walk: Walk
 ): unknown {
+  const { when, otherwise } = field.how;
+  if (when !== undefined && !when(siblings)) {
+    walk.hidden.push(at);
+    return otherwise(siblings);
+  }
   if (field.fields !== undefined) {
-    const own = recordOf(typed);
-    const out: Record<string, unknown> = {};
-    for (const inner of field.fields) {
-      out[inner.name] = valueOf(inner, own[inner.name] ?? null, `${at}.${inner.name}`, out, walk);
-    }
-    return out;
+    return structOf(field.fields, typed, at, walk);
   }
   if (field.item !== undefined) {
     return rowsOf({ ...field, item: field.item }, typed, at, siblings, walk);
@@ -573,18 +398,24 @@ function valueOf(
   return leafValue(field, typed, at, siblings, walk);
 }
 
-/** A leaf field's value, its document and its pick's sets noted on the way. */
+/**
+ * A leaf field's value, with its document, its pick's sets and the kind
+ * it writes beside it noted on the way.
+ */
 function leafValue(
   field: FormField,
   typed: Typed,
   at: string,
-  siblings: DoBody,
+  siblings: Record<string, unknown>,
   walk: Walk
 ): unknown {
   const read = leafOf(field, typed, at, siblings, walk.ctx);
   if ("value" in read) {
     if (read.doc !== undefined) {
       walk.docs.push(read.doc);
+    }
+    if (read.beside !== undefined) {
+      siblings[read.beside.field] = read.beside.value;
     }
     if (read.sets !== undefined) {
       // A pick's sets name body fields, so only a pick at the top of the
@@ -609,7 +440,8 @@ function leafValue(
 
 /**
  * The body `typed` makes for `fields`, and what stands in its way. An
- * amount whose asset another field names is read after the others.
+ * amount whose asset another field names is read after the others, and a
+ * field the body may hide after those.
  */
 export function bodyOf(
   fields: readonly FormField[],
@@ -624,14 +456,9 @@ export function bodyOf(
     empty: [],
     docs: [],
     sets: {},
+    hidden: [],
   };
-  const later = (f: FormField) => f.how.kind === "amount" && f.how.asset !== undefined;
-  for (const field of [...fields.filter((f) => !later(f)), ...fields.filter(later)]) {
-    const value = valueOf(field, typed[field.name] ?? null, field.name, walk.body, walk);
-    if (value !== undefined) {
-      walk.body[field.name] = value;
-    }
-  }
+  structOf(fields, typed, "", walk, walk.body);
   return {
     body: walk.body,
     problems: walk.problems,
@@ -639,5 +466,6 @@ export function bodyOf(
     empty: walk.empty,
     docs: walk.docs,
     sets: walk.sets,
+    hidden: walk.hidden,
   };
 }

@@ -9,17 +9,20 @@ import {
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
-import type { DoField } from "@/lib/chain-transactions/do/entry";
-import {
-  itemKey,
-  type AccountAnswer,
-  type DocTyped,
-  type Typed,
+import type {
+  DoMany,
+  DoPickItem,
+  DoSay,
+} from "@/lib/chain-transactions/do/entry";
+import type {
+  AccountAnswer,
+  DocTyped,
+  Typed,
 } from "@/lib/chain-transactions/do/fieldValues";
 
 import { SayLine } from "../txUi";
 
-import { sayText } from "./doWords";
+import { sayLine, sayText } from "./doWords";
 
 /**
  * The inputs of a /transactions/do form, one per kind of field (entry.ts
@@ -27,18 +30,19 @@ import { sayText } from "./doWords";
  * `Typed`). The form reads the body from them; they never write it.
  */
 
-/** One item a pick field offers. */
-export type PickItem = ReturnType<
-  Extract<DoField, { kind: "pick" }>["items"]
->[number];
-
 /** What every input gets: its id, its words' locale, and whether the form is busy. */
-interface InputBase {
+export interface InputBase {
   readonly locale: SupportedLocale;
   readonly id: string;
   readonly busy: boolean;
   /** The id of the lines under it: its help, its hint and its problem. */
   readonly describedBy: string;
+}
+
+/** An input of one kind of field: what is typed in it, and its change. */
+export interface KindInputProps extends InputBase {
+  readonly typed: Typed;
+  readonly onChange: (typed: Typed) => void;
 }
 
 const textOf = (typed: Typed): string =>
@@ -214,9 +218,61 @@ export function DoChoiceInput({
   );
 }
 
+/** The keys picked: one, or several in the order picked. */
+const pickedKeys = (typed: Typed): readonly string[] => {
+  if (Array.isArray(typed)) {
+    return (typed as readonly Typed[]).map(textOf).filter((key) => key !== "");
+  }
+  const key = textOf(typed);
+  return key === "" ? [] : [key];
+};
+
+/** The keys picked after one item is ticked or unticked. */
+const togglePick = (
+  keys: readonly string[],
+  key: string,
+  on: boolean
+): string[] => (on ? [...keys.filter((k) => k !== key), key] : keys.filter((k) => k !== key));
+
+/** One item's words, its lines, and why it can't be picked if it can't. */
+function PickWords({
+  locale,
+  item,
+  place,
+}: {
+  readonly locale: SupportedLocale;
+  readonly item: DoPickItem;
+  readonly place: number | null;
+}) {
+  return (
+    <span className="tw-flex tw-flex-col">
+      <span>
+        {place !== null && (
+          <span className="tw-mr-2 tw-font-semibold" data-pick-place="">
+            {t(locale, "transactions.doScreen.pickPlace", { place })}
+          </span>
+        )}
+        {sayText(locale, item.say)}
+      </span>
+      {item.lines?.map((line, index) => (
+        <span key={`${line.words}-${index}`} className="tw-text-iron-300">
+          {sayText(locale, line)}
+        </span>
+      ))}
+      {item.unavailable !== undefined && (
+        <span className="tw-text-iron-400" data-pick-unavailable="">
+          {sayText(locale, item.unavailable)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /**
- * One of the items the entry's reads give, each in its own words; picking
- * one may fill in other fields too (`onPick`).
+ * The items a pick offers, each in its own words: one picked, or several
+ * (`many`), listed in the items' order ("any") or in the order picked
+ * ("ordered", each with its place). An item that can't be picked now
+ * shows why. Picking one may fill in other fields too (`onPick`).
  */
 export function DoPickInput({
   locale,
@@ -224,14 +280,14 @@ export function DoPickInput({
   busy,
   describedBy,
   items,
+  many,
   typed,
   onChange,
   onPick,
-}: InputBase & {
-  readonly items: readonly PickItem[];
-  readonly typed: Typed;
-  readonly onChange: (typed: Typed) => void;
-  readonly onPick: (item: PickItem) => void;
+}: KindInputProps & {
+  readonly items: readonly DoPickItem[];
+  readonly many?: DoMany;
+  readonly onPick: (item: DoPickItem) => void;
 }) {
   if (items.length === 0) {
     return (
@@ -240,18 +296,20 @@ export function DoPickInput({
       </p>
     );
   }
-  const chosen = textOf(typed);
+  const keys = pickedKeys(typed);
   return (
     <div
       id={id}
-      role="radiogroup"
+      role={many === undefined ? "radiogroup" : "group"}
       aria-describedby={describedBy}
       className="tw-flex tw-flex-col tw-gap-2"
     >
       {items.map((item, i) => {
         // An item's own key, never its value: two items may share a value
-        // and differ in what they set (fieldValues.ts itemKey).
-        const key = itemKey(item);
+        // and differ in what they set.
+        const { key } = item;
+        const picked = keys.includes(key);
+        const place = many === "ordered" && picked ? keys.indexOf(key) + 1 : null;
         return (
           <label
             key={key}
@@ -260,17 +318,21 @@ export function DoPickInput({
           >
             <input
               id={`${id}-${i}`}
-              type="radio"
+              type={many === undefined ? "radio" : "checkbox"}
               name={id}
               className="tw-mt-1 tw-h-4 tw-w-4"
-              checked={chosen === key}
-              disabled={busy}
-              onChange={() => {
-                onChange(key);
+              checked={picked}
+              disabled={busy || (item.unavailable !== undefined && !picked)}
+              onChange={(event) => {
+                if (many === undefined) {
+                  onChange(key);
+                } else {
+                  onChange(togglePick(keys, key, event.target.checked));
+                }
                 onPick(item);
               }}
             />
-            <span>{sayText(locale, item.say)}</span>
+            <PickWords locale={locale} item={item} place={place} />
           </label>
         );
       })}
@@ -447,20 +509,11 @@ export function DoFieldNote({
   waiting,
 }: {
   readonly locale: SupportedLocale;
-  readonly problem: { readonly words: MessageKey; readonly values?: Readonly<Record<string, string | number>> } | null;
+  readonly problem: DoSay | null;
   readonly waiting: boolean;
 }) {
   if (problem !== null) {
-    return (
-      <SayLine
-        locale={locale}
-        say={{
-          tone: "bad",
-          key: problem.words,
-          ...(problem.values === undefined ? {} : { values: problem.values }),
-        }}
-      />
-    );
+    return <SayLine locale={locale} say={sayLine(locale, problem, "bad")} />;
   }
   return waiting ? (
     <p role="status" className={CHAIN_HINT_CLASS}>

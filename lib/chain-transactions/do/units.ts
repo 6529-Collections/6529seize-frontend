@@ -1,0 +1,60 @@
+import { parseAmount } from "../send";
+
+/**
+ * Amounts with their own decimal places, as a /transactions/do screen
+ * reads and writes them: typed "1,234.5" to base units, and base units
+ * back, exactly, every place they have.
+ */
+
+/** The network currency's places, and the most an amount may have. */
+export const CURRENCY_DECIMALS = 18;
+
+/** An amount in base units, written exactly: "1,234.5" for 1234.5. */
+export function exactAmount(
+  units: bigint,
+  decimals: number = CURRENCY_DECIMALS
+): string {
+  const sign = units < 0n ? "-" : "";
+  const size = units < 0n ? -units : units;
+  const scale = 10n ** BigInt(decimals);
+  const whole = (size / scale).toLocaleString("en-US");
+  const fraction =
+    decimals === 0
+      ? ""
+      : (size % scale).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return [sign, whole, fraction === "" ? "" : ".", fraction].join("");
+}
+
+/** A typed amount's reading: its base units, or the words for its problem. */
+export type UnitsRead =
+  | { readonly units: bigint }
+  | { readonly problem: string; readonly values?: { readonly places: number } };
+
+/**
+ * A typed amount in base units of an asset with `decimals` places, read
+ * as Send reads $fake6529 (send.ts parseAmount), with no more places
+ * than the asset has.
+ */
+export function unitsOf(text: string, decimals: number): UnitsRead {
+  if (
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > CURRENCY_DECIMALS
+  ) {
+    return { problem: "transactions.doScreen.cantFill" };
+  }
+  const read = parseAmount(text);
+  if ("problem" in read) {
+    return { problem: read.problem };
+  }
+  const drop = 10n ** BigInt(CURRENCY_DECIMALS - decimals);
+  if (read.units % drop !== 0n) {
+    return decimals === 0
+      ? { problem: "transactions.doScreen.problem.whole" }
+      : {
+          problem: "transactions.doScreen.problem.places",
+          values: { places: decimals },
+        };
+  }
+  return { units: read.units / drop };
+}

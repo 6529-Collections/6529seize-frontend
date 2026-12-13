@@ -2,12 +2,20 @@ import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
 
-import type { DraftAsk, SignerRole } from "../checkedDraft";
+import type { DraftAsk, SignerRole } from "../draftAsk";
 import type { Cover } from "../reads";
 import { SIGNED_OPS } from "../signedOps";
 
-import type { DoBody, DoContext, DoEntry, DoSay, DoSigner } from "./entry";
+import type {
+  DoBody,
+  DoContext,
+  DoEntry,
+  DoFound,
+  DoSay,
+  DoSigner,
+} from "./entry";
 import type { Form, FormField } from "./form";
+import { actorOf } from "./forms";
 
 /**
  * The draft request a /transactions/do screen asks for: the entry's
@@ -52,6 +60,10 @@ function withFixed(
   ctx: DoContext
 ): void {
   for (const field of fields) {
+    // A field the body hides keeps the value the body gave it (bodyOf).
+    if (field.how.when?.(body) === false) {
+      continue;
+    }
     if (field.how.kind === "fixed") {
       body[field.name] = field.how.value(top, reads, ctx);
     } else if (field.fields !== undefined) {
@@ -65,22 +77,56 @@ function withFixed(
   }
 }
 
+/** The wallets a role's signers pick, by role; a role with no pick isn't here. */
+export type SignerPicks = Readonly<Record<number, readonly Hex[]>>;
+
+/**
+ * A role's wallets: every one its entry names, or, where the person picks
+ * who signs (`pick`), those picked of them, once the pick is one the
+ * chain takes; null until then.
+ */
+export function roleWallets(
+  signer: DoSigner,
+  body: DoBody,
+  reads: unknown,
+  picks: SignerPicks
+): readonly Hex[] | null {
+  const named = signer.wallets(body, reads).map(lower);
+  if (signer.pick === undefined) {
+    return named;
+  }
+  const picked = (picks[signer.role] ?? [])
+    .map(lower)
+    .filter((wallet) => named.includes(wallet));
+  return signer.pick.complete(picked, body, reads) ? picked : null;
+}
+
 /**
  * Each role's wallets, as the draft lists them: ascending, each once,
- * without entry 0's own, the roles in the entry's order.
+ * without entry 0's own, the roles in the entry's order. Null while a
+ * role's pick isn't one the chain takes.
  */
 export function signerRows(
   signers: readonly DoSigner[],
   entry0: Hex,
   body: DoBody,
-  reads: unknown
-): SignerRole[] {
-  return signers.flatMap(({ role, wallets }) =>
-    [...new Set(wallets(body, reads).map(lower))]
-      .filter((wallet) => wallet !== entry0)
-      .sort((a, b) => (a < b ? -1 : Number(a > b)))
-      .map((signer) => ({ role, signer }))
-  );
+  reads: unknown,
+  picks: SignerPicks = {}
+): SignerRole[] | null {
+  const rows: SignerRole[] = [];
+  for (const signer of signers) {
+    const wallets = roleWallets(signer, body, reads, picks);
+    if (wallets === null) {
+      return null;
+    }
+    rows.push(
+      ...[...new Set(wallets)]
+        .filter((wallet) => wallet !== entry0)
+        .sort((a, b) => (a < b ? -1 : Number(a > b)))
+        .map((wallet) => ({ role: signer.role, signer: wallet }))
+    );
+  }
+  return rows;
 }
 
 /** The lane the entry asks for, if its operation takes it. */
@@ -109,10 +155,13 @@ function roleLists(rows: readonly SignerRole[]): Partial<DraftAsk> {
 }
 
 /**
- * The ask for `body` as `entry` makes it. `sets` holds what a pick set
- * for fields only a pick fills (form.ts `fromPick`); a name the body
- * doesn't have is refused. `cover` is a sponsorship that pays the fee,
- * taken only where the wallet acts for itself.
+ * The ask for `body` as `entry` makes it (for an entry with several
+ * forms, the entry as the form that signs: forms.ts entryAs). `sets`
+ * holds what a pick set for fields only a pick fills (form.ts
+ * `fromPick`); a name the body doesn't have is refused. `found` is what
+ * reading the items picked found; `picks` the wallets picked to sign, by
+ * role. `cover` is a sponsorship that pays the fee, taken only where the
+ * wallet acts for itself.
  */
 export function doAsk(input: {
   readonly entry: DoEntry;
@@ -121,9 +170,11 @@ export function doAsk(input: {
   readonly sets: DoBody;
   readonly reads: unknown;
   readonly ctx: DoContext;
+  readonly found: DoFound;
+  readonly picks: SignerPicks;
   readonly cover: Cover | null;
 }): AskResult {
-  const { entry, form, reads, ctx } = input;
+  const { entry, form, reads, ctx, found } = input;
   const { codec } = SIGNED_OPS[entry.op];
   const wallet = ctx.wallet;
   if (wallet === null) {
@@ -148,7 +199,7 @@ export function doAsk(input: {
     return refused(CANT);
   }
   let principal: Hex | null = null;
-  if (entry.actor === "identity") {
+  if (actorOf(entry, body, reads, ctx, found) === "identity") {
     if (ctx.identity === null) {
       return refused("transactions.doScreen.noIdentity");
     }
@@ -156,7 +207,10 @@ export function doAsk(input: {
   }
   const signsAs = entry.signsAs?.(body, reads, ctx) ?? null;
   const signer = signsAs === null ? wallet : lower(signsAs);
-  const rows = signerRows(entry.signers ?? [], wallet, body, reads);
+  const rows = signerRows(entry.signers ?? [], wallet, body, reads, input.picks);
+  if (rows === null) {
+    return refused("transactions.doScreen.signers.pickMore");
+  }
   const cover = principal === null ? input.cover : null;
   return {
     ask: {

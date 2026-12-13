@@ -9,14 +9,14 @@ import {
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
-import type { DoSay } from "@/lib/chain-transactions/do/entry";
+import type { DoPickItem, DoSay } from "@/lib/chain-transactions/do/entry";
 import type {
   AccountAnswer,
   Typed,
 } from "@/lib/chain-transactions/do/fieldValues";
 import type { FormField } from "@/lib/chain-transactions/do/form";
 
-import { TX_LINK } from "../txUi";
+import { SayLine, TX_LINK } from "../txUi";
 
 import {
   DoAccountInput,
@@ -28,29 +28,33 @@ import {
   DoTextInput,
   DoTickInput,
   type OpChoice,
-  type PickItem,
 } from "./DoInputs";
+import { DoFileInput, DoFlagsInput } from "./DoKindInputs";
 import { labelOf } from "./doFormParts";
-import { fieldHelpPart, helpText } from "./doWords";
+import { fieldHelpPart, helpText, sayLine } from "./doWords";
 
 /** What every field of the form shares: the form's state as the fields read it. */
 export interface FieldEnv {
   readonly locale: SupportedLocale;
   readonly busy: boolean;
   /** The row's id, which the entry's help is written under. */
-  readonly rowId: string | null;
+  readonly rowId: string;
   /** Problems by a field's place ("grantees.0.id"). */
   readonly problems: ReadonlyMap<string, DoSay>;
   /** Places still waiting for a lookup. */
   readonly waiting: ReadonlySet<string>;
+  /** Places the body says aren't typed, which show nothing. */
+  readonly hidden: ReadonlySet<string>;
   /** The items a pick field offers, by its place. */
-  readonly picks: (at: string) => readonly PickItem[];
+  readonly picks: (at: string) => readonly DoPickItem[];
+  /** A pick's lines about its items as a whole, by its place. */
+  readonly pickNotes: (at: string) => readonly DoSay[];
   /** The operations the chain runs, for a field of kinds of transaction. */
   readonly ops: readonly OpChoice[];
   /** What a handle, ID or address typed is, as the form has looked it up. */
   readonly lookup: (text: string) => AccountAnswer | undefined;
   /** A pick at the top of the body, and what it sets. */
-  readonly onPick: (field: FormField, item: PickItem) => void;
+  readonly onPick: (field: FormField, item: DoPickItem) => void;
 }
 
 /** The words for a field kind's shape, where its entry writes no help. */
@@ -68,6 +72,25 @@ const recordOf = (typed: Typed): Readonly<Record<string, Typed>> =>
   typeof typed === "object" && typed !== null && !Array.isArray(typed)
     ? (typed as Readonly<Record<string, Typed>>)
     : {};
+
+/**
+ * Which accounts a field takes: an identity or a wallet, or, where the
+ * body writes the account's kind beside it, only the kinds given a code.
+ */
+function accountKind(field: FormField): "identity" | "wallet" | "account" {
+  const { how } = field;
+  if (how.kind === "identity") {
+    return "identity";
+  }
+  if (how.kind !== "account" || how.kinds === undefined) {
+    return "account";
+  }
+  const { identity, wallet } = how.kinds;
+  if (identity === undefined) {
+    return "wallet";
+  }
+  return wallet === undefined ? "identity" : "account";
+}
 
 /** The input for a leaf field, by its kind. */
 function LeafInput({
@@ -96,7 +119,7 @@ function LeafInput({
       return (
         <DoAccountInput
           {...base}
-          kind={how.kind}
+          kind={accountKind(field)}
           answer={typeof typed === "string" ? env.lookup(typed) : undefined}
         />
       );
@@ -104,13 +127,29 @@ function LeafInput({
       return <DoTickInput {...base} label={field.label} />;
     case "choice":
       return <DoChoiceInput {...base} choices={how.choices} />;
+    case "flags":
+      return (
+        <DoFlagsInput {...base} how={how} row={env.rowId} path={field.path} />
+      );
+    case "file":
+      return <DoFileInput {...base} how={how} />;
     case "pick":
       return (
-        <DoPickInput
-          {...base}
-          items={env.picks(at)}
-          onPick={(item) => env.onPick(field, item)}
-        />
+        <div className="tw-flex tw-flex-col tw-gap-2">
+          {env.pickNotes(at).map((note, index) => (
+            <SayLine
+              key={`${note.words}-${index}`}
+              locale={locale}
+              say={sayLine(locale, note, "dim")}
+            />
+          ))}
+          <DoPickInput
+            {...base}
+            items={env.picks(at)}
+            {...(how.many === undefined ? {} : { many: how.many })}
+            onPick={(item) => env.onPick(field, item)}
+          />
+        </div>
       );
     case "ops":
       return (
@@ -235,12 +274,13 @@ export function DoFieldInput({
 }) {
   const id = useId();
   const { locale } = env;
-  if (field.how.kind === "fixed") {
+  if (field.how.kind === "fixed" || env.hidden.has(at)) {
     return null;
   }
   const label = labelOf(locale, field.label);
   const help = helpText(locale, env.rowId, fieldHelpPart(field.path));
-  const hint = HINTS[field.how.kind];
+  const hint =
+    HINTS[field.how.kind === "account" ? accountKind(field) : field.how.kind];
   const below = `${id}-below`;
   if (field.fields !== undefined) {
     const own = recordOf(typed);

@@ -24,7 +24,6 @@ import {
 import type { DoField } from "@/lib/chain-transactions/do/entry";
 import {
   bodyOf,
-  itemKey,
   sharedKey,
   type AccountAnswer,
   type PickOffer,
@@ -318,20 +317,12 @@ describe("bodyOf: picks", () => {
   const ctx = ctxWith({ picks: () => items });
 
   it("tells two items with the same value apart by their keys", () => {
-    expect(itemKey(items[0] as PickOffer)).toBe("first");
-    expect(itemKey(items[1] as PickOffer)).toBe("second");
+    expect(sharedKey(items)).toBeNull();
     const second = read(fields, { tokenId: "second" }, ctx);
     expect(second.body).toEqual({ tokenId: TOKEN });
     expect(second.sets).toEqual({ expiry: 200 });
     const first = read(fields, { tokenId: "first" }, ctx);
     expect(first.sets).toEqual({ expiry: 100 });
-  });
-
-  it("keys an item without a key by its value with what it sets, never its value alone", () => {
-    const a: PickOffer = { value: TOKEN, sets: { expiry: 100 } };
-    const b: PickOffer = { value: TOKEN, sets: { expiry: 200 } };
-    expect(itemKey(a)).not.toBe(itemKey(b));
-    expect(sharedKey([a, b])).toBeNull();
   });
 
   it("refuses a pick whose items share a key", () => {

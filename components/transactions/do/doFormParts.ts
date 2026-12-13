@@ -111,7 +111,7 @@ export function whyNot(input: {
 }): Say | null {
   const { locale, form, reading, own } = input;
   if (own !== null && "refused" in own) {
-    return sayLine(own.refused, "bad");
+    return sayLine(locale, own.refused, "bad");
   }
   if (reading.problems.size > 0) {
     return null;

@@ -36,6 +36,7 @@ interface TokenReads {
  */
 export const DELEGATION_TEST_ENTRY: DoEntry = doEntry<TokenReads>({
   op: "DELEGATION_SET",
+  row: "testDelegation",
   slug: "test-delegation",
   actor: "wallet",
   reads: () =>
@@ -81,6 +82,7 @@ interface MergeReads {
  */
 export const MERGE_TEST_ENTRY: DoEntry = doEntry<MergeReads>({
   op: "IDENTITY_MERGE",
+  row: "testMerge",
   slug: "test-merge",
   actor: "identity",
   reads: () => Promise.resolve({ fromWallets: [DO_OTHER_WALLET] }),
@@ -112,6 +114,7 @@ interface ProfileReads {
  */
 export const PROFILE_TEST_ENTRY: DoEntry = doEntry<ProfileReads>({
   op: "PROFILE_REPLACE",
+  row: "testProfile",
   slug: "test-profile",
   actor: "identity",
   reads: () => Promise.resolve({ version: 4 }),

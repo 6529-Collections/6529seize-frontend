@@ -30,6 +30,7 @@ const signal = new AbortController().signal;
 const CTX: DoContext = {
   wallet: DO_WALLET,
   identity: { id: DO_IDENTITY_ID, handle: "tester" },
+  params: {},
   signal,
 };
 const COVER = {
@@ -49,6 +50,8 @@ describe("doAsk", () => {
       sets: {},
       reads: MERGE_READS,
       ctx: CTX,
+      found: {},
+      picks: {},
       cover: COVER,
     });
     expect(result).toEqual({
@@ -85,6 +88,8 @@ describe("doAsk", () => {
       sets: {},
       reads: null,
       ctx: CTX,
+      found: {},
+      picks: {},
       cover: COVER,
     });
     expect(result).toMatchObject({
@@ -108,6 +113,8 @@ describe("doAsk", () => {
       sets: {},
       reads: { version: 4 },
       ctx: CTX,
+      found: {},
+      picks: {},
       cover: null,
     });
     expect(result).toMatchObject({
@@ -130,6 +137,8 @@ describe("doAsk", () => {
       sets: { keepHandle: 0 },
       reads: MERGE_READS,
       ctx: CTX,
+      found: {},
+      picks: {},
       cover: null,
     });
     expect(result).toMatchObject({ ask: { body: { ...rest, keepHandle: 0 } } });
@@ -140,6 +149,8 @@ describe("doAsk", () => {
       sets: { keepHandle: 0, notInBody: 1 },
       reads: MERGE_READS,
       ctx: CTX,
+      found: {},
+      picks: {},
       cover: null,
     });
     expect(strange).toEqual({
@@ -154,6 +165,8 @@ describe("doAsk", () => {
       body: MERGE_BODY,
       sets: {},
       reads: MERGE_READS,
+      found: {},
+      picks: {},
       cover: null,
     };
     expect(doAsk({ ...base, ctx: { ...CTX, wallet: null } })).toEqual({

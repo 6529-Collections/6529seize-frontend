@@ -1,15 +1,10 @@
 import type { Hex } from "viem";
 
-import { plainAmount } from "../send";
-
 import type { DoBody } from "./entry";
-import {
-  itemKey,
-  pickKey,
-  type PickOffer,
-  type Typed,
-} from "./fieldValues";
+import { pickKey, type PickOffer, type Typed } from "./fieldValues";
 import type { FormField } from "./form";
+import { flagsTyped } from "./kinds";
+import { CURRENCY_DECIMALS, exactAmount } from "./units";
 
 /** What turning a value back into typing needs. */
 export interface TypedContext {
@@ -35,7 +30,7 @@ const WORD = /^0x[0-9a-f]{64}$/;
 const lowerText = (value: unknown): string | null =>
   typeof value === "string" ? value.toLowerCase() : null;
 
-/** A whole number from a body value: a safe number, a bigint or its digits. */
+/** A whole number, signed, from a body value: a safe number, a bigint or its digits. */
 function whole(value: unknown): bigint | null {
   if (typeof value === "bigint") {
     return value;
@@ -88,6 +83,32 @@ function accountTyped(value: unknown): Typed {
   return addressOf(text) ?? (WORD.test(text) ? text : null);
 }
 
+type AccountKinds = NonNullable<
+  Extract<FormField["how"], { kind: "account" }>["kinds"]
+>;
+
+/**
+ * An account whose kind the body writes beside it: the kind given says
+ * whether the value is a wallet or an identity's ID; with none given yet,
+ * the value says.
+ */
+function kindedTyped(value: unknown, kinds: AccountKinds, body: DoBody): Typed {
+  const kind = whole(body[kinds.field]);
+  if (kind === null) {
+    return accountTyped(value);
+  }
+  if (kinds.wallet !== undefined && kind === BigInt(kinds.wallet)) {
+    return addressOf(value);
+  }
+  const text = lowerText(value);
+  return kinds.identity !== undefined &&
+    kind === BigInt(kinds.identity) &&
+    text !== null &&
+    WORD.test(text)
+    ? text
+    : null;
+}
+
 function amountTyped(
   field: FormField,
   value: unknown,
@@ -95,12 +116,20 @@ function amountTyped(
   currency: Hex | null
 ): Typed {
   const n = whole(value);
-  if (n === null || field.how.kind !== "amount") {
+  const { how } = field;
+  if (n === null || how.kind !== "amount") {
     return null;
   }
-  const asset =
-    field.how.asset === undefined ? currency : lowerText(body[field.how.asset]);
-  return asset !== null && asset === currency ? plainAmount(n) : n.toString();
+  const asset = how.asset === undefined ? currency : lowerText(body[how.asset]);
+  let decimals = asset !== null && asset === currency ? CURRENCY_DECIMALS : 0;
+  if (how.decimals !== undefined) {
+    const given = whole(body[how.decimals]);
+    if (given === null) {
+      return null;
+    }
+    decimals = Number(given);
+  }
+  return exactAmount(n, decimals);
 }
 
 const opCode = (n: bigint): string =>
@@ -130,10 +159,21 @@ function pickTyped(
   if (value === undefined) {
     return null;
   }
-  const key = pickKey(value);
-  const items = ctx.picks(field.path).filter((i) => pickKey(i.value) === key);
-  const [only] = items;
-  return items.length === 1 && only !== undefined ? itemKey(only) : null;
+  const items = ctx.picks(field.path);
+  const keyOf = (one: unknown): string | null => {
+    const want = pickKey(one);
+    const named = items.filter((i) => pickKey(i.value) === want);
+    const [only] = named;
+    return named.length === 1 && only !== undefined ? only.key : null;
+  };
+  if (field.how.kind === "pick" && field.how.many !== undefined) {
+    if (!Array.isArray(value)) {
+      return null;
+    }
+    const keys = (value as readonly unknown[]).map(keyOf);
+    return keys.every((key) => key !== null) ? keys : null;
+  }
+  return keyOf(value);
 }
 
 function leafTyped(
@@ -157,11 +197,19 @@ function leafTyped(
     }
     case "pick":
       return pickTyped(field, value, ctx);
+    case "flags":
+      return flagsTyped(value, how);
+    // A file is read in the page, never given as a value.
+    case "file":
+      return null;
     case "wallet":
       return addressOf(value);
     case "identity":
-    case "account":
       return accountTyped(value);
+    case "account":
+      return how.kinds === undefined
+        ? accountTyped(value)
+        : kindedTyped(value, how.kinds, body);
     case "amount":
       return amountTyped(field, value, body, currency);
     case "number":

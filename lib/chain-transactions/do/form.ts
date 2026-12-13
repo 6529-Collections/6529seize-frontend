@@ -16,7 +16,8 @@ import type { DoEntry, DoField } from "./entry";
  * kind, records/fields.ts), else left out where the operation lets a page
  * leave it out (signedOps.ts `optional`), which sends it as zero. A body
  * field none of these fills is named in `unfilled`, and the screen
- * refuses to sign until the entry fills it.
+ * refuses to sign until the entry fills it. A field an account field
+ * writes its kind in shows nothing: that account field fills it.
  */
 
 /** One field of the form, down to a struct's fields and a list's item. */
@@ -92,12 +93,13 @@ function byShow(
     case "number":
     case "signed":
       return { kind: "number" };
+    case "document":
+      return { kind: "document" };
     case "timeMs":
     case "timeS":
     case "day":
     case "text":
     case "handle":
-    case "document":
     case "ops":
       return { kind: spec.show };
     case "yesNo":
@@ -167,14 +169,29 @@ function fits(kind: DoField["kind"], type: CeType): boolean {
     case "timeS":
     case "timeMs":
     case "choice":
+    case "flags":
       return isInt(type);
     case "struct":
     case "list":
     case "pick":
+    case "file":
     case "fixed":
       return false;
   }
 }
+
+/**
+ * The fields an account field writes its kind in (`kinds.field`): each is
+ * filled by that account field, so the form shows none of them.
+ */
+const besides = (
+  declared: Readonly<Record<string, DoField>> | undefined
+): ReadonlySet<string> =>
+  new Set(
+    Object.values(declared ?? {}).flatMap((how) =>
+      how.kind === "account" && how.kinds !== undefined ? [how.kinds.field] : []
+    )
+  );
 
 const SHARED_LABEL = (name: string): MessageKey =>
   `transactions.fields.${name}` as MessageKey;
@@ -187,7 +204,11 @@ function structFields(
   unfilled: string[]
 ): FormField[] {
   const names = new Set(type.fields.map(([name]) => name));
+  const filledBeside = besides(declared);
   return type.fields.flatMap(([name, raw]) => {
+    if (filledBeside.has(name)) {
+      return [];
+    }
     const inner = unwrap(raw);
     const spec = fieldSpec({ name, type: eip712TypeName(raw) }, undefined);
     const how = declared[name] ?? byShowFitting(spec, inner, names);
@@ -250,13 +271,17 @@ export function formOf(entry: DoEntry): Form {
   const own = wordsFor(codec.name)?.fields;
   const names = new Set(codec.body.fields.map(([name]) => name));
   const hasPick = Object.values(entry.fields ?? {}).some(
-    (field) => field.kind === "pick"
+    (field) => field.kind === "pick" || field.kind === "file"
   );
+  const filledBeside = besides(entry.fields);
   const fields: FormField[] = [];
   const left: string[] = [];
   const fromPick: string[] = [];
   const unfilled: string[] = [];
   for (const [name, raw] of codec.body.fields) {
+    if (filledBeside.has(name)) {
+      continue;
+    }
     const type = unwrap(raw);
     const spec = fieldSpec({ name, type: eip712TypeName(raw) }, own);
     const optional = signed.optional.includes(name);

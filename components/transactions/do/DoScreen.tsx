@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, type ReactNode } from "react";
 import type { Hex } from "viem";
 
@@ -11,9 +12,14 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
-import type { DoContext, DoEntry } from "@/lib/chain-transactions/do/entry";
+import type {
+  DoContext,
+  DoEntry,
+  DoParams,
+} from "@/lib/chain-transactions/do/entry";
 import { entryBySlug } from "@/lib/chain-transactions/do/entryBySlug";
 import { formOf } from "@/lib/chain-transactions/do/form";
+import { linkParams } from "@/lib/chain-transactions/do/linkParams";
 import type { OpsFacts } from "@/lib/chain-transactions/reads";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 
@@ -39,10 +45,7 @@ const Card = ({ data, children }: { readonly data: string; readonly children: Re
  * the version it opens at).
  */
 export function servedNow(entry: DoEntry, facts: OpsFacts): boolean {
-  const op = SIGNED_OPS[entry.op] as {
-    readonly codec: { readonly name: string };
-    readonly fromRule?: number;
-  };
+  const op = SIGNED_OPS[entry.op];
   return (
     facts.names.has(op.codec.name) &&
     (op.fromRule === undefined || facts.ruleVersion >= op.fromRule)
@@ -59,7 +62,7 @@ const STILL = new AbortController().signal;
 function DoReads({
   locale,
   entry,
-  rowId,
+  params,
   facts,
   wallet,
   connected,
@@ -68,7 +71,7 @@ function DoReads({
 }: {
   readonly locale: SupportedLocale;
   readonly entry: DoEntry;
-  readonly rowId: string | null;
+  readonly params: DoParams;
   readonly facts: OpsFacts;
   readonly wallet: Hex;
   readonly connected: Hex | null;
@@ -82,12 +85,13 @@ function DoReads({
     () => ({
       wallet,
       identity: id === null ? null : { id, handle },
+      params,
       signal: STILL,
     }),
-    [wallet, id, handle]
+    [wallet, id, handle, params]
   );
   const reads = useQuery({
-    queryKey: txKey("do-reads", entry.slug, wallet, id),
+    queryKey: txKey("do-reads", entry.slug, wallet, id, params),
     queryFn: ({ signal }) =>
       entry.reads === undefined
         ? Promise.resolve(null)
@@ -118,7 +122,7 @@ function DoReads({
     <DoForm
       locale={locale}
       entry={entry}
-      rowId={rowId}
+      rowId={entry.row}
       form={form}
       reads={reads.data}
       ctx={ctx}
@@ -137,6 +141,8 @@ function DoReads({
  */
 export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
   const locale = useBrowserLocale();
+  const search = useSearchParams();
+  const link = useMemo(() => linkParams(entry, search), [entry, search]);
   const row = entryBySlug(entry.slug, [entry])?.row ?? null;
   const title =
     row === null
@@ -146,7 +152,7 @@ export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
   const { ready, open, wallet, connected, ops, network, identity } =
     useTxBase();
   const lede =
-    helpText(locale, row?.id ?? null, "lede") ??
+    helpText(locale, entry.row, "lede") ??
     (row === null ? undefined : t(locale, row.line, row.values ?? {}));
   const frame = (body: ReactNode) => (
     <TxFrame locale={locale} title={title} lede={lede}>
@@ -154,6 +160,12 @@ export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
     </TxFrame>
   );
 
+  // A link's value the entry refuses stops the screen before anything is read.
+  if ("refused" in link) {
+    return frame(
+      <Card data="bad-link">{t(locale, "transactions.doScreen.badLink")}</Card>
+    );
+  }
   if (!ready) {
     return frame(<TxStatus locale={locale} kind="loading" />);
   }
@@ -200,7 +212,7 @@ export default function DoScreen({ entry }: { readonly entry: DoEntry }) {
     <DoReads
       locale={locale}
       entry={entry}
-      rowId={row?.id ?? null}
+      params={link.params}
       facts={ops.data}
       wallet={wallet}
       connected={connected}
