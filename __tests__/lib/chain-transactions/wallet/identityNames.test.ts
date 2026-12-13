@@ -50,8 +50,10 @@ describe("an identity's rules naming a wallet", () => {
     await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe(false);
     expect(mockGet).toHaveBeenCalledWith(
       `/v1/policy/${IDENTITY.toLowerCase()}`,
-      expect.objectContaining({ query: { at: "head" }, nullOn404: true })
+      expect.objectContaining({ query: { at: "head" } })
     );
+    // A 404 is an error here, not an identity with no rules.
+    expect(mockGet.mock.calls[0]?.[1]).not.toHaveProperty("nullOn404", true);
   });
 
   it("finds the wallet in the rules in force, or in a waiting change", async () => {
@@ -67,15 +69,14 @@ describe("an identity's rules naming a wallet", () => {
     await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe(true);
   });
 
-  it("is no for an identity with no rules, or none on the chain", async () => {
+  it("is no for an identity with no rules", async () => {
     mockGet.mockResolvedValue(answer(null, null));
-    await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe(false);
-    mockGet.mockResolvedValue(null);
     await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe(false);
   });
 
   it("is unknown when the read fails or doesn't read", async () => {
     for (const data of [
+      null,
       "rules",
       { ...answer(rules(B), null), policy: undefined },
       answer({ members: [{ index: 0, address: "0x12" }] }, null),
@@ -87,5 +88,21 @@ describe("an identity's rules naming a wallet", () => {
     }
     mockGet.mockRejectedValue(new Error("offline"));
     await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe("unknown");
+  });
+
+  it("is unknown, never no, for a record the node can't read as rules", async () => {
+    // From rule version 11 the chain counts an identity record it can't
+    // read as the identity's rules as naming the wallet; the node answers
+    // 422 for it. A 404 for the identity a wallet is bound to is no answer.
+    for (const status of [422, 404]) {
+      // As the gateway answers: a 404 is null only where the caller asks.
+      mockGet.mockImplementation(async (_path, options) => {
+        if (status === 404 && options?.nullOn404 === true) {
+          return null;
+        }
+        throw Object.assign(new Error(`status ${status}`), { status });
+      });
+      await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe("unknown");
+    }
   });
 });
