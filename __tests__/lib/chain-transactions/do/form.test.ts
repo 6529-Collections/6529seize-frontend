@@ -49,7 +49,12 @@ describe("formOf", () => {
   it("never fills a struct or a list by a display kind meant for one value", () => {
     // PTDH_GRANT's record shows its scope as text and counts its grantees:
     // neither says how to type them.
-    const bare = doEntry({ op: "PTDH_GRANT", slug: "bare", actor: "identity" });
+    const bare = doEntry({
+      op: "PTDH_GRANT",
+      row: "grant",
+      slug: "bare",
+      actor: "identity",
+    });
     const form = formOf(bare);
     expect(form.fields.map((f) => f.name)).not.toContain("scope");
     expect(form.unfilled).toEqual(
@@ -60,6 +65,7 @@ describe("formOf", () => {
   it("resolves a struct's fields and a list's item, at most the codec's rows", () => {
     const entry = doEntry({
       op: "PTDH_GRANT",
+      row: "grant",
       slug: "grant",
       actor: "identity",
       fields: {
@@ -105,12 +111,14 @@ describe("formOf", () => {
   it("names a field nothing fills, and leaves a field only a pick fills to the pick", () => {
     const noPick = doEntry({
       op: "IDENTITY_MERGE",
+      row: "merge",
       slug: "no-pick",
       actor: "identity",
     });
     expect(formOf(noPick).unfilled).toContain("maxUnits");
     const withPick = doEntry({
       op: "IDENTITY_MERGE",
+      row: "merge",
       slug: "with-pick",
       actor: "identity",
       fields: { from: { kind: "pick", items: () => [] } },

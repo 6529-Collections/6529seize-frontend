@@ -43,11 +43,13 @@ const opens = (slug: string): RowWhere => ({
 
 const END_DATE = doEntry({
   op: "PTDH_END_SET",
+  row: "endDate",
   slug: "change-end-date",
   actor: "identity",
 });
 const RELEASE = doEntry({
   op: "HANDLE_RELEASE",
+  row: "release",
   slug: "release-handle",
   actor: "identity",
 });
