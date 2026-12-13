@@ -28,8 +28,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * The rule set's bounds these checks use. GET /v1/ops doesn't serve them;
- * these are the values rule version 11 put in force and rule version 16
- * keeps (chain-tx `rules.rs` SUPPLY_CAP, `escrow.rs` ENTRY, `sponsor.rs`
+ * these are the values rule version 11 put in force and rule versions 16
+ * and 17 keep (chain-tx `rules.rs` SUPPLY_CAP, `escrow.rs` ENTRY, `sponsor.rs`
  * entry). A later rule version may change one, so a screen that checks an
  * amount with them is offered only up to MONEY_BOUNDS_RULE_VERSION; past
  * it, the chain judges the amount when the transaction runs.
@@ -54,10 +54,11 @@ export const MONEY_BOUNDS: MoneyBounds = {
 
 /**
  * The latest rule version MONEY_BOUNDS were checked against: the first
- * chain's last (chain-tx `versions.rs` FIRST_CHAIN, rule versions 1 to 16,
- * release 0.31.12).
+ * chain's row 17 (chain-tx `versions.rs` FIRST_CHAIN, release 0.31.14).
+ * Row 17 opens submission edits, delayed large payments, founder-run
+ * champions and co-signing, and changes none of these bounds.
  */
-export const MONEY_BOUNDS_RULE_VERSION = 16;
+export const MONEY_BOUNDS_RULE_VERSION = 17;
 
 const ZERO_WORD: Hex = `0x${"0".repeat(64)}`;
 const ZERO_ADDRESS: Hex = `0x${"0".repeat(40)}`;

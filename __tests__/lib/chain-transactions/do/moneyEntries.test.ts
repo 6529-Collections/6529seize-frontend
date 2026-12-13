@@ -466,10 +466,21 @@ describe("the money screens", () => {
     expect(back.reads).toMatchObject({ funds: null });
   });
 
+  it("add to a held payment under rule version 17, which keeps the money bounds", async () => {
+    jest.spyOn(chainGateway, "getOps").mockResolvedValue({
+      ruleVersion: 17,
+      currencyAsset: CURRENCY,
+    });
+    const fund = await screen("add-to-held-payment");
+    expect(fund.items.map((item) => item.key)).toEqual([FUNDING]);
+    expect(fund.notes).toEqual([]);
+    expect(await fund.guard({ escrowId: FUNDING, amount: 6n })).toBeNull();
+  });
+
   it("offer nothing to add to under rules newer than the money bounds, and say why", async () => {
     const NEWER = { words: "transactions.do.escrowFund.newRules" };
     jest.spyOn(chainGateway, "getOps").mockResolvedValue({
-      ruleVersion: 17,
+      ruleVersion: 18,
       currencyAsset: CURRENCY,
     });
     const fund = await screen("add-to-held-payment");
