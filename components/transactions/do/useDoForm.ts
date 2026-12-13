@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import type { Hex } from "viem";
 
 import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
@@ -40,7 +46,12 @@ import {
 import { useAccountLookups } from "../useTxBase";
 
 import { DO_FORM, useDoQuote, type DoPhase } from "./doFlow";
-import { accountTexts, pathOf } from "./doFormParts";
+import {
+  accountTexts,
+  pathOf,
+  typedForChoice,
+  typedForSwitch,
+} from "./doFormParts";
 import { useDoCheck } from "./useDoCheck";
 import { devStartFlags, pickOffers, usePickFound } from "./useDoPicks";
 
@@ -157,6 +168,38 @@ function useDoAsking(input: {
 }
 
 /**
+ * Where the chain switches the form (entry.ts `formOf`), the picks of the
+ * form left go where neither the form now signing nor the form first read
+ * has their field (typedForSwitch); the pick that decided the switch
+ * stays. The switch is seen as the form is read, and what is typed is set
+ * in the same render, as React sets state from an earlier render's.
+ */
+function useChainSwitch(input: {
+  readonly entry: DoEntry;
+  readonly shapes: ReadonlyMap<SignedOpName, EntryShape>;
+  readonly shape: EntryShape;
+  readonly start: EntryShape;
+  readonly setTyped: Dispatch<SetStateAction<Readonly<Record<string, Typed>>>>;
+}): void {
+  const { entry, shapes, shape, start, setTyped } = input;
+  const [signing, setSigning] = useState(shape.op);
+  if (signing === shape.op) {
+    return;
+  }
+  setSigning(shape.op);
+  const was = shapeOf(shapes, signing);
+  if (entry.formOf !== undefined && was !== null) {
+    setTyped((prev) =>
+      typedForSwitch(
+        was.form.fields,
+        [shape.form.fields, start.form.fields],
+        prev
+      )
+    );
+  }
+}
+
+/**
  * The state of a /transactions/do form: what is typed, the form that
  * signs and the body read from it (fieldValues.ts bodyOf), what the
  * picks' reads found, the entry's guard, notes and check, the wallets
@@ -226,6 +269,7 @@ export function useDoForm(input: {
     ctx,
     values,
   });
+  useChainSwitch({ entry, shapes, shape, start, setTyped });
   const current = shape.entry;
   const { form } = shape;
   const { codec } = SIGNED_OPS[current.op];
@@ -282,8 +326,9 @@ export function useDoForm(input: {
       }))
     );
   };
-  // Another form keeps what is typed in the fields it shares, and starts
-  // the rest from its own prefill.
+  // Another form the person chooses keeps what is typed in the fields it
+  // shares, but no pick or file field, shared or not (typedForChoice), and
+  // starts the rest from its own prefill.
   const chooseForm = (op: SignedOpName) => {
     const next = shapeOf(shapes, op);
     edit(() => {
@@ -292,7 +337,7 @@ export function useDoForm(input: {
         const given = next.entry.prefill?.(reads, ctx) ?? {};
         setTyped((prev) => ({
           ...typedFrom(next.form.fields, given, back),
-          ...prev,
+          ...typedForChoice(form.fields, prev),
         }));
       }
     });

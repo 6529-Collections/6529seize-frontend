@@ -256,6 +256,100 @@ describe("DoScreen: reading the item picked", () => {
   });
 });
 
+/** A pick item named "Chosen: <key>" on the screen. */
+const named = (key: string, value: unknown) => ({
+  key,
+  value,
+  say: {
+    words: "transactions.doScreen.document.file" as MessageKey,
+    values: { name: key },
+  },
+});
+
+describe("DoScreen: choosing the form", () => {
+  it("empties every pick when the person chooses another form, a pick both share too", async () => {
+    renderScreen(
+      entryWith({
+        fields: {
+          ...ALL_FIXED,
+          tokenId: {
+            kind: "pick",
+            items: () => [named("first", DO_TOKEN), named("second", DO_TOKEN)],
+          },
+        },
+        forms: [
+          {
+            op: "DELEGATION_SET",
+            say: { words: "transactions.records.words.scopeIdentity" },
+          },
+          {
+            op: "DELEGATION_REVOKE",
+            say: { words: "transactions.records.words.scopeWallet" },
+          },
+        ],
+      })
+    );
+    fireEvent.click(await screen.findByLabelText("Chosen: second"));
+    expect(screen.getByLabelText("Chosen: second")).toBeChecked();
+    expect(screen.getByLabelText("The whole identity")).toBeChecked();
+
+    fireEvent.click(screen.getByLabelText("One wallet"));
+    expect(screen.getByLabelText("One wallet")).toBeChecked();
+    // The other form has the same pick, and nothing in it is picked.
+    expect(screen.getByLabelText("Chosen: second")).not.toBeChecked();
+    expect(screen.getByLabelText("Chosen: first")).not.toBeChecked();
+  });
+});
+
+describe("DoScreen: the form the chain decides", () => {
+  it("drops a pick the form it switches to lacks, and keeps the pick that decided it", async () => {
+    renderScreen(
+      entryWith({
+        fields: {
+          ...ALL_FIXED,
+          useCase: {
+            kind: "pick",
+            items: () => [named("set", 1), named("revoke", 2)],
+          },
+        },
+        forms: [
+          { op: "DELEGATION_SET", say: ONLY },
+          {
+            op: "DELEGATION_REVOKE",
+            say: ONLY,
+            fields: {
+              holder: {
+                kind: "pick",
+                items: () => [named("h1", `0x${"11".repeat(32)}`)],
+              },
+            },
+          },
+        ],
+        formOf: (body) =>
+          Number(body["useCase"]) === 2
+            ? "DELEGATION_REVOKE"
+            : "DELEGATION_SET",
+      })
+    );
+    fireEvent.click(await screen.findByLabelText("Chosen: revoke"));
+    fireEvent.click(await screen.findByLabelText("Chosen: h1"));
+    expect(screen.getByLabelText("Chosen: h1")).toBeChecked();
+
+    // The form now signing has no holder: its pick goes.
+    fireEvent.click(screen.getByLabelText("Chosen: set"));
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Chosen: h1")).not.toBeInTheDocument()
+    );
+    expect(screen.getByLabelText("Chosen: set")).toBeChecked();
+
+    // Back to the form with a holder: the pick that decided it stays, and
+    // the holder picked before is gone.
+    fireEvent.click(screen.getByLabelText("Chosen: revoke"));
+    expect(await screen.findByLabelText("Chosen: h1")).not.toBeChecked();
+    expect(screen.getByLabelText("Chosen: revoke")).toBeChecked();
+  });
+});
+
 describe("DoScreen: a file field's item", () => {
   it("fills a field the form shows with what the item picked sets", async () => {
     const PICKED: DoSay = {
