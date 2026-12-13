@@ -30,8 +30,9 @@ const DAY_MS = 86_400_000;
  * The rule set's bounds these checks use. GET /v1/ops doesn't serve them;
  * these are the values rule version 11 put in force and rule version 16
  * keeps (chain-tx `rules.rs` SUPPLY_CAP, `escrow.rs` ENTRY, `sponsor.rs`
- * entry). Nothing here catches a later rule version that changes one: the
- * chain would refuse the transaction when it runs.
+ * entry). A later rule version may change one, so a screen that checks an
+ * amount with them is offered only up to MONEY_BOUNDS_RULE_VERSION; past
+ * it, the chain judges the amount when the transaction runs.
  */
 interface MoneyBounds {
   /** The most any one amount may be: the supply cap, 21 billion. */
@@ -50,6 +51,13 @@ export const MONEY_BOUNDS: MoneyBounds = {
   settleMarginMs: 7 * DAY_MS,
   maxSponsorMs: 365 * DAY_MS,
 };
+
+/**
+ * The latest rule version MONEY_BOUNDS were checked against: the first
+ * chain's last (chain-tx `versions.rs` FIRST_CHAIN, rule versions 1 to 16,
+ * release 0.31.12).
+ */
+export const MONEY_BOUNDS_RULE_VERSION = 16;
 
 const ZERO_WORD: Hex = `0x${"0".repeat(64)}`;
 const ZERO_ADDRESS: Hex = `0x${"0".repeat(40)}`;

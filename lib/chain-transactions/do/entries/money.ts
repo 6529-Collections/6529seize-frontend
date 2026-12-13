@@ -6,6 +6,7 @@ import {
   type ChainTypedData,
 } from "@/lib/chain-identity/gateway";
 import { readWalletBalance } from "@/lib/chain-identity/state";
+import { MONEY_BOUNDS_RULE_VERSION } from "@/lib/chain-money/createChecks";
 import {
   ESCROW_ACTION_OP,
   escrowActions,
@@ -67,13 +68,17 @@ import {
  * Adding to a held payment takes the amount from the wallet's own balance
  * after the chain has taken the fee, so the screen holds the amount to
  * what the wallet holds as it is typed, and at Sign to what it holds once
- * the fee the page showed is taken, as Send does.
+ * the fee the page showed is taken, as Send does. It checks the amount
+ * with the money bounds (createChecks.ts), so it offers nothing to add to
+ * under a rule version later than those were checked against.
  */
 
 /** What a held payment's screen reads before its form shows. */
 interface EscrowReads {
   /** The currency in force (GET /v1/ops), lowercase. */
   readonly currency: Hex;
+  /** The rule version at the head's next slot (GET /v1/ops). */
+  readonly ruleVersion: number;
   /** The wallet's held payments, as far back as the list reads. */
   readonly list: EscrowList;
   /**
@@ -189,12 +194,30 @@ const escrowReads =
             covers,
           }
         : null;
-    return { currency, list, funds };
+    return { currency, ruleVersion: ops.ruleVersion, list, funds };
   };
 
-/** The wallet's held payments `action` may apply to now. */
-const escrowChoiceList = (reads: EscrowReads, action: EscrowAction) =>
-  escrowPickList(reads.list, action, Date.now(), reads.currency);
+/** Words for a rule version the money bounds weren't checked against. */
+const NEWER_RULES: DoSay = { words: "transactions.do.escrowFund.newRules" };
+
+/**
+ * Whether the chain's rules may have moved past the money bounds that
+ * adding to a held payment is checked with.
+ */
+const pastBounds = (action: EscrowAction, reads: EscrowReads): boolean =>
+  action === "fund" && reads.ruleVersion > MONEY_BOUNDS_RULE_VERSION;
+
+/**
+ * The wallet's held payments `action` may apply to now; none to add to
+ * past the money bounds' rule version, and a note that says why.
+ */
+const escrowChoiceList = (
+  reads: EscrowReads,
+  action: EscrowAction
+): PickList =>
+  pastBounds(action, reads)
+    ? { rows: [], notes: [{ key: NEWER_RULES.words }] }
+    : escrowPickList(reads.list, action, Date.now(), reads.currency);
 
 /**
  * The picked payment's own read, run once it is picked: its facts, or
@@ -279,6 +302,9 @@ const escrowGuard =
   ): DoSay | null => {
     if (idIn(body, "escrowId") === null || ctx.wallet === null) {
       return null;
+    }
+    if (pastBounds(action, reads)) {
+      return NEWER_RULES;
     }
     const op = ESCROW_ACTION_OP[action];
     const facts = pickedFacts(body, found);
