@@ -3,6 +3,7 @@
  */
 import { doEntry, type DoField } from "@/lib/chain-transactions/do/entry";
 import { formOf } from "@/lib/chain-transactions/do/form";
+import * as recordFields from "@/lib/chain-transactions/records/fields";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import {
   DELEGATION_TEST_ENTRY,
@@ -39,6 +40,32 @@ describe("formOf", () => {
     const form = formOf(DELEGATION_TEST_ENTRY);
     expect(form.unfilled).toEqual([]);
     expect(form.fromPick).toEqual(["expiry"]);
+  });
+
+  it("never leaves out a bytes field its record shows as text, even one it may leave out", () => {
+    // No record shows a bytes field as text yet: the memo, an optional
+    // 32 bytes its record hides, is shown as text here.
+    const entry = doEntry({
+      op: "BALANCE_TRANSFER",
+      row: "send",
+      slug: "memo-text",
+      actor: "wallet",
+    });
+    expect(formOf(entry).left).toContain("memo");
+    const real = recordFields.fieldSpec;
+    const spec = jest
+      .spyOn(recordFields, "fieldSpec")
+      .mockImplementation((field, own) =>
+        field.name === "memo" ? { show: "text" } : real(field, own)
+      );
+    try {
+      const form = formOf(entry);
+      expect(form.left).not.toContain("memo");
+      expect(form.unfilled).toContain("memo");
+      expect(form.fields.map((f) => f.name)).not.toContain("memo");
+    } finally {
+      spec.mockRestore();
+    }
   });
 
   it("labels a field with its record's word", () => {

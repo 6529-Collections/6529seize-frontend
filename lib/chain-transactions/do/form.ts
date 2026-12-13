@@ -215,6 +215,15 @@ const fromItems = (
     )
   );
 
+/**
+ * A bytes field its record shows as text. Text goes into bytes only by an
+ * encoding its entry gives (entry.ts "text" `bytes`), so the screen never
+ * leaves such a field out on its own, even one it may leave out: it is
+ * unfilled until the entry fills it, and nothing is signed.
+ */
+const textIntoBytes = (spec: FieldSpec, type: CeType): boolean =>
+  spec.show === "text" && (type.kind === "bytes" || type.kind === "bytesN");
+
 const SHARED_LABEL = (name: string): MessageKey =>
   `transactions.fields.${name}` as MessageKey;
 
@@ -324,7 +333,7 @@ export function formOf(entry: DoEntry): Form {
       fields.push(
         fieldOf({ name, path: name, type, how, label, optional, unfilled })
       );
-    } else if (optional) {
+    } else if (optional && !textIntoBytes(spec, type)) {
       left.push(name);
     } else {
       unfilled.push(name);
