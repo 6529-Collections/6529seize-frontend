@@ -1,7 +1,11 @@
 import type { Hex } from "viem";
 
 import "@/i18n/namespaces/transactions";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  type ChainTypedData,
+} from "@/lib/chain-identity/gateway";
+import { readWalletBalance } from "@/lib/chain-identity/state";
 import {
   ESCROW_ACTION_OP,
   escrowActions,
@@ -10,6 +14,7 @@ import {
   type EscrowAsker,
   type EscrowOpen,
 } from "@/lib/chain-money/escrowGuards";
+import type { Funds } from "@/lib/chain-money/funds";
 import {
   escrowPickList,
   sponsorshipPickList,
@@ -26,6 +31,7 @@ import {
 } from "@/lib/chain-money/reads";
 import { revokeRefusal } from "@/lib/chain-money/sponsorGuards";
 
+import { readCovers, type Cover } from "../../reads";
 import { refusalKey } from "../../records";
 import {
   doEntry,
@@ -38,6 +44,7 @@ import {
   type DoFound,
   type DoPickItem,
   type DoSay,
+  type DoSignContext,
 } from "../entry";
 
 /**
@@ -56,6 +63,11 @@ import {
  * under the list: none to pick, some not shown, older ones not listed. A
  * list, or a picked payment, the page can't read stops the screen, which
  * offers to read it again.
+ *
+ * Adding to a held payment takes the amount from the wallet's own balance
+ * after the chain has taken the fee, so the screen holds the amount to
+ * what the wallet holds as it is typed, and at Sign to what it holds once
+ * the fee the page showed is taken, as Send does.
  */
 
 /** What a held payment's screen reads before its form shows. */
@@ -64,6 +76,19 @@ interface EscrowReads {
   readonly currency: Hex;
   /** The wallet's held payments, as far back as the list reads. */
   readonly list: EscrowList;
+  /**
+   * For adding to one: what the wallet holds, and what may pay its fee.
+   * Null for the other actions, and before a wallet is connected.
+   */
+  readonly funds: FundReads | null;
+}
+
+/** What adding to a held payment is paid from. */
+interface FundReads {
+  /** The wallet's own balance of the currency. */
+  readonly balance: bigint;
+  /** The sponsorships that cover the wallet; null when unread. */
+  readonly covers: readonly Cover[] | null;
 }
 
 /** A list before a wallet is connected: nothing in it, and nothing to say. */
@@ -138,17 +163,34 @@ const askerOf = (wallet: Hex, ctx: DoContext): EscrowAsker => ({
   identity: ctx.identity?.id ?? null,
 });
 
-/** The currency, and the wallet's held payments. */
-async function escrowReads(ctx: DoContext): Promise<EscrowReads> {
-  const [ops, list] = await Promise.all([
-    chainGateway.getOps(ctx.signal),
-    ctx.wallet === null ? NO_ESCROWS : readEscrowsFor(ctx.wallet, ctx.signal),
-  ]);
-  if (list === null || list === "unknown") {
-    throw unreadList();
-  }
-  return { currency: lower(ops.currencyAsset), list };
-}
+/**
+ * The currency and the wallet's held payments; for adding to one, the
+ * wallet's balance and the sponsorships that cover it too.
+ */
+const escrowReads =
+  (action: EscrowAction) =>
+  async (ctx: DoContext): Promise<EscrowReads> => {
+    const wallet = ctx.wallet;
+    const [ops, list, covers] = await Promise.all([
+      chainGateway.getOps(ctx.signal),
+      wallet === null ? NO_ESCROWS : readEscrowsFor(wallet, ctx.signal),
+      action === "fund" && wallet !== null
+        ? readCovers(wallet, ctx.signal)
+        : null,
+    ]);
+    if (list === null || list === "unknown") {
+      throw unreadList();
+    }
+    const currency = lower(ops.currencyAsset);
+    const funds =
+      action === "fund" && wallet !== null
+        ? {
+            balance: await readWalletBalance(wallet, currency, ctx.signal),
+            covers,
+          }
+        : null;
+    return { currency, list, funds };
+  };
 
 /** The wallet's held payments `action` may apply to now. */
 const escrowChoiceList = (reads: EscrowReads, action: EscrowAction) =>
@@ -243,15 +285,89 @@ const escrowGuard =
     if (facts === null) {
       return refusalSay(op, "NOT_FOUND");
     }
+    // Before a draft, the fee isn't known: the amount against the balance.
+    const funds: Funds | null =
+      reads.funds === null ? null : { balance: reads.funds.balance, fee: 0n };
     const verdict = escrowVerdict(
       action,
       facts,
       askerOf(ctx.wallet, ctx),
       reads.currency,
-      { amount: amountIn(body) }
+      { amount: amountIn(body), funds }
     );
     return verdict.ok ? null : refusalSay(op, verdict.refused);
   };
+
+/**
+ * What of the fee may fall on the wallet: all of the fee limit, unless the
+ * draft's header names, in fee mode 1, a sponsorship that covers the
+ * wallet and pays even for a failed transaction (Send's fee share, send.ts
+ * `checkAmount`).
+ */
+function walletFee(
+  typedData: ChainTypedData,
+  covers: readonly Cover[] | null,
+  mostFee: bigint
+): bigint {
+  const header: unknown = typedData.message["header"];
+  if (typeof header !== "object" || header === null) {
+    return mostFee;
+  }
+  const mode = "feeMode" in header ? header.feeMode : null;
+  const ref =
+    "sponsorRef" in header && typeof header.sponsorRef === "string"
+      ? header.sponsorRef.toLowerCase()
+      : null;
+  const cover = covers?.find((c) => c.allowanceId === ref);
+  return (mode === 1 || mode === "1") && cover?.paysFailures === true
+    ? 0n
+    : mostFee;
+}
+
+/**
+ * At Sign, adding to a held payment: the amount against what the wallet
+ * holds once the fee the page showed is taken, as the chain takes the fee
+ * first. Nothing is signed while the fee limit, the amount, the picked
+ * payment or the balance isn't known.
+ */
+function fundBeforeSign(
+  typedData: ChainTypedData,
+  body: DoBody,
+  reads: EscrowReads,
+  ctx: DoSignContext,
+  found: DoFound
+): DoSay | null {
+  const facts = pickedFacts(body, found);
+  const amount = amountIn(body);
+  if (
+    facts === null ||
+    amount === null ||
+    ctx.wallet === null ||
+    reads.funds === null ||
+    ctx.mostFee === null
+  ) {
+    throw new Error("The amount couldn't be checked against the wallet.");
+  }
+  const funds: Funds = {
+    balance: reads.funds.balance,
+    fee: walletFee(typedData, reads.funds.covers, ctx.mostFee),
+  };
+  const verdict = fundOpen(
+    facts,
+    askerOf(ctx.wallet, ctx),
+    ctx.now,
+    reads.currency,
+    { amount, funds }
+  );
+  if (verdict.ok) {
+    return null;
+  }
+  const say = refusalSay("ESCROW_FUND", verdict.refused);
+  if (say === null) {
+    throw new Error(`No words for ${verdict.refused}.`);
+  }
+  return say;
+}
 
 /**
  * Whom `action` acts for: the identity where the chain has the picked
@@ -294,6 +410,7 @@ function escrowEntry(
   more: {
     readonly fields?: Readonly<Record<string, DoField<EscrowReads>>>;
     readonly confirm?: DoConfirm<EscrowReads>;
+    readonly beforeSign?: DoEntry<EscrowReads>["beforeSign"];
   } = {}
 ): DoEntry {
   return doEntry<EscrowReads>({
@@ -301,10 +418,11 @@ function escrowEntry(
     row: ESCROW_ACTION_ROW[action],
     slug,
     actor: escrowActor(action),
-    reads: escrowReads,
+    reads: escrowReads(action),
     fields: { escrowId: escrowPick(action), ...more.fields },
     guard: escrowGuard(action),
     ...(more.confirm === undefined ? {} : { confirm: more.confirm }),
+    ...(more.beforeSign === undefined ? {} : { beforeSign: more.beforeSign }),
   });
 }
 
@@ -351,6 +469,7 @@ const endSponsorship = doEntry<SponsorshipList>({
 export const MONEY_ENTRIES: readonly DoEntry[] = [
   escrowEntry("fund", "add-to-held-payment", {
     fields: { amount: { kind: "amount", min: 1n } },
+    beforeSign: fundBeforeSign,
   }),
   escrowEntry("release", "pay-out-held-payment", {
     confirm: { kind: "tick", words: "transactions.do.escrowRelease.confirm" },

@@ -3,7 +3,11 @@
  */
 import type { Hex } from "viem";
 
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  type ChainTypedData,
+} from "@/lib/chain-identity/gateway";
+import { readWalletBalance } from "@/lib/chain-identity/state";
 import {
   readEscrow,
   readEscrowsFor,
@@ -20,6 +24,7 @@ import type {
   DoEntry,
   DoFound,
 } from "@/lib/chain-transactions/do/entry";
+import { readCovers, type Cover } from "@/lib/chain-transactions/reads";
 
 /**
  * The money group's /transactions/do screens: what each signs and for
@@ -35,9 +40,21 @@ jest.mock("@/lib/chain-money/reads", () => ({
   readSponsorships: jest.fn(),
 }));
 
+jest.mock("@/lib/chain-identity/state", () => ({
+  ...jest.requireActual("@/lib/chain-identity/state"),
+  readWalletBalance: jest.fn(),
+}));
+
+jest.mock("@/lib/chain-transactions/reads", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/reads"),
+  readCovers: jest.fn(),
+}));
+
 const escrowRead = readEscrow as jest.Mock;
 const escrowsRead = readEscrowsFor as jest.Mock;
 const sponsorshipsRead = readSponsorships as jest.Mock;
+const balanceRead = readWalletBalance as jest.Mock;
+const coversRead = readCovers as jest.Mock;
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -178,6 +195,49 @@ async function screen(slug: string, c: DoContext = ctx()) {
 
 const GONE = { words: "transactions.records.refused.NOT_FOUND" };
 
+/** A draft's header paying its own fee, and one a sponsorship pays. */
+const OWN_FEE = { feeMode: 3, sponsorRef: `0x${"00".repeat(32)}` };
+const SPONSORED = { feeMode: 1, sponsorRef: ALLOWANCE };
+
+const typedData = (
+  header: Readonly<Record<string, unknown>>
+): ChainTypedData => ({
+  domain: { name: "6529 Network", version: "1", salt: `0x${"ab".repeat(32)}` },
+  primaryType: "EscrowFund",
+  types: {},
+  message: { header, body: {} },
+});
+
+/** A sponsorship covering the wallet, paying failed transactions or not. */
+const cover = (paysFailures: boolean): Cover => ({
+  allowanceId: ALLOWANCE,
+  sponsor: OTHER,
+  covers: ["0x0b02"],
+  address: true,
+  left: 10n ** 18n,
+  expiresAt: NOW + DAY,
+  paysFailures,
+});
+
+/**
+ * The add-to-held-payment screen's look at Sign, as `s` read it, with the
+ * fee limit the page showed and the draft's header.
+ */
+async function atSign(
+  s: Awaited<ReturnType<typeof screen>>,
+  body: DoBody,
+  mostFee: bigint | null,
+  header: Readonly<Record<string, unknown>> = OWN_FEE
+) {
+  return entry("add-to-held-payment").beforeSign?.(
+    typedData(header),
+    body,
+    s.reads,
+    { ...ctx(), mostFee, now: NOW },
+    await s.found(body)
+  );
+}
+
 const refused = (op: string, name: string) => ({
   words: `transactions.records.${op}.refused.${name}`,
 });
@@ -198,6 +258,8 @@ beforeEach(() => {
   sponsorshipsRead
     .mockReset()
     .mockResolvedValue({ sponsorships: [sponsorship()], complete: true });
+  balanceRead.mockReset().mockResolvedValue(10n ** 18n);
+  coversRead.mockReset().mockResolvedValue([]);
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -351,6 +413,55 @@ describe("the money screens", () => {
       ctx({ wallet: OTHER })
     );
     expect(await asController.guard({ escrowId: FUNDING })).toBeNull();
+  });
+
+  it("add no more than the wallet holds, and at Sign no more than it holds once the fee is taken", async () => {
+    const SHORT = refused("ESCROW_FUND", "INSUFFICIENT_BALANCE");
+    const six = { escrowId: FUNDING, amount: 6n };
+    // FUNDING holds 4 of its 10, so up to 6 more fits it.
+    balanceRead.mockResolvedValue(5n);
+    const low = await screen("add-to-held-payment");
+    expect(await low.guard(six)).toEqual(SHORT);
+    expect(await low.guard({ escrowId: FUNDING, amount: 5n })).toBeNull();
+
+    balanceRead.mockResolvedValue(9n);
+    const fund = await screen("add-to-held-payment");
+    expect(balanceRead).toHaveBeenLastCalledWith(WALLET, CURRENCY, signal);
+    expect(coversRead).toHaveBeenLastCalledWith(WALLET, signal);
+    expect(await fund.guard(six)).toBeNull();
+    // At Sign, with the fee limit the page showed: 6 and a fee of 3 fit 9.
+    expect(await atSign(fund, six, 3n)).toBeNull();
+    expect(await atSign(fund, six, 4n)).toEqual(SHORT);
+    expect(
+      await atSign(fund, { escrowId: FUNDING, amount: 5n }, 4n)
+    ).toBeNull();
+
+    // A sponsorship that pays even a failed transaction's fee leaves the
+    // wallet only the amount; one that doesn't, or one unread, doesn't.
+    coversRead.mockResolvedValue([cover(true)]);
+    const covered = await screen("add-to-held-payment");
+    expect(await atSign(covered, six, 4n, SPONSORED)).toBeNull();
+    expect(await atSign(covered, six, 4n)).toEqual(SHORT);
+    coversRead.mockResolvedValue([cover(false)]);
+    const partly = await screen("add-to-held-payment");
+    expect(await atSign(partly, six, 4n, SPONSORED)).toEqual(SHORT);
+    coversRead.mockResolvedValue(null);
+    const unread = await screen("add-to-held-payment");
+    expect(await atSign(unread, six, 4n, SPONSORED)).toEqual(SHORT);
+
+    // Nothing is signed while the fee limit, the amount or the pick's own
+    // read is missing.
+    await expect(atSign(fund, six, null)).rejects.toThrow();
+    await expect(atSign(fund, { escrowId: FUNDING }, 3n)).rejects.toThrow();
+    escrowRead.mockResolvedValue(null);
+    await expect(atSign(fund, six, 3n)).rejects.toThrow();
+
+    // Only adding to one moves money from the wallet's own balance.
+    expect(
+      MONEY_ENTRIES.filter((e) => e.beforeSign !== undefined).map((e) => e.slug)
+    ).toEqual(["add-to-held-payment"]);
+    const back = await screen("send-held-payment-back");
+    expect(back.reads).toMatchObject({ funds: null });
   });
 
   it("refuse a picked payment its own read finds gone, and stop at one it can't read", async () => {
