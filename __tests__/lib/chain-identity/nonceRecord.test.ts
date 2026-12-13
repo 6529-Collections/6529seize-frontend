@@ -23,7 +23,14 @@ import { voteSet } from "@/lib/chain-waves/ops";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { draft: jest.fn(), submit: jest.fn(), getTx: jest.fn() },
+  chainGateway: {
+    // The node is ready (set again after each reset): runChainWrite's
+    // backstop reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
+    draft: jest.fn(),
+    submit: jest.fn(),
+    getTx: jest.fn(),
+  },
 }));
 jest.mock("@/lib/chain-waves/followWrite", () => ({
   followWrite: jest.fn(async (draft: unknown) => draft),
@@ -157,6 +164,7 @@ beforeEach(() => {
   // Reset, not clear: an answer one test queued and didn't use stays out
   // of the next.
   jest.resetAllMocks();
+  gateway["getReadiness"]!.mockResolvedValue({ ready: true });
   jest.useFakeTimers({ now: NOW });
   localStorage.clear();
   drafted = [];

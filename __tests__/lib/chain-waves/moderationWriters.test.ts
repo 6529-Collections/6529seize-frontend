@@ -26,6 +26,7 @@ import { draftOf, VOTER, WALLET } from "./wavesDraftFixture";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     readTx: jest.fn(),
     uploadDoc: jest.fn(),
@@ -434,7 +435,7 @@ describe("disqualifyChainEntry", () => {
   ])("refuses while %s", async (_name, overrides) => {
     gateway.getDecision.mockResolvedValue(decision(overrides));
     await expect(disqualifyChainEntry(config, WALLET, input())).rejects.toThrow(
-      "This decision is counting its result. Try again in a few minutes."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
     expect(run).not.toHaveBeenCalled();
   });
