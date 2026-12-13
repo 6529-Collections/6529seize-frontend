@@ -14,7 +14,10 @@ import type {
   DoParams,
 } from "@/lib/chain-transactions/do/entry";
 import { linkParams } from "@/lib/chain-transactions/do/linkParams";
-import { pickItemsProblems } from "@/lib/chain-transactions/do/pickRules";
+import {
+  pickItemsProblems,
+  takesFound,
+} from "@/lib/chain-transactions/do/pickRules";
 import { refusalKey } from "@/lib/chain-transactions/records/index";
 import { offeredGroups } from "@/lib/chain-transactions/rows";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
@@ -152,18 +155,65 @@ describe("burning a token", () => {
     const items = field.items({ held: held() }, ctx());
     expect(items.map((item) => item.value)).toEqual([MEME, MOSS]);
     expect(items.map((item) => item.key)).toEqual([MEME, MOSS]);
-    expect(pickItemsProblems(items)).toEqual([]);
+    expect(
+      pickItemsProblems(
+        items,
+        field.many,
+        field.fills ?? [],
+        takesFound(field, true)
+      )
+    ).toEqual([]);
     expect(items[0]?.say).toEqual({
       words: "transactions.do.token.pick.held",
       values: { amount: "12.34", symbol: "MEME", id: "0x0a0a…0a0a" },
     });
     expect(items[1]?.unavailable).toBeUndefined();
     expect(field.items({ held: "unknown" }, ctx())).toEqual([]);
+    // Whole units: only a token with no decimal places is burned here.
     expect(fieldOf(burn, "amount")).toEqual({
       kind: "amount",
       asset: "assetId",
+      decimals: { places: 0 },
       min: 1n,
     });
+  });
+
+  it("names the token it burns by symbol and ID beside the form, once it can burn it", () => {
+    const notes = burn.notes;
+    if (notes === undefined) {
+      throw new Error("no notes");
+    }
+    const reads = { held: held() };
+    expect(notes({ assetId: MOSS, amount: "25" }, reads, ctx(), {})).toEqual([
+      {
+        words: "transactions.do.tokenBurn.burns",
+        values: {
+          amount: { kind: "amount", units: 25n, asset: MOSS, decimals: 0 },
+          symbol: "MOSS",
+          id: "0x0b0b…0b0b",
+        },
+      },
+    ]);
+    expect(messages["transactions.do.tokenBurn.burns"]).toEqual(
+      expect.any(String)
+    );
+    // No line before a pick, for a token the wallet's tokens don't hold, or
+    // for an amount that doesn't read; nor where the guard refuses it.
+    for (const body of [
+      {},
+      { amount: "25" },
+      { assetId: word("0f"), amount: "25" },
+      { assetId: MOSS },
+      { assetId: MOSS, amount: "2.5" },
+      { assetId: MOSS, amount: "0" },
+      { assetId: MOSS, amount: "251" },
+      { assetId: MEME, amount: "25" },
+    ]) {
+      expect(notes(body, reads, ctx(), {})).toEqual([]);
+    }
+    expect(
+      notes({ assetId: MOSS, amount: "25" }, { held: "unknown" }, ctx(), {})
+    ).toEqual([]);
   });
 
   it("refuses more than the wallet holds, in the record's words", () => {
@@ -359,14 +409,23 @@ describe("burning NFTs", () => {
   });
 
   it("keys each class it offers by work and class, and the second class of a work signs the second", () => {
-    const items = pickField().items(reads(), ctx());
+    const field = pickField();
+    const items = field.items(reads(), ctx());
     expect(items.map((item) => item.key)).toEqual([
       `${WORK_A}:1`,
       `${WORK_A}:2`,
       `${WORK_B}:1`,
     ]);
     expect(items.map((item) => item.value)).toEqual([WORK_A, WORK_A, WORK_B]);
-    expect(pickItemsProblems(items, undefined, ["classIndex"])).toEqual([]);
+    expect(field.fills).toEqual(["classIndex"]);
+    expect(
+      pickItemsProblems(
+        items,
+        field.many,
+        field.fills ?? [],
+        takesFound(field, true)
+      )
+    ).toEqual([]);
     const [first, second] = items;
     expect(first?.key).not.toBe(second?.key);
     expect(second?.sets).toEqual({ classIndex: 2 });
@@ -474,7 +533,7 @@ describe("burning NFTs", () => {
       ["class", "256"],
     ] as const) {
       expect(linkParams(burn, [[name, value]])).toEqual({
-        refused: { words: "transactions.doLink.refused", values: { name } },
+        refused: { words: "transactions.doLink.refused" },
       });
     }
     expect(linkParams(burn, [["class", "255"]])).toEqual({

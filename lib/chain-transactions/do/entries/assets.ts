@@ -4,7 +4,7 @@ import {
   tokenBurnAmountGuard,
 } from "@/lib/chain-assets/guards";
 import { nftBurnPicks, type NftBurnPick } from "@/lib/chain-assets/nftPicks";
-import { burnPicks } from "@/lib/chain-assets/pickers";
+import { burnPicks, shortTokenId } from "@/lib/chain-assets/pickers";
 import { readHeldTokens, type HeldTokens } from "@/lib/chain-assets/reads";
 import {
   readHoldingRows,
@@ -89,8 +89,51 @@ function burnGuard(body: DoBody, { held }: BurnReads): DoSay | null {
 }
 
 /**
+ * The line beside the form, which stays on screen through the review: the
+ * amount, symbol and ID of the token the burn destroys, once a held token
+ * with no decimal places is picked and an amount it can burn is typed.
+ * The record's own sentence names the token by its ID only. None before a
+ * pick, for an ID the wallet's tokens don't hold, or for an amount that
+ * doesn't read, is under 1 or is more than the wallet holds (the guard
+ * says why).
+ */
+function burnNotes(body: DoBody, { held }: BurnReads): readonly DoSay[] {
+  if (held === "unknown") {
+    return [];
+  }
+  const pick = burnPicks(held).find((p) => p.assetId === body["assetId"]);
+  const units = unitsOf(body["amount"]);
+  if (
+    pick === undefined ||
+    pick.decimals > 0 ||
+    units === null ||
+    units < 1n ||
+    units > pick.amount
+  ) {
+    return [];
+  }
+  return [
+    {
+      words: "transactions.do.tokenBurn.burns",
+      values: {
+        amount: {
+          kind: "amount",
+          units,
+          asset: pick.assetId,
+          decimals: pick.decimals,
+        },
+        symbol: pick.symbol,
+        id: shortTokenId(pick.assetId),
+      },
+    },
+  ];
+}
+
+/**
  * Burn a token: some of a token the wallet holds, destroyed for good. A
- * token with decimal places shows why it can't be picked.
+ * token with decimal places shows why it can't be picked. The amount is
+ * whole units, 0 places: only a token with none can be burned here, and the
+ * body names no places of its own.
  */
 const BURN_TOKENS = doEntry<BurnReads>({
   op: "ASSET_BURN",
@@ -113,8 +156,14 @@ const BURN_TOKENS = doEntry<BurnReads>({
               ...(pick.decimals > 0 ? { unavailable: PLACES } : {}),
             })),
     },
-    amount: { kind: "amount", asset: "assetId", min: 1n },
+    amount: {
+      kind: "amount",
+      asset: "assetId",
+      decimals: { places: 0 },
+      min: 1n,
+    },
   },
+  notes: burnNotes,
   guard: burnGuard,
   confirm: { kind: "tick", words: "transactions.do.tokenBurn.confirm" },
 });

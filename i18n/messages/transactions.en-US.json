@@ -402,6 +402,7 @@
   "transactions.do.tokenBurn.fields.assetId.help": "A token this wallet holds that an identity made on the 6529 chain.",
   "transactions.do.tokenBurn.pick.none": "This wallet holds no token an identity made, so there's nothing to burn.",
   "transactions.do.tokenBurn.places": "Burning a token with decimal places isn't possible here yet.",
+  "transactions.do.tokenBurn.burns": "This burns {amount} {symbol}, token {id}.",
   "transactions.do.tokenBurn.held": "This wallet holds {amount} {symbol}.",
   "transactions.do.tokenBurn.confirm": "I understand that burned tokens are gone for good. Nobody can get them back.",
   "transactions.do.tokenMint.fields.assetId.help": "A token your identity controls. If none of your identity's wallets holds any of it yet, paste its ID.",
