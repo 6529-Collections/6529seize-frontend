@@ -772,6 +772,9 @@ describe("useChainPollSender", () => {
     "refuses while the wave's part in the move is %s, before anything is read or signed",
     (check, sentence) => {
       mockWriteCheck = check;
+      // A receipt for a write let through by mistake, so the test fails on
+      // its own expectations, not on a missing receipt afterwards.
+      write.mockResolvedValue(receipt);
       const { queueDrop, hook } = render();
 
       let sent: false | Promise<boolean> | undefined;
