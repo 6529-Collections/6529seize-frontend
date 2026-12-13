@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/transactions";
 import { encodeCe } from "@/lib/chain/codec/ce";
 import type { PolicySet2Body } from "@/lib/chain/codec/walletOps";
 import { POLICY_SET_2 } from "@/lib/chain/codec/walletOps";
