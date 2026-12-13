@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/verify.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/verify.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -44,8 +44,8 @@ export type CanonicalizationAliases = Readonly<
 >;
 
 /**
- * The profile's three canonicalization literals, by the meaning the draft provenance profile
- * gives them, with the raw CIDv1 of each one's specification page and the hash algorithm the page
+ * The profile's three canonicalization literals, by the meaning the provenance profile gives
+ * them, with the raw CIDv1 of each one's specification page and the hash algorithm the page
  * names, as `profile/profile.json` lists them. A registry that registered a literal with that CID
  * registered the profile's meaning. The pages are frozen, so the CIDs do not change.
  */

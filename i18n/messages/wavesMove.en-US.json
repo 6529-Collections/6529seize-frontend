@@ -4,7 +4,7 @@
   "wavesMove.notice": "Votes, entries and wave settings move to the 6529 Network. From {freezeWeekday} {freezeTime} UTC you can't change them until {switchOnWeekday} {switchOnTime} UTC. Chat keeps working.",
   "wavesMove.frozen": "Votes, entries and wave settings are moving to the 6529 Network. You can't change them until {switchOnWeekday} {switchOnTime} UTC. Chat keeps working.",
   "wavesMove.moved": "Votes, entries and wave settings moved to the 6529 Network on {switchOnDay}. You can't change them on this site yet. Chat keeps working.",
-  "wavesMove.movedChain": "Votes, entries and wave settings moved to the 6529 Network on {switchOnDay}. Your votes, poll ballots, wave REP and entries go there from this site. Wave settings can't be changed here yet. Chat keeps working.",
+  "wavesMove.movedChain": "Votes, entries and wave settings moved to the 6529 Network on {switchOnDay}. Your votes, poll ballots, wave REP, entries, wave names, chat settings and admin post deletion go there from this site. Other wave settings can't be changed here yet. Chat keeps working.",
   "wavesMove.movedDocuments": "Waves and decisions made outside 6529.io show here once their documents reach the 6529 Network.",
   "wavesMove.resultPending": "The result due {resultWeekday} {resultTime} UTC is counted on the 6529 Network after {switchOnWeekday} {switchOnTime} UTC.",
   "wavesMove.day": "{weekday} {day} {month}",

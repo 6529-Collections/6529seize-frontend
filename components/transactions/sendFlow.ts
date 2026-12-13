@@ -340,6 +340,7 @@ export async function signTransfer(
       mostFee: plan.shown.most,
       mostWork: plan.shown.maxWork,
       clock: Date.now(),
+      schemas: plan.facts.schemas,
     });
     txId = checked.txId;
     // The card now reads the message the wallet is given, its fee limit too.

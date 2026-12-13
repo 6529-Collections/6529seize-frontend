@@ -315,6 +315,65 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["amounts", "uint64[]"],
   ],
   PtdhRevoke: [["grantIds", "bytes32[]"]],
+  // The Transactions page's other screens (lib/chain-transactions): a
+  // handle given up, statements, a wallet leaving, merges, delegation
+  // managers, a nonce skip, and a proxy TDH grant's end and ratings.
+  HandleRelease: [["expectedCurrent", "string"]],
+  ProfileStatementSet: [
+    ["slot", "uint8"],
+    ["expectedVersion", "uint32"],
+    ["type", "uint16"],
+    ["contentHash", "bytes32"],
+  ],
+  ProfileStatementRemove: [
+    ["slot", "uint8"],
+    ["expectedVersion", "uint32"],
+  ],
+  IdentityExit: [["from", "bytes32"]],
+  IdentityMerge: [
+    ["from", "bytes32"],
+    ["keepHandle", "uint8"],
+    ["maxUnits", "uint16"],
+  ],
+  IdentityMergeStep: [
+    ["into", "bytes32"],
+    ["maxUnits", "uint16"],
+  ],
+  DelegationManagerSet: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+    ["expiry", "uint64"],
+  ],
+  DelegationManagerRevoke: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+  ],
+  DelegationRenounce: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+  ],
+  NonceSkip: [
+    ["keyId", "bytes32"],
+    ["lane", "uint32"],
+    ["newNext", "uint64"],
+  ],
+  PtdhEndSet: [
+    ["grantId", "bytes32"],
+    ["endDay", "uint32"],
+  ],
+  PtdhRate: [
+    ["matter", "uint8"],
+    ["targetKind", "uint8"],
+    ["target", "bytes32"],
+    ["category", "bytes32"],
+    ["categoryName", "string"],
+    ["value", "int64"],
+    ["priorVersion", "uint64"],
+    ["grantId", "bytes32"],
+  ],
 };
 
 const NESTED: Readonly<Record<string, readonly Field[]>> = {

@@ -3,6 +3,7 @@
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { Hex } from "viem";
 
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
@@ -11,10 +12,15 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
+import type { OpSchema } from "@/lib/chain-transactions/opSchema";
+import type { OpRecord } from "@/lib/chain-transactions/opRecords";
+import { recordModel } from "@/lib/chain-transactions/recordModel";
 import { offeredGroups, type TxRow } from "@/lib/chain-transactions/rows";
 import type { TxRecord } from "@/lib/chain-transactions/status";
 
+import { Part } from "./TxRecordWhat";
 import { TX_CARD, TX_LINK, TxFrame, TxSignIn, TxStatus } from "./txUi";
+import { useOpRecords } from "./useOpRecords";
 import { useHeld, useTxBase, useTxRecords } from "./useTxBase";
 
 const ROW =
@@ -91,14 +97,91 @@ function Row({
   );
 }
 
+/**
+ * A kept transaction of any other type: its label, and who asked to do
+ * what. It sits inside the line's link, so it names identities without
+ * links of their own.
+ */
+function OpLine({
+  locale,
+  record,
+  schemas,
+  currency,
+  open,
+}: {
+  readonly locale: SupportedLocale;
+  readonly record: OpRecord;
+  readonly schemas: readonly OpSchema[];
+  readonly currency: Hex | null;
+  readonly open: boolean;
+}) {
+  const model = recordModel({
+    source: {
+      op: record.op,
+      opType: record.opType,
+      opVersion: record.opVersion,
+      body: record.body,
+      signer: record.from,
+      principal: record.principal,
+    },
+    state: null,
+    schemas,
+    locale,
+    currency,
+  });
+  return (
+    <Part
+      locale={locale}
+      part={{
+        words: "transactions.recent.op",
+        values: {
+          label: { words: model.label },
+          sentence: {
+            words: "transactions.records.sentence.asked",
+            values: {
+              who: model.who ?? {
+                words: "transactions.records.sentence.someone",
+              },
+              what: { words: model.what.key, values: model.what.values },
+            },
+          },
+        },
+      }}
+      open={open}
+      links={false}
+    />
+  );
+}
+
+const recentWords = (locale: SupportedLocale, r: TxRecord): string =>
+  r.kind === "send"
+    ? t(locale, "transactions.recent.send", {
+        amount: formatFake6529(locale, BigInt(r.amount)),
+        to: shortHex(r.to ?? ""),
+      })
+    : t(locale, "transactions.recent.claim", {
+        amount: formatFake6529(locale, BigInt(r.amount)),
+      });
+
 function Recent({
   locale,
   records,
+  opRecords,
+  schemas,
+  currency,
+  open,
 }: {
   readonly locale: SupportedLocale;
   readonly records: readonly TxRecord[];
+  readonly opRecords: readonly OpRecord[];
+  readonly schemas: readonly OpSchema[];
+  readonly currency: Hex | null;
+  readonly open: boolean;
 }) {
-  if (records.length === 0) {
+  const all: readonly (TxRecord | OpRecord)[] = [...records, ...opRecords]
+    .sort((a, b) => b.signedAt - a.signedAt)
+    .slice(0, 5);
+  if (all.length === 0) {
     return null;
   }
   return (
@@ -110,17 +193,20 @@ function Recent({
         {t(locale, "transactions.recent.heading")}
       </h2>
       <ul className="tw-m-0 tw-mt-2 tw-list-none tw-p-0">
-        {records.slice(0, 5).map((r) => (
+        {all.map((r) => (
           <li key={r.txId} className="tw-py-1 tw-text-sm">
             <Link href={`/transactions/${r.txId}`} className={TX_LINK}>
-              {r.kind === "send"
-                ? t(locale, "transactions.recent.send", {
-                    amount: formatFake6529(locale, BigInt(r.amount)),
-                    to: shortHex(r.to ?? ""),
-                  })
-                : t(locale, "transactions.recent.claim", {
-                    amount: formatFake6529(locale, BigInt(r.amount)),
-                  })}
+              {r.kind === "op" ? (
+                <OpLine
+                  locale={locale}
+                  record={r}
+                  schemas={schemas}
+                  currency={currency}
+                  open={open}
+                />
+              ) : (
+                recentWords(locale, r)
+              )}
             </Link>
           </li>
         ))}
@@ -136,6 +222,7 @@ export default function TransactionsPage() {
   const { ready, open, wallet, ops } = useTxBase();
   const held = useHeld(wallet, open);
   const records = useTxRecords();
+  const opRecords = useOpRecords();
 
   const frame = (body: ReactNode) => (
     <TxFrame
@@ -205,7 +292,14 @@ export default function TransactionsPage() {
           </Link>
         </div>
       )}
-      <Recent locale={locale} records={records ?? []} />
+      <Recent
+        locale={locale}
+        records={records ?? []}
+        opRecords={opRecords ?? []}
+        schemas={ops.data.schemas}
+        currency={ops.data.currencyAsset}
+        open={open}
+      />
       <p className="tw-mb-6 tw-mt-0 tw-text-sm tw-leading-6 tw-text-iron-300">
         {tRich(locale, "transactions.page.validatorApp", {
           link: (

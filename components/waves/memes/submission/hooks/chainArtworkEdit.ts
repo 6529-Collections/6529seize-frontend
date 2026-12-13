@@ -142,7 +142,6 @@ export async function sendChainEdit({
   openedOn,
   data,
   signerAddress,
-  inDesktop,
   callbacks,
   locale,
   updatePhase,
@@ -154,7 +153,6 @@ export async function sendChainEdit({
   readonly openedOn: Hex;
   readonly data: ApiCreateDropRequest;
   readonly signerAddress: string;
-  readonly inDesktop: boolean;
   readonly callbacks: PhaseChangeCallbacks | undefined;
   readonly locale: Locale;
   readonly updatePhase: (
@@ -176,7 +174,6 @@ export async function sendChainEdit({
       openedOn,
       request: data,
       terms: null,
-      inDesktop,
       onStage: (stage) => {
         walletStage.waiting = stage === "wallet";
         updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);

@@ -28,6 +28,7 @@ import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
 import { dripMessage } from "@/lib/chain-identity/drip";
 import {
   capabilityRevoke,
+  controlCancel,
   DELEGATION_SCOPE,
   delegationRevoke,
   delegationSet,
@@ -45,6 +46,7 @@ import { profileDocumentTypedData } from "@/lib/chain-identity/profileDoc";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   submissionCreate,
+  submissionEdit,
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
 import {
@@ -164,26 +166,41 @@ export interface NetworkVector {
 
 type Body = Readonly<Record<string, unknown>>;
 
-/** The gateway's zero value for a field the request left empty. */
-function zeroOf(type: string): unknown {
+type Types = Readonly<
+  Record<string, readonly { readonly name: string; readonly type: string }[]>
+>;
+
+/**
+ * The gateway's zero value for a field the request left empty; an absent
+ * optional struct (WAVE_POLICY_REPLACE's `decision` at a wave's scope) is
+ * its zero value, every field zero (chain-spec 2.8).
+ */
+function zeroOf(type: string, types: Types = {}): unknown {
   if (type === "string") return "";
   if (type === "bytes") return "0x";
+  if (type === "bool") return false;
   if (type.endsWith("[]")) return [];
   const fixed = /^bytes(\d+)$/.exec(type);
   if (fixed) return `0x${"00".repeat(Number(fixed[1]))}`;
   if (type === "address") return `0x${"00".repeat(20)}`;
+  const fields = types[type];
+  if (fields !== undefined) {
+    return Object.fromEntries(
+      fields.map((field) => [field.name, zeroOf(field.type, types)])
+    );
+  }
   return "0";
 }
 
 /** The body as the gateway drafts it: every field, empty ones as zero. */
 function drafted(primaryType: string, body: Body): Body {
-  const types = pinnedTypes(primaryType);
-  const fields = types?.[`${primaryType}Body`] ?? [];
+  const types = pinnedTypes(primaryType) ?? {};
+  const fields = types[`${primaryType}Body`] ?? [];
   return Object.fromEntries(
     fields.map(({ name, type }) => [
       name,
       body[name] === null || body[name] === undefined
-        ? zeroOf(type)
+        ? zeroOf(type, types)
         : body[name],
     ])
   );
@@ -478,6 +495,17 @@ function bodyRefusals(): NetworkVector[] {
       manifestHash: MANIFEST,
       contentCid: CID,
     });
+  const entryEdit = () =>
+    submissionEdit(PRINCIPAL, actor, {
+      entryId: ENTRY,
+      expectedVersion: 1,
+      manifestHash: MANIFEST,
+      contentCid: CID,
+    });
+  // SUBMISSION_EDIT exists from rule version 17; at an earlier one the chain
+  // refuses it at step 1, before it reads the body. Each refused edit below
+  // differs from the accepted one in its body alone.
+  const rv17 = (signedHeader: Body) => ({ ...signedHeader, ruleVersion: "17" });
   const nic = () =>
     ratingSet(PRINCIPAL, actor, {
       matter: "NIC",
@@ -488,6 +516,9 @@ function bodyRefusals(): NetworkVector[] {
     });
   const created = { principal: ZERO_WORD, feeMode: 0 };
   const badCid: Hex = `0x00551220${"ab".repeat(32)}`;
+  // A two-byte codec varint that isn't minimal (0x80 0x00): the chain refuses
+  // it with BAD_CID.
+  const wideCid: Hex = `0x0180001220${"ab".repeat(32)}`;
   const rule = refused("network-rule");
   const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
   return [
@@ -544,6 +575,11 @@ function bodyRefusals(): NetworkVector[] {
       rule
     ),
     typedVector(
+      "submission-create-cid-varint-not-minimal",
+      signed(entry(), { body: change({ contentCid: wideCid }) }),
+      rule
+    ),
+    typedVector(
       "submission-withdraw-version-0",
       signed(
         submissionWithdraw(PRINCIPAL, actor, {
@@ -552,6 +588,62 @@ function bodyRefusals(): NetworkVector[] {
         }),
         { body: change({ expectedVersion: "0" }) }
       ),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-entry",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ entryId: ZERO_WORD }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-version-0",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ expectedVersion: "0" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-manifest",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ manifestHash: ZERO_WORD }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-bad-cid",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-cid-varint-not-minimal",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: wideCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-empty-cid",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: "0x" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-cid-35-bytes",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: `0x01551220${"00".repeat(31)}` }),
+      }),
       rule
     ),
     typedVector(
@@ -1099,6 +1191,207 @@ function delegationAccepted(): NetworkVector[] {
   ];
 }
 
+const WAVE_ADMIN_GROUP: Hex = `0x${"41".repeat(32)}`;
+const WAVE_DOC_CID: Hex = `0x01551220${"e5".repeat(32)}`;
+const NO_GROUP = { groupId: ZERO_WORD, version: 0 };
+
+/**
+ * WAVE_POLICY_REPLACE as the website writes it for a moved wave's settings
+ * (`settingsOps.ts` `wavePolicyReplace`): the wave's own scope, its three
+ * groups as they are, a new wave document, on lane 0. Built with
+ * `chainOperation`, field for field as that builder sends it.
+ */
+const waveSettings = (patch: Body = {}) =>
+  chainOperation(
+    "WAVE_POLICY_REPLACE",
+    "WavePolicyReplace",
+    PRINCIPAL,
+    { kind: "wallet", address: wallet },
+    {
+      waveId: WAVE,
+      expectedVersion: 1,
+      decisionId: null,
+      expectedConfigVersion: 0,
+      newController: null,
+      readGroup: NO_GROUP,
+      postGroup: NO_GROUP,
+      adminGroup: { groupId: WAVE_ADMIN_GROUP, version: 0 },
+      submitGroup: NO_GROUP,
+      voteGroup: NO_GROUP,
+      metadataCid: WAVE_DOC_CID,
+      decision: null,
+      ...patch,
+    }
+  );
+
+/** Wave settings changes both sides accept. */
+function waveSettingsAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "wave-policy-replace",
+      signed(waveSettings()),
+      ok("WavePolicyReplace")
+    ),
+    typedVector(
+      "wave-policy-replace-groups-pinned",
+      signed(
+        waveSettings({
+          readGroup: { groupId: TARGET, version: 3 },
+          postGroup: { groupId: TARGET, version: 0 },
+          expectedVersion: 7,
+        })
+      ),
+      ok("WavePolicyReplace")
+    ),
+  ];
+}
+
+/** Wave settings changes each rule refuses. */
+function waveSettingsRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(name, signed(waveSettings(), { body: change(patch) }), rule);
+  const decision = (patch: Body) => (body: Body) => ({
+    ...body,
+    decision: { ...(body["decision"] as Body), ...patch },
+  });
+  return [
+    refusedBody("wave-policy-replace-zero-wave", { waveId: ZERO_WORD }),
+    refusedBody("wave-policy-replace-version-zero", { expectedVersion: "0" }),
+    // A decision id alone, with the hub's config version 0.
+    refusedBody("wave-policy-replace-decision-id", { decisionId: DECISION }),
+    refusedBody("wave-policy-replace-decision-scope", {
+      decisionId: DECISION,
+      expectedConfigVersion: "1",
+    }),
+    refusedBody("wave-policy-replace-config-version", {
+      expectedConfigVersion: "1",
+    }),
+    refusedBody("wave-policy-replace-new-controller", {
+      newController: TARGET,
+    }),
+    refusedBody("wave-policy-replace-submit-group", {
+      submitGroup: { groupId: TARGET, version: "0" },
+    }),
+    refusedBody("wave-policy-replace-vote-group", {
+      voteGroup: { groupId: ZERO_WORD, version: "1" },
+    }),
+    refusedBody("wave-policy-replace-empty-document", { metadataCid: "0x" }),
+    // A CID with another codec (dag-pb): the website writes raw documents.
+    refusedBody("wave-policy-replace-dag-pb-document", {
+      metadataCid: `0x01701220${"e5".repeat(32)}`,
+    }),
+    typedVector(
+      "wave-policy-replace-decision-kind",
+      signed(waveSettings(), { body: decision({ kind: "1" }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-rolling",
+      signed(waveSettings(), { body: decision({ rolling: true }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-gaps",
+      signed(waveSettings(), { body: decision({ gaps: ["3600000"] }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-min-vote",
+      signed(waveSettings(), { body: decision({ minVote: "-1" }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-template",
+      signed(waveSettings(), {
+        body: decision({ outcomeTemplateHash: MANIFEST }),
+      }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-wallet-account",
+      signed(waveSettings(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-join-lane-1",
+      signed(waveSettings(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-session-key",
+      signed(waveSettings(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
+/** A waiting change of the identity, by its id (`proposalId`). */
+const WAITING_CHANGE: Hex = `0x${"c4".repeat(32)}`;
+
+/**
+ * POLICY_CANCEL kind 4 as the identity page writes it (`controlCancel`):
+ * the wallet cancels one of its identity's waiting changes, on lane 0.
+ */
+const cancel = () => controlCancel(PRINCIPAL, wallet, WAITING_CHANGE);
+
+/** Cancels both sides accept. */
+function cancelAccepted(): NetworkVector[] {
+  return [typedVector("policy-cancel", signed(cancel()), ok("PolicyCancel"))];
+}
+
+/** Cancels each rule refuses. */
+function cancelRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(cancel(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    // Signing-rule changes, recoveries and shared-account proposals.
+    refusedBody("policy-cancel-kind-1", { kind: "1" }),
+    refusedBody("policy-cancel-kind-2", { kind: "2" }),
+    refusedBody("policy-cancel-kind-3", { kind: "3" }),
+    refusedBody("policy-cancel-zero-proposal", { proposalId: ZERO_WORD }),
+    typedVector(
+      "policy-cancel-no-identity",
+      signed(cancel(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "policy-cancel-join-lane-1",
+      signed(cancel(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "policy-cancel-safety-lane-8",
+      signed(cancel(), { nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "policy-cancel-other-wallet-key",
+      signed(cancel(), { keyId: walletWord(OTHER_WALLET) }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "policy-cancel-session-key",
+      signed(cancel(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "policy-cancel-extra-field",
+      signed(cancel(), {
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Delegations each rule refuses. */
 function delegationRefusals(): NetworkVector[] {
   const rule = refused("network-rule");
@@ -1379,11 +1672,51 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       ),
       ok("SubmissionWithdraw")
     ),
+    typedVector(
+      "submission-edit",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        // SUBMISSION_EDIT exists from rule version 17.
+        { header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }) }
+      ),
+      ok("SubmissionEdit")
+    ),
+    typedVector(
+      "submission-edit-largest-version",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        {
+          header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }),
+          body: (body) => ({ ...body, expectedVersion: "4294967295" }),
+        }
+      ),
+      ok("SubmissionEdit")
+    ),
     ...settleAccepted(),
     ...transferAccepted(),
     ...leaveAccepted(),
     ...joinAccepted(),
     ...delegationAccepted(),
+    ...waveSettingsAccepted(),
+    ...cancelAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1612,6 +1945,10 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...joinRefusals(),
     // Delegation rules (collections, use cases, tokens, expiry, holder, lane).
     ...delegationRefusals(),
+    // Wave settings rules (the wave's own scope, a raw document CID, lane 0).
+    ...waveSettingsRefusals(),
+    // Cancel rules (kind 4, a non-zero change, for an identity, lane 0).
+    ...cancelRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

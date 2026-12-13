@@ -7,20 +7,20 @@ jest.mock("next/server", () => ({ connection: jest.fn(async () => {}) }));
 jest.mock("@/lib/museum/catalogue/runtime.server", () => ({
   getCatalogue: jest.fn(),
 }));
-// The About page on a registry configured for Ethereum mainnet.
+// The About page on a registry configured for the Sepolia test network.
 jest.mock("@/lib/museum/onchain/constants", () => {
   const actual = jest.requireActual("@/lib/museum/onchain/constants");
-  const { mainnet } = jest.requireActual("viem/chains");
+  const { sepolia } = jest.requireActual("viem/chains");
   return {
     ...actual,
     ONCHAIN_MUSEUM_NETWORK: {
       ...actual.ONCHAIN_MUSEUM_NETWORK,
-      chain: mainnet,
-      rpcUrl: "https://ethereum-rpc.publicnode.com",
-      explorerUrl: "https://etherscan.io",
-      explorerName: "Etherscan",
-      name: "Ethereum",
-      testnet: false,
+      chain: sepolia,
+      rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+      explorerUrl: "https://sepolia.etherscan.io",
+      explorerName: "Sepolia Etherscan",
+      name: "Sepolia",
+      testnet: true,
     },
   };
 });
@@ -31,7 +31,7 @@ const REGISTRY = "0x00000000000000000000000000000000000000a1";
 const catalogue = {
   source: {
     source: "fixture",
-    chainId: 1,
+    chainId: 11155111,
     registryAddress: REGISTRY,
     blockNumber: null,
     blockTimestamp: null,
@@ -71,19 +71,20 @@ beforeEach(() => {
   jest.mocked(getCatalogue).mockResolvedValue({ status: "ready", catalogue });
 });
 
-describe("About page on a mainnet registry", () => {
-  it("leaves out the test-network sentence and links the registry on Etherscan", async () => {
+describe("About page on a test-network registry", () => {
+  it("says the registry runs on a test network and links it on the test network's explorer", async () => {
     render(await MuseumAboutPage());
 
     const kept = sectionOf("Kept on the network");
     expect(kept).toHaveTextContent("The Museum is not a website.");
-    expect(kept).not.toHaveTextContent("test network");
-    expect(document.body).not.toHaveTextContent("Sepolia");
+    expect(kept).toHaveTextContent(
+      "Today the registry runs on Sepolia, an Ethereum test network, and the Museum is preparing to move to Ethereum mainnet."
+    );
 
     expect(
       within(sectionOf("Check it yourself")).getByRole("link", {
-        name: "The registry contract on Etherscan",
+        name: "The registry contract on Sepolia Etherscan",
       })
-    ).toHaveAttribute("href", `https://etherscan.io/address/${REGISTRY}`);
+    ).toHaveAttribute("href", `https://sepolia.etherscan.io/address/${REGISTRY}`);
   });
 });

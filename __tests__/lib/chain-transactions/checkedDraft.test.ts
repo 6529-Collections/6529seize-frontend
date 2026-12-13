@@ -4,22 +4,47 @@
 import type { Hex } from "viem";
 
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { toHex } from "@/lib/chain/codec/ce";
-import { encodeUnsignedTx, txHeader, txIdOf } from "@/lib/chain/codec/envelope";
-import { BALANCE_TRANSFER, PENDING_CLAIM } from "@/lib/chain/codec/ops";
+import { encodeCe, toHex, zeroValue } from "@/lib/chain/codec/ce";
+import {
+  encodeType,
+  hashStruct,
+  typedDataDigest,
+  typeHash,
+} from "@/lib/chain/codec/eip712";
+import {
+  encodeUnsignedTx,
+  primaryStruct,
+  txHeader,
+  txIdOf,
+} from "@/lib/chain/codec/envelope";
+import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
 import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError, digestOf } from "@/lib/chain-identity/operation";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import * as envelope from "@/lib/chain/codec/envelope";
+import * as typedDataTypes from "@/lib/chain-identity/typedDataTypes";
 import {
+  type CheckedDraft,
   checkedDraft,
   CLOCK_PROBLEM,
   draftProblems,
   type DraftAsk,
   type DraftCheckContext,
 } from "@/lib/chain-transactions/checkedDraft";
+import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
 import { readNetwork } from "@/lib/chain-transactions/reads";
+import {
+  SIGNED_OPS,
+  type SignedOpName,
+} from "@/lib/chain-transactions/signedOps";
 import { draftChecked, signAndSubmit } from "@/lib/chain-transactions/flow";
+import { CHAIN_OPS } from "@/tests/support/chainOps";
+import {
+  MERGE_VECTORS,
+  NONCE_SKIP_E6,
+  OP_TYPE_VECTORS,
+} from "./fixtures/signedOpVectors";
 import { fundIdentity } from "@/lib/chain-identity/identityOps";
 import {
   ChainNonceGoneError,
@@ -29,10 +54,16 @@ import { placeGone } from "@/lib/chain-transactions/status";
 import type { ChainDraftRequest } from "@/lib/chain-identity/gateway";
 import type { Config } from "wagmi";
 
+/** Every draft a wallet was asked to sign, in order. */
+const mockSigned: unknown[] = [];
+
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({
     keyType: 1,
-    sign: async () => `0x${"12".repeat(65)}`,
+    sign: async (draft: unknown) => {
+      mockSigned.push(draft);
+      return `0x${"12".repeat(65)}`;
+    },
   }),
 }));
 jest.mock("@/config/env", () => {
@@ -83,6 +114,8 @@ const ctx: DraftCheckContext = {
   mostFee: MOST,
   mostWork: WORK,
   clock: CLOCK,
+  // GET /v1/ops as a rule version 16 node serves it (the sandbox's list).
+  schemas: opSchemasOf(CHAIN_OPS.filter((op) => op.listed)),
 };
 
 const sendAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
@@ -118,7 +151,7 @@ type Header = Record<string, unknown>;
 function nodeHeader(ask: DraftAsk, over: Header = {}): Header {
   return {
     ruleVersion: RULE_VERSION,
-    principal: ZERO32,
+    principal: ask.principal ?? ZERO32,
     keyType: 1,
     keyId: word(ask.signer),
     authRef: ZERO32,
@@ -137,10 +170,40 @@ function nodeHeader(ask: DraftAsk, over: Header = {}): Header {
   };
 }
 
-const PRIMARY = {
-  BALANCE_TRANSFER: "BalanceTransfer",
-  PENDING_CLAIM: "PendingClaim",
-} as const;
+/** A typed-data value in the codec's form: wide integers as bigint. */
+function codecValue(type: CeType, value: unknown): unknown {
+  if (type.kind === "uint" || type.kind === "int") {
+    return type.bits > 32 ? BigInt(String(value)) : Number(value);
+  }
+  if (type.kind === "optional") {
+    return codecValue(type.inner, value);
+  }
+  if (type.kind === "list" || type.kind === "set") {
+    return (value as unknown[]).map((item) => codecValue(type.item, item));
+  }
+  if (type.kind === "struct") {
+    const fields = value as Record<string, unknown>;
+    return Object.fromEntries(
+      type.fields.map(([name, field]) => [
+        name,
+        codecValue(field, fields[name]),
+      ])
+    );
+  }
+  return value;
+}
+
+/** The body as the node writes it: each left-out optional field as its zero. */
+function nodeBody(ask: DraftAsk): Record<string, unknown> {
+  const { codec, optional } = SIGNED_OPS[ask.opType];
+  const body: Record<string, unknown> = { ...ask.body };
+  for (const [name, type] of codec.body.fields) {
+    if (optional.includes(name)) {
+      body[name] ??= zeroValue(type);
+    }
+  }
+  return body;
+}
 
 /** The codec's form of a header and body, for its own txId and bytes. */
 function codecTx(
@@ -149,8 +212,7 @@ function codecTx(
   body: Record<string, unknown>,
   network: Hex
 ) {
-  const op =
-    ask.opType === "BALANCE_TRANSFER" ? BALANCE_TRANSFER : PENDING_CLAIM;
+  const op = SIGNED_OPS[ask.opType].codec;
   const h = txHeader({
     ruleVersion: Number(header["ruleVersion"]),
     principal: header["principal"] as Hex,
@@ -169,16 +231,9 @@ function codecTx(
     maxWork: BigInt(String(header["maxWork"])),
     tipPerRU: BigInt(String(header["tipPerRU"])),
   });
-  const b =
-    ask.opType === "BALANCE_TRANSFER"
-      ? {
-          assetId: body["assetId"] as Hex,
-          amount: BigInt(String(body["amount"])),
-          recipientKind: Number(body["recipientKind"]),
-          recipient: body["recipient"] as Hex,
-          memo: body["memo"] as Hex,
-        }
-      : { pendingIds: body["pendingIds"] as Hex[] };
+  const b = Object.fromEntries(
+    op.body.fields.map(([name, type]) => [name, codecValue(type, body[name])])
+  );
   return { networkId: network, header: h, op, body: b } as Parameters<
     typeof txIdOf
   >[0];
@@ -195,14 +250,11 @@ function nodeDraft(
     typedExtra?: (typed: ChainTypedData) => ChainTypedData;
   } = {}
 ): ChainDraft {
-  const primary = PRIMARY[ask.opType];
+  const { codec } = SIGNED_OPS[ask.opType];
+  const primary = codec.primaryType;
   const types = pinnedTypes(primary) ?? {};
   const header = nodeHeader(ask, o.header);
-  const body =
-    o.body ??
-    (ask.opType === "BALANCE_TRANSFER"
-      ? { ...ask.body, memo: (ask.body["memo"] as Hex | null) ?? ZERO32 }
-      : { ...ask.body });
+  const body = o.body ?? nodeBody(ask);
   const network = o.network ?? NETWORK;
   let typedData: ChainTypedData = {
     domain: { name: "6529 Network", version: "1", salt: network },
@@ -223,7 +275,7 @@ function nodeDraft(
   const tx = codecTx(ask, header, body, network);
   return {
     txId: txIdOf(tx),
-    opType: ask.opType === "BALANCE_TRANSFER" ? 0x0901 : 0x0903,
+    opType: codec.opType,
     opName: ask.opType,
     opVersion: 1,
     typedData,
@@ -674,5 +726,553 @@ describe("the nonce a Send or a Claim takes at Sign", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+// ------------------------------------------- every operation the page signs
+
+/** A codec type as EIP-712 names it. */
+function eip712Of(type: CeType): string {
+  switch (type.kind) {
+    case "uint":
+      return `uint${type.bits}`;
+    case "int":
+      return `int${type.bits}`;
+    case "bytesN":
+      return `bytes${type.size}`;
+    case "optional":
+      return eip712Of(type.inner);
+    case "list":
+    case "set":
+      return `${eip712Of(type.item)}[]`;
+    case "struct":
+      return type.name;
+    default:
+      return type.kind;
+  }
+}
+
+const pinnedBody = (name: SignedOpName) => {
+  const primary = SIGNED_OPS[name].codec.primaryType;
+  return pinnedTypes(primary)?.[`${primary}Body`];
+};
+
+describe("every operation the page signs", () => {
+  const ops = Object.entries(SIGNED_OPS) as [
+    SignedOpName,
+    (typeof SIGNED_OPS)[SignedOpName],
+  ][];
+
+  it.each(ops)("%s: pins the body its codec writes", (name, op) => {
+    expect(op.codec.name).toBe(name);
+    expect(op.codec.opVersion).toBe(1);
+    expect(pinnedBody(name)).toEqual(
+      op.codec.body.fields.map(([field, type]) => ({
+        name: field,
+        type: eip712Of(type),
+      }))
+    );
+  });
+
+  it.each(ops)("%s: is listed so by a rule version 16 chain", (name, op) => {
+    const row = CHAIN_OPS.find(
+      (r) => r.listed && r.opType === op.codec.opType && r.opVersion === 1
+    );
+    expect(row?.name).toBe(name);
+    expect(row?.primaryType).toBe(op.codec.primaryType);
+    expect(row?.body).toEqual(pinnedBody(name));
+  });
+
+  it.each(Object.entries(OP_TYPE_VECTORS))(
+    "%s: has the validator's type and type hash",
+    (name, vector) => {
+      const { codec } = SIGNED_OPS[name as SignedOpName];
+      const pinned = pinnedBody(name as SignedOpName) ?? [];
+      expect(encodeType(codec.body)).toBe(vector.bodyType);
+      expect(
+        `${codec.primaryType}Body(${pinned.map((f) => `${f.type} ${f.name}`).join(",")})`
+      ).toBe(vector.bodyType);
+      expect(vector.typeHash ?? vector.bodyTypeHash).toBeDefined();
+      if (vector.typeHash !== undefined) {
+        expect(typeHash(primaryStruct(codec))).toBe(vector.typeHash);
+      }
+      if (vector.bodyTypeHash !== undefined) {
+        expect(typeHash(codec.body)).toBe(vector.bodyTypeHash);
+      }
+    }
+  );
+
+  it("waits in the lanes the validator app gives each", () => {
+    // wallet-api.js LANES and lanesOf, crates/node-ui/assets/wallet-api.js
+    // at validator commit 0d5bd14f, sha256
+    // 3203fe83986722a00faf474fa61cb5e0baf9259e12158e1b3cf186c1b0f22208.
+    // A wallet's removal may also take lanes 8 to 15 there, only where the
+    // app knows the wallet's own rules (rulesProblem); this page doesn't
+    // read them, so it keeps a removal to the everyday lanes.
+    const everyday = [0, 1, 4, 5, 6, 7];
+    const special: Partial<Record<SignedOpName, readonly number[]>> = {
+      BALANCE_TRANSFER: [0, 3],
+      PENDING_CLAIM: [0],
+      IDENTITY_CREATE: [0],
+      NONCE_SKIP: [...Array(16).keys()],
+    };
+    for (const [name, op] of ops) {
+      expect([name, op.lanes]).toEqual([name, special[name] ?? everyday]);
+    }
+  });
+
+  it("encodes example E6, a nonce skip, to the validator's bytes and txId", () => {
+    const e6 = NONCE_SKIP_E6;
+    const tx = {
+      networkId: e6.networkId,
+      header: txHeader({
+        principal: e6.principal,
+        keyId: word(e6.wallet),
+        nonce: e6.nonce,
+        notBefore: e6.notBefore,
+        expiresAt: e6.expiresAt,
+        maxWork: e6.maxWork,
+      }),
+      op: SIGNED_OPS.NONCE_SKIP.codec,
+      body: e6.body,
+    } as Parameters<typeof txIdOf>[0];
+    expect(
+      toHex(encodeCe(SIGNED_OPS.NONCE_SKIP.codec.body, e6.body as never))
+    ).toBe(e6.ceBody);
+    expect(toHex(encodeUnsignedTx(tx))).toBe(e6.unsigned);
+    expect(txIdOf(tx)).toBe(e6.txId);
+  });
+
+  it.each(["IDENTITY_MERGE", "IDENTITY_MERGE_STEP"] as const)(
+    "encodes the merges file's %s to its bytes and txId",
+    (name) => {
+      const vector = MERGE_VECTORS[name];
+      const { codec } = SIGNED_OPS[name];
+      expect(toHex(encodeCe(codec.body, vector.body as never))).toBe(
+        vector.ceBody
+      );
+      const message = { header: txHeader(vector.header), body: vector.body };
+      expect(
+        typedDataDigest(
+          vector.domainSeparator,
+          hashStruct(primaryStruct(codec), message)
+        )
+      ).toBe(vector.txId);
+    }
+  );
+});
+
+const IDENTITY: Hex = `0x${"7e".repeat(32)}`;
+const OTHER_IDENTITY: Hex = `0x${"7f".repeat(32)}`;
+const GRANT: Hex = `0x${"9a".repeat(32)}`;
+const SESSION_KEY: Hex = `0x${"4b".repeat(32)}`;
+const COLLECTION: Hex = "0x3333333333333333333333333333333333333333";
+/** A made-up CIDv1 (raw, sha2-256) as the chain carries it: 36 bytes. */
+const CID: Hex = `0x01551220${"6d".repeat(32)}`;
+const OTHER_CID: Hex = `0x01551220${"6e".repeat(32)}`;
+
+/** What a screen asks for `opType`: for the identity, unless `over` says. */
+const opAsk = (
+  opType: SignedOpName,
+  body: Record<string, unknown>,
+  over: Partial<DraftAsk> = {}
+): DraftAsk => ({
+  opType,
+  opVersion: 1,
+  principal: IDENTITY,
+  keyType: 1,
+  signer: SIGNER,
+  nonceLane: 0,
+  body,
+  ...over,
+});
+
+const record = {
+  scope: 2,
+  holder: word(SIGNER),
+  collection: COLLECTION,
+  delegate: TO,
+  useCase: 2,
+  allTokens: 1,
+  tokenId: ZERO32,
+};
+
+/**
+ * One ask for each operation the page signs beyond Send and Claim, as
+ * made-up data; "the asks cover every operation" keeps it whole.
+ */
+const ASKS: readonly DraftAsk[] = [
+  opAsk(
+    "IDENTITY_CREATE",
+    { handle: "brightmoss", profileDocCid: CID },
+    { principal: null }
+  ),
+  opAsk("PROFILE_REPLACE", { expectedVersion: 3, docCid: OTHER_CID }),
+  opAsk("HANDLE_CLAIM", {
+    handle: "quietharbor",
+    expectedCurrent: "brightmoss",
+  }),
+  opAsk("RATING_SET", {
+    matter: 1,
+    targetKind: 1,
+    target: OTHER_IDENTITY,
+    category: `0x${"c1".repeat(32)}`,
+    categoryName: "Art",
+    value: "500",
+    priorVersion: "0",
+  }),
+  opAsk("IDENTITY_JOIN", { wallet: TO }),
+  opAsk("DELEGATION_SET", {
+    collection: COLLECTION,
+    delegate: TO,
+    useCase: 2,
+    allTokens: 1,
+    tokenId: ZERO32,
+    expiry: "1767225600000",
+  }),
+  opAsk("PTDH_GRANT", {
+    scope: {
+      flags: 4,
+      categories: [`0x${"c1".repeat(32)}`, `0x${"c2".repeat(32)}`],
+      repWaves: [],
+      waves: [],
+      decisions: [],
+    },
+    endDay: 20_450,
+    grantees: [
+      { kind: 1, id: OTHER_IDENTITY },
+      { kind: 2, id: word(TO) },
+    ],
+    amounts: ["1000", "250"],
+  }),
+  opAsk("PTDH_REVOKE", { grantIds: [GRANT, `0x${"9b".repeat(32)}`] }),
+  opAsk("NONCE_SKIP", { keyId: SESSION_KEY, lane: 4, newNext: "100" }),
+  opAsk("HANDLE_RELEASE", { expectedCurrent: "brightmoss" }),
+  opAsk("PTDH_END_SET", { grantId: GRANT, endDay: 20_450 }),
+  opAsk("PTDH_RATE", {
+    matter: 1,
+    targetKind: 1,
+    target: OTHER_IDENTITY,
+    category: `0x${"c1".repeat(32)}`,
+    categoryName: "Art",
+    value: "-3",
+    priorVersion: "2",
+    grantId: GRANT,
+  }),
+  opAsk("PROFILE_STATEMENT_SET", {
+    slot: 2,
+    expectedVersion: 1,
+    type: 3,
+    contentHash: `0x${"5c".repeat(32)}`,
+  }),
+  opAsk("PROFILE_STATEMENT_REMOVE", { slot: 2, expectedVersion: 2 }),
+  opAsk("IDENTITY_EXIT", { from: IDENTITY }, { principal: null }),
+  opAsk(
+    "DELEGATION_MANAGER_SET",
+    { ...record, expiry: "1767225600000" },
+    { principal: null }
+  ),
+  opAsk("DELEGATION_REVOKE", record),
+  opAsk("DELEGATION_MANAGER_REVOKE", record, { principal: null }),
+  opAsk("DELEGATION_RENOUNCE", record, { principal: null }),
+  opAsk("IDENTITY_MERGE", { from: OTHER_IDENTITY, keepHandle: 1, maxUnits: 8 }),
+  opAsk("IDENTITY_MERGE_STEP", { into: IDENTITY, maxUnits: 4 }),
+  opAsk("IDENTITY_REMOVE", { wallet: TO }),
+];
+
+describe("a draft of another operation", () => {
+  it.each(ASKS.map((ask) => [ask.opType, ask] as const))(
+    "%s passes, with the page's own txId and bytes",
+    (_name, ask) => {
+      const draft = nodeDraft(ask);
+      expect(draftProblems(draft, ask, ctx)).toEqual([]);
+      const checked = checkedDraft(draft, ask, ctx);
+      expect(checked.txId).toBe(draft.txId);
+      expect(checked.draft.unsigned).toBe(draft.unsigned);
+      expect(checked.typedData.message["header"]).toMatchObject({
+        principal: ask.principal ?? ZERO32,
+      });
+    }
+  );
+
+  it("the asks cover every operation the page signs, with Send's and Claim's", () => {
+    expect(
+      new Set([
+        ...ASKS.map((ask) => ask.opType),
+        "BALANCE_TRANSFER",
+        "PENDING_CLAIM",
+      ])
+    ).toEqual(new Set(Object.keys(SIGNED_OPS)));
+  });
+
+  it("writes a left-out optional field as its zero in the page's own copy", () => {
+    const ask = ASKS.find((a) => a.opType === "IDENTITY_CREATE") as DraftAsk;
+    expect(ask.body).not.toHaveProperty("legacyId");
+    const checked = checkedDraft(nodeDraft(ask), ask, ctx);
+    expect(checked.typedData.message["body"]).toMatchObject({
+      legacyId: `0x${"0".repeat(32)}`,
+    });
+  });
+
+  it("takes a rating at either end of the chain's int64", () => {
+    const ask = ASKS.find((a) => a.opType === "PTDH_RATE") as DraftAsk;
+    for (const value of [(1n << 63n) - 1n, -(1n << 63n)].map(String)) {
+      const end = { ...ask, body: { ...ask.body, value } };
+      expect([value, draftProblems(nodeDraft(end), end, ctx)]).toEqual([
+        value,
+        [],
+      ]);
+    }
+  });
+
+  it("keeps a rating's sign", () => {
+    const ask = ASKS.find((a) => a.opType === "PTDH_RATE") as DraftAsk;
+    const checked = checkedDraft(nodeDraft(ask), ask, ctx);
+    expect(checked.typedData.message["body"]).toMatchObject({ value: "-3" });
+  });
+
+  it("refuses a rating the chain's int64 can't hold, even when the node writes it too", () => {
+    const ask = ASKS.find((a) => a.opType === "PTDH_RATE") as DraftAsk;
+    for (const value of [1n << 63n, -(1n << 63n) - 1n].map(String)) {
+      const big = { ...ask, body: { ...ask.body, value } };
+      const draft = nodeDraft(ask, {
+        typedExtra: (typed) => ({
+          ...typed,
+          message: {
+            ...typed.message,
+            body: { ...(typed.message["body"] as object), value },
+          },
+        }),
+      });
+      expect(draftProblems(draft, big, ctx)).toContain(
+        "one of its details isn't the one you asked for"
+      );
+    }
+  });
+
+  it("refuses a detail other than the one asked", () => {
+    const ask = ASKS.find((a) => a.opType === "PTDH_END_SET") as DraftAsk;
+    const draft = nodeDraft(ask, { body: { grantId: GRANT, endDay: 20_451 } });
+    expect(draftProblems(draft, ask, ctx)).toContain(
+      "one of its details isn't the one you asked for"
+    );
+  });
+
+  it("takes a nonce skip in any lane, and a handle's release or a wallet's removal in the everyday lanes only", () => {
+    const skip = ASKS.find((a) => a.opType === "NONCE_SKIP") as DraftAsk;
+    for (const lane of [2, 3, 12, 15]) {
+      const ask = { ...skip, nonceLane: lane };
+      expect(draftProblems(nodeDraft(ask), ask, ctx)).toEqual([]);
+    }
+    for (const op of ["HANDLE_RELEASE", "IDENTITY_REMOVE"] as const) {
+      const asked = ASKS.find((a) => a.opType === op) as DraftAsk;
+      for (const lane of [2, 3, 8, 9, 15]) {
+        const ask = { ...asked, nonceLane: lane };
+        expect([op, lane, draftProblems(nodeDraft(ask), ask, ctx)]).toEqual([
+          op,
+          lane,
+          expect.arrayContaining([
+            "it would wait in another line than this kind of change uses",
+          ]),
+        ]);
+      }
+    }
+  });
+});
+
+describe("a draft for another identity than the one asked is refused", () => {
+  const release = ASKS.find((a) => a.opType === "HANDLE_RELEASE") as DraftAsk;
+  const exit = ASKS.find((a) => a.opType === "IDENTITY_EXIT") as DraftAsk;
+
+  it.each([
+    ["the wallet itself", release, ZERO32, "it acts for another identity"],
+    [
+      "another identity",
+      release,
+      OTHER_IDENTITY,
+      "it acts for another identity",
+    ],
+    [
+      "an identity, for a wallet's own change",
+      exit,
+      IDENTITY,
+      "it acts for an identity, not this wallet",
+    ],
+  ] as const)("acting for %s", (_name, ask, principal, words) => {
+    const draft = nodeDraft(ask, { header: { principal } });
+    expect(draftProblems(draft, ask, ctx)).toContain(words);
+    expect(() => checkedDraft(draft, ask, ctx)).toThrow(ChainOperationError);
+  });
+
+  it("an identity that isn't a 32-byte id", () => {
+    const ask = { ...release, principal: "0x7e" as Hex };
+    expect(draftProblems(nodeDraft(release), ask, ctx)).toContain(
+      "it acts for another identity"
+    );
+  });
+});
+
+describe("a draft of a change the chain doesn't list so is refused", () => {
+  const endSet = ASKS.find((a) => a.opType === "PTDH_END_SET") as DraftAsk;
+  const listedWith = (
+    change: (
+      row: (typeof CHAIN_OPS)[number]
+    ) => (typeof CHAIN_OPS)[number] | null
+  ): DraftCheckContext => ({
+    ...ctx,
+    schemas: opSchemasOf(
+      CHAIN_OPS.filter((op) => op.listed).flatMap((row) => {
+        const changed = row.name === "PTDH_END_SET" ? change(row) : row;
+        return changed === null ? [] : [changed];
+      })
+    ),
+  });
+
+  it.each([
+    [
+      "not listed",
+      (_row: (typeof CHAIN_OPS)[number]): (typeof CHAIN_OPS)[number] | null =>
+        null,
+      "the chain doesn't take this kind of change",
+    ],
+    [
+      "listed only at another version",
+      (row: (typeof CHAIN_OPS)[number]) => ({ ...row, opVersion: 2 }),
+      "the chain doesn't take this kind of change",
+    ],
+    [
+      "listed with another field type",
+      (row: (typeof CHAIN_OPS)[number]) => ({
+        ...row,
+        body: [
+          { name: "grantId", type: "bytes32" },
+          { name: "endDay", type: "uint64" },
+        ],
+      }),
+      "it isn't written the way the chain writes this change",
+    ],
+    [
+      "listed with its fields in another order",
+      (row: (typeof CHAIN_OPS)[number]) => ({
+        ...row,
+        body: [...(row.body ?? [])].reverse(),
+      }),
+      "it isn't written the way the chain writes this change",
+    ],
+    [
+      "listed under another primary type",
+      (row: (typeof CHAIN_OPS)[number]) => ({ ...row, primaryType: "PtdhEnd" }),
+      "it isn't written the way the chain writes this change",
+    ],
+  ] as const)("%s", (_name, change, words) => {
+    const c = listedWith(change);
+    const draft = nodeDraft(endSet);
+    expect(draftProblems(draft, endSet, c)).toContain(words);
+    expect(() => checkedDraft(draft, endSet, c)).toThrow(ChainOperationError);
+  });
+
+  it("a transfer, when the chain lists nothing", () => {
+    const ask = sendAsk();
+    expect(
+      draftProblems(nodeDraft(ask), ask, { ...ctx, schemas: [] })
+    ).toContain("the chain doesn't take this kind of change");
+  });
+});
+
+/** What `run` threw, else undefined. */
+function thrownBy(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+describe("nothing of the node's stands in for what the page can't build", () => {
+  const release = ASKS.find((a) => a.opType === "HANDLE_RELEASE") as DraftAsk;
+
+  it("refuses when the page can't encode the bytes itself, never sending the node's", () => {
+    const draft = nodeDraft(release);
+    const realEncode = envelope.encodeUnsignedTx;
+    // The check encodes twice: in draftProblems, then for the copy it keeps.
+    jest
+      .spyOn(envelope, "encodeUnsignedTx")
+      .mockImplementationOnce(realEncode)
+      .mockImplementationOnce(() => {
+        throw new Error("no bytes");
+      });
+    const thrown = thrownBy(() => checkedDraft(draft, release, ctx));
+    expect(thrown).toBeInstanceOf(ChainOperationError);
+    expect((thrown as ChainOperationError).values).toMatchObject({
+      detail: "what would be sent isn't what you would approve",
+    });
+  });
+
+  it("refuses when the page has no pinned types for its copy", () => {
+    const draft = nodeDraft(release);
+    // The check reads the pinned types in draftProblems first, as many times
+    // as it does there; the read after those is for the copy it keeps.
+    const realPinned = typedDataTypes.pinnedTypes;
+    const spy = jest.spyOn(typedDataTypes, "pinnedTypes");
+    expect(draftProblems(draft, release, ctx)).toEqual([]);
+    const reads = spy.mock.calls.length;
+    expect(reads).toBeGreaterThan(0);
+    spy.mockClear();
+    spy.mockImplementation((primary) =>
+      spy.mock.calls.length <= reads ? realPinned(primary) : null
+    );
+    const thrown = thrownBy(() => checkedDraft(draft, release, ctx));
+    expect(spy).toHaveBeenCalledTimes(reads + 1);
+    expect(thrown).toBeInstanceOf(ChainOperationError);
+    expect((thrown as ChainOperationError).values).toMatchObject({
+      detail: "it isn't a draft",
+    });
+  });
+
+  it.each(["CAPABILITY_GRANT", "toString", "__proto__"])(
+    "refuses a change it doesn't sign (%s) in words",
+    (opType) => {
+      const ask = { ...release, opType } as unknown as DraftAsk;
+      const draft = nodeDraft(release);
+      expect(draftProblems(draft, ask, ctx)).toEqual([
+        "this page doesn't sign that kind of change",
+      ]);
+      expect(thrownBy(() => checkedDraft(draft, ask, ctx))).toBeInstanceOf(
+        ChainOperationError
+      );
+    }
+  );
+});
+
+describe("a wallet signs only a draft the check returned", () => {
+  const release = ASKS.find((a) => a.opType === "HANDLE_RELEASE") as DraftAsk;
+
+  beforeEach(() => {
+    mockSigned.length = 0;
+  });
+
+  it("refuses a checked draft's copy before the wallet opens", async () => {
+    const checked = checkedDraft(nodeDraft(release), release, ctx);
+    const submit = jest.spyOn(chainGateway, "submit");
+    const copy: CheckedDraft = {
+      draft: checked.draft,
+      typedData: checked.typedData,
+      txId: checked.txId,
+    };
+    await expect(
+      signAndSubmit({} as Config, SIGNER, copy, () => undefined)
+    ).rejects.toThrow(ChainOperationError);
+    expect(mockSigned).toEqual([]);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("signs the draft the check returned", async () => {
+    const checked = checkedDraft(nodeDraft(release), release, ctx);
+    jest.spyOn(chainGateway, "submit").mockResolvedValue({} as never);
+    await expect(
+      signAndSubmit({} as Config, SIGNER, checked, () => undefined)
+    ).resolves.toBe(checked.txId);
+    expect(mockSigned).toEqual([checked.draft]);
   });
 });
