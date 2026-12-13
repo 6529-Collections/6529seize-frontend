@@ -18,10 +18,12 @@ export type PinnedField = readonly [name: string, type: string];
  * - a case (SERVING_GRANT's) with `familyOperation`'s `{ variantCase }`;
  * - an action (PROPOSAL_CREATE 2's, PROPOSAL_APPROVE 3's) with `pair`.
  *
- * A family file imports only from ../ops, ../schema and ./types.
- * signedOps.ts and typedDataTypes.ts import the families, so an import of
- * either back would make a cycle in which a family's values are undefined
- * when it loads.
+ * A family file imports only from ../ops, ../schema and ./types, or from a
+ * codec file beside them that itself imports only from those, or from
+ * another such file (../walletOps, ../sharedOps). signedOps.ts and
+ * typedDataTypes.ts import the families, so an import of either back would
+ * make a cycle in which a family's values are undefined when it loads.
+ * families.test.ts holds every family file to this.
  */
 export interface FamilyOp {
   /**

@@ -1,5 +1,6 @@
 import {
   BALANCE_TRANSFER,
+  CAPABILITY_GRANT,
   DELEGATION_MANAGER_REVOKE,
   DELEGATION_MANAGER_SET,
   DELEGATION_RENOUNCE,
@@ -27,6 +28,11 @@ import {
 } from "@/lib/chain/codec/ops";
 import { FAMILY_OPS } from "@/lib/chain/codec/families";
 import type { FamilyOp } from "@/lib/chain/codec/families/types";
+import {
+  CAPABILITY_REVOKE,
+  POLICY_CANCEL,
+  WALLET_OP_LANES,
+} from "@/lib/chain/codec/walletOps";
 
 /**
  * An operation the Transactions page signs: its encoding, which also names
@@ -117,6 +123,18 @@ export const SIGNED_OPS = {
   PTDH_END_SET: signed(PTDH_END_SET),
   PTDH_RATE: signed(PTDH_RATE),
   NONCE_SKIP: signed(NONCE_SKIP, [...Array(16).keys()]),
+  // The wallet group's operations whose bodies the page pins already
+  // (typedDataTypes.ts), so a family file can't add them
+  // (families/wallet.ts): a permission given and ended, and a waiting
+  // change stopped, each in the nonce lanes the validator app gives it
+  // (walletOps.ts WALLET_OP_LANES).
+  CAPABILITY_GRANT: signed(CAPABILITY_GRANT),
+  CAPABILITY_REVOKE: signed(
+    CAPABILITY_REVOKE,
+    WALLET_OP_LANES.CAPABILITY_REVOKE,
+    ["p2pSeqCutoff"]
+  ),
+  POLICY_CANCEL: signed(POLICY_CANCEL, WALLET_OP_LANES.POLICY_CANCEL),
 } as const satisfies Readonly<Record<string, SignedOp>>;
 
 export type SignedOpName = keyof typeof SIGNED_OPS;
