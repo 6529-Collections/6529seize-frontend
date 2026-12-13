@@ -39,6 +39,8 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   WavePolicyReplace: "settings",
   ModerationDecide: "disqualify",
   SettlementRequest: "settle",
+  GroupCreate: "group",
+  GroupReplace: "group",
 };
 
 /** The refusal sentences a write's failure takes. */
@@ -55,6 +57,7 @@ const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
   settings: "settings",
   disqualify: "disqualify",
   settle: "settle",
+  group: "group",
 };
 
 /**

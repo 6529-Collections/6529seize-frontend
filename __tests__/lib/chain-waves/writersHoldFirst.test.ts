@@ -18,9 +18,19 @@ import {
   writeChainEntryEdit,
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
+import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
+import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
+import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
+import {
+  writeChainGroupCreate,
+  writeChainGroupReplace,
+} from "@/lib/chain-waves/groupWriters";
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
 import { countChainResult } from "@/lib/chain-waves/settlementWriter";
-import { writeChainWaveSettings } from "@/lib/chain-waves/waveSettings";
+import {
+  writeChainWaveGroup,
+  writeChainWaveSettings,
+} from "@/lib/chain-waves/waveSettings";
 import {
   writeChainPollBallot,
   writeChainVote,
@@ -87,6 +97,40 @@ const request = {
   wave_id: WAVE_UUID,
   parts: [{ content: "Hello", media: [] }],
 } as never;
+// A group the 6529 Network can hold, so only the hold refuses it.
+const groupPayload: ApiCreateGroup = {
+  name: "Garden people",
+  group: {
+    tdh: {
+      min: 1000,
+      max: null,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
+    },
+    rep: {
+      min: null,
+      max: null,
+      category: null,
+      user_identity: null,
+      direction: ApiGroupFilterDirection.Received,
+    },
+    cic: {
+      min: null,
+      max: null,
+      user_identity: null,
+      direction: ApiGroupFilterDirection.Received,
+    },
+    level: { min: null, max: null },
+    owns_nfts: [],
+    identity_addresses: null,
+    excluded_identity_addresses: null,
+  },
+};
+const on6529io = {
+  legacyId: null,
+  readGroup: null,
+  postGroup: null,
+  adminGroup: null,
+};
 
 beforeEach(() => {
   mockCalls.length = 0;
@@ -204,12 +248,29 @@ describe("each waves writer while the gateway catches up", () => {
         writeChainWaveSettings(config, WALLET, {
           waveId: WAVE_UUID,
           edit: {} as never,
-          on6529io: {
-            legacyId: null,
-            readGroup: null,
-            postGroup: null,
-            adminGroup: null,
-          },
+          on6529io,
+        }),
+    ],
+    [
+      "a group change",
+      () =>
+        writeChainWaveGroup(config, WALLET, {
+          waveId: WAVE_UUID,
+          roles: ["read"],
+          groupId: null,
+          on6529io,
+        }),
+    ],
+    [
+      "a new group",
+      () => writeChainGroupCreate(config, WALLET, { payload: groupPayload }),
+    ],
+    [
+      "a group's change in place",
+      () =>
+        writeChainGroupReplace(config, WALLET, {
+          payload: groupPayload,
+          groupId: "garden-admins-4sQ1h7vXyB3mN8pK2rT5wZ",
         }),
     ],
   ])(

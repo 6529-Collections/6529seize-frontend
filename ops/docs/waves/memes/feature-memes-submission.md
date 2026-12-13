@@ -116,15 +116,34 @@ reached), select the header restriction control to see the reason, then use
 
 ## Edit a Submission in Its First 15 Minutes
 
-Editing is off on 6529.io for now; to change a submission, resubmit it.
+Editing is on only in a wave that moved to the 6529 Network, once the
+network takes edits. In a wave on 6529.io, The Memes Main Stage included,
+editing is off for now: to change a submission, resubmit it.
 
-- For 15 minutes after you submit, your own Main Stage submission shows `Edit`
-  with the time left, for example `12 minutes left`. The grid card shows a
-  compact `Edit · 12 min left`; the list card, its touch menu, and the
-  single-drop details (`Edit · 12 minutes left`, with `Resubmit Drop` as the
-  secondary action) offer it too. It disappears when the window closes, and
-  the single-drop details then say `Editing closed 15 minutes after you
-  submitted. To change this work, resubmit it.`
+### In a Wave That Moved to the 6529 Network
+
+- For 15 minutes after the first submission, the artist's own entry page
+  says, for example, `Edit your entry? 12 minutes left. Editing resets every
+  vote on it, and the voters get their votes back.`, with `Edit`.
+- The 6529 Network counts the 15 minutes, from the entry's first
+  submission. Several edits all count from that start.
+- The page offers `Edit` only on the artist's own entry made on the 6529
+  Network, while it is in the running and inside its 15 minutes. An entry
+  brought over from 6529.io never shows it. Before any wallet prompt, saving
+  reads the entry and its decision on the 6529 Network again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
+- Saving takes one or two wallet prompts. If the decision asks new
+  submissions for a signature, the wallet first signs the 6529 message that
+  `What to expect` describes, which moves no funds and costs no gas. Then the
+  wallet signs the edit itself, which costs a fee in $fake6529.
+- The new version takes the entry's place and keeps its first submission
+  time. Every vote on it is reset, and each voter can use those votes again.
+  The entry's page then shows `Edited`, and tells a voter whose votes the
+  edit reset how many there were.
+
+### The Edit Form
+
 - `Edit` opens the submission form on `Artwork`, filled with your saved
   artwork, supporting media, title, description, traits, and additional
   information. You don't accept the terms again. The form says
@@ -132,16 +151,37 @@ Editing is off on 6529.io for now; to change a submission, resubmit it.
   `View the terms` shows them. If the wave's terms change while the form is
   open, it returns to `Agreement` with your changes kept, and you accept the
   new terms to continue.
-- Change what you need and select `Save Changes`. Your wallet
-  signs every edit, even in a decision where new submissions need no
-  signature. `What to expect` describes that request: a 6529 message with the
-  action `ENTRY_CREATE`, this entry's ID and your wallet address. It moves no
-  funds and costs no gas.
+- Change what you need and select `Save Changes`. Your wallet signs every
+  edit. For an edit on the 6529 Network, the line above the button says
+  `Wallet signature · Fee in $fake6529`.
 - The button says what is happening: `Checking…`, `Sign in Wallet…`,
   `Saving…`, then `Saved`. If you decline the signature, the form
   says `Signature declined. Nothing was saved.`; if your wallet can't sign,
   it says `Your wallet couldn't sign the edit. Nothing was saved.` While
   supporting media is still uploading, `Save Changes` waits for it.
+- **Editing resets the votes the entry has received.** If the entry has votes,
+  you are asked before signing: `Editing resets the votes this entry has
+  received.`, with the number of voters. The dialog also says what your
+  wallet asks next. `Keep Editing` returns to the form without saving.
+- If the window closes while the form is open, the form stays where you were,
+  with what you typed, and `Save Changes` becomes `Editing Closed`.
+
+### 6529.io's Edit, Which Is Off
+
+These describe the edit 6529.io saves itself. It is off for now, so none of
+them happens today.
+
+- Your own Main Stage submission would show `Edit` with the time left. The
+  grid card shows a compact `Edit · 12 min left`; the list card, its touch
+  menu, and the single-drop details (`Edit · 12 minutes left`, with
+  `Resubmit Drop` as the secondary action) offer it too. It disappears when
+  the window closes, and the single-drop details then say `Editing closed 15
+  minutes after you submitted. To change this work, resubmit it.`
+- The wallet signs a 6529 message with the action `ENTRY_CREATE`, this
+  entry's ID and your wallet address, even in a decision where new
+  submissions need no signature. It moves no funds and costs no gas.
+- The 15 minutes count from the original submission and are measured by the
+  6529.io servers.
 - If a save doesn't go through, the reason stays in the form until you try
   again. When a new try can't help (the window closed, the entry is no longer
   active or was withdrawn, or the decision closed or isn't taking entries),
@@ -154,34 +194,17 @@ Editing is off on 6529.io for now; to change a submission, resubmit it.
 - The edit replaces the submission in place. It stays in the same wave and
   decision, and keeps its place in the submission order. In the wave's drop
   list its text shows `(edited)`, like an edited chat message.
-  Collaborator invitations can't be changed by an edit. Artwork that
-  collaborators have already accepted stays locked, so resubmit to replace it.
-- **Editing resets the votes the entry has received.** If the entry has votes,
-  you are asked before signing: `Editing resets the votes this entry has
-  received.`, with the number of voters. Their votes are removed as if never
-  cast, so their voting power is free again and they can vote on the edited
-  version. The dialog also says your wallet asks you to sign next, at no gas
-  cost. `Keep Editing` returns to the form without saving.
-- Each voter whose vote an edit resets gets a notification (and push, if
-  their vote notifications are on): the submission was edited by its author,
-  their vote was reset, and the voting credits were returned to them. It
-  links to the edited submission so they can vote again. You get no notice
-  for your own vote.
+  Collaborator invitations can't be changed by an edit.
+- Reset votes count as never cast, so their voting power is free again. Each
+  voter whose vote an edit resets gets a notification (and push, if their
+  vote notifications are on), with a link to the edited submission. You get
+  no notice for your own vote.
 - An edit also clears the submission's reactions, curations and bookmarks, and
   removes other people's subscriptions to it. You are subscribed to your own
   submission again, even if you had unsubscribed. Mentions and collaborator
   invitations stay, and only people newly mentioned by the edit are notified.
-- After 15 minutes the edit is refused and the submission is not changed. Use
-  `Resubmit` to post a new version instead. If the window closes while the
-  form is open, the form stays where you were, with what you typed, and
-  `Save Changes` becomes `Editing Closed`.
 - After a save, the leaderboard card shows the edited version and the reset
   votes right away.
-- The 15 minutes count from the original submission and are measured by the
-  6529.io servers, so several edits inside the window all count from the same
-  start.
-- Entries in a wave that moved to the 6529 Network can't be edited on 6529.io.
-  The Memes Main Stage is on 6529.io today.
 
 ## Common Scenarios
 
