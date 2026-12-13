@@ -69,6 +69,7 @@ const SHAPES: Readonly<
   timeMs: { type: "datetime-local", mode: "text", mono: false },
   text: { type: "text", mode: "text", mono: false },
   handle: { type: "text", mode: "text", mono: false },
+  word: { type: "text", mode: "text", mono: true },
 };
 
 /** A text-like field: an address, a figure, a date, a handle or words. */

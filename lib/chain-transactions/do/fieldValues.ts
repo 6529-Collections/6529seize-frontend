@@ -7,7 +7,7 @@ import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 
 import type { DoBody, DoPickItem, DoSay } from "./entry";
 import type { FormField } from "./form";
-import { fileOf, flagsOf, type FileTyped } from "./kinds";
+import { fileOf, flagsOf, textBytesOf, wordOf, type FileTyped } from "./kinds";
 import { pickedOf, pickKey } from "./picks";
 import {
   accountOf,
@@ -144,10 +144,17 @@ function leafOf(
           ? { value: Number(text) }
           : say(`${P}.pickOne`)
       );
+    case "word":
+      return withText(typed, wordOf);
     case "text":
     case "handle": {
       const { kind } = how;
-      return withText(typed, (text) => textValue(kind, text, type));
+      const bytes = how.kind === "text" ? how.bytes : undefined;
+      return withText(typed, (text) =>
+        bytes === undefined
+          ? textValue(kind, text, type)
+          : textBytesOf(text, bytes, type)
+      );
     }
     // Read field by field (valueOf), or set by the screen.
     case "fixed":

@@ -100,10 +100,11 @@ function byShow(
     case "timeMs":
     case "timeS":
     case "day":
-    case "text":
     case "handle":
     case "ops":
       return { kind: spec.show };
+    case "text":
+      return { kind: "text" };
     case "yesNo":
     case "bool":
       return { kind: "yesNo" };
@@ -152,6 +153,7 @@ function fits(kind: DoField["kind"], type: CeType): boolean {
       return type.kind === "address" || isWord(type);
     case "account":
     case "identity":
+    case "word":
       return isWord(type);
     case "text":
     case "handle":
