@@ -39,25 +39,29 @@ import { bodyAs, isWord, said, time, withFixed } from "./wallet-values";
 
 interface GrantScreenReads {
   readonly keys: IdentityKeysRead | null | "unknown";
-  /** The identity's wallets, lowercase. */
-  readonly wallets: readonly string[];
+  /**
+   * The identity's wallets, lowercase, which no permission can go to;
+   * "unknown" when they didn't read, so a permission can't be checked.
+   */
+  readonly wallets: readonly string[] | "unknown";
   readonly currencyAsset: Hex | null;
 }
 
+/** An identity's wallets, lowercase; "unknown" when they didn't read. */
+const identityWallets = (id: Hex, signal: AbortSignal) =>
+  chainGateway
+    .getIdentity(id, signal)
+    .then((found) => (found?.wallets ?? []).map((w) => w.toLowerCase()))
+    .catch(() => "unknown" as const);
+
 async function readGrantScreen(ctx: DoContext): Promise<GrantScreenReads> {
   const { identity, signal } = ctx;
-  const [keys, found, ops] = await Promise.all([
+  const [keys, wallets, ops] = await Promise.all([
     identity === null ? null : readIdentityKeys(identity.id, signal),
-    identity === null
-      ? null
-      : chainGateway.getIdentity(identity.id, signal).catch(() => null),
+    identity === null ? [] : identityWallets(identity.id, signal),
     chainGateway.getOps(signal).catch(() => null),
   ]);
-  return {
-    keys,
-    wallets: (found?.wallets ?? []).map((w) => w.toLowerCase()),
-    currencyAsset: ops?.currencyAsset ?? null,
-  };
+  return { keys, wallets, currencyAsset: ops?.currencyAsset ?? null };
 }
 
 /** The permission a link names, as the chain holds it. */
@@ -239,7 +243,11 @@ export const WALLET_PERMISSION_ENTRIES: readonly DoEntry[] = [
     fields: GRANT_FIELDS,
     guard: (body, reads, ctx) => {
       const { keys, wallets, currencyAsset } = reads;
-      if (keys === "unknown" || currencyAsset === null) {
+      if (
+        keys === "unknown" ||
+        wallets === "unknown" ||
+        currencyAsset === null
+      ) {
         return { words: "transactions.do.permit.unread" };
       }
       const typed = bodyAs(

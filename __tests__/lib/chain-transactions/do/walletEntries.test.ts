@@ -21,10 +21,12 @@ import type {
   DoFound,
   DoSay,
 } from "@/lib/chain-transactions/do/entry";
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import { refusalKey } from "@/lib/chain-transactions/records";
-import type {
-  GrantRead,
-  IdentityKeysRead,
+import {
+  type GrantRead,
+  type IdentityKeysRead,
+  readIdentityKeys,
 } from "@/lib/chain-transactions/wallet/grants";
 import { shortAddress } from "@/lib/chain-transactions/wallet/members";
 import { SOLO_STOP_LANE } from "@/lib/chain-transactions/wallet/policyChange";
@@ -47,6 +49,10 @@ jest.mock("@/lib/chain-transactions/wallet/shared", () => ({
   ...jest.requireActual("@/lib/chain-transactions/wallet/shared"),
   readWalletFacts: jest.fn(),
   readNamedByIdentity: jest.fn(),
+}));
+jest.mock("@/lib/chain-transactions/wallet/grants", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/wallet/grants"),
+  readIdentityKeys: jest.fn(),
 }));
 
 /**
@@ -719,6 +725,43 @@ describe("the screens of an identity's permissions", () => {
     expect(
       guard("give-permission", body, { ...reads, currencyAsset: null })
     ).toEqual({ words: "transactions.do.permit.unread" });
+  });
+
+  it("gives no permission when the identity's wallets didn't read", async () => {
+    const keys = jest.mocked(readIdentityKeys).mockResolvedValue(keysWith([]));
+    const ops = jest
+      .spyOn(chainGateway, "getOps")
+      .mockResolvedValue({ currencyAsset: currency } as never);
+    const found = jest
+      .spyOn(chainGateway, "getIdentity")
+      .mockResolvedValue({ wallets: [WHO.P.toUpperCase()] } as never);
+    const inIdentity: DoContext = {
+      ...ctx(WHO.P),
+      identity: { id: principal, handle: null },
+    };
+    const read = () => entry("give-permission").reads?.(inIdentity);
+    try {
+      await expect(read()).resolves.toEqual({
+        keys: keysWith([]),
+        wallets: [WHO.P],
+        currencyAsset: currency,
+      });
+      found.mockRejectedValue(new Error("offline"));
+      const reads = await read();
+      expect(reads).toMatchObject({ wallets: "unknown" });
+      // Not a list of none: the grantee could be one of the identity's own.
+      expect(
+        guard(
+          "give-permission",
+          { grantee: word(WHO.P), ops: [0x0102], expiresAt: BigInt(T + DAY) },
+          reads
+        )
+      ).toEqual({ words: "transactions.do.permit.unread" });
+    } finally {
+      keys.mockReset();
+      ops.mockRestore();
+      found.mockRestore();
+    }
   });
 
   it("accepts the permission a link names, at the version read", () => {
