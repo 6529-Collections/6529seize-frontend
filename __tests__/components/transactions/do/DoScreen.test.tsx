@@ -3,11 +3,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import DoScreen from "@/components/transactions/do/DoScreen";
 import type { MessageKey } from "@/i18n/messages";
+import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
 import type {
   DoEntry,
   DoField,
   DoSay,
 } from "@/lib/chain-transactions/do/entry";
+import type { Quote } from "@/lib/chain-transactions/flow";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import {
   DELEGATION_TEST_ENTRY,
@@ -21,18 +23,24 @@ import {
  * A /transactions/do screen (DoScreen.tsx) from its entry: a link's value
  * the entry refuses stops it before anything is read; the entry's check
  * of the body shows where it stands, and no draft is asked for until it
- * is clear; a read of the item picked that fails says so, with Try again.
+ * is clear; a read of the item picked that fails says so, with Try again;
+ * at Sign the entry's last look at the checked draft comes before the
+ * wallet.
  */
 
 let mockSearch = new URLSearchParams();
 let mockWallet: string | null = DO_WALLET;
+/** The fee the probe shows; null while it is still asked. */
+let mockShown: Quote | null = null;
 const mockQuote = jest.fn((_input: { readonly key: string | null }) => ({
-  data: undefined,
-  isPending: true,
+  data: mockShown ?? undefined,
+  isPending: mockShown === null,
   isError: false,
   error: null,
   refetch: jest.fn(),
 }));
+const mockDraftChecked = jest.fn<Promise<CheckedDraft>, unknown[]>();
+const mockSign = jest.fn<Promise<void>, unknown[]>();
 const mockBase = {
   ready: true,
   open: true,
@@ -74,6 +82,15 @@ jest.mock("@/components/transactions/useTxBase", () => ({
 jest.mock("@/components/transactions/do/doFlow", () => ({
   ...jest.requireActual("@/components/transactions/do/doFlow"),
   useDoQuote: (input: { readonly key: string | null }) => mockQuote(input),
+}));
+jest.mock("@/lib/chain-transactions/flow", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/flow"),
+  draftChecked: (...args: unknown[]) => mockDraftChecked(...args),
+  signAndSubmit: (...args: unknown[]) => mockSign(...args),
+}));
+jest.mock("@/components/chain-identity/ChainSignCheck", () => ({
+  __esModule: true,
+  default: () => null,
 }));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => ({
@@ -135,7 +152,10 @@ function renderScreen(entry: DoEntry) {
 beforeEach(() => {
   mockSearch = new URLSearchParams();
   mockWallet = DO_WALLET;
+  mockShown = null;
   mockQuote.mockClear();
+  mockDraftChecked.mockReset();
+  mockSign.mockReset();
 });
 
 describe("DoScreen: a link's values", () => {
@@ -266,6 +286,26 @@ const named = (key: string, value: unknown) => ({
   },
 });
 
+describe("DoScreen: what the item picked carries", () => {
+  it("gives the entry what the item picked carries, under its field's name", async () => {
+    renderScreen(
+      entryWith({
+        fields: {
+          ...ALL_FIXED,
+          tokenId: {
+            kind: "pick",
+            items: () => [{ ...named("a", DO_TOKEN), found: "carried" }],
+          },
+        },
+        guard: (_body, _reads, _ctx, found) =>
+          found["tokenId"] === "carried" ? NO : null,
+      })
+    );
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    expect(await screen.findByText(NO_TEXT)).toBeInTheDocument();
+  });
+});
+
 describe("DoScreen: choosing the form", () => {
   it("empties every pick when the person chooses another form, a pick both share too", async () => {
     renderScreen(
@@ -351,38 +391,116 @@ describe("DoScreen: the form the chain decides", () => {
 });
 
 describe("DoScreen: a file field's item", () => {
-  it("fills a field the form shows with what the item picked sets", async () => {
+  it("fills a field the form never shows with what the item picked sets", async () => {
     const PICKED: DoSay = {
       words: "transactions.doScreen.signers.head" as MessageKey,
     };
+    const { useCase: _set, ...rest } = ALL_FIXED;
     const entry = entryWith({
       fields: {
-        ...ALL_FIXED,
-        useCase: {
-          kind: "choice",
-          choices: [
-            { value: 1, words: "transactions.records.words.scopeIdentity" },
-            { value: 2, words: "transactions.records.words.scopeWallet" },
-          ],
-        },
+        ...rest,
         tokenId: {
           kind: "file",
           read: () => [
             { key: "a", value: DO_TOKEN, say: PICKED, sets: { useCase: 2 } },
           ],
+          fills: ["useCase"],
         },
       },
     });
     renderScreen(entry);
     const input = await screen.findByLabelText(/^Token/);
+    // The use case ("Use") has no input of its own.
+    expect(screen.queryByLabelText(/^Use/)).not.toBeInTheDocument();
     const bytes = new TextEncoder().encode("a\n");
     const file = new File([bytes], "tokens.txt");
     Object.defineProperty(file, "arrayBuffer", {
       value: () => Promise.resolve(bytes.buffer),
     });
-    expect(screen.queryByDisplayValue("One wallet")).not.toBeInTheDocument();
     fireEvent.change(input, { target: { files: [file] } });
     fireEvent.click(await screen.findByLabelText("Also signing"));
-    expect(await screen.findByDisplayValue("One wallet")).toBeInTheDocument();
+    // The body asked for takes the use case from the item picked.
+    await waitFor(() => expect(lastQuoteKey()).toContain('"useCase":2'));
+    expect(screen.queryByLabelText(/^Use/)).not.toBeInTheDocument();
+  });
+});
+
+describe("DoScreen: Sign", () => {
+  const SHOWN: Quote = { about: 10n, most: 20n, maxWork: 100n, cover: null };
+  const CHECKED = {
+    draft: {},
+    typedData: { primaryType: "DelegationSet" },
+    txId: `0x${"aa".repeat(32)}`,
+  } as unknown as CheckedDraft;
+  const EXPIRY = "1798761600";
+  type Look = NonNullable<DoEntry["beforeSign"]>;
+
+  /** The token picked sets the expiry, which the form never shows. */
+  const signing = (beforeSign: Look) => {
+    const { tokenId: _picked, expiry: _set, ...rest } = ALL_FIXED;
+    return entryWith({
+      fields: {
+        ...rest,
+        tokenId: {
+          kind: "pick",
+          items: () => [{ ...named("a", DO_TOKEN), sets: { expiry: EXPIRY } }],
+          fills: ["expiry"],
+        },
+      },
+      beforeSign,
+    });
+  };
+
+  /** Picks the token, then Continue, then Sign. */
+  async function toSign() {
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    const go = screen.getByRole("button", { name: "Continue" });
+    await waitFor(() => expect(go).toBeEnabled());
+    fireEvent.click(go);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign and send" })
+    );
+  }
+
+  beforeEach(() => {
+    mockShown = SHOWN;
+    mockDraftChecked.mockResolvedValue(CHECKED);
+    mockSign.mockResolvedValue(undefined);
+  });
+
+  it("looks at the body asked for and the fee limit shown, then signs", async () => {
+    const beforeSign = jest.fn<DoSay | null, Parameters<Look>>(() => null);
+    renderScreen(signing(beforeSign));
+    await toSign();
+    await waitFor(() => expect(mockSign).toHaveBeenCalledTimes(1));
+    expect(beforeSign).toHaveBeenCalledTimes(1);
+    const call = beforeSign.mock.lastCall;
+    expect(call?.[0]).toBe(CHECKED.typedData);
+    // Only the body asked for has the expiry the token picked set.
+    expect(call?.[1]["expiry"]).toBe(EXPIRY);
+    expect(call?.[3].mostFee).toBe(20n);
+  });
+
+  it("signs nothing when the entry's look refuses, and says why in its words", async () => {
+    renderScreen(signing(() => NO));
+    await toSign();
+    expect(await screen.findByText(NO_TEXT)).toBeInTheDocument();
+    expect(mockDraftChecked).toHaveBeenCalledTimes(1);
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("signs nothing when the entry's look fails, and says the draft couldn't be checked", async () => {
+    renderScreen(
+      signing(() => {
+        throw new Error("look failed");
+      })
+    );
+    await toSign();
+    expect(
+      await screen.findByText(
+        "This page couldn't check this draft, so nothing was signed. Try again in a moment."
+      )
+    ).toBeInTheDocument();
+    expect(mockSign).not.toHaveBeenCalled();
   });
 });

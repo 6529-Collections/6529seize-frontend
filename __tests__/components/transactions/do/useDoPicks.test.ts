@@ -21,9 +21,10 @@ import {
 /**
  * The items an entry's read gives a pick are held to the pick rules as
  * soon as they are known (useDoPicks.ts pickOffers): items with no key, a
- * key two items share, or an item of a pick of several that sets other
- * fields are the entry's mistake. The console names the entry, the field
- * and the mistake, the pick offers nothing, and its field refuses.
+ * key two items share, an item of a pick of several that sets other
+ * fields, or an item that sets a field its field doesn't fill are the
+ * entry's mistake. The console names the entry, the field and the
+ * mistake, the pick offers nothing, and its field refuses.
  */
 
 const SAY = { words: "transactions.fields.ids" as MessageKey };
@@ -44,7 +45,8 @@ const item = (key: string, value: number, more = {}): DoPickItem => ({
 const pickField = (
   name: string,
   items: readonly DoPickItem[],
-  many?: DoMany
+  many?: DoMany,
+  fills?: readonly string[]
 ): FormField => {
   const type: CeType = many === undefined ? u32 : list(u32, 4);
   return {
@@ -55,6 +57,7 @@ const pickField = (
       kind: "pick",
       items: () => items,
       ...(many === undefined ? {} : { many }),
+      ...(fills === undefined ? {} : { fills }),
     },
     label: `transactions.fields.${name}` as MessageKey,
     optional: false,
@@ -81,7 +84,7 @@ describe("pickOffers", () => {
     const items = [item("a", 1), item("b", 1, { sets: { other: 2 } })];
     const offers = pickOffers(
       "test-entry",
-      [formOf(pickField("id", items))],
+      [formOf(pickField("id", items, undefined, ["other"]))],
       null,
       CTX
     );
@@ -107,6 +110,12 @@ describe("pickOffers", () => {
       [item("a", 1), item("b", 2, { sets: { other: 3 } })],
       "any" as const,
       "b: sets other fields in a pick of several",
+    ],
+    [
+      "an item that sets a field its field doesn't fill",
+      [item("a", 1), item("b", 2, { sets: { other: 3 } })],
+      undefined,
+      "b: sets other, which its field doesn't fill",
     ],
   ])(
     "offers nothing for %s, names it in the console, and the field refuses",

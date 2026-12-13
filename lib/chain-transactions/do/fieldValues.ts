@@ -91,6 +91,8 @@ export type Parsed =
       readonly doc?: Uint8Array;
       /** What the item picked sets in other fields. */
       readonly sets?: DoBody;
+      /** What the item picked carries for the entry (DoPickItem `found`). */
+      readonly found?: unknown;
       /** A value it writes in a field beside it: an account's kind. */
       readonly beside?: { readonly field: string; readonly value: number };
     }
@@ -117,7 +119,7 @@ function leafOf(
     case "document":
       return documentOf(typed, how.empty === true);
     case "pick":
-      return pickedOf(typed, ctx.picks(at), how.many);
+      return pickedOf(typed, ctx.picks(at), how.many, how.fills ?? []);
     case "flags":
       return flagsOf(typed, how, type);
     case "file":
@@ -180,6 +182,11 @@ export interface BodyReading {
    * themselves each time, so the body always matches the pick.
    */
   readonly sets: DoBody;
+  /**
+   * What the items picked carry for the entry (DoPickItem `found`), by
+   * their field's name, read from the items each time as `sets` is.
+   */
+  readonly found: Readonly<Record<string, unknown>>;
   /** Fields the body says aren't typed (`when`), set from it instead. */
   readonly hidden: readonly string[];
 }
@@ -192,6 +199,7 @@ interface Walk {
   readonly empty: string[];
   readonly docs: Uint8Array[];
   readonly sets: Record<string, unknown>;
+  readonly found: Record<string, unknown>;
   readonly hidden: string[];
 }
 
@@ -327,8 +335,34 @@ function valueOf(
 }
 
 /**
- * A leaf field's value, with its document, its pick's sets and the kind
- * it writes beside it noted on the way.
+ * What the item picked sets and carries, noted for the body; false where
+ * the pick sits inside a struct or a list row, which is refused: a pick's
+ * sets name body fields, and what its item carries goes under its field's
+ * name, so only a pick at the top of the body can have either.
+ */
+function notePicked(
+  field: FormField,
+  read: { readonly sets?: DoBody; readonly found?: unknown },
+  at: string,
+  walk: Walk
+): boolean {
+  if (read.sets === undefined && read.found === undefined) {
+    return true;
+  }
+  if (at.includes(".")) {
+    walk.problems.set(at, { words: "transactions.doScreen.cantFill" });
+    return false;
+  }
+  Object.assign(walk.sets, read.sets ?? {});
+  if (read.found !== undefined) {
+    walk.found[field.name] = read.found;
+  }
+  return true;
+}
+
+/**
+ * A leaf field's value, with its document, its pick's sets and what its
+ * item carries, and the kind it writes beside it noted on the way.
  */
 function leafValue(
   field: FormField,
@@ -345,14 +379,8 @@ function leafValue(
     if (read.beside !== undefined) {
       siblings[read.beside.field] = read.beside.value;
     }
-    if (read.sets !== undefined) {
-      // A pick's sets name body fields, so only a pick at the top of the
-      // body can set them; one inside a struct or a list row is refused.
-      if (at.includes(".")) {
-        walk.problems.set(at, { words: "transactions.doScreen.cantFill" });
-        return undefined;
-      }
-      Object.assign(walk.sets, read.sets);
+    if (!notePicked(field, read, at, walk)) {
+      return undefined;
     }
     return read.value;
   }
@@ -384,6 +412,7 @@ export function bodyOf(
     empty: [],
     docs: [],
     sets: {},
+    found: {},
     hidden: [],
   };
   structOf(fields, typed, "", walk, walk.body);
@@ -394,6 +423,7 @@ export function bodyOf(
     empty: walk.empty,
     docs: walk.docs,
     sets: walk.sets,
+    found: walk.found,
     hidden: walk.hidden,
   };
 }

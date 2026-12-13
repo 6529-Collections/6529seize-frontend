@@ -6,7 +6,8 @@ import { pickedItems, pickItemsProblems } from "./pickRules";
 /**
  * Reading what a pick holds (entry.ts `DoField` "pick", and a file field's
  * items, which a pick offers the same way): the keys picked, held to the
- * pick rules (pickRules.ts), become the body's value and what it sets.
+ * pick rules (pickRules.ts), become the body's value, what it sets and
+ * what the item picked carries for the entry (`found`).
  */
 
 /** A stable key for a value, bigints included. */
@@ -29,16 +30,18 @@ const keysOf = (typed: Typed): string[] => {
  * pickedItems): one item, or several (`many`) listed in the items' order
  * ("any") or in the order picked ("ordered"). Items that are the entry's
  * own mistake (pickItemsProblems: no key, a key two share, an item of
- * several that sets other fields) are none to pick from, and the field
- * refuses; so does a pick offered nothing (null) for that reason. An item
- * that can't be picked now says why.
+ * several that sets other fields, an item that sets a field its field's
+ * `fills` doesn't name) are none to pick from, and the field refuses; so
+ * does a pick offered nothing (null) for that reason. An item that can't
+ * be picked now says why.
  */
 export function pickedOf(
   typed: Typed,
   items: readonly DoPickItem[] | null,
-  many: DoMany | undefined
+  many: DoMany | undefined,
+  fills: readonly string[]
 ): Parsed {
-  if (items === null || pickItemsProblems(items, many).length > 0) {
+  if (items === null || pickItemsProblems(items, many, fills).length > 0) {
     return { problem: { words: "transactions.doScreen.cantFill" } };
   }
   const keys = keysOf(typed);
@@ -60,9 +63,11 @@ export function pickedOf(
     if (item === undefined) {
       return EMPTY;
     }
-    return item.sets === undefined
-      ? { value: item.value }
-      : { value: item.value, sets: item.sets };
+    return {
+      value: item.value,
+      ...(item.sets === undefined ? {} : { sets: item.sets }),
+      ...(item.found === undefined ? {} : { found: item.found }),
+    };
   }
   return { value: chosen.map((item) => item.value) };
 }

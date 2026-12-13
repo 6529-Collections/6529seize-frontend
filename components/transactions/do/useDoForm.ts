@@ -20,7 +20,6 @@ import type {
   DoContext,
   DoEntry,
   DoFound,
-  DoPickItem,
 } from "@/lib/chain-transactions/do/entry";
 import {
   bodyOf,
@@ -28,7 +27,7 @@ import {
   type Typed,
   type ValueContext,
 } from "@/lib/chain-transactions/do/fieldValues";
-import { formOf, type FormField } from "@/lib/chain-transactions/do/form";
+import { formOf } from "@/lib/chain-transactions/do/form";
 import {
   actorOf,
   entryShapes,
@@ -107,7 +106,13 @@ function useDoReading(input: {
 }) {
   const { entry, shapes, start, chosen, typed, reads, ctx, values } = input;
   const first = bodyOf(start.form.fields, typed, values);
-  const found = usePickFound(entry.slug, start.form, first.body, ctx);
+  const found = usePickFound(
+    entry.slug,
+    start.form,
+    first.body,
+    ctx,
+    first.found
+  );
   const signed = formSigned(entry, chosen, first.body, reads, found.found);
   const decidedShape = signed === null ? null : shapeOf(shapes, signed);
   const shape = decidedShape ?? start;
@@ -309,23 +314,6 @@ export function useDoForm(input: {
     setSignerPicks({});
     setPhase(DO_FORM);
   };
-  // A pick's sets for fields the form shows are typed in, where the person
-  // sees them; the rest come from the item picked each time the body is
-  // read (bodyOf `sets`).
-  const onPick = (field: FormField, item: DoPickItem) => {
-    const given = item.sets ?? {};
-    edit(() =>
-      setTyped((prev) => ({
-        ...prev,
-        ...typedFrom(
-          form.fields.filter((f) => f.name !== field.name),
-          given,
-          back,
-          { ...reading.body, ...given }
-        ),
-      }))
-    );
-  };
   // Another form the person chooses keeps what is typed in the fields it
   // shares, but no pick or file field, shared or not (typedForChoice), and
   // starts the rest from its own prefill.
@@ -364,6 +352,5 @@ export function useDoForm(input: {
     ...asking,
     offers,
     lookup,
-    onPick,
   };
 }

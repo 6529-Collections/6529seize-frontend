@@ -208,16 +208,24 @@ describe("a file field", () => {
   it("gives the one item picked, and what it sets", () => {
     const sets = { classIndex: 1 };
     const items = [item("01"), item("02", { sets })];
-    expect(fileOf(file(["01"], items), one, "who")).toEqual({
+    const fills: FileHow = { ...one, fills: ["classIndex"] };
+    expect(fileOf(file(["01"], items), fills, "who")).toEqual({
       value: wallet("01"),
     });
-    expect(fileOf(file(["02"], items), one, "who")).toEqual({
+    expect(fileOf(file(["02"], items), fills, "who")).toEqual({
       value: wallet("02"),
       sets,
     });
-    expect(fileOf(file(["01", "02"], items), one, "who")).toEqual({
+    expect(fileOf(file(["01", "02"], items), fills, "who")).toEqual({
       problem: { words: "transactions.doScreen.problem.pickOne" },
     });
+  });
+
+  it("refuses an item that sets a field its file field doesn't fill, as the entry's mistake", () => {
+    const items = [item("01"), item("02", { sets: { classIndex: 1 } })];
+    expect(fileOf(file(["01"], items), one, "who")).toEqual(MISTAKE);
+    const other: FileHow = { ...one, fills: ["day"] };
+    expect(fileOf(file(["01"], items), other, "who")).toEqual(MISTAKE);
   });
 
   it("lists several in the file's order for any, in the order picked for ordered", () => {

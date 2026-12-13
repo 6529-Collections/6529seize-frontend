@@ -1,8 +1,9 @@
 /**
  * @jest-environment node
  */
-import { doEntry } from "@/lib/chain-transactions/do/entry";
+import { doEntry, type DoField } from "@/lib/chain-transactions/do/entry";
 import { formOf } from "@/lib/chain-transactions/do/form";
+import * as recordFields from "@/lib/chain-transactions/records/fields";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import {
   DELEGATION_TEST_ENTRY,
@@ -29,16 +30,42 @@ describe("formOf", () => {
       useCase: "choice",
       allTokens: "yesNo",
       tokenId: "pick",
-      expiry: "timeS",
     });
     expect(kinds(MERGE_TEST_ENTRY)).toEqual({
       from: "identity",
       keepHandle: "yesNo",
       maxUnits: "number",
     });
+    // The token picked sets its expiry, so the form never shows it.
     const form = formOf(DELEGATION_TEST_ENTRY);
     expect(form.unfilled).toEqual([]);
-    expect(form.fromPick).toEqual([]);
+    expect(form.fromPick).toEqual(["expiry"]);
+  });
+
+  it("never leaves out a bytes field its record shows as text, even one it may leave out", () => {
+    // No record shows a bytes field as text yet: the memo, an optional
+    // 32 bytes its record hides, is shown as text here.
+    const entry = doEntry({
+      op: "BALANCE_TRANSFER",
+      row: "send",
+      slug: "memo-text",
+      actor: "wallet",
+    });
+    expect(formOf(entry).left).toContain("memo");
+    const real = recordFields.fieldSpec;
+    const spec = jest
+      .spyOn(recordFields, "fieldSpec")
+      .mockImplementation((field, own) =>
+        field.name === "memo" ? { show: "text" } : real(field, own)
+      );
+    try {
+      const form = formOf(entry);
+      expect(form.left).not.toContain("memo");
+      expect(form.unfilled).toContain("memo");
+      expect(form.fields.map((f) => f.name)).not.toContain("memo");
+    } finally {
+      spec.mockRestore();
+    }
   });
 
   it("labels a field with its record's word", () => {
@@ -109,22 +136,78 @@ describe("formOf", () => {
   });
 
   it("names a field nothing fills, and leaves a field only a pick fills to the pick", () => {
-    const noPick = doEntry({
-      op: "IDENTITY_MERGE",
-      row: "merge",
-      slug: "no-pick",
-      actor: "identity",
+    const merge = (slug: string, fields?: Readonly<Record<string, DoField>>) =>
+      doEntry({
+        op: "IDENTITY_MERGE",
+        row: "merge",
+        slug,
+        actor: "identity",
+        ...(fields === undefined ? {} : { fields }),
+      });
+    expect(formOf(merge("no-pick")).unfilled).toContain("maxUnits");
+    // A pick whose items fill nothing leaves the field unfilled.
+    const pickOnly = merge("pick-only", {
+      from: { kind: "pick", items: () => [] },
     });
-    expect(formOf(noPick).unfilled).toContain("maxUnits");
-    const withPick = doEntry({
-      op: "IDENTITY_MERGE",
-      row: "merge",
-      slug: "with-pick",
-      actor: "identity",
-      fields: { from: { kind: "pick", items: () => [] } },
-    });
-    const form = formOf(withPick);
+    expect(formOf(pickOnly).unfilled).toContain("maxUnits");
+    expect(formOf(pickOnly).fromPick).toEqual([]);
+    const form = formOf(
+      merge("with-fills", {
+        from: { kind: "pick", items: () => [], fills: ["maxUnits"] },
+      })
+    );
     expect(form.unfilled).toEqual([]);
-    expect(form.fromPick).toContain("maxUnits");
+    expect(form.fromPick).toEqual(["maxUnits"]);
+    expect(form.fields.map((f) => f.name)).not.toContain("maxUnits");
+  });
+
+  it("never shows a field a pick fills, even one its record shows", () => {
+    const form = formOf(
+      doEntry({
+        op: "IDENTITY_MERGE",
+        row: "merge",
+        slug: "fills-shown",
+        actor: "identity",
+        fields: {
+          from: { kind: "pick", items: () => [], fills: ["keepHandle"] },
+        },
+      })
+    );
+    expect(form.fields.map((f) => f.name)).not.toContain("keepHandle");
+    expect(form.fromPick).toEqual(["keepHandle"]);
+  });
+
+  it("refuses a field a pick fills that the entry fills too, or that sits in a struct", () => {
+    const both = formOf(
+      doEntry({
+        op: "IDENTITY_MERGE",
+        row: "merge",
+        slug: "fills-both",
+        actor: "identity",
+        fields: {
+          from: { kind: "pick", items: () => [], fills: ["keepHandle"] },
+          keepHandle: { kind: "yesNo" },
+        },
+      })
+    );
+    expect(both.unfilled).toContain("keepHandle");
+    expect(both.fromPick).toEqual([]);
+    const nested = formOf(
+      doEntry({
+        op: "PTDH_GRANT",
+        row: "grant",
+        slug: "fills-nested",
+        actor: "identity",
+        fields: {
+          scope: {
+            kind: "struct",
+            fields: {
+              flags: { kind: "pick", items: () => [], fills: ["categories"] },
+            },
+          },
+        },
+      })
+    );
+    expect(nested.unfilled).toContain("scope.categories");
   });
 });

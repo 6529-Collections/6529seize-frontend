@@ -100,7 +100,6 @@ export function DoFields({
     pickNotes: (at) => offers.notes.get(pathOf(at)) ?? [],
     ops,
     lookup: state.lookup,
-    onPick: state.onPick,
   };
   return (
     <>

@@ -11,6 +11,14 @@ import "@/i18n/namespaces/transactions";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
 import type { AskResult } from "@/lib/chain-transactions/do/doAsk";
+import type {
+  DoBody,
+  DoContext,
+  DoEntry,
+  DoFound,
+} from "@/lib/chain-transactions/do/entry";
+import { signCheck } from "@/lib/chain-transactions/do/signCheck";
+import type { DraftCheckContext } from "@/lib/chain-transactions/draftAsk";
 import {
   draftChecked,
   quote,
@@ -34,14 +42,27 @@ import { storeDoc } from "@/lib/chain-waves/docs";
 import { signErrorText, unanswered } from "../txErrors";
 import { txKey } from "../useTxBase";
 
+import { sayText } from "./doWords";
+
 /**
  * What a /transactions/do screen does once its form is filled, as Send
  * does it (sendFlow.ts): a probe draft for the fee it shows; at Continue
  * the documents the body names go to the store, and the change is drafted
  * again and checked whole (flow.ts draftChecked); the person checks what
- * the wallet will sign; the wallet signs the checked copy; the record is
- * kept, and the screen hands over to it.
+ * the wallet will sign; at Sign the entry takes a last look at the checked
+ * draft (signCheck.ts), and only then does the wallet sign the checked
+ * copy; the record is kept, and the screen hands over to it.
  */
+
+/**
+ * What the entry's last look at Sign reads besides the draft: the body
+ * the draft was asked for, which is what is signed (a pick's sets and
+ * the fixed fields in it), and the figures the draft was checked against.
+ */
+interface DoSignFacts {
+  readonly body: DoBody;
+  readonly context: DraftCheckContext;
+}
 
 export type DoPhase =
   | { readonly kind: "form" }
@@ -50,8 +71,11 @@ export type DoPhase =
       readonly kind: "review" | "signing" | "sending";
       readonly checked: CheckedDraft;
       readonly shown: Quote;
+      readonly facts: DoSignFacts;
     }
   | { readonly kind: "error"; readonly text: string };
+
+type Reviewed = Extract<DoPhase, { readonly checked: CheckedDraft }>;
 
 export const DO_FORM: DoPhase = { kind: "form" };
 
@@ -127,7 +151,8 @@ export function useDoQuote(input: {
 
 /**
  * At Continue: the documents to the store, then the change drafted again
- * and checked whole against what the page asked and the fee it showed.
+ * and checked whole against what the page asked and the fee it showed;
+ * with the figures it was checked against, for the entry's look at Sign.
  */
 export async function checkDo(input: {
   readonly ask: AskResult;
@@ -135,12 +160,15 @@ export async function checkDo(input: {
   readonly facts: OpsFacts;
   readonly networkId: Hex | null;
   readonly docs: readonly Uint8Array[];
-}): Promise<CheckedDraft> {
+}): Promise<{
+  readonly checked: CheckedDraft;
+  readonly context: DraftCheckContext;
+}> {
   const ask = askOf(input.ask);
   for (const doc of input.docs) {
     await storeDoc(doc);
   }
-  return draftChecked(ask, {
+  const context: DraftCheckContext = {
     networkId: input.networkId,
     ruleVersion: input.facts.ruleVersion,
     maxValidityMs: input.facts.maxValidityMs,
@@ -148,33 +176,69 @@ export async function checkDo(input: {
     mostWork: input.shown.maxWork,
     clock: Date.now(),
     schemas: input.facts.schemas,
+  };
+  return { checked: await draftChecked(ask, context), context };
+}
+
+/**
+ * The entry's last look at the checked draft (signCheck.ts); words where
+ * it stands in the way, so nothing is signed: its own, or that the draft
+ * couldn't be checked.
+ */
+function lookFirst(input: {
+  readonly entry: Pick<DoEntry, "beforeSign">;
+  readonly reviewed: Reviewed;
+  readonly reads: unknown;
+  readonly ctx: DoContext;
+  readonly found: DoFound;
+}) {
+  const { checked, facts } = input.reviewed;
+  return signCheck(input.entry, {
+    typedData: checked.typedData,
+    body: facts.body,
+    reads: input.reads,
+    ctx: input.ctx,
+    found: input.found,
+    checked: facts.context,
   });
 }
 
 /**
- * The wallet signs the checked copy; the record is kept before the
- * submit, so a page closed while it sends still finds the transaction;
- * then the screen goes to the record. A place in line another change took
- * marks the record replaced; a submit the gateway may still have taken
- * goes to the record too, which reads what the chain says.
+ * The entry takes its last look at the checked draft, and only where it
+ * says nothing stands in the way does the wallet sign the checked copy;
+ * the record is kept before the submit, so a page closed while it sends
+ * still finds the transaction; then the screen goes to the record. A
+ * place in line another change took marks the record replaced; a submit
+ * the gateway may still have taken goes to the record too, which reads
+ * what the chain says.
  */
 export async function signDo(input: {
   readonly config: Config;
   readonly locale: SupportedLocale;
   readonly connected: Hex;
-  readonly checked: CheckedDraft;
-  readonly shown: Quote;
+  readonly reviewed: Reviewed;
+  /** The entry as the form that signs, and what its look reads. */
+  readonly entry: Pick<DoEntry, "beforeSign">;
+  readonly reads: unknown;
+  readonly ctx: DoContext;
+  readonly found: DoFound;
   /** The operation's name, as GET /v1/ops lists it. */
   readonly op: string;
   readonly setPhase: (phase: DoPhase) => void;
   readonly go: (href: string) => void;
 }): Promise<void> {
-  const { checked, shown, setPhase, go } = input;
+  const { reviewed, setPhase, go } = input;
+  const { checked, shown, facts } = reviewed;
+  const look = lookFirst(input);
+  if (look.kind !== "sign") {
+    setPhase({ kind: "error", text: sayText(input.locale, look.say) });
+    return;
+  }
   const href = `/transactions/${checked.txId}`;
-  setPhase({ kind: "signing", checked, shown });
+  setPhase({ kind: "signing", checked, shown, facts });
   try {
     await signAndSubmit(input.config, input.connected, checked, () => {
-      setPhase({ kind: "sending", checked, shown });
+      setPhase({ kind: "sending", checked, shown, facts });
       const record = signedOpRecord(
         { ...checked.draft, opName: input.op },
         { signedAt: Date.now(), sponsor: shown.cover?.sponsor ?? null }
