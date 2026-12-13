@@ -393,7 +393,7 @@ browser key), from Create Wave and from New subwave:
   from that wallet the same way. Once a block holds it, the next Create
   says, as good news: Your last new wave is made, so nothing was signed.
   Open it, or press Create again to make another. It asks 6529.io once,
-  without waiting, whether it lists the wave. If not, it says instead:
+  for up to 5 seconds, whether it lists the wave. If not, it says instead:
   Your last new wave is made, so nothing was signed. 6529.io doesn't show
   it yet. Open it in a few minutes, or press Create again to make another.
   Either way its `Open it` opens the wave, the form stays, and the Create

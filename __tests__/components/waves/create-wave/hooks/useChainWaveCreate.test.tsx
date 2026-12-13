@@ -25,6 +25,8 @@ const WALLET = "0x1111111111111111111111111111111111111111";
 /** It asks 6529.io for the new wave every 5 seconds, for up to 5 minutes. */
 const OPEN_POLL = 5_000;
 const OPEN_WAIT = 300_000;
+/** After a landed wave, it asks 6529.io once and waits up to 5 seconds. */
+const LISTED_ASK = 5_000;
 const WAVE = `0x${"5e".repeat(32)}`;
 const PARENT = "6f1d2b1e-6a0c-4f43-9e47-0d3f0b4c2a11";
 const PENDING =
@@ -504,11 +506,51 @@ describe("useChainWaveCreate", () => {
     });
   });
 
-  it("asks 6529.io once whether it lists the landed wave, without waiting", async () => {
+  it("asks 6529.io once whether it lists the landed wave", async () => {
     write.mockRejectedValue(new LastWaveMadeError(WAVE as never));
     await createWith();
     expect(apiGet).toHaveBeenCalledTimes(1);
-    expect(apiGet).toHaveBeenCalledWith({ endpoint: `waves/${WAVE}` });
+    expect(apiGet).toHaveBeenCalledWith({
+      endpoint: `waves/${WAVE}`,
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("gives 6529.io 5 seconds to answer for a landed wave, then says it doesn't show it yet", async () => {
+    jest.useFakeTimers();
+    write.mockRejectedValue(new LastWaveMadeError(WAVE as never));
+    // An ask with no answer until it is called off.
+    apiGet.mockImplementation(
+      ({ signal }: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () =>
+            reject(new Error("The ask was called off"))
+          );
+        })
+    );
+    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
+    let made: unknown;
+    act(() => {
+      void result.current
+        .create({ config: config(), drop, parentWaveId: null })
+        .then((value) => {
+          made = value;
+        });
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(LISTED_ASK - 1);
+    });
+    expect(made).toBeUndefined();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1);
+    });
+    expect(made).toEqual({
+      kind: "lastMade",
+      waveId: WAVE,
+      message:
+        "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Open it in a few minutes, or press Create again to make another.",
+    });
+    expect(apiGet).toHaveBeenCalledTimes(1);
   });
 
   it("says a landed wave 6529.io doesn't list yet can be opened in a few minutes", async () => {

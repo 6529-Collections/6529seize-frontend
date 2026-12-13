@@ -57,7 +57,9 @@ const LAST_WAVE_MADE =
  * A new wave sent to the 6529 Network that no block holds yet, with its
  * transaction, so the page can link to it. It stays a
  * ChainEntryPendingError, the "timeout" every caller already reads; only
- * its name, for logs, is its own.
+ * its name, for logs, is its own, so a check of
+ * `name === "ChainEntryPendingError"` doesn't match it; only Create Wave
+ * reads it, with `instanceof`.
  */
 export class WavePendingError extends ChainEntryPendingError {
   constructor(

@@ -100,13 +100,17 @@ const wait = (ms: number): Promise<void> =>
 const rejected = (message: string): ChainOperationError =>
   new ChainOperationError("rejected", message);
 
-/** Whether 6529.io lists the wave now: one ask, no wait. */
-const isListed = (waveId: string): Promise<boolean> =>
+/** How long the one ask after a landed wave may take. */
+const LISTED_ASK_MS = 5_000;
+
+/** Whether 6529.io lists the wave now: one ask, no poll. */
+const isListed = (waveId: string, signal?: AbortSignal): Promise<boolean> =>
   commonApiFetch<ApiWave>({
     endpoint: `waves/${encodeURIComponent(waveId)}`,
+    signal,
   }).then(
     () => true,
-    // Not copied yet, or a blip.
+    // Not copied yet, a blip, or no answer in time.
     () => false
   );
 
@@ -118,7 +122,11 @@ async function unmadeResult(
   if (caught instanceof LastWaveMadeError) {
     // A block holds it, but 6529.io copies it later. A person who finds no
     // wave there and presses Create again pays for a second one.
-    const listed = await isListed(caught.waveId);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LISTED_ASK_MS);
+    const listed = await isListed(caught.waveId, controller.signal).finally(
+      () => clearTimeout(timer)
+    );
     return {
       kind: "lastMade",
       waveId: caught.waveId,
