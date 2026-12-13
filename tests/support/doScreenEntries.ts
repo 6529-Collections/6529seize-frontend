@@ -32,7 +32,8 @@ interface TokenReads {
 
 /**
  * DELEGATION_SET: two tokens with the same ID that differ only in what
- * picking them sets (their expiry), told apart by their keys.
+ * picking them sets (their expiry, which the form never shows), told
+ * apart by their keys.
  */
 export const DELEGATION_TEST_ENTRY: DoEntry = doEntry<TokenReads>({
   op: "DELEGATION_SET",
@@ -66,6 +67,7 @@ export const DELEGATION_TEST_ENTRY: DoEntry = doEntry<TokenReads>({
           },
           sets: { expiry: token.expiry },
         })),
+      fills: ["expiry"],
     },
   },
   prefill: (): DoBody => ({ collection: DO_COLLECTION }),

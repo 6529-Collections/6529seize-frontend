@@ -351,38 +351,36 @@ describe("DoScreen: the form the chain decides", () => {
 });
 
 describe("DoScreen: a file field's item", () => {
-  it("fills a field the form shows with what the item picked sets", async () => {
+  it("fills a field the form never shows with what the item picked sets", async () => {
     const PICKED: DoSay = {
       words: "transactions.doScreen.signers.head" as MessageKey,
     };
+    const { useCase: _set, ...rest } = ALL_FIXED;
     const entry = entryWith({
       fields: {
-        ...ALL_FIXED,
-        useCase: {
-          kind: "choice",
-          choices: [
-            { value: 1, words: "transactions.records.words.scopeIdentity" },
-            { value: 2, words: "transactions.records.words.scopeWallet" },
-          ],
-        },
+        ...rest,
         tokenId: {
           kind: "file",
           read: () => [
             { key: "a", value: DO_TOKEN, say: PICKED, sets: { useCase: 2 } },
           ],
+          fills: ["useCase"],
         },
       },
     });
     renderScreen(entry);
     const input = await screen.findByLabelText(/^Token/);
+    // The use case ("Use") has no input of its own.
+    expect(screen.queryByLabelText(/^Use/)).not.toBeInTheDocument();
     const bytes = new TextEncoder().encode("a\n");
     const file = new File([bytes], "tokens.txt");
     Object.defineProperty(file, "arrayBuffer", {
       value: () => Promise.resolve(bytes.buffer),
     });
-    expect(screen.queryByDisplayValue("One wallet")).not.toBeInTheDocument();
     fireEvent.change(input, { target: { files: [file] } });
     fireEvent.click(await screen.findByLabelText("Also signing"));
-    expect(await screen.findByDisplayValue("One wallet")).toBeInTheDocument();
+    // The body asked for takes the use case from the item picked.
+    await waitFor(() => expect(lastQuoteKey()).toContain('"useCase":2'));
+    expect(screen.queryByLabelText(/^Use/)).not.toBeInTheDocument();
   });
 });

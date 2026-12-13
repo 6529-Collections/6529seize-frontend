@@ -17,7 +17,9 @@ import type { DoEntry, DoField } from "./entry";
  * leave it out (signedOps.ts `optional`), which sends it as zero. A body
  * field none of these fills is named in `unfilled`, and the screen
  * refuses to sign until the entry fills it. A field an account field
- * writes its kind in shows nothing: that account field fills it.
+ * writes its kind in shows nothing: that account field fills it; nor
+ * does a field a pick's or a file's items fill (`fills`): the item
+ * picked sets it.
  */
 
 /** One field of the form, down to a struct's fields and a list's item. */
@@ -46,8 +48,9 @@ export interface Form {
   /** Body fields left out, sent as zero. */
   readonly left: readonly string[];
   /**
-   * Body fields only a pick's `sets` can fill: the entry has a pick, and
-   * nothing else fills them. A pick that doesn't set one is refused.
+   * Body fields the item picked sets: those a pick or a file field at the
+   * body's top names in its `fills`. The form never shows them, and a pick
+   * that doesn't set one is refused.
    */
   readonly fromPick: readonly string[];
   /** Fields nothing fills, by path: the entry can't be signed as written. */
@@ -199,6 +202,19 @@ const besides = (
     )
   );
 
+/**
+ * The fields the items of the picks and files beside them set (`fills`):
+ * the item picked fills each, so the form shows none of them.
+ */
+const fromItems = (
+  declared: Readonly<Record<string, DoField>> | undefined
+): ReadonlySet<string> =>
+  new Set(
+    Object.values(declared ?? {}).flatMap((how) =>
+      how.kind === "pick" || how.kind === "file" ? (how.fills ?? []) : []
+    )
+  );
+
 const SHARED_LABEL = (name: string): MessageKey =>
   `transactions.fields.${name}` as MessageKey;
 
@@ -211,8 +227,15 @@ function structFields(
 ): FormField[] {
   const names = new Set(type.fields.map(([name]) => name));
   const filledBeside = besides(declared);
+  const byItem = fromItems(declared);
   return type.fields.flatMap(([name, raw]) => {
     if (filledBeside.has(name)) {
+      return [];
+    }
+    if (byItem.has(name)) {
+      // What a pick sets goes to the body's top only (fieldValues.ts), so
+      // a pick in a struct can't fill the fields beside it.
+      unfilled.push(`${path}.${name}`);
       return [];
     }
     const inner = unwrap(raw);
@@ -276,16 +299,20 @@ export function formOf(entry: DoEntry): Form {
   const { codec } = signed;
   const own = wordsFor(codec.name)?.fields;
   const names = new Set(codec.body.fields.map(([name]) => name));
-  const hasPick = Object.values(entry.fields ?? {}).some(
-    (field) => field.kind === "pick" || field.kind === "file"
-  );
   const filledBeside = besides(entry.fields);
+  const byItem = fromItems(entry.fields);
   const fields: FormField[] = [];
   const left: string[] = [];
   const fromPick: string[] = [];
   const unfilled: string[] = [];
   for (const [name, raw] of codec.body.fields) {
     if (filledBeside.has(name)) {
+      continue;
+    }
+    if (byItem.has(name)) {
+      // The item picked sets it. One the entry also fills itself is the
+      // entry's own mistake, and the screen can't sign it as written.
+      (entry.fields?.[name] === undefined ? fromPick : unfilled).push(name);
       continue;
     }
     const type = unwrap(raw);
@@ -299,8 +326,6 @@ export function formOf(entry: DoEntry): Form {
       );
     } else if (optional) {
       left.push(name);
-    } else if (hasPick) {
-      fromPick.push(name);
     } else {
       unfilled.push(name);
     }

@@ -109,7 +109,7 @@ export function fileOf(typed: Typed, how: FileHow, _at: string): Parsed {
   }
   return "problem" in typed
     ? { problem: typed.problem }
-    : pickedOf(typed.picked, typed.items, how.many);
+    : pickedOf(typed.picked, typed.items, how.many, how.fills ?? []);
 }
 
 /**

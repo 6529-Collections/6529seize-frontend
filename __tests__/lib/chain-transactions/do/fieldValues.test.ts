@@ -325,7 +325,13 @@ describe("bodyOf: picks", () => {
     FIRST,
     { key: "second", value: TOKEN, say: SAY, sets: { expiry: 200 } },
   ];
-  const fields = [leaf("tokenId", bytes32, { kind: "pick", items: () => [] })];
+  const fields = [
+    leaf("tokenId", bytes32, {
+      kind: "pick",
+      items: () => [],
+      fills: ["expiry"],
+    }),
+  ];
   const ctx = ctxWith({ picks: () => items });
 
   it("tells two items with the same value apart by their keys", () => {
@@ -400,16 +406,35 @@ describe("bodyOf: picks", () => {
     );
   });
 
+  it("refuses an item that sets a field its pick doesn't fill", () => {
+    for (const fills of [undefined, ["endDay"]]) {
+      const how: DoField = {
+        kind: "pick",
+        items: () => [],
+        ...(fills === undefined ? {} : { fills }),
+      };
+      const reading = read(
+        [leaf("tokenId", bytes32, how)],
+        { tokenId: "second" },
+        ctx
+      );
+      expect(reading.problems.get("tokenId")?.words).toBe(
+        "transactions.doScreen.cantFill"
+      );
+      expect(reading.body).toEqual({});
+      expect(reading.sets).toEqual({});
+    }
+  });
+
   it("refuses what a pick inside a list row sets", () => {
+    const inRow: DoField = {
+      kind: "pick",
+      items: () => [],
+      fills: ["expiry"],
+    };
     const rowPick: FormField = {
-      ...leaf("rows", list(bytes32, 4), {
-        kind: "list",
-        item: { kind: "pick", items: () => [] },
-      }),
-      item: {
-        ...leaf("rows", bytes32, { kind: "pick", items: () => [] }),
-        path: "rows[]",
-      },
+      ...leaf("rows", list(bytes32, 4), { kind: "list", item: inRow }),
+      item: { ...leaf("rows", bytes32, inRow), path: "rows[]" },
     };
     const reading = read([rowPick], { rows: ["second"] }, ctx);
     expect(reading.problems.get("rows.0")?.words).toBe(

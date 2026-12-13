@@ -117,7 +117,7 @@ function leafOf(
     case "document":
       return documentOf(typed, how.empty === true);
     case "pick":
-      return pickedOf(typed, ctx.picks(at), how.many);
+      return pickedOf(typed, ctx.picks(at), how.many, how.fills ?? []);
     case "flags":
       return flagsOf(typed, how, type);
     case "file":

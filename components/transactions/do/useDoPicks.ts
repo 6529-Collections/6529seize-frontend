@@ -143,8 +143,9 @@ interface PickOffers {
  * What each pick field of an entry's forms offers, by its path; where two
  * forms have a pick at one path, the first form's. The items an entry's
  * read gives are held to pickRules.ts as soon as they are known: an item
- * with no key, a key two items share, or an item of a pick of several
- * that sets other fields is the entry's mistake. That pick offers nothing
+ * with no key, a key two items share, an item of a pick of several that
+ * sets other fields, or an item that sets a field its field's `fills`
+ * doesn't name is the entry's mistake. That pick offers nothing
  * and its field refuses (picks.ts pickedOf), and the console names
  * the entry, the field and the mistake; so it does for a flags field
  * whose bits aren't each one bit, once, that the field's width holds
@@ -171,7 +172,7 @@ export function pickOffers(
       continue;
     }
     const offered = how.items(reads, ctx);
-    const problems = pickItemsProblems(offered, how.many);
+    const problems = pickItemsProblems(offered, how.many, how.fills ?? []);
     devItemsProblems(slug, `the pick "${field.path}"`, problems);
     items.set(field.path, problems.length > 0 ? null : offered);
     notes.set(field.path, how.notes?.(reads, ctx) ?? []);
