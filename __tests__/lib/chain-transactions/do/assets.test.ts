@@ -157,6 +157,7 @@ describe("burning a token", () => {
       words: "transactions.do.token.pick.held",
       values: { amount: "12.34", symbol: "MEME", id: "0x0a0a…0a0a" },
     });
+    expect(items[1]?.unavailable).toBeUndefined();
     expect(field.items({ held: "unknown" }, ctx())).toEqual([]);
     expect(fieldOf(burn, "amount")).toEqual({
       kind: "amount",
@@ -175,18 +176,49 @@ describe("burning a token", () => {
       "transactions.records.ASSET_BURN.refused.INSUFFICIENT_BALANCE"
     );
     const reads = { held: held() };
-    expect(guard({ assetId: MEME, amount: 1235n }, reads, ctx(), {})).toEqual({
+    expect(guard({ assetId: MOSS, amount: 251n }, reads, ctx(), {})).toEqual({
       words: over,
     });
-    for (const amount of [1234n, "1234", 1234, "1"]) {
-      expect(guard({ assetId: MEME, amount }, reads, ctx(), {})).toBeNull();
+    for (const amount of [250n, "250", 250, "1"]) {
+      expect(guard({ assetId: MOSS, amount }, reads, ctx(), {})).toBeNull();
     }
-    expect(guard({ assetId: MEME, amount: "1235" }, reads, ctx(), {})).toEqual({
+    expect(guard({ assetId: MOSS, amount: "251" }, reads, ctx(), {})).toEqual({
       words: over,
     });
     // Nothing picked or typed yet: the screen asks for the field itself.
-    expect(guard({ assetId: MEME }, reads, ctx(), {})).toBeNull();
+    expect(guard({ assetId: MOSS }, reads, ctx(), {})).toBeNull();
     expect(guard({ amount: 1n }, reads, ctx(), {})).toBeNull();
+  });
+
+  it("offers a token with decimal places but doesn't burn it here yet", () => {
+    const field = fieldOf(burn, "assetId");
+    const guard = burn.guard;
+    if (field.kind !== "pick" || guard === undefined) {
+      throw new Error("no pick or no guard");
+    }
+    const places = { words: "transactions.do.tokenBurn.places" };
+    const items = field.items({ held: held() }, ctx());
+    expect(items.map((item) => [item.value, item.unavailable])).toEqual([
+      [MEME, places],
+      [MOSS, undefined],
+    ]);
+    const reads = { held: held() };
+    // The amount is a whole count of the token's smallest units, so MEME's
+    // 12.34 would be typed as 1234: refused whatever the amount, before it.
+    for (const body of [
+      { assetId: MEME },
+      { assetId: MEME, amount: 1n },
+      { assetId: MEME, amount: 1234n },
+      { assetId: MEME, amount: 1235n },
+    ]) {
+      expect(guard(body, reads, ctx(), {})).toEqual(places);
+    }
+    expect(messages["transactions.do.tokenBurn.places"]).toEqual(
+      expect.any(String)
+    );
+    expect(messages["transactions.do.tokenBurn.lede"]).toContain(
+      "decimal places"
+    );
   });
 
   it("says when the wallet holds nothing to burn, or the read failed", () => {

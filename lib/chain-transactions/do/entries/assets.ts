@@ -55,9 +55,17 @@ interface BurnReads {
 }
 
 /**
+ * A token with decimal places is offered but can't be burned here yet: the
+ * amount this screen reads is a whole count of the token's smallest units,
+ * which is the amount a person means only for a token with no places.
+ */
+const PLACES: DoSay = { words: "transactions.do.tokenBurn.places" };
+
+/**
  * Why the wallet can't burn what the form holds, as the chain would
  * refuse it; null when it can, or before a token and an amount are given.
- * Only a token an identity made, that the wallet holds some of, is offered.
+ * Only a token an identity made, that the wallet holds some of, is offered,
+ * and only one with no decimal places can be burned.
  */
 function burnGuard(body: DoBody, { held }: BurnReads): DoSay | null {
   if (held === "unknown") {
@@ -68,13 +76,22 @@ function burnGuard(body: DoBody, { held }: BurnReads): DoSay | null {
     return { words: "transactions.do.tokenBurn.pick.none" };
   }
   const pick = picks.find((p) => p.assetId === body["assetId"]);
+  if (pick === undefined) {
+    return null;
+  }
+  if (pick.decimals > 0) {
+    return PLACES;
+  }
   const units = unitsOf(body["amount"]);
-  return pick === undefined || units === null
+  return units === null
     ? null
     : sayOf(tokenBurnAmountGuard(pick.amount, units));
 }
 
-/** Burn a token: some of a token the wallet holds, destroyed for good. */
+/**
+ * Burn a token: some of a token the wallet holds, destroyed for good. A
+ * token with decimal places shows why it can't be picked.
+ */
 const BURN_TOKENS = doEntry<BurnReads>({
   op: "ASSET_BURN",
   row: "tokenBurn",
@@ -93,6 +110,7 @@ const BURN_TOKENS = doEntry<BurnReads>({
               key: pick.assetId,
               value: pick.assetId,
               say: { words: pick.label, values: pick.values },
+              ...(pick.decimals > 0 ? { unavailable: PLACES } : {}),
             })),
     },
     amount: { kind: "amount", asset: "assetId", min: 1n },
