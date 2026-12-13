@@ -21,6 +21,7 @@ import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWa
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainPollsActive } from "@/hooks/useWavesMovePhase";
 import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
@@ -35,6 +36,12 @@ import {
   type ChainPollReceipt,
 } from "@/lib/chain-waves/pollWriters";
 import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
+import {
+  getStructuredApiErrorCode,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
+import { PROFILE_SUSPENDED_ERROR_CODE } from "@/services/api/content-moderation-api";
+import { getDropSubmissionErrorContent } from "./drop-submission-error.helpers";
 import type { DropMutationBody } from "./drop-submission.types";
 
 /** The composer's first line while a poll is made. */
@@ -185,6 +192,7 @@ export function resetChainPollsForTests(): void {
 interface PollMessageQueue {
   readonly queueDrop: (body: DropMutationBody) => boolean;
   readonly setToast: (input: AppToastInput) => void;
+  readonly locale: SupportedLocale;
   /**
    * The polls made whose message isn't posted, by their draft (pollKeyOf),
    * each for its own draft's next send.
@@ -203,7 +211,9 @@ interface PollMessageQueue {
  * can still refuse the message after the queue takes it, once the composer
  * has cleared: the poll is then made and paid for, so it is kept for its
  * draft's next send, and a toast offers to post the same message again
- * (offerPostAgain). The caller's own failure handling runs as before.
+ * (offerPostAgain). The caller's own failure handling runs as before, but
+ * its toast is left out: the composer has cleared, so its "try again" can
+ * only mean Post again, and that toast says why the message was refused.
  */
 function queuePollMessage(
   queue: PollMessageQueue,
@@ -215,31 +225,62 @@ function queuePollMessage(
     ...body,
     drop: messageNamingPoll(body.drop, made.receipt),
     onError: (error) => {
-      offerPostAgain(queue, body, made, attempt);
-      return body.onError?.(error);
+      offerPostAgain(queue, body, made, attempt, error);
+      body.onError?.(error);
+      return true;
     },
   });
 }
 
 /**
- * The toast for a poll's message 6529.io refused: its action queues the
- * same message (same pointer rows, same client_drop_id) with no new poll,
- * once, unless the draft has posted it since. Another poll sent in between
+ * Why 6529.io refused a poll's message, when that is more than a failure
+ * to try again: the safety check, a suspended identity or a used approval,
+ * in the composer's own words (getDropSubmissionErrorContent, with the
+ * checks CreateDrop makes). Null otherwise.
+ */
+function messageRefusalReason(
+  locale: SupportedLocale,
+  error: unknown
+): string | null {
+  const status = getStructuredApiErrorStatus(error);
+  const code = getStructuredApiErrorCode(error);
+  const { description } = getDropSubmissionErrorContent({
+    error,
+    isContentModerationRejection:
+      status === 422 && code === "CONTENT_MODERATION_REJECTED",
+    isProfileSuspendedRejection:
+      status === 403 && code === PROFILE_SUSPENDED_ERROR_CODE,
+    locale,
+  });
+  if (description === t(locale, "contentModeration.error.retry")) {
+    return null;
+  }
+  return /[.!?]$/.test(description) ? description : `${description}.`;
+}
+
+/**
+ * The toast for a poll's message 6529.io refused (`error`), or that the
+ * queue refused at once on Post again (null): its action queues the same
+ * message (same pointer rows, same client_drop_id) with no new poll, once,
+ * unless the draft has posted it since. Another poll sent in between
  * doesn't take it away.
  */
 function offerPostAgain(
   queue: PollMessageQueue,
   body: DropMutationBody,
   made: MadePoll,
-  attempt: number
+  attempt: number,
+  error: unknown
 ): void {
   const toastId = `chain-poll-message-${made.receipt.pollId.toLowerCase()}-${attempt}`;
+  const reason = messageRefusalReason(queue.locale, error);
   queue.refused.add(made);
   queue.kept.set(made.key, made);
   queue.setToast({
     type: "warning",
     title: MESSAGE_REFUSED_TITLE,
-    description: MESSAGE_REFUSED,
+    description:
+      reason === null ? MESSAGE_REFUSED : `${reason} ${MESSAGE_REFUSED}`,
     action: {
       label: POST_AGAIN,
       onClick: () => {
@@ -253,7 +294,7 @@ function offerPostAgain(
         // Its first copy on the page was removed when it was refused.
         const again = { ...body, dropId: null };
         if (!queuePollMessage(queue, again, made, attempt + 1)) {
-          offerPostAgain(queue, again, made, attempt + 1);
+          offerPostAgain(queue, again, made, attempt + 1, null);
         }
       },
     },
@@ -411,6 +452,7 @@ export function useChainPollSender({
         {
           queueDrop,
           setToast,
+          locale,
           kept: keptPolls,
           refused: refusedPolls,
         },

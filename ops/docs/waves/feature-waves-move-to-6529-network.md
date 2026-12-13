@@ -400,8 +400,9 @@ only once 6529.io's API takes messages naming such polls (its
   through even when the close is now under 10 minutes away. A message
   6529.io refuses later shows a toast whose Post again button posts the
   same message again, with no new poll and no new fee, unless the draft
-  posted it first. A refusal in a block says its fee was charged, not that
-  nothing was sent.
+  posted it first. It is the only toast for that refusal, and it says why
+  when the safety check or a suspension refused the message. A refusal in
+  a block says its fee was charged, not that nothing was sent.
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat

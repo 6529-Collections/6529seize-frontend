@@ -475,9 +475,11 @@ describe("useChainPollSender", () => {
       handled = queued.onError?.(refusal);
     });
 
-    // The composer's own failure handling still runs.
+    // The composer's own failure handling still runs, but its toast is left
+    // out: this one is the only one.
     expect(callerOnError).toHaveBeenCalledWith(refusal);
-    expect(handled).toBe(false);
+    expect(handled).toBe(true);
+    expect(mockSetToast).toHaveBeenCalledTimes(1);
     const offer = mockSetToast.mock.calls[0]?.[0] as AppToastInput;
     expect(offer).toMatchObject({
       type: "warning",
@@ -504,6 +506,47 @@ describe("useChainPollSender", () => {
     });
     expect(queueDrop).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    [
+      "the safety check",
+      {
+        status: 422,
+        response: { body: { code: "CONTENT_MODERATION_REJECTED" } },
+      },
+      "This post couldn't be submitted because it was flagged by the safety check. Please review it and try again.",
+    ],
+    [
+      "a suspended identity",
+      { status: 403, response: { body: { code: "PROFILE_SUSPENDED" } } },
+      "Profile suspended.",
+    ],
+  ])(
+    "says in its one toast that 6529.io refused the message for %s",
+    async (_name, refusal, reason) => {
+      write.mockResolvedValueOnce(receipt);
+      const { queueDrop, hook } = render();
+      await act(async () => {
+        await hook.result.current.send?.(bodyOf());
+      });
+      mockSetToast.mockClear();
+
+      let handled: boolean | void = false;
+      act(() => {
+        handled = (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+          refusal
+        );
+      });
+
+      expect(handled).toBe(true);
+      expect(mockSetToast).toHaveBeenCalledTimes(1);
+      expect(mockSetToast.mock.calls[0]?.[0]).toMatchObject({
+        type: "warning",
+        title: "Your poll's message wasn't posted.",
+        description: `${reason} The poll is on the 6529 Network. Post its message again and the same poll goes with it, with no new fee.`,
+      });
+    }
+  );
 
   it("sends the same poll with its draft after 6529.io refused the message", async () => {
     write.mockResolvedValueOnce(receipt);
