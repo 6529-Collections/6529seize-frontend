@@ -47,10 +47,7 @@ export function readChainIdentityAgain(queryClient: QueryClient) {
 
 /**
  * The wallet's identity at the head, as one read: the page and the
- * redirect to the identity page share it. A read that failed after its
- * tries isn't started again by the next reader to open: /network/identity
- * opens its page once the redirect's read has failed, and that page shows
- * the failure at once, with Try again.
+ * redirect to the identity page share it.
  */
 export const chainIdentityByWalletQuery = (wallet: Hex | undefined) => ({
   queryKey: [QueryKey.CHAIN_IDENTITY, "by-wallet", wallet?.toLowerCase()],
@@ -58,19 +55,29 @@ export const chainIdentityByWalletQuery = (wallet: Hex | undefined) => ({
     chainGateway.getIdentityByWallet(wallet as Hex, signal),
   enabled: !!wallet,
   staleTime: 5_000,
-  retryOnMount: false,
 });
 
 /**
  * The connected wallet's identity, balances and session key, read at the
  * head, the key waiting for its grant to be final, and the chain's rule
  * version (null while unknown).
+ *
+ * A read of the identity that failed after its tries is read again when a
+ * reader opens. `retryOnMount: false` opens on the failure instead:
+ * /network/identity opens its page once the redirect's read has failed,
+ * and that page shows the failure at once, with Try again.
  */
-export function useChainIdentityData(wallet: Hex | undefined) {
+export function useChainIdentityData(
+  wallet: Hex | undefined,
+  { retryOnMount = true }: { readonly retryOnMount?: boolean } = {}
+) {
   const queryClient = useQueryClient();
   const walletKey = wallet?.toLowerCase();
 
-  const identity = useQuery(chainIdentityByWalletQuery(wallet));
+  const identity = useQuery({
+    ...chainIdentityByWalletQuery(wallet),
+    retryOnMount,
+  });
 
   const ops = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "ops"],

@@ -1,5 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { getAddress } from "viem";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { getAddress, type Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
@@ -15,6 +22,7 @@ import {
   useIdentityValidators,
 } from "@/components/user/identity-page/useIdentityChain";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   NORTH_VALIDATORS,
   apiIdentity,
@@ -377,6 +385,51 @@ describe("IdentityOwnTools on the Identity tab", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("reads the chain again when it opens after a read that failed elsewhere, rather than showing that failure", async () => {
+    const data = jest.requireActual(
+      "@/components/chain-identity/useChainIdentityData"
+    );
+    jest
+      .mocked(useChainIdentityData)
+      .mockImplementation(data.useChainIdentityData);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const byWallet = jest
+      .spyOn(chainGateway, "getIdentityByWallet")
+      .mockRejectedValueOnce(new Error("gateway down"))
+      // The read made when the tab opens doesn't answer yet.
+      .mockReturnValue(new Promise(() => undefined) as never);
+    const ops = jest
+      .spyOn(chainGateway, "getOps")
+      .mockReturnValue(new Promise(() => undefined) as never);
+    const status = jest
+      .spyOn(chainGateway, "getStatus")
+      .mockReturnValue(new Promise(() => undefined) as never);
+    try {
+      // The wallet's read failed on another page, as on /network/identity.
+      await client.prefetchQuery(
+        data.chainIdentityByWalletQuery(north.primary as Hex)
+      );
+      expect(byWallet).toHaveBeenCalledTimes(1);
+      render(
+        <QueryClientProvider client={client}>
+          <IdentityOwnTools profile={apiIdentity("northlight")} />
+        </QueryClientProvider>
+      );
+      await waitFor(() => expect(byWallet).toHaveBeenCalledTimes(2));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Reading the 6529 chain"
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    } finally {
+      byWallet.mockRestore();
+      ops.mockRestore();
+      status.mockRestore();
+      client.clear();
+    }
   });
 
   it("shows nothing before the switch-on", () => {

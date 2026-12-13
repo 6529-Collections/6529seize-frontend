@@ -75,7 +75,12 @@ export function useIdentityPageDecisionState({
   const queryClient = useQueryClient();
   const { active, known, wallet } = useDecisionWallet();
   const { connectedProfile, fetchingProfile } = useAuth();
-  const identity = useQuery(chainIdentityByWalletQuery(wallet ?? undefined));
+  // /network/identity opens on a read of the wallet's identity that failed
+  // after its tries, with Try again. Elsewhere it is read again on opening.
+  const identity = useQuery({
+    ...chainIdentityByWalletQuery(wallet ?? undefined),
+    retryOnMount: !holdFailure,
+  });
   const handle = connectedProfile?.handle ?? null;
   const candidate =
     identity.isSuccess &&

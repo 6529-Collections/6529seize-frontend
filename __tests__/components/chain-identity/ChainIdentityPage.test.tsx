@@ -10,7 +10,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { Hex } from "viem";
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
+import { chainIdentityByWalletQuery } from "@/components/chain-identity/useChainIdentityData";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 import { checkChainSigner } from "@/lib/chain-identity/signerCheck";
@@ -205,6 +207,39 @@ describe("while the 6529 chain doesn't answer", () => {
     expect(
       await screen.findByRole("heading", { name: "Create your identity" })
     ).toBeInTheDocument();
+    client.clear();
+  });
+
+  it("opens on the read /network/identity's decision found failed, with Try again, and tries no more", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
+    });
+    gateway["getIdentityByWallet"]!.mockRejectedValue(
+      new Error("gateway down")
+    );
+    // The decision's read of the same wallet, which failed after its tries.
+    await client.prefetchQuery({
+      ...chainIdentityByWalletQuery(WALLET as Hex),
+      retry: false,
+    });
+    expect(gateway["getIdentityByWallet"]).toHaveBeenCalledTimes(1);
+    render(
+      <QueryClientProvider client={client}>
+        <ChainIdentityPage />
+      </QueryClientProvider>
+    );
+    expect(
+      screen.getByText(
+        "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" })
+    ).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(gateway["getIdentityByWallet"]).toHaveBeenCalledTimes(1);
     client.clear();
   });
 });

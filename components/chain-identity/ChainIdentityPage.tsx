@@ -49,6 +49,8 @@ export default function ChainIdentityPage() {
   const { seizeConnect } = useSeizeConnectContext();
   const wallet = address;
   const active = useChainIdentityActive();
+  // /network/identity opens this page once its read of the wallet's
+  // identity failed after its tries: the page shows that failure.
   const {
     identity,
     ops,
@@ -58,7 +60,9 @@ export default function ChainIdentityPage() {
     session,
     pendingSession,
     refresh,
-  } = useChainIdentityData(active ? wallet : undefined);
+  } = useChainIdentityData(active ? wallet : undefined, {
+    retryOnMount: false,
+  });
 
   // Stable, so effects that refresh after a change run once per change.
   const changed = useCallback(() => {

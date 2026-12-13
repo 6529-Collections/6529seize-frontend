@@ -396,6 +396,24 @@ describe("/network/identity", () => {
       );
     });
 
+    it("opens on a read that failed before it opened, with the page's Try again, and tries no more", async () => {
+      byWallet.mockRejectedValue(new Error("gateway down"));
+      // A read of the wallet's identity that failed on another page.
+      await client.prefetchQuery({
+        ...chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex),
+        retry: false,
+      });
+      render(
+        <QueryClientProvider client={client}>
+          <NetworkIdentityRoute />
+        </QueryClientProvider>
+      );
+      expect(await screen.findByTestId("create-page")).toBeInTheDocument();
+      await settle();
+      expect(byWallet).toHaveBeenCalledTimes(1);
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
     it("reads first, before any try failed", async () => {
       byWallet.mockReturnValue(new Promise(() => undefined) as never);
       render(
@@ -470,11 +488,13 @@ describe("useIdentityPageDecision", () => {
 
   it("leaves a read that failed for the page that stays: it opens on the failure, not on a new round of tries", async () => {
     byWallet.mockRejectedValue(new Error("gateway down"));
-    // The page that stays reads the same answer when it opens.
+    // The page that stays reads the same answer when it opens, and opens on
+    // a failed one, as ChainIdentityPage does: its own test pins that.
     function PageRead() {
-      useQuery(
-        chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex)
-      );
+      useQuery({
+        ...chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex),
+        retryOnMount: false,
+      });
       return null;
     }
     function DecisionAndPage({ page }: { readonly page: boolean }) {
@@ -491,6 +511,23 @@ describe("useIdentityPageDecision", () => {
     await settle();
     expect(byWallet).toHaveBeenCalledTimes(1);
     expect(decision()).toHaveTextContent("null");
+  });
+
+  it("reads again on opening after a read that failed elsewhere: the chain may answer now", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    byWallet.mockRejectedValueOnce(new Error("gateway down"));
+    await client.prefetchQuery(
+      chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex)
+    );
+    render(
+      <QueryClientProvider client={client}>
+        <Decision />
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(decision()).toHaveTextContent("tester_one"));
+    client.clear();
   });
 
   it("still decides the page stays while a read that failed is read again", async () => {
