@@ -443,7 +443,7 @@
   "transactions.refused.claim.fee": "These come to less than the claim's fee. Nothing was claimed.",
   "transactions.refused.claim.identityHeld": "This wallet's identity is on hold, so it can't claim now. Nothing was claimed.",
   "transactions.refused.claim.principal": "A claim is signed by the wallet on its own, not for an identity. Nothing was claimed.",
-  "transactions.doLink.refused": "This link gives a {name} this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it.",
+  "transactions.doLink.refused": "This link has something this page can't use, so it hasn't looked anything up. Go back and open it again from where you found it.",
   "transactions.doFile.tooBig": "This file is over {max}. Choose a smaller one.",
   "transactions.doFile.unread": "This page can't read this file, so nothing was picked from it.",
   "transactions.doFile.twice": "This file lists the same one twice, so nothing was picked from it.",
