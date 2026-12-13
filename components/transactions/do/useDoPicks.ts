@@ -10,9 +10,10 @@ import type {
   DoPickItem,
   DoSay,
 } from "@/lib/chain-transactions/do/entry";
-import { pickKey, sharedKey } from "@/lib/chain-transactions/do/fieldValues";
+import { pickKey } from "@/lib/chain-transactions/do/picks";
 import type { Form, FormField } from "@/lib/chain-transactions/do/form";
 import { badBits } from "@/lib/chain-transactions/do/kinds";
+import { pickItemsProblems } from "@/lib/chain-transactions/do/pickRules";
 
 import { txKey } from "../useTxBase";
 
@@ -33,18 +34,24 @@ const devError = (text: string): void => {
 };
 
 export interface PickOffers {
-  /** The items each pick field offers, by its path ("grantees[].who"). */
-  readonly items: ReadonlyMap<string, readonly DoPickItem[]>;
+  /**
+   * The items each pick field offers, by its path ("grantees[].who"); null
+   * where the entry's items are its own mistake, so the field offers none.
+   */
+  readonly items: ReadonlyMap<string, readonly DoPickItem[] | null>;
   /** Each pick's lines about its items as a whole, by its path. */
   readonly notes: ReadonlyMap<string, readonly DoSay[]>;
 }
 
 /**
  * What each pick field of an entry's forms offers, by its path; where two
- * forms have a pick at one path, the first form's. Two items sharing a
- * key, or a flags field whose bits aren't each one bit once, is the
- * entry's mistake: the field refuses (fieldValues.ts), and the console
- * names it.
+ * forms have a pick at one path, the first form's. The items an entry's
+ * read gives are held to pickRules.ts as soon as they are known: an item
+ * with no key, a key two items share, or an item of a pick of several
+ * that sets other fields is the entry's mistake. That pick offers nothing
+ * and its field refuses (picks.ts pickedOf), and the console names
+ * the entry, the field and the mistake; so it does for a flags field
+ * whose bits aren't each one bit, once.
  */
 export function pickOffers(
   slug: string,
@@ -52,7 +59,7 @@ export function pickOffers(
   reads: unknown,
   ctx: DoContext
 ): PickOffers {
-  const items = new Map<string, readonly DoPickItem[]>();
+  const items = new Map<string, readonly DoPickItem[] | null>();
   const notes = new Map<string, readonly DoSay[]>();
   for (const field of forms.flatMap((form) => allFields(form.fields))) {
     const { how } = field;
@@ -65,13 +72,13 @@ export function pickOffers(
       continue;
     }
     const offered = how.items(reads, ctx);
-    const shared = sharedKey(offered);
-    if (shared !== null) {
+    const problems = pickItemsProblems(offered, how.many);
+    if (problems.length > 0) {
       devError(
-        `/transactions/do/${slug}: two items of the pick "${field.path}" share the key ${shared}`
+        `/transactions/do/${slug}: the items of the pick "${field.path}" can't be offered: ${problems.join("; ")}`
       );
     }
-    items.set(field.path, offered);
+    items.set(field.path, problems.length > 0 ? null : offered);
     notes.set(field.path, how.notes?.(reads, ctx) ?? []);
   }
   return { items, notes };

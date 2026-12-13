@@ -1,0 +1,147 @@
+/**
+ * @jest-environment node
+ */
+import type { MessageKey } from "@/i18n/messages";
+import { list, u32, type CeType } from "@/lib/chain/codec/schema";
+import type {
+  DoContext,
+  DoMany,
+  DoPickItem,
+} from "@/lib/chain-transactions/do/entry";
+import { bodyOf } from "@/lib/chain-transactions/do/fieldValues";
+import type { Form, FormField } from "@/lib/chain-transactions/do/form";
+
+import { pickOffers } from "@/components/transactions/do/useDoPicks";
+
+/**
+ * The items an entry's read gives a pick are held to the pick rules as
+ * soon as they are known (useDoPicks.ts pickOffers): items with no key, a
+ * key two items share, or an item of a pick of several that sets other
+ * fields are the entry's mistake. The console names the entry, the field
+ * and the mistake, the pick offers nothing, and its field refuses.
+ */
+
+const SAY = { words: "transactions.fields.ids" as MessageKey };
+const CTX: DoContext = {
+  wallet: null,
+  identity: null,
+  params: {},
+  signal: new AbortController().signal,
+};
+
+const item = (key: string, value: number, more = {}): DoPickItem => ({
+  key,
+  value,
+  say: SAY,
+  ...more,
+});
+
+const pickField = (
+  name: string,
+  items: readonly DoPickItem[],
+  many?: DoMany
+): FormField => {
+  const type: CeType = many === undefined ? u32 : list(u32, 4);
+  return {
+    name,
+    path: name,
+    type,
+    how: {
+      kind: "pick",
+      items: () => items,
+      ...(many === undefined ? {} : { many }),
+    },
+    label: `transactions.fields.${name}` as MessageKey,
+    optional: false,
+  };
+};
+
+const formOf = (...fields: FormField[]): Form => ({
+  fields,
+  left: [],
+  fromPick: [],
+  unfilled: [],
+});
+
+describe("pickOffers", () => {
+  let logged: jest.SpyInstance;
+  beforeEach(() => {
+    logged = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    logged.mockRestore();
+  });
+
+  it("offers an entry's items as its read gives them, and logs nothing", () => {
+    const items = [item("a", 1), item("b", 1, { sets: { other: 2 } })];
+    const offers = pickOffers(
+      "test-entry",
+      [formOf(pickField("id", items))],
+      null,
+      CTX
+    );
+    expect(offers.items.get("id")).toBe(items);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "a key two items share",
+      [item("a", 1), item("a", 2)],
+      undefined,
+      "key a twice",
+    ],
+    [
+      "an item with no key",
+      [item("", 1), item("b", 2)],
+      undefined,
+      "an item with no key",
+    ],
+    [
+      "an item of a pick of several that sets other fields",
+      [item("a", 1), item("b", 2, { sets: { other: 3 } })],
+      "any" as const,
+      "b: sets other fields in a pick of several",
+    ],
+  ])(
+    "offers nothing for %s, names it in the console, and the field refuses",
+    (_case, items, many, mistake) => {
+      const field = pickField("ids", items, many);
+      const offers = pickOffers("test-entry", [formOf(field)], null, CTX);
+      expect(offers.items.get("ids")).toBeNull();
+      expect(logged).toHaveBeenCalledTimes(1);
+      const [text] = logged.mock.calls[0] as [string];
+      expect(text).toContain("/transactions/do/test-entry");
+      expect(text).toContain('"ids"');
+      expect(text).toContain(mistake);
+      const first = items[0]?.key ?? "";
+      const reading = bodyOf(
+        [field],
+        { ids: many === undefined ? first : [first] },
+        {
+          currency: null,
+          lookup: () => undefined,
+          // As the form reads them: a pick with no entry here offers
+          // nothing; a pick the entry got wrong, null.
+          picks: (at) => {
+            const offered = offers.items.get(at);
+            return offered === undefined ? [] : offered;
+          },
+        }
+      );
+      expect(reading.problems.get("ids")?.words).toBe(
+        "transactions.doScreen.cantFill"
+      );
+      expect(reading.body).toEqual({});
+    }
+  );
+
+  it("holds each pick to the rules on its own", () => {
+    const good = pickField("id", [item("a", 1)]);
+    const bad = pickField("ids", [item("x", 1), item("x", 2)], "any");
+    const offers = pickOffers("test-entry", [formOf(good, bad)], null, CTX);
+    expect(offers.items.get("id")).toHaveLength(1);
+    expect(offers.items.get("ids")).toBeNull();
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+});

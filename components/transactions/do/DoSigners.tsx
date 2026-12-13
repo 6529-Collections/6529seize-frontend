@@ -13,6 +13,7 @@ import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import type { SignerPicks } from "@/lib/chain-transactions/do/doAsk";
 import type { DoBody, DoSigner } from "@/lib/chain-transactions/do/entry";
+import { signerWallets } from "@/lib/chain-transactions/do/pickRules";
 
 import { TX_MONO } from "../txUi";
 import { txKey } from "../useTxBase";
@@ -43,11 +44,16 @@ function SignerName({
   );
 }
 
-/** One role whose signers the person picks: a tick for each wallet. */
+/**
+ * One role whose signers the person picks: a tick for each wallet, and
+ * words until the wallets picked are a set the draft takes (pickRules.ts
+ * signerWallets, as the ask reads them).
+ */
 function PickedRole({
   locale,
   signer,
   wallets,
+  entryZero,
   body,
   reads,
   picked,
@@ -56,13 +62,16 @@ function PickedRole({
   readonly locale: SupportedLocale;
   readonly signer: DoSigner & { readonly pick: NonNullable<DoSigner["pick"]> };
   readonly wallets: readonly Hex[];
+  readonly entryZero: Hex | null;
   readonly body: DoBody;
   readonly reads: unknown;
   readonly picked: readonly Hex[];
   readonly onPicks: (wallets: readonly Hex[]) => void;
 }) {
   const { pick } = signer;
-  const complete = pick.complete(picked, body, reads);
+  const complete =
+    entryZero !== null &&
+    "wallets" in signerWallets(signer, picked, entryZero, body, reads);
   return (
     <>
       <ul className="tw-mb-0 tw-mt-1 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0">
@@ -114,6 +123,7 @@ function PickedRole({
 export function DoSigners({
   locale,
   roles,
+  entryZero,
   body,
   reads,
   picks,
@@ -124,6 +134,8 @@ export function DoSigners({
     readonly signer: DoSigner;
     readonly wallets: readonly Hex[];
   }[];
+  /** The wallet that signs first: the connected one. */
+  readonly entryZero: Hex | null;
   readonly body: DoBody;
   readonly reads: unknown;
   readonly picks: SignerPicks;
@@ -158,6 +170,7 @@ export function DoSigners({
                 locale={locale}
                 signer={{ ...signer, pick }}
                 wallets={wallets}
+                entryZero={entryZero}
                 body={body}
                 reads={reads}
                 picked={picks[signer.role] ?? []}

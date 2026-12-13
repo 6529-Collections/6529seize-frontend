@@ -16,6 +16,7 @@ import type {
 } from "./entry";
 import type { Form, FormField } from "./form";
 import { actorOf } from "./forms";
+import { signerWallets } from "./pickRules";
 
 /**
  * The draft request a /transactions/do screen asks for: the entry's
@@ -81,49 +82,31 @@ function withFixed(
 export type SignerPicks = Readonly<Record<number, readonly Hex[]>>;
 
 /**
- * A role's wallets: every one its entry names, or, where the person picks
- * who signs (`pick`), those picked of them, once the pick is one the
- * chain takes; null until then.
+ * Each role's wallets, as the draft lists them (pickRules.ts
+ * signerWallets): ascending, without entry 0's own, the roles in the
+ * entry's order. Null while a role's pick isn't one the chain takes.
  */
-export function roleWallets(
-  signer: DoSigner,
-  body: DoBody,
-  reads: unknown,
-  picks: SignerPicks
-): readonly Hex[] | null {
-  const named = signer.wallets(body, reads).map(lower);
-  if (signer.pick === undefined) {
-    return named;
-  }
-  const picked = (picks[signer.role] ?? [])
-    .map(lower)
-    .filter((wallet) => named.includes(wallet));
-  return signer.pick.complete(picked, body, reads) ? picked : null;
-}
-
-/**
- * Each role's wallets, as the draft lists them: ascending, each once,
- * without entry 0's own, the roles in the entry's order. Null while a
- * role's pick isn't one the chain takes.
- */
-export function signerRows(
+function signerRows(
   signers: readonly DoSigner[],
   entry0: Hex,
   body: DoBody,
   reads: unknown,
-  picks: SignerPicks = {}
+  picks: SignerPicks
 ): SignerRole[] | null {
   const rows: SignerRole[] = [];
   for (const signer of signers) {
-    const wallets = roleWallets(signer, body, reads, picks);
-    if (wallets === null) {
+    const role = signerWallets(
+      signer,
+      picks[signer.role] ?? [],
+      entry0,
+      body,
+      reads
+    );
+    if ("problem" in role) {
       return null;
     }
     rows.push(
-      ...[...new Set(wallets)]
-        .filter((wallet) => wallet !== entry0)
-        .sort((a, b) => (a < b ? -1 : Number(a > b)))
-        .map((wallet) => ({ role: signer.role, signer: wallet }))
+      ...role.wallets.map((wallet) => ({ role: signer.role, signer: wallet }))
     );
   }
   return rows;

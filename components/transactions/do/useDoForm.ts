@@ -18,7 +18,6 @@ import type {
 } from "@/lib/chain-transactions/do/entry";
 import {
   bodyOf,
-  pickKey,
   type BodyReading,
   type Typed,
   type ValueContext,
@@ -30,14 +29,19 @@ import {
   formSigned,
   type EntryShape,
 } from "@/lib/chain-transactions/do/forms";
+import { pickKey } from "@/lib/chain-transactions/do/picks";
 import { typedFrom } from "@/lib/chain-transactions/do/typedOf";
 import type { Cover, OpsFacts } from "@/lib/chain-transactions/reads";
-import { SIGNED_OPS, type SignedOpName } from "@/lib/chain-transactions/signedOps";
+import {
+  SIGNED_OPS,
+  type SignedOpName,
+} from "@/lib/chain-transactions/signedOps";
 
 import { useAccountLookups } from "../useTxBase";
 
 import { DO_FORM, useDoQuote, type DoPhase } from "./doFlow";
 import { accountTexts, pathOf } from "./doFormParts";
+import { useDoCheck } from "./useDoCheck";
 import { pickOffers, usePickFound } from "./useDoPicks";
 
 /**
@@ -155,7 +159,7 @@ function useDoAsking(input: {
 /**
  * The state of a /transactions/do form: what is typed, the form that
  * signs and the body read from it (fieldValues.ts bodyOf), what the
- * picks' reads found, the entry's guard and notes, the wallets
+ * picks' reads found, the entry's guard, notes and check, the wallets
  * picked to sign, the ask, its fee, and the step the form is at.
  */
 export function useDoForm(input: {
@@ -180,7 +184,11 @@ export function useDoForm(input: {
       ),
     [entry.slug, shapes, reads, ctx]
   );
-  const picksAt = (path: string) => offers.items.get(path) ?? [];
+  // A path with no pick offers nothing; a pick the entry got wrong, null.
+  const picksAt = (path: string) => {
+    const items = offers.items.get(path);
+    return items === undefined ? [] : items;
+  };
   const back = { currency, picks: picksAt };
   // entryShapes always holds the entry's own operation.
   const base = shapeOf(shapes, entry.op) ?? {
@@ -230,6 +238,15 @@ export function useDoForm(input: {
     ? (current.guard?.(reading.body, reads, ctx, found.found) ?? null)
     : null;
   const notes = current.notes?.(reading.body, reads, ctx, found.found) ?? [];
+  const check = useDoCheck({
+    entry: current,
+    body: reading.body,
+    reads,
+    ctx,
+    found: found.found,
+    ready: complete && guard === null,
+  });
+  // No draft is asked for, nor its fee, until the entry's check is clear.
   const asking = useDoAsking({
     shape,
     reading,
@@ -238,7 +255,7 @@ export function useDoForm(input: {
     found: found.found,
     signerPicks,
     connected,
-    ready: complete && guard === null,
+    ready: check.kind === "clear",
   });
 
   // Any change to the form goes back to it, and clears the wallets picked
@@ -298,6 +315,7 @@ export function useDoForm(input: {
     complete,
     guard,
     notes,
+    check,
     ...asking,
     offers,
     lookup,

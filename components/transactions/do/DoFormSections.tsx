@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import type { Hex } from "viem";
 
 import { CHAIN_LABEL_CLASS } from "@/components/chain-identity/chainIdentityUi";
@@ -18,6 +18,7 @@ import { doErrorText } from "./doFlow";
 import { opChoices, pathOf } from "./doFormParts";
 import { DoSigners } from "./DoSigners";
 import { sayLine, sayText } from "./doWords";
+import type { DoCheck } from "./useDoCheck";
 import type { useDoForm } from "./useDoForm";
 
 /** What the form's sections read: the form's state (useDoForm). */
@@ -143,6 +144,7 @@ export function DoWhoSigns({
               .filter((w) => w !== ctx.wallet)
           : [],
       }))}
+      entryZero={ctx.wallet}
       body={reading.body}
       reads={reads}
       picks={signerPicks}
@@ -220,23 +222,84 @@ export function DoNotes({
         />
       ))}
       {found.failed && (
-        <div className="tw-flex tw-flex-col tw-gap-1" data-found-failed="">
+        <TryAgain locale={locale} data="found-failed" onRetry={found.retry}>
           <SayLine
             locale={locale}
             say={{ tone: "bad", key: "transactions.doScreen.readFailed" }}
           />
-          <button
-            type="button"
-            className={`${TX_LINK} tw-self-start tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm`}
-            onClick={found.retry}
-          >
-            {t(locale, "transactions.doScreen.readAgain")}
-          </button>
-        </div>
+        </TryAgain>
       )}
       {guard !== null && (
         <SayLine locale={locale} say={sayLine(locale, guard, "bad")} />
       )}
+      <DoCheckLine locale={locale} check={state.check} />
     </>
   );
+}
+
+/** Words that say a read failed, with a way to run it again. */
+function TryAgain({
+  locale,
+  data,
+  onRetry,
+  children,
+}: {
+  readonly locale: SupportedLocale;
+  readonly data: string;
+  readonly onRetry: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-1" {...{ [`data-${data}`]: "" }}>
+      {children}
+      <button
+        type="button"
+        className={`${TX_LINK} tw-self-start tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm`}
+        onClick={onRetry}
+      >
+        {t(locale, "transactions.doScreen.readAgain")}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Where the entry's check of the body shown stands (useDoCheck.ts): its
+ * words when it refuses, why it couldn't check, with a way to try again,
+ * or that it is checking. Nothing while it waits for the form, or once it
+ * is clear.
+ */
+function DoCheckLine({
+  locale,
+  check,
+}: {
+  readonly locale: SupportedLocale;
+  readonly check: DoCheck;
+}) {
+  switch (check.kind) {
+    case "checking":
+      return (
+        <div data-check="checking">
+          <SayLine
+            locale={locale}
+            say={{ tone: "dim", key: "transactions.doScreen.checking" }}
+          />
+        </div>
+      );
+    case "refused":
+      return (
+        <div data-check="refused">
+          <SayLine locale={locale} say={sayLine(locale, check.say, "bad")} />
+        </div>
+      );
+    case "unchecked":
+      return (
+        <TryAgain locale={locale} data="check-unchecked" onRetry={check.retry}>
+          <SayLine locale={locale} say={sayLine(locale, check.say, "bad")} />
+        </TryAgain>
+      );
+    case "waiting":
+    case "clear":
+      return null;
+  }
 }
