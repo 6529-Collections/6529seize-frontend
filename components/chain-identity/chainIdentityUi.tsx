@@ -18,11 +18,14 @@ export const shortHex = (value: string): string =>
 export function ChainSection({
   id,
   heading,
+  note,
   body,
   children,
 }: {
   readonly id: string;
   readonly heading: string;
+  /** A short line right under the heading, such as the wallet that signs. */
+  readonly note?: ReactNode;
   readonly body?: string | undefined;
   readonly children?: ReactNode;
 }) {
@@ -38,6 +41,9 @@ export function ChainSection({
       >
         {heading}
       </h2>
+      {note !== undefined && note !== null && (
+        <div className="tw-mt-1">{note}</div>
+      )}
       {body !== undefined && body !== "" && (
         <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
           {body}

@@ -172,10 +172,11 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
 
 /**
  * Your own identity's changes on the Control tab, as /network/identity made
- * them: this browser's key, beside the devices, and the delegations link,
- * under the wallet that signs them. While the chain's reads for them come
- * in, or after they failed, a line says so in their place; signed in with
- * a wallet that can't make them, a line names the wallets to connect.
+ * them: this browser's key, beside the devices, with the wallet that signs
+ * under its heading, and the delegations link. While the chain's reads for
+ * them come in, or after they failed, a line says so in their place;
+ * signed in with a wallet that can't make them, a line names the wallets
+ * to connect.
  */
 function OwnControlChanges({ profile }: { readonly profile: ApiIdentity }) {
   const config = useConfig();
@@ -206,13 +207,13 @@ function OwnControlChanges({ profile }: { readonly profile: ApiIdentity }) {
   }
   return (
     <OwnChainScope ruleVersion={data.ruleVersion}>
-      <SigningWallet wallet={wallet} />
       <ChainIdentitySession
         wallet={wallet}
         config={config}
         principalId={identity.principalId}
         sessionKey={data.session.data ?? null}
         pendingKey={data.pendingSession.data ?? null}
+        note={<SigningWallet wallet={wallet} />}
         onChanged={changed}
       />
       <ChainDelegationsLink />

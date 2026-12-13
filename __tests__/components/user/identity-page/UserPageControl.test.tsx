@@ -35,13 +35,18 @@ jest.mock("@/lib/chain-identity/config", () => ({
 jest.mock("@/components/chain-identity/useChainIdentityData", () => ({
   useChainIdentityData: jest.fn(),
 }));
-// This browser's key has its own tests; here it shows what it is given.
+// This browser's key has its own tests; here it shows what it is given,
+// with the line it shows under its heading.
 let mockSession: Record<string, unknown> | null = null;
 jest.mock("@/components/chain-identity/ChainIdentitySession", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockSession = props;
-    return <section id="chain-identity-session" data-testid="session" />;
+    return (
+      <section id="chain-identity-session" data-testid="session">
+        {props["note"] as React.ReactNode}
+      </section>
+    );
   },
 }));
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
@@ -257,6 +262,11 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     expect(document.querySelector("[data-signing-wallet]")).toHaveTextContent(
       "Signs with 0x5eed…a1b2"
     );
+    // Inside the key's card, under its heading: not between two cards.
+    expect(
+      screen.getByTestId("session").querySelector("[data-signing-wallet]")
+    ).not.toBeNull();
+    expect(document.querySelectorAll("[data-signing-wallet]")).toHaveLength(1);
     unmount();
     jest
       .mocked(useChainIdentityData)
