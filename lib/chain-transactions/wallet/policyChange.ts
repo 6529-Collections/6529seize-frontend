@@ -7,7 +7,6 @@ import type {
   PolicySet2Body,
 } from "@/lib/chain/codec/walletOps";
 import { CANCEL_KIND, SAFETY_LANES } from "@/lib/chain/codec/walletOps";
-import { refusalKey } from "@/lib/chain-transactions/records";
 import { msText } from "@/lib/chain-transactions/records/format";
 import type { Say } from "@/lib/chain-transactions/send";
 
@@ -26,6 +25,7 @@ import {
   signerSet,
   stopClass,
 } from "./policyRules";
+import { refusalWords } from "./refusals";
 import type { WalletPolicyRead, WalletRulesRead } from "./walletRules";
 
 /**
@@ -81,10 +81,10 @@ const soloStopFree = (rules: WalletRulesRead, nowMs: number) =>
   nowMs - rules.lastSoloStopMs >= SOLO_STOP_EVERY_MS;
 
 /** A refusal in the record's words for `op`, as a line that refuses. */
-function refused(op: string, name: string): Say | null {
-  const key = refusalKey(op, { name });
-  return key === null ? null : { tone: "bad", key };
-}
+const refused = (op: string, name: string): Say => ({
+  tone: "bad",
+  key: refusalWords(op, name),
+});
 
 const SIGNED_TWICE: MessageKey = "transactions.do.member.signedTwice";
 

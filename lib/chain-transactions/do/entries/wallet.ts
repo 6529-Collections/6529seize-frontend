@@ -10,7 +10,6 @@ import {
   RECOVERY_START_2_BODY,
 } from "@/lib/chain/codec/walletOps";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { refusalKey } from "@/lib/chain-transactions/records";
 import { isRecord, whole } from "@/lib/chain-transactions/typedValues";
 import { lockAt, walletLockGuard } from "@/lib/chain-transactions/wallet/lock";
 import { shortAddress } from "@/lib/chain-transactions/wallet/members";
@@ -41,6 +40,7 @@ import {
   recoveryStartTiming,
   startersOf,
 } from "@/lib/chain-transactions/wallet/recoveryStart";
+import { refusalWords } from "@/lib/chain-transactions/wallet/refusals";
 import {
   readNamedByIdentity,
   readWalletFacts,
@@ -87,10 +87,9 @@ import {
  */
 
 /** The chain's own words for a refusal of `op`, by its name. */
-const refusedAs = (op: string, name: string): DoSay | null => {
-  const words = refusalKey(op, { name });
-  return words === null ? null : { words };
-};
+const refusedAs = (op: string, name: string): DoSay => ({
+  words: refusalWords(op, name),
+});
 
 /** The first of the nonce lanes a lock and a recovery take (walletOps.ts). */
 const SAFETY_LANE = 8;

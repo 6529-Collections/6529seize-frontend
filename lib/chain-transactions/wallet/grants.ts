@@ -9,8 +9,9 @@ import type {
   CapabilityRevokeBody,
 } from "@/lib/chain/codec/walletOps";
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
-import { refusalKey } from "@/lib/chain-transactions/records";
 import type { Say } from "@/lib/chain-transactions/send";
+
+import { refusalWords } from "./refusals";
 
 /**
  * The permissions an identity gives keys (CAPABILITY_GRANT, _ACCEPT and
@@ -270,10 +271,10 @@ export const capabilityRevokePrefill = (
 // ------------------------------------------------------------ guards
 
 /** The record's words for a refusal of `op`, as a line that refuses. */
-function refused(op: string, name: string): Say | null {
-  const key = refusalKey(op, { name });
-  return key === null ? null : { tone: "bad", key };
-}
+const refused = (op: string, name: string): Say => ({
+  tone: "bad",
+  key: refusalWords(op, name),
+});
 
 /**
  * CAPABILITY_REVOKE as the chain judges it (chain-exec `grant.rs`

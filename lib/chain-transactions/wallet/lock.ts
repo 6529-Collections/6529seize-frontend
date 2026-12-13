@@ -87,6 +87,13 @@ export function lockWaitUntil(state: LockState, member: string): number | null {
   return entry === undefined ? null : entry.untilMs;
 }
 
+/** The chain's names for why it would refuse a WALLET_LOCK. */
+type LockProblem =
+  | "SIGNER_THRESHOLD"
+  | "KEY_NOT_BOUND"
+  | "SIGNATURE_LIST"
+  | "LOCK_REFUSED";
+
 /**
  * Why the chain would refuse this WALLET_LOCK, by its result's name, or
  * null when it would take it:
@@ -106,7 +113,7 @@ export function walletLockProblem(input: {
   readonly rules: WalletRulesRead | null;
   readonly signers: readonly string[];
   readonly nowMs: number;
-}): string | null {
+}): LockProblem | null {
   const { action, rules, signers, nowMs } = input;
   if (rules === null) {
     return "SIGNER_THRESHOLD";
@@ -200,9 +207,9 @@ export function lockFacts(
  * WALLET_LOCK's refusals in the words its record gives them, except two
  * the do screen says itself: a member signing twice, refused before any
  * block, and signers short of the rules, where the screen says who can
- * lock and unlock.
+ * lock and unlock. Each problem has its words, so none is passed over.
  */
-const LOCK_REFUSALS: Readonly<Record<string, MessageKey>> = {
+const LOCK_REFUSALS: Readonly<Record<LockProblem, MessageKey>> = {
   SIGNER_THRESHOLD: "transactions.do.lock.signers",
   KEY_NOT_BOUND: "transactions.records.refused.KEY_NOT_BOUND",
   SIGNATURE_LIST: "transactions.do.member.signedTwice",
@@ -224,6 +231,7 @@ export function walletLockGuard(input: {
     return { tone: "bad", key: "transactions.do.lock.noRules" };
   }
   const problem = walletLockProblem(input);
-  const key = problem === null ? undefined : LOCK_REFUSALS[problem];
-  return key === undefined ? null : { tone: "bad", key };
+  return problem === null
+    ? null
+    : { tone: "bad", key: LOCK_REFUSALS[problem] };
 }

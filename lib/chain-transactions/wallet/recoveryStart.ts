@@ -2,7 +2,6 @@ import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { RecoveryStart2Body } from "@/lib/chain/codec/walletOps";
-import { refusalKey } from "@/lib/chain-transactions/records";
 import { msText } from "@/lib/chain-transactions/records/format";
 import type { Say } from "@/lib/chain-transactions/send";
 
@@ -20,6 +19,7 @@ import {
   stopClass,
 } from "./policyRules";
 import type { RuleMember } from "./policyRules";
+import { refusalWords } from "./refusals";
 import type { WalletPolicyRead, WalletRulesRead } from "./walletRules";
 
 /**
@@ -274,8 +274,7 @@ export function recoveryStartRefusal(
   }
   const { problem, member } = found;
   if (problem === "KEY_NOT_BOUND") {
-    const key = refusalKey("RECOVERY_START", { name: problem });
-    return key === null ? null : { key, member: null };
+    return { key: refusalWords("RECOVERY_START", problem), member: null };
   }
   return {
     key: DO_KEYS[problem] ?? walletPolicyFaultKey(problem as WalletPolicyFault),

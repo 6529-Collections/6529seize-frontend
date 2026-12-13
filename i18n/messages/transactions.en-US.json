@@ -335,6 +335,7 @@
   "transactions.do.member.helper": "Recovery contact {wallet}",
   "transactions.do.member.other": "Member {number}",
   "transactions.do.member.signedTwice": "The same member can't sign twice.",
+  "transactions.do.refused": "The 6529 chain would refuse this change as it stands, so the page won't ask your wallet to sign it.",
   "transactions.do.member.unread": "The page couldn't read this wallet's signing rules from the 6529 chain, so it can't check this change yet. Try again in a moment.",
   "transactions.do.permit.lede": "Lets an app, a device or another wallet sign some kinds of transaction for your identity, within the limits you set, until the end date. You can take the permission back at any time.",
   "transactions.do.permit.refused.identity": "For now, a permission can only go to an app, a device or a wallet.",
