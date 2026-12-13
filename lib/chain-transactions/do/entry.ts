@@ -313,8 +313,7 @@ type DoFills = readonly string[];
  * - flags: ticks, one bit each; the body gets the bitwise OR of the bits
  *   ticked;
  * - text and handle: text, within the codec's length; text into a bytes
- *   field with an encoding of its own (a binary multiaddr) is what its
- *   `bytes` gives;
+ *   field is what the field's own `bytes` gives (a binary multiaddr);
  * - word: a 32-byte value typed or pasted, 0x and 64 hex digits in any
  *   case, spaces around it dropped; the body gets it in lower case
  *   (typedWord.ts);
@@ -340,11 +339,15 @@ type DoFills = readonly string[];
  * supply is its cap, so no one types the cap twice.
  *
  * Into the body's bytes, as the 6529 validator's own vectors write them
- * (entries.test.ts holds both rules to them):
+ * (fieldBytes.test.ts holds both rules to them):
  * - a wallet into a 32-byte field is its address word: twelve zero bytes,
- *   then the address's twenty (chain-identity/state.ts `addressWord`);
- * - text into a bytes field is the UTF-8 of the text as typed, with no
- *   normalising, unless the field gives its own `bytes`.
+ *   then the address's twenty (chain-identity/state.ts `addressWord`), as
+ *   CHAIN-SPEC 1.3 asks of a transfer's `bytes32 recipient` and 1.6 of
+ *   holder kind 2, ADDRESS;
+ * - text is the UTF-8 of the text as typed, with no normalising, since the
+ *   chain stores free text exactly as signed (P28 §2.5). A string field
+ *   takes it so. A bytes field takes text only through its own `bytes`,
+ *   and entries.test.ts refuses one without.
  */
 export type DoField<R = unknown> = DoFieldHow<R> & DoWhen;
 
@@ -372,10 +375,10 @@ type DoFieldHow<R> =
   | {
       readonly kind: "text";
       /**
-       * For a bytes field whose bytes aren't the text's UTF-8 (a binary
-       * multiaddr): the bytes the text encodes to, or null where the text
-       * isn't one, which the field refuses as it refuses any text it
-       * can't take. Left out, the body gets the text.
+       * For a bytes field: the bytes the text encodes to (a binary
+       * multiaddr), or null where the text isn't one, which the field
+       * refuses as it refuses any text it can't take. A bytes field needs
+       * one. Left out, a string field gets the text.
        */
       readonly bytes?: (text: string) => Hex | null;
     }
