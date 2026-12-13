@@ -41,6 +41,7 @@ const LOOK = {
   checked: CHECKED,
 };
 const WORDS: DoSay = { words: "transactions.doCheck.unchecked" };
+const ASSET = `0x${"cd".repeat(32)}` as const;
 const UNCHECKED = {
   kind: "unchecked",
   say: { words: "transactions.doSign.unchecked" },
@@ -71,13 +72,53 @@ describe("an entry's look at the draft before it is signed", () => {
   it("refuses in the entry's words, and nothing is signed", () => {
     expect(check(() => WORDS)).toEqual({ kind: "refused", say: WORDS });
     const withValues: DoSay = {
-      words: "transactions.doFile.tooBig",
-      values: { max: "1 MB" },
+      words: "transactions.clock",
+      values: {
+        minutes: 7,
+        text: "made-up",
+        fee: { kind: "amount", units: 25n },
+        held: { kind: "amount", units: 1234n, asset: ASSET, decimals: 2 },
+        until: { kind: "date", ms: 1_900_000_000_000 },
+      },
     };
     expect(check(() => withValues)).toEqual({
       kind: "refused",
       say: withValues,
     });
+  });
+
+  it("fails closed on words with a value it can't write: an asset's amount without its places, among others", () => {
+    const amount = (value: Record<string, unknown>) => () =>
+      ({
+        words: "transactions.clock",
+        values: { amount: { kind: "amount", units: 1234n, ...value } },
+      }) as unknown as DoSay;
+    for (const answer of [
+      amount({ asset: ASSET }),
+      amount({ asset: ASSET, decimals: 19 }),
+      amount({ asset: ASSET, decimals: 1.5 }),
+      amount({ asset: ASSET, decimals: "2" }),
+      amount({ decimals: 6 }),
+      amount({ units: 1234 }),
+    ]) {
+      expect(check(answer)).toEqual(UNCHECKED);
+    }
+    const values = (value: unknown) => () =>
+      ({ words: "transactions.clock", values: { value } }) as unknown as DoSay;
+    for (const value of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      null,
+      true,
+      1n,
+      { kind: "date", ms: Number.NaN },
+      { kind: "weight", units: 1n },
+    ]) {
+      expect(check(values(value))).toEqual(UNCHECKED);
+    }
+    expect(
+      check(() => ({ words: "transactions.clock", values: null }) as never)
+    ).toEqual(UNCHECKED);
   });
 
   it("fails closed: a throw signs nothing", () => {

@@ -56,7 +56,11 @@ import {
   quote,
   signAndSubmit,
 } from "@/lib/chain-transactions/flow";
-import { CHAIN_OPS, type ChainOpCase } from "@/tests/support/chainOps";
+import {
+  CHAIN_OPS,
+  type ChainOpCase,
+  SCHEMA_REF,
+} from "@/tests/support/chainOps";
 import { FAMILY_OPS } from "@/lib/chain/codec/families";
 import type { FamilyOp, OpFamily } from "@/lib/chain/codec/families/types";
 import {
@@ -1323,8 +1327,8 @@ interface OpForm {
  * How `rows`, the rule version 16 list, give `op` (`name` in SIGNED_OPS):
  * its row's form, and what is wrong. One the chain runs at 16 has a listed
  * row. One it opens later (`fromRule`) has none listed, and a row of its
- * own that opens at that rule version, copied from schema.rs at a named
- * validator ref (chainOps.ts `opensAt`).
+ * own that opens at that rule version, copied from schema.rs at a
+ * validator commit (chainOps.ts `opensAt`, `SCHEMA_REF`).
  */
 function rule16Listing(
   name: string,
@@ -1348,7 +1352,7 @@ function rule16Listing(
       form: undefined,
     };
   }
-  if (later && !/schema\.rs at \S/.test(row.opensAt?.from ?? "")) {
+  if (later && !SCHEMA_REF.test(row.opensAt?.from ?? "")) {
     problems.push(`${name}: its row names no schema.rs ref`);
   }
   const [listed] = opSchemasOf([row]);
@@ -1409,7 +1413,7 @@ describe("every operation the page signs", () => {
       listed: false,
       opensAt: {
         ruleVersion: 18,
-        from: "crates/chain-tx/src/schema.rs at a made-up ref",
+        from: "crates/chain-tx/src/schema.rs at 0123456789abcdef",
       },
     };
     const problems = (o: Signed, rows: readonly ChainRow[]) =>
@@ -1424,9 +1428,18 @@ describe("every operation the page signs", () => {
     expect(problems(later, [unmarked])).toEqual([
       "EXAMPLE_PAYMENT: no row of its own",
     ]);
-    expect(
-      problems(later, [{ ...row, opensAt: { ruleVersion: 18, from: "" } }])
-    ).toEqual(["EXAMPLE_PAYMENT: its row names no schema.rs ref"]);
+    // A ref must name a commit, by at least 9 hex digits: never a branch.
+    for (const from of [
+      "",
+      "crates/chain-tx/src/schema.rs at main",
+      "crates/chain-tx/src/schema.rs at release/1.2.3",
+      "crates/chain-tx/src/schema.rs at 01234567",
+      "crates/chain-tx/src/schema.rs at 0123456789ABCDEF",
+    ]) {
+      expect(
+        problems(later, [{ ...row, opensAt: { ruleVersion: 18, from } }])
+      ).toEqual(["EXAMPLE_PAYMENT: its row names no schema.rs ref"]);
+    }
     // Opening at 16 or before, it must be listed there.
     expect(problems(now, [row])).toEqual([
       "EXAMPLE_PAYMENT: no row of its own",

@@ -1,8 +1,16 @@
+import "@/i18n/namespaces/transactions";
 import type { ChainTypedData } from "@/lib/chain-identity/gateway";
 
 import type { DraftCheckContext } from "../draftAsk";
 
-import type { DoBody, DoContext, DoEntry, DoFound, DoSay } from "./entry";
+import {
+  isSay,
+  type DoBody,
+  type DoContext,
+  type DoEntry,
+  type DoFound,
+  type DoSay,
+} from "./entry";
 
 /**
  * An entry's last look before the wallet is asked to sign (entry.ts
@@ -42,13 +50,6 @@ const UNCHECKED: SignAnswer = {
   kind: "unchecked",
   say: { words: "transactions.doSign.unchecked" },
 };
-
-/** Whether `value` is words as an entry gives them. */
-const isSay = (value: unknown): value is DoSay =>
-  typeof value === "object" &&
-  value !== null &&
-  "words" in value &&
-  typeof value.words === "string";
 
 /** The entry's beforeSign on the draft's typed data. */
 export function signCheck(
