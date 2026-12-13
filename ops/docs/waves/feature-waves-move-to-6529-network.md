@@ -393,11 +393,15 @@ only once 6529.io's API takes messages naming such polls (its
   the draft and its reply until the poll is made. A poll sent that no
   block holds in time still posts its message. The poll shows on it if a
   block takes it later.
-- A poll is never made twice for one message. A message the queue refuses
-  at once keeps the draft, and its next send posts the same poll's message.
-  A message 6529.io refuses later shows a toast whose Post again button
-  posts the same message again, with no new poll and no new fee. A refusal
-  in a block says its fee was charged, not that nothing was sent.
+- While the page stays open, a poll is never made twice for one message. A
+  message the queue refuses at once keeps the draft, and its next send
+  posts the same poll's message, also from a composer opened again on the
+  page. That send signs nothing, so the check before the upload lets it
+  through even when the close is now under 10 minutes away. A message
+  6529.io refuses later shows a toast whose Post again button posts the
+  same message again, with no new poll and no new fee, unless the draft
+  posted it first. A refusal in a block says its fee was charged, not that
+  nothing was sent.
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat

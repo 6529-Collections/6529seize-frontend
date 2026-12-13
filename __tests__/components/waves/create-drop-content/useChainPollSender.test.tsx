@@ -8,6 +8,7 @@ import {
   isChatPollDrop,
   messageNamingPoll,
   pollQuestionOf,
+  resetChainPollsForTests,
   useChainPollDraftRefusal,
   useChainPollSender,
   withoutPoll,
@@ -113,6 +114,9 @@ const render = (queueDrop: jest.Mock = jest.fn(() => true)) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // The page's kept and refused polls outlive a composer, so a test starts
+  // with none.
+  resetChainPollsForTests();
   mockActive = true;
   mockWriteCheck = "known";
   mockInDesktop = false;
@@ -814,5 +818,144 @@ describe("useChainPollSender", () => {
 
   it("says its own first line while the poll is made", () => {
     expect(CHAIN_POLL_PREPARING).toBe("Getting your poll ready.");
+  });
+});
+
+describe("a draft whose poll is made but whose message isn't posted", () => {
+  const MINUTE = 60_000;
+  const STAYS_OPEN = "A poll has to stay open for at least 10 minutes.";
+  let clock: jest.SpyInstance<number, []>;
+
+  const refusalOf = (request: ApiCreateDropRequest) =>
+    renderHook(() => useChainPollDraftRefusal()).result.current(request);
+
+  /** Sends the draft once, a day before it closes. */
+  const sendADayBefore = async (
+    hook: ReturnType<typeof render>["hook"],
+    body: DropMutationBody = bodyOf()
+  ) => {
+    clock.mockReturnValue(CLOSE - 24 * 60 * MINUTE);
+    await act(async () => {
+      await hook.result.current.send?.(body);
+    });
+  };
+
+  beforeEach(() => {
+    clock = jest.spyOn(Date, "now");
+  });
+
+  afterEach(() => {
+    clock.mockRestore();
+  });
+
+  it("isn't refused before the upload when the queue refused its message and the close is 9 minutes away", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const queueDrop = jest.fn((_body: DropMutationBody) => false);
+    const { hook } = render(queueDrop);
+    await sendADayBefore(hook);
+
+    clock.mockReturnValue(CLOSE - 9 * MINUTE);
+    expect(refusalOf(drop())).toBeNull();
+
+    // The resend posts the same poll's message, and signs nothing.
+    queueDrop.mockReturnValue(true);
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await hook.result.current.send?.(bodyOf());
+    });
+    expect(sent).toBe(true);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+  });
+
+  it("isn't refused before the upload when 6529.io refused its message and the draft came back without its reply", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    const reply = drop({ reply_to: { drop_id: "parent", drop_part_id: 1 } });
+    await sendADayBefore(hook, bodyOf(reply));
+    act(() => {
+      (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+        new Error("Invalid reply. Drop parent/1 doesn't exist")
+      );
+    });
+
+    clock.mockReturnValue(CLOSE - 9 * MINUTE);
+    expect(refusalOf(drop())).toBeNull();
+
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+  });
+
+  it("still refuses another draft closing as soon", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { hook } = render(jest.fn((_body: DropMutationBody) => false));
+    await sendADayBefore(hook);
+
+    clock.mockReturnValue(CLOSE - 9 * MINUTE);
+    const other = drop({
+      poll: {
+        options: new Set(["Red", "Green"]),
+        multichoice: true,
+        anonymous: true,
+        only_droppers_can_respond: false,
+        closing_time: CLOSE,
+      },
+    });
+    expect(refusalOf(other)).toBe(STAYS_OPEN);
+  });
+
+  it("is refused before the upload again once its message is posted", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const queueDrop = jest.fn((_body: DropMutationBody) => false);
+    const { hook } = render(queueDrop);
+    await sendADayBefore(hook);
+    queueDrop.mockReturnValue(true);
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+
+    // Sent again unchanged, it would be a new poll, which closes too soon.
+    clock.mockReturnValue(CLOSE - 9 * MINUTE);
+    expect(refusalOf(drop())).toBe(STAYS_OPEN);
+  });
+
+  it("posts nothing more from an earlier composer's Post again once a later composer posted the message", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const first = render();
+    await sendADayBefore(first.hook, { ...bodyOf(), dropId: "temp-1" });
+    act(() => {
+      (first.queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+        new Error("Request failed with status 500")
+      );
+    });
+    const offer = mockSetToast.mock.calls.at(-1)?.[0] as AppToastInput;
+    expect(offer.action?.label).toBe("Post again");
+    first.hook.unmount();
+
+    // The page opens the wave's composer again, and the draft is sent.
+    const second = render();
+    await act(async () => {
+      await second.hook.result.current.send?.(bodyOf());
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(second.queueDrop).toHaveBeenCalledTimes(1);
+    expect(
+      (second.queueDrop.mock.calls[0]?.[0] as DropMutationBody).drop
+    ).toEqual(messageNamingPoll(drop(), receipt));
+
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(first.queueDrop).toHaveBeenCalledTimes(1);
+    expect(second.queueDrop).toHaveBeenCalledTimes(1);
   });
 });

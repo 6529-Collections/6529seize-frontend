@@ -72,10 +72,18 @@ const POINTER_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * What a poll's draft is told apart by: its wave, its text and its poll,
+ * before or after its media is uploaded.
+ */
+type PollDraft = Pick<ApiCreateDropRequest, "wave_id" | "poll"> & {
+  readonly parts: ReadonlyArray<{ readonly content?: string | null }>;
+};
+
+/**
  * The message's text, which the poll document keeps as its question.
  * @api
  */
-export const pollQuestionOf = (drop: ApiCreateDropRequest): string =>
+export const pollQuestionOf = (drop: Pick<PollDraft, "parts">): string =>
   drop.parts
     .map((part) => part.content?.trim() ?? "")
     .filter((content) => content !== "")
@@ -128,7 +136,7 @@ export function messageNamingPoll(
  * What a poll is, for a send of the same draft again: the poll made for
  * it, whose message wasn't posted, goes with it instead of a second poll.
  */
-const pollKeyOf = (drop: ApiCreateDropRequest): string =>
+const pollKeyOf = (drop: PollDraft): string =>
   JSON.stringify([
     drop.wave_id,
     pollQuestionOf(drop),
@@ -144,6 +152,34 @@ interface MadePoll {
   /** Its draft (pollKeyOf), for the draft's next send. */
   readonly key: string;
   readonly receipt: ChainPollReceipt;
+}
+
+/**
+ * The polls made whose message isn't posted, by their draft (pollKeyOf),
+ * each for its own draft's next send from any composer, while the page
+ * stays open. The composer's check before the upload reads it too
+ * (hasKeptChainPoll).
+ */
+const keptPolls = new Map<string, MadePoll>();
+
+/**
+ * The polls whose message 6529.io refused and that aren't posted again
+ * yet, each with its own Post again toast. The toast can outlive the
+ * composer that sent the poll, so this is the page's, not the composer's.
+ */
+const refusedPolls = new Set<MadePoll>();
+
+/**
+ * Whether a draft's poll is made on the 6529 Network and its message not
+ * posted yet. The draft's next send posts that message and signs nothing.
+ */
+export const hasKeptChainPoll = (drop: PollDraft): boolean =>
+  keptPolls.has(pollKeyOf(drop));
+
+/** @api Resets the shared store between tests. */
+export function resetChainPollsForTests(): void {
+  keptPolls.clear();
+  refusedPolls.clear();
 }
 
 interface PollMessageQueue {
@@ -258,17 +294,19 @@ function failureToast(
  * What the poll writer refuses before it reads anything (6529 Desktop, the
  * choices, the close time) in a chat message's new poll, for the composer
  * to say before it uploads the message's media. Null when new polls don't
- * go to the 6529 Network here, or when the writer would go on.
+ * go to the 6529 Network here, when the writer would go on, or when the
+ * draft's poll is already made (hasKeptChainPoll): its send signs nothing,
+ * so a close time near now doesn't stop its message.
  */
 export function useChainPollDraftRefusal(): (
-  drop: Pick<ApiCreateDropRequest, "poll" | "drop_type">
+  drop: PollDraft & Pick<ApiCreateDropRequest, "drop_type">
 ) => string | null {
   const active = useChainPollsActive();
   const inDesktop = useIsDesktopBrowserWallet();
   return useCallback(
     (drop) => {
       const poll = drop.poll;
-      if (!active || !poll || !isChatPollDrop(drop)) {
+      if (!active || !poll || !isChatPollDrop(drop) || hasKeptChainPoll(drop)) {
         return null;
       }
       return chainPollDraftRefusal(
@@ -319,11 +357,6 @@ export function useChainPollSender({
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const inFlightRef = useRef(false);
-  // The polls made whose message wasn't posted, by draft, each for the next
-  // send of its own draft.
-  const keptRef = useRef<Map<string, MadePoll>>(new Map());
-  // Polls whose message 6529.io refused, until they are posted again.
-  const refusedRef = useRef<Set<MadePoll>>(new Set());
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
 
   const run = useCallback(
@@ -332,7 +365,7 @@ export function useChainPollSender({
       // The wave, by 6529.io's id.
       const waveId = body.drop.wave_id;
       const key = pollKeyOf(body.drop);
-      const made = keptRef.current.get(key) ?? null;
+      const made = keptPolls.get(key) ?? null;
       let receipt: ChainPollReceipt;
       let inBlock = true;
       // Whether the signed poll went to the 6529 Network.
@@ -378,24 +411,24 @@ export function useChainPollSender({
         {
           queueDrop,
           setToast,
-          kept: keptRef.current,
-          refused: refusedRef.current,
+          kept: keptPolls,
+          refused: refusedPolls,
         },
         body,
         madePoll
       );
       if (!queued) {
         // The draft stays, and its next send posts this poll's message.
-        keptRef.current.set(key, madePoll);
+        keptPolls.set(key, madePoll);
         setToast({ message: MESSAGE_NOT_POSTED, type: "warning" });
         return false;
       }
       // Other drafts' kept polls stay kept for those drafts.
-      if (keptRef.current.get(key) === madePoll) {
-        keptRef.current.delete(key);
+      if (keptPolls.get(key) === madePoll) {
+        keptPolls.delete(key);
       }
       // A Post again toast for this poll's message posts nothing more.
-      refusedRef.current.delete(madePoll);
+      refusedPolls.delete(madePoll);
       // The wave's Polls tab lists the poll once 6529.io has read its final
       // block and linked it to the message.
       const refreshPolls = () =>

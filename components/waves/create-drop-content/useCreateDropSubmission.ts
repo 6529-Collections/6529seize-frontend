@@ -483,8 +483,9 @@ export const useCreateDropSubmission = ({
     }
 
     // A poll the 6529 Network's writer would refuse at once is refused
-    // here, before the message's media is uploaded.
-    const pollRefusal = chainPollRefusal(dropRequest);
+    // here, before the message's media is uploaded. The wave is the one
+    // the message goes to, so a poll already made for this draft is known.
+    const pollRefusal = chainPollRefusal({ ...dropRequest, wave_id: wave.id });
     if (pollRefusal !== null) {
       setToast({
         type: "error",
