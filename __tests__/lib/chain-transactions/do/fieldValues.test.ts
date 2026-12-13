@@ -182,23 +182,30 @@ describe("bodyOf: leaf kinds", () => {
     const found = read(
       fields,
       { who: "@punk" },
-      ctxWith({}, {
-        "@punk": {
-          handle: {
-            principalId: ID,
-            kind: "identity",
-            status: "active",
-            handle: "punk",
-            anchor: ID,
-            primary: WALLET as Hex,
-            wallets: [WALLET as Hex],
-            profile: null,
+      ctxWith(
+        {},
+        {
+          "@punk": {
+            handle: {
+              principalId: ID,
+              kind: "identity",
+              status: "active",
+              handle: "punk",
+              anchor: ID,
+              primary: WALLET as Hex,
+              wallets: [WALLET as Hex],
+              profile: null,
+            },
           },
-        },
-      })
+        }
+      )
     );
     expect(found.body).toEqual({ who: ID });
-    const none = read(fields, { who: "@nobody" }, ctxWith({}, { "@nobody": { handle: null } }));
+    const none = read(
+      fields,
+      { who: "@nobody" },
+      ctxWith({}, { "@nobody": { handle: null } })
+    );
     expect(none.problems.get("who")).toEqual({
       words: "transactions.send.to.noHandle",
       values: { handle: "@nobody" },
@@ -331,7 +338,11 @@ describe("bodyOf: picks", () => {
       { key: "same", value: `0x${"00".repeat(31)}08` },
     ];
     expect(sharedKey(twins)).toBe("same");
-    const reading = read(fields, { tokenId: "same" }, ctxWith({ picks: () => twins }));
+    const reading = read(
+      fields,
+      { tokenId: "same" },
+      ctxWith({ picks: () => twins })
+    );
     expect(reading.problems.get("tokenId")?.words).toBe(
       "transactions.doScreen.cantFill"
     );

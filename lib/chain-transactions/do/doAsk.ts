@@ -207,7 +207,13 @@ export function doAsk(input: {
   }
   const signsAs = entry.signsAs?.(body, reads, ctx) ?? null;
   const signer = signsAs === null ? wallet : lower(signsAs);
-  const rows = signerRows(entry.signers ?? [], wallet, body, reads, input.picks);
+  const rows = signerRows(
+    entry.signers ?? [],
+    wallet,
+    body,
+    reads,
+    input.picks
+  );
   if (rows === null) {
     return refused("transactions.doScreen.signers.pickMore");
   }

@@ -232,7 +232,8 @@ const togglePick = (
   keys: readonly string[],
   key: string,
   on: boolean
-): string[] => (on ? [...keys.filter((k) => k !== key), key] : keys.filter((k) => k !== key));
+): string[] =>
+  on ? [...keys.filter((k) => k !== key), key] : keys.filter((k) => k !== key);
 
 /** One item's words, its lines, and why it can't be picked if it can't. */
 function PickWords({
@@ -291,7 +292,11 @@ export function DoPickInput({
 }) {
   if (items.length === 0) {
     return (
-      <p id={id} className="tw-m-0 tw-text-sm tw-text-iron-300" data-pick-none="">
+      <p
+        id={id}
+        className="tw-m-0 tw-text-sm tw-text-iron-300"
+        data-pick-none=""
+      >
         {t(locale, "transactions.doScreen.pickNone")}
       </p>
     );
@@ -309,7 +314,8 @@ export function DoPickInput({
         // and differ in what they set.
         const { key } = item;
         const picked = keys.includes(key);
-        const place = many === "ordered" && picked ? keys.indexOf(key) + 1 : null;
+        const place =
+          many === "ordered" && picked ? keys.indexOf(key) + 1 : null;
         return (
           <label
             key={key}
@@ -447,15 +453,19 @@ export function DoDocumentInput({
   const doc = isDoc(typed) ? typed : null;
   const fileName = doc?.name ?? null;
   const pasted =
-    doc !== null && fileName === null ? new TextDecoder().decode(doc.bytes) : "";
+    doc !== null && fileName === null
+      ? new TextDecoder().decode(doc.bytes)
+      : "";
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file === undefined) {
       return;
     }
-    void file.arrayBuffer().then((buffer) =>
-      onChange({ name: file.name, bytes: new Uint8Array(buffer) })
-    );
+    void file
+      .arrayBuffer()
+      .then((buffer) =>
+        onChange({ name: file.name, bytes: new Uint8Array(buffer) })
+      );
   };
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">

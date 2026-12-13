@@ -173,7 +173,9 @@ export function DoForm({
     }
   };
   const reviewed =
-    phase.kind === "review" || phase.kind === "signing" || phase.kind === "sending"
+    phase.kind === "review" ||
+    phase.kind === "signing" ||
+    phase.kind === "sending"
       ? phase
       : null;
   const why: Say | null = othersToo

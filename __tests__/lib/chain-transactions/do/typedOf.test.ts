@@ -92,9 +92,15 @@ describe("typedOf", () => {
   });
 
   it("types nothing for a value the field can't take, so the field asks", () => {
-    expect(typedOf(leaf("to", address, { kind: "wallet" }), "nope", {}, back())).toBeNull();
-    expect(typedOf(leaf("n", u32, { kind: "number" }), 1.5, {}, back())).toBeNull();
-    expect(typedOf(leaf("day", u32, { kind: "day" }), -1, {}, back())).toBeNull();
+    expect(
+      typedOf(leaf("to", address, { kind: "wallet" }), "nope", {}, back())
+    ).toBeNull();
+    expect(
+      typedOf(leaf("n", u32, { kind: "number" }), 1.5, {}, back())
+    ).toBeNull();
+    expect(
+      typedOf(leaf("day", u32, { kind: "day" }), -1, {}, back())
+    ).toBeNull();
   });
 
   it("picks the item a value names only where one item has it", () => {

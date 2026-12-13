@@ -132,8 +132,7 @@ function amountTyped(
   return exactAmount(n, decimals);
 }
 
-const opCode = (n: bigint): string =>
-  `0x${n.toString(16).padStart(4, "0")}`;
+const opCode = (n: bigint): string => `0x${n.toString(16).padStart(4, "0")}`;
 
 function opsTyped(value: unknown): Typed {
   if (Array.isArray(value)) {
@@ -151,11 +150,7 @@ function opsTyped(value: unknown): Typed {
  * value. Where two do (the same work in two classes, say), the value alone
  * can't say which, and the person picks.
  */
-function pickTyped(
-  field: FormField,
-  value: unknown,
-  ctx: TypedContext
-): Typed {
+function pickTyped(field: FormField, value: unknown, ctx: TypedContext): Typed {
   if (value === undefined) {
     return null;
   }

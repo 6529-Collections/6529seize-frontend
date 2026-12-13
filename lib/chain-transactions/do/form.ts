@@ -87,7 +87,9 @@ function byShow(
       return { kind: "amount" };
     case "money": {
       const asset = moneyAsset(spec, names);
-      return asset === undefined ? { kind: "amount" } : { kind: "amount", asset };
+      return asset === undefined
+        ? { kind: "amount" }
+        : { kind: "amount", asset };
     }
     case "units":
     case "number":

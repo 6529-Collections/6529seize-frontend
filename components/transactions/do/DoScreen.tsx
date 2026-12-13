@@ -30,7 +30,13 @@ import { DoForm } from "./DoForm";
 import { helpText } from "./doWords";
 
 /** A plain card with one sentence. */
-const Card = ({ data, children }: { readonly data: string; readonly children: ReactNode }) => (
+const Card = ({
+  data,
+  children,
+}: {
+  readonly data: string;
+  readonly children: ReactNode;
+}) => (
   <p
     className={`${TX_CARD} tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200`}
     {...{ [`data-${data}`]: "" }}
@@ -101,7 +107,9 @@ function DoReads({
   });
   if (form.unfilled.length > 0) {
     return (
-      <Card data="cant-fill">{t(locale, "transactions.doScreen.cantFill")}</Card>
+      <Card data="cant-fill">
+        {t(locale, "transactions.doScreen.cantFill")}
+      </Card>
     );
   }
   if (reads.isError) {

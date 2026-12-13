@@ -19,7 +19,10 @@ import { TX_CARD } from "../txUi";
 
 import type { DoPhase } from "./doFlow";
 
-type Reviewed = Extract<DoPhase, { readonly kind: "review" | "signing" | "sending" }>;
+type Reviewed = Extract<
+  DoPhase,
+  { readonly kind: "review" | "signing" | "sending" }
+>;
 
 /**
  * For a change that can't be undone, what the person confirms first: a
@@ -107,8 +110,7 @@ export function DoReview({
 }) {
   const [confirmed, setConfirmed] = useState(confirm === undefined);
   const busy = phase.kind !== "review";
-  const text =
-    confirm?.kind === "type" ? confirm.text(body, reads) : null;
+  const text = confirm?.kind === "type" ? confirm.text(body, reads) : null;
   return (
     <section
       className={`${TX_CARD} tw-flex tw-flex-col tw-gap-4`}

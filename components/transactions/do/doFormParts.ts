@@ -22,16 +22,16 @@ export const pathOf = (at: string): string =>
   at.replace(/\.(\d+)(?=\.|$)/g, "[]");
 
 /** The form field at `path`, a struct's or a list item's included. */
-function fieldAt(
-  fields: readonly FormField[],
-  path: string
-): FormField | null {
+function fieldAt(fields: readonly FormField[], path: string): FormField | null {
   for (const field of fields) {
     if (field.path === path) {
       return field;
     }
     const inner = fieldAt(
-      [...(field.fields ?? []), ...(field.item === undefined ? [] : [field.item])],
+      [
+        ...(field.fields ?? []),
+        ...(field.item === undefined ? [] : [field.item]),
+      ],
       path
     );
     if (inner !== null) {
@@ -62,7 +62,9 @@ function textsIn(field: FormField, typed: Typed): string[] {
     return accountTexts(fields, own);
   }
   if (item !== undefined) {
-    const rows: readonly Typed[] = Array.isArray(typed) ? (typed as readonly Typed[]) : [];
+    const rows: readonly Typed[] = Array.isArray(typed)
+      ? (typed as readonly Typed[])
+      : [];
     return rows.flatMap((row) => textsIn(item, row));
   }
   const looked = field.how.kind === "identity" || field.how.kind === "account";

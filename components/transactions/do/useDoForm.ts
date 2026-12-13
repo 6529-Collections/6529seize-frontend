@@ -78,7 +78,9 @@ function pickOffers(
   for (const field of allFields(form.fields)) {
     const { how } = field;
     if (how.kind === "flags" && badBits(how.bits)) {
-      devError(`/transactions/do/${slug}: the bits of "${field.path}" aren't one bit each, once`);
+      devError(
+        `/transactions/do/${slug}: the bits of "${field.path}" aren't one bit each, once`
+      );
     }
     if (how.kind !== "pick") {
       continue;
@@ -158,7 +160,11 @@ function usePickFound(
 }
 
 /** The values the form starts with: the entry's prefill, then the link's. */
-const startValues = (entry: DoEntry, reads: unknown, ctx: DoContext): DoBody => ({
+const startValues = (
+  entry: DoEntry,
+  reads: unknown,
+  ctx: DoContext
+): DoBody => ({
   ...entry.prefill?.(reads, ctx),
   ...entry.preset?.(ctx.params),
 });

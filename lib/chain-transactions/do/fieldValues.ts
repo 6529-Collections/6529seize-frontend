@@ -333,7 +333,9 @@ function rowsOf(
       values: { max: field.maxItems },
     });
   }
-  const values = rows.map((row, i) => valueOf(item, row, `${at}.${i}`, siblings, walk));
+  const values = rows.map((row, i) =>
+    valueOf(item, row, `${at}.${i}`, siblings, walk)
+  );
   return setOrder(field.type, values);
 }
 

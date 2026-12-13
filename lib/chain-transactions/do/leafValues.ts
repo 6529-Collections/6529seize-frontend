@@ -73,7 +73,10 @@ export const intValue = (type: CeType, n: bigint): number | string =>
     : n.toString();
 
 /** The range an integer type holds. */
-function intRange(type: CeType): { readonly min: bigint; readonly max: bigint } {
+function intRange(type: CeType): {
+  readonly min: bigint;
+  readonly max: bigint;
+} {
   if (type.kind === "int") {
     const half = 1n << BigInt(type.bits - 1);
     return { min: -half, max: half - 1n };
@@ -99,8 +102,10 @@ export function wholeNumber(
   }
   const n = BigInt(plain);
   const range = intRange(type);
-  const min = limits.min !== undefined && limits.min > range.min ? limits.min : range.min;
-  const max = limits.max !== undefined && limits.max < range.max ? limits.max : range.max;
+  const min =
+    limits.min !== undefined && limits.min > range.min ? limits.min : range.min;
+  const max =
+    limits.max !== undefined && limits.max < range.max ? limits.max : range.max;
   if (n < min) {
     return say(`${P}.atLeast`, { min: show(min) });
   }
@@ -119,11 +124,17 @@ const TIME_S = /^(\d{2}):(\d{2}):(\d{2})$/;
 function utcMs(text: string, withTime: boolean): number | null {
   const [day = "", time, extra] = text.split("T");
   const date = DATE.exec(day);
-  if (date === null || extra !== undefined || withTime !== (time !== undefined)) {
+  if (
+    date === null ||
+    extra !== undefined ||
+    withTime !== (time !== undefined)
+  ) {
     return null;
   }
   const clock =
-    time === undefined ? ["", "0", "0", "0"] : (TIME.exec(time) ?? TIME_S.exec(time));
+    time === undefined
+      ? ["", "0", "0", "0"]
+      : (TIME.exec(time) ?? TIME_S.exec(time));
   if (clock === null) {
     return null;
   }
@@ -138,7 +149,8 @@ function utcMs(text: string, withTime: boolean): number | null {
     Number(s)
   );
   const back = new Date(ms);
-  return back.getUTCDate() === Number(d) && back.getUTCMonth() === Number(mo) - 1
+  return back.getUTCDate() === Number(d) &&
+    back.getUTCMonth() === Number(mo) - 1
     ? ms
     : null;
 }
@@ -161,7 +173,9 @@ export function dateValue(
     n = BigInt(ms);
   }
   const { min, max } = intRange(type);
-  return n < min || n > max ? say(`${P}.dateRange`) : { value: intValue(type, n) };
+  return n < min || n > max
+    ? say(`${P}.dateRange`)
+    : { value: intValue(type, n) };
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -263,7 +277,8 @@ export function amountOf(
   if (typeof asset !== "string") {
     return WAITING;
   }
-  const currency = ctx.currency !== null && asset.toLowerCase() === ctx.currency;
+  const currency =
+    ctx.currency !== null && asset.toLowerCase() === ctx.currency;
   let decimals = currency ? CURRENCY_DECIMALS : 0;
   if (how.decimals !== undefined) {
     const given = whole(body[how.decimals]);
@@ -302,7 +317,9 @@ export function textValue(
     return handle === null ? say(`${P}.handle`) : { value: handle };
   }
   const max = type.kind === "string" ? type.max : Infinity;
-  return utf8Length(text) > max ? say(`${P}.tooLong`, { max }) : { value: text };
+  return utf8Length(text) > max
+    ? say(`${P}.tooLong`, { max })
+    : { value: text };
 }
 
 /** Kinds of transaction, by code ("0x0901"); a set's sorted, without repeats. */

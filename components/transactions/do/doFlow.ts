@@ -114,8 +114,7 @@ export function useDoQuote(input: {
   const { makeAsk } = input;
   return useQuery({
     queryKey: txKey("do-quote", settled, cover?.allowanceId ?? null),
-    queryFn: ({ signal }) =>
-      quote((c) => askOf(makeAsk(c)), cover, signal),
+    queryFn: ({ signal }) => quote((c) => askOf(makeAsk(c)), cover, signal),
     enabled:
       settled !== null &&
       settled === input.key &&
