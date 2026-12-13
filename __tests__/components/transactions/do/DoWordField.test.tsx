@@ -30,7 +30,6 @@ const ENV: FieldEnv = {
   pickNotes: () => [],
   ops: [],
   lookup: () => undefined,
-  onPick: () => undefined,
 };
 
 function Field({

@@ -274,7 +274,9 @@ function PickWords({
  * The items a pick offers, each in its own words: one picked, or several
  * (`many`), listed in the items' order ("any") or in the order picked
  * ("ordered", each with its place). An item that can't be picked now
- * shows why. Picking one may fill in other fields too (`onPick`).
+ * shows why. What an item sets in other fields is read from it with the
+ * body (fieldValues.ts), never typed in; `onPick` only hears which item
+ * was picked.
  */
 export function DoPickInput({
   locale,
@@ -289,7 +291,7 @@ export function DoPickInput({
 }: KindInputProps & {
   readonly items: readonly DoPickItem[];
   readonly many?: DoMany;
-  readonly onPick: (item: DoPickItem) => void;
+  readonly onPick?: (item: DoPickItem) => void;
 }) {
   if (items.length === 0) {
     return (
@@ -336,7 +338,7 @@ export function DoPickInput({
                 } else {
                   onChange(togglePick(keys, key, event.target.checked));
                 }
-                onPick(item);
+                onPick?.(item);
               }}
             />
             <PickWords locale={locale} item={item} place={place} />

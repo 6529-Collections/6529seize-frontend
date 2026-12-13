@@ -55,8 +55,6 @@ export interface FieldEnv {
   readonly ops: readonly OpChoice[];
   /** What a handle, ID or address typed is, as the form has looked it up. */
   readonly lookup: (text: string) => AccountAnswer | undefined;
-  /** A pick at the top of the body, and what it sets. */
-  readonly onPick: (field: FormField, item: DoPickItem) => void;
 }
 
 /** The words for a field kind's shape, where its entry writes no help. */
@@ -136,13 +134,7 @@ function LeafInput({
       );
     case "file":
       return (
-        <DoFileInput
-          {...base}
-          how={how}
-          slug={env.slug}
-          path={field.path}
-          onPick={(item) => env.onPick(field, item)}
-        />
+        <DoFileInput {...base} how={how} slug={env.slug} path={field.path} />
       );
     case "pick":
       return (
@@ -158,7 +150,6 @@ function LeafInput({
             {...base}
             items={env.picks(at)}
             {...(how.many === undefined ? {} : { many: how.many })}
-            onPick={(item) => env.onPick(field, item)}
           />
         </div>
       );
