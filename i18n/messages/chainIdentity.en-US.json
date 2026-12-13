@@ -417,6 +417,7 @@
   "chainIdentity.waves.inBlock.write.settings": "Your settings change",
   "chainIdentity.waves.inBlock.write.disqualify": "Your disqualification",
   "chainIdentity.waves.inBlock.write.wave": "Your new wave",
+  "chainIdentity.waves.inBlock.write.group": "Your group",
   "chainIdentity.waves.create.onChainNote": "This wave is made on the 6529 Network. Your wallet signs it, and it has a fee.",
   "chainIdentity.waves.create.inDesktop": "Making a wave doesn't work in 6529 Desktop yet. Open 6529.io in your web browser to make it.",
   "chainIdentity.waves.create.groupCreateOff": "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.",

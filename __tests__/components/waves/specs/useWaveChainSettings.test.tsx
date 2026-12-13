@@ -5,8 +5,14 @@ import { useWaveChainSettings } from "@/components/waves/specs/useWaveChainSetti
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   chainWaveManager,
+  writeChainWaveGroup,
   writeChainWaveSettings,
 } from "@/lib/chain-waves/waveSettings";
+import {
+  writeChainGroupCreate,
+  writeChainGroupReplace,
+} from "@/lib/chain-waves/groupWriters";
+import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import { createMockApiWave } from "@/__tests__/utils/mockFactories";
 
 const viewer = {
@@ -23,9 +29,23 @@ jest.mock("wagmi", () => {
   const { createContext } = jest.requireActual("react");
   return { WagmiContext: createContext({ config: true }) };
 });
+const mockAccount: { connector?: { id: string } } = {};
+jest.mock("wagmi/actions", () => ({ getAccount: () => mockAccount }));
+jest.mock("@/wagmiConfig/desktopBrowserWalletConnector", () => ({
+  DESKTOP_BROWSER_WALLET_CONNECTOR_ID: "desktopBrowserWallet",
+}));
 jest.mock("@/lib/chain-waves/waveSettings", () => ({
   chainWaveManager: jest.fn(),
   writeChainWaveSettings: jest.fn(),
+  writeChainWaveGroup: jest.fn(),
+}));
+// The writer's own test checks isGroupUnchanged; here it stands for it.
+jest.mock("@/lib/chain-waves/groupWriters", () => ({
+  isGroupUnchanged: (error: unknown) =>
+    error instanceof Error &&
+    error.message === "This group already is what you set, so nothing changed.",
+  writeChainGroupCreate: jest.fn(),
+  writeChainGroupReplace: jest.fn(),
 }));
 
 const UUID = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
@@ -61,6 +81,7 @@ function setup(ask?: boolean, id = UUID, over: Partial<ApiWave> = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  delete mockAccount.connector;
   viewer.wallet = "0x1111111111111111111111111111111111111111";
 });
 
@@ -138,6 +159,57 @@ describe("useWaveChainSettings", () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ["chain-wave-manager", UUID],
     });
+  });
+
+  it("sets a group with what 6529.io says of the wave, and says whether the wallet controls it", async () => {
+    jest.mocked(chainWaveManager).mockResolvedValue({
+      principalId: PRINCIPAL,
+      controller: true,
+      manager: true,
+    } as never);
+    jest.mocked(writeChainWaveGroup).mockResolvedValue({
+      changed: true,
+      txId: "0x01",
+      metadataCid: "0x02",
+    } as never);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.controller).toBe(true));
+    await act(async () => {
+      await result.current.saveGroup(["read", "post"], "garden");
+    });
+    expect(writeChainWaveGroup).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      expect.objectContaining({
+        waveId: UUID,
+        roles: ["read", "post"],
+        groupId: "garden",
+        on6529io: {
+          legacyId: UUID,
+          readGroup: null,
+          postGroup: null,
+          adminGroup: "admins",
+        },
+        inDesktop: false,
+      })
+    );
+  });
+
+  it("tells the group writer when the wallet is 6529 Desktop's", async () => {
+    mockAccount.connector = { id: "desktopBrowserWallet" };
+    jest.mocked(chainWaveManager).mockResolvedValue(null as never);
+    jest.mocked(writeChainWaveGroup).mockResolvedValue({
+      changed: false,
+    } as never);
+    const { result } = setup();
+    await act(async () => {
+      await result.current.saveGroup(["read"], "garden");
+    });
+    expect(writeChainWaveGroup).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      expect.objectContaining({ inDesktop: true })
+    );
   });
 
   it("sends one settings change per wave at a time", async () => {
@@ -256,5 +328,99 @@ describe("what the writer checks the 6529 Network against", () => {
       postGroup: undefined,
       adminGroup: "admins",
     });
+  });
+});
+
+describe("useWaveChainSettings's group writers", () => {
+  const payload = { name: "Garden" } as ApiCreateGroup;
+  const receipt = {
+    groupId: `0x${"9a".repeat(32)}`,
+    txId: `0x${"79".repeat(32)}`,
+    docCid: `0x${"01".repeat(36)}`,
+  };
+
+  beforeEach(() => {
+    jest.mocked(chainWaveManager).mockResolvedValue(null as never);
+  });
+
+  it("makes a group with the connected wallet", async () => {
+    jest.mocked(writeChainGroupCreate).mockResolvedValue(receipt as never);
+    const { result } = setup();
+    await act(async () => {
+      await expect(result.current.createGroup(payload)).resolves.toBe(receipt);
+    });
+    expect(writeChainGroupCreate).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      { payload, inDesktop: false }
+    );
+  });
+
+  it("changes a group in place (GROUP_REPLACE) with the connected wallet", async () => {
+    jest.mocked(writeChainGroupReplace).mockResolvedValue(receipt as never);
+    const { result } = setup();
+    await act(async () => {
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).resolves.toBe(receipt);
+    });
+    expect(writeChainGroupReplace).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      { payload, groupId: "garden", inDesktop: false }
+    );
+    expect(writeChainGroupCreate).not.toHaveBeenCalled();
+  });
+
+  it("answers null, not a failure, when the group already is that form", async () => {
+    jest
+      .mocked(writeChainGroupReplace)
+      .mockRejectedValue(
+        new Error("This group already is what you set, so nothing changed.")
+      );
+    const { result } = setup();
+    await act(async () => {
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).resolves.toBeNull();
+    });
+
+    jest
+      .mocked(writeChainGroupReplace)
+      .mockRejectedValue(new Error("Only the controller can."));
+    await act(async () => {
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).rejects.toThrow("Only the controller can.");
+    });
+  });
+
+  it("tells the group change when the wallet is 6529 Desktop's", async () => {
+    mockAccount.connector = { id: "desktopBrowserWallet" };
+    jest.mocked(writeChainGroupReplace).mockResolvedValue(receipt as never);
+    const { result } = setup();
+    await act(async () => {
+      await result.current.replaceGroup("garden", payload);
+    });
+    expect(writeChainGroupReplace).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      expect.objectContaining({ inDesktop: true })
+    );
+  });
+
+  it("asks for a wallet before it makes or changes a group", async () => {
+    viewer.wallet = null;
+    const { result } = setup();
+    await act(async () => {
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).rejects.toMatchObject({ code: "connectWallet" });
+      await expect(result.current.createGroup(payload)).rejects.toMatchObject({
+        code: "connectWallet",
+      });
+    });
+    expect(writeChainGroupReplace).not.toHaveBeenCalled();
+    expect(writeChainGroupCreate).not.toHaveBeenCalled();
   });
 });

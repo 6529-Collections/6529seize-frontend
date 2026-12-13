@@ -46,6 +46,7 @@ import { profileDocumentTypedData } from "@/lib/chain-identity/profileDoc";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   submissionCreate,
+  submissionEdit,
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
 import {
@@ -494,6 +495,17 @@ function bodyRefusals(): NetworkVector[] {
       manifestHash: MANIFEST,
       contentCid: CID,
     });
+  const entryEdit = () =>
+    submissionEdit(PRINCIPAL, actor, {
+      entryId: ENTRY,
+      expectedVersion: 1,
+      manifestHash: MANIFEST,
+      contentCid: CID,
+    });
+  // SUBMISSION_EDIT exists from rule version 17; at an earlier one the chain
+  // refuses it at step 1, before it reads the body. Each refused edit below
+  // differs from the accepted one in its body alone.
+  const rv17 = (signedHeader: Body) => ({ ...signedHeader, ruleVersion: "17" });
   const nic = () =>
     ratingSet(PRINCIPAL, actor, {
       matter: "NIC",
@@ -504,6 +516,9 @@ function bodyRefusals(): NetworkVector[] {
     });
   const created = { principal: ZERO_WORD, feeMode: 0 };
   const badCid: Hex = `0x00551220${"ab".repeat(32)}`;
+  // A two-byte codec varint that isn't minimal (0x80 0x00): the chain refuses
+  // it with BAD_CID.
+  const wideCid: Hex = `0x0180001220${"ab".repeat(32)}`;
   const rule = refused("network-rule");
   const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
   return [
@@ -560,6 +575,11 @@ function bodyRefusals(): NetworkVector[] {
       rule
     ),
     typedVector(
+      "submission-create-cid-varint-not-minimal",
+      signed(entry(), { body: change({ contentCid: wideCid }) }),
+      rule
+    ),
+    typedVector(
       "submission-withdraw-version-0",
       signed(
         submissionWithdraw(PRINCIPAL, actor, {
@@ -568,6 +588,62 @@ function bodyRefusals(): NetworkVector[] {
         }),
         { body: change({ expectedVersion: "0" }) }
       ),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-entry",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ entryId: ZERO_WORD }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-version-0",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ expectedVersion: "0" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-manifest",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ manifestHash: ZERO_WORD }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-bad-cid",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-cid-varint-not-minimal",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: wideCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-empty-cid",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: "0x" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-cid-35-bytes",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: `0x01551220${"00".repeat(31)}` }),
+      }),
       rule
     ),
     typedVector(
@@ -1595,6 +1671,44 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
         )
       ),
       ok("SubmissionWithdraw")
+    ),
+    typedVector(
+      "submission-edit",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        // SUBMISSION_EDIT exists from rule version 17.
+        { header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }) }
+      ),
+      ok("SubmissionEdit")
+    ),
+    typedVector(
+      "submission-edit-largest-version",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        {
+          header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }),
+          body: (body) => ({ ...body, expectedVersion: "4294967295" }),
+        }
+      ),
+      ok("SubmissionEdit")
     ),
     ...settleAccepted(),
     ...transferAccepted(),

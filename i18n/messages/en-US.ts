@@ -1814,6 +1814,9 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   enableChat: "Enable chat",
   allowAdminsToDeletePosts: "Allow admins to delete posts",
   defaultGroupName: "Wave Group",
+  replaceFailedTitle: "Couldn't change this group.",
+  replaceFailedDescription:
+    "Nothing changed. Check the group setup and try again.",
   notAppliedYet: "Not applied yet.",
   hideCriteriaAndMembers: "Hide criteria and members",
   hideCriteriaAndMembersTooltip:
@@ -1859,10 +1862,24 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "draft.createTitle": "Create this new group",
   "draft.discard": "Discard draft",
   "draft.creating": "Creating group...",
+  "draft.saving": "Saving...",
   "draft.createAndUse": "Create and use new group",
   "draft.saveChanges": "Save changes",
+  "draft.saveModeLabel": "How to save",
+  "draft.saveAsNew": "Save as a new group",
+  "draft.saveAsNewDescription":
+    "This wave uses the new group. Other waves that use this group keep it as it is.",
+  "draft.replaceEverywhere": "Change this group everywhere it's used",
+  "draft.replaceEverywhereDescription":
+    "Every wave that uses this group follows the change, including waves other people run.",
+  "draft.replaceUnchanged":
+    "Change the criteria or members to save the group here.",
+  "draft.networkHidden":
+    "A group on the 6529 Network shows its criteria and members. Turn off hiding to save the group.",
   "draft.afterEditing": "After editing",
   "rules.configured": "Configured",
+  "rules.networkCantHold":
+    "A group on the 6529 Network can't hold this yet. Remove it to save the group.",
   "validation.checking": "Checking group access…",
   "validation.unavailableTitle": "Couldn't verify group access.",
   "validation.unavailable":
