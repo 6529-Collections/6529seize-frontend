@@ -283,12 +283,16 @@ describe("a new shared wallet", () => {
     return json({
       version: 1,
       ...members,
-      nodes: nodes.value(members, { creator: null }, {
-        wallet: WHO.P,
-        identity: null,
-        params: {},
-        signal: new AbortController().signal,
-      }),
+      nodes: nodes.value(
+        members,
+        { creator: null },
+        {
+          wallet: WHO.P,
+          identity: null,
+          params: {},
+          signal: new AbortController().signal,
+        }
+      ),
     });
   }
 

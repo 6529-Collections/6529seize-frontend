@@ -561,10 +561,9 @@ export async function readNamedByIdentity(
     }
     const pending = data["pending"];
     const inForce = memberAddressesOf(data["policy"]);
-    const waiting =
-      pending === null
-        ? null
-        : memberAddressesOf(isRecord(pending) ? pending["policy"] : undefined);
+    // A waiting change that doesn't read as one doesn't read at all.
+    const waitingPolicy = isRecord(pending) ? pending["policy"] : undefined;
+    const waiting = pending === null ? null : memberAddressesOf(waitingPolicy);
     if (inForce === undefined || waiting === undefined) {
       return "unknown";
     }

@@ -7,10 +7,7 @@ import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
 import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
 import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
 import { ZERO32 } from "@/lib/chain/codec/envelope";
-import type {
-  PolicyNode,
-  PolicySet2Body,
-} from "@/lib/chain/codec/walletOps";
+import type { PolicyNode, PolicySet2Body } from "@/lib/chain/codec/walletOps";
 import {
   CANCEL_KIND,
   LOCK_ACTION,
@@ -337,9 +334,10 @@ describe("the screens of a wallet's own rules", () => {
 
     it("reads the rule version with how long a change waits", async () => {
       const own = jest.mocked(readWalletRulesOf).mockResolvedValue(null);
-      const ops = jest
-        .spyOn(chainGateway, "getOps")
-        .mockResolvedValue({ ruleVersion: 17, policyDelayMs: `${DAY}` } as never);
+      const ops = jest.spyOn(chainGateway, "getOps").mockResolvedValue({
+        ruleVersion: 17,
+        policyDelayMs: `${DAY}`,
+      } as never);
       const read = () => entry("set-signing-rules").reads?.(ctx(WHO.P));
       try {
         await expect(read()).resolves.toEqual({
@@ -456,7 +454,11 @@ describe("the screens of a wallet's own rules", () => {
     ])(
       "%s reads only a new member, and refuses one that has never signed",
       async (slug, op) => {
-        const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
+        const reads = {
+          rules: rulesOf(TWO),
+          wallet: WHO.P,
+          policyDelayMs: DAY,
+        };
         const now = entry(slug).prefill?.(reads, ctx(WHO.P)) ?? {};
         const members = now["members"] as readonly Record<string, unknown>[];
         const body = {
@@ -503,7 +505,8 @@ describe("the screens of a wallet's own rules", () => {
 
     it("refuses a wallet's first rules while its identity's rules name it", async () => {
       const none = { rules: null, wallet: WHO.P, policyDelayMs: DAY };
-      const first = entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
+      const first =
+        entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
       facts.mockImplementation(factsOf());
       await expect(check("set-signing-rules", first, none)).resolves.toBeNull();
       expect(named).not.toHaveBeenCalled();

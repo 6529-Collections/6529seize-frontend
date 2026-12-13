@@ -231,7 +231,5 @@ export function walletLockGuard(input: {
     return { tone: "bad", key: "transactions.do.lock.noRules" };
   }
   const problem = walletLockProblem(input);
-  return problem === null
-    ? null
-    : { tone: "bad", key: LOCK_REFUSALS[problem] };
+  return problem === null ? null : { tone: "bad", key: LOCK_REFUSALS[problem] };
 }

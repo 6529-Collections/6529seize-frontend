@@ -216,9 +216,7 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       none: "transactions.records.RECOVERY_START.solo.none",
     }),
     fields: {
-      members: memberList(
-        "transactions.records.RECOVERY_START.fields.members"
-      ),
+      members: memberList("transactions.records.RECOVERY_START.fields.members"),
       dailyLimit: dailyLimit(
         "transactions.records.RECOVERY_START.fields.dailyLimit"
       ),
@@ -438,9 +436,7 @@ function membersText(body: BodyReader, ctx: SayContext): string | null {
     { length: count },
     (_, index) => memberText(body, index, ctx) ?? ""
   );
-  return new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(
-    names
-  );
+  return new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(names);
 }
 
 /** The members of a body's rules, listed, where a count said nothing of who. */
@@ -474,7 +470,9 @@ function soloStop(label: Label): FieldWords {
         return null;
       }
       if (n === NO_ONE) {
-        return { words: "transactions.records.POLICY_SET.fields.soloStop.none" };
+        return {
+          words: "transactions.records.POLICY_SET.fields.soloStop.none",
+        };
       }
       return (
         memberText(body, Number(n), ctx) ?? {
@@ -540,7 +538,9 @@ function everyMemberApproves(body: BodyReader): boolean {
     const node = bodyReader(item);
     const inputs = (node.list("inputs") ?? []).map(String).join(",");
     const arg = node.text("arg")?.toLowerCase() ?? "";
-    return `${node.int("class")}:${node.int("op")}:${inputs}:${arg}`;
+    const ruleClass = node.int("class")?.toString() ?? "";
+    const op = node.int("op")?.toString() ?? "";
+    return `${ruleClass}:${op}:${inputs}:${arg}`;
   });
   return have.join("|") === want.join("|");
 }

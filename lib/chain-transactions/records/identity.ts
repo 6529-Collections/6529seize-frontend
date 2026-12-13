@@ -215,7 +215,7 @@ function granteeWallet(body: BodyReader): Hex | null {
   }
   const id = body.word("grantee");
   const wallet = id === null ? null : accountOfWord(id);
-  return wallet === null || wallet.length !== 42 ? null : wallet;
+  return wallet?.length === 42 ? wallet : null;
 }
 
 /**

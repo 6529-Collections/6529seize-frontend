@@ -271,6 +271,32 @@ async function membersCheck(
     return unread ?? UNREAD;
   }
   const before = rules === null ? [] : policyAt(rules, Date.now()).members;
+  const fresh = freshMembers(body, before, wallet);
+  if (!Array.isArray(fresh)) {
+    return fresh;
+  }
+  for (const address of fresh) {
+    const facts = await readWalletFacts(address, ctx.signal);
+    if (facts === "unknown") {
+      return MEMBERS_UNREAD;
+    }
+    if (!facts.proven) {
+      return refusedAs(op, "MEMBER_UNPROVEN");
+    }
+  }
+  return rules === null ? firstRulesCheck(wallet, ctx) : null;
+}
+
+/**
+ * The addresses of the body's members that are new, or of a new kind,
+ * and don't sign, each once; a refusal instead where one of them is a
+ * recovery contact, which has to sign as well.
+ */
+function freshMembers(
+  body: DoBody,
+  before: readonly RuleMember[],
+  wallet: Hex
+): string[] | DoSay {
   const members = body["members"];
   const fresh = new Set<string>();
   for (const member of Array.isArray(members) ? members : []) {
@@ -291,18 +317,14 @@ async function membersCheck(
     }
     fresh.add(address);
   }
-  for (const address of fresh) {
-    const facts = await readWalletFacts(address, ctx.signal);
-    if (facts === "unknown") {
-      return MEMBERS_UNREAD;
-    }
-    if (!facts.proven) {
-      return refusedAs(op, "MEMBER_UNPROVEN");
-    }
-  }
-  if (rules !== null) {
-    return null;
-  }
+  return [...fresh];
+}
+
+/** A wallet's first rules, refused while its identity's rules name it. */
+async function firstRulesCheck(
+  wallet: Hex,
+  ctx: DoContext
+): Promise<DoSay | null> {
   const own = await readWalletFacts(wallet, ctx.signal);
   if (own === "unknown") {
     return MEMBERS_UNREAD;

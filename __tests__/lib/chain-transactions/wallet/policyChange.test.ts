@@ -5,10 +5,7 @@ import { WHO } from "@/__tests__/lib/chain-transactions/fixtures/walletVectors";
 import VECTORS from "@/__tests__/lib/chain-transactions/fixtures/walletPolicyVectors.json";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { decodeCe, hexBytes } from "@/lib/chain/codec/ce";
-import type {
-  PolicyNode,
-  PolicySet2Body,
-} from "@/lib/chain/codec/walletOps";
+import type { PolicyNode, PolicySet2Body } from "@/lib/chain/codec/walletOps";
 import { CANCEL_KIND, POLICY_SET_2 } from "@/lib/chain/codec/walletOps";
 import { policyReadOf } from "@/lib/chain-transactions/wallet/policyCheck";
 import {
