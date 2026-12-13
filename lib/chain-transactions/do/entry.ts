@@ -251,6 +251,14 @@ export interface DoPickItem {
 export type DoMany = "any" | "ordered";
 
 /**
+ * The other body fields a pick's or a file's items set (`DoPickItem.sets`),
+ * by name, at the field's own level of the body. The form never shows
+ * them: they come from the item picked. None is a field the entry fills
+ * itself, and a pick of several fills none.
+ */
+type DoFills = readonly string[];
+
+/**
  * How one body field is filled in:
  * - identity: an identity, by handle or picked; the body gets its id;
  * - wallet: one address; in a 32-byte field, its address word (below);
@@ -265,7 +273,12 @@ export type DoMany = "any" | "ordered";
  * - choice: one of `choices`; yesNo: a tick, as 1 or 0;
  * - flags: ticks, one bit each; the body gets the bitwise OR of the bits
  *   ticked;
- * - text and handle: text, within the codec's length;
+ * - text and handle: text, within the codec's length; text into a bytes
+ *   field with an encoding of its own (a binary multiaddr) is what its
+ *   `bytes` gives;
+ * - word: a 32-byte value typed or pasted, 0x and 64 hex digits in any
+ *   case, spaces around it dropped; the body gets it in lower case
+ *   (typedWord.ts);
  * - document: a file or pasted text; the body gets its IPFS CID, or empty
  *   bytes for none where the field may be left `empty`;
  * - ops: kinds of transaction;
@@ -276,8 +289,8 @@ export type DoMany = "any" | "ordered";
  *   beneficiaries), the screen sorts the rows as the set takes them, by
  *   their encoded bytes (codec/ce.ts `sortSetEntries`), and refuses a row
  *   given twice;
- * - pick: one or several of the items the entry's reads give, which may
- *   fill in other fields too;
+ * - pick: one or several of the items the entry's reads give; one may
+ *   fill in other fields too, which the form never shows (`fills`);
  * - file: one or several of the items read from a file the person chooses,
  *   offered as a pick's are;
  * - fixed: set by the screen, never typed, from what the person filled in
@@ -292,7 +305,7 @@ export type DoMany = "any" | "ordered";
  * - a wallet into a 32-byte field is its address word: twelve zero bytes,
  *   then the address's twenty (chain-identity/state.ts `addressWord`);
  * - text into a bytes field is the UTF-8 of the text as typed, with no
- *   normalising.
+ *   normalising, unless the field gives its own `bytes`.
  */
 export type DoField<R = unknown> = DoFieldHow<R> & DoWhen;
 
@@ -313,9 +326,19 @@ type DoFieldHow<R> =
         | "timeS"
         | "timeMs"
         | "yesNo"
-        | "text"
         | "handle"
-        | "ops";
+        | "ops"
+        | "word";
+    }
+  | {
+      readonly kind: "text";
+      /**
+       * For a bytes field whose bytes aren't the text's UTF-8 (a binary
+       * multiaddr): the bytes the text encodes to, or null where the text
+       * isn't one, which the field refuses as it refuses any text it
+       * can't take. Left out, the body gets the text.
+       */
+      readonly bytes?: (text: string) => Hex | null;
     }
   | {
       readonly kind: "account";
@@ -372,6 +395,7 @@ type DoFieldHow<R> =
       readonly kind: "pick";
       readonly items: (reads: R, ctx: DoContext) => readonly DoPickItem[];
       readonly many?: DoMany;
+      readonly fills?: DoFills;
       /**
        * Lines about the list as a whole: why there is nothing to pick, or
        * that some aren't shown.
@@ -395,6 +419,7 @@ type DoFieldHow<R> =
        */
       readonly read: (text: string) => readonly DoPickItem[] | null;
       readonly many?: DoMany;
+      readonly fills?: DoFills;
     }
   | {
       readonly kind: "fixed";
