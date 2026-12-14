@@ -77,7 +77,7 @@ export type ExportProblem =
   | "postBeforeSeconds"
   | "ownAccount";
 
-export type ExportRead =
+type ExportRead =
   | { readonly file: ExportFile; readonly problem: null }
   | { readonly file: null; readonly problem: ExportProblem };
 
