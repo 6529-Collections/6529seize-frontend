@@ -291,10 +291,10 @@ export function useLaunchClaimModalActions({
   );
 
   const handleMintingClaimActionToggle = useCallback(
-    async (action: string, completed: boolean) => {
+    async (action: string, currentlyCompleted: boolean) => {
       await updateMintingClaimAction({
         action,
-        completed: !completed,
+        completed: !currentlyCompleted,
       });
     },
     [updateMintingClaimAction]

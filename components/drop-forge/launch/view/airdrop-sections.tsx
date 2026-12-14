@@ -189,7 +189,7 @@ export function DropForgePhase0AirdropsSection({
         disabled={mintingClaimActionPending !== null}
         className="tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
         onClick={() =>
-          void onMintingClaimActionToggle(NETWORK_MUSEUM_AIRDROP_ACTION, true)
+          void onMintingClaimActionToggle(NETWORK_MUSEUM_AIRDROP_ACTION, false)
         }
       >
         {t(locale, "dropForge.saveMuseumCompletion")}

@@ -1,7 +1,60 @@
+import { useLaunchClaimModalActions } from "@/components/drop-forge/launch/useLaunchClaimModalActions";
+import { useLaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
 import { DropForgePhase0AirdropsSection } from "@/components/drop-forge/launch/view/airdrop-sections";
 import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { upsertMemesMintingClaimAction } from "@/services/api/memes-minting-claims-api";
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+
+jest.mock("@/services/api/memes-minting-claims-api", () => ({
+  upsertMemesMintingClaimAction: jest.fn(),
+}));
+
+const forgeMintingContract = "0x0000000000000000000000000000000000000529";
+const saveAction = jest.mocked(upsertMemesMintingClaimAction);
+
+beforeEach(() => {
+  saveAction.mockReset();
+  saveAction.mockResolvedValue({
+    contract: forgeMintingContract,
+    claim_id: 42,
+    actions: [{ action: "NETWORK_MUSEUM_AIRDROP", completed: true }],
+  });
+});
+
+function useTestCompletionAction() {
+  const state = useLaunchClaimState(42);
+  return useLaunchClaimModalActions({
+    claimId: 42,
+    requestAuth: jest.fn(async () => ({ success: true })),
+    setToast: jest.fn(),
+    hasWallet: true,
+    canAccessLaunchPage: true,
+    isClaimsAdmin: true,
+    isInitialized: true,
+    manifoldClaim: null,
+    claimWrite: { writeContract: jest.fn() },
+    forgeMintingChain: { id: 1 },
+    forgeMintingContract,
+    mintingClaimActionsByName: {},
+    mintingClaimActionPending: null,
+    claimTxModalClosable: true,
+    payArtistTxModalClosable: true,
+    onChainClaimFetching: false,
+    onChainClaimSpinnerVisible: false,
+    setOnChainClaimSpinnerVisible: jest.fn(),
+    showErrorToast: jest.fn(),
+    runConnectedAction: (action) => action(),
+    executeManual: jest.fn(async () => undefined),
+    state,
+  }).handleMintingClaimActionToggle;
+}
 
 const transactionHash = `0x${"12".repeat(32)}` as const;
 
@@ -17,7 +70,7 @@ function openPhase0(
   recordedConfirmation = false
 ) {
   const runAirdropWrite = jest.fn();
-  const onMintingClaimActionToggle = jest.fn();
+  const { result } = renderHook(useTestCompletionAction);
   render(
     <DropForgePhase0AirdropsSection
       visible
@@ -61,10 +114,10 @@ function openPhase0(
           : {}
       }
       mintingClaimActionPending={null}
-      onMintingClaimActionToggle={onMintingClaimActionToggle}
+      onMintingClaimActionToggle={result.current}
     />
   );
-  return { runAirdropWrite, onMintingClaimActionToggle };
+  return { runAirdropWrite };
 }
 
 it("sends a single independent Museum copy with a named manual category", () => {
@@ -111,8 +164,8 @@ it("disables the Museum send after completion", () => {
   expect(write).not.toHaveBeenCalled();
 });
 
-it("shows a verified manual send without offering to undo the receipt", () => {
-  const { runAirdropWrite, onMintingClaimActionToggle } = openPhase0(
+it("shows a verified manual send without offering to undo the receipt", async () => {
+  const { runAirdropWrite } = openPhase0(
     ApiMemesAirdropPolicy.NetworkMuseum,
     false,
     true
@@ -123,10 +176,13 @@ it("shows a verified manual send without offering to undo the receipt", () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Save Museum completion" })
   );
-  expect(onMintingClaimActionToggle).toHaveBeenCalledWith(
-    "NETWORK_MUSEUM_AIRDROP",
-    true
-  );
+  await waitFor(() => {
+    expect(saveAction).toHaveBeenCalledWith(
+      42,
+      { action: "NETWORK_MUSEUM_AIRDROP", completed: true },
+      forgeMintingContract
+    );
+  });
   expect(runAirdropWrite).not.toHaveBeenCalled();
   expect(
     screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
@@ -136,8 +192,8 @@ it("shows a verified manual send without offering to undo the receipt", () => {
   ).not.toBeInTheDocument();
 });
 
-it("can save a missing completion flag after reloading a verified plan", () => {
-  const { runAirdropWrite, onMintingClaimActionToggle } = openPhase0(
+it("can save a missing completion flag after reloading a verified plan", async () => {
+  const { runAirdropWrite } = openPhase0(
     ApiMemesAirdropPolicy.NetworkMuseum,
     false,
     false,
@@ -149,9 +205,12 @@ it("can save a missing completion flag after reloading a verified plan", () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Save Museum completion" })
   );
-  expect(onMintingClaimActionToggle).toHaveBeenCalledWith(
-    "NETWORK_MUSEUM_AIRDROP",
-    true
-  );
+  await waitFor(() => {
+    expect(saveAction).toHaveBeenCalledWith(
+      42,
+      { action: "NETWORK_MUSEUM_AIRDROP", completed: true },
+      forgeMintingContract
+    );
+  });
   expect(runAirdropWrite).not.toHaveBeenCalled();
 });
