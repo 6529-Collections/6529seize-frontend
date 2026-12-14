@@ -5,7 +5,8 @@ import type { Hex } from "viem";
 
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { tokenBurnAmountGuard } from "@/lib/chain-assets/guards";
-import { burnPicks, shortTokenId } from "@/lib/chain-assets/pickers";
+import { shortTokenId } from "@/lib/chain-assets/ids";
+import { burnPicks } from "@/lib/chain-assets/pickers";
 import { refusalKey } from "@/lib/chain-transactions/records/index";
 
 /**

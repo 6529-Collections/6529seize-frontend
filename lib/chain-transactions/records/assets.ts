@@ -1,5 +1,5 @@
 import "@/i18n/namespaces/transactions";
-import { shortTokenId as shortId } from "@/lib/chain-assets/pickers";
+import { shortTokenId as shortId } from "@/lib/chain-assets/ids";
 
 import { figureText } from "./format";
 import { say } from "./parts";

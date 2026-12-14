@@ -3,6 +3,7 @@ import type { Hex } from "viem";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
+import { shortTokenId } from "./ids";
 import { TOKEN_KIND, type HeldTokens } from "./reads";
 import { tokenAmountText } from "./units";
 
@@ -21,10 +22,6 @@ interface TokenPick {
   readonly label: MessageKey;
   readonly values: Readonly<Record<string, string>>;
 }
-
-/** "0x1234…cdef": enough of an ID to tell two tokens of one symbol apart. */
-export const shortTokenId = (assetId: string): string =>
-  `${assetId.slice(0, 6)}…${assetId.slice(-4)}`;
 
 const bySymbolThenId = (a: TokenPick, b: TokenPick): number => {
   if (a.symbol !== b.symbol) {

@@ -4,7 +4,7 @@ import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { WalletHoldingRow } from "@/lib/identity-page/walletHoldings";
 
-import { shortTokenId } from "./pickers";
+import { shortTokenId } from "./ids";
 
 /**
  * The NFTs a wallet can pick to burn, from the rows of what it holds: one
