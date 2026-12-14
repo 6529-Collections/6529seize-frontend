@@ -219,7 +219,7 @@ function firstKeepsWallet(body: DoBody, wallet: Hex | null): DoSay | null {
  * recover the wallet, though the review would list it, so the first
  * rules name the wallet alone.
  */
-function firstAlone(body: DoBody): DoSay | null {
+function firstMembersOnlyWallet(body: DoBody): DoSay | null {
   const members = body["members"];
   return Array.isArray(members) && members.length > 1
     ? { words: "transactions.do.rules.firstMembers" }
@@ -651,7 +651,7 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
       // first rules; else the members in force, each in its place.
       const listed =
         rules === null
-          ? (firstKeepsWallet(body, wallet) ?? firstAlone(body))
+          ? (firstKeepsWallet(body, wallet) ?? firstMembersOnlyWallet(body))
           : sameCount(body, reads, nowMs);
       if (listed !== null) {
         return listed;
