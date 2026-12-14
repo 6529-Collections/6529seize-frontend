@@ -380,4 +380,10 @@ describe("word and encoded text fields in a body", () => {
       bodyOf([model], { model: short }, ctx).problems.get("model")
     ).toEqual(NOT_WORD.problem);
   });
+
+  it("starts an encoded text field from nothing, and a plain one as given", () => {
+    const start = { currency: null, picks: () => [] };
+    expect(typedOf(fields[1] as FormField, ENCODED, {}, start)).toBeNull();
+    expect(typedOf(fields[2] as FormField, ADDRESS, {}, start)).toBe(ADDRESS);
+  });
 });
