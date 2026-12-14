@@ -2,10 +2,7 @@
  * @jest-environment node
  */
 import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
-import {
-  DO_FILE_MAX_BYTES,
-  fileItems,
-} from "@/lib/chain-transactions/do/fileItems";
+import { fileItems } from "@/lib/chain-transactions/do/fileItems";
 import { pickedItems } from "@/lib/chain-transactions/do/pickRules";
 
 /**
@@ -113,15 +110,14 @@ describe("a file field", () => {
   });
 
   it("doesn't read a file over 1 MB (1,048,576 bytes) at all", async () => {
-    expect(DO_FILE_MAX_BYTES).toBe(1_048_576);
-    const big = new Blob([new Uint8Array(DO_FILE_MAX_BYTES + 1)]);
+    const big = new Blob([new Uint8Array(1_048_576 + 1)]);
     const arrayBuffer = jest.spyOn(big, "arrayBuffer");
     await expect(fileItems(field, big)).resolves.toEqual({
       refused: { words: "transactions.doFile.tooBig" },
     });
     expect(arrayBuffer).not.toHaveBeenCalled();
     expect(readWallets).not.toHaveBeenCalled();
-    const atMost = new Blob([ONE, " ".repeat(DO_FILE_MAX_BYTES - ONE.length)]);
+    const atMost = new Blob([ONE, " ".repeat(1_048_576 - ONE.length)]);
     await expect(fileItems(field, atMost)).resolves.toEqual(UNREAD);
     expect(readWallets).toHaveBeenCalledTimes(1);
   });

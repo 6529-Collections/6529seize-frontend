@@ -32,10 +32,11 @@ import {
   type FileHow,
   type FileTyped,
   type FlagsHow,
-  type TextBytes,
 } from "@/lib/chain-transactions/do/kinds";
 import { typedOf } from "@/lib/chain-transactions/do/typedOf";
 import { TYPED_WORDS } from "@/tests/support/typedWords";
+
+type TextBytes = Parameters<typeof textBytesOf>[1];
 
 /**
  * The flags, file, word and encoded-text fields of a /transactions/do form
@@ -315,6 +316,12 @@ describe("a text field its entry encodes to bytes", () => {
       value: "0x",
     });
   });
+
+  it("gives an encoder's upper-case bytes in lower case", () => {
+    expect(
+      textBytesOf(ADDRESS, giving("0x04C000020106000FA1"), bytes(64))
+    ).toEqual({ value: ENCODED });
+  });
 });
 
 describe("word and encoded text fields in a body", () => {
@@ -378,5 +385,11 @@ describe("word and encoded text fields in a body", () => {
     expect(
       bodyOf([model], { model: short }, ctx).problems.get("model")
     ).toEqual(NOT_WORD.problem);
+  });
+
+  it("starts an encoded text field from nothing, and a plain one as given", () => {
+    const start = { currency: null, picks: () => [] };
+    expect(typedOf(fields[1] as FormField, ENCODED, {}, start)).toBeNull();
+    expect(typedOf(fields[2] as FormField, ADDRESS, {}, start)).toBe(ADDRESS);
   });
 });

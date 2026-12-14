@@ -212,6 +212,10 @@ function leafTyped(
     case "timeMs":
       return dateTyped(how.kind, value);
     case "text":
+      // An encoded field's body value is its bytes, never the text typed.
+      return typeof value === "string" && how.bytes === undefined
+        ? value
+        : null;
     case "handle":
     case "word":
       return typeof value === "string" ? value : null;

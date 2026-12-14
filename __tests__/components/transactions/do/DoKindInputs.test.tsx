@@ -16,7 +16,6 @@ import type { MessageKey } from "@/i18n/messages";
 import { u8 } from "@/lib/chain/codec/schema";
 import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
 import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
-import { DO_FILE_MAX_BYTES } from "@/lib/chain-transactions/do/fileItems";
 import {
   fileOf,
   flagsOf,
@@ -44,31 +43,39 @@ const FLAGS: FlagsHow = {
 
 function Flags({
   how = FLAGS,
+  width = 8,
   start = null,
   busy = false,
   onTyped,
 }: {
   readonly how?: FlagsHow;
+  /** How many bits the field holds: a u8's 8, unless a test says. */
+  readonly width?: number;
   readonly start?: Typed;
   readonly busy?: boolean;
   readonly onTyped: (typed: Typed) => void;
 }) {
   const [typed, setTyped] = useState<Typed>(start);
   return (
-    <DoFlagsInput
-      locale="en-US"
-      id="flags"
-      busy={busy}
-      describedBy="flags-below"
-      typed={typed}
-      onChange={(next) => {
-        setTyped(next);
-        onTyped(next);
-      }}
-      how={how}
-      row="noHelp"
-      path="scope.flags"
-    />
+    <>
+      <span id="flags-label">Where it shows</span>
+      <DoFlagsInput
+        locale="en-US"
+        id="flags"
+        busy={busy}
+        describedBy="flags-below"
+        typed={typed}
+        onChange={(next) => {
+          setTyped(next);
+          onTyped(next);
+        }}
+        how={how}
+        width={width}
+        labelledBy="flags-label"
+        row="noHelp"
+        path="scope.flags"
+      />
+    </>
   );
 }
 
@@ -79,6 +86,9 @@ describe("a flags field's ticks", () => {
   it("show one tick a bit, in its words, and write the OR of those ticked", () => {
     const onTyped = jest.fn();
     render(<Flags onTyped={onTyped} />);
+    expect(
+      screen.getByRole("group", { name: "Where it shows" })
+    ).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
     tick("In the 6529 validator app");
     tick("On each identity's page");
@@ -102,6 +112,23 @@ describe("a flags field's ticks", () => {
     render(<Flags how={twice} onTyped={jest.fn()} />);
     expect(screen.getByRole("group")).toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("show none when a bit is too big for the field, which refuses", () => {
+    const wide: FlagsHow = {
+      kind: "flags",
+      bits: [
+        { value: 1, words: "transactions.where.coming" },
+        { value: 256, words: "transactions.where.onPages" },
+      ],
+    };
+    const { unmount } = render(<Flags how={wide} onTyped={jest.fn()} />);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(flagsOf([], wide, u8)).toEqual(MISTAKE);
+    unmount();
+    // A field of 16 bits holds both.
+    render(<Flags how={wide} width={16} onTyped={jest.fn()} />);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
   it("keep a tick the form started from that isn't a bit, so the field still refuses", () => {
@@ -154,6 +181,26 @@ function fileOfBytes(bytes: Uint8Array<ArrayBuffer>, name: string) {
 const textFile = (text: string, name = "wallets.txt") =>
   fileOfBytes(new TextEncoder().encode(text), name);
 
+/** A file whose bytes come only when the test calls `finish`. */
+function slowFile(name: string) {
+  const file = new File([""], name);
+  let give: (bytes: Uint8Array) => void = () => undefined;
+  Object.defineProperty(file, "arrayBuffer", {
+    value: () =>
+      new Promise<Uint8Array>((resolve) => {
+        give = resolve;
+      }),
+  });
+  return {
+    file,
+    finish: (text: string) => give(new TextEncoder().encode(text)),
+  };
+}
+
+/** Lets reads that have finished hand on what they read. */
+const settle = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
 /**
  * A file input with its field's words under it, as the form shows a
  * field's problem (fileOf's) under its input.
@@ -165,7 +212,6 @@ function FileField({
   path = "who",
   top = true,
   onTyped,
-  onPick,
 }: {
   readonly how?: FileHow;
   readonly start?: Typed;
@@ -175,13 +221,14 @@ function FileField({
   /** Whether the field is at the body's top, with no struct or row above it. */
   readonly top?: boolean;
   readonly onTyped: (typed: Typed) => void;
-  readonly onPick?: (item: DoPickItem) => void;
 }) {
   const [typed, setTyped] = useState<Typed>(start);
   const read = fileOf(typed, how, top);
   return (
     <>
-      <label htmlFor="file">Wallets</label>
+      <label id="file-label" htmlFor="file">
+        Wallets
+      </label>
       <DoFileInput
         locale="en-US"
         id="file"
@@ -193,7 +240,7 @@ function FileField({
           onTyped(next);
         }}
         how={how}
-        {...(onPick === undefined ? {} : { onPick })}
+        labelledBy="file-label"
         slug="test-entry"
         path={path}
         top={top}
@@ -209,10 +256,11 @@ function FileField({
   );
 }
 
+/** The file input: the group of a file's items has the field's label too. */
+const fileInput = () => screen.getByLabelText("Wallets", { selector: "input" });
+
 const choose = (file: File) =>
-  fireEvent.change(screen.getByLabelText("Wallets"), {
-    target: { files: [file] },
-  });
+  fireEvent.change(fileInput(), { target: { files: [file] } });
 
 /** The last value the field held, read as the body reads it. */
 const lastRead = (onTyped: jest.Mock, how: FileHow = ONE_OF) =>
@@ -236,31 +284,29 @@ describe("a file field", () => {
     openSpy.mockRestore();
   });
 
-  it("offers a good file's items, one picked, and passes the item on", async () => {
+  it("offers a good file's items, and takes the one picked", async () => {
     const onTyped = jest.fn();
-    const onPick = jest.fn<void, [DoPickItem]>();
-    render(<FileField onTyped={onTyped} onPick={onPick} />);
+    render(<FileField onTyped={onTyped} />);
     choose(textFile(`${ONE}\n${TWO}\n`).file);
     const second = await screen.findByRole("radio", { name: /^second/ });
+    expect(
+      screen.getByRole("radiogroup", { name: "Wallets" })
+    ).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(screen.getByText("Chosen: wallets.txt")).toBeInTheDocument();
     expect(lastRead(onTyped)).toEqual({ empty: true });
     fireEvent.click(second);
     expect(lastRead(onTyped)).toEqual({ value: TWO });
-    expect(onPick).toHaveBeenCalledTimes(1);
-    expect(onPick.mock.lastCall?.[0]).toMatchObject({ key: TWO, value: TWO });
   });
 
   it("offers several, listed in the order picked where the order matters", async () => {
     const ordered: FileHow = { ...ONE_OF, many: "ordered" };
     const onTyped = jest.fn();
-    const onPick = jest.fn<void, [DoPickItem]>();
-    render(<FileField how={ordered} onTyped={onTyped} onPick={onPick} />);
+    render(<FileField how={ordered} onTyped={onTyped} />);
     choose(textFile(`${ONE}\n${TWO}\n${THREE}\n`).file);
     fireEvent.click(await screen.findByRole("checkbox", { name: /third/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /first/ }));
     expect(lastRead(onTyped, ordered)).toEqual({ value: [THREE, ONE] });
-    expect(onPick.mock.calls.map(([item]) => item.key)).toEqual([THREE, ONE]);
   });
 
   it("offers several, listed in the file's order where it doesn't", async () => {
@@ -379,7 +425,7 @@ describe("a file field", () => {
   it("refuses a file over 1 MB before reading any of it", async () => {
     const onTyped = jest.fn();
     render(<FileField onTyped={onTyped} />);
-    const big = fileOfBytes(new Uint8Array(DO_FILE_MAX_BYTES + 1), "big.txt");
+    const big = fileOfBytes(new Uint8Array(1_048_576 + 1), "big.txt");
     choose(big.file);
     expect(
       await screen.findByText("This file is over 1 MB. Choose a smaller one.")
@@ -394,40 +440,54 @@ describe("a file field", () => {
   it("keeps the file chosen last, whichever read finishes first", async () => {
     const onTyped = jest.fn();
     render(<FileField onTyped={onTyped} />);
-    const slow = new File([ONE], "first.txt");
-    let finish: (bytes: Uint8Array) => void = () => undefined;
-    Object.defineProperty(slow, "arrayBuffer", {
-      value: () =>
-        new Promise<Uint8Array>((resolve) => {
-          finish = resolve;
-        }),
-    });
-    choose(slow);
+    const slow = slowFile("first.txt");
+    choose(slow.file);
     choose(textFile(`${TWO}\n`, "second.txt").file);
     await screen.findByRole("radio", { name: new RegExp(TWO) });
-    finish(new TextEncoder().encode(`${ONE}\n`));
+    slow.finish(`${ONE}\n`);
     // The first file's read finishes after the second's, and is dropped.
     await waitFor(() => expect(readWallets).toHaveBeenCalledTimes(2));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await settle();
     expect(onTyped).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Chosen: second.txt")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: new RegExp(TWO) }));
     expect(lastRead(onTyped)).toEqual({ value: TWO });
   });
 
-  it("tells the person their file stays in the browser, and how big it can be", () => {
+  it("drops a read still going when the field's entry changes, or the field goes", async () => {
+    const onTyped = jest.fn();
+    const { rerender, unmount } = render(<FileField onTyped={onTyped} />);
+    const before = slowFile("before.txt");
+    choose(before.file);
+    rerender(<FileField how={{ ...ONE_OF, many: "any" }} onTyped={onTyped} />);
+    before.finish(`${ONE}\n`);
+    await waitFor(() => expect(readWallets).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(onTyped).not.toHaveBeenCalled();
+    expect(screen.queryByText("Chosen: before.txt")).not.toBeInTheDocument();
+
+    const gone = slowFile("gone.txt");
+    choose(gone.file);
+    unmount();
+    gone.finish(`${ONE}\n`);
+    await waitFor(() => expect(readWallets).toHaveBeenCalledTimes(2));
+    await settle();
+    expect(onTyped).not.toHaveBeenCalled();
+  });
+
+  it("tells the person their file stays in the browser, what of it is used, and how big it can be", () => {
     render(<FileField onTyped={jest.fn()} />);
     // The note under the field stays empty until there is a problem. The
     // test's description reader joins that empty part after the hint with a
     // space, which browsers trim.
-    expect(screen.getByLabelText("Wallets")).toHaveAccessibleDescription(
-      /^Your file is read in your browser and never uploaded\. It can be up to 1 MB of text\.\s*$/
+    expect(fileInput()).toHaveAccessibleDescription(
+      /^Your file is read in your browser and never uploaded\. Only what you pick from it goes into the change\. It can be up to 1 MB of text\.\s*$/
     );
   });
 
   it("clears its choice when clicked, so a file fixed and chosen again is read again", () => {
     render(<FileField onTyped={jest.fn()} />);
-    const input = screen.getByLabelText("Wallets");
+    const input = fileInput();
     const setValue = jest.fn();
     Object.defineProperty(input, "value", {
       configurable: true,
@@ -451,7 +511,7 @@ describe("a file field", () => {
       ],
     };
     render(<FileField busy start={start} onTyped={jest.fn()} />);
-    expect(screen.getByLabelText("Wallets")).toBeDisabled();
+    expect(fileInput()).toBeDisabled();
     expect(screen.getByRole("radio", { name: "Coming" })).toBeDisabled();
   });
 });

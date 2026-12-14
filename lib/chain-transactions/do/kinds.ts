@@ -11,6 +11,7 @@ import {
   flagsProblems,
   flagsTicked,
   flagsValue,
+  flagsWidth,
   takesFound,
 } from "./pickRules";
 import { pickedOf } from "./picks";
@@ -29,7 +30,7 @@ export type FlagsHow = Extract<FormField["how"], { kind: "flags" }>;
 export type FileHow = Extract<FormField["how"], { kind: "file" }>;
 
 /** How a text field's entry encodes its text to bytes (entry.ts `bytes`). */
-export type TextBytes = NonNullable<
+type TextBytes = NonNullable<
   Extract<FormField["how"], { kind: "text" }>["bytes"]
 >;
 
@@ -56,10 +57,6 @@ const MISTAKE: Parsed = {
  */
 const NOT_FLAGS = "not flags";
 
-/** How many bits the field holds: a uint's size; none for any other type. */
-const widthOf = (type: CeType): number =>
-  type.kind === "uint" ? type.bits : 0;
-
 /**
  * The bitwise OR of the bits ticked (each bit's value, in decimal), as the
  * field's type takes it (pickRules.ts flagsValue); nothing ticked is 0.
@@ -70,7 +67,7 @@ const widthOf = (type: CeType): number =>
  */
 export function flagsOf(typed: Typed, how: FlagsHow, type: CeType): Parsed {
   const { bits } = how;
-  if (flagsProblems(bits, widthOf(type)).length > 0) {
+  if (flagsProblems(bits, flagsWidth(type)).length > 0) {
     return MISTAKE;
   }
   const byTick = new Map(bits.map((bit) => [String(bit.value), bit.value]));
@@ -159,8 +156,9 @@ function encoded(bytes: TextBytes, text: string): Hex | null {
 /**
  * A text field's value where its entry encodes the text to bytes itself
  * (entry.ts `bytes`, a binary multiaddr): the bytes it gives, where they
- * fit the field. Text it can't encode, or bytes too many or too few for
- * the field, are refused in the words for text the field can't take.
+ * fit the field, in lower case as the body takes them. Text it can't
+ * encode, or bytes too many or too few for the field, are refused in the
+ * words for text the field can't take.
  */
 export function textBytesOf(
   text: string,
@@ -169,6 +167,6 @@ export function textBytesOf(
 ): Parsed {
   const hex = encoded(bytes, text);
   return hex !== null && bytesFit(hex, type)
-    ? { value: hex }
+    ? { value: hex.toLowerCase() as Hex }
     : say(`${P}.text`);
 }

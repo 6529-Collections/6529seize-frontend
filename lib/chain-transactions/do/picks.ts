@@ -18,8 +18,11 @@ export const pickKey = (value: unknown): string =>
     typeof v === "bigint" ? `${v.toString()}n` : v
   );
 
-/** The keys a pick holds: one, or several in the order picked. */
-const keysOf = (typed: Typed): string[] => {
+/**
+ * The keys a pick holds: one, or several in the order picked. A file
+ * field's items are picked the same way (kinds.ts FileTyped `picked`).
+ */
+export const pickedKeys = (typed: Typed): string[] => {
   if (Array.isArray(typed)) {
     return (typed as readonly Typed[]).map(textOf).filter((key) => key !== "");
   }
@@ -51,7 +54,7 @@ export function pickedOf(
   ) {
     return { problem: { words: "transactions.doScreen.cantFill" } };
   }
-  const keys = keysOf(typed);
+  const keys = pickedKeys(typed);
   if (keys.length === 0) {
     return EMPTY;
   }
