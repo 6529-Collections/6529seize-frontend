@@ -30,8 +30,9 @@ import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
  * identities made and NFTs of three works. Each screen is filled in, shown
  * refusing more than the wallet holds in the record's own words, and
  * taken to the review before signing, where the page has checked the
- * node's draft whole. Nothing is signed. Every request to another host is
- * blocked.
+ * node's draft whole. Before Sign, the page names what the burn destroys,
+ * by its whole ID, and shows the record's own sentence. Nothing is signed.
+ * Every request to another host is blocked.
  *
  * With TX_RENDER_DIR set, each of those states is saved at 1440 and 390
  * CSS pixels (390 at device scale 3), whole and its first screen, with one
@@ -246,7 +247,7 @@ for (const width of WIDTHS) {
         name: /^4 of class 2 of work 0x2f6d…a3c8/,
       });
       const numbered = main.getByRole("radio", {
-        name: /^2 numbered, class 1 of work 0x7c3b…91e4/,
+        name: /^2 numbered NFTs of class 1 of work 0x7c3b…91e4/,
       });
       await expect(lantern1).toBeEnabled();
       await expect(lantern2).toBeEnabled();
@@ -273,6 +274,12 @@ for (const width of WIDTHS) {
       await expect(fee).toBeVisible({ timeout: UI_TIMEOUT });
       const go = main.getByRole("button", { name: "Continue" });
       await expect(go).toBeEnabled({ timeout: UI_TIMEOUT });
+      // What the burn destroys, the work by its whole ID, kept through the
+      // review.
+      const burns = main.getByText(
+        `This burns 2 NFTs of class 2 of work ${WORKS.lantern}.`
+      );
+      await expect(burns).toBeVisible();
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
@@ -289,6 +296,7 @@ for (const width of WIDTHS) {
         )
       ).toBeVisible({ timeout: UI_TIMEOUT });
       await expect(go).toBeDisabled();
+      await expect(main.getByText(/^This burns /)).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
@@ -308,6 +316,11 @@ for (const width of WIDTHS) {
       expect(Number(body["classIndex"])).toBe(2);
       expect(String(body["serial"])).toBe("0");
       expect(String(body["quantity"])).toBe("2");
+      // Before signing: the burn's line, and the record's own sentence.
+      await expect(burns).toBeVisible();
+      await expect(
+        review.getByText("burn 2 NFTs of class 2 of work 0x2f6d…a3c8")
+      ).toBeVisible();
       const sign = review.getByRole("button", { name: "Sign and send" });
       await expect(sign).toBeDisabled();
       await checkPage(page, setup, width.viewport.width);
@@ -367,6 +380,12 @@ for (const width of WIDTHS) {
       await expect(fee).toBeVisible({ timeout: UI_TIMEOUT });
       const go = main.getByRole("button", { name: "Continue" });
       await expect(go).toBeEnabled({ timeout: UI_TIMEOUT });
+      // What the burn destroys, the token by its whole ID, kept through the
+      // review.
+      const burns = main.getByText(
+        `This burns 25 MOSS, token ${HELD_TOKENS[1]?.assetId}.`
+      );
+      await expect(burns).toBeVisible();
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
@@ -380,6 +399,7 @@ for (const width of WIDTHS) {
         main.getByText("The wallet doesn't hold that much of the token.")
       ).toBeVisible({ timeout: UI_TIMEOUT });
       await expect(go).toBeDisabled();
+      await expect(main.getByText(/^This burns /)).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
@@ -397,6 +417,11 @@ for (const width of WIDTHS) {
       expect(draft["opType"]).toBe("ASSET_BURN");
       expect(String(body["assetId"])).toBe(HELD_TOKENS[1]?.assetId);
       expect(String(body["amount"])).toBe("25");
+      // Before signing: the burn's line, and the record's own sentence.
+      await expect(burns).toBeVisible();
+      await expect(
+        review.getByText("burn 25 units of token 0x4d2e…8a1c")
+      ).toBeVisible();
       const sign = review.getByRole("button", { name: "Sign and send" });
       await expect(sign).toBeDisabled();
       await checkPage(page, setup, width.viewport.width);
