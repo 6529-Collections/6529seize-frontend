@@ -260,7 +260,7 @@ describe("a wallet's holdings rows", () => {
     async (_, second) => {
       pages({ "": page([row()], "page-2"), ...second });
 
-      expect(await readHoldingRows(WALLET)).toBe("unknown");
+      await expect(readHoldingRows(WALLET)).resolves.toBe("unknown");
     }
   );
 
