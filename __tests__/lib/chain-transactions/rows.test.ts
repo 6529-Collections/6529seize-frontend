@@ -241,6 +241,15 @@ describe("every row", () => {
     }
   });
 
+  it("words a count of a result as its screens and its record do", () => {
+    // Any wallet signs a count for itself: it names no identity or wave.
+    const settle = rows.find((r) => r.op === "SETTLEMENT_REQUEST");
+    expect(words[settle?.name ?? ""]).toBe("Count a result");
+    expect(words[settle?.line ?? ""]).toBe(
+      "Counts a decision's result once it is due. Any wallet can sign it and pay its fee in $fake6529."
+    );
+  });
+
   it("is unique in its group", () => {
     for (const g of groups) {
       expect(new Set(g.rows.map((r) => r.id)).size).toBe(g.rows.length);
