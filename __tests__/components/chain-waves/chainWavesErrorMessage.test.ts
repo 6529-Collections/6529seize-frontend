@@ -62,6 +62,29 @@ describe("chainWavesErrorMessage", () => {
     }
   );
 
+  it.each([
+    ["a vote", "vote"],
+    ["a ballot", "ballot"],
+    ["a rating", "rating"],
+    ["an entry", "entry"],
+    ["a withdrawal", "withdrawal"],
+    ["an edit", "edit"],
+    ["a decision", "decision"],
+  ] as const)(
+    "says %s held while the connection catches up signed nothing, and charged nothing",
+    (_label, write) => {
+      expect(
+        chainWavesErrorMessage(
+          "en-US",
+          new ChainOperationError("not_ready", "held"),
+          write
+        )
+      ).toBe(
+        "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up."
+      );
+    }
+  );
+
   it("says a stale vote changed when the chain names the vote it replaces, else that the decision changed", () => {
     /** A refusal naming body field `field` (P40: detail `field << 16`). */
     const stale = (field: number, inMessage: boolean) =>
@@ -172,7 +195,7 @@ describe("chainWavesErrorMessage", () => {
     ["WAVE_CLOSED", "This wave is closed."],
     [
       "RESULT_PENDING",
-      "This decision is counting its result. Try again in a few minutes.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     ],
   ])("words %s for an entry", (name, sentence) => {
     expect(chainWavesErrorMessage("en-US", refused(name), "entry")).toBe(
@@ -257,6 +280,35 @@ describe("chainWavesErrorMessage", () => {
     );
   });
 
+  it("takes a caller's own words for a refusal it names, and the shared ones for the rest", () => {
+    const own = (name: string) =>
+      name === "NOT_FOUND" ? "Own words." : undefined;
+    expect(
+      chainWavesErrorMessage("en-US", refused("NOT_FOUND"), "settings", own)
+    ).toBe(`${CHARGED} Own words.`);
+    expect(
+      chainWavesErrorMessage("en-US", refused("OVER_CREDIT"), "settings", own)
+    ).toBe(`${CHARGED} You don't have enough voting credit for this vote.`);
+    expect(
+      chainWriteFailure(
+        "en-US",
+        refused("NOT_FOUND"),
+        "Please try again.",
+        "settings",
+        own
+      )
+    ).toBe(`${CHARGED} Own words.`);
+    // Not asked for an error that names no refusal.
+    const never = jest.fn();
+    chainWavesErrorMessage(
+      "en-US",
+      new Error("Request failed with status 500"),
+      "settings",
+      never
+    );
+    expect(never).not.toHaveBeenCalled();
+  });
+
   it("is null when the wallet prompt was declined", () => {
     expect(
       chainWavesErrorMessage(
@@ -287,7 +339,7 @@ describe("an entry edit's refusals", () => {
     ],
     [
       "RESULT_PENDING", // 0x2601, as for an entry
-      "This decision is counting its result. Try again in a few minutes.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     ],
     [
       "PARTICIPATION_CLOSED", // 0x2608, as for an entry
@@ -326,7 +378,7 @@ describe("an entry edit's refusals", () => {
     expect(
       chainWavesErrorMessage("en-US", refused("RESULT_PENDING"), "edit")
     ).toBe(
-      `${CHARGED} This decision is counting its result. Try again in a few minutes.`
+      `${CHARGED} This decision's result hasn't been counted yet, so this can't change until it is.`
     );
   });
 

@@ -83,10 +83,9 @@ can't read.
 - The Waiting changes list shows your identity's changes that wait, each with
   the day it applies, after 00:00 UTC. Any long-standing wallet of your
   identity can cancel one there until 23:59 UTC the day before. Your identity
-  pays the cancel's fee. The wallet in 6529 Desktop can't sign a cancel:
-  open 6529.io in a browser with that wallet instead. A change that couldn't
-  apply on its day is listed under Changes that didn't apply, with the
-  reason.
+  pays the cancel's fee. In 6529 Desktop 0.1.0-rc.6 and later, a browser
+  wallet signs the cancel on its browser page. A change that couldn't apply
+  on its day is listed under Changes that didn't apply, with the reason.
 - When a join waits, the join's line under Add a wallet, in the browser that
   started it, says the day it applies, after 00:00 UTC, or that the wallet
   wasn't added. Before the new wallet signs, the request to add it gives the

@@ -4647,6 +4647,15 @@ paths:
           description: Invalid request
         "403":
           description: Profile not authorized
+        "429":
+          description: >-
+            Too many marketplace reads; code MARKET_PROVIDER_BUSY. Retry after
+            the Retry-After header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
         "503":
           description: Source unavailable
   /collect/tdh-listings:
@@ -11641,6 +11650,12 @@ paths:
         ready or failed, so ask again as soon as a response says processing;
         an upload not yet completed is answered at once.
       operationId: getDropMediaUploadStatus
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drops/drops-media.handlers"
+          name: handleGetDropMediaUploadStatus
       parameters:
         - name: media_upload_id
           in: path
@@ -11654,10 +11669,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
+        "400":
+          description: "The route refuses the request: `media_upload_id` is not a UUID."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
         "403":
-          description: Forbidden
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            the upload belongs to someone else.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Media upload not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /wave-media/multipart-upload:
     post:
       tags:
@@ -14879,6 +14912,15 @@ paths:
         - Groups
       summary: Search for user groups
       operationId: searchUserGroups
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/user-groups.handlers"
+          name: handleSearchUserGroups
       parameters:
         - name: group_name
           description: Partial or full name
@@ -14917,6 +14959,14 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiGroupFull"
+        "400":
+          description: >-
+            The route refuses the request: `created_at_less_than` is not a
+            whole number, or `include_profile_groups` is not a boolean.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Groups
@@ -15022,6 +15072,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/user-groups.handlers"
+          name: handleGetGroupById
       parameters:
         - name: group_id
           in: path
@@ -15592,6 +15648,15 @@ paths:
           description: Trade or asset unavailable
         "409":
           description: Trade state or idempotency conflict
+        "429":
+          description: >-
+            Too many marketplace reads; code MARKET_PROVIDER_BUSY. Retry after
+            the Retry-After header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
         "503":
           description: Trading unavailable
   /market/orders/{order_hash}:
@@ -15655,6 +15720,15 @@ paths:
           description: Malformed order identity or query
         "409":
           description: Unsupported, mismatched or unavailable order or asset
+        "429":
+          description: >-
+            Too many marketplace reads; code MARKET_PROVIDER_BUSY. Retry after
+            the Retry-After header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
         "503":
           description: Provider or chain status could not be verified in time
   /market/operations:
@@ -17886,6 +17960,13 @@ paths:
         - NFT Link
       summary: Get marketplace data about NFT link
       operationId: getNftLinkData
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/nft-links/nft-links.handlers"
+          name: handleGetNftLinkData
       parameters:
         - name: url
           in: query
@@ -17898,8 +17979,13 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ApiNftLinkResponse"
+                $ref: "#/components/schemas/ApiNftLinkResponse"
+        "400":
+          description: The `url` query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market-depth/{contract}/{token_id}:
     get:
       tags:
@@ -21196,6 +21282,12 @@ paths:
       summary: Search REP categories
       operationId: searchRepCategories
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/profiles/rep-category-search.handlers"
+          name: handleSearchRepCategories
       parameters:
         - name: param
           in: query
@@ -21225,6 +21317,12 @@ paths:
       description: Check whether an exact category name is allowed for REP.
       operationId: checkRepCategoryAvailability
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/profiles/rep-category-search.handlers"
+          name: handleCheckRepCategoryAvailability
       parameters:
         - name: param
           in: query
@@ -21257,6 +21355,12 @@ paths:
         Totals combine profile REP and publicly visible Wave REP.
       operationId: getTopRepCategories
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/profiles/rep-category-search.handlers"
+          name: handleGetTopRepCategories
       responses:
         "200":
           description: Ranked REP categories with rating totals and counts.
@@ -22320,6 +22424,13 @@ paths:
         - Proxies
       summary: Get proxy by ID
       operationId: getProxyById
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/proxies/proxies.handlers"
+          name: handleGetProxyById
       parameters:
         - name: proxyId
           in: path
@@ -22335,6 +22446,10 @@ paths:
                 $ref: "#/components/schemas/ApiProfileProxy"
         "404":
           description: Proxy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /proxies/{proxyId}/actions:
     post:
       tags:
@@ -22693,6 +22808,13 @@ paths:
         - Ratings
       summary: Get available credit for rating
       operationId: getCreditLeft
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/ratings/ratings.handlers"
+          name: handleGetCreditLeft
       parameters:
         - name: rater
           in: query
@@ -22713,6 +22835,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiAvailableRatingCredit"
+        "400":
+          description: The `rater` query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /rememes:
     get:
       tags:
@@ -24775,6 +24903,15 @@ paths:
         - WaveREP
       summary: Get wave REP rating
       operationId: getWaveRepRating
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepRating
       parameters:
         - name: id
           in: path
@@ -24805,12 +24942,25 @@ paths:
                 $ref: "#/components/schemas/ApiWaveRepRating"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/ratings/by-rater:
     get:
       tags:
         - WaveREP
       summary: Get wave REP ratings by rater
       operationId: getWaveRepRatingsByRater
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepRatingsByRater
       parameters:
         - name: id
           in: path
@@ -24859,14 +25009,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
+        "400":
+          description: >-
+            The route refuses the request: `page` or `page_size` is out of
+            range, or `order`, `order_by` or `category` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/overview:
     get:
       tags:
         - WaveREP
       summary: Get wave REP overview
       operationId: getWaveRepOverview
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepOverview
       parameters:
         - name: id
           in: path
@@ -24894,8 +25065,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveRepOverview"
+        "400":
+          description: >-
+            The route refuses the request: `page` or `page_size` is out of
+            range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/categories:
     get:
       tags:
@@ -24911,6 +25094,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepCategories
       parameters:
         - name: id
           in: path
@@ -24950,14 +25139,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveRepCategoriesPage"
+        "400":
+          description: >-
+            The route refuses the request: `page`, `page_size` or
+            `top_contributors_limit` is out of range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/categories/{category}/contributors:
     get:
       tags:
         - WaveREP
       summary: Get wave REP contributors for category
       operationId: getWaveRepCategoryContributors
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-rep.handlers"
+          name: handleGetWaveRepCategoryContributors
       parameters:
         - name: id
           in: path
@@ -24993,14 +25203,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveRepContributorsPage"
+        "400":
+          description: >-
+            The route refuses the request: `category` is not a valid REP
+            category, or `page` or `page_size` is out of range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{waveId}/outcomes:
     get:
       tags:
         - Waves
       summary: Get wave outcomes
       operationId: getWaveOutcomes
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveOutcomes
       parameters:
         - name: waveId
           in: path
@@ -25041,14 +25272,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveOutcomesPage"
+        "400":
+          description: >-
+            The route refuses the request: `page`, `page_size` or
+            `sort_direction` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{waveId}/outcomes/{outcomeIndex}/distribution:
     get:
       tags:
         - Waves
       summary: Get wave outcome distribution
       operationId: getWaveOutcomeDistribution
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveOutcomeDistribution
       parameters:
         - name: waveId
           in: path
@@ -25094,8 +25346,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveOutcomeDistributionItemsPage"
+        "400":
+          description: >-
+            The route refuses the request: `outcomeIndex` is not a whole number
+            of at least 1, or `page`, `page_size` or `sort_direction` is not
+            valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/decisions:
     get:
       tags:
@@ -25104,6 +25369,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves/{id}/decisions instead.
       operationId: getWaveDecisions
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveDecisions
       parameters:
         - name: id
           in: path
@@ -25160,8 +25434,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDecisionsPage"
+        "400":
+          description: >-
+            The route refuses the request: `page`, `page_size`, `sort`,
+            `sort_direction` or `is_additional_action_promised` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/pauses:
     post:
       tags:
@@ -25235,6 +25521,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves/{waveId}/search instead.
       operationId: searchDropsInWave
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleSearchDropsInWave
       parameters:
         - name: waveId
           in: path
@@ -25271,8 +25566,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropWithoutWavesPageWithoutCount"
+        "400":
+          description: >-
+            The route refuses the request: `term` is missing or empty, or `page`
+            or `size` is out of range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /wave-media/prep:
     post:
       tags:
@@ -26122,6 +26429,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves/{id}/leaderboard instead.
       operationId: getWaveLeaderboard
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveLeaderboard
       parameters:
         - name: id
           in: path
@@ -26226,6 +26542,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropsLeaderboardPage"
+        "400":
+          description: >-
+            The route refuses the request: a filter, sort or paging value is not
+            valid, `unvoted_by_me` is set without signing in, or the wave is a
+            chat wave, which has no leaderboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/curations:
     get:
       tags:
@@ -26283,6 +26614,15 @@ paths:
         Deprecated. Use GET /v2/waves/{id}/curations/{curation_id}/drops
         instead.
       operationId: listWaveCurationDrops
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleListWaveCurationDrops
       parameters:
         - name: id
           in: path
@@ -26319,8 +26659,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCurationDropsPage"
+        "400":
+          description: >-
+            The route refuses the request: `page` or `page_size` is out of
+            range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave or curation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/curations/{curationId}:
     post:
       tags:
@@ -31526,7 +31878,9 @@ components:
     ApiAvailableRatingCredit:
       type: object
       required:
-        - credit
+        - cic_credit
+        - rep_credit
+        - wave_rep_credit
       properties:
         cic_credit:
           type: number
@@ -52221,6 +52575,9 @@ components:
           format: int64
         last_modified:
           type: string
+        level:
+          type: number
+          format: int64
     ApiRatingWithProfileInfoAndLevelPage:
       type: object
       required:
@@ -55894,9 +56251,46 @@ components:
         awards:
           type: array
           items:
-            $ref: "#/components/schemas/ApiWaveDecisionAward"
+            $ref: "#/components/schemas/ApiWaveDecisionWinnerAward"
         drop:
           $ref: "#/components/schemas/ApiDrop"
+    ApiWaveDecisionWinnerAward:
+      type: object
+      description: >-
+        An award as V1 wave decisions serve it: the award as it was stored, so
+        the fields that do not apply to it can be null. Awards stored since the
+        native competition runtime also carry `outcome_position`. V2 decisions
+        and a drop's winning context serve the same award as
+        `ApiWaveDecisionAward`, which leaves those fields out.
+      required:
+        - type
+        - description
+      properties:
+        type:
+          $ref: "#/components/schemas/ApiWaveOutcomeType"
+        subtype:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeSubType"
+        description:
+          type: string
+        credit:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeCredit"
+        rep_category:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          format: int64
+          nullable: true
+        outcome_position:
+          type: integer
+          format: int64
+          description: >-
+            The position of the wave outcome this award comes from. Only on
+            awards stored since the native competition runtime.
     ApiWaveDecisionWinnerV2:
       type: object
       required:

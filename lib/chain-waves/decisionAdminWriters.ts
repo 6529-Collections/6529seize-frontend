@@ -17,7 +17,12 @@ import {
 import { getCheckedDecision } from "./entryGateway";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { wavesGateway, type ChainDecision, type ChainWave } from "./gateway";
-import { identityOfWallet, walletSigning, type ChainSigning } from "./signing";
+import {
+  assertGatewayReady,
+  identityOfWallet,
+  walletSigning,
+  type ChainSigning,
+} from "./signing";
 
 /**
  * Pausing, resuming and archiving a decision on the 6529 Network:
@@ -157,6 +162,7 @@ async function managerContext(
   if (input.inDesktop === true) {
     refuse(IN_DESKTOP);
   }
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const decision = await getCheckedDecision(input.decisionId, signal);
   const wave = await wavesGateway.getWave(decision.waveId, signal);
