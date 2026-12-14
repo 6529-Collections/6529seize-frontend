@@ -645,12 +645,12 @@ describe("the money screens", () => {
         : { words: `transactions.do.escrowFund.says.${words}`, values };
 
     // Adding to one: what it then holds, whom it pays once paid out, and
-    // where what it doesn't pay goes back.
+    // where what it doesn't pay goes back, here to the connected wallet.
     const fund = await screen("add-to-held-payment");
     expect(await fund.says({})).toEqual([]);
     expect(await fund.says({ escrowId: FUNDING })).toEqual([
       says("willPay", { wallet: OTHER, amount: amount(10n) }),
-      says("rest", { wallet: WALLET }),
+      says("restHere"),
     ]);
     expect(await fund.says({ escrowId: FUNDING, amount: 6n })).toEqual([
       says("adds", {
@@ -659,7 +659,7 @@ describe("the money screens", () => {
         target: amount(10n),
       }),
       says("willPay", { wallet: OTHER, amount: amount(10n) }),
-      says("rest", { wallet: WALLET }),
+      says("restHere"),
     ]);
     // An amount the payment can't take says nothing of what it then holds.
     expect(await fund.says({ escrowId: FUNDING, amount: 7n })).toHaveLength(2);
@@ -724,6 +724,11 @@ describe("the money screens", () => {
       const s = await screen(slug);
       expect(await s.says({ escrowId: FUNDING })).toEqual([
         says("back", { amount: amount(4n), wallet: REFUND }),
+      ]);
+      // To the connected wallet, it is this wallet, not its address.
+      const home = await screen(slug, ctx({ wallet: REFUND }));
+      expect(await home.says({ escrowId: FUNDING })).toEqual([
+        says("backHere", { amount: amount(4n) }),
       ]);
     }
     escrowRead.mockImplementation((id: Hex) =>

@@ -401,12 +401,23 @@ function fundBeforeSign(
 const units = (value: bigint): DoSayValue => ({ kind: "amount", units: value });
 
 /**
+ * Whether money goes back to the connected wallet `here`, which the words
+ * then call this wallet rather than give its address.
+ */
+const backHere = (facts: EscrowFacts, here: Hex | null): boolean =>
+  here !== null && facts.refundTo.toLowerCase() === here.toLowerCase();
+
+/**
  * Whom paying out `facts` pays, and how much: each payee's wallet, or a
  * prize's places, whose winners take them, and any share a prize pays no
  * one going back. `will`, for adding to one, says it as what happens once
  * it's paid out, and says where what isn't goes back.
  */
-function payoutSays(facts: EscrowFacts, will: boolean): DoSay[] {
+function payoutSays(
+  facts: EscrowFacts,
+  will: boolean,
+  here: Hex | null
+): DoSay[] {
   const says = facts.payouts.map(
     (payout): DoSay =>
       payout.payee === null
@@ -423,26 +434,33 @@ function payoutSays(facts: EscrowFacts, will: boolean): DoSay[] {
             values: { wallet: payout.payee, amount: units(payout.amount) },
           }
   );
-  return will || facts.prize
-    ? [
-        ...says,
-        {
-          words: "transactions.do.escrowFund.says.rest",
-          values: { wallet: facts.refundTo },
-        },
-      ]
-    : says;
+  const rest: DoSay = backHere(facts, here)
+    ? { words: "transactions.do.escrowFund.says.restHere" }
+    : {
+        words: "transactions.do.escrowFund.says.rest",
+        values: { wallet: facts.refundTo },
+      };
+  return will || facts.prize ? [...says, rest] : says;
 }
 
 /** Sending `facts` back, or cancelling it: all it holds goes back. */
-const backSays = (facts: EscrowFacts): DoSay[] => [
-  facts.funded > 0n
-    ? {
-        words: "transactions.do.escrowFund.says.back",
-        values: { amount: units(facts.funded), wallet: facts.refundTo },
-      }
-    : { words: "transactions.do.escrowFund.says.nothingBack" },
-];
+function backSays(facts: EscrowFacts, here: Hex | null): DoSay[] {
+  if (facts.funded <= 0n) {
+    return [{ words: "transactions.do.escrowFund.says.nothingBack" }];
+  }
+  const amount = units(facts.funded);
+  return [
+    backHere(facts, here)
+      ? {
+          words: "transactions.do.escrowFund.says.backHere",
+          values: { amount },
+        }
+      : {
+          words: "transactions.do.escrowFund.says.back",
+          values: { amount, wallet: facts.refundTo },
+        },
+  ];
+}
 
 /** Adding `amount` to `facts`, once it is an amount the payment takes. */
 const addSays = (facts: EscrowFacts, amount: bigint | null): DoSay[] =>
@@ -459,17 +477,23 @@ const addSays = (facts: EscrowFacts, amount: bigint | null): DoSay[] =>
       ]
     : [];
 
-/** What each action does with the picked payment's money. */
+/**
+ * What each action does with the picked payment's money; `here` is the
+ * connected wallet.
+ */
 const ESCROW_SAYS = {
-  fund: (facts, body) => [
+  fund: (facts, body, here) => [
     ...addSays(facts, amountIn(body)),
-    ...payoutSays(facts, true),
+    ...payoutSays(facts, true, here),
   ],
-  release: (facts) => payoutSays(facts, false),
-  refund: (facts) => backSays(facts),
-  cancel: (facts) => backSays(facts),
+  release: (facts, _body, here) => payoutSays(facts, false, here),
+  refund: (facts, _body, here) => backSays(facts, here),
+  cancel: (facts, _body, here) => backSays(facts, here),
 } as const satisfies Readonly<
-  Record<EscrowAction, (facts: EscrowFacts, body: DoBody) => DoSay[]>
+  Record<
+    EscrowAction,
+    (facts: EscrowFacts, body: DoBody, here: Hex | null) => DoSay[]
+  >
 >;
 
 /**
@@ -483,11 +507,11 @@ const escrowSays =
   (
     body: DoBody,
     _reads: EscrowReads,
-    _ctx: DoContext,
+    ctx: DoContext,
     found: DoFound
   ): readonly DoSay[] => {
     const facts = pickedFacts(body, found);
-    return facts === null ? [] : ESCROW_SAYS[action](facts, body);
+    return facts === null ? [] : ESCROW_SAYS[action](facts, body, ctx.wallet);
   };
 
 /**
