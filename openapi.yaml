@@ -25718,6 +25718,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves?view=SEARCH instead.
       operationId: getWaves
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaves
       parameters:
         - name: name
           in: query
@@ -25772,6 +25781,21 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: >-
+            The route refuses the request: a parameter it does not know, or
+            `limit`, `name`, `group_id`, `serial_no_less_than` or
+            `direct_message` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No identity matches `author`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Waves
@@ -26749,6 +26773,15 @@ paths:
         - Waves
       summary: Get info about waves voters (top voters etc)
       operationId: getWaveVotersInfo
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveVotersInfo
       parameters:
         - name: id
           in: path
@@ -26806,6 +26839,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveVotersPage"
+        "400":
+          description: >-
+            The route refuses the request: a parameter it does not know, or
+            `page`, `page_size`, `sort`, `sort_direction` or `drop_id` is not
+            valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/subscriptions:
     post:
       tags:
