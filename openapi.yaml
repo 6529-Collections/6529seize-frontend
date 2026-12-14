@@ -11020,6 +11020,8 @@ paths:
                   $ref: "#/components/schemas/ApiDropCuration"
         "404":
           description: Drop not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     post:
       tags:
         - Drops
