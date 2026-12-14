@@ -15125,6 +15125,15 @@ paths:
         Get identity groups identities. Identities are represented as primary
         wallet addresses
       operationId: getIdentityGroupIdentities
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/user-groups.handlers"
+          name: handleGetIdentityGroupIdentities
       parameters:
         - name: id
           in: path
@@ -15147,7 +15156,13 @@ paths:
                 items:
                   type: string
         "404":
-          description: Group not found
+          description: >-
+            Group not found, or the identity list is neither the group's
+            included nor its excluded list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identities:
     get:
       tags:
@@ -26554,6 +26569,15 @@ paths:
         - Waves
       summary: List curations configured for wave
       operationId: listWaveCurations
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/curations/wave-curations.handlers"
+          name: handleListWaveCurations
       parameters:
         - name: id
           in: path
@@ -26570,6 +26594,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWaveCuration"
+        "404":
+          description: Wave not found, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Waves
