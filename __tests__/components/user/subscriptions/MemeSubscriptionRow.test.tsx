@@ -86,6 +86,47 @@ describe("MemeSubscriptionRow", () => {
     }
   );
 
+  it.each([true, false])(
+    "keeps card 3's confirmed quantity when card 4 is next (read-only: %s)",
+    (readonly) => {
+      renderWithAuth(
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 597,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 10,
+            eligibility_count: 10,
+            eligibility_is_estimate: false,
+          }}
+          eligibilityCount={5}
+          minting_today
+          readonly={readonly}
+          refresh={jest.fn()}
+          first
+          date={null}
+        />
+      );
+
+      expect(screen.getByText("Eligibility x10")).toBeVisible();
+      if (readonly) {
+        expect(
+          screen.getByRole("group", {
+            name: "Subscription quantity for The Memes #597",
+          })
+        ).toHaveTextContent(/^10$/);
+      } else {
+        const quantity = screen.getByRole("combobox");
+        expect(quantity).toBeDisabled();
+        expect(quantity).toHaveValue("10");
+      }
+      expect(commonApiPost).not.toHaveBeenCalled();
+    }
+  );
+
   it("labels the saved request for visitors next to a different forecast", () => {
     renderWithAuth(
       <MemeSubscriptionRow

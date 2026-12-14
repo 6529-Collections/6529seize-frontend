@@ -312,11 +312,11 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       (route) =>
         route.fulfill({
           json: [false, false, true].map((estimated, index) => ({
-            token_id: (cardFourNext ? 596 : 594) + index,
+            token_id: (cardFourNext ? 597 : 596) + index,
             contract: SUBSCRIPTION_CONTRACT,
             subscribed: true,
             subscribed_count: 10,
-            ...(cardFourNext
+            ...(cardFourNext && index !== 0
               ? {}
               : {
                   eligibility_count: estimated ? forecast : 10,
@@ -387,12 +387,26 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     ).toHaveText(/Requested\s*10/);
 
     cardFourNext = true;
+    await page.clock.setFixedTime(new Date("2027-01-06T22:00:00Z"));
     await page.setViewportSize({ width: 1280, height: 900 });
     await loadSubscriptions();
     await expect(
       editionPreference.getByText("Eligibility x5", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
+    await expect(
+      upcoming.getByText("Eligibility x10", { exact: true })
+    ).toBeVisible();
+    await expect(
+      upcoming.getByRole("group", {
+        name: "Subscription quantity for The Memes #597",
+      })
+    ).toHaveText("10");
+    await expect(
+      upcoming.getByRole("group", {
+        name: "Subscription quantity for The Memes #598",
+      })
+    ).toHaveText(/5\s*\/\s*5/);
   });
 
   for (const owner of [true, false]) {

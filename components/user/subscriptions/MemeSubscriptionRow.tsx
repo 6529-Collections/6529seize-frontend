@@ -148,9 +148,10 @@ export default function MemeSubscriptionRow(
     hasForecast &&
     (forecastEligibility === null ||
       props.subscription.eligibility_is_estimate);
-  const requestLimit = showRequestedQuantity
-    ? Math.max(props.eligibilityCount, forecastEligibility ?? 0)
+  const rowEligibility = hasForecast
+    ? (forecastEligibility ?? props.eligibilityCount)
     : props.eligibilityCount;
+  const requestLimit = Math.max(props.eligibilityCount, rowEligibility);
   const forecastMessage = props.subscription.eligibility_is_estimate
     ? "subscriptions.upcoming.estimatedEligibility"
     : "subscriptions.settings.eligibilityBadge";
@@ -181,7 +182,7 @@ export default function MemeSubscriptionRow(
     0,
     showRequestedQuantity
       ? selectedCount
-      : Math.min(selectedCount, props.eligibilityCount)
+      : Math.min(selectedCount, rowEligibility)
   );
   const countOptions = useMemo(
     () => Array.from({ length: requestLimit }, (_, i) => i + 1),
