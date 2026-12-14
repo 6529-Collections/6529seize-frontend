@@ -165,6 +165,28 @@ describe("bodyOf: leaf kinds", () => {
     });
   });
 
+  it("says too many places in the asset's own places, past 18 too", () => {
+    const nineteen = `1.${"1".repeat(19)}`;
+    const six = [leaf("cap", u64, { kind: "amount", decimals: { places: 6 } })];
+    expect(read(six, { cap: nineteen }).problems.get("cap")).toEqual({
+      words: "transactions.doScreen.problem.places",
+      values: { places: 6 },
+    });
+    const whole = [
+      leaf("count", u64, { kind: "amount", decimals: { places: 0 } }),
+    ];
+    expect(read(whole, { count: nineteen }).problems.get("count")).toEqual({
+      words: "transactions.doScreen.problem.whole",
+    });
+    const fake6529 = [leaf("amount", u128, { kind: "amount" })];
+    expect(read(fake6529, { amount: nineteen }).problems.get("amount")).toEqual(
+      {
+        words: "transactions.doScreen.problem.places",
+        values: { places: 18 },
+      }
+    );
+  });
+
   it("waits for the field that gives an amount's places to hold 0 to 18", () => {
     const fields = [
       leaf("cap", u64, { kind: "amount", decimals: { field: "places" } }),

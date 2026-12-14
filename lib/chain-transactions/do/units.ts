@@ -35,7 +35,8 @@ type UnitsRead =
 /**
  * A typed amount in base units of an asset with `decimals` places, read
  * as Send reads $fake6529 (send.ts parseAmount), with no more places
- * than the asset has.
+ * than the asset has. Too many places is said in the asset's own places,
+ * even past the 18 Send's words name.
  */
 export function unitsOf(text: string, decimals: number): UnitsRead {
   if (
@@ -45,18 +46,19 @@ export function unitsOf(text: string, decimals: number): UnitsRead {
   ) {
     return { problem: "transactions.doScreen.cantFill" };
   }
-  const read = parseAmount(text);
-  if ("problem" in read) {
-    return { problem: read.problem };
-  }
-  const drop = 10n ** BigInt(CURRENCY_DECIMALS - decimals);
-  if (read.units % drop !== 0n) {
-    return decimals === 0
+  const tooMany: UnitsRead =
+    decimals === 0
       ? { problem: "transactions.doScreen.problem.whole" }
       : {
           problem: "transactions.doScreen.problem.places",
           values: { places: decimals },
         };
+  const read = parseAmount(text);
+  if ("problem" in read) {
+    return read.problem === "transactions.send.amount.places"
+      ? tooMany
+      : { problem: read.problem };
   }
-  return { units: read.units / drop };
+  const drop = 10n ** BigInt(CURRENCY_DECIMALS - decimals);
+  return read.units % drop === 0n ? { units: read.units / drop } : tooMany;
 }
