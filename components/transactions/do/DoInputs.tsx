@@ -268,19 +268,22 @@ function PickWords({
  * ("ordered", each with its place). An item that can't be picked now
  * shows why. What an item sets in other fields is read from it with the
  * body (fieldValues.ts), never typed in; `onPick` only hears which item
- * was picked.
+ * was picked. Given `labelledBy`, the id of the field's label, the items'
+ * group takes that label's name.
  */
 export function DoPickInput({
   locale,
   id,
   busy,
   describedBy,
+  labelledBy,
   items,
   many,
   typed,
   onChange,
   onPick,
 }: KindInputProps & {
+  readonly labelledBy?: string;
   readonly items: readonly DoPickItem[];
   readonly many?: DoMany;
   readonly onPick?: (item: DoPickItem) => void;
@@ -301,6 +304,7 @@ export function DoPickInput({
     <div
       id={id}
       role={many === undefined ? "radiogroup" : "group"}
+      aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       className="tw-flex tw-flex-col tw-gap-2"
     >

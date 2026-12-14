@@ -94,6 +94,12 @@ function accountKind(field: FormField): "identity" | "wallet" | "account" {
   return wallet === undefined ? "identity" : "account";
 }
 
+/**
+ * The id of the label of the field whose input is `id`, which names the
+ * input's group where it is one (flags, a file's items).
+ */
+const labelIdOf = (id: string): string => `${id}-label`;
+
 /** The input for a leaf field, by its kind. */
 function LeafInput({
   field,
@@ -137,6 +143,7 @@ function LeafInput({
           {...base}
           how={how}
           width={flagsWidth(field.type)}
+          labelledBy={labelIdOf(id)}
           row={env.rowId}
           path={field.path}
         />
@@ -146,6 +153,7 @@ function LeafInput({
         <DoFileInput
           {...base}
           how={how}
+          labelledBy={labelIdOf(id)}
           slug={env.slug}
           path={field.path}
           top={top}
@@ -330,7 +338,7 @@ export function DoFieldInput({
   return (
     <div data-field={field.path}>
       {!tick && (
-        <label htmlFor={id} className={CHAIN_LABEL_CLASS}>
+        <label id={labelIdOf(id)} htmlFor={id} className={CHAIN_LABEL_CLASS}>
           {label}
           {field.optional && (
             <span className="tw-ml-2 tw-font-normal tw-text-iron-400">

@@ -5,8 +5,15 @@ import {
   type FieldEnv,
 } from "@/components/transactions/do/DoFieldInput";
 import type { MessageKey } from "@/i18n/messages";
-import { bytes, bytes32, u8, type CeType } from "@/lib/chain/codec/schema";
+import {
+  address,
+  bytes,
+  bytes32,
+  u8,
+  type CeType,
+} from "@/lib/chain/codec/schema";
 import type { DoField, DoSay } from "@/lib/chain-transactions/do/entry";
+import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
 import type { FormField } from "@/lib/chain-transactions/do/form";
 
 /**
@@ -36,11 +43,13 @@ const ENV: FieldEnv = {
 function Field({
   how,
   type,
+  typed = null,
   problem = null,
   onChange = () => undefined,
 }: {
   readonly how: DoField;
   readonly type: CeType;
+  readonly typed?: Typed;
   readonly problem?: DoSay | null;
   readonly onChange?: (typed: unknown) => void;
 }) {
@@ -58,7 +67,7 @@ function Field({
       field={field}
       at="model"
       top
-      typed={null}
+      typed={typed}
       onChange={onChange}
       env={
         problem === null
@@ -111,6 +120,41 @@ describe("a flags field in a form", () => {
     unmount();
     render(<Field how={bits(1, 256)} type={u8} />);
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("names its ticks' group with the field's label", () => {
+    render(<Field how={bits(1, 2)} type={u8} />);
+    expect(screen.getByRole("group", { name: "Detail" })).toBeInTheDocument();
+  });
+});
+
+describe("a file field in a form", () => {
+  it("names the group of the file's items with the field's label", () => {
+    const wallet = `0x${"01".repeat(20)}`;
+    const typed: Typed = {
+      name: "wallets.txt",
+      picked: [],
+      items: [
+        {
+          key: wallet,
+          value: wallet,
+          say: { words: "transactions.where.coming" as MessageKey },
+        },
+      ],
+    };
+    render(
+      <Field
+        how={{ kind: "file", read: () => null }}
+        type={address}
+        typed={typed}
+      />
+    );
+    expect(
+      screen.getByLabelText("Detail", { selector: "input" })
+    ).toHaveAttribute("type", "file");
+    expect(
+      screen.getByRole("radiogroup", { name: "Detail" })
+    ).toBeInTheDocument();
   });
 });
 

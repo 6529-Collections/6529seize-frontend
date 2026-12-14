@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ChangeEvent } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 
 import { CHAIN_HINT_CLASS } from "@/components/chain-identity/chainIdentityUi";
 import { t } from "@/i18n/messages";
@@ -48,11 +48,12 @@ function fileTyped(
 }
 
 /**
- * Ticks, one for each of the field's bits, in its words. Bits that aren't
- * each one bit once, or a bit too big for the field's `width`, are the
- * entry's mistake: no ticks show, and the field says it can't be filled in
- * (kinds.ts flagsOf). A tick the form started from that isn't one of the
- * bits stays, so the field goes on refusing it.
+ * Ticks, one for each of the field's bits, in its words, in a group the
+ * field's label (`labelledBy`) names. Bits that aren't each one bit once,
+ * or a bit too big for the field's `width`, are the entry's mistake: no
+ * ticks show, and the field says it can't be filled in (kinds.ts flagsOf).
+ * A tick the form started from that isn't one of the bits stays, so the
+ * field goes on refusing it.
  */
 export function DoFlagsInput({
   locale,
@@ -63,12 +64,15 @@ export function DoFlagsInput({
   onChange,
   how,
   width,
+  labelledBy,
   row,
   path,
 }: KindInputProps & {
   readonly how: FlagsHow;
   /** How many bits the field holds (pickRules.ts flagsWidth). */
   readonly width: number;
+  /** The id of the field's label. */
+  readonly labelledBy: string;
   readonly row: string;
   readonly path: string;
 }) {
@@ -77,6 +81,7 @@ export function DoFlagsInput({
     <div
       id={id}
       role="group"
+      aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       className="tw-flex tw-flex-col tw-gap-2"
     >
@@ -111,14 +116,15 @@ export function DoFlagsInput({
 
 /**
  * A file the person chooses, read in the page and never uploaded
- * (fileItems.ts), and its items to pick as a pick's are; what the item
- * picked sets is read with the body (fieldValues.ts). Only the file chosen
- * last is kept, however the reads finish. A file that can't be read gives no items, and its
- * words show under the field (kinds.ts fileOf). Items the entry's own
- * `read` got wrong are its mistake: the field refuses, and the console
- * names the entry (`slug`), the field (`path`) and each mistake. An item
- * may carry what it found only where the field is at the body's top
- * (`top`).
+ * (fileItems.ts), and its items to pick as a pick's are, in a group the
+ * field's label (`labelledBy`) names; what the item picked sets is read
+ * with the body (fieldValues.ts). Only the file chosen last is kept,
+ * however the reads finish; a read still going when the field's entry
+ * changes, or the field goes, is dropped. A file that can't be read gives
+ * no items, and its words show under the field (kinds.ts fileOf). Items the entry's own `read` got wrong are its
+ * mistake: the field refuses, and the console names the entry (`slug`),
+ * the field (`path`) and each mistake. An item may carry what it found
+ * only where the field is at the body's top (`top`).
  */
 export function DoFileInput({
   locale,
@@ -128,11 +134,14 @@ export function DoFileInput({
   typed,
   onChange,
   how,
+  labelledBy,
   slug,
   path,
   top,
 }: KindInputProps & {
   readonly how: FileHow;
+  /** The id of the field's label. */
+  readonly labelledBy: string;
   readonly slug: string;
   readonly path: string;
   /** Whether the field is at the body's top, with no struct or row above it. */
@@ -140,6 +149,13 @@ export function DoFileInput({
 }) {
   const file = isFileTyped(typed) ? typed : null;
   const latest = useRef(0);
+  // A new entry, or the field gone, makes every read still going an old one.
+  useEffect(
+    () => () => {
+      latest.current += 1;
+    },
+    [how]
+  );
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0];
     if (chosen === undefined) {
@@ -189,6 +205,7 @@ export function DoFileInput({
           id={`${id}-items`}
           busy={busy}
           describedBy={describedBy}
+          labelledBy={labelledBy}
           items={file.items}
           {...(how.many === undefined ? {} : { many: how.many })}
           typed={file.picked}
