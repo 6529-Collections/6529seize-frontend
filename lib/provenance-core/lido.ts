@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -25,7 +25,8 @@ import {
   langEntries,
 } from "./recordCatalog";
 import { type XmlElement, type XmlNode, el, textEl, xmlDocument } from "./xml";
-import { entityTokens, isProfileV13 } from "./profileVersions";
+import { isProfileV13 } from "./profileVersions";
+import { entityTokens } from "./tokenKeys";
 
 /** The LIDO namespace, the same for LIDO 1.0 and 1.1. */
 export const LIDO_NAMESPACE = "http://www.lido-schema.org";
@@ -485,7 +486,9 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
       const words = (s: string): string => s.replace(/_/g, " ");
       const kind = String(r.payload.kind);
-      const status = String(b["status"]);
+      // Every PRV_RIGHTS schema requires status, but a payload that breaks its schema can still
+      // match its digest; a missing status is left out of the term.
+      const status = typeof b["status"] === "string" ? b["status"] : undefined;
       // A licence record is named by the licence it cites, with the licence URI, and says its status
       // unless the licence is granted in full. Any other statement, such as a restriction or a
       // takedown that cites a licence, names its kind and status first and takes no licence URI,
@@ -514,8 +517,12 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
           "rightsType",
           isLicence ? licence.uri : undefined,
           [
-            isLicence ? licence.name : `${words(kind)}: ${words(status)}`,
-            isLicence && !granted ? `status: ${words(status)}` : undefined,
+            isLicence
+              ? licence.name
+              : status === undefined
+                ? words(kind)
+                : `${words(kind)}: ${words(status)}`,
+            isLicence && !granted && status !== undefined ? `status: ${words(status)}` : undefined,
             !isLicence && licence !== undefined ? `licence: ${licence.name}` : undefined,
             ...protocol,
             typeof b["scope"] === "string" ? `scope: ${words(b["scope"])}` : undefined,
@@ -592,12 +599,12 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
   const things = ctx.catalog.sameThing(work);
   const ids = new Map<string, { scheme: string; value: string }>();
   for (const t of things) for (const i of identifiers(t)) ids.set(`${i.scheme} ${i.value}`, i);
-  // The Counterparty assets the things name under V1.3, by name (`entityTokens`).
+  // The Counterparty assets the things name, by name, as the token index reads them (`entityTokens`).
   const counterparty = new Set(
     things.flatMap((t) =>
       entityTokens(t.payload)
-        .filter((k) => k.startsWith("counterparty "))
-        .map((k) => k.slice("counterparty ".length)),
+        .filter((k) => k.startsWith("counterparty:"))
+        .map((k) => k.slice("counterparty:".length)),
     ),
   );
   const published: XmlElement[] = [];
@@ -612,7 +619,7 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
     if (uri !== undefined) published.push(identifier("objectPublishedID", uri, LIDO_TERMS.uri));
     else if (i.scheme === "caip19")
       published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "CAIP-19"));
-    // V1.3 gives a `counterparty` identifier a Counterparty asset's name.
+    // A `counterparty` identifier whose value is a Counterparty asset's name.
     else if (i.scheme === "counterparty" && counterparty.has(i.value))
       published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "Counterparty"));
   }

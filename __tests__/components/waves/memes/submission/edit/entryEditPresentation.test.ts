@@ -83,9 +83,27 @@ describe("edit labels and signing guidance", () => {
 
   it("describes the message the wallet really shows", () => {
     const note = getSubmissionFormCopy(base).editCopy?.signingNote;
-    expect(note?.review).toContain("ENTRY_CREATE");
-    expect(note?.review).toContain("costs no gas");
+    // 6529.io's edit keeps its own lines, with nothing of the network's.
+    expect(note?.review).toBe(
+      "Your wallet shows a 6529 message with the action ENTRY_CREATE, this entry's ID and your wallet address. Signing it saves your edit to this entry. It moves no funds and costs no gas."
+    );
+    expect(note?.notice).toBeUndefined();
     expect(JSON.stringify(note)).not.toMatch(/Submit a Meme Card|terms/);
+    expect(JSON.stringify(note)).not.toContain("$fake6529");
+  });
+
+  it("names the fee of an edit on the 6529 Network, and the consent message without an entry ID", () => {
+    const note = getSubmissionFormCopy({ ...base, onNetwork: true }).editCopy
+      ?.signingNote;
+    expect(note?.notice).toBe("Wallet signature · Fee in $fake6529");
+    expect(note?.review).toContain("the edit costs a fee in $fake6529");
+    // The fee is named, not who pays it: the identity's $fake6529 may.
+    expect(note?.review).not.toMatch(/wallet .*pays/);
+    expect(note?.review).toContain("ENTRY_CREATE");
+    expect(note?.review).not.toContain("this entry's ID");
+    expect(note?.wallets).toBe(
+      getSubmissionFormCopy(base).editCopy?.signingNote.wallets
+    );
   });
 });
 

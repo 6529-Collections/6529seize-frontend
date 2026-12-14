@@ -108,7 +108,7 @@ export function assertDecisionOpen(decision: ChainDecision): void {
   if (decision.due) {
     throw new ChainOperationError(
       "rejected",
-      "This decision is counting its result. Try again in a few minutes."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
   }
 }
@@ -208,8 +208,11 @@ async function unlessUnanswered<T>(
   }
 }
 
-/** Whether the author is in the group, or null when the gateway can't say. */
-async function isGroupMember(
+/**
+ * Whether the author is in the group, or null when the gateway can't say.
+ * Wave settings check the admin group with it too.
+ */
+export async function isGroupMember(
   group: { readonly groupId: Hex; readonly version: number },
   author: Hex,
   signal?: AbortSignal

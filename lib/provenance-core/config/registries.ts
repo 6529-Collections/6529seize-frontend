@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/config/registries.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/config/registries.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -22,14 +22,30 @@ export interface RegistryPin {
 export const SEPOLIA_TEST_SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68";
 
 /**
- * The registries governance SafeTxs are built for. The Sepolia Museum registry runs build
- * v1.0.0-beta.3 and holds the 6529 Network Museum catalog. Its address is the CREATE2 address of
- * the tag's creation code with the Safe as owner and the salt
+ * Safe v1.5.0, 1 of 1, that owns the 6529 Network Museum's registry on Ethereum mainnet. It has one
+ * owner and a threshold of 1, so one signer controls the registry: its registrations, publisher,
+ * deletions, successor and ownership.
+ */
+export const MAINNET_MUSEUM_REGISTRY_SAFE: Address = "0x10edE0205ce1b09271a269cD562722c513CB1e6F";
+
+/**
+ * The registries governance SafeTxs are built for. The first is the 6529 Network Museum's registry
+ * on Ethereum mainnet, which holds the Museum's catalog and which the examples read by default. It
+ * runs build v1.0.0, was deployed in block 26,609,074 on 11 December 2026, and sealed release 1,
+ * 3,676 records, in block 26,610,016. The first pin on Sepolia is the Sepolia Museum registry, which
+ * runs the same code, deployed from tag v1.0.0-beta.3. Its address is the CREATE2 address of that
+ * tag's creation code with the Safe as owner and the salt
  * keccak256("6529networkmuseum.sepolia.v1.0.0-beta.3"). The earlier Sepolia Museum registry runs
- * v1.0.0-beta.1 and keeps the catalog's releases 1 to 3 as history; its pin stays, so the Safe can
- * still act on it.
+ * v1.0.0-beta.1 and keeps the Sepolia catalog's releases 1 to 3 as history; its pin stays, so the
+ * Safe can still act on it.
  */
 export const registryPins: readonly RegistryPin[] = [
+  {
+    chainId: 1,
+    registry: "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707",
+    safe: MAINNET_MUSEUM_REGISTRY_SAFE,
+    name: "Museum registry (Ethereum mainnet)",
+  },
   {
     chainId: 11155111,
     registry: "0xD21b24aE64D82685B0752db11Fe6af473999A55C",

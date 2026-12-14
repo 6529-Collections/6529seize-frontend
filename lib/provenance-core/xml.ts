@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/xml.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/xml.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -51,7 +51,7 @@ function checkChild(c: unknown): XmlNode {
 export function el(
   name: string,
   attrs: Record<string, string | number | undefined> | undefined,
-  ...children: (XmlNode | (XmlNode | undefined)[] | undefined | false | null)[]
+  ...children: (XmlNode | (XmlNode | undefined | false | null)[] | undefined | false | null)[]
 ): XmlElement {
   checkName(name, "element");
   const list: [string, string][] = [];
@@ -66,7 +66,7 @@ export function el(
   for (const c of children) {
     if (c === undefined || c === false || c === null) continue;
     if (Array.isArray(c)) {
-      for (const k of c) if (k !== undefined) kids.push(checkChild(k));
+      for (const k of c) if (k !== undefined && k !== false && k !== null) kids.push(checkChild(k));
     } else kids.push(checkChild(c));
   }
   const element: XmlElement = Object.freeze({
@@ -95,9 +95,17 @@ export function textEl(
 // XML 1.0 allows tab, newline, carriage return and U+0020 up, less the surrogates and U+FFFE/U+FFFF.
 const NOT_XML_CHAR = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
 
-/** Text for an element, with `&`, `<` and `>` escaped and non-XML characters removed. */
+/**
+ * Text for an element, with `&`, `<`, `>` and carriage returns escaped and non-XML characters
+ * removed. A parser turns a raw carriage return in text into a line feed, so only `&#13;` keeps it.
+ */
 export function escapeText(text: string): string {
-  return text.replace(NOT_XML_CHAR, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .replace(NOT_XML_CHAR, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\r/g, "&#13;");
 }
 
 /** An attribute value, with quotes, `&`, `<`, `>` and line breaks escaped. */
@@ -106,8 +114,7 @@ export function escapeAttr(text: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;")
     .replace(/\t/g, "&#9;")
-    .replace(/\n/g, "&#10;")
-    .replace(/\r/g, "&#13;");
+    .replace(/\n/g, "&#10;");
 }
 
 function serialize(node: XmlElement, depth: number, out: string[]): void {
