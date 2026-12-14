@@ -1,10 +1,13 @@
 import type { Hex } from "viem";
 
+import "@/i18n/namespaces/transactions";
 import type { CeType, StructType, ValueOf } from "@/lib/chain/codec/schema";
 import type { Say } from "@/lib/chain-transactions/send";
 import { isRecord, whole } from "@/lib/chain-transactions/typedValues";
 import { shortAddress } from "@/lib/chain-transactions/wallet/members";
 import type { RuleMember } from "@/lib/chain-transactions/wallet/policyRules";
+import { refusalWords } from "@/lib/chain-transactions/wallet/refusals";
+import type { WalletRulesRead } from "@/lib/chain-transactions/wallet/walletRules";
 
 import type { DoBody, DoContext, DoField, DoSay } from "../entry";
 
@@ -146,3 +149,35 @@ export const memberText = (member: RuleMember): string =>
   member.address === null
     ? `#${member.index + 1}`
     : shortAddress(member.address);
+
+/** The chain's own words for a refusal of `op`, by its name. */
+const refusedAs = (op: string, name: string): DoSay => ({
+  words: refusalWords(op, name),
+});
+
+/** The first of the nonce lanes a lock and a recovery take (walletOps.ts). */
+const SAFETY_LANE = 8;
+
+/** What a screen of a wallet's own rules reads: them, and who signs. */
+interface OwnRules {
+  /** Null for a wallet with no rules; "unknown" when they didn't read. */
+  readonly rules: WalletRulesRead | null | "unknown";
+  /** The connected wallet, lowercase; null before one is connected. */
+  readonly wallet: Hex | null;
+  /** How long a looser change waits (GET /v1/ops); null when unread. */
+  readonly policyDelayMs: number | null;
+  /**
+   * The rule version at the head (GET /v1/ops); null when unread, which
+   * the timing judges as the later rules (policyChange.ts `stopWaits`).
+   */
+  readonly ruleVersion: number | null;
+}
+
+/** The rules couldn't be read, so the change can't be checked. */
+const UNREAD: DoSay = { words: "transactions.do.member.unread" };
+
+const signersOf = (wallet: Hex | null): readonly string[] =>
+  wallet === null ? [] : [wallet];
+
+export type { OwnRules };
+export { refusedAs, SAFETY_LANE, signersOf, UNREAD };
