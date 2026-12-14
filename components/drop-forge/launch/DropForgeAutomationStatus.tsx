@@ -1,7 +1,7 @@
 "use client";
 import DropForgeActionGroups from "./DropForgeActionGroups";
 import { ApiDropForgeActionStateEnum as ActionState } from "@/generated/models/ApiDropForgeAction";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
 import { ApiDropForgeManualRequestActionEnum as ManualAction } from "@/generated/models/ApiDropForgeManualRequest";
 import { useDropForgeSettings } from "@/hooks/useDropForgeSettings";
@@ -27,6 +27,7 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import Button from "@/components/utils/button/Button";
+import type { DropForgeManualRecording } from "@/hooks/useDropForgeManualWrite";
 import {
   getDropForgeActionGroup,
   getDropForgeActionRetryAt,
@@ -141,18 +142,137 @@ const recoveryCategories = {
   [ManualAction.PublicPhaseAirdrop]: "dropForge.manualCategory.public",
 } as const satisfies Partial<Record<ManualAction, string>>;
 
+type SubmitManualHash = (hash: string, category?: string) => Promise<void>;
+
+function ManualHashRecovery({
+  initialHash = "",
+  busy,
+  submit,
+}: Readonly<{
+  initialHash?: string;
+  busy: boolean;
+  submit: SubmitManualHash;
+}>) {
+  const locale = useBrowserLocale();
+  const fieldId = useId();
+  const [editedHash, setEditedHash] = useState<string>();
+  const [category, setCategory] = useState("");
+  const hash = editedHash ?? initialHash;
+  const valid = /^0x[\da-fA-F]{64}$/.test(hash.trim());
+  const fieldClassName =
+    "tw-w-full tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+  return (
+    <form
+      className="tw-flex tw-max-w-[74ch] tw-flex-col tw-items-start tw-gap-2"
+      action={async () => {
+        if (valid && !busy) await submit(hash.trim(), category || undefined);
+      }}
+    >
+      <label htmlFor={fieldId}>{t(locale, "dropForge.manualHash")}</label>
+      <input
+        id={fieldId}
+        className={`${fieldClassName} tw-font-mono`}
+        value={hash}
+        onChange={(event) => {
+          setEditedHash(event.target.value);
+          setCategory("");
+        }}
+        autoCapitalize="off"
+        autoComplete="off"
+        spellCheck={false}
+      />
+      {valid && (
+        <div className="tw-flex tw-w-full tw-flex-col tw-gap-1">
+          <label htmlFor={`${fieldId}-category`}>
+            {t(locale, "dropForge.manualCategory.label")}
+          </label>
+          <select
+            id={`${fieldId}-category`}
+            value={category}
+            className={fieldClassName}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            <option value="">
+              {t(locale, "dropForge.manualCategory.default")}
+            </option>
+            {Object.entries(recoveryCategories).map(([value, message]) => (
+              <option key={value} value={value}>
+                {t(locale, message)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <Button type="submit" variant="secondary" disabled={busy || !valid}>
+        {t(locale, "dropForge.recordTransaction")}
+      </Button>
+    </form>
+  );
+}
+
+function ManualWalletRecovery({
+  busy,
+  submit,
+  cancel,
+}: Readonly<{
+  busy: boolean;
+  submit: SubmitManualHash;
+  cancel: () => void;
+}>) {
+  const locale = useBrowserLocale();
+  const holdHelpId = useId();
+  const [showHashField, setShowHashField] = useState(false);
+  return showHashField ? (
+    <div className="tw-space-y-2">
+      <ManualHashRecovery busy={busy} submit={submit} />
+      <Button
+        variant="secondary"
+        disabled={busy}
+        onClick={() => setShowHashField(false)}
+      >
+        {t(locale, "dropForge.keepWaitingForWallet")}
+      </Button>
+    </div>
+  ) : (
+    <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
+      <Button
+        variant="secondary"
+        disabled={busy}
+        onClick={() => setShowHashField(true)}
+      >
+        {t(locale, "dropForge.sentManualTransaction")}
+      </Button>
+      <div className="tw-space-y-1">
+        <p id={holdHelpId} className="tw-mb-0 tw-text-sm tw-text-iron-300">
+          {t(locale, "dropForge.clearWalletHoldHelp")}
+        </p>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={cancel}
+          aria-describedby={holdHelpId}
+        >
+          {t(locale, "dropForge.cancelManual")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function DropForgeAutomationStatus({
   claimId,
   onConfirmedWork,
-}: Readonly<{ claimId: number; onConfirmedWork: () => void }>) {
+  recording,
+}: Readonly<{
+  claimId: number;
+  onConfirmedWork: () => void;
+  recording?: DropForgeManualRecording | null;
+}>) {
   const { contract } = useDropForgeMintingConfig();
   const { requestAuth } = useAuth();
   const locale = useBrowserLocale();
   const query = useDropForgeLaunch(claimId, { watch: true });
   const settings = useDropForgeSettings();
-  const [hash, setHash] = useState("");
-  const [category, setCategory] = useState("");
-  const canRecordHash = /^0x[\da-fA-F]{64}$/.test(hash);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -231,20 +351,12 @@ export default function DropForgeAutomationStatus({
       setBusy(false);
     }
   }
-  async function recover(cancel: boolean) {
+  async function recover(hash?: string, category?: string) {
     setBusy(true);
     setError(null);
     try {
       if (!(await requestAuth()).success) return;
-      await finishForgeManual(
-        contract,
-        claimId,
-        null,
-        cancel ? undefined : hash,
-        cancel ? undefined : category
-      );
-      setHash("");
-      setCategory("");
+      await finishForgeManual(contract, claimId, null, hash, category);
       await query.refetch();
     } catch (e) {
       setError(getToastErrorDetails(e) ?? t(locale, "dropForge.recoveryError"));
@@ -345,62 +457,40 @@ export default function DropForgeAutomationStatus({
           payArtistEnabled={settings.data?.pay_artist_enabled}
           onChange={() => query.refetch()}
         />
-        {launch.manual_pending && (
-          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-            <label>
-              {t(locale, "dropForge.manualHash")}
-              <input
-                value={hash}
-                onChange={(event) => {
-                  setHash(event.target.value);
-                  setCategory("");
-                }}
-                className="tw-ml-2 tw-rounded-lg tw-bg-iron-800 tw-p-2"
-              />
-            </label>
-            {canRecordHash && (
-              <label>
-                {t(locale, "dropForge.manualCategory.label")}
-                <select
-                  value={category}
-                  onChange={(event) => setCategory(event.target.value)}
-                  className="tw-ml-2 tw-rounded-lg tw-bg-iron-800 tw-p-2"
-                >
-                  <option value="">
-                    {t(locale, "dropForge.manualCategory.default")}
-                  </option>
-                  {Object.entries(recoveryCategories).map(
-                    ([value, message]) => (
-                      <option key={value} value={value}>
-                        {t(locale, message)}
-                      </option>
-                    )
-                  )}
-                </select>
-              </label>
-            )}
-            <Button
-              variant="secondary"
-              className="tw-max-w-full !tw-whitespace-normal"
-              disabled={busy || !canRecordHash}
-              onClick={() => {
-                void recover(false);
-              }}
-            >
-              {t(locale, "dropForge.recordTransaction")}
-            </Button>
-            <Button
-              variant="secondary"
-              className="tw-max-w-full !tw-whitespace-normal"
-              disabled={busy}
-              onClick={() => {
-                void recover(true);
-              }}
-            >
-              {t(locale, "dropForge.cancelManual")}
-            </Button>
-          </div>
-        )}
+        {launch.manual_wallet_hold &&
+          (recording ? (
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+              <span role="status">
+                {t(
+                  locale,
+                  recording.failed
+                    ? "dropForge.recordingWalletHashFailed"
+                    : "dropForge.recordingWalletHash"
+                )}
+              </span>
+              {recording.failed && (
+                <Button variant="secondary" onClick={recording.retry}>
+                  {t(locale, "dropForge.retryRecordingWalletHash")}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ManualWalletRecovery
+              busy={busy}
+              submit={recover}
+              cancel={() => void recover()}
+            />
+          ))}
+        {launch.manual_transactions_needing_review?.map((hash) => (
+          <details key={hash}>
+            <summary>{t(locale, "dropForge.reviewManualTransaction")}</summary>
+            <ManualHashRecovery
+              busy={busy}
+              initialHash={hash}
+              submit={recover}
+            />
+          </details>
+        ))}
       </DropForgeAccordionSection>
     </section>
   );

@@ -18,6 +18,7 @@ import "@/i18n/namespaces/drop-forge";
 import DropForgeTransactionRecovery from "./DropForgeTransactionRecovery";
 import DropForgeSupplyEvidence from "./DropForgeSupplyEvidence";
 import {
+  getAutomatedConfirmationStatus,
   getInlineStatusLabel,
   getManualInlineStatus,
 } from "./DropForgeInlineStatus";
@@ -151,6 +152,7 @@ function ActionRow({
       ? (action.label ?? launch.phases[action.phase]?.name)
       : t(locale, labelKey);
   const manual = getManualInlineStatus(action, launch.chain_id);
+  const automated = getAutomatedConfirmationStatus(action, launch.chain_id);
   const stateLabel = actionStatus(
     action,
     now,
@@ -202,7 +204,10 @@ function ActionRow({
               : "tw-text-iron-400"
           }`}
         >
-          {manualLabel ?? t(locale, stateLabel)}
+          {manualLabel ??
+            (automated
+              ? getInlineStatusLabel(locale, automated)
+              : t(locale, stateLabel))}
         </span>
       </div>
       {unfilledCards > 0 && (

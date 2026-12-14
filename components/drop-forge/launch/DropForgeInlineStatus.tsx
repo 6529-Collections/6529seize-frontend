@@ -126,6 +126,25 @@ export function getManualInlineStatus(
   };
 }
 
+export function getAutomatedConfirmationStatus(
+  action: ApiDropForgeAction,
+  chainId: number
+): Status | undefined {
+  if (
+    action.state !== State.Signed ||
+    action.confirmations === undefined ||
+    action.required_confirmations === undefined
+  )
+    return undefined;
+  return {
+    key: "mined",
+    hash: action.hash ?? undefined,
+    chainId,
+    confirmations: action.confirmations,
+    requiredConfirmations: action.required_confirmations,
+  };
+}
+
 function getRowStatus(
   actions: ApiDropForgeAction[],
   waiting: Status | undefined,
@@ -173,6 +192,10 @@ function getRowStatus(
     (status) => status.key === "submitted" || status.key === "mined"
   );
   if (review || inFlight) return review ?? inFlight;
+  const automated = actions
+    .map((action) => getAutomatedConfirmationStatus(action, chainId))
+    .find((status) => status !== undefined);
+  if (automated) return automated;
   if (waiting) return waiting;
   if (
     actions.some(

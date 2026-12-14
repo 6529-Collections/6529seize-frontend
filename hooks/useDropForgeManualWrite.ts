@@ -42,6 +42,10 @@ export type DropForgeManualSubmission = {
   action: string | undefined;
   configPhase: string | undefined;
 };
+export type DropForgeManualRecording = {
+  failed: boolean;
+  retry: () => void;
+};
 type VolatileProof = {
   key: string;
   pending: PendingManual & { hash: string };
@@ -216,7 +220,7 @@ export function useDropForgeManualWrite(
     }
     attempt.current = null;
   }, [hash, key]);
-  useManualProofRecovery(
+  const recording = useManualProofRecovery(
     contract,
     claim,
     key,
@@ -259,7 +263,7 @@ export function useDropForgeManualWrite(
           configPhase: submittedAttempt.configPhase,
         }
       : null;
-  return { execute, submitted };
+  return { execute, submitted, recording };
 }
 
 function useManualProofRecovery(
@@ -274,6 +278,13 @@ function useManualProofRecovery(
   const locale = useBrowserLocale();
   const client = useQueryClient();
   const registeredSubmission = useRef<RegisteredSubmission | null>(null);
+  const [recording, setRecording] = useState<{
+    key: string;
+    hash: string;
+    failed: boolean;
+  } | null>(null);
+  const retryRecovery = useRef<(() => void) | null>(null);
+  const retry = useCallback(() => retryRecovery.current?.(), []);
   useEffect(() => {
     const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
@@ -304,10 +315,18 @@ function useManualProofRecovery(
     async function registerProof() {
       const held =
         volatileProof.current?.key === key ? volatileProof.current : null;
+      let recordingHash: string | undefined;
       try {
         const raw = held ? null : localStorage.getItem(key);
         const saved = held?.pending ?? pendingManual(key);
         if (!saved?.hash) return;
+        const savedHash = saved.hash;
+        recordingHash = savedHash;
+        setRecording((current) =>
+          current?.key === key && current.hash === savedHash
+            ? current
+            : { key, hash: savedHash, failed: false }
+        );
         await finishForgeManual(
           contract,
           claim,
@@ -316,6 +335,7 @@ function useManualProofRecovery(
           saved.action
         );
         if (stopped) return;
+        setRecording({ key, hash: savedHash, failed: false });
         const launchState = client.getQueryState(queryKey);
         registeredSubmission.current = {
           key,
@@ -330,7 +350,9 @@ function useManualProofRecovery(
         };
         acknowledge(raw, held);
       } catch {
-        /* Retain the exact proof for retry; never acquire a new lease. */
+        if (recordingHash && isActive()) {
+          setRecording({ key, hash: recordingHash, failed: true });
+        }
         reportStorageFailure(held);
       }
     }
@@ -382,6 +404,9 @@ function useManualProofRecovery(
     function finishRefresh(submitted: RegisteredSubmission) {
       if (stopped || registeredSubmission.current !== submitted) return;
       registeredSubmission.current = null;
+      setRecording((current) =>
+        current?.key === key && current.hash === submitted.hash ? null : current
+      );
       if (submitted.attemptId !== undefined)
         clearSubmission(submitted.attemptId);
     }
@@ -395,12 +420,14 @@ function useManualProofRecovery(
         recovering = false;
       }
     }
+    retryRecovery.current = () => void recover();
     void recover();
     const timer = setInterval(() => {
       void recover();
     }, RECOVERY_INTERVAL);
     return () => {
       stopped = true;
+      retryRecovery.current = null;
       clearInterval(timer);
     };
   }, [
@@ -414,4 +441,5 @@ function useManualProofRecovery(
     volatileProof,
     clearSubmission,
   ]);
+  return recording?.key === key ? { failed: recording.failed, retry } : null;
 }

@@ -33,6 +33,7 @@ import {
 import CraftLaunchActions from "@/components/drop-forge/craft/CraftLaunchActions";
 import ProcessAndFinalize from "@/components/distribution-plan-tool/review-distribution-plan/ProcessAndFinalize";
 import {
+  finishForgeManual,
   getForgeLaunch,
   requestForgeLaunch,
   latestForgeProcess,
@@ -58,6 +59,7 @@ import {
   type ApiDropForgeJob,
 } from "@/generated/models/ApiDropForgeJob";
 jest.mock("@/services/api/drop-forge-api", () => ({
+  finishForgeManual: jest.fn(),
   getForgeLaunch: jest.fn(),
   requestForgeLaunch: jest.fn(),
   latestForgeProcess: jest.fn(),
@@ -240,7 +242,7 @@ it("shows submitted and mined transactions on their own row with the explorer li
   render(<DropForgeInlineStatus status={status?.team} />);
   expect(screen.getByText("On-chain · verifying")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
+    screen.getByRole("link", { name: /View Tx .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
 });
 
@@ -381,7 +383,7 @@ it("links a verified phase update to its confirmed manual receipt", () => {
 
   expect(screen.getByText("Phase update verified")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
+    screen.getByRole("link", { name: /View Tx .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
 });
 
@@ -583,12 +585,13 @@ it.each([
     fireEvent.click(screen.getByText("Phase 0 setup").closest("summary")!);
     expect(screen.getByText("Initialized on-chain")).toBeVisible();
     if (explorer)
-      expect(
-        screen.getByRole("link", { name: "View transaction" })
-      ).toHaveAttribute("href", `${explorer}/tx/${action.hash}`);
+      expect(screen.getByRole("link", { name: "View Tx" })).toHaveAttribute(
+        "href",
+        `${explorer}/tx/${action.hash}`
+      );
     else
       expect(
-        screen.queryByRole("link", { name: "View transaction" })
+        screen.queryByRole("link", { name: "View Tx" })
       ).not.toBeInTheDocument();
   }
 );
@@ -754,8 +757,11 @@ it("starts collapsed on each visit and only toggles when the operator chooses", 
 
   fireEvent.click(toggle);
   expect(
-    screen.getByRole("textbox", { name: "Manual transaction hash" })
-  ).toBeVisible();
+    screen.queryByRole("textbox", { name: "Manual transaction hash" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Clear wallet hold" })
+  ).not.toBeInTheDocument();
   setManualPending(false);
   await waitFor(() => expect(status).toHaveTextContent("In progress"));
   expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -808,6 +814,7 @@ it("preserves the recovery hash and collapse choice when the claim details load"
   jest.mocked(getForgeLaunch).mockResolvedValue({
     ...launch(false),
     manual_pending: true,
+    manual_wallet_hold: true,
   });
   type ContentProps = ComponentProps<typeof DropForgeLaunchClaimContent>;
   const props = {
@@ -825,6 +832,9 @@ it("preserves the recovery hash and collapse choice when the claim details load"
     name: "Automatic launch progress",
   });
   fireEvent.click(toggle);
+  fireEvent.click(
+    screen.getByRole("button", { name: "I sent the transaction" })
+  );
   const hashField = screen.getByRole("textbox", {
     name: "Manual transaction hash",
   });
@@ -855,6 +865,102 @@ it("preserves the recovery hash and collapse choice when the claim details load"
   fireEvent.click(toggle);
   expect(hashField).toBeVisible();
   expect(hashField).toHaveValue(hash);
+});
+
+it("offers the hash form only after the operator identifies a missing submission", async () => {
+  jest.mocked(getForgeLaunch).mockResolvedValue({
+    ...launch(false),
+    manual_pending: true,
+    manual_wallet_hold: true,
+  });
+  renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  );
+  expect(
+    screen.getByRole("button", { name: "Clear wallet hold" })
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("textbox", { name: "Manual transaction hash" })
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "I sent the transaction" })
+  );
+  expect(
+    screen.queryByRole("button", { name: "Clear wallet hold" })
+  ).not.toBeInTheDocument();
+  const hash = `0x${"a".repeat(64)}`;
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Manual transaction hash" }),
+    {
+      target: { value: hash },
+    }
+  );
+  fireEvent.change(screen.getByRole("combobox", { name: "Airdrop category" }), {
+    target: { value: "TEAM_AIRDROP" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Record transaction" }));
+  await waitFor(() => {
+    expect(finishForgeManual).toHaveBeenCalledWith(
+      "0xcreator",
+      123,
+      null,
+      hash,
+      "TEAM_AIRDROP"
+    );
+  });
+});
+
+it("uses the captured hash for a failed recording without offering to clear its hold", async () => {
+  const retry = jest.fn();
+  jest.mocked(getForgeLaunch).mockResolvedValue({
+    ...launch(false),
+    manual_pending: true,
+    manual_wallet_hold: true,
+  });
+  renderUI(
+    <DropForgeAutomationStatus
+      claimId={123}
+      onConfirmedWork={jest.fn()}
+      recording={{ failed: true, retry }}
+    />
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  );
+  expect(
+    screen.queryByRole("button", { name: "Clear wallet hold" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("textbox", { name: "Manual transaction hash" })
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Retry recording" }));
+  expect(retry).toHaveBeenCalledTimes(1);
+});
+
+it("displays the backend confirmation target for an automated transaction", async () => {
+  const current = launch(false);
+  Object.assign(current.actions[0]!, {
+    state: ActionState.Signed,
+    hash: `0x${"a".repeat(64)}`,
+    confirmations: 5,
+    required_confirmations: 6,
+  });
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  );
+  const setup = screen.getByText("Phase 0 setup").closest("summary");
+  if (setup && !setup.parentElement?.hasAttribute("open"))
+    fireEvent.click(setup);
+  expect(screen.getByText("On-chain · 5 of 6 confirmations")).toBeVisible();
+  expect(screen.getByRole("link", { name: "View Tx" })).toBeVisible();
 });
 
 it("keeps manual initialization actionable under the closed blocked automation panel", async () => {
@@ -1632,7 +1738,7 @@ it("updates the collapsed Phase 0 row when a batched airdrop finishes", async ()
   const opening = summary.closest("details")!;
   expect(summary).toHaveTextContent("1 of 2 complete");
   expect(
-    within(opening).getByRole("link", { name: "View transaction" })
+    within(opening).getByRole("link", { name: "View Tx" })
   ).not.toBeVisible();
 
   act(() => {
@@ -1648,7 +1754,7 @@ it("updates the collapsed Phase 0 row when a batched airdrop finishes", async ()
   expect(opening).not.toHaveAttribute("open");
   fireEvent.click(summary);
   expect(
-    within(opening).getByRole("link", { name: "View transaction" })
+    within(opening).getByRole("link", { name: "View Tx" })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
 });
 
@@ -1806,7 +1912,7 @@ it.each([
     if (state === ActionState.Confirmed)
       expect(within(phase).getByText("Completed manually")).toBeVisible();
     const receipt = within(phase).getByRole("link", {
-      name: "View transaction",
+      name: "View Tx",
     });
     expect(receipt).toHaveAttribute(
       "href",
@@ -1858,7 +1964,7 @@ it("shows the Research receipt in the launch page's Research tab", () => {
   );
   expect(screen.getByText("Waiting for finalized supply")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
+    screen.getByRole("link", { name: /View Tx .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
   expect(
     screen.getByRole("button", { name: "Airdrop to Research x110" })

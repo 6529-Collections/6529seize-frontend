@@ -18,6 +18,14 @@ import { HttpFile } from '../http/http';
 export class ApiDropForgeLaunch {
     'metadata_location'?: string;
     'manual_pending'?: boolean;
+    /**
+    * A wallet operation is open and its transaction has not been registered
+    */
+    'manual_wallet_hold'?: boolean;
+    /**
+    * Recorded transaction hashes that need operator review before reconciliation
+    */
+    'manual_transactions_needing_review'?: Array<string>;
     'id': string;
     'revision': number;
     'state': ApiDropForgeLaunchStateEnum;
@@ -47,6 +55,18 @@ export class ApiDropForgeLaunch {
             "name": "manual_pending",
             "baseName": "manual_pending",
             "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "manual_wallet_hold",
+            "baseName": "manual_wallet_hold",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "manual_transactions_needing_review",
+            "baseName": "manual_transactions_needing_review",
+            "type": "Array<string>",
             "format": ""
         },
         {

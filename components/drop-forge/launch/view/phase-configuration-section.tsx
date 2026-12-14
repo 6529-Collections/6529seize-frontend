@@ -287,7 +287,7 @@ function DropForgePhaseConfigurationSection({
         status={inlineStatuses?.setup}
         isInitialization={selectedPhase === "phase0"}
         heading={
-          <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-white">
+          <h3 className="tw-m-0 tw-text-base tw-font-medium tw-text-white">
             {t(locale, "dropForge.phaseConfiguration")}
           </h3>
         }

@@ -39707,6 +39707,12 @@ components:
           description: The indexed supply must include the verified manual Research receipt
         manual_transaction:
           $ref: "#/components/schemas/ApiDropForgeManualProgress"
+        confirmations:
+          type: integer
+          description: Confirmations observed for the current automated transaction
+        required_confirmations:
+          type: integer
+          description: Confirmations required to settle the automated transaction
         supply_evidence:
           $ref: "#/components/schemas/ApiDropForgeSupplyEvidence"
         payment_recipient:
@@ -39920,6 +39926,18 @@ components:
           type: string
         manual_pending:
           type: boolean
+        manual_wallet_hold:
+          type: boolean
+          description: >-
+            A wallet operation is open and its transaction has not been
+            registered
+        manual_transactions_needing_review:
+          type: array
+          description: >-
+            Recorded transaction hashes that need operator review before
+            reconciliation
+          items:
+            type: string
         id:
           type: string
         revision:
