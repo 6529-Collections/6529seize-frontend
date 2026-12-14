@@ -7,6 +7,7 @@ import {
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { readWalletBalance } from "@/lib/chain-identity/state";
+import { countHeldUntil } from "@/lib/chain-waves/countHolds";
 import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   readSettlement,
@@ -106,6 +107,26 @@ const signsAndLands = (drafted = draft()) =>
     }
   );
 
+/** The gateway drafts; the wallet signs; then the wait ends with `error`. */
+const signsAndThrows = (error: Error) =>
+  run.mockImplementationOnce(
+    async (
+      _request: unknown,
+      _type: unknown,
+      signer: { sign: (value: unknown) => Promise<unknown> }
+    ) => {
+      await signer.sign(draft());
+      throw error;
+    }
+  );
+
+/** How a write ended: "resolved", or the message it threw. */
+const outcomeOf = (write: Promise<unknown>): Promise<string> =>
+  write.then(
+    () => "resolved",
+    (error: unknown) => (error instanceof Error ? error.message : String(error))
+  );
+
 const input = (overrides: Record<string, unknown> = {}) => ({
   decisionId: DECISION,
   scope: SCOPE,
@@ -115,6 +136,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
 let clock: jest.SpyInstance<number, []>;
 
 beforeEach(() => {
+  localStorage.clear();
   jest.clearAllMocks();
   run.mockReset();
   read.mockReset();
@@ -336,5 +358,72 @@ describe("countChainResult", () => {
       )
     );
     expect(onSigned).toHaveBeenCalledWith(TX, EXPIRES);
+  });
+
+  it("holds a sent count no block took yet, and sends no second one of that result", async () => {
+    signsAndThrows(new ChainOperationError("timeout", "not yet"));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "Your count was sent to the 6529 Network but isn't in a block yet."
+    );
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+
+    signsAndLands();
+    const second = await outcomeOf(countChainResult(config, WALLET, input()));
+    expect(second).toBe(
+      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+    );
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the count at the head the wallet signed against", async () => {
+    read
+      .mockResolvedValueOnce(settlement())
+      .mockResolvedValueOnce(settlement({ scored: 32 }));
+    signsAndThrows(new ChainOperationError("timeout", "not yet"));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "isn't in a block yet"
+    );
+    expect(countHeldUntil(settlement({ scored: 32 }), NOW)).toBe(EXPIRES);
+    expect(countHeldUntil(settlement({ scored: 33 }), NOW)).toBeNull();
+  });
+
+  it("lets the count go once a block took it, so the next one can go", async () => {
+    signsAndLands();
+    await countChainResult(config, WALLET, input());
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+    signsAndLands();
+    await expect(
+      countChainResult(config, WALLET, input())
+    ).resolves.toBeDefined();
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets the count go when a block refused it", async () => {
+    signsAndThrows(
+      new ChainOperationError(
+        "failed",
+        "The 6529 Network refused this change: RESULT_NOT_DUE.",
+        "RESULT_NOT_DUE"
+      )
+    );
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "RESULT_NOT_DUE"
+    );
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+  });
+
+  it("holds nothing when the wallet declines to sign", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        walletSign().mockRejectedValueOnce(new Error("User rejected"));
+        return signer.sign(draft());
+      }
+    );
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow();
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
   });
 });
