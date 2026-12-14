@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -146,6 +147,12 @@ export default function ChainIdentityProfile({
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
 
+  // Each colour's swatch, so Clear can hand focus to it: the button goes away
+  // once the colour is off.
+  const swatches = useRef<
+    Partial<Record<"banner1" | "banner2", HTMLInputElement | null>>
+  >({});
+
   const start = () => {
     if (!current.data) {
       return;
@@ -182,6 +189,9 @@ export default function ChainIdentityProfile({
         </label>
         <div className="tw-flex tw-min-h-10 tw-items-center tw-gap-3">
           <input
+            ref={(node) => {
+              swatches.current[key] = node;
+            }}
             id={`chain-profile-${key}`}
             type="color"
             className={COLOR_SWATCH_CLASS}
@@ -207,7 +217,11 @@ export default function ChainIdentityProfile({
               size="xs"
               aria-label={t(locale, CLEAR_KEYS[key])}
               disabled={action.busy || !current.data}
-              onClick={() => set(key, "")}
+              onClick={() => {
+                // The swatch then reads "Not set" where the button was.
+                flushSync(() => set(key, ""));
+                swatches.current[key]?.focus();
+              }}
             >
               {t(locale, "chainIdentity.profile.colorClear")}
             </Button>

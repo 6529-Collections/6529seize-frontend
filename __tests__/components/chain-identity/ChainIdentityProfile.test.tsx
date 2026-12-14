@@ -172,11 +172,14 @@ it("takes a banner colour off with Clear, and saves the field empty", async () =
   ).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Clear banner color 2" }));
   expect(second).toHaveAccessibleDescription("Not set");
+  // Clear goes away with the colour, so focus moves to its swatch.
+  expect(second).toHaveFocus();
   expect(save).toBeDisabled();
   const clear = screen.getByRole("button", { name: "Clear banner color 1" });
   expect(clear).toHaveTextContent("Clear");
   fireEvent.click(clear);
   expect(first).toHaveAccessibleDescription("Not set");
+  expect(first).toHaveFocus();
   expect(
     screen.queryByRole("button", { name: "Clear banner color 1" })
   ).not.toBeInTheDocument();
