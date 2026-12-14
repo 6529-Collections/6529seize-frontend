@@ -316,6 +316,12 @@ describe("a text field its entry encodes to bytes", () => {
       value: "0x",
     });
   });
+
+  it("gives an encoder's upper-case bytes in lower case", () => {
+    expect(
+      textBytesOf(ADDRESS, giving("0x04C000020106000FA1"), bytes(64))
+    ).toEqual({ value: ENCODED });
+  });
 });
 
 describe("word and encoded text fields in a body", () => {

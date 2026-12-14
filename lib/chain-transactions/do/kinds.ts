@@ -156,8 +156,9 @@ function encoded(bytes: TextBytes, text: string): Hex | null {
 /**
  * A text field's value where its entry encodes the text to bytes itself
  * (entry.ts `bytes`, a binary multiaddr): the bytes it gives, where they
- * fit the field. Text it can't encode, or bytes too many or too few for
- * the field, are refused in the words for text the field can't take.
+ * fit the field, in lower case as the body takes them. Text it can't
+ * encode, or bytes too many or too few for the field, are refused in the
+ * words for text the field can't take.
  */
 export function textBytesOf(
   text: string,
@@ -166,6 +167,6 @@ export function textBytesOf(
 ): Parsed {
   const hex = encoded(bytes, text);
   return hex !== null && bytesFit(hex, type)
-    ? { value: hex }
+    ? { value: hex.toLowerCase() as Hex }
     : say(`${P}.text`);
 }
