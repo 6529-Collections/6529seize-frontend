@@ -459,9 +459,7 @@ describe("a file field", () => {
     const { rerender, unmount } = render(<FileField onTyped={onTyped} />);
     const before = slowFile("before.txt");
     choose(before.file);
-    rerender(
-      <FileField how={{ ...ONE_OF, many: "any" }} onTyped={onTyped} />
-    );
+    rerender(<FileField how={{ ...ONE_OF, many: "any" }} onTyped={onTyped} />);
     before.finish(`${ONE}\n`);
     await waitFor(() => expect(readWallets).toHaveBeenCalledTimes(1));
     await settle();
