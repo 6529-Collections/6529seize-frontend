@@ -201,6 +201,10 @@ function getRowStatus(
     (status) => status.key === "submitted" || status.key === "mined"
   );
   if (review || inFlight) return review ?? inFlight;
+  const blocked = actions.find(isDropForgeActionBlocked);
+  if (blocked) {
+    return { key: "blocked", detail: blocked.attempt_error ?? undefined };
+  }
   const automated = actions
     .map((action) => getAutomatedConfirmationStatus(action, chainId))
     .find((status) => status !== undefined);
@@ -212,10 +216,6 @@ function getRowStatus(
     )
   )
     return { key: "automationOff" };
-  const blocked = actions.find((action) => isDropForgeActionBlocked(action));
-  if (blocked) {
-    return { key: "blocked", detail: blocked.attempt_error ?? undefined };
-  }
   const retrying = actions.find(
     (action) => getDropForgeActionRetryAt(action) !== undefined
   );

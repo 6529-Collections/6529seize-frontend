@@ -48,10 +48,15 @@ export type DropForgeManualRecording = {
   retry: () => void;
   replace: (hash: string, category?: string) => Promise<void>;
 };
-type ReplacementProof = { hash: string; category?: string | undefined };
+type CapturedProof = PendingManual & { hash: string };
+type ReplacementProof = {
+  hash: string;
+  category: string | undefined;
+  original: CapturedProof;
+};
 type VolatileProof = {
   key: string;
-  pending: PendingManual & { hash: string };
+  pending: CapturedProof;
   notified: boolean;
 };
 type RegisteredSubmission = {
@@ -100,6 +105,17 @@ function pendingManual(key: string): PendingManual | null {
     return null;
   }
 }
+function matchesCapturedProof(
+  saved: PendingManual | null | undefined,
+  original: CapturedProof
+) {
+  return (
+    saved?.hash === original.hash &&
+    saved.attempt_id === original.attempt_id &&
+    saved.lease === original.lease
+  );
+}
+
 export function useDropForgeManualWrite(
   contract: string,
   claim: number,
@@ -276,33 +292,19 @@ function useManualProofRecovery(
   hash: string | undefined,
   volatileProof: RefObject<VolatileProof | null>,
   clearSubmission: (id: string) => void
-) {
+): DropForgeManualRecording | null {
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
   const client = useQueryClient();
   const registeredSubmission = useRef<RegisteredSubmission | null>(null);
-  const [recording, setRecording] = useState<{
-    key: string;
-    hash: string;
-    failed: boolean;
-    busy: boolean;
-  } | null>(null);
-  const recoverProof = useRef<
-    ((replacement?: ReplacementProof) => Promise<void>) | null
+  const [recording, setRecording] = useState<
+    (DropForgeManualRecording & { key: string; hash: string }) | null
   >(null);
-  const retry = useCallback(() => void recoverProof.current?.(), []);
-  const replace = useCallback(
-    async (replacementHash: string, category?: string) => {
-      if (!recoverProof.current)
-        throw new Error(t(locale, "dropForge.manualRecoveryError"));
-      await recoverProof.current({ hash: replacementHash, category });
-    },
-    [locale]
-  );
   useEffect(() => {
     const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
     let recovering: Promise<void> | undefined;
+    let acknowledgedProof: CapturedProof | undefined;
     const isActive = () => !stopped;
     function acknowledge(raw: string | null, held: VolatileProof | null) {
       if (stopped) return;
@@ -326,22 +328,45 @@ function useManualProofRecovery(
         }),
       });
     }
+    function recordingControls(original: CapturedProof) {
+      return {
+        retry: () => void recover(),
+        replace: (replacementHash: string, category?: string) =>
+          recover({ hash: replacementHash, category, original }),
+      };
+    }
+
+    function shouldRecordReplacement(
+      replacement: ReplacementProof,
+      saved: PendingManual | null
+    ) {
+      if (matchesCapturedProof(acknowledgedProof, replacement.original)) {
+        setToast({
+          type: "warning",
+          message: t(locale, "dropForge.originalTransactionRecorded"),
+        });
+        return false;
+      }
+      if (!matchesCapturedProof(saved, replacement.original))
+        throw new Error(t(locale, "dropForge.manualRecoveryError"));
+      return true;
+    }
+
     async function registerProof(replacement?: ReplacementProof) {
       const held =
         volatileProof.current?.key === key ? volatileProof.current : null;
-      let recordingHash: string | undefined;
+      let original: CapturedProof | undefined;
       try {
         const raw = held ? null : localStorage.getItem(key);
         const saved = held?.pending ?? pendingManual(key);
-        if (!saved?.hash) {
-          if (replacement)
-            throw new Error(t(locale, "dropForge.manualRecoveryError"));
-          return;
-        }
+        if (replacement && !shouldRecordReplacement(replacement, saved)) return;
+        if (!saved?.hash) return;
         const savedHash = saved.hash;
-        recordingHash = savedHash;
+        original = { ...saved, hash: savedHash };
+        const controls = recordingControls(original);
         const submittedHash = replacement?.hash ?? savedHash;
         setRecording((current) => ({
+          ...controls,
           key,
           hash: savedHash,
           failed:
@@ -358,7 +383,14 @@ function useManualProofRecovery(
           replacement?.category ?? saved.action
         );
         if (stopped) return;
-        setRecording({ key, hash: submittedHash, failed: false, busy: false });
+        acknowledgedProof = original;
+        setRecording({
+          ...controls,
+          key,
+          hash: submittedHash,
+          failed: false,
+          busy: false,
+        });
         const launchState = client.getQueryState(queryKey);
         registeredSubmission.current = {
           key,
@@ -373,8 +405,14 @@ function useManualProofRecovery(
         };
         acknowledge(raw, held);
       } catch (error) {
-        if (recordingHash && isActive()) {
-          setRecording({ key, hash: recordingHash, failed: true, busy: false });
+        if (original && isActive()) {
+          setRecording({
+            ...recordingControls(original),
+            key,
+            hash: original.hash,
+            failed: true,
+            busy: false,
+          });
         }
         reportStorageFailure(held);
         if (replacement) throw error;
@@ -434,41 +472,41 @@ function useManualProofRecovery(
       if (submitted.attemptId !== undefined)
         clearSubmission(submitted.attemptId);
     }
-    async function recover(replacement?: ReplacementProof) {
-      if (replacement) {
-        // The retry may have started while the operator was signing in.
-        // Wait for it to finish before looking up the current wallet hold.
-        while (recovering) {
-          try {
-            await recovering;
-          } catch {
-            // Only the caller of the previous recovery receives its error.
-          }
-        }
-      }
+    async function recoverAndRefresh(replacement?: ReplacementProof) {
+      await registerProof(replacement);
+      if (isActive()) await refreshLaunch();
+    }
+
+    async function recover(replacement?: ReplacementProof): Promise<void> {
       if (!isActive()) {
         if (replacement)
           throw new Error(t(locale, "dropForge.manualRecoveryError"));
         return;
       }
-      if (recovering) return;
-      recovering = registerProof(replacement).then(async () => {
-        if (isActive()) await refreshLaunch();
-      });
+      if (recovering) {
+        if (!replacement) return;
+        // A background retry may start while the operator is signing in.
+        // Serialize the correction, even if the earlier request fails.
+        try {
+          await recovering;
+        } catch {
+          // Only the caller of the earlier recovery receives its error.
+        }
+        return recover(replacement);
+      }
+      recovering = recoverAndRefresh(replacement);
       try {
         await recovering;
       } finally {
         recovering = undefined;
       }
     }
-    recoverProof.current = recover;
     void recover();
     const timer = setInterval(() => {
       void recover();
     }, RECOVERY_INTERVAL);
     return () => {
       stopped = true;
-      recoverProof.current = null;
       clearInterval(timer);
     };
   }, [
@@ -482,7 +520,5 @@ function useManualProofRecovery(
     volatileProof,
     clearSubmission,
   ]);
-  return recording?.key === key
-    ? { failed: recording.failed, busy: recording.busy, retry, replace }
-    : null;
+  return recording?.key === key ? recording : null;
 }

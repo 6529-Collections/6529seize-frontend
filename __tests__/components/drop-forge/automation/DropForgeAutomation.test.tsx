@@ -435,6 +435,41 @@ it("keeps a blocker visible when another part of the airdrop has a verified rece
   });
 });
 
+it.each([
+  { state: undefined, expected: "blocked" },
+  { state: ManualState.NeedsReview, expected: "needsReview" },
+  { state: ManualState.Submitted, expected: "submitted" },
+])(
+  "shows $expected with a failed batch and confirmation progress",
+  ({ state, expected }) => {
+    const current = launch(true);
+    current.phases = [
+      { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+    ];
+    const team = {
+      ...current.actions[0]!,
+      id: "team-1",
+      kind: ActionKind.Airdrop,
+      label: "Airdrop - Team",
+      state: ActionState.Signed,
+      hash: "automated-hash",
+      confirmations: 3,
+      required_confirmations: 6,
+    };
+    current.actions.push(team, {
+      ...team,
+      id: "team-2",
+      state: ActionState.Failed,
+      attempt_error: "Signer is blocked",
+      ...(state ? { manual_transaction: { hash: "manual-hash", state } } : {}),
+    });
+    expect(getLaunchInlineStatuses(current, "phase0")?.team).toMatchObject({
+      key: expected,
+      ...(state ? { hash: "manual-hash" } : { detail: "Signer is blocked" }),
+    });
+  }
+);
+
 const mintTimeByZone = {
   UTC: "Jan 2, 12:15 AM UTC",
   "America/Los_Angeles": "Jan 1, 4:15 PM PST",

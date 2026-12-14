@@ -21,6 +21,7 @@
   "dropForge.returnToWalletHold": "Back to wallet hold",
   "dropForge.recordingWalletHash": "Recording your transaction…",
   "dropForge.recordingWalletHashFailed": "Couldn’t record your transaction.",
+  "dropForge.originalTransactionRecorded": "Drop Forge already recorded the original transaction. Check its status in Automatic launch progress.",
   "dropForge.retryRecordingWalletHash": "Retry recording",
   "dropForge.reviewManualTransaction": "Review transaction {hash}",
   "dropForge.useDifferentTransactionHash": "Use a different transaction hash",
