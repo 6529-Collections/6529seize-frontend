@@ -33,6 +33,7 @@ header on wide screens, and a **Search** link at the end of the menu below
 | About                                | `/museum/network/about`                |
 | About text (founding note, standard) | `/museum/network/about/[slug]`         |
 | Standards                            | `/museum/network/about/standards`      |
+| Questions                            | `/museum/network/faq`                  |
 | Search                               | `/museum/network/search`               |
 
 **About** opens on the idea of the Museum, the museum of the network, in seven
@@ -106,9 +107,10 @@ browser's fetch fails or takes more than 20 seconds, when the registry cannot be
 read, and when the records name no single custody account on Ethereum mainnet.
 
 "How the Museum works" gives one line each to the founding note, the policies,
-the statements and the standards, each followed by its links; the standards
-are listed on a page of their own. The About statement is the page itself, so
-it is not linked there.
+the statements, the standards and the Questions page, each followed by its
+links; the standards are listed on a page of their own. The About statement is
+the page itself, so it is not linked there. A statement that names no
+Questions line still gets the page's own line after its lines.
 
 The Standards page lists its texts A to Z in three groups, each under its
 heading. **Adopted standards** holds the texts whose
@@ -117,6 +119,15 @@ Museum** those with `museum_standard` or no class the site knows, and
 **Reports** those with `report`, under a line on what a report measures. A group
 with no text is left out. While no text is an adopted standard or a report, the
 page lists every text as one list with no headings.
+
+**Questions** at `/museum/network/faq` answers common questions about the
+Museum and 6529 Provenance in plain words, in six sections, and ends with the
+registry's addresses, each linked to Etherscan or to an IPFS copy. Its words are
+site copy in `i18n/messages/museumCatalogue.faq.en-US.json`, its facts are
+those of release 1, and it reads nothing from the registry. It names GitHub only
+in words, for the Correction issue, with no link. About links it under "How the
+Museum works", and the footer links it as "Questions about the Museum", beside
+the registry contract and "How 6529 Provenance works".
 
 A page shows only what the records establish. A policy text gets a page only
 when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its

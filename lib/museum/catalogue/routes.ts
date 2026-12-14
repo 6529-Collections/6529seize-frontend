@@ -24,6 +24,8 @@ export const museumRoutes = {
   about: `${MUSEUM_BASE_PATH}/about`,
   /** The Museum's standards, listed on a page of their own. */
   aboutStandards: `${MUSEUM_BASE_PATH}/about/standards`,
+  /** Questions about the Museum and 6529 Provenance, answered on one page. */
+  faq: `${MUSEUM_BASE_PATH}/faq`,
   /** The Safe's signers as JSON, read on the server and cached. */
   aboutSigners: `${MUSEUM_BASE_PATH}/about/signers.json`,
   search: `${MUSEUM_BASE_PATH}/search`,
