@@ -12,6 +12,7 @@ import DoScreen from "@/components/transactions/do/DoScreen";
 import type { MessageKey } from "@/i18n/messages";
 import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
 import type {
+  DoBody,
   DoEntry,
   DoField,
   DoSay,
@@ -604,6 +605,29 @@ describe("DoScreen: Sign", () => {
     expect(await screen.findByText(NO_TEXT)).toBeInTheDocument();
     expect(mockDraftChecked).toHaveBeenCalledTimes(1);
     expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("asks to type a value the item picked sets, as the change asked for has it", async () => {
+    renderScreen({
+      ...signing(() => null),
+      confirm: {
+        kind: "type",
+        words: "transactions.doScreen.confirmType" as MessageKey,
+        text: (body: DoBody) => String(body["expiry"] ?? "nothing"),
+      },
+    });
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    const go = screen.getByRole("button", { name: "Continue" });
+    await waitFor(() => expect(go).toBeEnabled());
+    fireEvent.click(go);
+    // The form never shows the expiry: only the body asked for has it.
+    const typed = await screen.findByLabelText(
+      `Type ${EXPIRY} exactly to go on.`
+    );
+    const sign = screen.getByRole("button", { name: "Sign and send" });
+    expect(sign).toBeDisabled();
+    fireEvent.change(typed, { target: { value: EXPIRY } });
+    expect(sign).toBeEnabled();
   });
 
   /** A sponsorship that pays this wallet's fee. */

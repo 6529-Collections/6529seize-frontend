@@ -153,7 +153,9 @@ export function DoForm({
           locale={locale}
           phase={reviewed}
           confirm={current.confirm}
-          body={reading.body}
+          // What the person confirms reads the body asked for, a fixed
+          // field and what the item picked sets included.
+          body={reviewed.facts.body}
           reads={reads}
           onBack={() => setPhase(DO_FORM)}
           onSign={() =>
