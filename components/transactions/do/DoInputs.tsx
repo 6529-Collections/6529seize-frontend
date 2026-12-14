@@ -19,6 +19,7 @@ import type {
   DocTyped,
   Typed,
 } from "@/lib/chain-transactions/do/fieldValues";
+import { pickedKeys } from "@/lib/chain-transactions/do/picks";
 
 import { SayLine } from "../txUi";
 
@@ -218,15 +219,6 @@ export function DoChoiceInput({
     </select>
   );
 }
-
-/** The keys picked: one, or several in the order picked. */
-const pickedKeys = (typed: Typed): readonly string[] => {
-  if (Array.isArray(typed)) {
-    return (typed as readonly Typed[]).map(textOf).filter((key) => key !== "");
-  }
-  const key = textOf(typed);
-  return key === "" ? [] : [key];
-};
 
 /** The keys picked after one item is ticked or unticked. */
 const togglePick = (

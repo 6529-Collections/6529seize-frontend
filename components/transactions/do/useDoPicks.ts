@@ -14,6 +14,7 @@ import type { Form, FormField } from "@/lib/chain-transactions/do/form";
 import {
   flagsProblems,
   flagsTicked,
+  flagsWidth,
   pickItemsProblems,
   takesFound,
 } from "@/lib/chain-transactions/do/pickRules";
@@ -81,14 +82,6 @@ export function devStartProblems(
     );
   }
 }
-
-/**
- * How many bits a flags field holds: a uint's size (a u8's is 8); none
- * for any other type, so every bit is too large, as kinds.ts flagsOf
- * reads it. The console and the field then agree that it refuses.
- */
-const widthOf = (field: FormField): number =>
-  field.type.kind === "uint" ? field.type.bits : 0;
 
 /**
  * The flags fields whose starting value (`values`, as linkParams.ts
@@ -181,8 +174,12 @@ export function pickOffers(
   const top = new Set(forms.flatMap((form) => form.fields));
   for (const field of forms.flatMap((form) => allFields(form.fields))) {
     const { how } = field;
+    // The width kinds.ts flagsOf holds the bits to, so the console and the
+    // field agree that it refuses.
     const bitProblems =
-      how.kind === "flags" ? flagsProblems(how.bits, widthOf(field)) : [];
+      how.kind === "flags"
+        ? flagsProblems(how.bits, flagsWidth(field.type))
+        : [];
     if (bitProblems.length > 0) {
       devError(
         `/transactions/do/${slug}: the flags of "${field.path}" can't be offered: ${bitProblems.join("; ")}`

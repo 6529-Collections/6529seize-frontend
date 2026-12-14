@@ -14,6 +14,7 @@ import {
   type FlagsHow,
 } from "@/lib/chain-transactions/do/kinds";
 import { flagsProblems } from "@/lib/chain-transactions/do/pickRules";
+import { pickedKeys } from "@/lib/chain-transactions/do/picks";
 
 import { DoPickInput, type KindInputProps } from "./DoInputs";
 import { choiceText } from "./doWords";
@@ -23,14 +24,6 @@ import { devFileProblems } from "./useDoPicks";
  * The inputs of two kinds of field: flags, a tick for each bit, and a
  * file, read in the page and offered as a pick's items are.
  */
-
-/** The keys a pick gives: one, or several in the order picked. */
-const keysOf = (typed: Typed): string[] => {
-  if (Array.isArray(typed)) {
-    return typed.filter((key): key is string => typeof key === "string");
-  }
-  return typeof typed === "string" ? [typed] : [];
-};
 
 /**
  * What a file field holds for what was read from the file named `name`:
@@ -195,7 +188,7 @@ export function DoFileInput({
           items={file.items}
           {...(how.many === undefined ? {} : { many: how.many })}
           typed={file.picked}
-          onChange={(next) => onChange({ ...file, picked: keysOf(next) })}
+          onChange={(next) => onChange({ ...file, picked: pickedKeys(next) })}
         />
       )}
     </div>
