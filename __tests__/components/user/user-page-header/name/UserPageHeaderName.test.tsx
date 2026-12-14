@@ -180,7 +180,7 @@ describe("UserPageHeaderName", () => {
       );
 
       const enabled = screen.getByText(/^On 6529\.io since /);
-      const validator = screen.getByText("Validator since November 13, 2026");
+      const validator = screen.getByText("Validator since Nov 13, 2026");
       expect(
         enabled.compareDocumentPosition(validator) &
           Node.DOCUMENT_POSITION_FOLLOWING
@@ -207,16 +207,14 @@ describe("UserPageHeaderName", () => {
           mainAddress="0x123"
           level={0}
           profileEnabledAt="2024-01-01T00:00:00.000Z"
-          metaAccessory={<p>On the 6529 Network since November 13, 2026</p>}
+          metaAccessory={<p>On the 6529 Network since Nov 13, 2026</p>}
         />
       );
 
       expect(screen.getAllByText(/Validator since/)).toHaveLength(1);
       const site = screen.getByText(/^On 6529\.io since /);
-      const validator = screen.getByText("Validator since November 20, 2026");
-      const chain = screen.getByText(
-        "On the 6529 Network since November 13, 2026"
-      );
+      const validator = screen.getByText("Validator since Nov 20, 2026");
+      const chain = screen.getByText("On the 6529 Network since Nov 13, 2026");
       // The two "On … since" dates sit together; the role follows them.
       expect(
         site.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -231,7 +229,7 @@ describe("UserPageHeaderName", () => {
       renderComponent({ handle: "Alice", validator_since: VALIDATOR_SINCE });
 
       expect(
-        screen.getByText("Validator since November 13, 2026")
+        screen.getByText("Validator since Nov 13, 2026")
       ).toBeInTheDocument();
     });
 
@@ -268,7 +266,7 @@ describe("UserPageHeaderName", () => {
           });
 
           expect(
-            screen.getByText("Validator since November 13, 2026")
+            screen.getByText("Validator since Nov 13, 2026")
           ).toBeInTheDocument();
         } finally {
           restoreTimeZone();

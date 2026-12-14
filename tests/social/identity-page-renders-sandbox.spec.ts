@@ -581,8 +581,8 @@ for (const width of WIDTHS) {
                 // reads the same whatever the gateway answers.
                 const validatorSince =
                   scenario.handle === north.handle
-                    ? "Validator since November 20, 2026"
-                    : "Validator since November 18, 2026";
+                    ? "Validator since Nov 20, 2026"
+                    : "Validator since Nov 18, 2026";
                 await expect(
                   page
                     .getByRole("main")

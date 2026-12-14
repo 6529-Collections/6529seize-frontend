@@ -54,19 +54,16 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
 
 /**
  * The chain date's width, the same for the line and its placeholder, so the
- * item keeps its width whatever the date. The line's digits are tabular,
- * 0.7em each, so only the month changes the line's width. Measured in
- * headless Chromium with the page's font file, in the header's 13px
- * Montserrat, the widest date is "On the 6529 Network since September 10,
- * 2026" at 24.77em (322px), and every two-digit September day and every
- * year to 2030 is as wide. 25.5em (331.5px) keeps about 9.5px over it, for
- * fonts that draw a little wider on other systems. A narrower month leaves
- * a little space after the date: about 14px after a two-digit November
- * date. A 390px screen has room for the widest line. The width gives way
- * where the row is narrower, on the narrowest phones (320px among them):
- * there the item shrinks and its words wrap, as the row's other items do.
+ * item keeps its width whatever the date. Measured in headless Chromium with
+ * the page's font file, in the header's 13px Montserrat with proportional
+ * digits, the widest date to 2030 is "On the 6529 Network since May 24,
+ * 2030" at 20.23em (263px). 21em (273px) keeps about 10px over it, for fonts
+ * that draw a little wider on other systems, and fits the 275px a 320px
+ * phone leaves the line, so the line stays on one line there. The width
+ * gives way only where the row is narrower still: there the item shrinks
+ * and its words wrap, as the row's other items do.
  */
-const DATE_WIDTH = "tw-w-[25.5em] tw-max-w-full";
+const DATE_WIDTH = "tw-w-[21em] tw-max-w-full";
 
 /**
  * "On the 6529 Network since {date}", once the chain says when: an item of
@@ -87,7 +84,7 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       // The wrapper draws no box, so the item sits in the row as the others do.
       <div className="tw-contents" data-chain-since="">
         <ProfileHeaderMetaItem>
-          <span className={`tw-inline-block tw-tabular-nums ${DATE_WIDTH}`}>
+          <span className={`tw-inline-block ${DATE_WIDTH}`}>
             {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
               date: formatUserProfileHeaderValidatorSince(since.data),
             })}

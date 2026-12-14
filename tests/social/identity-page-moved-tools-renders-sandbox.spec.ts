@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { hashTypedData, type Hex } from "viem";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import {
@@ -45,7 +45,7 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
 
 /**
  * Your identity's changes, moved from /network/identity onto the identity
- * page, on made-up identities at 1440, 390 and 320 CSS pixels; and
+ * page, on made-up identities at 1440, 390, 360 and 320 CSS pixels; and
  * /network/identity itself, which opens your identity page at the tab
  * that holds a link's section, or stays as the page that creates an
  * identity. Each view is saved as a full-page and a first-screen picture,
@@ -94,6 +94,7 @@ const OPS_READ = {
 const WIDTHS = [
   { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
   { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
+  { name: "360", viewport: { width: 360, height: 800 }, mobile: true },
   { name: "320", viewport: { width: 320, height: 700 }, mobile: true },
 ] as const;
 
@@ -1427,6 +1428,51 @@ async function ownChangesFacts(page: Page): Promise<string[]> {
   ];
 }
 
+/**
+ * The header's two dates, the 6529 Network's and "Validator since": each
+ * line's text and how many lines it takes, and the chain date's box, the
+ * width its placeholder holds before the date comes.
+ */
+async function headerDateFacts(page: Page): Promise<string[]> {
+  const measure = async (line: Locator, name: string) => {
+    if ((await line.count()) === 0) {
+      return [`${name}=none`];
+    }
+    const box = await line.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return {
+        text: node.textContent ?? "",
+        width: node.getBoundingClientRect().width,
+        lines: new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top))
+        ).size,
+      };
+    });
+    return [
+      `${name}="${box.text}"`,
+      `${name}_box=${Math.round(box.width * 100) / 100}px`,
+      `${name}_lines=${box.lines}`,
+    ];
+  };
+  return [
+    ...(await measure(
+      page
+        .locator("[data-chain-since] p > span")
+        .filter({ visible: true })
+        .first(),
+      "chain_date"
+    )),
+    ...(await measure(
+      page
+        .getByText(/^Validator since /)
+        .filter({ visible: true })
+        .first(),
+      "validator_date"
+    )),
+  ];
+}
+
 /** The header's links show under the name; the release link doesn't yet. */
 async function expectHeaderLinks(page: Page) {
   const links = page.locator("[data-handle-links]").filter({ visible: true });
@@ -1839,6 +1885,7 @@ for (const width of WIDTHS) {
         if (view.own) {
           facts.push(...(await ownChangesFacts(page)));
         }
+        facts.push(...(await headerDateFacts(page)));
         await shoot(page, `page-${view.name}-${width.name}`, facts, watched);
       });
     }

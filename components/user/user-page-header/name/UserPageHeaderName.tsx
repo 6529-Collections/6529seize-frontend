@@ -33,8 +33,8 @@ export function ProfileHeaderMetaItem({
 }) {
   return (
     // The row wraps items onto new lines. An item wider than a narrow phone
-    // (a long "Validator since" date at 320px) shrinks and wraps its own text,
-    // and the dot stays level with its first line.
+    // shrinks and wraps its own text, and the dot stays level with its first
+    // line.
     <div
       className="tw-flex tw-min-w-0 tw-items-start tw-gap-2"
       aria-hidden={hiddenFromScreenReaders || undefined}

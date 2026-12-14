@@ -103,8 +103,20 @@ describe("ChainSinceLine", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     expect(
-      screen.getByText("On the 6529 Network since November 13, 2026")
+      screen.getByText("On the 6529 Network since Nov 13, 2026")
     ).toBeInTheDocument();
+  });
+
+  // "September", the widest month written in full, would make the line too
+  // wide for one line on a 320px phone.
+  it("writes September short too, so no month widens the line", () => {
+    since.mockReturnValue(settled(Date.UTC(2026, 8, 10, 3, 23)) as never);
+    const { container } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
+      "On the 6529 Network since Sep 10, 2026"
+    );
   });
 
   // The chain's time is 03:23 UTC on 13 Nov, still 12 Nov in Los Angeles;
@@ -117,7 +129,7 @@ describe("ChainSinceLine", () => {
         since.mockReturnValue(settled(north.createdMs) as never);
         render(<ChainSinceLine profile={apiIdentity("northlight")} />);
         expect(
-          screen.getByText("On the 6529 Network since November 13, 2026")
+          screen.getByText("On the 6529 Network since Nov 13, 2026")
         ).toBeInTheDocument();
       } finally {
         restoreTimeZone();
@@ -130,9 +142,7 @@ describe("ChainSinceLine", () => {
     const { container } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const text = screen.getByText(
-      "On the 6529 Network since November 13, 2026"
-    );
+    const text = screen.getByText("On the 6529 Network since Nov 13, 2026");
     const dot = text.closest("p")!.previousElementSibling;
     expect(dot?.tagName).toBe("SPAN");
     expect(dot).toHaveAttribute("aria-hidden", "true");
@@ -147,24 +157,21 @@ describe("ChainSinceLine", () => {
     );
   });
 
-  it("gives the line tabular digits and the placeholder's width, whatever the date", () => {
+  it("gives the line the placeholder's width, whatever the date", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     const { container, unmount } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const line = screen.getByText(
-      "On the 6529 Network since November 13, 2026"
-    );
+    const line = screen.getByText("On the 6529 Network since Nov 13, 2026");
     // A set width that gives way to a narrower row, not a minimum width,
     // which would hold the item wider than a narrow phone.
-    expect(line).toHaveClass(
-      "tw-tabular-nums",
-      "tw-w-[25.5em]",
-      "tw-max-w-full"
-    );
+    expect(line).toHaveClass("tw-w-[21em]", "tw-max-w-full");
     expect(line.className).not.toMatch(/tw-min-w-/);
+    // The width is measured with proportional digits: tabular ones would
+    // make the widest date wider than the box.
+    expect(line).not.toHaveClass("tw-tabular-nums");
     expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
-      "On the 6529 Network since November 13, 2026"
+      "On the 6529 Network since Nov 13, 2026"
     );
     unmount();
 
@@ -172,7 +179,7 @@ describe("ChainSinceLine", () => {
     const held = render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     const bar = held.container.querySelector(`${PLACEHOLDER} p > span`);
     // One shared width: the date never makes the item wider or narrower.
-    expect(bar).toHaveClass("tw-w-[25.5em]", "tw-max-w-full");
+    expect(bar).toHaveClass("tw-w-[21em]", "tw-max-w-full");
   });
 
   it("leaves the line out when no time is known", () => {
@@ -288,7 +295,7 @@ describe("ChainSinceLine", () => {
     since.mockReturnValue(fetching as never);
     const { container, rerender } = render(header());
     const site = screen.getByText(/^On 6529\.io since /);
-    const validator = screen.getByText("Validator since November 20, 2026");
+    const validator = screen.getByText("Validator since Nov 20, 2026");
     const placeholder = container.querySelector(PLACEHOLDER)!;
     expect(placeholder).not.toBeNull();
     expect(following(site, placeholder)).toBe(true);
@@ -301,9 +308,7 @@ describe("ChainSinceLine", () => {
     rerender(header());
     expect(container.querySelector(PLACEHOLDER)).toBeNull();
     const line = container.querySelector("[data-chain-since]")!;
-    expect(line).toHaveTextContent(
-      "On the 6529 Network since November 13, 2026"
-    );
+    expect(line).toHaveTextContent("On the 6529 Network since Nov 13, 2026");
     expect(following(site, line)).toBe(true);
     expect(following(line, validator)).toBe(true);
     // The date takes the placeholder's box: the same meta item, so the

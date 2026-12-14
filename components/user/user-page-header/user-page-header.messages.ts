@@ -1,6 +1,5 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { formatValidatorSinceDate } from "@/helpers/validator-badge.helpers";
-import { formatDate } from "@/i18n/format";
+import { formatDate, formatUtcDate } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 
@@ -29,12 +28,19 @@ export function formatUserProfileHeaderMonthYear(
   return formatDate(DEFAULT_LOCALE, value, MONTH_YEAR_FORMAT);
 }
 
+// The header's dates, "Validator since" and the 6529 Network date: a UTC day
+// in the locale's medium style, "Sep 30, 2026" in en-US. The short month keeps
+// each line on one line on a 320px phone.
+const HEADER_DAY_FORMAT = {
+  dateStyle: "medium",
+} satisfies Intl.DateTimeFormatOptions;
+
 // Formats in the same locale as getUserProfileHeaderMessage, so the date and
 // the sentence around it never come from two languages.
 export function formatUserProfileHeaderValidatorSince(
   validatorSince: number
 ): string {
-  return formatValidatorSinceDate(DEFAULT_LOCALE, validatorSince);
+  return formatUtcDate(DEFAULT_LOCALE, validatorSince, HEADER_DAY_FORMAT);
 }
 
 export function getUserProfileHeaderDisplayName(
