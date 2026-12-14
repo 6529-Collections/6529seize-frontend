@@ -2,6 +2,7 @@ import { encodeAbiParameters, keccak256, stringToBytes, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
+  ChainNonceGoneError,
   ChainOperationError,
   draftOperation,
   runOperation,
@@ -23,6 +24,8 @@ import { followInBlock, followedInBlock } from "@/lib/chain-waves/inBlockWatch";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     getTx: jest.fn(),
     getState: jest.fn(),
@@ -468,7 +471,9 @@ describe("writeChainVote", () => {
       expect.objectContaining({ txId: `0x${"77".repeat(32)}` }),
       [{ role: 0, keyType: 2, sig: undefined }],
       undefined,
-      "included"
+      "included",
+      // The submit's answer ends the write's turn (nonceTurn.ts).
+      expect.any(Function)
     );
   });
 
@@ -541,6 +546,52 @@ describe("writeChainVote", () => {
     );
   });
 
+  it("reads the vote again, then drafts and signs once more, when another device took the nonce asked for", async () => {
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("VoteSet") as never)
+    );
+    // The other device changed this vote: the second read has its version.
+    gateway.getVoterVotes
+      .mockResolvedValueOnce({
+        decisionId: DECISION,
+        voter: VOTER,
+        votes: [{ entryId: DROP_ENTRY, value: "10", updatedHeight: 88 }],
+      } as never)
+      .mockResolvedValueOnce({
+        decisionId: DECISION,
+        voter: VOTER,
+        votes: [{ entryId: DROP_ENTRY, value: "15", updatedHeight: 93 }],
+      } as never);
+
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).resolves.toBe("sent");
+
+    expect(gateway.getVoterVotes).toHaveBeenCalledTimes(2);
+    expect(
+      run.mock.calls.map(([request]) => request.body.priorVoteVersion)
+    ).toEqual(["88", "93"]);
+  });
+
+  it("says nothing was sent when its second run is held, since the first draft was signed", async () => {
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("VoteSet") as never)
+    );
+    (chainGateway.getReadiness as jest.Mock)
+      .mockResolvedValueOnce({ ready: true })
+      .mockResolvedValueOnce({ ready: false });
+
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).rejects.toMatchObject({
+      reason: "not_ready",
+      message:
+        "The 6529 Network connection is catching up, so nothing was sent.",
+      values: { held: "before_send" },
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("asks the wallet when the session key predates votes", async () => {
     sessionKey.mockResolvedValue(KEY);
     await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 3n });
@@ -589,7 +640,7 @@ describe("writeChainVote", () => {
         "a decision counting its result",
         { due: true },
         5n,
-        "This decision is counting its result. Try again in a few minutes.",
+        "This decision's result hasn't been counted yet, so this can't change until it is.",
       ],
       [
         "voting not started",
@@ -818,6 +869,34 @@ describe("writeChainPollBallot", () => {
     });
   });
 
+  it("reads the ballot again, then drafts and signs once more, when another device took the nonce asked for", async () => {
+    gateway.getTdhDayWallet.mockImplementation(async (_day, wallet) =>
+      wallet === OTHER_WALLET
+        ? ({ wallet, cid: CID, identityTdh: "9", walletCount: 2 } as never)
+        : null
+    );
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("PollBallotSet") as never)
+    );
+    // The other device changed this ballot: the second read has its version.
+    // Not queued answers: one this test doesn't use would reach the next.
+    let reads = 0;
+    gateway.findPollBallot.mockImplementation(async () => {
+      reads += 1;
+      return reads === 1
+        ? ({ cid: CID, selection: 1, version: 3 } as never)
+        : ({ cid: CID, selection: 4, version: 4 } as never);
+    });
+    await writeChainPollBallot(config, WALLET, {
+      pollId: DROP_UUID,
+      optionNumbers: [2],
+    });
+    expect(gateway.findPollBallot).toHaveBeenCalledTimes(2);
+    expect(
+      run.mock.calls.map(([request]) => request.body.priorVersion)
+    ).toEqual([3, 4]);
+  });
+
   it("keys a ballot of a cluster above 16 wallets by the wallet's own cid", async () => {
     gateway.getTdhDayWallet.mockImplementation(async (_day, wallet) =>
       wallet === WALLET
@@ -1007,6 +1086,36 @@ describe("writeChainWaveRating", () => {
         priorVersion: "41",
       },
     });
+  });
+
+  it("reads the rating again, then drafts and signs once more, when another device took the nonce asked for", async () => {
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("RatingSet") as never)
+    );
+    const ratedAt = (updatedHeight: number) => [
+      {
+        rater: VOTER,
+        target: DROP_WAVE,
+        category: { id: repCategoryId("Quality"), name: "Quality" },
+        value: 5,
+        updatedHeight,
+      },
+    ];
+    // The other device changed this rating: the second read has its version.
+    let reads = 0;
+    gateway.getWaveRatingsByRater.mockImplementation(async () => {
+      reads += 1;
+      return ratedAt(reads === 1 ? 41 : 44) as never;
+    });
+    await writeChainWaveRating(config, WALLET, {
+      waveId: DROP_UUID,
+      category: "quality",
+      value: 12n,
+    });
+    expect(gateway.getWaveRatingsByRater).toHaveBeenCalledTimes(2);
+    expect(
+      run.mock.calls.map(([request]) => request.body.priorVersion)
+    ).toEqual(["41", "44"]);
   });
 
   it("starts a new category at version 0", async () => {

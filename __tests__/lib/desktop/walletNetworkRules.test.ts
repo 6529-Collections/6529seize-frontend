@@ -86,6 +86,7 @@ describe("6529 Network value rules for the browser wallet page", () => {
       `0x01551220${digest}`,
       `0x01701220${digest}`,
       `0x01a00e1220${digest}`,
+      `0x0180001220${digest}`,
       `0x00551220${digest}`,
       `0x01551320${digest}`,
       `0x0155122000`,

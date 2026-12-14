@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/locations.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/locations.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -86,7 +86,12 @@ export function parseLocations(text: string): {
     let entry: Entry;
     if (typeof v === "string") entry = { url: v, pointer: defaultPointer };
     else if (v && typeof v === "object" && typeof (v as Entry).url === "string") {
-      entry = { url: (v as Entry).url, pointer: (v as Entry).pointer ?? defaultPointer };
+      // A pointer that is not text would reach the JSON Pointer resolver as some other value. A
+      // missing or null pointer takes the file's.
+      const pointer: unknown = (v as { pointer?: unknown }).pointer;
+      if (pointer !== undefined && pointer !== null && typeof pointer !== "string")
+        throw new Error(`Entry ${k}: "pointer" is a JSON Pointer string.`);
+      entry = { url: (v as Entry).url, pointer: typeof pointer === "string" ? pointer : defaultPointer };
     } else throw new Error(`Entry ${k} is a URL or an object with "url".`);
     const url = base ? new URL(entry.url, base).toString() : entry.url;
     if (!/^https?:\/\//.test(url)) throw new Error(`Entry ${k} does not resolve to an http or https URL.`);

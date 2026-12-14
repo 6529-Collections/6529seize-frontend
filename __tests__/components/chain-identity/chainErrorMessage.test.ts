@@ -149,6 +149,69 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("says a write held while the 6529 Network connection catches up signed nothing", () => {
+    const held = new ChainOperationError("not_ready", "held");
+    const words =
+      "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.";
+    expect(chainErrorMessage(L, held)).toBe(words);
+    expect(chainFailureText(L, held)).toBe(words);
+  });
+
+  it("says a write held just before it was sent sent nothing: a consent may be signed", () => {
+    const held = new ChainOperationError("not_ready", "held", null, {
+      held: "before_send",
+    });
+    expect(chainErrorMessage(L, held)).toBe(
+      "The 6529 Network connection is catching up, so nothing was sent. Try again once it has caught up."
+    );
+  });
+
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network can't be reached right now, so nothing was signed. Try again in a minute.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network can't be reached right now, so nothing was sent. Try again in a minute.",
+    ],
+  ])(
+    "says a write held %s because the gateway can't be reached",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "unreachable",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network is busy right now, so nothing was signed. Try again in a minute.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network is busy right now, so nothing was sent. Try again in a minute.",
+    ],
+  ])(
+    "says a write held %s because the gateway is busy",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "busy",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
   it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
     const notFinal = new ChainOperationError(
       "failed",
@@ -280,6 +343,11 @@ describe("errors that aren't the 6529 Network's", () => {
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
       "The change was sent but isn't final yet. Check again in a few minutes."
     );
+    // A write that waits only for a block says so, not "final".
+    const notInBlock = new ChainOperationError("timeout", "x", "NOT_IN_BLOCK");
+    expect(chainFailureText(L, notInBlock)).toBe(
+      "The change was sent but isn't in a block yet. Check again in a few minutes."
+    );
   });
 
   it("says the fee when it is above what this browser's key signs on its own", () => {
@@ -288,6 +356,18 @@ describe("errors that aren't the 6529 Network's", () => {
     });
     expect(chainFailureText(L, aboveCap)).toBe(
       "Nothing changed. The fee, at most 0.412501 $fake6529, is more than this browser's key signs on its own. Sign this change with your wallet."
+    );
+  });
+
+  it("asks for a reload when part of the page's code didn't load", () => {
+    const notLoaded = Object.assign(new Error("Loading chunk 812 failed."), {
+      name: "ChunkLoadError",
+    });
+    expect(chainErrorMessage(L, notLoaded)).toBe(
+      "Part of this page didn't load. Reload the page and try again."
+    );
+    expect(chainRatingFailureText(L, notLoaded)).toBe(
+      "Nothing changed. Part of this page didn't load. Reload the page and try again."
     );
   });
 });

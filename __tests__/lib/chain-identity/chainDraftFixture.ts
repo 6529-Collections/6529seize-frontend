@@ -64,6 +64,8 @@ export function ratingDraft(
     readonly value?: bigint;
     readonly categoryName?: string;
     readonly tipPerRU?: bigint;
+    readonly nonce?: bigint;
+    readonly expiresAt?: bigint;
   } = {}
 ): ChainDraft {
   const keyType = options.keyType ?? 1;
@@ -72,15 +74,17 @@ export function ratingDraft(
   const value = options.value ?? 5n;
   const categoryName = options.categoryName ?? "Art";
   const tipPerRU = options.tipPerRU ?? 0n;
+  const nonce = options.nonce ?? 3n;
+  const expiresAt = options.expiresAt ?? 1_764_003_600_000n;
   const header = txHeader({
     ruleVersion: 6,
     principal: RATER,
     keyType,
     keyId: keyId as Hex,
     authRef,
-    nonce: 3n,
+    nonce,
     notBefore: 1_764_000_000_000n,
-    expiresAt: 1_764_003_600_000n,
+    expiresAt,
     feeMode: 3,
     maxFee: 2_250_000n,
     maxWork: 124_200n,
@@ -118,9 +122,9 @@ export function ratingDraft(
           keyId,
           authRef,
           nonceLane: 0,
-          nonce: "3",
+          nonce: nonce.toString(),
           notBefore: "1764000000000",
-          expiresAt: "1764003600000",
+          expiresAt: expiresAt.toString(),
           ethRefNumber: "0",
           ethRefHash: ZERO32,
           feeMode: 3,

@@ -411,18 +411,18 @@ const PACKS = [
     ),
     triggers: ["pr-ci", "manual"],
   }),
-  // Reads the live Sepolia registry and Safe from the browser, so it runs on
+  // Reads the Museum's live mainnet registry and its Safe from the browser, so it runs on
   // request rather than gating PR CI on a public RPC endpoint.
   {
     ...localReadonlyPack(
       "test:e2e:provenance-governance",
-      "Unlinked provenance governance page: Sepolia Safe reads and SafeTx building without a wallet.",
+      "Unlinked provenance governance page: mainnet Safe reads and SafeTx building without a wallet.",
       READONLY_SPECS.provenanceGovernance,
       { timeoutMinutes: 15 }
     ),
     triggers: ["manual"],
   },
-  // Reads the live Sepolia registry and 6529 IPFS, so it runs on request
+  // Reads the Museum's live mainnet registry and 6529 IPFS, so it runs on request
   // rather than gating PR CI on a public RPC endpoint.
   {
     ...localReadonlyPack(
@@ -545,6 +545,19 @@ const PACKS = [
       PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3331/api/version",
       PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4331",
       NEXT_DEV_DIST_DIR: ".next-playwright-chain-in-block",
+    }
+  ),
+  sandboxPack(
+    "test:e2e:transactions-sandbox",
+    "The Transactions page: Send, Claim, Ask and a transaction's record, on the mock chain gateway.",
+    ["tests/social/transactions-sandbox.spec.ts"],
+    {
+      ...AUTH_SANDBOX_ENV,
+      PLAYWRIGHT_TRANSACTIONS_SANDBOX: "1",
+      PLAYWRIGHT_BASE_URL: "http://localhost:3337",
+      PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3337/api/version",
+      PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4337",
+      NEXT_DEV_DIST_DIR: ".next-playwright-transactions",
     }
   ),
   {

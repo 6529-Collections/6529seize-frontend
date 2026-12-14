@@ -1,7 +1,9 @@
 "use client";
 
+import { AuthContext } from "@/components/auth/Auth";
+import { useCICRateFormEarlyPreload } from "@/components/user/identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Tooltip } from "react-tooltip";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -29,6 +31,10 @@ export default function UserCICTypeIconWrapper({
     getClientRenderSnapshot,
     getServerRenderSnapshot
   );
+  // The tooltip holds the NIC rate form for a signed-in visitor: fetch it
+  // ahead, so the tooltip opens with the form rather than growing to it.
+  const { connectedProfile } = useContext(AuthContext);
+  useCICRateFormEarlyPreload(!!connectedProfile?.handle);
 
   return (
     <>

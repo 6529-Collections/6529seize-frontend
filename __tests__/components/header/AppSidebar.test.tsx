@@ -25,6 +25,11 @@ let mockModeratorAccess = {
   data: { moderator: false, has_open_reports: false, needs_review_count: 0 },
 };
 
+let mockTransactionsOn = false;
+jest.mock("@/lib/identity-page/switches", () => ({
+  isTransactionsPageOn: () => mockTransactionsOn,
+}));
+
 type AppSidebarMenuItemsProps = Parameters<typeof AppSidebarMenuItems>[0];
 type SidebarMenu = AppSidebarMenuItemsProps["menu"];
 type SidebarMenuItem = SidebarMenu[number];
@@ -150,7 +155,27 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
         },
       };
       mockIsIos = false;
+      mockTransactionsOn = false;
       setCookieCountry("US");
+    });
+
+    it("puts Transactions after 6529 AI only where the build has the page", () => {
+      render(<AppSidebar open onClose={jest.fn()} />);
+      expect(getMenu().map((item) => item.label)).not.toContain("Transactions");
+    });
+
+    it("links Transactions after 6529 AI where the build has the page", () => {
+      mockTransactionsOn = true;
+      mockPathname = "/transactions/claim";
+      render(<AppSidebar open onClose={jest.fn()} />);
+      const labels = getMenu().map((item) => item.label);
+      expect(labels.indexOf("Transactions")).toBe(
+        labels.indexOf("6529 AI") + 1
+      );
+      expect(getMenuItem("Transactions")).toMatchObject({
+        path: "/transactions",
+        active: true,
+      });
     });
 
     it.each([false, true])(

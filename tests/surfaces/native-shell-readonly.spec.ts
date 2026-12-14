@@ -507,7 +507,7 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
     await expect(artwork).toHaveCount(0);
     await expect(page).toHaveURL((url) => !url.searchParams.has("drop"));
     await expect(
-      page.getByRole("navigation", { name: "Profile sections" })
+      page.getByRole("navigation", { name: "Identity sections" })
     ).toBeVisible();
   });
 
@@ -1170,7 +1170,7 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
       );
       await expect(
         page
-          .getByRole("navigation", { name: "Profile sections" })
+          .getByRole("navigation", { name: "Identity sections" })
           .getByRole("link", { name: "Subscriptions", exact: true })
       ).toHaveCount(0);
     });

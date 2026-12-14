@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -80,9 +80,42 @@ interface RpcCallResult {
 }
 
 const RETRYABLE =
-  /block not found|header not found|timeout|429|rate limit|ECONNRESET|fetch failed|502|503|504/i;
+  /block not found|header not found|timeout|timed out|\b429\b|rate limit|ECONNRESET|fetch failed|\b50[234]\b/i;
+const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
 
-/** The public Sepolia endpoint sometimes answers "block not found" from a lagging server; retry those. */
+/**
+ * Whether an error, or one in its cause chain, is a lagging, busy or unreachable endpoint. A viem
+ * error's `message` also holds the request: its URL, its body and the call's arguments, where
+ * calldata can hold "429" or "502" by chance. So for a viem error only its `shortMessage`,
+ * `details` and HTTP `status` are read, and the whole `message` only for any other error.
+ */
+function isRetryable(e: unknown): boolean {
+  let c: unknown = e;
+  for (let depth = 0; depth < 8 && c !== undefined && c !== null; depth++) {
+    if (typeof c !== "object") return RETRYABLE.test(String(c));
+    const x = c as {
+      name?: unknown;
+      status?: unknown;
+      shortMessage?: unknown;
+      details?: unknown;
+      message?: unknown;
+    };
+    if (x.name === "TimeoutError") return true;
+    if (typeof x.status === "number" && RETRYABLE_STATUS.has(x.status)) return true;
+    const text =
+      typeof x.shortMessage === "string"
+        ? `${x.shortMessage} ${typeof x.details === "string" ? x.details : ""}`
+        : String(x.message ?? "");
+    if (RETRYABLE.test(text)) return true;
+    c = (c as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/**
+ * Retries a call that failed on a lagging, busy or unreachable endpoint, such as the public Sepolia
+ * endpoint's "block not found" from a lagging server. A revert or any other error throws at once.
+ */
 export async function withRetry<T>(fn: () => Promise<T>, attempts = 4, delayMs = 800): Promise<T> {
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
@@ -90,7 +123,7 @@ export async function withRetry<T>(fn: () => Promise<T>, attempts = 4, delayMs =
       return await fn();
     } catch (e) {
       last = e;
-      if (!RETRYABLE.test(String((e as Error)?.message ?? e)) || i === attempts - 1) throw e;
+      if (!isRetryable(e) || i === attempts - 1) throw e;
       await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
     }
   }
