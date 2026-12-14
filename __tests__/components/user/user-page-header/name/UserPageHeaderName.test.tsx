@@ -233,6 +233,18 @@ describe("UserPageHeaderName", () => {
       ).toBeInTheDocument();
     });
 
+    // One header, one date format: short, as the 6529 Network date is.
+    it("writes the month short, September too", () => {
+      renderComponent({
+        handle: "Alice",
+        validator_since: Date.UTC(2026, 8, 30),
+      });
+
+      expect(screen.getByText(/^Validator since /).textContent).toBe(
+        "Validator since Sep 30, 2026"
+      );
+    });
+
     it("shows nothing for an identity that is not a validator", () => {
       renderComponent({ handle: "Alice" }, "0x123", "2024-01-01T00:00:00.000Z");
 
