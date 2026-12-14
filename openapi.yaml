@@ -50460,15 +50460,23 @@ components:
         boosted_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_memes_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_gradients_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_nextgen_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         xtdh:
           type: number
           format: double
@@ -55662,15 +55670,23 @@ components:
         boosted_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_memes_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_gradients_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_nextgen_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
     ApiWalletOwnerBalanceMemes:
       type: object
       required:
