@@ -12238,6 +12238,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropV2PageWithoutCount"
+        "400":
+          description: >-
+            Invalid query parameters, such as `serial_nos` that is not a
+            comma-separated list of positive integers, `ids` with an empty ID or
+            one over 100 characters, or `page` or `page_size` not an integer in
+            its range; or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v2/drops/{id}:
     get:
       tags:
@@ -28102,6 +28112,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDecisionsPageV2"
+        "400":
+          description: >-
+            Invalid query parameters (`page`, `page_size`, `sort`,
+            `sort_direction` or `is_additional_action_promised`), or an unknown
+            query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
   /v2/waves/{id}/leaderboard:
@@ -28528,6 +28547,15 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWaveSearchAuthor"
+        "400":
+          description: >-
+            Invalid query parameters, such as `handle` over 15 characters or
+            with a character other than a letter, digit or underscore, or `limit`
+            not an integer from 1 to 20; or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found or not visible to the caller
   /xtdh/stats:
