@@ -39,6 +39,7 @@ type Status = {
     | "retryScheduled"
     | "completedManually"
     | "initialized"
+    | "initializedManually"
     | "phaseVerified"
     | "automationOff";
   phase?: string | undefined;
@@ -132,8 +133,8 @@ export function getAutomatedConfirmationStatus(
 ): Status | undefined {
   if (
     action.state !== State.Signed ||
-    action.confirmations === undefined ||
-    action.required_confirmations === undefined
+    typeof action.confirmations !== "number" ||
+    typeof action.required_confirmations !== "number"
   )
     return undefined;
   return {
@@ -143,6 +144,14 @@ export function getAutomatedConfirmationStatus(
     confirmations: action.confirmations,
     requiredConfirmations: action.required_confirmations,
   };
+}
+
+export function getVerifiedInitializationHash(action: ApiDropForgeAction) {
+  const proof = action.manual_transaction;
+  return proof?.state === ManualState.Confirmed &&
+    (!action.hash || proof.hash === action.hash)
+    ? proof.hash
+    : undefined;
 }
 
 function getRowStatus(
@@ -228,11 +237,19 @@ function getPhaseSetupStatus(
   const verifiedProof =
     proof?.state === ManualState.Confirmed ? proof : undefined;
   const configured = config.state === State.Confirmed;
+  if (configured && initial) {
+    const manualHash = getVerifiedInitializationHash(config);
+    return {
+      key: manualHash ? "initializedManually" : "initialized",
+      hash: manualHash ?? config.hash ?? undefined,
+      chainId,
+    };
+  }
   if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
     return getManualInlineStatus(config, chainId);
   if (configured)
     return {
-      key: initial ? "initialized" : "phaseVerified",
+      key: "phaseVerified",
       hash: verifiedProof?.hash ?? config.hash ?? undefined,
       chainId,
     };
@@ -375,6 +392,7 @@ export function DropForgeInlineStatus({
   const positive = [
     "completedManually",
     "initialized",
+    "initializedManually",
     "phaseVerified",
     "transactionVerified",
   ].includes(status.key);

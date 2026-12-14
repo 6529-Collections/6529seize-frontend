@@ -413,6 +413,41 @@ it("keeps a submitted hash in memory and retries the same proof if browser persi
   hook.unmount();
 });
 
+it("replaces a failed recording on the same wallet hold and stops retrying the old hash", async () => {
+  jest.useFakeTimers();
+  const hook = setup();
+  await act(async () => {
+    await hook.result.current.execute(jest.fn(), "phase0");
+  });
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("Hash rejected"));
+  await act(async () => {
+    hook.rerender({ hash: "old-hash", error: null, fingerprint: "original" });
+  });
+  expect(hook.result.current.recording?.failed).toBe(true);
+
+  await act(async () => {
+    await hook.result.current.recording?.replace(
+      "corrected-hash",
+      "PHASE0_AIRDROP"
+    );
+    jest.advanceTimersByTime(5000);
+  });
+
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
+  expect(finishForgeManual).toHaveBeenLastCalledWith(
+    "creator",
+    123,
+    "lease",
+    "corrected-hash",
+    "PHASE0_AIRDROP"
+  );
+  expect(beginForgeManual).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem(key)).toBeNull();
+  hook.unmount();
+});
+
 it("keeps payment evidence separate from an existing contract-write proof", async () => {
   const otherProof = JSON.stringify({
     hash: "airdrop-hash",

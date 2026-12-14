@@ -23,9 +23,9 @@ export class ApiDropForgeLaunch {
     */
     'manual_wallet_hold'?: boolean;
     /**
-    * Recorded transaction hashes that need operator review before reconciliation
+    * Pending manual transaction hashes that can be recorded again after a verification error
     */
-    'manual_transactions_needing_review'?: Array<string>;
+    'recoverable_manual_transaction_hashes'?: Array<string>;
     'id': string;
     'revision': number;
     'state': ApiDropForgeLaunchStateEnum;
@@ -64,8 +64,8 @@ export class ApiDropForgeLaunch {
             "format": ""
         },
         {
-            "name": "manual_transactions_needing_review",
-            "baseName": "manual_transactions_needing_review",
+            "name": "recoverable_manual_transaction_hashes",
+            "baseName": "recoverable_manual_transaction_hashes",
             "type": "Array<string>",
             "format": ""
         },

@@ -1,9 +1,18 @@
 "use client";
 import DropForgeActionGroups from "./DropForgeActionGroups";
 import { ApiDropForgeActionStateEnum as ActionState } from "@/generated/models/ApiDropForgeAction";
-import { useEffect, useEffectEvent, useId, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
 import { ApiDropForgeManualRequestActionEnum as ManualAction } from "@/generated/models/ApiDropForgeManualRequest";
+import { ApiDropForgeManualProgressStateEnum as ManualState } from "@/generated/models/ApiDropForgeManualProgress";
 import { useDropForgeSettings } from "@/hooks/useDropForgeSettings";
 import { useAuth } from "@/components/auth/Auth";
 import { useDropForgeMintingConfig } from "@/components/drop-forge/drop-forge-config";
@@ -148,10 +157,12 @@ function ManualHashRecovery({
   initialHash = "",
   busy,
   submit,
+  inputRef,
 }: Readonly<{
   initialHash?: string;
   busy: boolean;
   submit: SubmitManualHash;
+  inputRef?: Ref<HTMLInputElement>;
 }>) {
   const locale = useBrowserLocale();
   const fieldId = useId();
@@ -171,6 +182,7 @@ function ManualHashRecovery({
       <label htmlFor={fieldId}>{t(locale, "dropForge.manualHash")}</label>
       <input
         id={fieldId}
+        ref={inputRef}
         className={`${fieldClassName} tw-font-mono`}
         value={hash}
         onChange={(event) => {
@@ -222,23 +234,38 @@ function ManualWalletRecovery({
   const locale = useBrowserLocale();
   const holdHelpId = useId();
   const [showHashField, setShowHashField] = useState(false);
+  const hasChangedMode = useRef(false);
+  const focusHashField = useCallback((input: HTMLInputElement | null) => {
+    input?.focus();
+  }, []);
+  const focusWalletButton = useCallback((button: HTMLButtonElement | null) => {
+    if (hasChangedMode.current) button?.focus();
+  }, []);
   return showHashField ? (
     <div className="tw-space-y-2">
-      <ManualHashRecovery busy={busy} submit={submit} />
+      <ManualHashRecovery
+        busy={busy}
+        submit={submit}
+        inputRef={focusHashField}
+      />
       <Button
         variant="secondary"
         disabled={busy}
         onClick={() => setShowHashField(false)}
       >
-        {t(locale, "dropForge.keepWaitingForWallet")}
+        {t(locale, "dropForge.returnToWalletHold")}
       </Button>
     </div>
   ) : (
     <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
       <Button
+        ref={focusWalletButton}
         variant="secondary"
         disabled={busy}
-        onClick={() => setShowHashField(true)}
+        onClick={() => {
+          hasChangedMode.current = true;
+          setShowHashField(true);
+        }}
       >
         {t(locale, "dropForge.sentManualTransaction")}
       </Button>
@@ -288,6 +315,15 @@ export default function DropForgeAutomationStatus({
     if (confirmed) confirmedWork();
   }, [confirmed]);
   if (!launch) return null;
+  const walletHold =
+    launch.manual_wallet_hold ?? launch.manual_pending ?? false;
+  const legacyHoldWithReceipt =
+    launch.manual_wallet_hold === undefined &&
+    launch.actions.some(
+      ({ manual_transaction: proof }) =>
+        proof?.state === ManualState.Submitted ||
+        proof?.state === ManualState.Mined
+    );
   const active =
     launch.state === LaunchState.Armed || launch.state === LaunchState.Running;
   const canRetry =
@@ -302,6 +338,9 @@ export default function DropForgeAutomationStatus({
   const displayedErrors = new Set(
     [
       error ?? launch.error,
+      walletHold && recording?.failed
+        ? t(locale, "dropForge.recordingWalletHashFailed")
+        : null,
       ...blockedActions
         .filter((action) => getDropForgeActionGroup(action) === "phase-0")
         .map((action) => action.attempt_error),
@@ -351,12 +390,12 @@ export default function DropForgeAutomationStatus({
       setBusy(false);
     }
   }
-  async function recover(hash?: string, category?: string) {
+  async function runRecovery(operation: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
       if (!(await requestAuth()).success) return;
-      await finishForgeManual(contract, claimId, null, hash, category);
+      await operation();
       await query.refetch();
     } catch (e) {
       setError(getToastErrorDetails(e) ?? t(locale, "dropForge.recoveryError"));
@@ -364,6 +403,18 @@ export default function DropForgeAutomationStatus({
       setBusy(false);
     }
   }
+  function recover(hash?: string, category?: string) {
+    return runRecovery(() =>
+      finishForgeManual(contract, claimId, null, hash, category)
+    );
+  }
+  const walletRecovery = (
+    <ManualWalletRecovery
+      busy={busy}
+      submit={recover}
+      cancel={() => void recover()}
+    />
+  );
   const controls = (canRetry || showPauseControl) && (
     <div className="tw-flex tw-flex-wrap tw-gap-2">
       {canRetry && (
@@ -403,11 +454,19 @@ export default function DropForgeAutomationStatus({
         stackHeaderOnMobile
         compactTrigger
         headerRight={
-          <output className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm">
+          <output
+            className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm"
+            aria-atomic="true"
+          >
             <DropForgeStatusPill
               label={heading.label}
               className={heading.tone}
             />
+            <span className="tw-sr-only">
+              {walletHold && recording && !recording.failed
+                ? t(locale, "dropForge.recordingWalletHash")
+                : ""}
+            </span>
             {retryAt !== undefined && (
               <span className="tw-text-iron-400">
                 {formatDropForgeRetry(locale, retryAt)}
@@ -457,33 +516,51 @@ export default function DropForgeAutomationStatus({
           payArtistEnabled={settings.data?.pay_artist_enabled}
           onChange={() => query.refetch()}
         />
-        {launch.manual_wallet_hold &&
+        {walletHold &&
           (recording ? (
-            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-              <span role="status">
-                {t(
-                  locale,
-                  recording.failed
-                    ? "dropForge.recordingWalletHashFailed"
-                    : "dropForge.recordingWalletHash"
-                )}
-              </span>
-              {recording.failed && (
-                <Button variant="secondary" onClick={recording.retry}>
+            recording.failed ? (
+              <div className="tw-space-y-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy || recording.busy}
+                  onClick={recording.retry}
+                >
                   {t(locale, "dropForge.retryRecordingWalletHash")}
                 </Button>
-              )}
-            </div>
+                <details>
+                  <summary>
+                    {t(locale, "dropForge.useDifferentTransactionHash")}
+                  </summary>
+                  <ManualHashRecovery
+                    busy={busy || recording.busy}
+                    submit={(hash, category) =>
+                      runRecovery(() => recording.replace(hash, category))
+                    }
+                  />
+                </details>
+              </div>
+            ) : (
+              <p aria-hidden="true" className="tw-mb-0">
+                {t(locale, "dropForge.recordingWalletHash")}
+              </p>
+            )
+          ) : legacyHoldWithReceipt ? (
+            <details>
+              <summary>
+                {t(locale, "dropForge.recoverDifferentTransaction")}
+              </summary>
+              {walletRecovery}
+            </details>
           ) : (
-            <ManualWalletRecovery
-              busy={busy}
-              submit={recover}
-              cancel={() => void recover()}
-            />
+            walletRecovery
           ))}
-        {launch.manual_transactions_needing_review?.map((hash) => (
+        {launch.recoverable_manual_transaction_hashes?.map((hash) => (
           <details key={hash}>
-            <summary>{t(locale, "dropForge.reviewManualTransaction")}</summary>
+            <summary>
+              {t(locale, "dropForge.reviewManualTransaction", {
+                hash: `${hash.slice(0, 10)}…${hash.slice(-6)}`,
+              })}
+            </summary>
             <ManualHashRecovery
               busy={busy}
               initialHash={hash}

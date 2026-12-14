@@ -353,7 +353,11 @@ export default function DropForgeLaunchClaimPageClient({
               key={claimId}
               claimId={claimId}
               onConfirmedWork={refreshManualView}
-              recording={recording ?? paymentRecording}
+              recording={
+                [recording, paymentRecording].find((item) => item?.failed) ??
+                recording ??
+                paymentRecording
+              }
             />
           ) : null
         }

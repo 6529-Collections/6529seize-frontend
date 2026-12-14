@@ -40155,11 +40155,11 @@ components:
           description: >-
             A wallet operation is open and its transaction has not been
             registered
-        manual_transactions_needing_review:
+        recoverable_manual_transaction_hashes:
           type: array
           description: >-
-            Recorded transaction hashes that need operator review before
-            reconciliation
+            Pending manual transaction hashes that can be recorded again after
+            a verification error
           items:
             type: string
         id:

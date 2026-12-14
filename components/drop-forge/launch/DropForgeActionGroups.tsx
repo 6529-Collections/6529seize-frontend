@@ -21,6 +21,7 @@ import {
   getAutomatedConfirmationStatus,
   getInlineStatusLabel,
   getManualInlineStatus,
+  getVerifiedInitializationHash,
 } from "./DropForgeInlineStatus";
 import {
   getDropForgeActionGroup,
@@ -64,9 +65,10 @@ function groupStatus(
 }
 
 function wasCompletedManually(action: ApiDropForgeAction): boolean {
+  if (action.kind === Kind.Initialize)
+    return !!getVerifiedInitializationHash(action);
   const proof = action.manual_transaction;
   if (proof?.state !== ManualState.Confirmed) return false;
-  if (action.kind === Kind.Initialize) return proof.hash === action.hash;
   return (
     action.observed === true ||
     !action.hash ||
@@ -196,6 +198,7 @@ function ActionRow({
               rel="noopener noreferrer"
               className="tw-text-primary-300"
               href={`${explorer}/tx/${hash}`}
+              aria-label={t(locale, "dropForge.transactionLink", { hash })}
             >
               {t(locale, "dropForge.transaction")}
             </a>

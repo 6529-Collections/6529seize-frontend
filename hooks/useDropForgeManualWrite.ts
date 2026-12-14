@@ -44,8 +44,11 @@ export type DropForgeManualSubmission = {
 };
 export type DropForgeManualRecording = {
   failed: boolean;
+  busy: boolean;
   retry: () => void;
+  replace: (hash: string, category?: string) => Promise<void>;
 };
+type ReplacementProof = { hash: string; category?: string | undefined };
 type VolatileProof = {
   key: string;
   pending: PendingManual & { hash: string };
@@ -282,9 +285,20 @@ function useManualProofRecovery(
     key: string;
     hash: string;
     failed: boolean;
+    busy: boolean;
   } | null>(null);
-  const retryRecovery = useRef<(() => void) | null>(null);
-  const retry = useCallback(() => retryRecovery.current?.(), []);
+  const recoverProof = useRef<
+    ((replacement?: ReplacementProof) => Promise<void>) | null
+  >(null);
+  const retry = useCallback(() => void recoverProof.current?.(), []);
+  const replace = useCallback(
+    async (hash: string, category?: string) => {
+      if (!recoverProof.current)
+        throw new Error(t(locale, "dropForge.manualRecoveryError"));
+      await recoverProof.current({ hash, category });
+    },
+    [locale]
+  );
   useEffect(() => {
     const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
@@ -312,34 +326,43 @@ function useManualProofRecovery(
         }),
       });
     }
-    async function registerProof() {
+    async function registerProof(replacement?: ReplacementProof) {
       const held =
         volatileProof.current?.key === key ? volatileProof.current : null;
       let recordingHash: string | undefined;
       try {
         const raw = held ? null : localStorage.getItem(key);
         const saved = held?.pending ?? pendingManual(key);
-        if (!saved?.hash) return;
+        if (!saved?.hash) {
+          if (replacement)
+            throw new Error(t(locale, "dropForge.manualRecoveryError"));
+          return;
+        }
         const savedHash = saved.hash;
         recordingHash = savedHash;
-        setRecording((current) =>
-          current?.key === key && current.hash === savedHash
-            ? current
-            : { key, hash: savedHash, failed: false }
-        );
+        const submittedHash = replacement?.hash ?? savedHash;
+        setRecording((current) => ({
+          key,
+          hash: savedHash,
+          failed:
+            current?.key === key &&
+            current.hash === savedHash &&
+            current.failed,
+          busy: true,
+        }));
         await finishForgeManual(
           contract,
           claim,
           saved.lease ?? null,
-          saved.hash,
-          saved.action
+          submittedHash,
+          replacement?.category ?? saved.action
         );
         if (stopped) return;
-        setRecording({ key, hash: savedHash, failed: false });
+        setRecording({ key, hash: submittedHash, failed: false, busy: false });
         const launchState = client.getQueryState(queryKey);
         registeredSubmission.current = {
           key,
-          hash: saved.hash,
+          hash: submittedHash,
           attemptId: saved.attempt_id,
           requiresLaunch: typeof saved.lease === "string",
           launchUpdates:
@@ -349,11 +372,12 @@ function useManualProofRecovery(
           refreshAttempts: 0,
         };
         acknowledge(raw, held);
-      } catch {
+      } catch (error) {
         if (recordingHash && isActive()) {
-          setRecording({ key, hash: recordingHash, failed: true });
+          setRecording({ key, hash: recordingHash, failed: true, busy: false });
         }
         reportStorageFailure(held);
+        if (replacement) throw error;
       }
     }
     async function refreshLaunch() {
@@ -410,24 +434,28 @@ function useManualProofRecovery(
       if (submitted.attemptId !== undefined)
         clearSubmission(submitted.attemptId);
     }
-    async function recover() {
-      if (!isActive() || recovering) return;
+    async function recover(replacement?: ReplacementProof) {
+      if (!isActive() || recovering) {
+        if (replacement)
+          throw new Error(t(locale, "dropForge.recordingWalletHash"));
+        return;
+      }
       recovering = true;
       try {
-        await registerProof();
+        await registerProof(replacement);
         if (isActive()) await refreshLaunch();
       } finally {
         recovering = false;
       }
     }
-    retryRecovery.current = () => void recover();
+    recoverProof.current = recover;
     void recover();
     const timer = setInterval(() => {
       void recover();
     }, RECOVERY_INTERVAL);
     return () => {
       stopped = true;
-      retryRecovery.current = null;
+      recoverProof.current = null;
       clearInterval(timer);
     };
   }, [
@@ -441,5 +469,7 @@ function useManualProofRecovery(
     volatileProof,
     clearSubmission,
   ]);
-  return recording?.key === key ? { failed: recording.failed, retry } : null;
+  return recording?.key === key
+    ? { failed: recording.failed, busy: recording.busy, retry, replace }
+    : null;
 }
