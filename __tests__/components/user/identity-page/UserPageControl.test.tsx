@@ -323,7 +323,7 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     expect(
       document.querySelector("[data-own-tools-connect]")
     ).toHaveTextContent(
-      "To give this browser a key, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+      "To give this browser a key, connect one of northlight's wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
     );
   });
 
@@ -338,7 +338,7 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     expect(
       document.querySelector("[data-own-tools-connect]")
     ).toHaveTextContent(
-      "To give this browser a key, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+      "To give this browser a key, connect one of northlight's wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
     );
   });
 

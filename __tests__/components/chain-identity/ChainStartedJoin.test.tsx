@@ -106,7 +106,7 @@ it("follows a sent join on the chain and refreshes the identity once when it is 
   const { onChanged, rerender } = renderRow();
   expect(
     await screen.findByText(
-      "Both wallets signed. Waiting for the 6529 chain to add 0x000000…0000bb."
+      "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
     )
   ).toBeInTheDocument();
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
@@ -240,7 +240,7 @@ it("gives a refusal not final its reason on a row the identity still shows", () 
     await nextPoll();
     expect(
       await screen.findByText(
-        "The 6529 chain refused the join. That wallet already belongs to an identity."
+        "The 6529 Network refused the join. That wallet already belongs to an identity."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText("Waiting for a block.")).not.toBeInTheDocument();
@@ -266,7 +266,7 @@ it("gives a refusal in a block not final yet its reason alone, with no fee sente
   const { onChanged } = renderRow();
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. That wallet already belongs to an identity."
+      "The 6529 Network refused the join. That wallet already belongs to an identity."
     )
   ).toBeInTheDocument();
   expect(screen.queryByText(/fee was still charged/)).not.toBeInTheDocument();
@@ -327,7 +327,7 @@ it("sends a fully signed join again after the network was unreachable, or withdr
   renderRow();
   expect(
     await screen.findByText(
-      "Both wallets signed, but 6529.io couldn't reach the 6529 chain."
+      "Both wallets signed, but 6529.io couldn't reach the 6529 Network."
     )
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Send again" }));
@@ -379,7 +379,7 @@ it("words a refusal the network didn't name as the general one", async () => {
   renderRow();
   expect(
     await screen.findByText(
-      "The join didn't go through, and its fee was still charged to your identity. The 6529 chain didn't say why. Take it off this list to start again."
+      "The join didn't go through, and its fee was still charged to your identity. The 6529 Network didn't say why. Take it off this list to start again."
     )
   ).toBeInTheDocument();
 });
@@ -392,7 +392,7 @@ it("keeps waiting while the network doesn't know a sent join that hasn't expired
     renderRow();
     expect(
       await screen.findByText(
-        "Both wallets signed. Waiting for the 6529 chain to add 0x000000…0000bb."
+        "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
       )
     ).toBeInTheDocument();
     await waitFor(() => expect(gateway["getTx"]).toHaveBeenCalledTimes(1));
@@ -400,7 +400,7 @@ it("keeps waiting while the network doesn't know a sent join that hasn't expired
     await waitFor(() => expect(gateway["getTx"]).toHaveBeenCalledTimes(2));
     expect(
       screen.getByText(
-        "Both wallets signed. Waiting for the 6529 chain to add 0x000000…0000bb."
+        "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
       )
     ).toBeInTheDocument();
   }));
@@ -518,7 +518,7 @@ describe("a join the identity control rule holds", () => {
     renderWith(controlRead({ pending: [waitingChange()], readHeight: 8 }));
     expect(
       await screen.findByText(
-        "Both wallets signed. Waiting for the 6529 chain to add 0x000000…0000bb."
+        "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/wasn't added/)).not.toBeInTheDocument();
@@ -619,7 +619,7 @@ describe("a join the identity control rule holds", () => {
       const invalidate = jest.spyOn(client, "invalidateQueries");
       expect(
         await screen.findByText(
-          "Both wallets signed. Waiting for the 6529 chain to add 0x000000…0000bb."
+          "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
         )
       ).toBeInTheDocument();
       // The join's final status, read: it refreshes the identity once.

@@ -241,7 +241,7 @@ it("says the chain refused a join in a block not final yet, with no fee sentence
   );
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows."
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
     )
   ).toBeInTheDocument();
   expect(screen.queryByText(/paid the fee/)).not.toBeInTheDocument();
@@ -293,7 +293,7 @@ it("offers no decline once a join a block not final refused is followed no more"
   );
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows."
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
     )
   ).toBeInTheDocument();
   // While the refusal may not stand, Decline waits.
@@ -1475,7 +1475,7 @@ describe("handing a join to the page once a block took it", () => {
       );
       // In the joining wallet's words, above the ended line.
       const reason = screen.getByText(
-        "The join didn't go through, and tester_one paid the fee for it. The 6529 chain didn't say why."
+        "The join didn't go through, and tester_one paid the fee for it. The 6529 Network didn't say why."
       );
       expect(reason.compareDocumentPosition(ended)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -1958,7 +1958,7 @@ describe("handing a join to the page once a block took it", () => {
       await move("in_block", "IDENTITY_FULL");
       expect(
         await screen.findByText(
-          "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows."
+          "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
         )
       ).toBeInTheDocument();
       expect(
@@ -1974,7 +1974,7 @@ describe("handing a join to the page once a block took it", () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows."
+          "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -1995,7 +1995,7 @@ describe("handing a join to the page once a block took it", () => {
         "This request has ended. The wallet that asked can send a new one."
       );
       const reason = screen.getByText(
-        "The join didn't go through, and tester_one paid the fee for it. tester_one has as many wallets as the 6529 chain allows."
+        "The join didn't go through, and tester_one paid the fee for it. tester_one has as many wallets as the 6529 Network allows."
       );
       expect(reason.compareDocumentPosition(ended)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -2010,7 +2010,7 @@ describe("handing a join to the page once a block took it", () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
     const refusal =
-      "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows.";
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
     // The waiting line, not the note before signing ("cancels it first").
     const waitingLine =
       /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
@@ -2093,7 +2093,7 @@ describe("handing a join to the page once a block took it", () => {
     );
     fireEvent.click(signButton);
     const refusal =
-      "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows.";
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
     expect(await screen.findByText(refusal)).toBeInTheDocument();
     // The card's control query reads again, at 12, and lists the join as
     // waiting, for a day a week on.
@@ -2142,7 +2142,7 @@ describe("handing a join to the page once a block took it", () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
     const refusal =
-      "The 6529 chain refused the join. tester_one has as many wallets as the 6529 chain allows.";
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
     // The waiting line, not the note before signing ("cancels it first").
     const waitingLine =
       /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
@@ -2399,7 +2399,7 @@ it("says why when the chain refuses the join through the relay", async () => {
   );
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. This wallet left another identity too recently to join this one yet."
+      "The 6529 Network refused the join. This wallet left another identity too recently to join this one yet."
     )
   ).toBeInTheDocument();
   expect(awaitFinal).not.toHaveBeenCalled();
@@ -2472,7 +2472,7 @@ it("tells the joiner who can send a held join again when the network can't be re
   );
   expect(
     await screen.findByText(
-      "Your signature is saved, but 6529.io couldn't reach the 6529 chain. Send it again in a minute."
+      "Your signature is saved, but 6529.io couldn't reach the 6529 Network. Send it again in a minute."
     )
   ).toBeInTheDocument();
 });
@@ -2493,7 +2493,7 @@ it("says the asking identity, not this wallet, is short of $fake6529", async () 
   );
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. tester_one doesn't have enough $fake6529 for the fee."
+      "The 6529 Network refused the join. tester_one doesn't have enough $fake6529 for the fee."
     )
   ).toBeInTheDocument();
   expect(
@@ -2535,7 +2535,7 @@ it("says from this wallet's side why a join the chain ran didn't go through", as
   );
   expect(
     await screen.findByText(
-      "The join didn't go through, and tester_one paid the fee for it. tester_one has as many wallets as the 6529 chain allows."
+      "The join didn't go through, and tester_one paid the fee for it. tester_one has as many wallets as the 6529 Network allows."
     )
   ).toBeInTheDocument();
 });
@@ -2595,7 +2595,7 @@ it("tells the joining wallet when fees rose while the request waited", async () 
   );
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. Fees rose past the most the request allowed while it waited."
+      "The 6529 Network refused the join. Fees rose past the most the request allowed while it waited."
     )
   ).toBeInTheDocument();
 });
@@ -2619,7 +2619,7 @@ it("keeps the card after signing, though the relay stops listing it, and sends a
   );
   expect(
     await screen.findByText(
-      "Your signature is saved, but 6529.io couldn't reach the 6529 chain. Send it again in a minute."
+      "Your signature is saved, but 6529.io couldn't reach the 6529 Network. Send it again in a minute."
     )
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Send again" }));
@@ -2728,7 +2728,7 @@ it("gives the chain's reason code when no sentence fits the joining wallet", asy
   );
   expect(
     await screen.findByText(
-      "The 6529 chain refused the join. Its reason code is WORK_EXHAUSTED."
+      "The 6529 Network refused the join. Its reason code is WORK_EXHAUSTED."
     )
   ).toBeInTheDocument();
 });

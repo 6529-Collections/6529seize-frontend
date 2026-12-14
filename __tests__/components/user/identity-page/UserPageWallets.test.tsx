@@ -414,7 +414,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
     const state = document.querySelector('[data-own-tools-state="error"]');
     expect(state).toHaveTextContent(
-      "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+      "Couldn't reach the 6529 Network, so you can't change your identity here right now."
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refresh).toHaveBeenCalled();
@@ -477,7 +477,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     // The wallets to connect instead, and no link: /network/identity
     // would only offer this wallet a new identity.
     expect(manageLine()).toHaveTextContent(
-      "To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+      "To add a wallet or leave this identity, connect one of northlight's wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
     );
     expect(manageLine()?.querySelector("a")).toBeNull();
     // No fees: this wallet has no identity to pay from.
@@ -542,9 +542,9 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     jest.mocked(useIdentityPageDecision).mockReturnValue(null);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(manageLine()).toHaveTextContent(
-      `This wallet is in another identity on the 6529 chain. ${SWITCH_TO}`
+      `This wallet is in another identity on the 6529 Network. ${SWITCH_TO}`
     );
-    expect(manageLine()?.textContent?.match(/6529 chain/g)).toHaveLength(1);
+    expect(manageLine()?.textContent?.match(/6529 Network/g)).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Open this wallet's identity" })
     ).toHaveAttribute("href", "/network/identity#chain-identity-wallets");
@@ -567,7 +567,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     jest.mocked(useIdentityPageDecision).mockReturnValue(null);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(manageLine()).toHaveTextContent(
-      `This wallet is in another identity on the 6529 chain. ${SWITCH_TO}`
+      `This wallet is in another identity on the 6529 Network. ${SWITCH_TO}`
     );
     expect(manageLine()).not.toHaveTextContent("0x3c9e…71d4");
   });
@@ -612,7 +612,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(
       document.querySelector('[data-own-tools-state="error"]')
     ).toHaveTextContent(
-      "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+      "Couldn't reach the 6529 Network, so you can't change your identity here right now."
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refresh).toHaveBeenCalled();
@@ -651,7 +651,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(screen.getByTestId("join-requests")).toBeInTheDocument();
     expect(mockJoins).toMatchObject({ wallet: north.primary });
     expect(manageLine()).toHaveTextContent(
-      "northlight isn't on the 6529 chain yet, and this wallet isn't in any identity there. With this wallet you can make a new identity on the chain."
+      "northlight isn't on the 6529 Network yet, and this wallet isn't in any identity there. With this wallet you can make a new identity there."
     );
     expect(
       screen.getByRole("link", { name: "Make a new identity" })

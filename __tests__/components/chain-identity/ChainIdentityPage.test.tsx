@@ -161,7 +161,7 @@ it("says changes open at the switch-on, and reads nothing, before it", () => {
   render(<ChainIdentityPage />);
   expect(
     screen.getByText(
-      "Changes on the 6529 chain open here once identities have moved there."
+      "Changes on the 6529 Network open here once identities have moved there."
     )
   ).toBeInTheDocument();
   expect(gateway["getIdentityByWallet"]).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ describe("while the 6529 chain doesn't answer", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+        "Couldn't reach the 6529 Network, so you can't change your identity here right now."
       )
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -201,7 +201,9 @@ describe("while the 6529 chain doesn't answer", () => {
       </QueryClientProvider>
     );
     expect(
-      await screen.findByText("The 6529 chain is slow to answer. Still trying…")
+      await screen.findByText(
+        "The 6529 Network is slow to answer. Still trying…"
+      )
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
@@ -230,7 +232,7 @@ describe("while the 6529 chain doesn't answer", () => {
     );
     expect(
       screen.getByText(
-        "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+        "Couldn't reach the 6529 Network, so you can't change your identity here right now."
       )
     ).toBeInTheDocument();
     expect(
@@ -248,7 +250,9 @@ it("asks for a wallet first", () => {
   mockAddress = undefined;
   render(<ChainIdentityPage />);
   expect(
-    screen.getByText("Connect a wallet to see its identity on the 6529 chain.")
+    screen.getByText(
+      "Connect a wallet to see its identity on the 6529 Network."
+    )
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Connect wallet" })
@@ -834,7 +838,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Your handle is your name on 6529.io and on the 6529 chain. Your identity doesn't have one yet."
+        "Your handle is your name on 6529.io and on the 6529 Network. Your identity doesn't have one yet."
       )
     ).toBeInTheDocument();
     await type("Tester_Two");

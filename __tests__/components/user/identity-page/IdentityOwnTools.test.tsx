@@ -268,7 +268,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(
       document.querySelector("[data-own-tools-connect]")
     ).toHaveTextContent(
-      "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+      "To change northlight's details or handle, connect one of its wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
     );
     expect(
       screen.queryByRole("button", { name: "Edit your details" })
@@ -286,7 +286,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(
       document.querySelector("[data-own-tools-connect]")
     ).toHaveTextContent(
-      "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+      "To change northlight's details or handle, connect one of its wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
     );
   });
 
@@ -301,7 +301,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(
       document.querySelector("[data-own-tools-connect]")
     ).toHaveTextContent(
-      "To change northlight's details or handle, connect one of its wallets on the 6529 chain: 0x5eed…a1b2, 0xa1c4…9f02."
+      "To change northlight's details or handle, connect one of its wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
     );
   });
 
@@ -362,7 +362,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
       );
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn't reach the 6529 chain, so you can't change your identity here right now."
+      "Couldn't reach the 6529 Network, so you can't change your identity here right now."
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
@@ -377,7 +377,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     } as never);
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "The 6529 chain is slow to answer. Still trying…"
+      "The 6529 Network is slow to answer. Still trying…"
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(

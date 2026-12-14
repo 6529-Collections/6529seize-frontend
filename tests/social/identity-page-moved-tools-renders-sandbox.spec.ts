@@ -124,9 +124,9 @@ const FEE_HINTS = {
 /** What northlight has given, as the activity log shows: REP 2,500, NIC 400. */
 const NORTH_GIVEN = { rep: "2500", nic: "400" } as const;
 /** Lines the page shows while the chain doesn't answer. */
-const SLOW_LINE = "The 6529 chain is slow to answer. Still trying…";
+const SLOW_LINE = "The 6529 Network is slow to answer. Still trying…";
 const READ_ERROR_LINE =
-  "Couldn't reach the 6529 chain, so you can't change your identity here right now.";
+  "Couldn't reach the 6529 Network, so you can't change your identity here right now.";
 
 /** Each old section, and the tab of the identity page that holds it now. */
 const REDIRECTS = [
@@ -1137,9 +1137,9 @@ async function expectNoOwnChanges(page: Page) {
   }
 }
 
-const MOVE_LINK = "Your identity on the 6529 chain";
+const MOVE_LINK = "Your identity on the 6529 Network";
 /** The link's name where /network/identity shows the wallet's other identity. */
-const MOVE_LINK_THIS_WALLET = "This wallet's identity on the 6529 chain";
+const MOVE_LINK_THIS_WALLET = "This wallet's identity on the 6529 Network";
 
 /**
  * The move notice's link to /network/identity, once the page has decided
@@ -1732,7 +1732,7 @@ for (const width of WIDTHS) {
             // The wallet is in no identity on the chain: it can't leave one.
             await expect(
               page.getByText(
-                `${north.handle} isn't on the 6529 chain yet, and this wallet isn't in any identity there. With this wallet you can make a new identity on the chain.`
+                `${north.handle} isn't on the 6529 Network yet, and this wallet isn't in any identity there. With this wallet you can make a new identity there.`
               )
             ).toBeVisible({ timeout: 120_000 });
             await expect(

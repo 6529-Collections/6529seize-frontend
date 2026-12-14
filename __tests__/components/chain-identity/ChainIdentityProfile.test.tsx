@@ -47,7 +47,7 @@ beforeEach(() => jest.clearAllMocks());
 it.each([
   [
     "import_running",
-    "The 6529 chain is still importing identities. You can change your details once that is done.",
+    "The 6529 Network is still importing identities. You can change your details once that is done.",
   ],
   [
     "imported_doc_missing",

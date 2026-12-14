@@ -238,7 +238,7 @@ describe("/network/identity", () => {
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Reading the 6529 chain…"
+      "Reading the 6529 Network…"
     );
   });
 
@@ -273,7 +273,7 @@ describe("/network/identity", () => {
     await settle();
     expect(screen.queryByTestId("create-page")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Reading the 6529 chain…"
+      "Reading the 6529 Network…"
     );
   });
 
@@ -385,7 +385,7 @@ describe("/network/identity", () => {
       );
       await waitFor(() =>
         expect(screen.getByRole("status")).toHaveTextContent(
-          "The 6529 chain is slow to answer. Still trying…"
+          "The 6529 Network is slow to answer. Still trying…"
         )
       );
       expect(byWallet).toHaveBeenCalledTimes(2);
@@ -424,7 +424,7 @@ describe("/network/identity", () => {
       await waitFor(() => expect(byWallet).toHaveBeenCalled());
       await settle();
       expect(screen.getByRole("status")).toHaveTextContent(
-        "Reading the 6529 chain…"
+        "Reading the 6529 Network…"
       );
       expect(
         screen.queryByRole("button", { name: "Try again" })
