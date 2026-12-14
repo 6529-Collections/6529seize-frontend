@@ -368,3 +368,233 @@ describe("multipartUploadCore MIME helpers", () => {
     });
   });
 });
+
+describe("part 1 URL from the start response", () => {
+  const endpoints = {
+    start: "drop-media/multipart-upload",
+    part: "drop-media/multipart-upload/part",
+    complete: "drop-media/multipart-upload/completion",
+  };
+  // Two parts: 5 MiB and one byte.
+  const twoPartImage = () =>
+    new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.jpg", {
+      type: "image/jpeg",
+    });
+  const partRequests = () =>
+    commonApiPostMock.mock.calls
+      .map(([call]) => call)
+      .filter((call) => call.endpoint === endpoints.part)
+      .map((call) => call.body.part_no);
+
+  beforeEach(() => {
+    commonApiPostMock.mockImplementation(async ({ endpoint, body }) => {
+      if (endpoint === endpoints.start) {
+        return {
+          upload_id: "upload-1",
+          key: "drops/big.jpg",
+          first_part_upload_url: "https://s3.example/part-1-from-start",
+        };
+      }
+      if (endpoint === endpoints.part) {
+        return { upload_url: `https://s3.example/part-${body.part_no}` };
+      }
+      return {
+        media_url: "https://cdn.example/drops/big.jpg",
+        media_upload_id: "media-upload-1",
+        media_status: ApiDropMediaStatus.Ready,
+      };
+    });
+  });
+
+  it("puts part 1 to the start response's URL and asks only for the others", async () => {
+    axiosPutMock.mockImplementation(async (url: string) => ({
+      headers: { etag: `"${url}"` },
+    }));
+
+    await multipartUploadCore({ file: twoPartImage(), endpoints });
+
+    expect(partRequests()).toEqual([2]);
+    expect(axiosPutMock.mock.calls.map(([url]) => url).sort()).toEqual([
+      "https://s3.example/part-1-from-start",
+      "https://s3.example/part-2",
+    ]);
+    expect(commonApiPostMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        endpoint: endpoints.complete,
+        body: expect.objectContaining({
+          parts: [
+            { part_no: 1, etag: "https://s3.example/part-1-from-start" },
+            { part_no: 2, etag: "https://s3.example/part-2" },
+          ],
+        }),
+      })
+    );
+  });
+
+  it("asks the part endpoint for part 1 when its PUT to the start URL fails", async () => {
+    axiosPutMock.mockImplementation(async (url: string) => {
+      if (url === "https://s3.example/part-1-from-start") {
+        throw new Error("network error");
+      }
+      return { headers: { etag: `"${url}"` } };
+    });
+
+    await multipartUploadCore({ file: twoPartImage(), endpoints });
+
+    expect(partRequests().sort()).toEqual([1, 2]);
+    expect(commonApiPostMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          parts: [
+            { part_no: 1, etag: "https://s3.example/part-1" },
+            { part_no: 2, etag: "https://s3.example/part-2" },
+          ],
+        }),
+      })
+    );
+  });
+
+  it("asks for every part when the start response has no URL", async () => {
+    commonApiPostMock.mockImplementation(async ({ endpoint, body }) => {
+      if (endpoint === endpoints.start) {
+        return { upload_id: "upload-1", key: "drops/big.jpg" };
+      }
+      if (endpoint === endpoints.part) {
+        return { upload_url: `https://s3.example/part-${body.part_no}` };
+      }
+      return { media_url: "https://cdn.example/drops/big.jpg" };
+    });
+    axiosPutMock.mockResolvedValue({ headers: { etag: '"etag"' } });
+
+    await multipartUploadCore({ file: twoPartImage(), endpoints });
+
+    expect(partRequests().sort()).toEqual([1, 2]);
+  });
+});
+
+describe("waiting for a processed image", () => {
+  const endpoints = {
+    start: "drop-media/multipart-upload",
+    part: "drop-media/multipart-upload/part",
+    complete: "drop-media/multipart-upload/completion",
+  };
+  const media = (status: ApiDropMediaStatus) => ({
+    media_url: "https://cdn.example/drops/img.jpg",
+    media_upload_id: "media-upload-1",
+    media_status: status,
+  });
+
+  function completeWith(status: ApiDropMediaStatus) {
+    commonApiPostMock
+      .mockResolvedValueOnce({ upload_id: "upload-1", key: "drops/img.jpg" })
+      .mockResolvedValueOnce({ upload_url: "https://s3.example/upload" })
+      .mockResolvedValueOnce(media(status));
+    axiosPutMock.mockResolvedValue({ headers: { etag: '"etag"' } });
+  }
+
+  const upload = () =>
+    multipartUploadCore({
+      file: new File(["image"], "img.jpg", { type: "image/jpeg" }),
+      endpoints,
+      waitForReady: true,
+    });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("returns at once when completion says the image is ready", async () => {
+    completeWith(ApiDropMediaStatus.Ready);
+
+    await expect(upload()).resolves.toEqual(media(ApiDropMediaStatus.Ready));
+    expect(commonApiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the processing error when completion says the image failed", async () => {
+    completeWith(ApiDropMediaStatus.Failed);
+    commonApiPostMock.mockReset();
+    commonApiPostMock
+      .mockResolvedValueOnce({ upload_id: "upload-1", key: "drops/img.jpg" })
+      .mockResolvedValueOnce({ upload_url: "https://s3.example/upload" })
+      .mockResolvedValueOnce({
+        ...media(ApiDropMediaStatus.Failed),
+        media_error: "This image file is damaged",
+      });
+
+    await expect(upload()).rejects.toThrow("This image file is damaged");
+    expect(commonApiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks again at once when a status read held, and returns when it is ready", async () => {
+    jest.useFakeTimers();
+    completeWith(ApiDropMediaStatus.Processing);
+    const readStarts: number[] = [];
+    let reads = 0;
+    commonApiFetchMock.mockImplementation(() => {
+      readStarts.push(Date.now());
+      reads += 1;
+      const answer = media(
+        reads < 3 ? ApiDropMediaStatus.Processing : ApiDropMediaStatus.Ready
+      );
+      // The API holds a processing image for 3 seconds.
+      return new Promise((resolve) => setTimeout(() => resolve(answer), 3000));
+    });
+
+    const result = upload();
+    await jest.advanceTimersByTimeAsync(10_000);
+
+    await expect(result).resolves.toEqual(media(ApiDropMediaStatus.Ready));
+    const started = readStarts[0]!;
+    expect(readStarts.map((at) => at - started)).toEqual([0, 3000, 6000]);
+  });
+
+  it("asks an API that answers at once no more than once a second", async () => {
+    jest.useFakeTimers();
+    completeWith(ApiDropMediaStatus.Processing);
+    const readStarts: number[] = [];
+    commonApiFetchMock.mockImplementation(async () => {
+      readStarts.push(Date.now());
+      return media(
+        readStarts.length < 4
+          ? ApiDropMediaStatus.Processing
+          : ApiDropMediaStatus.Ready
+      );
+    });
+
+    const result = upload();
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    await expect(result).resolves.toEqual(media(ApiDropMediaStatus.Ready));
+    const started = readStarts[0]!;
+    expect(readStarts.map((at) => at - started)).toEqual([0, 1000, 2000, 3000]);
+  });
+
+  it.each([
+    ["holds each read", 3000, 40],
+    ["answers at once", 0, 120],
+  ])(
+    "gives up after two minutes when the API %s",
+    async (_name, holdMs, expectedReads) => {
+      jest.useFakeTimers();
+      completeWith(ApiDropMediaStatus.Processing);
+      commonApiFetchMock.mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(
+              () => resolve(media(ApiDropMediaStatus.Processing)),
+              holdMs
+            )
+          )
+      );
+
+      const result = upload();
+      const outcome = expect(result).rejects.toThrow(
+        "Image processing timed out."
+      );
+      await jest.advanceTimersByTimeAsync(125_000);
+
+      await outcome;
+      expect(commonApiFetchMock).toHaveBeenCalledTimes(expectedReads);
+    }
+  );
+});

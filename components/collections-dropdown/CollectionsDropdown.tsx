@@ -1,6 +1,7 @@
 "use client";
 
 import CommonDropdownItemsWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsWrapper";
+import { publicEnv } from "@/config/env";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_CHEVRON_CLASSES,
@@ -13,7 +14,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
-type CollectionType = "memes" | "gradient" | "nextgen" | "memelab" | "rememes";
+type CollectionType = "memes" | "gradient" | "nextgen" | "memelab" | "rememes" | "stream";
 type CollectionsDropdownVariant = "default" | "title" | "brand";
 
 interface CollectionItem {
@@ -34,6 +35,10 @@ const COLLECTIONS: CollectionItem[] = [
   { id: "nextgen", name: "NextGen", path: "/nextgen" },
   { id: "memelab", name: "Meme Lab", path: "/meme-lab" },
   { id: "rememes", name: "ReMemes", path: "/rememes" },
+  // 6529 Stream is listed only where its pages run (where STREAM_ENABLED is on).
+  ...(publicEnv.STREAM_ENABLED === true
+    ? [{ id: "stream" as const, name: "6529 Stream", path: "/stream" }]
+    : []),
 ];
 
 interface Props {

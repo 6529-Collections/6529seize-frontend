@@ -80,6 +80,7 @@ const createProfile = (
   overrides: Partial<ProfileWithBadges> = {}
 ): ProfileWithBadges => ({
   id: "profile-id",
+  chain_id: null,
   handle: "GraffitiOnGrave",
   pfp: null,
   banner1_color: null,

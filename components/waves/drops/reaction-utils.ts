@@ -204,6 +204,7 @@ export const toProfileMin = (
 
   return {
     id: profile.id ?? profile.primary_wallet,
+    chain_id: profile.chain_id ?? null,
     handle: profile.handle ?? null,
     pfp: profile.pfp ?? null,
     banner1_color: getBannerColorValue(profile.banner1),

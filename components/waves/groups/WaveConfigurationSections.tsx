@@ -10,6 +10,7 @@ import WaveDisableLinks from "@/components/waves/specs/WaveDisableLinks";
 import WaveSlowMode from "@/components/waves/specs/WaveSlowMode";
 import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import WaveAccessGroups from "./WaveAccessGroups";
+import WaveChainSettingsNote from "./WaveChainSettingsNote";
 import WaveConfigurationAdminSettings from "./WaveConfigurationAdminSettings";
 import WaveConfigurationDeleteChatHistory from "./WaveConfigurationDeleteChatHistory";
 import WaveConfigurationPersonalDisplay from "./WaveConfigurationPersonalDisplay";
@@ -35,6 +36,7 @@ export default function WaveConfigurationSections({
       >
         <WaveAccessGroups wave={wave} includeCompetition={false} />
         <WaveAdminDropDeletion wave={wave} />
+        <WaveChainSettingsNote wave={wave} />
       </WavePanelSection>
 
       {showChatSection && (

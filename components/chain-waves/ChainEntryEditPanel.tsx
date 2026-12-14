@@ -12,7 +12,6 @@ import { competitionPresentationWave } from "@/helpers/competition-presentation.
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
 import { useCompetitionHub } from "@/hooks/competitions/useCompetitionQueries";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveData } from "@/hooks/useWaveData";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -27,7 +26,6 @@ import {
 } from "@/lib/chain-waves/entryGateway";
 import { SUBMISSION_EDIT_RULE_VERSION } from "@/lib/chain-waves/entryEdit";
 import type { EntryFields } from "@/lib/chain-waves/entryManifest";
-import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
 import {
   wavesGateway,
   type ChainDecision,
@@ -43,8 +41,8 @@ import { useEntryEditMinutes } from "./useEntryEditMinutes";
 export interface ChainEntryEditPanelProps {
   readonly drop: ExtendedDrop;
   /**
-   * The chain's rule version, 16 or later, or null while a read after
-   * one that said so fails.
+   * The chain's rule version, one that takes edits (`chainTakesEdits`: 17
+   * or later), or null while a read after one that said so fails.
    */
   readonly ruleVersion: number | null;
   /** The signed-in identity wrote the drop, as 6529.io says. */
@@ -284,7 +282,6 @@ function ChainEntryEditAction({
   readonly ruleVersion: number | null;
 }) {
   const locale = useBrowserLocale();
-  const inDesktop = useIsDesktopBrowserWallet();
   const competition =
     useCompetitionDrop(drop).competition_context?.data.competition ?? null;
   const form = competition ? entryEditFormOf(competition) : null;
@@ -349,12 +346,6 @@ function ChainEntryEditAction({
           size="md"
           className="tw-w-fit"
           onClick={() => {
-            // 6529 Desktop's wallet doesn't sign an edit: say so at once,
-            // before anything is filled in.
-            if (inDesktop) {
-              setRefusal(EDIT_IN_DESKTOP);
-              return;
-            }
             setRefusal(null);
             setOpenedOn(entry.entryId);
             setOpenedFields(fields);

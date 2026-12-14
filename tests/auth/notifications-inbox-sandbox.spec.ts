@@ -1048,6 +1048,7 @@ test.describe("Notifications inbox sandbox @auth @local-only", () => {
             related_identity: {
               handle,
               id: handle,
+              chain_id: null,
               pfp: "/favicon.png",
               level: 82,
               classification: ApiProfileClassification.Pseudonym,

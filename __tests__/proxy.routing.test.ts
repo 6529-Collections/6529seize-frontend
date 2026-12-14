@@ -40,6 +40,8 @@ describe("proxy matcher", () => {
     "/api/version",
     "/_next/unknown",
     "/my-stream?wave=abc",
+    "/open-data/xtdh-grants.csv",
+    "/open-data/xtdh-grants/2026-12-11.csv",
   ])("runs on %s", (url) => {
     expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
   });

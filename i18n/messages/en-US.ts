@@ -467,6 +467,9 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   "labels.rep": "Rep",
   "labels.followers.one": "Follower",
   "labels.followers.other": "Followers",
+  "raters.one": "from {count} rater",
+  "raters.other": "from {count} raters",
+  rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
   "links.xtdh": "View {handle}'s xTDH: {value}",
@@ -492,6 +495,7 @@ const NAVIGATION_MESSAGES = objectMessages("navigation", {
   "primary.join6529": "Join 6529",
   "primary.validator": "Validator",
   "primary.ai": "6529 AI",
+  "primary.transactions": "Transactions",
   "primary.about": "About",
   "primary.museum": "Museum",
   "about.overview": "Overview",
@@ -1203,17 +1207,21 @@ const USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES = objectMessages(
 );
 
 const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
-  navigationLabel: "Profile sections",
-  loading: "Loading profile section…",
-  scrollLeft: "Scroll profile sections left",
-  scrollRight: "Scroll profile sections right",
+  navigationLabel: "Identity sections",
+  loading: "Loading identity section…",
+  scrollLeft: "Scroll identity sections left",
+  scrollRight: "Scroll identity sections right",
   identity: "Identity",
   brain: "Brain",
   curation: "Curation",
+  wallets: "Wallets",
+  validators: "Validators",
   collected: "Collected",
   xtdh: "xTDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
+  control: "Control",
+  history: "History",
   "badges.beta": "Beta",
 } as const);
 
@@ -1441,7 +1449,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "classification.edit": "Edit {name}'s classification",
   "dm.createFailed.title": "Couldn't create this direct message.",
   "dm.createFailed.description": PLEASE_TRY_AGAIN,
-  "name.profileEnabled": "Profile enabled: {date}",
+  "name.validatorSince": "Validator since {date}",
   "pfp.alt": "{name}'s profile picture",
   "pfp.edit": "Edit {name}'s profile picture",
   "banner.edit": "Edit {name}'s profile banner",
@@ -1806,6 +1814,9 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   enableChat: "Enable chat",
   allowAdminsToDeletePosts: "Allow admins to delete posts",
   defaultGroupName: "Wave Group",
+  replaceFailedTitle: "Couldn't change this group.",
+  replaceFailedDescription:
+    "Nothing changed. Check the group setup and try again.",
   notAppliedYet: "Not applied yet.",
   hideCriteriaAndMembers: "Hide criteria and members",
   hideCriteriaAndMembersTooltip:
@@ -1851,10 +1862,24 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "draft.createTitle": "Create this new group",
   "draft.discard": "Discard draft",
   "draft.creating": "Creating group...",
+  "draft.saving": "Saving...",
   "draft.createAndUse": "Create and use new group",
   "draft.saveChanges": "Save changes",
+  "draft.saveModeLabel": "How to save",
+  "draft.saveAsNew": "Save as a new group",
+  "draft.saveAsNewDescription":
+    "This wave uses the new group. Other waves that use this group keep it as it is.",
+  "draft.replaceEverywhere": "Change this group everywhere it's used",
+  "draft.replaceEverywhereDescription":
+    "Every wave that uses this group follows the change, including waves other people run.",
+  "draft.replaceUnchanged":
+    "Change the criteria or members to save the group here.",
+  "draft.networkHidden":
+    "A group on the 6529 Network shows its criteria and members. Turn off hiding to save the group.",
   "draft.afterEditing": "After editing",
   "rules.configured": "Configured",
+  "rules.networkCantHold":
+    "A group on the 6529 Network can't hold this yet. Remove it to save the group.",
   "validation.checking": "Checking group access…",
   "validation.unavailableTitle": "Couldn't verify group access.",
   "validation.unavailable":
@@ -5711,6 +5736,7 @@ export const EN_US_ROOT_MESSAGES = {
   "drops.additionalActionBadge.label": "Additional Action",
   "drops.additionalActionBadge.tooltip":
     "The creator marked this submission as promising an extra action beyond the artwork, such as an event, donation, physical item, airdrop, or future deliverable.",
+  "drops.validatorBadge.label": "Validator since: {date}",
   ...USER_PROFILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_STATEMENT_MESSAGES,

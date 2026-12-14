@@ -139,6 +139,11 @@ describe("production exact-artifact deployment contract", () => {
     expect(build.env.NEXT_PUBLIC_FEATURE_APP_DEVICE_GRANTS).toBe("true");
   });
 
+  it("turns 6529 Stream on in production builds", () => {
+    // Owner decision (2026-12-06): /stream ships on Sepolia; removing the line turns it off.
+    expect(build.env.STREAM_ENABLED).toBe("true");
+  });
+
   it("turns the encrypted messages flag on in production builds", () => {
     // Encrypted DMs (D109) are on in production by owner decision
     // (2026-10-31); switching them off is a one-line change to "false" here.

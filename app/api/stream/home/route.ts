@@ -1,0 +1,23 @@
+import { publicEnv } from "@/config/env";
+import { NextResponse } from "next/server";
+
+import { streamNotFound, streamRead } from "@/lib/stream-server/respond";
+import { chainNowOf, readHome } from "@/lib/stream-server/streamData";
+import type { StreamHomeResponse } from "@/lib/stream-server/wire";
+
+// Read at request time from the server's cache (15 s), never prerendered at build.
+export const dynamic = "force-dynamic";
+
+export function GET() {
+  // Only where STREAM_ENABLED is on; 404 elsewhere.
+  if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
+  return streamRead("home", readHome, ({ chainTime, readAt, ...body }) => {
+    const response: StreamHomeResponse = {
+      ...body,
+      chainNow: chainNowOf({ chainTime, readAt }),
+    };
+    return NextResponse.json(response, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  });
+}

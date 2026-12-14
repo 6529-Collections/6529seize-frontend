@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/governance.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/governance.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -404,14 +404,55 @@ export interface GovernanceCheck {
   risk: GovernanceRisk;
   /** The registry's runtime code matches a build in `knownBuilds`. */
   knownBuild: boolean;
-  /** The Safe's VERSION(), or undefined when the call reverted. */
+  /**
+   * The Safe's VERSION(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
   safeVersion?: string | undefined;
   ownerIsPinnedSafe: boolean;
   signerIsSafeOwner: boolean;
   safeNonce: bigint;
   nonce: "current" | "queued" | "used";
   pendingOwnerIsSafe?: boolean;
+  /** For a declareSuccessor call: what the successor's address holds at `block`. */
+  successor?: SuccessorTarget;
+  /** For a transferOwnership call to a non-zero address: what that address holds at `block`. */
+  newOwner?: NewOwnerTarget;
   problems: string[];
+}
+
+/** The successor a declareSuccessor call names, read at the check's block. */
+export interface SuccessorTarget {
+  address: Address;
+  hasCode: boolean;
+  /** The name of the known build its runtime code matches, or undefined when it matches none. */
+  build?: string | undefined;
+  /**
+   * Its owner(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
+  owner?: Address | undefined;
+  /**
+   * Its frozen(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
+  frozen?: boolean | undefined;
+}
+
+/** The new owner a transferOwnership call names, read at the check's block. */
+export interface NewOwnerTarget {
+  address: Address;
+  hasCode: boolean;
+  /**
+   * Its code is an EIP-7702 delegation designator, 0xef0100 and an address: the account is one a
+   * private key controls, whatever code it delegates to.
+   */
+  delegated: boolean;
+  /**
+   * Its VERSION(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
+  safeVersion?: string | undefined;
 }
 
 /** Whether a Safe VERSION() string such as "1.4.1" is at least 1.3.0. */
@@ -436,6 +477,15 @@ export function safeVersionAtLeast130(version: string | undefined): boolean {
  * `problems` also lists: a SafeTx hash that is not the hash of `g.tx` for the pin, registry code
  * that matches no known build, and a Safe whose VERSION() is below 1.3.0, the first version whose
  * EIP-712 domain is {chainId, verifyingContract}, the domain the typed data uses.
+ *
+ * It reads the address a call points to as well. declareSuccessor names a successor once, and the
+ * registry checks only that it holds code and is not the registry itself (rule AUT-5), so
+ * `problems` lists a successor with no code, code that matches no known build, an owner() that
+ * cannot be read or is not the pinned Safe, and a frozen() that is true or cannot be read. The
+ * decoded call's description names the successor's build and owner. For transferOwnership to a
+ * non-zero address, `problems` lists a new owner that is already the registry's owner, has no
+ * code, has an EIP-7702 delegation, or has a VERSION() below 1.3.0 or that cannot be read. Any
+ * contract can return a version string, so that check does not prove the new owner is a Safe.
  */
 export async function checkBeforeSigning(
   client: PublicClient,
@@ -458,20 +508,26 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   }
   const accepting = decoded.some((c) => c.action.kind === "acceptOwnership");
   const risk: GovernanceRisk = decoded.some((c) => c.risk === "high") ? "high" : "normal";
+  let successorAddress: Address | undefined;
+  let newOwnerAddress: Address | undefined;
+  for (const { action: a } of decoded) {
+    if (a.kind === "declareSuccessor") successorAddress = a.successor;
+    if (a.kind === "transferOwnership" && !isAddressEqual(a.newOwner, zeroAddress))
+      newOwnerAddress = a.newOwner;
+  }
   const block = await client.getBlockNumber({ cacheTime: 0 });
   const read = { blockNumber: block } as const;
-  const [owner, pendingOwner, owners, safeNonce, code, safeVersion] = await Promise.all([
+  const [owner, pendingOwner, owners, safeNonce, code, safeVersion, successor, newOwner] = await Promise.all([
     client.readContract({ address: pin.registry, abi, functionName: "owner", ...read }),
     client.readContract({ address: pin.registry, abi, functionName: "pendingOwner", ...read }),
     client.readContract({ address: pin.safe, abi: safeAbi, functionName: "getOwners", ...read }),
     client.readContract({ address: pin.safe, abi: safeAbi, functionName: "nonce", ...read }),
     client.getCode({ address: pin.registry, ...read }),
-    client
-      .readContract({ address: pin.safe, abi: safeAbi, functionName: "VERSION", ...read })
-      .catch((e: unknown) => {
-        if (isRevert(e)) return undefined;
-        throw e;
-      }),
+    undefinedOnRevert(
+      client.readContract({ address: pin.safe, abi: safeAbi, functionName: "VERSION", ...read }),
+    ),
+    successorAddress ? readSuccessor(client, successorAddress, block) : undefined,
+    newOwnerAddress ? readNewOwner(client, newOwnerAddress, block) : undefined,
   ]);
   const knownBuild = Boolean(code && code !== "0x" && buildForCodeHash(keccak256(code)));
   const ownerIsPinnedSafe = isAddressEqual(owner as Address, pin.safe);
@@ -491,9 +547,7 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
     problems.push(`The SafeTx hash ${g.hash} is not the hash of this SafeTx, ${hash}.`);
   if (!knownBuild) problems.push("The registry's code matches no known ProvenanceRegistry build.");
   if (!safeVersionAtLeast130(safeVersion))
-    problems.push(
-      `The Safe's version is ${safeVersion ?? "unreadable"}; the typed data needs 1.3.0 or later.`,
-    );
+    problems.push(`The Safe's version is ${shownVersion(safeVersion)}; the typed data needs 1.3.0 or later.`);
   if (accepting ? !pendingOwnerIsSafe : !ownerIsPinnedSafe) {
     problems.push(
       accepting
@@ -503,6 +557,20 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   }
   if (!signerIsSafeOwner) problems.push("You are not a signer of this Safe.");
   if (nonce === "used") problems.push(`Nonce ${g.tx.nonce} is already used; the Safe is at ${safeNonce}.`);
+  if (successor) problems.push(...successorProblems(successor, pin.safe));
+  if (newOwner) problems.push(...newOwnerProblems(newOwner, owner as Address | undefined));
+  if (successor) {
+    // The successor is named once and for good, so the screen shows its build and who owns it.
+    const owns = `its owner is ${successor.owner ?? "unreadable"}`;
+    const said = !successor.hasCode
+      ? "the successor has no code"
+      : successor.build
+        ? `the successor runs ${successor.build}, and ${owns}`
+        : `the successor's code matches no known build, and ${owns}`;
+    decoded = decoded.map((c) =>
+      c.action.kind === "declareSuccessor" ? { ...c, description: `${c.description}; ${said}` } : c,
+    );
+  }
   return {
     checked,
     chainId: pin.chainId,
@@ -516,8 +584,80 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
     safeNonce: safeNonce as bigint,
     nonce,
     pendingOwnerIsSafe,
+    ...(successor ? { successor } : {}),
+    ...(newOwner ? { newOwner } : {}),
     problems,
   };
+}
+
+async function readSuccessor(
+  client: PublicClient,
+  address: Address,
+  blockNumber: bigint,
+): Promise<SuccessorTarget> {
+  const [code, owner, frozen] = await Promise.all([
+    client.getCode({ address, blockNumber }),
+    undefinedOnRevert(client.readContract({ address, abi, functionName: "owner", blockNumber })),
+    undefinedOnRevert(client.readContract({ address, abi, functionName: "frozen", blockNumber })),
+  ]);
+  const hasCode = code !== undefined && code !== "0x";
+  return {
+    address,
+    hasCode,
+    build: hasCode ? buildForCodeHash(keccak256(code))?.name : undefined,
+    owner: owner as Address | undefined,
+    frozen: frozen as boolean | undefined,
+  };
+}
+
+async function readNewOwner(
+  client: PublicClient,
+  address: Address,
+  blockNumber: bigint,
+): Promise<NewOwnerTarget> {
+  const [code, safeVersion] = await Promise.all([
+    client.getCode({ address, blockNumber }),
+    undefinedOnRevert(client.readContract({ address, abi: safeAbi, functionName: "VERSION", blockNumber })),
+  ]);
+  const hasCode = code !== undefined && code !== "0x";
+  const delegated = hasCode && size(code) === 23 && code.toLowerCase().startsWith("0xef0100");
+  return { address, hasCode, delegated, safeVersion };
+}
+
+function successorProblems(s: SuccessorTarget, pinnedSafe: Address): string[] {
+  // The registry would revert for an address with no code; the other reads say nothing then.
+  if (!s.hasCode) return [`The successor ${s.address} has no code.`];
+  const out: string[] = [];
+  if (!s.build) out.push("The successor's code matches no known ProvenanceRegistry build.");
+  // Anyone can deploy a known build and own it, so the successor must be the pinned Safe's.
+  if (s.owner === undefined) out.push("The successor's owner() cannot be read.");
+  else if (!isAddressEqual(s.owner, pinnedSafe))
+    out.push(`The successor's owner is ${s.owner}, not the pinned Safe ${pinnedSafe}.`);
+  if (s.frozen === undefined) out.push("The successor's frozen() cannot be read.");
+  else if (s.frozen) out.push("The successor registry is frozen, so it cannot publish.");
+  return out;
+}
+
+function newOwnerProblems(o: NewOwnerTarget, currentOwner: Address | undefined): string[] {
+  if (currentOwner !== undefined && isAddressEqual(o.address, currentOwner))
+    return ["The new owner is already the registry's owner."];
+  if (!o.hasCode) return [`The new owner ${o.address} has no code, so it is not a Safe.`];
+  if (o.delegated)
+    return [`The new owner ${o.address} has an EIP-7702 delegation, so a private key controls it.`];
+  return safeVersionAtLeast130(o.safeVersion)
+    ? []
+    : [`The new owner's version is ${shownVersion(o.safeVersion)}; it must be a Safe of 1.3.0 or later.`];
+}
+
+/** A version string a contract returned, quoted and cut to 32 characters, for a problem's text. */
+function shownVersion(v: string | undefined): string {
+  if (v === undefined) return "unreadable";
+  const quoted = JSON.stringify(v.length > 32 ? v.slice(0, 32) : v).replace(
+    // Bidirectional controls would reorder the text a signer reads; show them as escapes.
+    /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+  return v.length > 32 ? `${quoted}…` : quoted;
 }
 
 /** Thrown by `signCheckedSafeTx` when the checks before signing find a problem. */
@@ -618,6 +758,41 @@ function isRevert(e: unknown): boolean {
   );
 }
 
+// The errors viem raises when a call succeeded but its return data does not decode as the ABI says,
+// such as a bytes32 where a string is expected. An RPC or transport failure is not one of them.
+const DECODE_ERRORS: ReadonlySet<string> = new Set([
+  "AbiDecodingDataSizeTooSmallError",
+  "AbiDecodingDataSizeInvalidError",
+  "AbiDecodingSizeLimitExceededError",
+  "BytesSizeMismatchError",
+  "IntegerOutOfRangeError",
+  "InvalidAbiDecodingTypeError",
+  "InvalidBytesBooleanError",
+  "InvalidHexBooleanError",
+  "NegativeOffsetError",
+  "PositionOutOfBoundsError",
+  "RecursiveReadLimitExceededError",
+  "SizeExceedsPaddingSizeError",
+  "SliceOffsetOutOfBoundsError",
+]);
+
+function isUndecodable(e: unknown): boolean {
+  return (
+    e instanceof ContractFunctionExecutionError && e.cause instanceof Error && DECODE_ERRORS.has(e.cause.name)
+  );
+}
+
+/**
+ * A read that resolves to undefined when the call reverts, returns no data, or returns data that
+ * does not decode, so the caller lists the value as unreadable. Other errors throw.
+ */
+function undefinedOnRevert<T>(p: Promise<T>): Promise<T | undefined> {
+  return p.catch((e: unknown) => {
+    if (isRevert(e) || isUndecodable(e)) return undefined;
+    throw e;
+  });
+}
+
 export interface ProposeInput {
   serviceUrl: string;
   pin: RegistryPin;
@@ -634,7 +809,12 @@ export interface ProposeInput {
  * Posts a signed governance SafeTx to the Safe Transaction Service, where the other signers find
  * it. Before anything is sent, it checks the SafeTx's shape and hash, and checks with
  * `checkSafeTxSignature` that `signature` is `sender`'s signature of that hash; a failure throws
- * and nothing is posted. The service gets the signature with v as 27 or 28.
+ * and nothing is posted. The service gets the signature with v as 27 or 28, and every address in
+ * EIP-55 checksum form (`proposalUrl`, `proposalBody`). The request asks fetch not to follow a
+ * redirect, and a redirect throws: outside a browser the error names the target, and in a browser,
+ * which hides it, it does not. A `fetchImpl` that follows a redirect anyway can send the proposal
+ * and the API key on before the package sees the answer: the call throws if the response says it
+ * was redirected, and cannot tell otherwise.
  */
 export async function proposeToTxService(input: ProposeInput): Promise<void> {
   // Copied before the first await, so the SafeTx checked is the SafeTx posted.
@@ -647,14 +827,60 @@ export async function proposeToTxService(input: ProposeInput): Promise<void> {
   if (problems.length) throw new Error(`Not a valid governance SafeTx: ${problems.join("; ")}`);
   const signature = await checkSafeTxSignature(p.pin.chainId, p.pin.safe, p.g.tx, p.sender, input.signature);
   const f = p.fetchImpl ?? fetch;
-  const res = await f(proposalUrl(p.serviceUrl, p.pin.safe), {
+  const url = proposalUrl(p.serviceUrl, p.pin.safe);
+  const res = await f(url, {
     method: "POST",
+    // A followed redirect would post to a URL the caller did not name, and fetch drops the
+    // authorization header when the redirect crosses origins.
+    redirect: "manual",
     headers: {
       "content-type": "application/json",
       ...(p.apiKey ? { authorization: `Bearer ${p.apiKey}` } : {}),
     },
     body: JSON.stringify(proposalBody(p.g.tx, hash, p.sender, signature, p.origin ?? "6529 Provenance")),
   });
+  // A redirect's body is never read. Cancelling it frees the connection, which Node's fetch
+  // otherwise keeps busy until the response is garbage-collected. The cancel is started, not
+  // awaited, and nothing it does reaches the caller: a fetchImpl's body need not be a WHATWG
+  // stream, and the cancel of one branch of a tee waits for the other branch.
+  const cancelBody = () => {
+    try {
+      void Promise.resolve(res.body?.cancel()).catch(() => undefined);
+    } catch {
+      // A body with no cancel(), or a cancel that throws; .catch above takes one that rejects. The
+      // error below says what happened.
+    }
+  };
+  // A fetchImpl that ignores redirect: "manual" has already sent the request on, so this can only
+  // report it.
+  if (res.redirected) {
+    cancelBody();
+    throw new Error(
+      `The request to the Safe Transaction Service at ${url} followed a redirect` +
+        (res.url ? ` to ${res.url}` : "") +
+        `, so the fetch in use does not honor redirect: "manual". The proposal and any API key may have reached that URL; check the queue there before proposing again.`,
+    );
+  }
+  // A browser gives a manual redirect as type "opaqueredirect", with status 0, no headers and no
+  // body, and does not follow it.
+  if (res.type === "opaqueredirect")
+    throw new Error(
+      `The Safe Transaction Service at ${url} answered with a redirect that does not show its target. Nothing was sent past the redirect, and nothing was proposed. Pass the service's current URL as serviceUrl.`,
+    );
+  // Here the package knows only that the response does not say it was redirected.
+  const to = res.headers.get("location");
+  if (res.status >= 300 && res.status < 400 && !to) {
+    cancelBody();
+    throw new Error(
+      `The Safe Transaction Service at ${url} answered with a redirect (HTTP ${res.status}) that does not show its target. The fetch in use does not report following a redirect, but a fetchImpl that ignores redirect: "manual" can follow one without saying so. Pass the service's current URL as serviceUrl.`,
+    );
+  }
+  if (res.status >= 300 && res.status < 400) {
+    cancelBody();
+    throw new Error(
+      `The Safe Transaction Service at ${url} answered with a redirect (HTTP ${res.status}) to ${to}. The package does not follow it, so nothing was proposed. Pass the service's current URL as serviceUrl.`,
+    );
+  }
   if (!res.ok)
     throw new Error(
       `The Safe Transaction Service answered HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`,

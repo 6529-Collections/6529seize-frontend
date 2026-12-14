@@ -41,8 +41,9 @@ import CompetitionAdmin from "./CompetitionAdmin";
 import CompetitionResources from "./CompetitionResources";
 import CompetitionEntryForm from "./CompetitionEntryForm";
 import CompetitionDraftEditor from "./CompetitionDraftEditor";
+import { ChainPausedNotice } from "./ChainDecisionAdmin";
 import { ChainDecisionDraftPanel } from "./ChainDecisionPublish";
-import { apiChainId } from "@/lib/chain-waves/entryGateway";
+import { chainDecisionIdOf } from "./useChainDecisionAdmin";
 import CompetitionBackLink from "./CompetitionBackLink";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
@@ -114,11 +115,14 @@ export function NativeCompetitionContent({
     return t(locale, `competitions.${value}`);
   };
   const [entering, setEntering] = useState(false);
-  const pauses = useCompetitionPauseState({
-    waveId: wave.id,
-    competitionId: competition.id,
-  });
-  const paused = pauses.isSuccess ? pauses.data : null;
+  // A moved wave's pauses are on the 6529 Network: 6529.io doesn't copy
+  // the pauses made there. The query turned off at the switch-on keeps
+  // its last answer, so neither that answer nor its error shows then.
+  const pauses = useCompetitionPauseState(
+    { waveId: wave.id, competitionId: competition.id },
+    !chainWavesActive
+  );
+  const paused = !chainWavesActive && pauses.isSuccess ? pauses.data : null;
   const tabOptions = COMPETITION_TABS.map((value) => ({
     key: value,
     label: tabLabel(value),
@@ -128,7 +132,7 @@ export function NativeCompetitionContent({
   const isVotesView = tab === "votes" && !search.get("entry");
   const contentHeader = (
     <>
-      {pauses.isError && (
+      {!chainWavesActive && pauses.isError && (
         <CompetitionState
           error
           retry={() => {
@@ -136,6 +140,7 @@ export function NativeCompetitionContent({
           }}
         />
       )}
+      {chainWavesActive && <ChainPausedNotice />}
       {paused && (
         <output className="tw-block tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-sm tw-text-amber-300">
           {t(locale, "competitions.paused")}
@@ -171,18 +176,24 @@ export function NativeCompetitionContent({
       )}
     </>
   );
-  // A decision whose first step is on the 6529 Network and whose second
-  // didn't go in: 6529.io lists it as a draft once it's final.
+  // A draft in a moved wave is a DRAFT on the 6529 Network: one made
+  // there whose second step didn't go in (6529.io lists it once it's
+  // final), or one the import brought over. It opens there, and a wave
+  // manager can archive it.
   const chainDraftId =
     chainWavesActive &&
     competition.permissions.administer &&
     competition.lifecycle === ApiCompetitionLifecycle.Draft
-      ? apiChainId(competition)
+      ? chainDecisionIdOf(competition)
       : null;
   if (chainDraftId !== null) {
     return (
       <div className="tw-flex tw-min-h-full tw-flex-1 tw-flex-col tw-gap-5">
-        <ChainDecisionDraftPanel wave={wave} decisionId={chainDraftId} />
+        <ChainDecisionDraftPanel
+          wave={wave}
+          decisionId={chainDraftId}
+          actions={<CompetitionAdmin archiveOnly />}
+        />
       </div>
     );
   }

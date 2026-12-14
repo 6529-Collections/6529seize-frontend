@@ -25,6 +25,7 @@ jest.mock("@/services/api/wave-drops-v2-api", () => ({
 const fetchLeaderboardMock = jest.mocked(fetchWaveLeaderboardV2);
 const wave: ApiWaveMin = {
   id: "shared-leaderboard-wave",
+  chain_id: null,
   name: "Shared leaderboard",
   picture: null,
   description_drop_id: "description-drop",
@@ -52,11 +53,13 @@ const wave: ApiWaveMin = {
 };
 const drop: ApiDropWithoutWave = {
   id: "surviving-drop",
+  chain_id: null,
   serial_no: 1,
   drop_type: ApiDropType.Participatory,
   rank: 1,
   author: {
     id: "author-id",
+    chain_id: null,
     handle: "leaderboard-author",
     pfp: null,
     banner1_color: null,

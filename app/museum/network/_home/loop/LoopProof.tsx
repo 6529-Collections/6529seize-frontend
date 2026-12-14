@@ -82,8 +82,8 @@ function ProofItem({
 }
 
 type CheckState =
-  | { readonly kind: "idle" | "checking" | "unavailable" | "mismatch" }
-  | { readonly kind: "verified"; readonly host: string };
+  | { readonly kind: "idle" | "checking" | "unavailable" }
+  | { readonly kind: "verified" | "mismatch"; readonly host: string };
 
 /**
  * Fetches the record's bytes by the CID the chain names and checks them
@@ -119,7 +119,7 @@ async function checkRecord(check: LoopRecordCheck): Promise<CheckState> {
   if (fetched === null) return { kind: "unavailable" };
   return fetched.accepted
     ? { kind: "verified", host: fetched.host }
-    : { kind: "mismatch" };
+    : { kind: "mismatch", host: fetched.host };
 }
 
 function checkResult(state: CheckState): string {
@@ -129,7 +129,9 @@ function checkResult(state: CheckState): string {
     });
   }
   if (state.kind === "mismatch") {
-    return t(locale, "museum.catalogue.home.loop.check.mismatch");
+    return t(locale, "museum.catalogue.home.loop.check.mismatch", {
+      host: state.host,
+    });
   }
   if (state.kind === "unavailable") {
     return t(locale, "museum.catalogue.home.loop.check.unavailable");

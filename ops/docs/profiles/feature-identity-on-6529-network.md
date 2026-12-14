@@ -83,10 +83,9 @@ can't read.
 - The Waiting changes list shows your identity's changes that wait, each with
   the day it applies, after 00:00 UTC. Any long-standing wallet of your
   identity can cancel one there until 23:59 UTC the day before. Your identity
-  pays the cancel's fee. The wallet in 6529 Desktop can't sign a cancel:
-  open 6529.io in a browser with that wallet instead. A change that couldn't
-  apply on its day is listed under Changes that didn't apply, with the
-  reason.
+  pays the cancel's fee. In 6529 Desktop 0.1.0-rc.6 and later, a browser
+  wallet signs the cancel on its browser page. A change that couldn't apply
+  on its day is listed under Changes that didn't apply, with the reason.
 - When a join waits, the join's line under Add a wallet, in the browser that
   started it, says the day it applies, after 00:00 UTC, or that the wallet
   wasn't added. Before the new wallet signs, the request to add it gives the
@@ -105,6 +104,11 @@ can't read.
   instead: a toast for REP and NIC, a line by the fee for a profile save.
 - An added wallet has 23 hours to sign. 6529.io holds the first signature
   until then. From one browser, a wallet starts one join at a time.
+- An identity's chain id, `0x` and 64 hex digits, also opens its profile:
+  `/{chainId}` redirects to `/{handle}` and `/{chainId}/brain` to
+  `/{handle}/brain`, on every profile tab, and keeps the query parameters. A
+  parameter given more than once arrives once, its values joined by commas.
+  An identity without a handle stays at `/{chainId}`.
 
 ## Troubleshooting
 

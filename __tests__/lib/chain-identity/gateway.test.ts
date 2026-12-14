@@ -1,5 +1,11 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  chainGatewayGet,
+  ChainGatewayError,
+  DEFAULT_TIMEOUT_MS,
+  WRITE_READINESS_TIMEOUT_MS,
+} from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -77,6 +83,24 @@ describe("gateway requests", () => {
     await expect(chainGateway.getIdentityByWallet(WALLET)).resolves.toBeNull();
   });
 
+  it("reads a route's 404 as nothing when asked to, and as a refusal when not", async () => {
+    // As the chain answers a wallet with no rules of its own.
+    const notFound = answer(404, {
+      read: { at: "head", height: 2410 },
+      error: { code: "no_rules", message: "this wallet has no rules" },
+    });
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`, {
+        nullOn404: true,
+      })
+    ).resolves.toBeNull();
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`)
+    ).rejects.toMatchObject({ status: 404, code: "no_rules" });
+  });
+
   it("reads an identity's control at the head, and 404 as none", async () => {
     const principal = `0x${"AB".repeat(32)}` as const;
     const control = { principalId: principal.toLowerCase(), decides: true };
@@ -144,6 +168,240 @@ describe("gateway requests", () => {
   it("names an unreachable gateway as status 0", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     await expect(chainGateway.getOps()).rejects.toMatchObject({ status: 0 });
+  });
+
+  it("still reads a body that isn't JSON as no data", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected token");
+      },
+    });
+    await expect(chainGatewayGet("/v1/ops")).resolves.toBeUndefined();
+  });
+});
+
+describe("a body that stalls after the headers", () => {
+  // fetch resolves at the headers; the body read then fails only when the
+  // request's signal aborts, as a real stalled body does.
+  const stalledBody =
+    (status: number) => (_url: string, init: { signal: AbortSignal }) =>
+      Promise.resolve({
+        ok: status >= 200 && status < 300,
+        status,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            const cut = () => reject(new Error("The body read was aborted."));
+            if (init.signal.aborted) {
+              cut();
+            }
+            init.signal.addEventListener("abort", cut, { once: true });
+          }),
+      });
+
+  afterEach(() => jest.useRealTimers());
+
+  it("is no answer once the deadline passes", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody(200));
+    const read = chainGateway.getOps();
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+    await outcome;
+  });
+
+  it("is no answer once the caller aborts", async () => {
+    fetchMock.mockImplementation(stalledBody(200));
+    const caller = new AbortController();
+    const read = chainGatewayGet("/v1/ops", { signal: caller.signal });
+    await Promise.resolve();
+    caller.abort();
+    await expect(read).rejects.toMatchObject({ status: 0, code: "network" });
+  });
+
+  it("is no answer for a 404 whose body is the answer", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody(404));
+    const read = chainGateway.readTx(`0x${"34".repeat(32)}`);
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+    await outcome;
+  });
+
+  it("is no answer for a not-ready 503 whose body is the answer", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(stalledBody(503));
+    const read = chainGateway.getReadiness(
+      undefined,
+      WRITE_READINESS_TIMEOUT_MS
+    );
+    const outcome = expect(read).rejects.toMatchObject({
+      status: 0,
+      code: "network",
+    });
+    await jest.advanceTimersByTimeAsync(WRITE_READINESS_TIMEOUT_MS);
+    await outcome;
+  });
+
+  describe("a submit the gateway took (200)", () => {
+    it("still counts as taken when the caller aborts", async () => {
+      fetchMock.mockImplementation(stalledBody(200));
+      const caller = new AbortController();
+      const sent = chainGateway.submit("0x01", [], caller.signal);
+      await Promise.resolve();
+      caller.abort();
+      await expect(sent).resolves.toBeUndefined();
+    });
+
+    it("still counts as taken when the deadline passes", async () => {
+      jest.useFakeTimers();
+      fetchMock.mockImplementation(stalledBody(200));
+      const sent = chainGateway.submit("0x01", []);
+      const outcome = expect(sent).resolves.toBeUndefined();
+      await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+      await outcome;
+    });
+  });
+
+  describe("a refusal", () => {
+    it("is still that refusal when the caller aborts", async () => {
+      fetchMock.mockImplementation(stalledBody(422));
+      const caller = new AbortController();
+      const sent = chainGateway.submit("0x01", [], caller.signal);
+      await Promise.resolve();
+      caller.abort();
+      await expect(sent).rejects.toMatchObject({
+        status: 422,
+        code: "http_422",
+      });
+    });
+
+    it("is still that refusal when the deadline passes", async () => {
+      jest.useFakeTimers();
+      fetchMock.mockImplementation(stalledBody(503));
+      const read = chainGateway.getOps();
+      const outcome = expect(read).rejects.toMatchObject({
+        status: 503,
+        code: "http_503",
+      });
+      await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
+      await outcome;
+    });
+  });
+});
+
+describe("the node's readiness", () => {
+  // As a node behind the chain answers /v1/status: 503 with its status.
+  const notReady = {
+    read: {},
+    data: {
+      ready: false,
+      notReady:
+        "the head is more than 15 slots behind: catching up, or the chain makes no blocks",
+      ruleVersion: 16,
+    },
+  };
+
+  it("reads a not-ready node's 503 as its status", async () => {
+    fetchMock.mockResolvedValue(answer(503, notReady));
+    await expect(chainGateway.getReadiness()).resolves.toMatchObject({
+      ready: false,
+      notReady: expect.stringContaining("15 slots behind"),
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE}/v1/status`);
+    expect(init).toMatchObject({ method: "GET", credentials: "omit" });
+  });
+
+  it("reads a ready node's status", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { read: {}, data: { ready: true, ruleVersion: 16 } })
+    );
+    await expect(chainGateway.getReadiness()).resolves.toMatchObject({
+      ready: true,
+    });
+  });
+
+  it("refuses a 503 without the node's status, as from a proxy", async () => {
+    fetchMock.mockResolvedValue(answer(503, null));
+    await expect(chainGateway.getReadiness()).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it.each([
+    ["the gateway's own nodes_unavailable", { error: "nodes_unavailable" }],
+    [
+      "a status that doesn't say not ready",
+      { read: {}, data: { ready: true } },
+    ],
+  ])("refuses a 503 with %s", async (_case, body) => {
+    fetchMock.mockResolvedValue(answer(503, body));
+    await expect(chainGateway.getReadiness()).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  describe("how long a status read waits", () => {
+    // Answers only once the read is dropped.
+    const silent = () =>
+      fetchMock.mockImplementation(
+        (_url: string, init: { readonly signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError"))
+            );
+          })
+      );
+    const settledAfter = async (read: Promise<unknown>, ms: number) => {
+      let settled = false;
+      read.then(
+        () => (settled = true),
+        () => (settled = true)
+      );
+      await jest.advanceTimersByTimeAsync(ms);
+      return settled;
+    };
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("gives up after 3 s for the notice", async () => {
+      silent();
+      const read = chainGateway.getReadiness();
+      const refused = expect(read).rejects.toMatchObject({ status: 0 });
+
+      expect(await settledAfter(read, 2_999)).toBe(false);
+      expect(await settledAfter(read, 1)).toBe(true);
+      await refused;
+    });
+
+    it("waits 10 s before a write", async () => {
+      silent();
+      const read = chainGateway.getReadiness(
+        undefined,
+        WRITE_READINESS_TIMEOUT_MS
+      );
+      const refused = expect(read).rejects.toMatchObject({ status: 0 });
+
+      expect(await settledAfter(read, 9_999)).toBe(false);
+      expect(await settledAfter(read, 1)).toBe(true);
+      await refused;
+    });
+  });
+
+  it("keeps the rule version unknown while the node isn't ready", async () => {
+    fetchMock.mockResolvedValue(answer(503, notReady));
+    await expect(chainGateway.getStatus()).rejects.toBeInstanceOf(
+      ChainGatewayError
+    );
   });
 });
 

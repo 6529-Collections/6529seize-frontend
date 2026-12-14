@@ -20,7 +20,7 @@ import { HttpFile } from '../http/http';
 export class ApiWaveCurationRequest {
     'name': string;
     /**
-    * Keep or assign an existing group.
+    * Keep or assign an existing group. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'group_id'?: string;
     'criteria'?: ApiWaveCurationCriteria;

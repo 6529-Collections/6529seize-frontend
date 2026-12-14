@@ -28,6 +28,9 @@ export default async function IdentityRedirectPage({
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
 
   const qs = resolvedSearchParams ? buildQueryString(resolvedSearchParams) : "";
-  const destination = qs ? `/${user}?${qs}` : `/${user}`;
+  // The segment arrives decoded, so "%2Fexample.com" is "/example.com".
+  // Unencoded, it would make "//example.com", another site.
+  const path = `/${encodeURIComponent(user)}`;
+  const destination = qs ? `${path}?${qs}` : path;
   permanentRedirect(destination);
 }

@@ -54,7 +54,7 @@ export interface ChainEntryWriters {
   readonly withdrawEntry: (input: { readonly dropId: string }) => Promise<void>;
   /**
    * Edits the viewer's own entry, the one a drop is, with a create-drop
-   * request's new content (rule version 16). `consent` as for an entry.
+   * request's new content (rule version 17). `consent` as for an entry.
    */
   readonly editEntry: (input: {
     readonly dropId: string;
@@ -65,8 +65,6 @@ export interface ChainEntryWriters {
       fields: EntryFields,
       prompt: ChainWalletPrompt
     ) => Promise<EntryConsent | null>;
-    /** The wallet signs through 6529 Desktop's browser forwarding. */
-    readonly inDesktop?: boolean | undefined;
     readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   }) => Promise<ChainEntryEditReceipt>;
 }
@@ -195,8 +193,6 @@ export type ChainEntryEdit = (input: {
   readonly request: ApiCreateDropRequest;
   /** The terms the author accepted, for a wave without a competition. */
   readonly terms: string | null;
-  /** The wallet signs through 6529 Desktop's browser forwarding. */
-  readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }) => Promise<ChainEntryEditReceipt>;
 
@@ -213,12 +209,11 @@ export function useChainEntryEdit(
   if (!writers) {
     return null;
   }
-  return ({ dropId, openedOn, request, terms, inDesktop, onStage }) =>
+  return ({ dropId, openedOn, request, terms, onStage }) =>
     writers.editEntry({
       dropId,
       openedOn,
       request,
-      inDesktop,
       onStage,
       consent: entryConsent(competition, sign, request, terms),
     });

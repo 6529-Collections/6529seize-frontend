@@ -108,7 +108,7 @@ export function assertDecisionOpen(decision: ChainDecision): void {
   if (decision.due) {
     throw new ChainOperationError(
       "rejected",
-      "This decision is counting its result. Try again in a few minutes."
+      "This decision's result hasn't been counted yet, so this can't change until it is."
     );
   }
 }
@@ -208,8 +208,11 @@ async function unlessUnanswered<T>(
   }
 }
 
-/** Whether the author is in the group, or null when the gateway can't say. */
-async function isGroupMember(
+/**
+ * Whether the author is in the group, or null when the gateway can't say.
+ * Wave settings check the admin group with it too.
+ */
+export async function isGroupMember(
   group: { readonly groupId: Hex; readonly version: number },
   author: Hex,
   signal?: AbortSignal
@@ -398,7 +401,7 @@ export async function resolveEntryDecision(
   return only;
 }
 
-/** chain-state `family::ENTRY_EDITED_TO` (rule version 16), as a key starts. */
+/** chain-state `family::ENTRY_EDITED_TO` (rule version 17), as a key starts. */
 const ENTRY_EDITED_TO_FAMILY = "0617";
 /**
  * The most EntryEditedTo records followed from one entry. An entry's edits
@@ -409,7 +412,7 @@ const MAX_EDIT_LINKS = 64;
 
 /**
  * What replaced an edited entry, `EntryEditedTo[entryId].next` (family
- * 0x0617, P61 "Submission edits: rule version 16"), at the head; null when
+ * 0x0617, P61 "Submission edits: rule version 17"), at the head; null when
  * no edit replaced it. The record must be the one asked for.
  */
 async function readEntryEditedTo(

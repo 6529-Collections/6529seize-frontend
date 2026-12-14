@@ -75,6 +75,7 @@ function createInspectableGroup({
 } = {}): ApiGroupFull {
   return {
     id: "group-1",
+    chain_id: null,
     name: "Artists and curators",
     created_at: 1,
     created_by: { handle: "creator" } as ApiGroupFull["created_by"],

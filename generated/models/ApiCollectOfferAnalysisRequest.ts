@@ -19,6 +19,9 @@ import { HttpFile } from '../http/http';
 * Offers currently require recipient to equal the paying wallet. An external-recipient acknowledgment does not enable unsupported offer gifting.
 */
 export class ApiCollectOfferAnalysisRequest {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'profile_id': string;
     'wallet': string;
     'recipient': string;

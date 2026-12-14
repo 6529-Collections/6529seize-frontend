@@ -1,0 +1,998 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  IDENTITY_PAGE_FIXTURE as fixture,
+  routeIdentityPageGateway,
+  type GatewayState,
+} from "../support/identityPageGateway";
+import {
+  getSandboxApiOrigin,
+  hideNextDevOverlay,
+  useLocalSandboxMutationGuard,
+} from "../support/localSandbox";
+
+// The sandbox API's identity page answers, also served in the browser so
+// the browser's reads always match this file.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const identityPageApi = require("../support/identityPageSandbox.cjs") as {
+  handleIdentityPageRead: (
+    pathname: string,
+    url: URL,
+    res: unknown,
+    write: (res: unknown, payload: unknown) => boolean
+  ) => boolean;
+};
+
+/**
+ * The identity page on made-up identities, every tab, at 1440 and 390 CSS
+ * pixels: "northlight" on its own page and seen signed out, and
+ * "quietharbor", with two validators on one wallet, seen by northlight.
+ * Each tab is checked for console errors, horizontal overflow, requests to
+ * hosts other than this machine, and text under 12 px, and saved as a
+ * full-page and a first-screen picture. 6529.io has one (dark) theme.
+ * At each width, northlight's TDH item and ring caption are measured with
+ * the chain's identity read held and then answered. Apart from those,
+ * northlight's ring with eight wallets at 320.
+ */
+
+useLocalSandboxMutationGuard(
+  test,
+  "PLAYWRIGHT_AUTH_SANDBOX",
+  "The identity page renders run against the local sandbox only."
+);
+
+const RENDER_DIR =
+  process.env["IDENTITY_PAGE_RENDER_DIR"] ??
+  path.join(process.cwd(), "test-results", "identity-page-renders");
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/**
+ * Console lines the sandbox itself causes, listed in INDEX.txt but not
+ * counted: its API has no live-updates socket, and the spec blocks the
+ * wallet library's outside hosts (which it lists on their own).
+ */
+const SANDBOX_NOISE = [
+  /^WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/.*failed/,
+  /^Failed to load resource: net::ERR_BLOCKED_BY_CLIENT/,
+  /^\[Reown Config\] Failed to fetch remote project configuration/,
+  /^Failed to fetch usage/,
+];
+/**
+ * The wallet library asks these for its settings on every page. The spec
+ * blocks them, so nothing leaves this machine; INDEX.txt lists them.
+ */
+const WALLET_LIBRARY_HOSTS = new Set([
+  "rpc.walletconnect.org",
+  "api.web3modal.org",
+  "pulse.walletconnect.org",
+]);
+const isSandboxNoise = (text: string) =>
+  SANDBOX_NOISE.some((pattern) => pattern.test(text));
+const north = fixture.northlight;
+const quiet = fixture.quietharbor;
+
+/**
+ * The page's two switches as the server was started: off as they ship
+ * (xTDH shown, no Transactions shortcuts), or both on. The same variable
+ * the server reads.
+ */
+const SWITCHES_ON = process.env["PLAYWRIGHT_IDENTITY_PAGE_SWITCHES"] === "on";
+/** Only these tabs, when set (a comma list, "identity" for the first). */
+const ONLY_TABS = process.env["IDENTITY_PAGE_RENDER_TABS"]
+  ? new Set(process.env["IDENTITY_PAGE_RENDER_TABS"].split(","))
+  : null;
+
+type Scenario = {
+  readonly name: string;
+  readonly handle: string;
+  /** The signed-in wallet; null: signed out. */
+  readonly session: string | null;
+  readonly own: boolean;
+  /** How the gateway answers; the fixture when left out. */
+  readonly gateway?: GatewayState;
+  /** Only these tabs; every tab when left out. */
+  readonly tabs?: readonly string[];
+  /** Whether "Nothing waits" shows its box; own pages only, when left out. */
+  readonly needsYou?: boolean;
+  /** Wallets marked as running validators, and the validator count. */
+  readonly validators?: { readonly wallets: number; readonly count: string };
+};
+
+const SCENARIOS: readonly Scenario[] = [
+  {
+    name: "northlight-own",
+    handle: north.handle,
+    session: north.primary,
+    own: true,
+  },
+  {
+    name: "northlight-signed-out",
+    handle: north.handle,
+    session: null,
+    own: false,
+  },
+  {
+    name: "quietharbor-seen-by-northlight",
+    handle: quiet.handle,
+    session: north.primary,
+    own: false,
+  },
+  // The states, with the switches as they ship.
+  ...(SWITCHES_ON
+    ? []
+    : ([
+        {
+          name: "state-new-identity-not-on-the-chain-yet",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "not-on-chain",
+          tabs: ["identity", "wallets", "validators", "control"],
+          // A wallet waiting to claim, or in a shared wallet, is read by
+          // the wallet, so it still needs you before the identity is on
+          // the chain.
+        },
+        {
+          name: "state-no-validators",
+          handle: quiet.handle,
+          session: north.primary,
+          own: false,
+          gateway: "no-validators",
+          tabs: ["identity", "wallets", "validators"],
+          validators: { wallets: 0, count: "0" },
+        },
+        {
+          name: "state-gateway-down",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "down",
+          tabs: ["identity", "wallets", "validators", "control"],
+          // It says it couldn't read what waits for you.
+          needsYou: true,
+        },
+        {
+          name: "state-no-signing-rules",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "no-rules",
+          tabs: ["wallets", "control"],
+        },
+        {
+          name: "state-rules-need-two-wallets",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "rules-need-two",
+          tabs: ["wallets"],
+        },
+        {
+          name: "state-control-read-failed",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "control-down",
+          tabs: ["wallets", "control"],
+        },
+        {
+          name: "state-nothing-waits",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "nothing-waits",
+          tabs: ["identity"],
+          needsYou: false,
+        },
+      ] satisfies Scenario[])),
+];
+
+// 1440 and 390 by default; IDENTITY_PAGE_RENDER_WIDTHS picks others, such
+// as a 360 phone.
+const ALL_WIDTHS = [
+  { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
+  { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
+  { name: "360", viewport: { width: 360, height: 780 }, mobile: true },
+] as const;
+const WIDTH_NAMES = new Set(
+  (process.env["IDENTITY_PAGE_RENDER_WIDTHS"] ?? "1440,390").split(",")
+);
+const WIDTHS = ALL_WIDTHS.filter((width) => WIDTH_NAMES.has(width.name));
+
+async function seedSession(context: BrowserContext, wallet: string) {
+  const jwt = [
+    Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
+      "base64url"
+    ),
+    Buffer.from(
+      JSON.stringify({ sub: wallet, role: null, exp: 2000000000 })
+    ).toString("base64url"),
+    "",
+  ].join(".");
+  await context.addInitScript(
+    ({ address, jwt, profileId, handle }) => {
+      document.cookie = "essential-cookies-consent=true; path=/";
+      document.cookie = "performance-cookies-consent=false; path=/";
+      localStorage.setItem("6529-wallet-active-address", address);
+      localStorage.setItem(
+        "6529-wallet-accounts",
+        JSON.stringify([
+          {
+            address,
+            jwt,
+            role: null,
+            refreshToken: null,
+            authSessionVersion: "v2",
+            profileId,
+            profileHandle: handle,
+          },
+        ])
+      );
+    },
+    { address: wallet, jwt, profileId: north.profileId, handle: north.handle }
+  );
+}
+
+async function seedSignedOut(context: BrowserContext) {
+  await context.addInitScript(() => {
+    document.cookie = "essential-cookies-consent=true; path=/";
+    document.cookie = "performance-cookies-consent=false; path=/";
+  });
+}
+
+/** Visible text in `root` set under 12 px, as "size: text". */
+async function smallText(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((rootSelector) => {
+    const found: string[] = [];
+    for (const root of document.querySelectorAll(rootSelector)) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent?.trim();
+        const element = node.parentElement;
+        if (!text || !element) continue;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const hidden =
+          rect.width === 0 ||
+          rect.height === 0 ||
+          style.visibility === "hidden" ||
+          style.clip === "rect(0px, 0px, 0px, 0px)" ||
+          element.closest("[aria-hidden='true'],svg") !== null;
+        const size = Number.parseFloat(style.fontSize);
+        if (!hidden && size < 12) {
+          found.push(`${size}px: ${text.slice(0, 60)}`);
+        }
+      }
+    }
+    return [...new Set(found)];
+  }, selector);
+}
+
+async function routeIdentityPageApi(page: Page, baseURL: string | undefined) {
+  const origin = getSandboxApiOrigin(baseURL);
+  await page.route(`${origin}/api/**`, async (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    const url = new URL(request.url());
+    let body: unknown;
+    const handled = identityPageApi.handleIdentityPageRead(
+      url.pathname,
+      url,
+      null,
+      (_res, payload) => {
+        body = payload;
+        return true;
+      }
+    );
+    if (!handled) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      headers: {
+        "access-control-allow-origin": new URL(baseURL!).origin,
+        "access-control-allow-credentials": "true",
+      },
+      json: body,
+    });
+  });
+}
+
+/** Fails with the console errors when the page shows its error screen. */
+async function expectNoErrorScreen(page: Page, consoleErrors: string[]) {
+  const crashed = await page
+    .getByText("Welcome to the 6529 Page of Doom")
+    .isVisible()
+    .catch(() => false);
+  if (crashed) {
+    writeIndex(
+      `  error screen at ${page.url()}: ${consoleErrors.join(" || ")}`
+    );
+  }
+  expect(crashed, consoleErrors.join(" || ")).toBe(false);
+}
+
+/** The parts of the page this change adds. */
+const ADDED =
+  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain],[data-raters],[data-tdh-day],[data-header-website],[data-runs-validators],[data-wallet-rules]";
+
+async function settle(page: Page) {
+  await page.waitForLoadState("load");
+  await expect(
+    page.getByRole("main").locator("[data-identity-coming]")
+  ).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  // Let images and fonts finish before the pictures.
+  await page
+    .waitForLoadState("networkidle", { timeout: 10_000 })
+    .catch(() => {});
+}
+
+/**
+ * Holds the chain's identity read (by wallet) until released. Registered
+ * after the gateway's route, so it runs first and then hands each held
+ * request on to it.
+ */
+async function holdIdentityRead(page: Page) {
+  let markArrived: () => void = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    markArrived = resolve;
+  });
+  let release: () => void = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `${fixture.gateway}/v1/identities/by-wallet/**`,
+    async (route) => {
+      if (route.request().method() !== "OPTIONS") {
+        markArrived();
+        await released;
+      }
+      await route.fallback().catch(() => {});
+    }
+  );
+  return { arrived, release };
+}
+
+/**
+ * The TDH stats item's and the ring caption's boxes in page px, to a tenth,
+ * and how far the page runs past the window's right edge.
+ */
+async function roomBoxes(page: Page) {
+  return page.evaluate(() => {
+    const boxOf = (selector: string) => {
+      const element = document.querySelector(`main ${selector}`);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const tenth = (n: number) => Math.round(n * 10) / 10;
+      return {
+        x: tenth(rect.x + window.scrollX),
+        y: tenth(rect.y + window.scrollY),
+        w: tenth(rect.width),
+        h: tenth(rect.height),
+      };
+    };
+    return {
+      tdh: boxOf("[data-tdh-day]"),
+      caption: boxOf("[data-identity-header-ring] figcaption"),
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+}
+
+function writeIndex(line: string) {
+  fs.mkdirSync(RENDER_DIR, { recursive: true });
+  fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
+}
+
+for (const width of WIDTHS) {
+  test.describe(`at ${width.name}`, () => {
+    test.use({
+      viewport: width.viewport,
+      isMobile: width.mobile,
+      hasTouch: width.mobile,
+      deviceScaleFactor: 1,
+    });
+
+    for (const scenario of SCENARIOS) {
+      test(`${scenario.name}: every tab`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        test.setTimeout(30 * 60_000);
+        const consoleErrors: string[] = [];
+        const outsideHosts = new Set<string>();
+        const unknownGatewayPaths: string[] = [];
+        const tabFailures: string[] = [];
+        // With the gateway, or only its control read, down, its failed
+        // reads are the state shown; the chain answers a read that finds
+        // nothing with a 404.
+        const isExpected = (text: string) =>
+          isSandboxNoise(text) ||
+          /^gateway: .*status of 404/.test(text) ||
+          (scenario.gateway === "down" && /status of 503/.test(text)) ||
+          (scenario.gateway === "control-down" &&
+            /^gateway: .*status of 503/.test(text));
+        page.on("console", (message) => {
+          if (message.type() === "error") {
+            const fromGateway = message
+              .location()
+              .url.startsWith(fixture.gateway);
+            consoleErrors.push(
+              `${fromGateway ? "gateway: " : ""}${message.text().slice(0, 1500)}`
+            );
+          }
+        });
+        page.on("pageerror", (error) => {
+          consoleErrors.push(
+            `page error: ${error.message.replaceAll("\n", " ").slice(0, 3000)}`
+          );
+        });
+        await page.route("**/*", async (route) => {
+          const host = new URL(route.request().url()).hostname;
+          if (LOCAL_HOSTS.has(host)) {
+            await route.fallback();
+            return;
+          }
+          outsideHosts.add(host);
+          await route.abort("blockedbyclient");
+        });
+        await routeIdentityPageApi(page, baseURL);
+        await routeIdentityPageGateway(
+          page,
+          unknownGatewayPaths,
+          scenario.gateway
+        );
+        await hideNextDevOverlay(context);
+        if (scenario.session) {
+          await seedSession(context, scenario.session);
+        } else {
+          await seedSignedOut(context);
+        }
+
+        await page.goto(`/${scenario.handle}`, { timeout: 240_000 });
+        await settle(page);
+        await expectNoErrorScreen(page, consoleErrors);
+        expect(await page.evaluate(() => window.innerWidth)).toBe(
+          width.viewport.width
+        );
+
+        const tabs = page
+          .getByRole("navigation", { name: "Identity sections" })
+          .getByRole("link");
+        const hrefs = [
+          ...new Set(
+            (
+              await tabs.evaluateAll((links) =>
+                links.map((link) => link.getAttribute("href") ?? "")
+              )
+            ).filter(Boolean)
+          ),
+        ];
+        const tabNames = await tabs.evaluateAll((links) =>
+          links.map((link) => link.textContent?.trim() ?? "")
+        );
+        writeIndex(
+          `# ${scenario.name} at ${width.name}: tabs ${tabNames.join(", ")}`
+        );
+        // Validators shows on every identity's page, for every visitor.
+        expect(hrefs.some((href) => href.endsWith("/validators"))).toBe(true);
+        if (SWITCHES_ON) {
+          // The xTDH switch on: no xTDH tab or figure.
+          expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
+        }
+        const tabsShown = scenario.tabs ?? (ONLY_TABS ? [...ONLY_TABS] : null);
+
+        try {
+          for (const href of hrefs) {
+            const tab =
+              href.split("?")[0]!.split("/").filter(Boolean)[1] ?? "identity";
+            if (tabsShown && !tabsShown.includes(tab)) {
+              continue;
+            }
+            await test
+              .step(tab, async () => {
+                if (page.url() !== new URL(href, baseURL).toString()) {
+                  await page.goto(href, { timeout: 240_000 });
+                  await settle(page);
+                  await expectNoErrorScreen(page, consoleErrors);
+                }
+                if (SWITCHES_ON) {
+                  await expect(page.locator("body")).not.toContainText("xTDH");
+                }
+                const validators = scenario.validators ?? {
+                  wallets: 1,
+                  count: "2",
+                };
+                const readsChain =
+                  scenario.gateway !== "down" &&
+                  scenario.gateway !== "not-on-chain";
+                // The failed control read shows once its retries are done.
+                if (scenario.gateway === "control-down" && tab === "wallets") {
+                  await expect(
+                    page.getByText(
+                      "This page couldn't read who approves changes to your wallets, so you can't add a wallet or leave yet. It asks again in a moment."
+                    )
+                  ).toBeVisible({ timeout: 30_000 });
+                }
+                if (scenario.gateway === "control-down" && tab === "control") {
+                  await expect(
+                    page.getByText("Couldn't read the 6529 chain.")
+                  ).toBeVisible({ timeout: 30_000 });
+                }
+                if (tab === "wallets") {
+                  await expect(
+                    page.getByRole("main").locator("[data-wallet-shortcuts]")
+                  ).toHaveCount(scenario.own && SWITCHES_ON ? 1 : 0);
+                  // Each identity has one wallet that runs validators.
+                  if (readsChain) {
+                    await expect(
+                      page.getByRole("main").locator("[data-runs-validators]")
+                    ).toHaveCount(validators.wallets);
+                  }
+                  if (scenario.own && scenario.gateway === "control-down") {
+                    // The one line under the wallets says adding waits:
+                    // Add a wallet shows no empty heading below it.
+                    await expect(
+                      page.getByRole("heading", {
+                        name: "Add a wallet",
+                        level: 3,
+                      })
+                    ).toHaveCount(0);
+                  } else if (scenario.own) {
+                    // Signed in with the primary: the identity's own
+                    // actions are here.
+                    await expect(
+                      page.getByText("Add a wallet", { exact: true }).first()
+                    ).toBeVisible();
+                  }
+                }
+                if (tab === "validators" && readsChain) {
+                  await expect(
+                    page.getByRole("main").locator("[data-validator-count]")
+                  ).toHaveAttribute("data-validator-count", validators.count);
+                }
+                await expect(
+                  page.getByRole("main").locator("[data-identity-needs-you]")
+                ).toHaveCount((scenario.needsYou ?? scenario.own) ? 1 : 0, {
+                  // A failed read shows once its retries are over.
+                  timeout: 30_000,
+                });
+
+                // The page draws no validator mark of its own: the header's
+                // "Validator since" line says when an identity validates.
+                await expect(
+                  page.getByRole("main").locator("[data-validator-mark]")
+                ).toHaveCount(0);
+                // 6529.io's date for each identity, the day the chain named
+                // its first key. The header takes it from 6529.io, so it
+                // reads the same whatever the gateway answers.
+                const validatorSince =
+                  scenario.handle === north.handle
+                    ? "Validator since November 20, 2026"
+                    : "Validator since November 18, 2026";
+                await expect(
+                  page
+                    .getByRole("main")
+                    .getByText(validatorSince, { exact: true })
+                    .filter({ visible: true })
+                ).toHaveCount(1);
+
+                const small = await smallText(page, ADDED);
+                const pageSmall = await smallText(
+                  page,
+                  "main[data-profile-shell]"
+                );
+                if (tab === "wallets" && scenario.own && readsChain) {
+                  // The primary's card open on its daily limit and
+                  // recovery. The card's own labels are 6529.io's, so only
+                  // the added rules are measured.
+                  await page
+                    .getByRole("main")
+                    .locator(
+                      `button[aria-controls="consolidated-address-panel-${north.primary}"]`
+                    )
+                    .first()
+                    .click();
+                  const rules = page
+                    .getByRole("main")
+                    .locator(`[data-wallet-rules="${north.primary}"]`);
+                  await expect(rules).toBeVisible();
+                  small.push(...(await smallText(page, "[data-wallet-rules]")));
+                }
+                await expectNoHorizontalOverflow(page);
+                const base = `${scenario.name}-${width.name}-${tab}`;
+                fs.mkdirSync(RENDER_DIR, { recursive: true });
+                await page.screenshot({
+                  path: path.join(RENDER_DIR, `${base}-full.png`),
+                  fullPage: true,
+                  animations: "disabled",
+                });
+                await page.screenshot({
+                  path: path.join(RENDER_DIR, `${base}-first.png`),
+                  animations: "disabled",
+                });
+                writeIndex(
+                  [
+                    `${base}-full.png ${base}-first.png`,
+                    `url=${href}`,
+                    `console_errors=${consoleErrors.filter((error) => !isExpected(error)).length}`,
+                    `outside_hosts=${outsideHosts.size}`,
+                    `added_text_under_12px=${small.length}`,
+                    ...small.map((entry) => `  added ${entry}`),
+                    `page_text_under_12px=${pageSmall.length}`,
+                    ...pageSmall.map((entry) => `  page ${entry}`),
+                  ].join(" | ")
+                );
+                expect
+                  .soft(small, `added text under 12 px on ${base}`)
+                  .toEqual([]);
+              })
+              .catch((error: unknown) => {
+                tabFailures.push(`${tab}: ${String(error).slice(0, 600)}`);
+                writeIndex(`  failed ${tab}: ${String(error).slice(0, 600)}`);
+              });
+          }
+        } finally {
+          writeIndex(
+            `# ${scenario.name} at ${width.name}: console errors ${
+              consoleErrors.length
+            }; outside hosts ${[...outsideHosts].join(", ") || "none"}; gateway paths without a fixture answer ${
+              unknownGatewayPaths.length
+                ? [...new Set(unknownGatewayPaths)].join(", ")
+                : "none"
+            }`
+          );
+          for (const error of new Set(consoleErrors)) {
+            writeIndex(
+              `  console${isExpected(error) ? " (sandbox)" : ""}: ${error.replaceAll("\n", " ")}`
+            );
+          }
+        }
+        expect.soft(tabFailures, "tabs that failed").toEqual([]);
+        expect
+          .soft(
+            consoleErrors.filter((error) => !isExpected(error)),
+            "console errors"
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            [...outsideHosts].filter((host) => !WALLET_LIBRARY_HOSTS.has(host)),
+            "requests to outside hosts other than the wallet library's"
+          )
+          .toEqual([]);
+      });
+    }
+
+    test("northlight-own: the TDH item and the ring's caption keep their boxes when the chain answers", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(10 * 60_000);
+      const pageErrors: string[] = [];
+      page.on("pageerror", (error) => {
+        pageErrors.push(error.message.slice(0, 500));
+      });
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+          await route.fallback();
+          return;
+        }
+        await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      await routeIdentityPageGateway(page, [], "fixture");
+      const hold = await holdIdentityRead(page);
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+
+      await page.goto(`/${north.handle}`, { timeout: 240_000 });
+      await page.waitForLoadState("load");
+      // The page has hydrated and asked the chain: the read is out.
+      await hold.arrived;
+
+      const caption = page
+        .getByRole("main")
+        .locator("[data-identity-header-ring] figcaption");
+      const shownCaption = page
+        .getByRole("main")
+        .locator(
+          "[data-identity-header-ring] figcaption > span:not([data-ring-caption-room])"
+        );
+      const tdhItem = page.getByRole("main").locator("[data-tdh-day]");
+      const tdhChange = page
+        .getByRole("main")
+        .locator("[data-tdh-day] [data-tdh-day-change]");
+      // Held: no validator count and no TDH day yet, with their rooms.
+      await expect(shownCaption).toHaveCount(1);
+      await expect(shownCaption).not.toHaveText(/validator/);
+      await expect(tdhChange).toHaveText(/^\+[\d,]+$/);
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-identity-header-ring] [data-ring-caption-room]")
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("main").locator("[data-tdh-day] [data-tdh-day-room]")
+      ).toHaveCount(1);
+      // The rooms stay out of the accessibility tree: the caption's room
+      // has a validator count and the TDH item's room has weekday names.
+      // The template's text matches the caption's one text node exactly,
+      // no-break spaces read as spaces, so a room's words in that node
+      // fail it. The snapshot's text also shows no validator words
+      // anywhere in the caption, and no weekday in the TDH item.
+      await expect(caption).toMatchAriaSnapshot(`
+        - text: "Level 134 · 3 wallets"
+      `);
+      const captionTree = await caption.ariaSnapshot();
+      const tdhTree = await tdhItem.ariaSnapshot();
+      expect(captionTree).not.toMatch(/validator/);
+      expect(tdhTree).toMatch(/collected TDH/);
+      expect(tdhTree).not.toMatch(/\b(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)/);
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const held = await roomBoxes(page);
+
+      hold.release();
+      await expect(shownCaption).toHaveText(/\s2\s+validators$/, {
+        timeout: 30_000,
+      });
+      await expect(tdhChange).toHaveText(/ on /, { timeout: 30_000 });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const answered = await roomBoxes(page);
+      writeIndex(
+        [
+          `# northlight-own rooms at ${width.name}`,
+          `held ${JSON.stringify(held)}`,
+          `answered ${JSON.stringify(answered)}`,
+          `caption tree ${JSON.stringify(captionTree)}`,
+          `TDH tree ${JSON.stringify(tdhTree)}`,
+        ].join(" | ")
+      );
+
+      expect(held.tdh).not.toBeNull();
+      expect(held.caption).not.toBeNull();
+      expect.soft(answered.tdh, "the TDH item keeps its box").toEqual(held.tdh);
+      expect
+        .soft(answered.caption, "the ring's caption keeps its box")
+        .toEqual(held.caption);
+      // The page can measure narrower than its window (-30 px at 1440),
+      // never wider.
+      expect.soft(held.overflow, "no overflow, held").toBeLessThanOrEqual(0);
+      expect
+        .soft(answered.overflow, "no overflow, answered")
+        .toBeLessThanOrEqual(0);
+      expect(pageErrors).toEqual([]);
+    });
+  });
+}
+
+test.describe("at 320", () => {
+  test.use({
+    viewport: { width: 320, height: 720 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  });
+
+  /**
+   * Opens northlight's page signed out, with the gateway in `state` and
+   * `wallets` beads in the ring's row, and gives the ring's figure, the
+   * boxes of its figure, row and caption, and the row's drawn size.
+   */
+  async function openRing(
+    page: Page,
+    context: BrowserContext,
+    baseURL: string | undefined,
+    state: GatewayState,
+    wallets: number
+  ) {
+    await page.route("**/*", async (route) => {
+      if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+        await route.fallback();
+        return;
+      }
+      await route.abort("blockedbyclient");
+    });
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, [], state);
+    await hideNextDevOverlay(context);
+    await seedSignedOut(context);
+
+    await page.goto(`/${north.handle}`, { timeout: 240_000 });
+    await settle(page);
+    const figure = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
+    const row = page
+      .getByRole("main")
+      .locator('[data-identity-header-ring] [data-identity-ring="row"]');
+    await expect(
+      page
+        .getByRole("main")
+        .locator(
+          '[data-identity-header-ring] [data-identity-ring="row"] g[data-wallet]'
+        )
+    ).toHaveCount(wallets);
+    const [figureBox, rowBox, captionBox, viewBox] = await Promise.all([
+      figure.boundingBox(),
+      row.boundingBox(),
+      page
+        .getByRole("main")
+        .locator("[data-identity-header-ring] figcaption")
+        .boundingBox(),
+      row.getAttribute("viewBox"),
+    ]);
+    if (!figureBox || !rowBox || !captionBox || !viewBox) {
+      throw new Error("Missing the ring's figure, row or caption");
+    }
+    const [, , drawnWidth, drawnHeight] = viewBox.split(" ").map(Number);
+    return {
+      figure,
+      figureBox,
+      rowBox,
+      captionBox,
+      drawnWidth: drawnWidth!,
+      drawnHeight: drawnHeight!,
+    };
+  }
+
+  test("eight wallets: the ring's row shrinks to fit and its caption goes under it", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const { figure, figureBox, rowBox, captionBox, drawnWidth, drawnHeight } =
+      await openRing(page, context, baseURL, "eight-wallets", 8);
+    // The row is drawn wider than the figure, so it shrinks to the figure's
+    // width and keeps its shape.
+    expect(drawnWidth).toBeGreaterThan(figureBox.width);
+    expect(rowBox.x).toBeGreaterThanOrEqual(figureBox.x - 0.5);
+    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(
+      figureBox.x + figureBox.width + 0.5
+    );
+    expect(rowBox.height / rowBox.width).toBeCloseTo(
+      drawnHeight / drawnWidth,
+      2
+    );
+    // The caption takes the next line, as wide as the figure.
+    expect(captionBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+    expect(Math.abs(captionBox.width - figureBox.width)).toBeLessThanOrEqual(
+      0.5
+    );
+    await expectNoHorizontalOverflow(page);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-eight-wallets-320.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-eight-wallets-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at y ${captionBox.y - figureBox.y}`
+    );
+  });
+
+  test("one wallet: the caption sits beside the ring's row", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const { figure, figureBox, rowBox, captionBox, drawnWidth } =
+      await openRing(page, context, baseURL, "one-wallet", 1);
+    // The row has its room, so it keeps its drawn width.
+    expect(Math.abs(rowBox.width - drawnWidth)).toBeLessThanOrEqual(0.5);
+    // The caption starts right of the row, on its line, inside the figure.
+    expect(captionBox.x).toBeGreaterThanOrEqual(rowBox.x + rowBox.width);
+    expect(captionBox.y).toBeLessThan(rowBox.y + rowBox.height);
+    expect(captionBox.y + captionBox.height).toBeGreaterThan(rowBox.y);
+    expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(
+      figureBox.x + figureBox.width + 0.5
+    );
+    await expectNoHorizontalOverflow(page);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-one-wallet-320.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-one-wallet-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at x ${captionBox.x - figureBox.x}, ${captionBox.width} wide`
+    );
+  });
+});
+
+// A desktop browser 320 px wide, as the read-only deep-link checks run it:
+// the site's side rail stays, so the header is narrower than the screen.
+// There, beside a row of three wallets, the caption once had 39 px and its
+// "4 validators" ran 26 px past the page.
+test.describe("at 320 beside the side rail", () => {
+  test.use({
+    viewport: { width: 320, height: 844 },
+    deviceScaleFactor: 1,
+  });
+
+  test("three wallets, the chain answering: the caption's words stay in the page", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    await page.route("**/*", async (route) => {
+      if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+        await route.fallback();
+        return;
+      }
+      await route.abort("blockedbyclient");
+    });
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, []);
+    await hideNextDevOverlay(context);
+    await seedSignedOut(context);
+
+    await page.goto(`/${north.handle}`, { timeout: 240_000 });
+    await settle(page);
+    const figure = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
+    const caption = page
+      .getByRole("main")
+      .locator("[data-identity-header-ring] figcaption");
+    // The chain has answered: the validator count, the TDH day and the
+    // "On the chain since" line are in the header.
+    await expect(caption).toContainText("validator");
+    await expect(
+      page.getByRole("main").locator("[data-chain-since]")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").locator("[data-tdh-day]")
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .locator('[data-identity-header-ring] [data-identity-ring="row"]')
+    ).toBeVisible();
+
+    await expectNoHorizontalOverflow(page);
+    const layout = await caption.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const figureBox = node.parentElement!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node.firstElementChild!);
+      const lineRights = [...range.getClientRects()].map((rect) => rect.right);
+      return {
+        captionRight: box.right,
+        captionWidth: box.width,
+        figureRight: figureBox.right,
+        figureWidth: figureBox.width,
+        textRight: Math.max(...lineRights),
+        lines: new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top))
+        ).size,
+      };
+    });
+    // Every line of the caption stays in its box, and the box in the figure.
+    expect(layout.textRight).toBeLessThanOrEqual(layout.captionRight + 0.5);
+    expect(layout.captionRight).toBeLessThanOrEqual(layout.figureRight + 0.5);
+    fs.mkdirSync(RENDER_DIR, { recursive: true });
+    await figure.screenshot({
+      path: path.join(RENDER_DIR, "ring-three-wallets-320-rail.png"),
+      animations: "disabled",
+    });
+    writeIndex(
+      `ring-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
+    );
+  });
+});

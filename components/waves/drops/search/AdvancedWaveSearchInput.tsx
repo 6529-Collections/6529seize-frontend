@@ -116,6 +116,7 @@ export default function AdvancedWaveSearchInput({
                 label: profile.handle,
                 author: {
                   id: profile.profile_id,
+                  chain_id: profile.chain_id ?? null,
                   handle: profile.handle,
                   pfp: profile.pfp,
                 },

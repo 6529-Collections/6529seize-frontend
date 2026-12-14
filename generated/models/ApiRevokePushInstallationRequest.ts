@@ -31,7 +31,7 @@ export class ApiRevokePushInstallationRequest {
     */
     'token'?: string;
     /**
-    * When all_profiles is false, removes only this profile. Omit to revoke only supplied sessions without deleting profile registrations. Ignored when all_profiles is true, which removes every profile.
+    * When all_profiles is false, removes only this profile. Omit to revoke only supplied sessions without deleting profile registrations. Ignored when all_profiles is true, which removes every profile. In a request, also takes the chain id (0x + 64 hex digits) of the identity.
     */
     'profile_id'?: string;
     'sessions': Array<ApiPushLogoutSession>;

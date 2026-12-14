@@ -58,6 +58,7 @@ direction. The menu stays in place as the list scrolls.
 - [Wave Drop Artist Preview Modal](feature-artist-preview-modal.md)
 - [Wave Decision Participant and Winner Badges](feature-wave-competition-badges.md)
 - [Wave Creator Badge](feature-wave-creator-badge.md)
+- [Validator Badge](feature-validator-badge.md)
 - [Signed Messages](feature-signed-messages.md)
 
 ### Connected behavior (owned in other areas)

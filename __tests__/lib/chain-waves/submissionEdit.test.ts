@@ -21,11 +21,12 @@ import {
 import { ENTRY, VOTER, WALLET } from "./wavesDraftFixture";
 
 /**
- * SUBMISSION_EDIT (0x060C, rule version 16) as 6529chain design/chain-spec.md
- * at 8a2bc9f gives it ("Submission edits: rule version 16"), and its body
- * vector as the validator's rule version 16 vectors give it. The typed data
- * this site signs must hash as the chain does: a renamed field, a changed
- * type or a swapped order makes a digest the chain won't take.
+ * SUBMISSION_EDIT (0x060C, rule version 17) as 6529chain design/chain-spec.md
+ * at 5f8dd5d4 gives it ("Submission edits: rule version 17"), and its body
+ * vector as design/chain-spec-reference/vectors-decisions.json there gives
+ * it. At 8a2bc9f the section said rule version 16, with the same hashes. The
+ * typed data this site signs must hash as the chain does: a renamed field, a
+ * changed type or a swapped order makes a digest the chain won't take.
  */
 const SPEC_ENCODE_TYPE =
   "SubmissionEdit(TxHeader header,SubmissionEditBody body)" +

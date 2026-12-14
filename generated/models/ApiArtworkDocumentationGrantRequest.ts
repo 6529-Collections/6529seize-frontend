@@ -15,6 +15,9 @@ import { ApiArtworkDocumentationCapabilities } from '../models/ApiArtworkDocumen
 import { HttpFile } from '../http/http';
 
 export class ApiArtworkDocumentationGrantRequest {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'subject_profile_id': string;
     'capabilities': ApiArtworkDocumentationCapabilities;
 

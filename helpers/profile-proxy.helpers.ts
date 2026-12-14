@@ -2,9 +2,31 @@ import { PROFILE_PROXY_ACCEPTANCE_COOKIE } from "@/constants/constants";
 import { ProfileProxyActionStatus, ProfileProxySide } from "@/entities/IProxy";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
+import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
 import Cookies from "js-cookie";
 import { assertUnreachable } from "./AllowlistToolHelpers";
 import { Time } from "./time";
+
+/** Whether a proxy has an action besides REP and NIC. */
+export const hasOlderProxyAction = (proxy: ApiProfileProxy): boolean =>
+  proxy.actions.some((action) => !isRatingProxyAction(action.action_type));
+
+/**
+ * Proxy TDH replaces the REP and NIC proxy actions. From the identity
+ * freeze, the older proxies keep only their other actions, and a proxy left
+ * with none drops out.
+ */
+export const withoutRatingProxyActions = (
+  profileProxies: readonly ApiProfileProxy[]
+): ApiProfileProxy[] =>
+  profileProxies
+    .map((proxy) => ({
+      ...proxy,
+      actions: proxy.actions.filter(
+        (action) => !isRatingProxyAction(action.action_type)
+      ),
+    }))
+    .filter((proxy) => proxy.actions.length > 0);
 
 export const getProfileProxyActionStatus = ({
   action,

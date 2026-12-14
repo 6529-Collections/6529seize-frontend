@@ -36,7 +36,7 @@ export const ChainResultCode = {
   WORK_TOO_HIGH: 0x030a,
   STALE_VERSION: 0x1001,
   /**
-   * P61 "Submission edits: rule version 16": SUBMISSION_EDIT at or after its
+   * P61 "Submission edits: rule version 17": SUBMISSION_EDIT at or after its
    * entry's createdMs + 900,000 ms of block time.
    */
   EDIT_WINDOW_CLOSED: 0x261e,

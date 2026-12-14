@@ -4,18 +4,29 @@ import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropReque
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropAttachmentReference } from "@/generated/models/ApiDropAttachmentReference";
 import { isTakingEntries } from "./entryGateway";
+import { SUBMISSION_EDIT_ON_CHAIN } from "./entryEditRelease";
 import type { EntryFields } from "./entryManifest";
 import type { ChainDecision, ChainEntry } from "./gateway";
 
 /**
  * Editing an entry on the 6529 Network (P61 "Submission edits: rule version
- * 16"): who may, and until when. An edit is a withdrawal and a new entry in
+ * 17"): who may, and until when. An edit is a withdrawal and a new entry in
  * one step: the new entry takes the old one's place, starts with no votes,
  * and keeps its first submission time, from which the window counts.
  */
 
 /** The first rule version that takes SUBMISSION_EDIT; earlier ones refuse it. */
-export const SUBMISSION_EDIT_RULE_VERSION = 16;
+export const SUBMISSION_EDIT_RULE_VERSION = 17;
+
+/**
+ * Whether the chain at `ruleVersion` takes SUBMISSION_EDIT: its validator
+ * release runs it (SUBMISSION_EDIT_ON_CHAIN), and the rule version is
+ * SUBMISSION_EDIT_RULE_VERSION or later. False while the version is unknown.
+ */
+export const chainTakesEdits = (ruleVersion: number | null): boolean =>
+  SUBMISSION_EDIT_ON_CHAIN &&
+  ruleVersion !== null &&
+  ruleVersion >= SUBMISSION_EDIT_RULE_VERSION;
 
 /**
  * EDIT_WINDOW_MS, a rule constant: 15 minutes of block time from the
@@ -74,7 +85,7 @@ const lower = (value: string): string => value.toLowerCase();
  * clock a little off, and from that time on the chain refuses an edit
  * (RESULT_PENDING) and still takes its fee.
  */
-const RESULT_MARGIN_MS = 60_000;
+export const RESULT_MARGIN_MS = 60_000;
 
 /**
  * When the decision next counts its result (ms): a ranked decision with a
@@ -114,11 +125,12 @@ export interface EntryEditGate {
 /**
  * The chain's name for why the signed-in identity may not edit the entry
  * now, in the order SUBMISSION_EDIT's handler checks, or null when it may:
- * from rule version 16, its own ACTIVE entry, in a PUBLISHED decision that
- * isn't counting a result, nor about to (RESULT_MARGIN_MS), and is taking
- * entries, NATIVE and inside its window. What the page couldn't read
- * counts as a refusal. The submit group (check 9) takes a read of its
- * own: the Edit action reads it beside this, and the writer again.
+ * once the chain takes edits (`chainTakesEdits`), its own ACTIVE entry, in
+ * a PUBLISHED decision that isn't counting a result, nor about to
+ * (RESULT_MARGIN_MS), and is taking entries, NATIVE and inside its window.
+ * What the page couldn't read counts as a refusal. The submit group
+ * (check 9) takes a read of its own: the Edit action reads it beside this,
+ * and the writer again.
  */
 export function editRefusalOf({
   ruleVersion,
@@ -127,7 +139,7 @@ export function editRefusalOf({
   decision,
   nowMs,
 }: EntryEditGate): string | null {
-  if (ruleVersion === null || ruleVersion < SUBMISSION_EDIT_RULE_VERSION) {
+  if (!chainTakesEdits(ruleVersion)) {
     return "UNKNOWN_VERSION";
   }
   if (
@@ -152,7 +164,7 @@ export function editRefusalOf({
   if (!isTakingEntries(decision, nowMs)) {
     return "PARTICIPATION_CLOSED";
   }
-  // An imported entry's first submission is days before rule version 16.
+  // An imported entry's first submission is days before rule version 17.
   if (entry.origin !== "native" || !isEditWindowOpen(entry.createdMs, nowMs)) {
     return "EDIT_WINDOW_CLOSED";
   }

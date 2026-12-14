@@ -1,0 +1,131 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useAuth } from "@/components/auth/authContext";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import Button from "@/components/utils/button/Button";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { isOwnIdentity } from "@/helpers/ProfileHelpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/proxy-tdh";
+import { readProxyTdh } from "@/lib/chain-ptdh/reads";
+import { shortOf } from "@/lib/chain-ptdh/words";
+import ProxyTdhList from "./ProxyTdhList";
+
+const lower = (value: string | null | undefined): string | null =>
+  value ? value.toLowerCase() : null;
+
+/**
+ * The proxy TDH section of the identity page's Proxy tab: the proxy TDH this
+ * identity granted and holds on the 6529 Network, read from the chain gateway.
+ */
+export default function UserPageProxyTdh({
+  profile,
+}: {
+  readonly profile: ApiIdentity;
+}) {
+  const locale = useBrowserLocale();
+  const { connectedProfile } = useAuth();
+  const wallets = useMemo(
+    () => (profile.wallets ?? []).map((wallet) => wallet.wallet),
+    [profile.wallets]
+  );
+  const name = profile.handle ?? shortOf(profile.primary_wallet);
+  const isOwn = isOwnIdentity(connectedProfile, profile);
+
+  const lists = useQuery({
+    queryKey: [
+      QueryKey.PROXY_TDH,
+      lower(profile.handle),
+      wallets.map((wallet) => wallet.toLowerCase()).join(","),
+    ],
+    queryFn: ({ signal }) =>
+      readProxyTdh({ handle: profile.handle, wallets }, signal),
+  });
+  // The lists, once read, of an identity; a wallet alone has none.
+  const listed = lists.data?.principalId === null ? undefined : lists.data;
+
+  return (
+    <div className="tw-space-y-6" data-testid="proxy-tdh-tab">
+      <section aria-labelledby="proxy-tdh-heading">
+        <h2
+          id="proxy-tdh-heading"
+          className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100"
+        >
+          {t(locale, "proxyTdh.tab.heading")}
+        </h2>
+        <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+          {t(locale, "proxyTdh.tab.intro")}
+        </p>
+      </section>
+      {lists.isPending && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400" role="status">
+          {t(locale, "proxyTdh.tab.loading")}
+        </p>
+      )}
+      {lists.isError && (
+        <div>
+          <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
+            {t(locale, "proxyTdh.tab.readError")}
+          </p>
+          <div className="tw-mt-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void lists.refetch()}
+            >
+              {t(locale, "proxyTdh.tab.retry")}
+            </Button>
+          </div>
+        </div>
+      )}
+      {lists.data?.principalId === null && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+          {isOwn
+            ? t(locale, "proxyTdh.tab.youNoIdentity")
+            : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
+        </p>
+      )}
+      {listed && (
+        <>
+          <ProxyTdhList
+            locale={locale}
+            side="gave"
+            heading={
+              isOwn
+                ? t(locale, "proxyTdh.tab.youGave")
+                : t(locale, "proxyTdh.tab.theyGave", { name })
+            }
+            empty={
+              isOwn
+                ? t(locale, "proxyTdh.tab.youGaveNone")
+                : t(locale, "proxyTdh.tab.theyGaveNone", { name })
+            }
+            grants={listed.gave}
+            handles={listed.handles}
+            viewerIsGiver={isOwn}
+          />
+          <ProxyTdhList
+            locale={locale}
+            side="holds"
+            heading={
+              isOwn
+                ? t(locale, "proxyTdh.tab.youHold")
+                : t(locale, "proxyTdh.tab.theyHold", { name })
+            }
+            empty={
+              isOwn
+                ? t(locale, "proxyTdh.tab.youHoldNone")
+                : t(locale, "proxyTdh.tab.theyHoldNone", { name })
+            }
+            grants={listed.holds}
+            handles={listed.handles}
+            viewerIsGiver={false}
+          />
+        </>
+      )}
+    </div>
+  );
+}

@@ -38,9 +38,11 @@ The profile header appears on profile routes under `/{user}` and shows:
      metadata on the content surface below the banner
    - desktop name spacing follows the picture's displayed width, so narrow
      portrait pictures do not leave an empty square-sized gap
-   - title row (display name, CIC icon, level, optional artist badge)
+   - title row (display name, CIC icon, level, optional artist and validator
+     badges)
    - metadata row (classification and `Profile enabled: <Month Year>` when data
-     exists)
+     exists, then `Validator since <Month Day, Year>` for a 6529 Network
+     validator)
    - About panel (when an About statement exists)
    - stats row (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
 4. Use quick stats:
@@ -160,6 +162,9 @@ also offers a direct shortcut to add or edit an optional About statement.
 - If no banner image is set, the header uses a gradient banner.
 - If banner colors are missing, random fallback colors are used.
 - If both artist counts are `0` or missing, no artist badge is shown.
+- If the identity is not a 6529 Network validator today, the validator badge
+  and the `Validator since` line are hidden. See
+  [Validator Badge](../../waves/drop-actions/feature-validator-badge.md).
 
 ## Failure and Recovery
 

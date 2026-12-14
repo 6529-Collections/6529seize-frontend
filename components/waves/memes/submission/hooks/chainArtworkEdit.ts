@@ -133,7 +133,7 @@ export async function sendChainEntry({
 
 /**
  * Sends an edit of the artist's entry on the 6529 Network (rule version
- * 16): the new content, made as a new entry's is, replaces the entry the
+ * 17): the new content, made as a new entry's is, replaces the entry the
  * drop is. Like an entry it needs no 6529.io sign-in.
  */
 export async function sendChainEdit({
@@ -142,7 +142,6 @@ export async function sendChainEdit({
   openedOn,
   data,
   signerAddress,
-  inDesktop,
   callbacks,
   locale,
   updatePhase,
@@ -154,7 +153,6 @@ export async function sendChainEdit({
   readonly openedOn: Hex;
   readonly data: ApiCreateDropRequest;
   readonly signerAddress: string;
-  readonly inDesktop: boolean;
   readonly callbacks: PhaseChangeCallbacks | undefined;
   readonly locale: Locale;
   readonly updatePhase: (
@@ -176,7 +174,6 @@ export async function sendChainEdit({
       openedOn,
       request: data,
       terms: null,
-      inDesktop,
       onStage: (stage) => {
         walletStage.waiting = stage === "wallet";
         updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
@@ -219,7 +216,7 @@ export const waveMovedRefusal = (locale: Locale) =>
  * the entry version the form was filled from, for an entry made there that
  * the signed-in identity may edit now. An entry on the 6529 Network keeps
  * its votes on chain, so 6529.io takes no edit of it: one made there is
- * edited there, from rule version 16, and one brought over from 6529.io
+ * edited there, from rule version 17, and one brought over from 6529.io
  * can't be edited at all (the wave-moved refusal). A native entry that
  * can't be edited now throws the chain's refusal, named.
  */

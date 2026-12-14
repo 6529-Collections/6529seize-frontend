@@ -19,6 +19,7 @@ function createWinnerDrop(
 ): ApiDropV2 {
   return {
     id: "winner-1",
+    chain_id: null,
     serial_no: 1,
     created_at: 1000,
     is_signed: false,
@@ -26,6 +27,7 @@ function createWinnerDrop(
     parts_count: 1,
     author: {
       id: "author-1",
+      chain_id: null,
       primary_address: "0xauthor",
       level: 1,
       classification: ApiProfileClassification.Pseudonym,

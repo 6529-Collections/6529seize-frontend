@@ -62,6 +62,26 @@ describe("buildWavesMetadata", () => {
     }
   );
 
+  it("points a chain-id URL's canonical and OG image at the wave's own id", async () => {
+    const chainId =
+      "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+    (commonApiFetch as jest.Mock).mockResolvedValue({
+      id: "wave-1",
+      name: "Public Wave",
+      author: { handle: "artist", primary_address: "0x123" },
+    });
+    const metadata = await buildWavesMetadata(chainId, { drop: "d1" });
+    expect(commonApiFetch).toHaveBeenCalledWith(
+      expect.objectContaining({ endpoint: `waves/${chainId}` })
+    );
+    expect(metadata.alternates?.canonical?.toString()).toBe(
+      "https://6529.io/waves/wave-1?drop=d1"
+    );
+    expect(JSON.stringify(metadata.openGraph?.images)).toContain(
+      "/api/og-metadata/waves/wave-1"
+    );
+  });
+
   it("uses the wave OG image endpoint for wave metadata", async () => {
     (commonApiFetch as jest.Mock).mockResolvedValue({
       id: "wave-1",

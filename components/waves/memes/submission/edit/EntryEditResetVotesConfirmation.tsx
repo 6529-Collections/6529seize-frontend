@@ -12,6 +12,8 @@ import { formatResetVotersMessage } from "./entryEditPresentation";
 interface EntryEditResetVotesConfirmationProps {
   /** Voters whose votes the edit removes; shown only when there are some. */
   readonly voterCount: number;
+  /** The edit goes to the 6529 Network, where signing it pays a fee. */
+  readonly onNetwork?: boolean | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -19,6 +21,7 @@ interface EntryEditResetVotesConfirmationProps {
 /** Before signing an edit of an entry that has votes: the edit resets them. */
 export function EntryEditResetVotesConfirmation({
   voterCount,
+  onNetwork = false,
   onConfirm,
   onCancel,
 }: EntryEditResetVotesConfirmationProps) {
@@ -80,7 +83,12 @@ export function EntryEditResetVotesConfirmation({
           </p>
         </div>
         <p className="tw-mb-0 tw-mt-4 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
-          {t(locale, "memes.entryEdit.confirm.nextStep")}
+          {t(
+            locale,
+            onNetwork
+              ? "memes.entryEdit.confirm.nextStepNetwork"
+              : "memes.entryEdit.confirm.nextStep"
+          )}
         </p>
         <div className="tw-mt-6 tw-flex tw-flex-col-reverse tw-gap-3 sm:tw-flex-row sm:tw-justify-end">
           <SecondaryButton onClicked={onCancel}>

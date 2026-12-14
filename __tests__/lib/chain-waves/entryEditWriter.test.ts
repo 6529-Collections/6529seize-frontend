@@ -10,16 +10,15 @@ import {
 import { usableSessionKey } from "@/lib/chain-identity/session";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
 import { createdEntryId } from "@/lib/chain-waves/entryOps";
-import {
-  EDIT_IN_DESKTOP,
-  writeChainEntryEdit,
-} from "@/lib/chain-waves/entryWriters";
+import { writeChainEntryEdit } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { VOTER, WALLET } from "./wavesDraftFixture";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     uploadDoc: jest.fn(),
     getState: jest.fn(),
@@ -48,6 +47,16 @@ jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
   sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
 }));
+// A validator release that runs SUBMISSION_EDIT, unless a test says not.
+let mockEditsOnChain = true;
+jest.mock("@/lib/chain-waves/entryEditRelease", () => ({
+  get SUBMISSION_EDIT_ON_CHAIN() {
+    return mockEditsOnChain;
+  },
+}));
+beforeEach(() => {
+  mockEditsOnChain = true;
+});
 
 const config = {} as Config;
 const TX: Hex = `0x${"7e".repeat(32)}`;
@@ -116,10 +125,7 @@ const request = (): ApiCreateDropRequest => ({
 });
 
 /** An edit from a form filled from `openedOn`, by default the drop's first version. */
-const edit = (
-  dropId: Hex = E,
-  extra: { inDesktop?: boolean; openedOn?: Hex } = {}
-) =>
+const edit = (dropId: Hex = E, extra: { openedOn?: Hex } = {}) =>
   writeChainEntryEdit(config, WALLET, {
     dropId,
     openedOn: dropId,
@@ -191,6 +197,21 @@ describe("writeChainEntryEdit", () => {
       entryId: createdEntryId(TX),
       replacedEntryId: E,
     });
+  });
+
+  it("reads, stores and signs nothing until a validator release runs SUBMISSION_EDIT", async () => {
+    mockEditsOnChain = false;
+
+    const refusal = await refusalOf(edit());
+
+    expect(refusal.reason).toBe("rejected");
+    expect(refusal.resultName).toBe("UNKNOWN_VERSION");
+    expect(refusal.message).toBe(
+      "The 6529 Network doesn't take entry edits yet. Try again once it does."
+    );
+    expect(gateway.getEntry).not.toHaveBeenCalled();
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("expires at a counted decision's next result time when that comes first, and signs nothing within a minute of it", async () => {
@@ -410,14 +431,6 @@ describe("writeChainEntryEdit", () => {
     expect(inner).not.toHaveBeenCalled();
     await signer.sign(draft(WINDOW_END));
     expect(inner).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops in 6529 Desktop before anything is read or signed", async () => {
-    const refusal = await refusalOf(edit(E, { inDesktop: true }));
-    expect(refusal.message).toBe(EDIT_IN_DESKTOP);
-    expect(identityByWallet).not.toHaveBeenCalled();
-    expect(gateway.getEntry).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
   });
 
   it("refuses what the chain refuses, named as it names them, before any prompt", async () => {

@@ -46,7 +46,7 @@ export class ApiCompetition {
     /**
     * The decision\'s id on the 6529 chain (lowercase), for an imported decision too. Null while 6529.io doesn\'t know it. Every route that takes a competition id also takes this id.
     */
-    'chain_id'?: string | null;
+    'chain_id': string | null;
     'wave_id': string;
     'type': ApiCompetitionType;
     'title': string;

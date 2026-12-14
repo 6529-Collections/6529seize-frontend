@@ -31,6 +31,7 @@ valid across tabs and contexts.
   - `/{user}/waves`
   - `/{user}/groups`
   - `/{user}/followers`
+  - `/{user}/proxy-tdh`
 
 ## User Journey
 
@@ -38,12 +39,13 @@ valid across tabs and contexts.
 2. If the URL is a legacy alias:
    - `/{user}/identity` permanently redirects to `/{user}` and keeps query parameters.
    - `/{user}/waves`, `/{user}/groups`, and `/{user}/followers` redirect to `/{user}` and drop query parameters.
+   - `/{user}/proxy-tdh` redirects to `/{user}/proxy` and drops query parameters.
 3. The app resolves the profile. If `{user}` is not the canonical handle, it redirects to the canonical handle and keeps the current tab route.
 4. During canonical-handle redirect, repeated query keys can be normalized into one comma-separated value per key.
 5. Tab visibility is resolved from current context:
    - `Brain` only when Waves is enabled.
    - `Subscriptions` is hidden in the iOS app.
-   - `Proxy` only on your own profile.
+   - `Proxy` to every visitor where the build has a chain gateway, otherwise only on your own identity.
 6. If the current tab is hidden, the app replaces the URL with the first
    visible tab and keeps the full query string.
    - Direct `/{user}/subscriptions` links return to Identity after the page

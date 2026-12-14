@@ -6,7 +6,7 @@ import { chainOperation, type ChainOperationRequest } from "./ops";
 /**
  * Entries on the 6529 Network: SUBMISSION_CREATE (0x0604) and
  * SUBMISSION_WITHDRAW (0x0605), rule version 7, and SUBMISSION_EDIT
- * (0x060C), rule version 16. All are wallet-only: the chain refuses them
+ * (0x060C), rule version 17. All are wallet-only: the chain refuses them
  * from a session key. Field names follow chain-tx `schema.rs`.
  */
 
@@ -70,7 +70,7 @@ export const submissionWithdraw = (
   );
 
 /**
- * SUBMISSION_EDIT (0x060C, rule version 16): the author replaces an ACTIVE
+ * SUBMISSION_EDIT (0x060C, rule version 17): the author replaces an ACTIVE
  * entry's content. Wallet-only, as SUBMISSION_CREATE and
  * SUBMISSION_WITHDRAW: the chain refuses it from a session key. Fields 1
  * and 2 are the withdrawal's, 3 and 4 the new content's, as an entry's.

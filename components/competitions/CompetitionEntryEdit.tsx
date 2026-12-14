@@ -13,7 +13,7 @@ import type { Hex } from "viem";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 
 /**
- * An edit of the author's own entry on the 6529 Network (rule version 16),
+ * An edit of the author's own entry on the 6529 Network (rule version 17),
  * in this form: the entry as it stands fills it in, and its media stay
  * unless the author replaces them.
  */
