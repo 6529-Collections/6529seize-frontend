@@ -12,15 +12,20 @@ import type { DoBody, DoChoice, DoMany, DoPickItem, DoSigner } from "./entry";
 /**
  * The entry's own mistakes in the items a pick or a file field offers:
  * an item with no key, a key two items share, an item of a pick of several
- * that sets other fields or carries what it `found`, or, given the field's
- * `fills` ([] where it has none), an item that sets a field its field
- * doesn't fill, which the form shows. The screen refuses such a field as a
- * mistake in the entry, never as the person's.
+ * that sets other fields or carries what it `found`, an item that carries
+ * `found` where its field can't take it, or, given the field's `fills`
+ * ([] where it has none), an item that sets a field its field doesn't
+ * fill, which the form shows. The screen refuses such a field as a mistake
+ * in the entry, never as the person's.
+ *
+ * `foundTakes` says whether the field can take an item's `found`
+ * (`takesFound`).
  */
 export function pickItemsProblems(
   items: readonly DoPickItem[],
-  many?: DoMany,
-  fills?: readonly string[]
+  many: DoMany | undefined,
+  fills: readonly string[] | undefined,
+  foundTakes: boolean
 ): string[] {
   const problems: string[] = [];
   const keys = new Set<string>();
@@ -33,6 +38,8 @@ export function pickItemsProblems(
     keys.add(item.key);
     if (many !== undefined && item.found !== undefined) {
       problems.push(`${item.key}: carries found in a pick of several`);
+    } else if (!foundTakes && item.found !== undefined) {
+      problems.push(`${item.key}: carries found where its field can't take it`);
     }
     if (many !== undefined && item.sets !== undefined) {
       problems.push(`${item.key}: sets other fields in a pick of several`);
@@ -49,6 +56,31 @@ export function pickItemsProblems(
   return problems;
 }
 
+/**
+ * Whether a pick or file field can take what its items found
+ * (`DoPickItem.found`): only at the body's top (`top`), picking one, and,
+ * for a pick, with no `read` of its own, whose result `found` holds under
+ * the field's name already. `found` goes under the field's name alone, so
+ * a field nested in a list has one name for all its rows, and one row's
+ * wallet stands for every row's; in a struct, its name can be another
+ * field's at the top. A file field's `read`, which turns its text into
+ * items, is no such read.
+ */
+export function takesFound(
+  field: {
+    readonly kind: "pick" | "file";
+    readonly many?: DoMany | undefined;
+    readonly read?: unknown;
+  },
+  top: boolean
+): boolean {
+  return (
+    top &&
+    field.many === undefined &&
+    (field.kind === "file" || field.read === undefined)
+  );
+}
+
 /** The items picked, or why the pick doesn't stand as it is. */
 type Picked =
   | { readonly items: readonly DoPickItem[] }
@@ -61,7 +93,9 @@ type Picked =
  * read that refreshes the list keeps the same items picked. A key no item
  * has any more ("gone"), an item that can't be picked now, a key picked
  * twice, or more than one key in a pick of one, and the pick doesn't
- * stand.
+ * stand. Nothing picked gives no items, for a pick of one too: that
+ * field isn't filled in yet, and the caller takes it so, never as a pick
+ * that stands.
  */
 export function pickedItems(
   items: readonly DoPickItem[],
@@ -198,10 +232,12 @@ const ascending = (wallets: readonly Hex[]): Hex[] =>
 
 /**
  * The wallets that sign in `signer`'s role, ascending, as the draft names
- * them. With no `pick`, every wallet `wallets` offers but entry 0's own.
- * With one, the wallets `picked`, which must each be offered, picked
- * once, not entry 0's, and complete together (`pick.complete`): the
- * screen asks for no draft until this gives wallets.
+ * them. With no `pick`, every wallet `wallets` offers but entry 0's own,
+ * each once, however often and in whatever case it is offered: a wallet
+ * listed twice signs once. With one, the wallets `picked`, which must
+ * each be offered, picked once, not entry 0's, and complete together
+ * (`pick.complete`): the screen asks for no draft until this gives
+ * wallets.
  */
 export function signerWallets(
   signer: DoSigner,
@@ -213,7 +249,9 @@ export function signerWallets(
   const zero = lower(entryZero);
   const offered = signer.wallets(body, reads).map(lower);
   if (signer.pick === undefined) {
-    return { wallets: ascending(offered.filter((w) => w !== zero)) };
+    return {
+      wallets: ascending([...new Set(offered)].filter((w) => w !== zero)),
+    };
   }
   const chosen = picked.map(lower);
   if (chosen.some((w) => w === zero)) {
