@@ -286,6 +286,94 @@ function ManualWalletRecovery({
   );
 }
 
+function getRecoverableManualHashes(launch: ApiDropForgeLaunch) {
+  if (launch.recoverable_manual_transaction_hashes !== undefined)
+    return launch.recoverable_manual_transaction_hashes;
+  if (!launch.manual_pending) return [];
+  // The legacy API also uses NeedsReview for confirmed configuration
+  // mismatches. Only a verification error identifies a proof to re-record.
+  return Array.from(
+    new Set(
+      launch.actions.flatMap(({ manual_transaction: proof }) =>
+        proof?.state === ManualState.NeedsReview && proof.error
+          ? [proof.hash]
+          : []
+      )
+    )
+  );
+}
+
+function hasReceiptOnLegacyApi(launch: ApiDropForgeLaunch) {
+  if (launch.manual_wallet_hold !== undefined) return false;
+  return launch.actions.some(({ manual_transaction: proof }) => {
+    if (proof?.state === ManualState.NeedsReview) return Boolean(proof.error);
+    return (
+      proof?.state === ManualState.Submitted ||
+      proof?.state === ManualState.Mined
+    );
+  });
+}
+
+function ManualRecoveryControls({
+  legacyHoldWithReceipt,
+  recording,
+  busy,
+  submit,
+  cancel,
+  runRecovery,
+}: Readonly<{
+  legacyHoldWithReceipt: boolean;
+  recording: DropForgeManualRecording | null | undefined;
+  busy: boolean;
+  submit: SubmitManualHash;
+  cancel: () => void;
+  runRecovery: (operation: () => Promise<unknown>) => Promise<void>;
+}>) {
+  const locale = useBrowserLocale();
+  if (recording?.failed) {
+    const disabled = busy || recording.busy;
+    return (
+      <div className="tw-space-y-2">
+        <Button
+          variant="secondary"
+          disabled={disabled}
+          onClick={recording.retry}
+        >
+          {t(locale, "dropForge.retryRecordingWalletHash")}
+        </Button>
+        <details>
+          <summary>
+            {t(locale, "dropForge.useDifferentTransactionHash")}
+          </summary>
+          <ManualHashRecovery
+            busy={disabled}
+            submit={(hash, category) =>
+              runRecovery(() => recording.replace(hash, category))
+            }
+          />
+        </details>
+      </div>
+    );
+  }
+  if (recording) {
+    return (
+      <p aria-hidden="true" className="tw-mb-0">
+        {t(locale, "dropForge.recordingWalletHash")}
+      </p>
+    );
+  }
+  const walletRecovery = (
+    <ManualWalletRecovery busy={busy} submit={submit} cancel={cancel} />
+  );
+  if (!legacyHoldWithReceipt) return walletRecovery;
+  return (
+    <details>
+      <summary>{t(locale, "dropForge.recoverDifferentTransaction")}</summary>
+      {walletRecovery}
+    </details>
+  );
+}
+
 export default function DropForgeAutomationStatus({
   claimId,
   onConfirmedWork,
@@ -317,13 +405,8 @@ export default function DropForgeAutomationStatus({
   if (!launch) return null;
   const walletHold =
     launch.manual_wallet_hold ?? launch.manual_pending ?? false;
-  const legacyHoldWithReceipt =
-    launch.manual_wallet_hold === undefined &&
-    launch.actions.some(
-      ({ manual_transaction: proof }) =>
-        proof?.state === ManualState.Submitted ||
-        proof?.state === ManualState.Mined
-    );
+  const recoverableHashes = getRecoverableManualHashes(launch);
+  const legacyHoldWithReceipt = hasReceiptOnLegacyApi(launch);
   const active =
     launch.state === LaunchState.Armed || launch.state === LaunchState.Running;
   const canRetry =
@@ -349,11 +432,12 @@ export default function DropForgeAutomationStatus({
   const retryTimes = launch.actions
     .map((action) => getDropForgeActionRetryAt(action, now))
     .filter((time) => time !== undefined);
-  const retryAt =
+  const canScheduleAutomaticWork =
     active &&
     !launch.manual_pending &&
-    settings.data?.automation_enabled !== false &&
-    retryTimes.length > 0
+    settings.data?.automation_enabled !== false;
+  const retryAt =
+    canScheduleAutomaticWork && retryTimes.length > 0
       ? Math.min(...retryTimes)
       : undefined;
   const statusKey = automationStatusKey(
@@ -364,12 +448,9 @@ export default function DropForgeAutomationStatus({
   );
   const title = t(locale, "dropForge.automation");
   const heading = automationHeading(launch, statusKey, locale, now);
-  const next =
-    active &&
-    !launch.manual_pending &&
-    settings.data?.automation_enabled !== false
-      ? nextScheduledAction(launch, now)
-      : undefined;
+  const next = canScheduleAutomaticWork
+    ? nextScheduledAction(launch, now)
+    : undefined;
   async function control(operation: ApiDropForgeControlRequest["operation"]) {
     if (!launch) return;
     setBusy(true);
@@ -408,13 +489,6 @@ export default function DropForgeAutomationStatus({
       finishForgeManual(contract, claimId, null, hash, category)
     );
   }
-  const walletRecovery = (
-    <ManualWalletRecovery
-      busy={busy}
-      submit={recover}
-      cancel={() => void recover()}
-    />
-  );
   const controls = (canRetry || showPauseControl) && (
     <div className="tw-flex tw-flex-wrap tw-gap-2">
       {canRetry && (
@@ -516,45 +590,17 @@ export default function DropForgeAutomationStatus({
           payArtistEnabled={settings.data?.pay_artist_enabled}
           onChange={() => query.refetch()}
         />
-        {walletHold &&
-          (recording ? (
-            recording.failed ? (
-              <div className="tw-space-y-2">
-                <Button
-                  variant="secondary"
-                  disabled={busy || recording.busy}
-                  onClick={recording.retry}
-                >
-                  {t(locale, "dropForge.retryRecordingWalletHash")}
-                </Button>
-                <details>
-                  <summary>
-                    {t(locale, "dropForge.useDifferentTransactionHash")}
-                  </summary>
-                  <ManualHashRecovery
-                    busy={busy || recording.busy}
-                    submit={(hash, category) =>
-                      runRecovery(() => recording.replace(hash, category))
-                    }
-                  />
-                </details>
-              </div>
-            ) : (
-              <p aria-hidden="true" className="tw-mb-0">
-                {t(locale, "dropForge.recordingWalletHash")}
-              </p>
-            )
-          ) : legacyHoldWithReceipt ? (
-            <details>
-              <summary>
-                {t(locale, "dropForge.recoverDifferentTransaction")}
-              </summary>
-              {walletRecovery}
-            </details>
-          ) : (
-            walletRecovery
-          ))}
-        {launch.recoverable_manual_transaction_hashes?.map((hash) => (
+        {walletHold && (
+          <ManualRecoveryControls
+            legacyHoldWithReceipt={legacyHoldWithReceipt}
+            recording={recording}
+            busy={busy}
+            submit={recover}
+            cancel={() => void recover()}
+            runRecovery={runRecovery}
+          />
+        )}
+        {recoverableHashes.map((hash) => (
           <details key={hash}>
             <summary>
               {t(locale, "dropForge.reviewManualTransaction", {

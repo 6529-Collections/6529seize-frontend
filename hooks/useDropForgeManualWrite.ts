@@ -292,17 +292,17 @@ function useManualProofRecovery(
   >(null);
   const retry = useCallback(() => void recoverProof.current?.(), []);
   const replace = useCallback(
-    async (hash: string, category?: string) => {
+    async (replacementHash: string, category?: string) => {
       if (!recoverProof.current)
         throw new Error(t(locale, "dropForge.manualRecoveryError"));
-      await recoverProof.current({ hash, category });
+      await recoverProof.current({ hash: replacementHash, category });
     },
     [locale]
   );
   useEffect(() => {
     const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
-    let recovering = false;
+    let recovering: Promise<void> | undefined;
     const isActive = () => !stopped;
     function acknowledge(raw: string | null, held: VolatileProof | null) {
       if (stopped) return;
@@ -435,17 +435,30 @@ function useManualProofRecovery(
         clearSubmission(submitted.attemptId);
     }
     async function recover(replacement?: ReplacementProof) {
-      if (!isActive() || recovering) {
+      if (replacement) {
+        // The retry may have started while the operator was signing in.
+        // Wait for it to finish before looking up the current wallet hold.
+        while (recovering) {
+          try {
+            await recovering;
+          } catch {
+            // Only the caller of the previous recovery receives its error.
+          }
+        }
+      }
+      if (!isActive()) {
         if (replacement)
-          throw new Error(t(locale, "dropForge.recordingWalletHash"));
+          throw new Error(t(locale, "dropForge.manualRecoveryError"));
         return;
       }
-      recovering = true;
-      try {
-        await registerProof(replacement);
+      if (recovering) return;
+      recovering = registerProof(replacement).then(async () => {
         if (isActive()) await refreshLaunch();
+      });
+      try {
+        await recovering;
       } finally {
-        recovering = false;
+        recovering = undefined;
       }
     }
     recoverProof.current = recover;

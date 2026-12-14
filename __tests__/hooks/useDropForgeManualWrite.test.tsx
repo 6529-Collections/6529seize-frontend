@@ -448,6 +448,51 @@ it("replaces a failed recording on the same wallet hold and stops retrying the o
   hook.unmount();
 });
 
+it("queues a corrected hash behind a background retry and uses the same hold", async () => {
+  jest.useFakeTimers();
+  const hook = setup();
+  await act(async () => {
+    await hook.result.current.execute(jest.fn(), "phase0");
+  });
+  let rejectRetry!: (error: Error) => void;
+  const pendingRetry = new Promise<never>((_, reject) => {
+    rejectRetry = reject;
+  });
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("Hash rejected"))
+    .mockReturnValueOnce(pendingRetry);
+  await act(async () => {
+    hook.rerender({ hash: "old-hash", error: null, fingerprint: "original" });
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(5000);
+  });
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
+  expect(hook.result.current.recording).toMatchObject({
+    failed: true,
+    busy: true,
+  });
+  await act(async () => {
+    const recording = hook.result.current.recording!;
+    const replacement = recording.replace("corrected-hash", "PHASE0_AIRDROP");
+    expect(finishForgeManual).toHaveBeenCalledTimes(2);
+    rejectRetry(new Error("Hash still rejected"));
+    await replacement;
+  });
+  expect(finishForgeManual).toHaveBeenCalledTimes(3);
+  expect(finishForgeManual).toHaveBeenLastCalledWith(
+    "creator",
+    123,
+    "lease",
+    "corrected-hash",
+    "PHASE0_AIRDROP"
+  );
+  expect(beginForgeManual).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem(key)).toBeNull();
+  hook.unmount();
+});
+
 it("keeps payment evidence separate from an existing contract-write proof", async () => {
   const otherProof = JSON.stringify({
     hash: "airdrop-hash",

@@ -1017,6 +1017,58 @@ it("retains wallet-hold recovery with the older API", async () => {
   ).toBeVisible();
 });
 
+it.each([
+  { recoverableHashes: undefined, expected: 1 },
+  { recoverableHashes: [], expected: 0 },
+])(
+  "offers $expected review form(s) with the recovery list $recoverableHashes",
+  async ({ recoverableHashes, expected }) => {
+    const current = launch(false);
+    const initialization = current.actions[0]!;
+    const artist = {
+      ...initialization,
+      id: "artist",
+      kind: ActionKind.Airdrop,
+      label: "Airdrop - Artist",
+    };
+    const recoverable = `0x${"a".repeat(64)}`;
+    const mismatch = `0x${"b".repeat(64)}`;
+    jest.mocked(getForgeLaunch).mockResolvedValue({
+      ...current,
+      manual_pending: true,
+      recoverable_manual_transaction_hashes: recoverableHashes,
+      actions: [
+        initialization,
+        artist,
+        { ...artist, id: "team", label: "Airdrop - Team" },
+      ].map((action, index) => ({
+        ...action,
+        manual_transaction: {
+          state: ManualState.NeedsReview,
+          hash: index === 0 ? mismatch : recoverable,
+          ...(index === 0 ? {} : { error: "Verify the airdrop category" }),
+        },
+      })),
+    });
+    renderUI(
+      <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Automatic launch progress" })
+    );
+    const review = screen.queryAllByText(/Review transaction 0x/);
+    expect(review).toHaveLength(expected);
+    if (expected === 0) return;
+    fireEvent.click(review[0]!);
+    expect(
+      screen.getByRole("textbox", { name: "Manual transaction hash" })
+    ).toHaveValue(recoverable);
+    expect(
+      screen.getByRole("button", { name: "Clear wallet hold" })
+    ).not.toBeVisible();
+  }
+);
+
 it("displays the backend confirmation target for an automated transaction", async () => {
   const current = launch(false);
   Object.assign(current.actions[0]!, {
