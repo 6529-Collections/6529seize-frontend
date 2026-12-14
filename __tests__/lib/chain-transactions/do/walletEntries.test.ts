@@ -1421,8 +1421,8 @@ describe("what each screen's opening words promise", () => {
       "transactions.do.rules.first",
       "transactions.do.rules.atOnce",
     ]) {
-      expect(messages[key]).toContain("once the 6529 chain takes");
-      expect(messages[key]).not.toMatch(/block/);
+      expect(messages[key]).toMatch(/\bonce the 6529 chain takes\b/i);
+      expect(messages[key]).not.toMatch(/block/i);
     }
   });
 });
