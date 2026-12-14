@@ -188,7 +188,7 @@ describe("DoScreen: a kind of change the network doesn't take yet", () => {
     mockOps = { ...OPS, names: new Set<string>() };
     const reads = jest.fn(() => Promise.resolve(null));
     renderScreen(entryWith({ reads }));
-    expect(screen.getByText(NOT_YET)).toBeInTheDocument();
+    expect(screen.queryAllByText(NOT_YET)).toHaveLength(1);
     expect(reads).not.toHaveBeenCalled();
     expect(mockQuote).not.toHaveBeenCalled();
   });
@@ -201,7 +201,7 @@ describe("DoScreen: a kind of change the network doesn't take yet", () => {
     try {
       const reads = jest.fn(() => Promise.resolve(null));
       renderScreen(entryWith({ reads }));
-      expect(screen.getByText(NOT_YET)).toBeInTheDocument();
+      expect(screen.queryAllByText(NOT_YET)).toHaveLength(1);
       expect(reads).not.toHaveBeenCalled();
       expect(mockQuote).not.toHaveBeenCalled();
     } finally {
@@ -620,13 +620,14 @@ describe("DoScreen: Sign", () => {
     const go = screen.getByRole("button", { name: "Continue" });
     await waitFor(() => expect(go).toBeEnabled());
     fireEvent.click(go);
+    const sign = await screen.findByRole("button", { name: "Sign and send" });
     // The form never shows the expiry: only the body asked for has it.
-    const typed = await screen.findByLabelText(
+    const typed = screen.queryAllByLabelText(
       `Type ${EXPIRY} exactly to go on.`
     );
-    const sign = screen.getByRole("button", { name: "Sign and send" });
+    expect(typed).toHaveLength(1);
     expect(sign).toBeDisabled();
-    fireEvent.change(typed, { target: { value: EXPIRY } });
+    fireEvent.change(typed[0]!, { target: { value: EXPIRY } });
     expect(sign).toBeEnabled();
   });
 

@@ -75,7 +75,7 @@ describe("a field of the change screen", () => {
   it("says an amount of $fake6529 is in $fake6529 with up to 18 places, and says nothing so of another asset's", () => {
     const words = "An amount in $fake6529, up to 18 decimal places.";
     const { unmount } = show(leaf("amount", u128, { kind: "amount" }), null);
-    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.queryAllByText(words)).toHaveLength(1);
     unmount();
     show(
       leaf("amount", u128, { kind: "amount", decimals: { places: 6 } }),
@@ -96,7 +96,7 @@ describe("a field of the change screen", () => {
       env
     );
     expect(screen.getByText("When access ends.")).toBeInTheDocument();
-    expect(screen.getByText("A date and time in UTC.")).toBeInTheDocument();
+    expect(screen.queryAllByText("A date and time in UTC.")).toHaveLength(1);
     unmount();
     show(leaf("delegate", address, { kind: "wallet" }), null, env);
     expect(screen.getByText("Who is given access.")).toBeInTheDocument();
@@ -115,7 +115,9 @@ describe("a field of the change screen", () => {
       null,
       { ...ENV, picks: () => items }
     );
-    expect(screen.getByRole("radiogroup", { name: "Token" })).toBeVisible();
+    expect(screen.queryAllByRole("radiogroup", { name: "Token" })).toHaveLength(
+      1
+    );
     unmount();
     const item = leaf("grantees", address, { kind: "wallet" });
     const grantees: FormField = {
