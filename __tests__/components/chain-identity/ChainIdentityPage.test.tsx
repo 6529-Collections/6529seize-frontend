@@ -230,11 +230,12 @@ describe("while the 6529 chain doesn't answer", () => {
         <ChainIdentityPage />
       </QueryClientProvider>
     );
+    // A missing line fails as a count, not as a throw.
     expect(
-      screen.getByText(
+      screen.queryAllByText(
         "Couldn't reach the 6529 Network, so you can't change your identity here right now."
       )
-    ).toBeInTheDocument();
+    ).toHaveLength(1);
     expect(
       screen.getByRole("button", { name: "Try again" })
     ).toBeInTheDocument();
