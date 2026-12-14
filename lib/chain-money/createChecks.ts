@@ -54,7 +54,7 @@ export const MONEY_BOUNDS: MoneyBounds = {
 
 /**
  * The latest rule version MONEY_BOUNDS were checked against: the first
- * chain's row 17 (chain-tx `versions.rs` FIRST_CHAIN, release 0.31.14).
+ * chain's row 17 (chain-tx `versions.rs` FIRST_CHAIN, the 0.31.14 line).
  * Row 17 opens submission edits, delayed large payments, founder-run
  * champions and co-signing, and changes none of these bounds.
  */
