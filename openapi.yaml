@@ -10393,6 +10393,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/drops instead.
       operationId: getLatestDrops
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/latest-drops.handlers"
+          name: handleGetLatestDrops
       parameters:
         - name: public_only
           in: query
@@ -10509,6 +10518,31 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiDrop"
+        "400":
+          description: >-
+            The route refuses the request: `serial_nos` or `public_only` is not
+            valid, `curation_name` is longer than 50 characters, or both
+            `curation_id` and `curation_name` are given.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: >-
+            `author` names no identity, or the curation is not found or not
+            visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: >-
+            Membership eligibility is temporarily unavailable (signed-in
+            callers only).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Drops
