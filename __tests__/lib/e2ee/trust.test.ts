@@ -8,18 +8,20 @@ import {
   approveDevice,
   classifyDevice,
   deviceTrust,
-  hasPinnedWallets,
   ignoreUntrustedDevice,
   isIgnoredDevice,
-  isPinnedWallet,
   isTrustedMemberDevice,
   isTrustedOwnRevoker,
-  isTrustedWallet,
   ownDeviceNeedsApproval,
   pinFirstSighting,
   trustedPackages,
   withOwnWallet,
 } from "@/lib/e2ee/engine/trust";
+import {
+  hasPinnedWallets,
+  isPinnedWallet,
+  isTrustedWallet,
+} from "@/lib/e2ee/engine/wallet-pins";
 import type { GrantVerification } from "@/lib/e2ee/grant";
 import type { StoredDevice } from "@/lib/e2ee/records";
 import { createMemoryE2eeStorage } from "@/lib/e2ee/storage";
@@ -81,6 +83,8 @@ function fakeCtx(verifications: Map<string, GrantVerification>) {
     stateVersion: 0,
     disposed: false,
     options: {},
+    // A server without post-quantum device approval: today's rules.
+    pq: { server: null },
     store: { touch: jest.fn(), devices: [] },
     directory: {
       verify: async (record: ApiE2eeDevice) =>

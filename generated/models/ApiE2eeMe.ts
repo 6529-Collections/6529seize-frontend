@@ -27,6 +27,30 @@ export class ApiE2eeMe {
     * Whether this server accepts encrypted attachments (E2EE_ATTACHMENTS_ENABLED); clients hide attaching while false
     */
     'attachments_enabled': boolean;
+    /**
+    * E2EE_PQ_CUTOFF in unix milliseconds, or null while no cutoff is set (D258(b) sections 5 and 6)
+    */
+    'pq_cutoff_at': number | null;
+    /**
+    * The caller\'s current post-quantum enrolment id, or null
+    */
+    'pq_enrolment_id': string | null;
+    /**
+    * Always false. Legacy direct enrolment is disabled.
+    */
+    'pq_enrolment_enabled'?: boolean;
+    /**
+    * Version 1 supports signed notice, delay and confirmation.
+    */
+    'pq_first_enrolment_version'?: number;
+    /**
+    * Only true with version 1 permits a new request.
+    */
+    'pq_first_enrolment_enabled'?: boolean;
+    /**
+    * A private request awaits a decision. Refresh the signed notice inbox even during a pause. This is never proof of activation.
+    */
+    'pq_first_enrolment_pending'?: boolean;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -60,6 +84,42 @@ export class ApiE2eeMe {
         {
             "name": "attachments_enabled",
             "baseName": "attachments_enabled",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "pq_cutoff_at",
+            "baseName": "pq_cutoff_at",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "pq_enrolment_id",
+            "baseName": "pq_enrolment_id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "pq_enrolment_enabled",
+            "baseName": "pq_enrolment_enabled",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "pq_first_enrolment_version",
+            "baseName": "pq_first_enrolment_version",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "pq_first_enrolment_enabled",
+            "baseName": "pq_first_enrolment_enabled",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "pq_first_enrolment_pending",
+            "baseName": "pq_first_enrolment_pending",
             "type": "boolean",
             "format": ""
         }    ];

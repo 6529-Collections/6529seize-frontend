@@ -151,7 +151,8 @@ function E2eeDeviceRow({ device, engine, onRevoke }: E2eeDeviceRowProps) {
         <DeviceDates device={device} />
         <E2eeDeviceApproval device={device} engine={engine ?? null} />
       </div>
-      {isActive && onRevoke ? (
+      {/* Hidden where the server would refuse it (post-quantum approval). */}
+      {isActive && onRevoke && device.canRevoke !== false ? (
         <Button
           variant="destructiveOutline"
           size="xs"

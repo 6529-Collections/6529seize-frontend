@@ -10,6 +10,7 @@ import {
 } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-notices";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
   withDisplayTimeZone,
@@ -537,6 +538,35 @@ function unverifiedNamedText(
   );
 }
 
+/**
+ * True for the security lines (D258): devices added or removed, and changes
+ * in a person's post-quantum keys. They show their time and are announced.
+ */
+export function isSecurityNotice(message: E2eeMessage): boolean {
+  return (
+    isDeviceNotice(message) ||
+    (message.kind === "notice" &&
+      message.notice?.type === "security_keys_changed")
+  );
+}
+
+/** "security_keys_changed" copy: first enrolment, or keys replaced. */
+function securityKeysText(
+  locale: SupportedLocale,
+  notice: NonNullable<E2eeMessage["notice"]>,
+  ownerName: string,
+  isSelf: boolean
+): string {
+  if (notice.detail === "enrolled") {
+    return isSelf
+      ? t(locale, "e2ee.notice.securityKeysEnrolledYou")
+      : t(locale, "e2ee.notice.securityKeysEnrolled", { name: ownerName });
+  }
+  return isSelf
+    ? t(locale, "e2ee.notice.securityKeysReplacedYou")
+    : t(locale, "e2ee.notice.securityKeysReplaced", { name: ownerName });
+}
+
 /** "device_added" copy for a notice that names its devices (D258). */
 function namedDeviceAddedText(
   locale: SupportedLocale,
@@ -700,6 +730,13 @@ export function getNoticeText(
       return t(locale, "e2ee.notice.adminsChanged", { actor });
     case "safety_code_changed":
       return t(locale, "e2ee.notice.safetyCodeChanged");
+    case "security_keys_changed":
+      return securityKeysText(
+        locale,
+        notice,
+        ownerName,
+        owner !== null && owner === selfProfileId
+      );
     default:
       return "";
   }

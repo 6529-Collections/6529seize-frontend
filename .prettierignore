@@ -11,9 +11,14 @@ build
 generated
 *.generated.*
 native/mls-wasm/target
+native/pq-wasm/target
+# The signing worker bundle, named by its SHA-256 (scripts/build-pq-wasm.cjs).
+public/e2ee/*.js
 # Exact payload and text bytes, hashed by the on-chain Museum tests.
 __tests__/fixtures/museum-onchain-profile/payloads
 __tests__/fixtures/museum-onchain-profile/texts
+# The PQ device approval vectors shared with the backend, copied byte for byte.
+__tests__/fixtures/e2ee-pq-vectors.json
 # Written by 6529 AI's build_models_page.py and replaced as a whole.
 lib/ai-page/content/models/*.json
 # Written by scripts/ai-page/build-pinned-models.mjs and replaced as a whole.

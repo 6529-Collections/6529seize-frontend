@@ -373,6 +373,9 @@ export enum WsMessageType {
   E2EE_DEVICE_ADDED = "E2EE_DEVICE_ADDED",
   E2EE_DEVICE_REVOKED = "E2EE_DEVICE_REVOKED",
   E2EE_ROSTER_CHANGED = "E2EE_ROSTER_CHANGED",
+  // D258(b): a profile's post-quantum enrolment, grants or approval keys
+  // changed ({ profile_id }).
+  E2EE_PQ_CHANGED = "E2EE_PQ_CHANGED",
 }
 
 export const WS_DROP_UPDATE_REASON_POLL_RESPONSE = "POLL_RESPONSE" as const;

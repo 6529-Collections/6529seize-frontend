@@ -8,4 +8,5 @@ export type E2eeNoticeType =
   | "device_removed"
   | "renamed"
   | "admins_changed"
-  | "safety_code_changed";
+  | "safety_code_changed"
+  | "security_keys_changed";

@@ -241,6 +241,9 @@ describe("E2EE engine: devices", () => {
         .slice(before)
         .map((r) => r.path)
     ).toEqual(["e2ee/me"]);
+    const pq = alice.primary.engine.getPqState();
+    expect(pq.enrolmentEnabled).toBe(false);
+    expect(pq.firstEnrolment ?? null).toBeNull();
     expect(alice.primary.engine.getStatus()).toBe("needs-enrollment");
     expect(statuses.filter((s) => s !== "needs-enrollment")).toEqual([]);
     expect(alice.primary.signCalls).toBe(1);

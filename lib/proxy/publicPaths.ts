@@ -205,9 +205,9 @@ const PUBLIC_IMAGE_EXTENSIONS = [
 
 /**
  * Route families that bypass the staging gate as a whole segment. `/e2ee`
- * holds the content-hashed OpenMLS WebAssembly module of encrypted chats
- * (built by `6529 run build:mls-wasm`); it is public code the loader checks
- * against a bundled SHA-256 before use.
+ * holds the content-hashed WebAssembly modules of encrypted chats (built by
+ * `6529 run build:mls-wasm` and `6529 run build:pq-wasm`); they are public
+ * code the loaders check against a bundled SHA-256 before use.
  */
 const STATIC_SEGMENT_PREFIXES = [
   "/api",

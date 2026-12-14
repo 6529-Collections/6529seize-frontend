@@ -1,0 +1,33 @@
+[package]
+name = "pq-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.96"
+description = "SLH-DSA-SHAKE-128s (FIPS 205) signatures for 6529 encrypted chat device approval, compiled to WebAssembly."
+license = "MIT"
+publish = false
+
+[lib]
+name = "pq_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The `zeroize` feature wipes SK.seed and SK.prf when a SigningKey drops.
+slh-dsa = { version = "=0.2.0", features = ["zeroize"] }
+# `zeroize` wipes the SHAKE256 state that absorbed a recovery secret.
+sha3 = { version = "0.11", features = ["zeroize"] }
+wasm-bindgen = "=0.2.129"
+zeroize = "1"
+
+[dev-dependencies]
+hex = "0.4"
+serde_json = "1"
+
+[profile.release]
+# Signing speed matters more than module size here (mls-wasm uses "z").
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+debug = false

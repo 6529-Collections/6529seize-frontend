@@ -65,6 +65,12 @@ export interface StoredDevice {
   /** Read-state sync bookkeeping of this device (D175, P60). */
   readSync?: StoredReadSync;
   conversationPins?: StoredConversationPins;
+  /** Absent on an older device. An explicit null is an invalid receipt. */
+  firstPqRequest?: {
+    readonly profileId: string;
+    readonly deviceKey: string;
+    readonly requestId: string;
+  } | null;
 }
 
 export interface StoredConversationPins {
@@ -132,6 +138,43 @@ export interface StoredTrust {
    * (with a verifying signature and grant).
    */
   legacyOwnWallets?: string[];
+  /**
+   * Post-quantum device approval (D258(b), contract section 5): the
+   * enrolment pinned for each person (this profile included). Once pinned,
+   * that person's devices are trusted only when approved under it. Absent
+   * on records written before device approval.
+   */
+  pqPins?: Record<string, StoredPqPin>;
+  /**
+   * Per person, the server enrolment id whose key change the chat notices
+   * took (engine/pq-pins.ts), so a delivered change is not reported again
+   * after a reload. Only delivered changes are written.
+   */
+  pqSeen?: Record<string, string>;
+  /**
+   * This device has seen the server's post-quantum fields on GET /e2ee/me
+   * (contract v1.3 section 11.2). Kept when they go away: a server that
+   * stops answering them makes pinned people's devices untrusted, not
+   * trusted by wallet again.
+   */
+  pqServerSeen?: boolean;
+  /** Earliest cutoff seen on this device via /me, including older stores. */
+  pqLastCutoffAt?: number | null;
+  /** Earliest additional cutoff observed for each person's own record. */
+  pqProfileCutoffs?: Record<string, number>;
+  /**
+   * Per person, the enrolment id of a key change the user ignored: its
+   * banners stay hidden until the person's key changes again.
+   */
+  pqIgnored?: Record<string, string>;
+}
+
+/** A pinned post-quantum enrolment: its id and root key hash (lowercase). */
+export interface StoredPqPin {
+  /** Preserve the warning if the browser closes before writing the notice. */
+  replaced?: boolean;
+  enrolmentId: string;
+  rootKeyHash: string;
 }
 
 export interface StoredMember {

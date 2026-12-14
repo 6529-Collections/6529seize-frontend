@@ -17,6 +17,7 @@ import {
   E2EE_DB_NAME,
 } from "@/lib/e2ee/storage";
 import type { StoredDevice } from "@/lib/e2ee/records";
+import { createMemoryPqApprovalKeyStore } from "@/lib/e2ee/pq/approval-key-store";
 import { createFakeIndexedDb } from "./support/fakeIndexedDb";
 import { createFakeLocks } from "./support/fakeLocks";
 
@@ -69,6 +70,34 @@ describe("removing encrypted messages from this browser", () => {
     expect(await backupState.get("p1")).toBeNull();
     // Any engine that loaded p1 before the removal is now stale.
     expect(await storage.getStateVersion("p1")).toBe(1);
+  });
+
+  it("removes the profile's post-quantum approval keys (D258(b))", async () => {
+    const pqApprovalKeys = createMemoryPqApprovalKeyStore();
+    const seed = new Uint8Array(48).fill(1);
+    await pqApprovalKeys.putIfAbsent("p1", "0xaa", seed);
+    await pqApprovalKeys.putIfAbsent("p1", "0xbb", seed);
+    await pqApprovalKeys.putIfAbsent("p2", "0xaa", seed);
+
+    // A revoked device's key goes alone; a replacement device's stays.
+    await removeE2eeProfileLocalData("p1", {
+      storage: createMemoryE2eeStorage(),
+      backupState: createMemoryBackupStateStore(),
+      pqApprovalKeys,
+      locks: createFakeLocks(),
+      onlyDeviceKey: "0xAA",
+    });
+    expect(await pqApprovalKeys.get("p1", "0xaa")).toBeNull();
+    expect(await pqApprovalKeys.get("p1", "0xbb")).toEqual(seed);
+
+    await removeE2eeProfileLocalData("p1", {
+      storage: createMemoryE2eeStorage(),
+      backupState: createMemoryBackupStateStore(),
+      pqApprovalKeys,
+      locks: createFakeLocks(),
+    });
+    expect(await pqApprovalKeys.get("p1", "0xbb")).toBeNull();
+    expect(await pqApprovalKeys.get("p2", "0xaa")).toEqual(seed);
   });
 });
 

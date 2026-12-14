@@ -6,10 +6,6 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { E2eeBackupManager, E2eeBackupSnapshot } from "@/lib/e2ee/backup";
-import {
-  removeAllE2eeLocalData,
-  removeE2eeProfileLocalData,
-} from "@/lib/e2ee/local-data";
 import { useE2eeContext } from "../E2eeContext";
 import {
   clearE2eeLocalMarkers,
@@ -52,6 +48,8 @@ async function removeLocalData(
   scope: E2eeSignOutScope,
   profileId: string | null
 ): Promise<void> {
+  const { removeAllE2eeLocalData, removeE2eeProfileLocalData } =
+    await import("@/lib/e2ee/local-data");
   if (scope === "all") {
     await removeAllE2eeLocalData();
     clearE2eeLocalMarkers(null);

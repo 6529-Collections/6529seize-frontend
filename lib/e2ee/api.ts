@@ -5,6 +5,7 @@ import {
   commonApiFetch,
   commonApiPost,
   commonApiPut,
+  getStructuredApiErrorBody,
   getStructuredApiErrorCode,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
@@ -26,6 +27,15 @@ import type {
   ApiE2eeLogItem,
   ApiE2eeLogPage,
   ApiE2eeMe,
+  ApiE2eePqEnrolment,
+  ApiE2eePqEnrolmentRequest,
+  ApiE2eePqFirstAction,
+  ApiE2eePqFirstRequest,
+  ApiE2eePqFirstState,
+  ApiE2eePqGrant,
+  ApiE2eePqGrantRequest,
+  ApiE2eePqKeyRequest,
+  ApiE2eePqProfile,
   ApiE2eeRegisterDeviceRequest,
   ApiE2eeRegisterLoginGrantDeviceRequest,
   ApiE2eeReport,
@@ -118,6 +128,29 @@ export interface E2eeApiClient {
     signal?: AbortSignal
   ): Promise<ApiE2eeBlobChunk>;
   report(body: ApiE2eeReportRequest): Promise<ApiE2eeReport>;
+  /** D258(b) 2.3: announces this device's approval key (write-once). */
+  announcePqApprovalKey(
+    deviceKey: string,
+    body: ApiE2eePqKeyRequest
+  ): Promise<ApiE2eeDevice>;
+  getPqFirstEnrolment(deviceKey?: string): Promise<ApiE2eePqFirstState>;
+  requestPqFirstEnrolment(
+    body: ApiE2eePqFirstRequest
+  ): Promise<ApiE2eePqFirstState>;
+  actOnPqFirstEnrolment(
+    body: ApiE2eePqFirstAction
+  ): Promise<ApiE2eePqFirstState>;
+  /** Legacy route. Never creates or confirms an enrolment. */
+  createPqEnrolment(
+    body: ApiE2eePqEnrolmentRequest
+  ): Promise<ApiE2eePqEnrolment>;
+  /** D258(b) 2.2: stores a KeyGrant v3 (idempotent on its id). */
+  createPqGrant(body: ApiE2eePqGrantRequest): Promise<ApiE2eePqGrant>;
+  /** D258(b) 7: a profile's enrolment, grants and device facts. */
+  getProfilePq(
+    profileId: string,
+    signal?: AbortSignal
+  ): Promise<ApiE2eePqProfile>;
 }
 
 const readCurrentEpoch = (error: unknown): number | null => {
@@ -150,12 +183,14 @@ export function toE2eeApiError(error: unknown): unknown {
     return existing;
   }
   const status = getStructuredApiErrorStatus(error);
+  const reason = getStructuredApiErrorBody(error)?.["reason"];
   return new E2eeApiError({
     message: error instanceof Error ? error.message : "E2EE request failed",
     status: status ?? 0,
     code: getStructuredApiErrorCode(error) ?? null,
     currentEpoch: readCurrentEpoch(error),
     retryAfterMs: lookupRetryAfterMs(error, Date.now()),
+    reason: typeof reason === "string" ? reason : null,
   });
 }
 

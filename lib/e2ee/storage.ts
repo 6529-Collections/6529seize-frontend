@@ -8,7 +8,12 @@ import {
   type HistorySummary,
 } from "./history-order";
 import type { ImportedPayload } from "./imported-payload";
-import { randomBytes, toArrayBuffer, utf8Encode } from "./bytes";
+import {
+  generateSealingKey,
+  openSealedBytes,
+  sealBytes,
+  type SealedState,
+} from "./sealing";
 import type {
   StoredDevice,
   StoredGroup,
@@ -161,11 +166,6 @@ interface WasmRecord {
   version?: number;
   iv?: Uint8Array;
   ciphertext?: ArrayBuffer;
-}
-
-interface SealedState {
-  iv: Uint8Array;
-  ciphertext: ArrayBuffer;
 }
 
 interface KeyRecord {
@@ -474,11 +474,7 @@ class IndexedDbE2eeStorage implements E2eeStorage {
     if (existing) {
       return existing.key;
     }
-    const key = await globalThis.crypto.subtle.generateKey(
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"]
-    );
+    const key = await generateSealingKey();
     const db = await this.open();
     const tx = db.transaction(S_KEYS, "readwrite");
     const finished = done(tx);
@@ -491,18 +487,7 @@ class IndexedDbE2eeStorage implements E2eeStorage {
     profileId: string,
     state: Uint8Array
   ): Promise<SealedState> {
-    const key = await this.stateKey(profileId);
-    const iv = randomBytes(12);
-    const ciphertext = await globalThis.crypto.subtle.encrypt(
-      {
-        name: "AES-GCM",
-        iv: toArrayBuffer(iv),
-        additionalData: toArrayBuffer(utf8Encode(profileId)),
-      },
-      key,
-      toArrayBuffer(state)
-    );
-    return { iv, ciphertext };
+    return await sealBytes(await this.stateKey(profileId), state, profileId);
   }
 
   async writeBatch(profileId: string, batch: E2eeStorageBatch): Promise<void> {
@@ -542,17 +527,11 @@ class IndexedDbE2eeStorage implements E2eeStorage {
     if (!record?.iv || !record.ciphertext) {
       return null;
     }
-    const key = await this.stateKey(profileId);
-    const plaintext = await globalThis.crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv: toArrayBuffer(record.iv),
-        additionalData: toArrayBuffer(utf8Encode(profileId)),
-      },
-      key,
-      record.ciphertext
+    return await openSealedBytes(
+      await this.stateKey(profileId),
+      { iv: record.iv, ciphertext: record.ciphertext },
+      profileId
     );
-    return new Uint8Array(plaintext);
   }
 
   async getStateVersion(profileId: string): Promise<number> {

@@ -60,6 +60,17 @@ const findApproval = (
   );
 };
 
+/** The engine's `canRevoke` for the device's encrypted half, if it says. */
+const findRevocable = (
+  engineDevices: readonly E2eeDeviceInfo[],
+  device: SecurityDevice
+): boolean | undefined => {
+  const key = device.encryptedDevice?.deviceKey;
+  return key === undefined
+    ? undefined
+    : engineDevices.find((info) => info.deviceKey === key)?.canRevoke;
+};
+
 const toPlatform = (platform: string): DevicePlatform =>
   platform === "desktop" || platform === "phone" ? platform : "web";
 
@@ -264,6 +275,8 @@ async function renameSecurityDevice(
  * state of encrypted messages in this browser; each has one next step.
  */
 export type RevokeBlocker =
+  /** Post-quantum approval: this browser waits for it itself. */
+  | "pq-unapproved"
   | "loading"
   | "elsewhere"
   | "failed"
@@ -436,16 +449,27 @@ export function useSecurityDevices(): SecurityDevicesState {
   // combined one, so nothing is revocable until it is known.
   const encryptedKnown =
     !encryptionEnabled || engineListed || apiDevicesQuery.isSuccess;
+  // Post-quantum device approval (D258(b) v1.2): while this browser isn't
+  // approved, the server refuses its revocation of an approved device.
+  const pqRefuses = (device: SecurityDevice) =>
+    engineListed && findRevocable(engineDevices, device) === false;
   const canRevoke = (device: SecurityDevice) =>
     encryptedKnown &&
+    !pqRefuses(device) &&
     ((device.encryptedDms?.status === "active" && engineCanAct) ||
       device.signedPosts?.status === "active");
-  const revokeBlocker = (device: SecurityDevice): RevokeBlocker | null =>
-    encryptedKnown &&
-    !canRevoke(device) &&
-    device.encryptedDms?.status === "active"
-      ? (BLOCKERS[e2ee.status] ?? null)
-      : null;
+  const revokeBlocker = (device: SecurityDevice): RevokeBlocker | null => {
+    if (
+      !encryptedKnown ||
+      canRevoke(device) ||
+      device.encryptedDms?.status !== "active"
+    ) {
+      return null;
+    }
+    return pqRefuses(device)
+      ? "pq-unapproved"
+      : (BLOCKERS[e2ee.status] ?? null);
+  };
   const canRename = (device: SecurityDevice) =>
     encryptedKnown &&
     (device.signedPosts?.status === "active" ||

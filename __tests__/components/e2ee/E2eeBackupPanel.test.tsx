@@ -541,6 +541,7 @@ describe("E2eeBackupPanel", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Turn off backup?",
     });
+    expect(dialog).toHaveTextContent("It can still approve devices.");
     expect(dialog).toHaveTextContent(
       "If this browser clears its data later, those messages can’t be restored."
     );

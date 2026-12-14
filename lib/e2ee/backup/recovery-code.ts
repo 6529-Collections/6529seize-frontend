@@ -15,8 +15,11 @@ const CHECK_CHARS = 4; // 20 bits of SHA-256(secret)
 const RECOVERY_CODE_CHARS = DATA_CHARS + CHECK_CHARS;
 const GROUP = 4;
 
-/** Big-endian bit stream to base32; the final character is zero padded. */
-function toBase32(bytes: Uint8Array, chars: number): string {
+/**
+ * Big-endian bit stream to Crockford base32 (`chars` characters from the
+ * leading bits); the final character is zero padded.
+ */
+export function toBase32(bytes: Uint8Array, chars: number): string {
   let out = "";
   let buffer = 0;
   let bits = 0;

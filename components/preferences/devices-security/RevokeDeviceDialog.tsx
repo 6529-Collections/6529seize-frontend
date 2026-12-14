@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { requestE2eeBackupSetup } from "@/components/e2ee/backup/backupSetupRequest";
 import { RevokeThisBrowserDetails } from "@/components/e2ee/devices/RevokeThisBrowserDetails";
+import { isPqRevokeRefusal } from "@/components/e2ee/pq/e2eePqErrors";
 import { E2eeConfirmDialog } from "@/components/e2ee/ui/E2eeConfirmDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import type { SecurityDevice } from "./classifyDevices";
 import { DeviceMeta } from "./DeviceParts";
 import {
@@ -61,6 +63,9 @@ function getCopy(
 const getErrorKey = (error: unknown): MessageKey => {
   if (error instanceof DeviceChangedError) {
     return "devicesSecurity.revokeChanged";
+  }
+  if (isPqRevokeRefusal(error)) {
+    return "e2ee.pq.revoke.notApproved";
   }
   if (error instanceof DeviceNotRevocableError) {
     return "devicesSecurity.revokeNotNow";

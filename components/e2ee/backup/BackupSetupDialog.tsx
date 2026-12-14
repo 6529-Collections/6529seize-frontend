@@ -226,6 +226,7 @@ const REPLACE_KEYS: readonly MessageKey[] = [
 
 /** Step 2: the code, with Copy, Download and the paper option. */
 function SaveBody({
+  replacing,
   code,
   groups,
   onPaper,
@@ -233,6 +234,7 @@ function SaveBody({
   onSaved,
   onPaperChange,
 }: {
+  readonly replacing: boolean;
   readonly code: string;
   readonly groups: readonly CodeGroup[];
   readonly onPaper: boolean;
@@ -258,6 +260,11 @@ function SaveBody({
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
         {t(locale, "e2ee.backup.setup.save.body")}
       </p>
+      {replacing ? (
+        <p className="tw-m-0 tw-rounded-lg tw-bg-amber-500/10 tw-p-3 tw-text-sm tw-leading-6 tw-text-amber-100">
+          {t(locale, "e2ee.backup.setup.replace.keepCode")}
+        </p>
+      ) : null}
       <p id={labelId} className="tw-sr-only">
         {t(locale, "e2ee.backup.code.label")}
       </p>
@@ -438,6 +445,7 @@ export function BackupSetupDialog({
   onClose,
   onRestore,
   onTurnOn,
+  onConfirmed,
   checkGroups,
 }: {
   readonly manager: E2eeBackupManager;
@@ -451,6 +459,11 @@ export function BackupSetupDialog({
    */
   readonly onRestore?: (() => void) | undefined;
   readonly onTurnOn?: (() => void) | undefined;
+  /**
+   * Continue to device approval only once this backup is active. A queued
+   * upload keeps the existing progress and retry controls until it finishes.
+   */
+  readonly onConfirmed?: (() => void) | undefined;
   /** Fixed groups to check, for tests; random otherwise. */
   readonly checkGroups?: readonly [number, number];
 }) {
@@ -484,7 +497,12 @@ export function BackupSetupDialog({
     try {
       // Done only once the new backup is active and fully uploaded, not
       // while a queued run still has to finish it.
-      setUpload((await manager.confirmBackup(prepared)) ? "done" : "queued");
+      const uploaded = await manager.confirmBackup(prepared);
+      if (uploaded && onConfirmed) {
+        onConfirmed();
+        return;
+      }
+      setUpload(uploaded ? "done" : "queued");
     } catch (error) {
       // A failed first upload of a created backup resolves false (above,
       // with the error in the snapshot). Rejected: nothing was created, so
@@ -586,6 +604,7 @@ export function BackupSetupDialog({
       ),
       body: (
         <SaveBody
+          replacing={replacing}
           code={prepared.code}
           groups={groups}
           onPaper={onPaper}
@@ -642,7 +661,7 @@ export function BackupSetupDialog({
             ? nextStep()
             : undefined,
         pending,
-        onClose,
+        onClose: shownUpload === "done" ? (onConfirmed ?? onClose) : onClose,
         onRetry: () => void retry(),
       }),
   };

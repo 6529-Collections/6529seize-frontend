@@ -25,6 +25,10 @@ export class ApiE2eeClaimKeyPackagesRequest {
     * The ciphersuite of the group the KeyPackages are for: 79 (0x004F) or 78 (0x004E). Omitted, it is the claimer device\'s grant suite; clients that support 0x004E should still pass it explicitly. Only target devices that can join groups of this suite are returned, and the claimer device must be able to join it too (else 400).
     */
     'ciphersuite'?: number;
+    /**
+    * The claimer verifies the post-quantum approval chain and handles resets. True allows approved devices of a reset profile to be returned. It never waives an approval requirement.
+    */
+    'pq_aware'?: boolean;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -53,6 +57,12 @@ export class ApiE2eeClaimKeyPackagesRequest {
             "name": "ciphersuite",
             "baseName": "ciphersuite",
             "type": "number",
+            "format": ""
+        },
+        {
+            "name": "pq_aware",
+            "baseName": "pq_aware",
+            "type": "boolean",
             "format": ""
         }    ];
 
