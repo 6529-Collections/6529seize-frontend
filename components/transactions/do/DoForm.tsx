@@ -68,13 +68,19 @@ export function DoForm({
     if (own === null || !("ask" in own) || shown === null) {
       return;
     }
+    // The change goes out as the fee line says: with the sponsorship the
+    // probe found paying, else on the wallet's own fee.
+    const asked = state.makeAsk(shown.cover);
+    if (!("ask" in asked)) {
+      return;
+    }
     // The entry's look at Sign reads the body asked for, as it is signed:
     // with what the item picked sets, which the form never shows.
-    const body = own.ask.body;
+    const body = asked.ask.body;
     setPhase({ kind: "checking" });
     try {
       const { checked, context } = await checkDo({
-        ask: own,
+        ask: asked,
         shown,
         facts,
         networkId,

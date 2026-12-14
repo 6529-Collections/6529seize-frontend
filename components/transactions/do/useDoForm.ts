@@ -125,7 +125,8 @@ function useDoReading(input: {
  * The draft request for the body once it is filled in and the guard has
  * nothing to say, while the connected wallet is the one signed in; and
  * its fee, from a probe draft, sponsored where the wallet acts for
- * itself and an allowance covers it.
+ * itself and an allowance covers it. `makeAsk` makes the request with a
+ * sponsorship, so Continue asks for the change the fee line names.
  */
 function useDoAsking(input: {
   readonly shape: EntryShape;
@@ -169,7 +170,7 @@ function useDoAsking(input: {
     sponsorable: actor === "wallet",
     now,
   });
-  return { own, othersToo, shownAsk, fee };
+  return { own, othersToo, shownAsk, fee, makeAsk };
 }
 
 /**

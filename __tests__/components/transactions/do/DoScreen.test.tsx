@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import DoScreen from "@/components/transactions/do/DoScreen";
 import type { MessageKey } from "@/i18n/messages";
 import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
@@ -10,6 +11,7 @@ import type {
   DoSay,
 } from "@/lib/chain-transactions/do/entry";
 import type { Quote } from "@/lib/chain-transactions/flow";
+import type { Cover } from "@/lib/chain-transactions/reads";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import {
   DELEGATION_TEST_ENTRY,
@@ -41,19 +43,23 @@ const mockQuote = jest.fn((_input: { readonly key: string | null }) => ({
 }));
 const mockDraftChecked = jest.fn<Promise<CheckedDraft>, unknown[]>();
 const mockSign = jest.fn<Promise<void>, unknown[]>();
+/** The record signDo keeps: none, so only what it was made from is read. */
+const mockRecord = jest.fn<null, unknown[]>(() => null);
+/** What GET /v1/ops gives: the delegation's operation, at rule version 99. */
+const OPS = {
+  ruleVersion: 99,
+  currencyAsset: `0x${"0e".repeat(32)}`,
+  maxValidityMs: 600_000,
+  names: new Set([SIGNED_OPS.DELEGATION_SET.codec.name]),
+  schemas: [],
+};
+let mockOps = OPS;
 const mockBase = {
   ready: true,
   open: true,
   wallet: DO_WALLET,
   connected: DO_WALLET,
   ops: {
-    data: {
-      ruleVersion: 99,
-      currencyAsset: `0x${"0e".repeat(32)}`,
-      maxValidityMs: 600_000,
-      names: new Set([SIGNED_OPS.DELEGATION_SET.codec.name]),
-      schemas: [],
-    },
     isError: false,
     isPending: false,
     refetch: jest.fn(),
@@ -77,7 +83,11 @@ jest.mock("wagmi", () => ({
 }));
 jest.mock("@/components/transactions/useTxBase", () => ({
   ...jest.requireActual("@/components/transactions/useTxBase"),
-  useTxBase: () => ({ ...mockBase, wallet: mockWallet }),
+  useTxBase: () => ({
+    ...mockBase,
+    wallet: mockWallet,
+    ops: { ...mockBase.ops, data: mockOps },
+  }),
 }));
 jest.mock("@/components/transactions/do/doFlow", () => ({
   ...jest.requireActual("@/components/transactions/do/doFlow"),
@@ -87,6 +97,10 @@ jest.mock("@/lib/chain-transactions/flow", () => ({
   ...jest.requireActual("@/lib/chain-transactions/flow"),
   draftChecked: (...args: unknown[]) => mockDraftChecked(...args),
   signAndSubmit: (...args: unknown[]) => mockSign(...args),
+}));
+jest.mock("@/lib/chain-transactions/opRecords", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/opRecords"),
+  signedOpRecord: (...args: unknown[]) => mockRecord(...args),
 }));
 jest.mock("@/components/chain-identity/ChainSignCheck", () => ({
   __esModule: true,
@@ -153,9 +167,11 @@ beforeEach(() => {
   mockSearch = new URLSearchParams();
   mockWallet = DO_WALLET;
   mockShown = null;
+  mockOps = OPS;
   mockQuote.mockClear();
   mockDraftChecked.mockReset();
   mockSign.mockReset();
+  mockRecord.mockClear();
 });
 
 describe("DoScreen: a link's values", () => {
@@ -517,6 +533,55 @@ describe("DoScreen: Sign", () => {
     expect(await screen.findByText(NO_TEXT)).toBeInTheDocument();
     expect(mockDraftChecked).toHaveBeenCalledTimes(1);
     expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  /** A sponsorship that pays this wallet's fee. */
+  const COVER: Cover = {
+    allowanceId: `0x${"77".repeat(32)}`,
+    sponsor: `0x${"55".repeat(20)}`,
+    covers: [],
+    address: true,
+    left: 1_000_000n,
+    expiresAt: Date.UTC(2027, 0, 1),
+    paysFailures: false,
+  };
+
+  /** The wallet signs, and the change goes out: the record is kept then. */
+  const sends = () =>
+    mockSign.mockImplementation((...args: unknown[]) => {
+      (args[3] as () => void)();
+      return Promise.resolve();
+    });
+
+  it("drafts with the sponsorship the fee line names, and keeps the record with it", async () => {
+    mockShown = { ...SHOWN, cover: COVER };
+    sends();
+    renderScreen(signing(() => null));
+    await toSign();
+    await waitFor(() => expect(mockSign).toHaveBeenCalledTimes(1));
+    expect(
+      screen.getAllByText(
+        `Fee paid by ${shortHex(COVER.sponsor)}'s sponsorship.`
+      ).length
+    ).toBeGreaterThan(0);
+    expect(mockDraftChecked.mock.calls[0]?.[0]).toMatchObject({
+      feeMode: 1,
+      sponsorRef: COVER.allowanceId,
+    });
+    expect(mockRecord.mock.calls[0]?.[1]).toMatchObject({
+      sponsor: COVER.sponsor,
+    });
+  });
+
+  it("drafts with no sponsorship when the wallet pays its own fee, and keeps the record so", async () => {
+    sends();
+    renderScreen(signing(() => null));
+    await toSign();
+    await waitFor(() => expect(mockSign).toHaveBeenCalledTimes(1));
+    const asked = mockDraftChecked.mock.calls[0]?.[0];
+    expect(asked).not.toHaveProperty("feeMode");
+    expect(asked).not.toHaveProperty("sponsorRef");
+    expect(mockRecord.mock.calls[0]?.[1]).toMatchObject({ sponsor: null });
   });
 
   it("signs nothing when the entry's look fails, and says the draft couldn't be checked", async () => {
