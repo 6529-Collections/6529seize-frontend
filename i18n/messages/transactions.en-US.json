@@ -396,7 +396,7 @@
   "transactions.do.rules.replaces": "It takes the place of the change that's already waiting.",
   "transactions.do.rules.firstAlone": "A wallet sets its first signing rules alone, so no other member signs.",
   "transactions.do.rules.firstKeep": "This wallet has to stay member 1 of its first rules, as a wallet. Member 1 alone signs its payments and changes to its rules.",
-  "transactions.do.rules.firstAlone": "A wallet's first rules name the wallet alone. This page can't add members to a wallet's rules yet.",
+  "transactions.do.rules.firstMembers": "A wallet's first rules name the wallet alone. This page can't add members to a wallet's rules yet.",
   "transactions.do.rules.refused.members": "The rules need from 1 to 16 members, each a wallet or a recovery contact, and each listed once.",
   "transactions.do.rules.refused.classes": "The rules need a rule for payments and a rule for changing the rules, and at most one rule of each kind.",
   "transactions.do.rules.refused.shape": "One of the rules isn't built in a way the 6529 Network takes. A rule names members, or groups of them, and says how many in each group sign.",

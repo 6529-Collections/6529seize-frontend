@@ -457,7 +457,15 @@ describe("the screens of a wallet's own rules", () => {
     const first = entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
     const members = first["members"] as readonly unknown[];
     expect(members).toHaveLength(1);
-    const alone = { words: "transactions.do.rules.firstAlone" };
+    const alone = { words: "transactions.do.rules.firstMembers" };
+    // Its own words: transactions.do.rules.firstAlone is the signers' line
+    // that the wallet signs its first rules alone.
+    expect(EN_US_MESSAGES["transactions.do.rules.firstMembers"]).toContain(
+      "can't add members"
+    );
+    expect(EN_US_MESSAGES["transactions.do.rules.firstAlone"]).toBe(
+      "A wallet sets its first signing rules alone, so no other member signs."
+    );
     // Kept as member 1, with B added after it as a wallet or a recovery
     // contact: the first rules name member 1 alone, so B would sign nothing.
     for (const kind of [1, 3]) {

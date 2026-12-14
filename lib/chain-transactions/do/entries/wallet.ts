@@ -222,7 +222,7 @@ function firstKeepsWallet(body: DoBody, wallet: Hex | null): DoSay | null {
 function firstAlone(body: DoBody): DoSay | null {
   const members = body["members"];
   return Array.isArray(members) && members.length > 1
-    ? { words: "transactions.do.rules.firstAlone" }
+    ? { words: "transactions.do.rules.firstMembers" }
     : null;
 }
 
