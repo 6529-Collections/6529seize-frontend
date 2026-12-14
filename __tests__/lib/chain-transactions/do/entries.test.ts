@@ -3,6 +3,7 @@
  */
 import type { CeType, Fields } from "@/lib/chain/codec/schema";
 import { DO_ENTRIES } from "@/lib/chain-transactions/do/entries";
+import { WITHDRAW_MODEL } from "@/lib/chain-transactions/do/entries/ai";
 import {
   doEntry,
   isPlaces,
@@ -579,6 +580,12 @@ const rowsFor = (
 describe("the /transactions/do entries", () => {
   it("each sign an operation the page signs, from a row of their own, at an address of their own", () => {
     expect(entryProblems(DO_ENTRIES)).toEqual([]);
+  });
+
+  it("held back from the page are checked the same, with the row each opens once on it", () => {
+    const held = [WITHDRAW_MODEL];
+    expect(DO_ENTRIES.filter((e) => held.includes(e))).toEqual([]);
+    expect(entryProblems(held, rowsFor(held))).toEqual([]);
   });
 
   it("are refused for each of those mistakes", () => {
