@@ -51,7 +51,7 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 - It finds the identity on the 6529 Network by the page's handle, as long as
   that identity also holds one of the page's wallets, else by the page's
   wallets.
-- It reads, at the chain head, every page of the proxy TDH the identity
+- It reads, at the latest block, every page of the proxy TDH the identity
   granted, the proxy TDH it holds, and the proxy TDH each of its wallets
   holds on its own. Each row is checked against the identity or wallet it
   was read for.
