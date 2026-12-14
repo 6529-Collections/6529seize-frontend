@@ -2,7 +2,7 @@
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import { formatDropForgeActionTime } from "./drop-forge-retry-time";
 import type { SupportedLocale } from "@/i18n/locales";
-import { formatInteger } from "@/i18n/format";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { formatEther } from "viem";
 import { getAddressEtherscanLink } from "@/helpers/Helpers";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
@@ -220,14 +220,17 @@ function ActionRow({
       {unfilledCards > 0 && (
         <p className="tw-my-1 tw-text-iron-400">
           {t(locale, "dropForge.actionUnfilledCards", {
-            count: unfilledCards,
+            count: formatInteger(locale, unfilledCards),
           })}
         </p>
       )}
       {action.payment_amount_wei && action.payment_recipient && (
         <p className="tw-my-1 tw-break-all tw-text-iron-300">
           {t(locale, "dropForge.settings.paymentDetails", {
-            amount: formatEther(BigInt(action.payment_amount_wei)),
+            amount: formatDecimalString(
+              locale,
+              formatEther(BigInt(action.payment_amount_wei))
+            ),
           })}
           {" · "}
           <a

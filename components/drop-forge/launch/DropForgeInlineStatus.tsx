@@ -202,13 +202,10 @@ function getRowStatus(
   );
   if (review || inFlight) return review ?? inFlight;
   const blocked = actions.find(isDropForgeActionBlocked);
-  if (blocked) {
-    return { key: "blocked", detail: blocked.attempt_error ?? undefined };
-  }
   const automated = actions
     .map((action) => getAutomatedConfirmationStatus(action, chainId))
     .find((status) => status !== undefined);
-  if (automated) return automated;
+  if (automated && !blocked) return automated;
   if (waiting) return waiting;
   if (
     actions.some(
@@ -216,6 +213,9 @@ function getRowStatus(
     )
   )
     return { key: "automationOff" };
+  if (blocked) {
+    return { key: "blocked", detail: blocked.attempt_error ?? undefined };
+  }
   const retrying = actions.find(
     (action) => getDropForgeActionRetryAt(action) !== undefined
   );
@@ -237,6 +237,8 @@ function getPhaseSetupStatus(
   const verifiedProof =
     proof?.state === ManualState.Confirmed ? proof : undefined;
   const configured = config.state === State.Confirmed;
+  if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
+    return getManualInlineStatus(config, chainId);
   if (configured && initial) {
     const manualHash = getVerifiedInitializationHash(config);
     return {
@@ -245,8 +247,6 @@ function getPhaseSetupStatus(
       chainId,
     };
   }
-  if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
-    return getManualInlineStatus(config, chainId);
   if (configured)
     return {
       key: "phaseVerified",

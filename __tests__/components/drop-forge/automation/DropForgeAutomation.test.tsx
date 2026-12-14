@@ -19,6 +19,9 @@ import {
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
 import DropForgeLaunchClaimContent from "@/components/drop-forge/launch/view/LaunchClaimContent";
+import { DropForgePhaseSelectionSection } from "@/components/drop-forge/launch/view/phase-configuration-section";
+import type { LaunchPhasePanelProps } from "@/components/drop-forge/launch/view/types";
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   DropForgeInlineStatus,
   getLaunchInlineStatuses,
@@ -79,8 +82,9 @@ jest.mock("@/services/api/common-api", () => ({
   ),
   commonApiPost: jest.fn(),
 }));
+let mockLocale: SupportedLocale = "en-US";
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: () => mockLocale,
 }));
 jest.mock("@/components/drops/view/item/content/media/MediaDisplay", () => ({
   __esModule: true,
@@ -130,11 +134,79 @@ const launch = (initialized: boolean, metadata = "published") =>
     ],
   }) as ApiDropForgeLaunch;
 beforeEach(() => {
+  mockLocale = "en-US";
   jest.clearAllMocks();
   mockRequestAuth.mockResolvedValue({ success: true });
   jest.mocked(useDropForgeSettings).mockReturnValue({
     data: { automation_enabled: true },
   } as ReturnType<typeof useDropForgeSettings>);
+});
+
+it.each([
+  { locale: "en-US", addresses: "3,283", spots: "3,377" },
+  { locale: "de-DE", addresses: "3.283", spots: "3.377" },
+] as const)(
+  "formats address and spot counts in $locale",
+  ({ locale, addresses, spots }) => {
+    mockLocale = locale;
+    const phasePanelProps: Partial<LaunchPhasePanelProps> = {
+      isInitialized: true,
+      isPublicPhaseSelected: false,
+      mintingClaimActionsByName: {},
+      selectedPhasePriceValue: "0.06529",
+      onSelectedPhasePriceChange: jest.fn(),
+      selectedPhaseWindowStartValue: "",
+      selectedPhaseWindowEndValue: "",
+      selectedPhaseDiffs: {
+        editionSize: false,
+        cost: false,
+        merkleRoot: false,
+        startDate: false,
+        endDate: false,
+      },
+      selectedPhaseConfig: {
+        key: "phase1",
+        root: {
+          phase: "Phase 1",
+          merkle_root: "root",
+          addresses_count: 3283,
+          total_spots: 3377,
+        },
+      },
+      subscriptionAirdropSections: [],
+    };
+    render(
+      <DropForgePhaseSelectionSection
+        phasePanelProps={phasePanelProps as LaunchPhasePanelProps}
+        phaseSelectionProps={{
+          selectedPhase: "phase1",
+          onSelectedPhaseChange: jest.fn(),
+        }}
+      />
+    );
+    expect(screen.getByText(addresses)).toBeVisible();
+    expect(screen.getByText(spots)).toBeVisible();
+    expect(screen.getByRole("spinbutton")).toHaveValue(0.06529);
+  }
+);
+
+it.each([
+  ManualState.Submitted,
+  ManualState.Mined,
+  ManualState.NeedsReview,
+  ManualState.Reverted,
+])("keeps the active %s proof visible beside prior initialization", (state) => {
+  const current = launch(true);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  Object.assign(current.actions[0]!, {
+    hash: "initialization-hash",
+    manual_transaction: { hash: "later-hash", state },
+  });
+  expect(getLaunchInlineStatuses(current, "phase0")?.setup?.hash).toBe(
+    "later-hash"
+  );
 });
 
 it("refreshes active launches and outstanding manual or signed work only", () => {
@@ -469,6 +541,24 @@ it.each([
     });
   }
 );
+
+it("keeps the automation-off status above a stale blocker", () => {
+  const current = launch(true);
+  const team = {
+    ...current.actions[0]!,
+    id: "team-1",
+    kind: ActionKind.Airdrop,
+    label: "Airdrop - Team",
+    state: ActionState.Pending,
+  };
+  current.actions.push(
+    { ...team, disabled_reason: "launch automation disabled" },
+    { ...team, id: "team-2", state: ActionState.Failed }
+  );
+  expect(getLaunchInlineStatuses(current, "phase0")?.team?.key).toBe(
+    "automationOff"
+  );
+});
 
 const mintTimeByZone = {
   UTC: "Jan 2, 12:15 AM UTC",

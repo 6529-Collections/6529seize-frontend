@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   beginForgeManual,
   finishForgeManual,
@@ -31,8 +32,9 @@ jest.mock("@/services/api/drop-forge-api", () => ({
   beginForgeManual: jest.fn(),
   finishForgeManual: jest.fn(),
 }));
+let mockLocale: SupportedLocale = "en-US";
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: () => mockLocale,
 }));
 const key = "drop-forge-manual:creator:123";
 type Props = { hash: string | undefined; error: unknown; fingerprint: string };
@@ -50,6 +52,7 @@ function setup(initialHash?: string) {
   );
 }
 beforeEach(() => {
+  mockLocale = "en-US";
   localStorage.clear();
   jest.clearAllMocks();
   jest.mocked(beginForgeManual).mockResolvedValue({ lease_id: "lease" });
@@ -543,6 +546,35 @@ it("rejects a stale hash correction after the launch context changes", async () 
     "other-hash",
     undefined
   );
+});
+
+it("clears the original proof when a correction succeeds after the locale changes", async () => {
+  localStorage.setItem(
+    key,
+    JSON.stringify({ hash: "old-hash", lease: "lease" })
+  );
+  let accept!: () => void;
+  const pending = new Promise<{ lease_id: null }>((resolve) => {
+    accept = () => resolve({ lease_id: null });
+  });
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("Hash rejected"))
+    .mockReturnValueOnce(pending);
+  const hook = setup();
+  await waitFor(() => expect(hook.result.current.recording?.failed).toBe(true));
+  let correction!: Promise<void>;
+  act(() => {
+    correction = hook.result.current.recording!.replace("corrected-hash");
+  });
+  mockLocale = "de-DE";
+  hook.rerender({ hash: undefined, error: null, fingerprint: "original" });
+  await act(async () => {
+    accept();
+    await correction;
+  });
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
 });
 
 it("keeps payment evidence separate from an existing contract-write proof", async () => {

@@ -15,7 +15,11 @@ import {
   getDropForgeManualAction,
 } from "@/services/api/drop-forge-api";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
-import { useQueryClient, type QueryState } from "@tanstack/react-query";
+import {
+  useQueryClient,
+  type QueryClient,
+  type QueryState,
+} from "@tanstack/react-query";
 import { forgeLaunchKey } from "@/hooks/drop-forge-query-keys";
 import { dropForgeStatusInterval } from "@/hooks/drop-forge-status-polling";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
@@ -96,6 +100,48 @@ function launchHasCaughtUp(
     : launch === null && !submitted.requiresLaunch;
 }
 
+async function refreshRegisteredSubmission(
+  client: QueryClient,
+  queryKey: ReturnType<typeof forgeLaunchKey>,
+  submitted: RegisteredSubmission
+): Promise<boolean> {
+  const state = client.getQueryState<ApiDropForgeLaunch | null>(queryKey);
+  if (!state || launchHasCaughtUp(state, submitted)) return true;
+  if (state.fetchStatus !== "idle") return false;
+  // Include any request already in flight at registration in the baseline.
+  submitted.launchUpdates ??= state.dataUpdateCount;
+  const interval = dropForgeStatusInterval(state, RECOVERY_INTERVAL);
+  if (
+    interval === false ||
+    submitted.refreshAttempts >= MAX_LAUNCH_REFRESH_ATTEMPTS
+  )
+    return false;
+  const now = Date.now();
+  if (
+    submitted.lastRefreshAt !== undefined &&
+    now <
+      Math.max(
+        submitted.lastRefreshAt,
+        state.dataUpdatedAt,
+        state.errorUpdatedAt
+      ) +
+        interval
+  )
+    return false;
+  submitted.refreshAttempts += 1;
+  submitted.lastRefreshAt = now;
+  try {
+    await client.invalidateQueries(
+      { queryKey, exact: true },
+      { throwOnError: true }
+    );
+  } catch {
+    return false;
+  }
+  const refreshed = client.getQueryState<ApiDropForgeLaunch | null>(queryKey);
+  return !refreshed || launchHasCaughtUp(refreshed, submitted);
+}
+
 function pendingManual(key: string): PendingManual | null {
   const raw = localStorage.getItem(key);
   if (!raw) return null;
@@ -113,6 +159,20 @@ function matchesCapturedProof(
     saved?.hash === original.hash &&
     saved.attempt_id === original.attempt_id &&
     saved.lease === original.lease
+  );
+}
+
+function ownsVolatileProof(
+  saved: PendingManual | null,
+  captured: CapturedProof
+) {
+  // Storage may contain only the original lease marker if writing the hash failed.
+  return (
+    saved !== null &&
+    captured.attempt_id !== undefined &&
+    saved.attempt_id === captured.attempt_id &&
+    saved.lease === captured.lease &&
+    (saved.hash === undefined || saved.hash === captured.hash)
   );
 }
 
@@ -220,25 +280,7 @@ export function useDropForgeManualWrite(
     },
     [coordinate, requestAuth, contract, claim, key, cancel, locale]
   );
-  useEffect(() => {
-    const current = attempt.current;
-    if (!hash || current?.key !== key || hash === current.baselineHash) return;
-    const submitted: PendingManual & { hash: string } = {
-      attempt_id: current.id,
-      lease: current.lease,
-      ...(current.action !== undefined ? { action: current.action } : {}),
-      hash,
-    };
-    try {
-      const saved = pendingManual(key);
-      if (saved?.attempt_id !== current.id || saved.lease !== current.lease)
-        return;
-      localStorage.setItem(key, JSON.stringify(submitted));
-    } catch {
-      volatileProof.current = { key, pending: submitted, notified: false };
-    }
-    attempt.current = null;
-  }, [hash, key]);
+  useCaptureManualProof(key, hash, attempt, volatileProof);
   const recording = useManualProofRecovery(
     contract,
     claim,
@@ -285,6 +327,33 @@ export function useDropForgeManualWrite(
   return { execute, submitted, recording };
 }
 
+function useCaptureManualProof(
+  key: string,
+  hash: string | undefined,
+  attempt: RefObject<ManualAttempt | null>,
+  volatileProof: RefObject<VolatileProof | null>
+) {
+  useEffect(() => {
+    const current = attempt.current;
+    if (!hash || current?.key !== key || hash === current.baselineHash) return;
+    const submitted: PendingManual & { hash: string } = {
+      attempt_id: current.id,
+      lease: current.lease,
+      ...(current.action !== undefined ? { action: current.action } : {}),
+      hash,
+    };
+    try {
+      const saved = pendingManual(key);
+      if (saved?.attempt_id !== current.id || saved.lease !== current.lease)
+        return;
+      localStorage.setItem(key, JSON.stringify(submitted));
+    } catch {
+      volatileProof.current = { key, pending: submitted, notified: false };
+    }
+    attempt.current = null;
+  }, [attempt, hash, key, volatileProof]);
+}
+
 function useManualProofRecovery(
   contract: string,
   claim: number,
@@ -300,6 +369,22 @@ function useManualProofRecovery(
   const [recording, setRecording] = useState<
     (DropForgeManualRecording & { key: string; hash: string }) | null
   >(null);
+  const manualRecoveryError = useEffectEvent(
+    () => new Error(t(locale, "dropForge.manualRecoveryError"))
+  );
+  const showRecordedNotice = useEffectEvent(() => {
+    setToast({
+      type: "warning",
+      message: t(locale, "dropForge.originalTransactionRecorded"),
+    });
+  });
+  const showStorageError = useEffectEvent((capturedHash: string) => {
+    setToast({
+      type: "error",
+      message: t(locale, "dropForge.hashStorageError", { hash: capturedHash }),
+    });
+  });
+
   useEffect(() => {
     const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
@@ -307,11 +392,10 @@ function useManualProofRecovery(
     let acknowledgedProof: CapturedProof | undefined;
     const isActive = () => !stopped;
     function acknowledge(raw: string | null, held: VolatileProof | null) {
-      if (stopped) return;
       if (held && volatileProof.current === held) volatileProof.current = null;
       try {
         const ownsStored = held
-          ? pendingManual(key)?.attempt_id === held.pending.attempt_id
+          ? ownsVolatileProof(pendingManual(key), held.pending)
           : raw !== null && localStorage.getItem(key) === raw;
         if (ownsStored) localStorage.removeItem(key);
       } catch {
@@ -321,12 +405,7 @@ function useManualProofRecovery(
     function reportStorageFailure(held: VolatileProof | null) {
       if (!held || held.notified || stopped) return;
       held.notified = true;
-      setToast({
-        type: "error",
-        message: t(locale, "dropForge.hashStorageError", {
-          hash: held.pending.hash,
-        }),
-      });
+      showStorageError(held.pending.hash);
     }
     function recordingControls(original: CapturedProof) {
       return {
@@ -341,14 +420,11 @@ function useManualProofRecovery(
       saved: PendingManual | null
     ) {
       if (matchesCapturedProof(acknowledgedProof, replacement.original)) {
-        setToast({
-          type: "warning",
-          message: t(locale, "dropForge.originalTransactionRecorded"),
-        });
+        showRecordedNotice();
         return false;
       }
       if (!matchesCapturedProof(saved, replacement.original))
-        throw new Error(t(locale, "dropForge.manualRecoveryError"));
+        throw manualRecoveryError();
       return true;
     }
 
@@ -382,6 +458,8 @@ function useManualProofRecovery(
           submittedHash,
           replacement?.category ?? saved.action
         );
+        // The accepted proof can outlive this view. Clear only its saved copy.
+        acknowledge(raw, held);
         if (stopped) return;
         acknowledgedProof = original;
         setRecording({
@@ -403,7 +481,6 @@ function useManualProofRecovery(
               : null,
           refreshAttempts: 0,
         };
-        acknowledge(raw, held);
       } catch (error) {
         if (original && isActive()) {
           setRecording({
@@ -421,46 +498,7 @@ function useManualProofRecovery(
     async function refreshLaunch() {
       const submitted = registeredSubmission.current;
       if (submitted?.key !== key) return;
-      const state = client.getQueryState<ApiDropForgeLaunch | null>(queryKey);
-      if (!state || launchHasCaughtUp(state, submitted)) {
-        finishRefresh(submitted);
-        return;
-      }
-      if (state.fetchStatus !== "idle") return;
-      // Include any request already in flight at registration in the baseline.
-      submitted.launchUpdates ??= state.dataUpdateCount;
-      const interval = dropForgeStatusInterval(state, RECOVERY_INTERVAL);
-      if (
-        interval === false ||
-        submitted.refreshAttempts >= MAX_LAUNCH_REFRESH_ATTEMPTS
-      )
-        return;
-      const now = Date.now();
-      if (
-        submitted.lastRefreshAt !== undefined &&
-        now <
-          Math.max(
-            submitted.lastRefreshAt,
-            state.dataUpdatedAt,
-            state.errorUpdatedAt
-          ) +
-            interval
-      )
-        return;
-      submitted.refreshAttempts += 1;
-      submitted.lastRefreshAt = now;
-      try {
-        await client.invalidateQueries(
-          { queryKey, exact: true },
-          { throwOnError: true }
-        );
-      } catch {
-        return;
-      }
-      const refreshed = client.getQueryState<ApiDropForgeLaunch | null>(
-        queryKey
-      );
-      if (!refreshed || launchHasCaughtUp(refreshed, submitted))
+      if (await refreshRegisteredSubmission(client, queryKey, submitted))
         finishRefresh(submitted);
     }
     function finishRefresh(submitted: RegisteredSubmission) {
@@ -479,8 +517,7 @@ function useManualProofRecovery(
 
     async function recover(replacement?: ReplacementProof): Promise<void> {
       if (!isActive()) {
-        if (replacement)
-          throw new Error(t(locale, "dropForge.manualRecoveryError"));
+        if (replacement) throw manualRecoveryError();
         return;
       }
       if (recovering) {
@@ -509,16 +546,6 @@ function useManualProofRecovery(
       stopped = true;
       clearInterval(timer);
     };
-  }, [
-    contract,
-    claim,
-    key,
-    hash,
-    client,
-    locale,
-    setToast,
-    volatileProof,
-    clearSubmission,
-  ]);
+  }, [contract, claim, key, hash, client, volatileProof, clearSubmission]);
   return recording?.key === key ? recording : null;
 }
