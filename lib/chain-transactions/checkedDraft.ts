@@ -1,12 +1,5 @@
 import type { Hex } from "viem";
 
-import { toHex, zeroValue } from "@/lib/chain/codec/ce";
-import {
-  encodeUnsignedTx,
-  TX_HEADER,
-  type TxHeader,
-} from "@/lib/chain/codec/envelope";
-import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
@@ -18,9 +11,28 @@ import {
   type PinnedTypes,
 } from "@/lib/chain-identity/typedDataTypes";
 
+import { askProblems } from "./askRefusal";
 import { markChecked, MISMATCH_WORDS, mismatch } from "./checkedRegistry";
-import { schemaFor, type OpSchema } from "./opSchema";
+import type { DraftAsk, DraftCheckContext } from "./draftAsk";
+import {
+  CLOCK_PROBLEM,
+  DRAFT_VALID_MS,
+  headerProblems,
+  limitProblems,
+  windowProblems,
+} from "./draftHeader";
+import { schemaFor } from "./opSchema";
+import { DOMAIN_FIELDS, filledBody, ownUnsigned, pageTyped } from "./ownDraft";
 import { SIGNED_OPS, type SignedOpName } from "./signedOps";
+import {
+  canonValue,
+  exactKeys,
+  type Fields,
+  isRecord,
+  lower,
+  sameFields,
+  whole,
+} from "./typedValues";
 
 /**
  * The whole check of a draft the Transactions page signs, for every
@@ -41,54 +53,12 @@ import { SIGNED_OPS, type SignedOpName } from "./signedOps";
  * mode and its sponsor, ethRef, the rule version, the lane each operation
  * may use, a fee limit no higher than the page showed, the work limit, the
  * time window and the clocks.
+ *
+ * Its parts: the ask and what it is checked against (draftAsk.ts), the
+ * asks refused before any draft (askRefusal.ts), the header's checks
+ * (draftHeader.ts), the page's own copy (ownDraft.ts) and the values as
+ * they compare (typedValues.ts). Only this file marks a draft checked.
  */
-
-const ZERO32: Hex = `0x${"00".repeat(32)}`;
-
-/** The window a draft has when none is asked (chain-api draft.rs VALID_MS). */
-const DRAFT_VALID_MS = 3_600_000;
-/** How far the node's time may be from this computer's clock. */
-const CLOCK_ROOM_MS = 600_000;
-/**
- * The node's fee limit is 2.25 times its worst case (node-api
- * transfer_most); the page takes up to FEE_ROOM times that.
- */
-const FEE_ROOM = 4n;
-
-/** What the page asks the node to draft. */
-export interface DraftAsk {
-  readonly opType: SignedOpName;
-  readonly opVersion: 1;
-  /** The identity it acts for; null for the wallet itself (principal zero). */
-  readonly principal: Hex | null;
-  readonly keyType: 1;
-  readonly signer: Hex;
-  readonly nonceLane: number;
-  readonly body: Readonly<Record<string, unknown>>;
-  /** Fee mode 1 with the allowance that pays; absent for the signer's own fee. */
-  readonly feeMode?: 1;
-  readonly sponsorRef?: Hex;
-  /** A place kept from a refused draft: its nonce. */
-  readonly nonce?: string;
-}
-
-/** The chain's figures and the page's own that the check reads. */
-export interface DraftCheckContext {
-  /** The network the page signs for, read before the draft. */
-  readonly networkId: Hex | null;
-  /** The rule version at the head's next slot (GET /v1/ops). */
-  readonly ruleVersion: number;
-  /** The longest window a transaction may have (GET /v1/ops). */
-  readonly maxValidityMs: number;
-  /** The fee limit the page showed before Sign, in base units. */
-  readonly mostFee: bigint | null;
-  /** The most work the page takes. */
-  readonly mostWork: bigint | null;
-  /** This computer's clock, ms. */
-  readonly clock: number;
-  /** The operations the chain runs, with their bodies (GET /v1/ops). */
-  readonly schemas: readonly OpSchema[];
-}
 
 /** A draft the page checked: its own typed data and the txId it computed. */
 export interface CheckedDraft {
@@ -97,229 +67,18 @@ export interface CheckedDraft {
   readonly txId: Hex;
 }
 
-type Fields = readonly { readonly name: string; readonly type: string }[];
+/**
+ * The refusal of an operation the chain opens at a later rule version than
+ * the one it runs now (signedOps.ts `fromRule`).
+ */
+export const NOT_YET_PROBLEM = "the chain doesn't take this kind of change yet";
 
-const DOMAIN_FIELDS: Fields = [
-  { name: "name", type: "string" },
-  { name: "version", type: "string" },
-  { name: "salt", type: "bytes32" },
-];
+/** The most the draft check lets the node's time and this clock differ. */
+export { CLOCK_ROOM_MS } from "./draftHeader";
 
 /** The EIP-712 primary type of the operation `ask` asks for. */
 const primaryOf = (ask: DraftAsk): string =>
   SIGNED_OPS[ask.opType].codec.primaryType;
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const lower = (value: string): string => value.toLowerCase();
-
-/** A whole number as the typed data carries it, else null. */
-function whole(value: unknown): bigint | null {
-  if (typeof value === "number") {
-    return Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : null;
-  }
-  if (typeof value === "bigint") {
-    return value >= 0n ? value : null;
-  }
-  return typeof value === "string" && /^\d{1,78}$/.test(value)
-    ? BigInt(value)
-    : null;
-}
-
-/** A signed whole number as the typed data carries it, else null. */
-function signedWhole(value: unknown): bigint | null {
-  if (typeof value === "number") {
-    return Number.isSafeInteger(value) ? BigInt(value) : null;
-  }
-  if (typeof value === "bigint") {
-    return value;
-  }
-  return typeof value === "string" && /^-?\d{1,78}$/.test(value)
-    ? BigInt(value)
-    : null;
-}
-
-const exactKeys = (value: unknown, fields: Fields): boolean =>
-  isRecord(value) &&
-  Object.keys(value).length === fields.length &&
-  fields.every(({ name }) => Object.hasOwn(value, name));
-
-const sameFields = (list: unknown, want: Fields): boolean =>
-  Array.isArray(list) &&
-  list.length === want.length &&
-  want.every(
-    (field, index) =>
-      isRecord(list[index]) &&
-      list[index]["name"] === field.name &&
-      list[index]["type"] === field.type
-  );
-
-/**
- * A value of an EIP-712 type as it compares: integers in decimal, bytes in
- * lower case, structs by their fields in order, lists item by item; null
- * for a value that isn't of its type.
- */
-function canonValue(
-  type: string,
-  value: unknown,
-  types: PinnedTypes
-): string | null {
-  if (type.endsWith("[]")) {
-    if (!Array.isArray(value)) {
-      return null;
-    }
-    const items = value.map((item) =>
-      canonValue(type.slice(0, -2), item, types)
-    );
-    return items.includes(null) ? null : `[${items.join(",")}]`;
-  }
-  const struct = types[type];
-  if (struct !== undefined) {
-    if (!exactKeys(value, struct)) {
-      return null;
-    }
-    const items = struct.map(({ name, type: inner }) =>
-      canonValue(inner, (value as Record<string, unknown>)[name], types)
-    );
-    return items.includes(null) ? null : `{${items.join(",")}}`;
-  }
-  return canonScalar(type, value);
-}
-
-/** Hex of `digits` digits after 0x, any length when null; even either way. */
-const hexOf = (value: unknown, digits: number | null): value is string =>
-  typeof value === "string" &&
-  /^0x[0-9a-fA-F]*$/.test(value) &&
-  value.length % 2 === 0 &&
-  (digits === null || value.length === 2 + digits);
-
-/** canonValue for the named types that take no size. */
-const NAMED: Readonly<Record<string, (value: unknown) => string | null>> = {
-  address: (value) => (hexOf(value, 40) ? lower(value) : null),
-  bytes: (value) => (hexOf(value, null) ? lower(value) : null),
-  string: (value) => (typeof value === "string" ? JSON.stringify(value) : null),
-  bool: (value) => (typeof value === "boolean" ? String(value) : null),
-};
-
-/** canonValue for a type that isn't a list or a struct. */
-function canonScalar(type: string, value: unknown): string | null {
-  const uint = /^uint(\d+)$/.exec(type);
-  if (uint) {
-    const n = whole(value);
-    return n !== null && n < 1n << BigInt(uint[1] ?? "0") ? n.toString() : null;
-  }
-  const int = /^int(\d+)$/.exec(type);
-  if (int) {
-    const n = signedWhole(value);
-    const room = 1n << BigInt(Number(int[1] ?? "1") - 1);
-    return n !== null && n >= -room && n < room ? n.toString() : null;
-  }
-  const fixed = /^bytes(\d+)$/.exec(type);
-  if (fixed) {
-    return hexOf(value, Number(fixed[1]) * 2) ? lower(value) : null;
-  }
-  const named = NAMED[type];
-  return named === undefined ? null : named(value);
-}
-
-/** A value of an EIP-712 type as the node writes it, for the page's copy. */
-function nodeValue(type: string, value: unknown, types: PinnedTypes): unknown {
-  if (type.endsWith("[]")) {
-    return (value as unknown[]).map((item) =>
-      nodeValue(type.slice(0, -2), item, types)
-    );
-  }
-  const struct = types[type];
-  if (struct !== undefined) {
-    const record = value as Record<string, unknown>;
-    return Object.fromEntries(
-      struct.map(({ name, type: inner }) => [
-        name,
-        nodeValue(inner, record[name], types),
-      ])
-    );
-  }
-  const uint = /^uint(\d+)$/.exec(type);
-  if (uint) {
-    const n = whole(value) ?? 0n;
-    return Number(uint[1]) <= 32 ? Number(n) : n.toString();
-  }
-  const int = /^int(\d+)$/.exec(type);
-  if (int) {
-    const n = signedWhole(value) ?? 0n;
-    return Number(int[1]) <= 32 ? Number(n) : n.toString();
-  }
-  if (type === "string" || type === "bool") {
-    return value;
-  }
-  return lower(String(value));
-}
-
-/** A typed-data value as the codec takes it: wide integers as bigint. */
-function ceValue(type: CeType, value: unknown): unknown {
-  switch (type.kind) {
-    case "uint":
-    case "int":
-      return type.bits > 32 ? BigInt(String(value)) : Number(value);
-    case "list":
-    case "set":
-      return (value as unknown[]).map((item) => ceValue(type.item, item));
-    case "optional":
-      return ceValue(type.inner, value);
-    case "struct":
-      return ceStruct(type, value);
-    case "bool":
-    case "string":
-      return value;
-    case "address":
-    case "bytes":
-    case "bytesN":
-      return lower(String(value));
-  }
-}
-
-function ceStruct(type: StructType, value: unknown): Record<string, unknown> {
-  const record = value as Record<string, unknown>;
-  return Object.fromEntries(
-    type.fields.map(([name, inner]) => [name, ceValue(inner, record[name])])
-  );
-}
-
-/** The transaction's bytes up to its body, as the page encodes them. */
-function ownUnsigned(
-  opType: DraftAsk["opType"],
-  typed: ChainTypedData
-): Hex | null {
-  const op = SIGNED_OPS[opType].codec;
-  try {
-    return toHex(
-      encodeUnsignedTx({
-        networkId: lower(typed.domain.salt) as Hex,
-        header: ceStruct(TX_HEADER, typed.message["header"]) as TxHeader,
-        op,
-        body: ceStruct(op.body, typed.message["body"]),
-      })
-    );
-  } catch {
-    return null;
-  }
-}
-
-/** The body asked, with each optional field left out written as its zero. */
-function filledBody(ask: DraftAsk) {
-  const { codec, optional } = SIGNED_OPS[ask.opType];
-  const out: Record<string, unknown> = { ...ask.body };
-  for (const [name, type] of codec.body.fields) {
-    if (optional.includes(name)) {
-      out[name] ??= zeroValue(type);
-    }
-  }
-  return out;
-}
-
-const wordOf = (address: Hex): Hex =>
-  `0x${"00".repeat(12)}${lower(address).slice(2)}`;
 
 const BODY_WORDS: Readonly<Record<string, string>> = {
   assetId: "it pays in another currency",
@@ -329,174 +88,6 @@ const BODY_WORDS: Readonly<Record<string, string>> = {
   memo: "it pays for another request",
   pendingIds: "it claims other transfers than the ones you chose",
 };
-
-/** Problems in words for a draft whose window isn't the one asked. */
-function windowProblems(
-  header: Readonly<Record<string, unknown>>,
-  ctx: DraftCheckContext
-): string[] {
-  const nb = whole(header["notBefore"]);
-  const ex = whole(header["expiresAt"]);
-  if (nb === null || ex === null || ex <= nb) {
-    return ["its time window isn't one the chain takes"];
-  }
-  // The node's time, which placed the window: its end less the hour a draft
-  // is valid for. The gateway gives no clock of its own.
-  const nodeNow = ex - BigInt(DRAFT_VALID_MS);
-  const clock = BigInt(Math.floor(ctx.clock));
-  const apart = nodeNow > clock ? nodeNow - clock : clock - nodeNow;
-  if (apart > BigInt(CLOCK_ROOM_MS)) {
-    return [CLOCK_PROBLEM];
-  }
-  if (ex - nb > BigInt(ctx.maxValidityMs)) {
-    return ["its time window is longer than the chain allows"];
-  }
-  if (nb > nodeNow + 60_000n) {
-    return ["its start time isn't the one asked for"];
-  }
-  return [];
-}
-
-/** The problem a draft with the clocks apart has: words of its own. */
-export const CLOCK_PROBLEM =
-  "the network's clock is more than ten minutes from this computer's";
-
-/** Problems with the fee and work limits. */
-function limitProblems(
-  draft: ChainDraft,
-  header: Readonly<Record<string, unknown>>,
-  ctx: DraftCheckContext
-): string[] {
-  const problems: string[] = [];
-  const work = whole(header["maxWork"]);
-  const quoted = whole(draft.fee.maxWork);
-  if (
-    work === null ||
-    quoted === null ||
-    work !== quoted ||
-    ctx.mostWork === null ||
-    work > ctx.mostWork
-  ) {
-    problems.push("its work limit isn't the one the network quoted");
-  }
-  const fee = whole(header["maxFee"]);
-  const worst = whole(draft.fee.worst);
-  if (fee === null || whole(draft.fee.maxFee) !== fee) {
-    problems.push("its fee limit isn't the one asked for");
-  } else if (ctx.mostFee === null) {
-    problems.push("this page didn't show its fee limit");
-  } else if (fee > ctx.mostFee) {
-    problems.push("its fee limit is higher than this page showed");
-  } else if (worst === null || fee > (worst * 9n * FEE_ROOM) / 4n + 1n) {
-    problems.push("its fee limit is far above the network's fees");
-  }
-  return problems;
-}
-
-/** Problems with who signs, for whom, and who pays. */
-function headerProblems(
-  ask: DraftAsk,
-  header: Readonly<Record<string, unknown>>,
-  ctx: DraftCheckContext
-): string[] {
-  return [
-    ...signerProblems(ask, header),
-    ...lineProblems(ask, header),
-    ...payProblems(ask, header, ctx),
-  ];
-}
-
-const same = (a: unknown, b: string): boolean =>
-  typeof a === "string" && lower(a) === lower(b);
-
-/** Who signs, and for whom. */
-function signerProblems(
-  ask: DraftAsk,
-  header: Readonly<Record<string, unknown>>
-): string[] {
-  const problems: string[] = [];
-  if (
-    !/^0x[0-9a-f]{40}$/.test(lower(ask.signer)) ||
-    !same(header["keyId"], wordOf(ask.signer))
-  ) {
-    problems.push("it acts for another wallet");
-  }
-  if (ask.principal === null) {
-    if (!same(header["principal"], ZERO32)) {
-      problems.push("it acts for an identity, not this wallet");
-    }
-  } else if (
-    !/^0x[0-9a-f]{64}$/.test(lower(ask.principal)) ||
-    !same(header["principal"], ask.principal)
-  ) {
-    problems.push("it acts for another identity");
-  }
-  if (whole(header["keyType"]) !== 1n) {
-    problems.push("it would be signed by another kind of signer");
-  }
-  if (!same(header["authRef"], ZERO32)) {
-    problems.push("it would be signed with an Auto-approve key");
-  }
-  return problems;
-}
-
-/** Its place in line. */
-function lineProblems(
-  ask: DraftAsk,
-  header: Readonly<Record<string, unknown>>
-): string[] {
-  const problems: string[] = [];
-  if (!SIGNED_OPS[ask.opType].lanes.includes(ask.nonceLane)) {
-    problems.push(
-      "it would wait in another line than this kind of change uses"
-    );
-  }
-  if (whole(header["nonceLane"]) !== BigInt(ask.nonceLane)) {
-    problems.push("it would wait in another line than the one asked");
-  }
-  const nonce = whole(header["nonce"]);
-  if (
-    nonce === null ||
-    (ask.nonce !== undefined && nonce !== whole(ask.nonce))
-  ) {
-    problems.push("its number isn't the one asked for");
-  }
-  return problems;
-}
-
-/** Who pays, and under which rules. */
-function payProblems(
-  ask: DraftAsk,
-  header: Readonly<Record<string, unknown>>,
-  ctx: DraftCheckContext
-): string[] {
-  const problems: string[] = [];
-  const sponsored = ask.feeMode === 1 && ask.sponsorRef !== undefined;
-  const mode = sponsored ? 1n : 3n;
-  if (
-    whole(header["feeMode"]) !== mode ||
-    !same(header["sponsorRef"], sponsored ? (ask.sponsorRef ?? ZERO32) : ZERO32)
-  ) {
-    problems.push(
-      sponsored
-        ? "its fee isn't paid the way you chose"
-        : "its fee isn't paid by this wallet"
-    );
-  }
-  if (whole(header["tipPerRU"]) !== 0n) {
-    problems.push("it adds a tip");
-  }
-  if (
-    whole(header["ethRefNumber"]) !== 0n ||
-    !same(header["ethRefHash"], ZERO32)
-  ) {
-    problems.push("it depends on Ethereum");
-  }
-  if (whole(header["ruleVersion"]) !== BigInt(ctx.ruleVersion)) {
-    problems.push("it is for other rules than the chain's");
-  }
-  return problems;
-}
 
 function typesProblems(
   typedData: ChainTypedData,
@@ -552,48 +143,6 @@ function domainProblems(
     : ["it is for another network"];
 }
 
-/** The typed data the page builds itself for `ask` from the node's header. */
-function pageTyped(
-  ask: DraftAsk,
-  primary: string,
-  types: PinnedTypes,
-  header: Readonly<Record<string, unknown>>,
-  ctx: DraftCheckContext
-): ChainTypedData {
-  const sponsored = ask.feeMode === 1 && ask.sponsorRef !== undefined;
-  const ownHeader = {
-    ruleVersion: ctx.ruleVersion,
-    principal: ask.principal ?? ZERO32,
-    keyType: 1,
-    keyId: wordOf(ask.signer),
-    authRef: ZERO32,
-    nonceLane: ask.nonceLane,
-    nonce: header["nonce"],
-    notBefore: header["notBefore"],
-    expiresAt: header["expiresAt"],
-    ethRefNumber: 0,
-    ethRefHash: ZERO32,
-    feeMode: sponsored ? 1 : 3,
-    sponsorRef: sponsored ? ask.sponsorRef : ZERO32,
-    maxFee: header["maxFee"],
-    maxWork: header["maxWork"],
-    tipPerRU: 0,
-  };
-  return {
-    domain: {
-      name: "6529 Network",
-      version: "1",
-      salt: lower(ctx.networkId ?? ZERO32) as Hex,
-    },
-    primaryType: primary,
-    types: { EIP712Domain: DOMAIN_FIELDS, ...types },
-    message: {
-      header: nodeValue("TxHeader", ownHeader, types),
-      body: nodeValue(`${primary}Body`, filledBody(ask), types),
-    },
-  };
-}
-
 /** The body field by field: each as asked, and nothing the chain won't take. */
 function bodyProblems(
   ask: DraftAsk,
@@ -624,21 +173,46 @@ function bodyProblems(
 }
 
 /**
+ * The key GET /v1/ops gives the form of a variant body `op` is (opSchema.ts
+ * `OpCase`): its case, or its action's "opType/opVersion"; null for an
+ * operation with one body.
+ */
+function caseKeyOf(op: (typeof SIGNED_OPS)[SignedOpName]): string | null {
+  if (op.codec.variantCase !== undefined) {
+    return String(op.codec.variantCase);
+  }
+  return op.pair === undefined ? null : `${op.pair[0]}/${op.pair[1]}`;
+}
+
+/**
  * The operation as the chain lists it (GET /v1/ops): at the version asked,
  * by the same primary type, with the body this site pins field by field.
+ * For a form of a variant body, the chain must list that form among the
+ * operation's cases; an operation with one body must be listed with one.
+ * One the chain opens at a later rule version than it runs is refused
+ * first, whatever the list says.
  */
 function listingProblems(
   ask: DraftAsk,
   types: PinnedTypes,
   ctx: DraftCheckContext
 ): string[] {
-  const { codec } = SIGNED_OPS[ask.opType];
+  const op = SIGNED_OPS[ask.opType];
+  if (op.fromRule !== undefined && ctx.ruleVersion < op.fromRule) {
+    return [NOT_YET_PROBLEM];
+  }
+  const { codec } = op;
   const listed = schemaFor(ctx.schemas, codec.opType, ask.opVersion);
   if (listed?.opVersion !== ask.opVersion) {
     return ["the chain doesn't take this kind of change"];
   }
-  return listed.primaryType === codec.primaryType &&
-    sameFields(listed.body, types[`${codec.primaryType}Body`] ?? [])
+  const key = caseKeyOf(op);
+  const form =
+    key === null
+      ? { primaryType: listed.primaryType, body: listed.body }
+      : listed.cases.find((c) => c.key === key);
+  return form?.primaryType === codec.primaryType &&
+    sameFields(form.body, types[`${codec.primaryType}Body`] ?? [])
     ? []
     : ["it isn't written the way the chain writes this change"];
 }
@@ -649,8 +223,9 @@ export function draftProblems(
   ask: DraftAsk,
   ctx: DraftCheckContext
 ): string[] {
-  if (!Object.hasOwn(SIGNED_OPS, ask.opType)) {
-    return ["this page doesn't sign that kind of change"];
+  const refused = askProblems(ask);
+  if (refused.length > 0) {
+    return refused;
   }
   const { codec } = SIGNED_OPS[ask.opType];
   const primary = codec.primaryType;

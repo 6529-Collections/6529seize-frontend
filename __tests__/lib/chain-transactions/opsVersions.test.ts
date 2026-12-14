@@ -8,7 +8,8 @@ import type * as RecordModel from "@/lib/chain-transactions/recordModel";
 import type * as Records from "@/lib/chain-transactions/records";
 import type * as Fields from "@/lib/chain-transactions/records/fields";
 import type { RecordPart } from "@/lib/chain-transactions/records/types";
-import { CHAIN_OPS } from "@/tests/support/chainOps";
+import type * as SignedOps from "@/lib/chain-transactions/signedOps";
+import { CHAIN_OPS, SCHEMA_REF } from "@/tests/support/chainOps";
 
 /**
  * Every version of every operation the chain serves, as a record shows
@@ -203,11 +204,135 @@ const settle = async (): Promise<void> => {
   }
 };
 
+/** A signed operation as opensAtProblems reads it (SIGNED_OPS). */
+interface SignedFrom {
+  readonly codec: { readonly name: string; readonly opVersion: number };
+  readonly fromRule?: number;
+}
+
+/**
+ * The rows of operations the chain opens after rule version 16
+ * (`opensAt`), and what is wrong with each: listed at 16; opening at 16 or
+ * before; copied from schema.rs at no commit (SCHEMA_REF); or the row of no
+ * operation the page signs from that rule version (SIGNED_OPS `fromRule`),
+ * unless it says why no screen signs it (`noScreen`). A row that says so
+ * for an operation the page does sign is wrong too.
+ */
+function opensAtProblems(
+  rows: typeof CHAIN_OPS,
+  signed: Readonly<Record<string, SignedFrom>>
+): string[] {
+  return rows.flatMap((row) => {
+    const { opensAt } = row;
+    if (opensAt === undefined) {
+      return [];
+    }
+    const at = `${row.name}@${row.opVersion}`;
+    const rule = opensAt.ruleVersion;
+    const signs = Object.values(signed).filter(
+      (op) => op.codec.name === row.name && op.codec.opVersion === row.opVersion
+    );
+    const problems: string[] = [];
+    if (row.listed) {
+      problems.push(`${at}: listed at rule version 16, but opens at ${rule}`);
+    }
+    if (rule <= 16) {
+      problems.push(`${at}: opens at ${rule}, not after 16`);
+    }
+    if (!SCHEMA_REF.test(opensAt.from)) {
+      problems.push(`${at}: names no schema.rs commit`);
+    }
+    if (opensAt.noScreen === undefined) {
+      if (!signs.some((op) => op.fromRule === rule)) {
+        problems.push(`${at}: no operation the page signs opens at ${rule}`);
+      }
+    } else {
+      if (opensAt.noScreen.trim() === "") {
+        problems.push(`${at}: says no screen signs it, but not why`);
+      }
+      if (signs.length > 0) {
+        problems.push(`${at}: says no screen signs it, but the page does`);
+      }
+    }
+    return problems;
+  });
+}
+
+describe("every row of an operation the chain opens after rule version 16", () => {
+  const { SIGNED_OPS } = jest.requireActual<typeof SignedOps>(
+    "@/lib/chain-transactions/signedOps"
+  );
+  const FROM = "crates/chain-tx/src/schema.rs at 0123456789abcdef";
+  /** A made-up operation, not in any chain: its row, opening at 18. */
+  const row = {
+    opType: 0x7f01,
+    opVersion: 1,
+    name: "MADE_UP_OP",
+    primaryType: "MadeUpOp",
+    body: [],
+    variant: null,
+    listed: false,
+    opensAt: { ruleVersion: 18, from: FROM },
+  } as const;
+  const signs: Record<string, SignedFrom> = {
+    MADE_UP_OP: { codec: { name: "MADE_UP_OP", opVersion: 1 }, fromRule: 18 },
+  };
+
+  it("is unlisted, opens after 16 from a schema.rs commit, and is the row of an operation the page signs from then, or says why none does", () => {
+    expect(opensAtProblems(CHAIN_OPS, SIGNED_OPS)).toEqual([]);
+    expect(opensAtProblems([row], signs)).toEqual([]);
+    const none = {
+      ...row,
+      opensAt: { ...row.opensAt, noScreen: "a client sends it" },
+    };
+    expect(opensAtProblems([none], {})).toEqual([]);
+  });
+
+  it("is refused for each of those mistakes", () => {
+    type OpensAt = NonNullable<(typeof CHAIN_OPS)[number]["opensAt"]>;
+    const at = (opensAt: Partial<OpensAt>) => ({
+      ...row,
+      opensAt: { ...row.opensAt, ...opensAt },
+    });
+    expect(opensAtProblems([{ ...row, listed: true }], signs)).toEqual([
+      "MADE_UP_OP@1: listed at rule version 16, but opens at 18",
+    ]);
+    expect(opensAtProblems([at({ ruleVersion: 16 })], signs)).toEqual([
+      "MADE_UP_OP@1: opens at 16, not after 16",
+      "MADE_UP_OP@1: no operation the page signs opens at 16",
+    ]);
+    expect(
+      opensAtProblems(
+        [at({ from: "crates/chain-tx/src/schema.rs at main" })],
+        signs
+      )
+    ).toEqual(["MADE_UP_OP@1: names no schema.rs commit"]);
+    // An operation that opens later but forgot its fromRule.
+    const forgot = {
+      MADE_UP_OP: { codec: { name: "MADE_UP_OP", opVersion: 1 } },
+    };
+    expect(opensAtProblems([row], forgot)).toEqual([
+      "MADE_UP_OP@1: no operation the page signs opens at 18",
+    ]);
+    expect(opensAtProblems([row], {})).toEqual([
+      "MADE_UP_OP@1: no operation the page signs opens at 18",
+    ]);
+    expect(opensAtProblems([at({ noScreen: " " })], {})).toEqual([
+      "MADE_UP_OP@1: says no screen signs it, but not why",
+    ]);
+    expect(
+      opensAtProblems([at({ noScreen: "a client sends it" })], signs)
+    ).toEqual(["MADE_UP_OP@1: says no screen signs it, but the page does"]);
+  });
+});
+
 describe("every version of every operation the chain serves", () => {
   it("is in the test list, which keeps the rest marked as not served", () => {
-    const listed = CHAIN_OPS.filter((op) => !NOT_SERVED.has(op.name)).map(
-      (op) => `${op.name}@${op.opVersion}`
-    );
+    // A row of an operation the chain opens after rule version 16 is marked
+    // so itself (`opensAt`).
+    const listed = CHAIN_OPS.filter(
+      (op) => !NOT_SERVED.has(op.name) && op.opensAt === undefined
+    ).map((op) => `${op.name}@${op.opVersion}`);
     expect(new Set(listed).size).toBe(listed.length);
     expect([...listed].sort()).toEqual([...SERVED].sort());
     const servedNames = new Set(SERVED.map((pair) => pair.split("@")[0]));

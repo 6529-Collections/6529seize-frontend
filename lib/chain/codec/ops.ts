@@ -522,10 +522,18 @@ export type PendingClaimBody = ValueOf<typeof PENDING_CLAIM_BODY>;
 export interface OperationSchema<B extends StructType = StructType> {
   readonly opType: number;
   readonly opVersion: number;
-  readonly name: OpTypeName | LaterOpTypeName;
+  /** Its registry name: OpType's, LaterOpType's or a family file's. */
+  readonly name: string;
   /** EIP-712 primary type, `<Name>(TxHeader header,<Name>Body body)`. */
   readonly primaryType: string;
   readonly body: B;
+  /**
+   * A variant body's case (SERVING_GRANT's, chain-tx envelope.rs): the
+   * bytes carry it as a uint16 between the opVersion and the body, which is
+   * the case's own struct under the case's own primary type. Absent for an
+   * operation with one body.
+   */
+  readonly variantCase?: number;
 }
 
 const ALL_OP_TYPES = { ...OpType, ...LaterOpType };
@@ -536,6 +544,40 @@ function operation<const B extends StructType>(
   body: B
 ): OperationSchema<B> {
   return { opType: ALL_OP_TYPES[name], opVersion: 1, name, primaryType, body };
+}
+
+/**
+ * A family operation's version (1 unless given) and, for one case of a
+ * variant body, its case.
+ */
+export interface FamilyForm {
+  readonly opVersion?: number;
+  readonly variantCase?: number;
+}
+
+/**
+ * An operation a family file declares (./families), with the code and
+ * version the chain's schema registry gives it (`form.opVersion`, 1 unless
+ * given), so a family adds its operations in its own file and leaves the
+ * tables here as they are. The version is written into the transaction's
+ * bytes, and so is `form.variantCase`, given for one case of a variant
+ * body.
+ */
+export function familyOperation<const B extends StructType>(
+  name: string,
+  opType: number,
+  primaryType: string,
+  body: B,
+  { opVersion = 1, variantCase }: FamilyForm = {}
+): OperationSchema<B> {
+  return {
+    opType,
+    opVersion,
+    name,
+    primaryType,
+    body,
+    ...(variantCase === undefined ? {} : { variantCase }),
+  };
 }
 
 export const IDENTITY_CREATE = operation(
@@ -588,7 +630,7 @@ export const PENDING_CLAIM = operation(
 );
 
 // The Transactions page's other screens. These are encoded for the page's
-// own copy of a draft (lib/chain-transactions/checkedDraft.ts) and aren't in
+// own copy of a draft (lib/chain-transactions/ownDraft.ts) and aren't in
 // OPERATIONS: the codec has no body rules for them, so it doesn't decode them.
 export const PROFILE_REPLACE = operation(
   "PROFILE_REPLACE",
