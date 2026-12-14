@@ -1036,7 +1036,9 @@ it.each([
     jest.mocked(getForgeLaunch).mockResolvedValue({
       ...current,
       manual_pending: true,
-      recoverable_manual_transaction_hashes: recoverableHashes,
+      ...(recoverableHashes
+        ? { recoverable_manual_transaction_hashes: recoverableHashes }
+        : {}),
       actions: [
         initialization,
         artist,
