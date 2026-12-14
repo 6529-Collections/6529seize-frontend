@@ -14,8 +14,7 @@
  * - RECOVERY_START at opVersion 2 (0x0106): new rules and who starts them.
  * - POLICY_CANCEL (0x010b): a kind of waiting change to stop.
  *
- * Nothing here is registered for signing: the screens that sign these name
- * them in the signing registry once it takes the wallet's operations.
+ * families/wallet.ts and SIGNED_OPS register the ones the screens sign.
  */
 import type { LaterOpTypeName, OperationSchema, OpTypeName } from "./ops";
 import { OpType } from "./ops";
