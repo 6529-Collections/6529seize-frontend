@@ -114,7 +114,9 @@ const codeOf = (opType: number): string =>
 /**
  * The fee, from a probe draft of the change once the form is complete
  * (`key` names it; null until then): sponsored where an allowance for the
- * wallet covers this operation and the draft says it pays.
+ * wallet covers this operation and the draft says it pays. The draft is
+ * asked for once typing settles, and only the fee of the change now in the
+ * form is given, never the one before an edit.
  */
 export function useDoQuote(input: {
   readonly key: string | null;
@@ -137,7 +139,7 @@ export function useDoQuote(input: {
   const settled = useDebouncedValue(input.key, 400);
   const { makeAsk } = input;
   return useQuery({
-    queryKey: txKey("do-quote", settled, cover?.allowanceId ?? null),
+    queryKey: txKey("do-quote", input.key, cover?.allowanceId ?? null),
     queryFn: ({ signal }) => quote((c) => askOf(makeAsk(c)), cover, signal),
     enabled:
       settled !== null &&
