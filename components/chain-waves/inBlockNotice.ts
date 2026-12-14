@@ -19,6 +19,7 @@ import {
   type ChainWavesWrite,
 } from "./chainWavesErrorMessage";
 import { settingsRefusalWords } from "./settingsRefusalWords";
+import { settleRefusalWords } from "./settleRefusalWords";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
@@ -37,6 +38,7 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   DecisionArchive: "decisionChange",
   WavePolicyReplace: "settings",
   ModerationDecide: "disqualify",
+  SettlementRequest: "settle",
   GroupCreate: "group",
   GroupReplace: "group",
 };
@@ -54,6 +56,7 @@ const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
   decisionChange: "decisionAdmin",
   settings: "settings",
   disqualify: "disqualify",
+  settle: "settle",
   group: "group",
 };
 
@@ -138,7 +141,8 @@ export function inBlockNotice(
  * The notice for a write a final block refused, which keeps the refusal:
  * its fee was charged. An identity change gives the reason in identity
  * words, a wave write in its own; a settings change in the settings
- * messages, as the save's toast does.
+ * messages, as the save's toast does, and a count of a result in the
+ * count's, as its dialog does.
  */
 function failedNotice(
   locale: SupportedLocale,
@@ -153,8 +157,9 @@ function failedNotice(
     record.resultName
   );
   const reasons = write === null ? "vote" : REASONS_OF[write];
-  const ownWords =
-    write === "settings" ? settingsRefusalWords(locale) : undefined;
+  let ownWords: ((name: string) => string | undefined) | undefined;
+  if (write === "settings") ownWords = settingsRefusalWords(locale);
+  else if (write === "settle") ownWords = settleRefusalWords(locale);
   const reason = identity
     ? chainFailureText(locale, refusal)
     : chainWavesErrorMessage(locale, refusal, reasons, ownWords);

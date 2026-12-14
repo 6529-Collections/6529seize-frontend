@@ -69,7 +69,8 @@ export type ChainWavesWrite =
   | "group"
   | "decision"
   | "decisionAdmin"
-  | "settings";
+  | "settings"
+  | "settle";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -136,6 +137,8 @@ const BY_WRITE: Readonly<
   // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
   // none of the votes' sentences applies to them.
   settings: {},
+  // A count of a result words its own refusals (settleRefusalWords.ts).
+  settle: {},
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
