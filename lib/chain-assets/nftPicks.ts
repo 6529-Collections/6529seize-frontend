@@ -35,6 +35,16 @@ export interface NftBurnPick {
   readonly values: Readonly<Record<string, string>>;
 }
 
+/** A numbered class has its own words for one NFT and for more. */
+const pickLabel = (numbered: boolean, free: bigint): MessageKey => {
+  if (!numbered) {
+    return "transactions.do.nftBurn.pick.alike";
+  }
+  return free === 1n
+    ? "transactions.do.nftBurn.pick.numberedOne"
+    : "transactions.do.nftBurn.pick.numbered";
+};
+
 const byWorkThenClass = (a: NftBurnPick, b: NftBurnPick): number => {
   if (a.workId !== b.workId) {
     return a.workId < b.workId ? -1 : 1;
@@ -57,9 +67,7 @@ export function nftBurnPicks(
               classIndex: row.classIndex,
               numbered: row.numbered,
               free,
-              label: row.numbered
-                ? "transactions.do.nftBurn.pick.numbered"
-                : "transactions.do.nftBurn.pick.alike",
+              label: pickLabel(row.numbered, free),
               values: {
                 count: free.toString(),
                 class: String(row.classIndex),

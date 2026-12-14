@@ -358,6 +358,7 @@
   "transactions.do.nftBurn.fields.quantity.help": "How many of them to burn.",
   "transactions.do.nftBurn.pick.alike": "{count} of class {class} of work {id}",
   "transactions.do.nftBurn.pick.numbered": "{count} numbered NFTs of class {class} of work {id}",
+  "transactions.do.nftBurn.pick.numberedOne": "1 numbered NFT of class {class} of work {id}",
   "transactions.do.nftBurn.pick.none": "This wallet holds no NFTs it can burn now. NFTs listed for sale can't be burned until their listing is cancelled.",
   "transactions.do.nftBurn.pick.more": "This wallet holds more NFTs than this list shows.",
   "transactions.do.nftBurn.pick.link": "Only the NFTs the link names are listed.",

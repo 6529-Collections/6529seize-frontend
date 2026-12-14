@@ -68,8 +68,24 @@ describe("nftBurnPicks", () => {
       label: "transactions.do.nftBurn.pick.alike",
       values: { count: "10", class: "4", id: "0x0a0a…0a0a" },
     });
-    expect(picks[1]?.label).toBe("transactions.do.nftBurn.pick.numbered");
+    expect(picks[1]?.label).toBe("transactions.do.nftBurn.pick.numberedOne");
     expect(nftBurnPicks([])).toEqual([]);
+  });
+
+  it("says one numbered NFT as one, and two or more as many", () => {
+    const pickOf = (quantity: bigint) =>
+      nftBurnPicks([row(work("0d"), 3, { numbered: true, quantity })])[0];
+    const one = pickOf(1n);
+    const two = pickOf(2n);
+    expect(one?.label).toBe("transactions.do.nftBurn.pick.numberedOne");
+    expect(two?.label).toBe("transactions.do.nftBurn.pick.numbered");
+    expect(messages[one?.label ?? ""]).toBe(
+      "1 numbered NFT of class {class} of work {id}"
+    );
+    expect(messages[two?.label ?? ""]).toBe(
+      "{count} numbered NFTs of class {class} of work {id}"
+    );
+    expect(two?.values).toEqual({ count: "2", class: "3", id: "0x0d0d…0d0d" });
   });
 
   it("gives two classes of one work two keys", () => {

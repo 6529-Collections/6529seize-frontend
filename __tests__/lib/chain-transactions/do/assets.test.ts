@@ -576,6 +576,7 @@ describe("burning NFTs", () => {
       "transactions.do.nftBurn.lede",
       "transactions.do.nftBurn.pick.alike",
       "transactions.do.nftBurn.pick.numbered",
+      "transactions.do.nftBurn.pick.numberedOne",
       "transactions.do.nftBurn.pick.none",
       "transactions.do.nftBurn.pick.more",
       "transactions.do.nftBurn.pick.link",
