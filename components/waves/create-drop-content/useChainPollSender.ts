@@ -204,7 +204,7 @@ const refusedPolls = new Set<MadePoll>();
  * its message not posted yet. The draft's next send posts that message and
  * signs nothing.
  */
-export const hasKeptChainPoll = (
+const hasKeptChainPoll = (
   drop: PollDraft,
   wallet: string | null
 ): boolean => keptPolls.has(pollKeyOf(drop, wallet));
