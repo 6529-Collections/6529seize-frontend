@@ -39,7 +39,10 @@ import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 type AuthContextValue = ReturnType<typeof useAuth>;
 type ClaimWriteResult = ReturnType<typeof useWriteContract>;
 type PayArtistWriteResult = ReturnType<typeof useSendTransaction>;
-type WaitReceiptResult = UseWaitForTransactionReceiptReturnType;
+type WaitReceiptResult = Pick<
+  UseWaitForTransactionReceiptReturnType,
+  "data" | "error" | "isSuccess"
+>;
 
 const FAILED_SUBMIT_TRANSACTION_MESSAGE = "Failed to submit transaction";
 
