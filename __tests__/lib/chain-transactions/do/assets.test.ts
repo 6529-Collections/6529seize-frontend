@@ -178,7 +178,7 @@ describe("burning a token", () => {
     });
   });
 
-  it("names the token it burns by symbol and ID beside the form, once it can burn it", () => {
+  it("names the token it burns by symbol and whole ID beside the form, once it can burn it", () => {
     const notes = burn.notes;
     if (notes === undefined) {
       throw new Error("no notes");
@@ -190,7 +190,7 @@ describe("burning a token", () => {
         values: {
           amount: { kind: "amount", units: 25n, asset: MOSS, decimals: 0 },
           symbol: "MOSS",
-          id: "0x0b0b…0b0b",
+          id: MOSS,
         },
       },
     ]);
@@ -283,13 +283,24 @@ describe("burning a token", () => {
     expect(guard({}, { held: none }, ctx(), {})).toEqual({
       words: "transactions.do.tokenBurn.pick.none",
     });
-    // A full page may leave a token out, so it doesn't say there is none.
+    // A full page may leave a token out, so it doesn't say there is none,
+    // and the list says it may be short.
     expect(
       guard({}, { held: { ...none, partial: true } }, ctx(), {})
     ).toBeNull();
+    const field = fieldOf(burn, "assetId");
+    if (field.kind !== "pick") {
+      throw new Error("assetId isn't a pick");
+    }
+    expect(field.notes?.({ held: held({ partial: true }) }, ctx())).toEqual([
+      { words: "transactions.do.tokenBurn.pick.more" },
+    ]);
+    expect(field.notes?.({ held: held() }, ctx())).toEqual([]);
+    expect(field.notes?.({ held: "unknown" }, ctx())).toEqual([]);
     for (const key of [
       "transactions.do.token.heldUnread",
       "transactions.do.tokenBurn.pick.none",
+      "transactions.do.tokenBurn.pick.more",
       "transactions.do.tokenBurn.confirm",
       "transactions.records.ASSET_BURN.refused.INSUFFICIENT_BALANCE",
     ]) {
@@ -483,6 +494,67 @@ describe("burning NFTs", () => {
       guard({ workId: WORK_A, classIndex: 1 }, reads(), ctx(), {})
     ).toBeNull();
     expect(guard({ quantity: 1n }, reads(), ctx(), {})).toBeNull();
+  });
+
+  it("names what it burns beside the form, the work by its whole ID, once it can burn it", () => {
+    const notes = burn.notes;
+    if (notes === undefined) {
+      throw new Error("no notes");
+    }
+    const upper = `0x${"0D".repeat(32)}`;
+    expect(
+      notes(
+        { workId: upper, classIndex: 2, serial: 0n, quantity: 4n },
+        reads(),
+        ctx(),
+        {}
+      )
+    ).toEqual([
+      {
+        words: "transactions.do.nftBurn.burns",
+        values: { count: "4", class: "2", id: WORK_A },
+      },
+    ]);
+    expect(
+      notes({ workId: WORK_A, classIndex: 1, quantity: "1" }, reads(), ctx(), {})
+    ).toEqual([
+      {
+        words: "transactions.do.nftBurn.burnsOne",
+        values: { class: "1", id: WORK_A },
+      },
+    ]);
+    // No line before a pick, for a class the wallet can't burn now, for a
+    // numbered class, or for a quantity that doesn't read; nor where the
+    // guard refuses it.
+    for (const body of [
+      {},
+      { quantity: 1n },
+      { workId: WORK_A, classIndex: 1 },
+      { workId: WORK_A, classIndex: 3, quantity: 1n },
+      { workId: WORK_B, classIndex: 3, quantity: 1n },
+      { workId: WORK_B, classIndex: 1, quantity: 1n },
+      { workId: WORK_A, classIndex: 2, quantity: "2.5" },
+      { workId: WORK_A, classIndex: 2, quantity: 0n },
+      { workId: WORK_A, classIndex: 2, quantity: 5n },
+    ]) {
+      expect(notes(body, reads(), ctx(), {})).toEqual([]);
+    }
+    expect(
+      notes(
+        { workId: WORK_A, classIndex: 2, quantity: 1n },
+        { held: "unknown" },
+        ctx(),
+        {}
+      )
+    ).toEqual([]);
+    for (const key of [
+      "transactions.do.nftBurn.burns",
+      "transactions.do.nftBurn.burnsOne",
+    ]) {
+      expect(messages[key]).toContain("{class}");
+      expect(messages[key]).toContain("{id}");
+    }
+    expect(messages["transactions.do.nftBurn.burns"]).toContain("{count}");
   });
 
   it("says when the wallet holds nothing it can burn, or the read failed", () => {

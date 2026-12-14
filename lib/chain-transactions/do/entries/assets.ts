@@ -4,7 +4,7 @@ import {
   tokenBurnAmountGuard,
 } from "@/lib/chain-assets/guards";
 import { nftBurnPicks, type NftBurnPick } from "@/lib/chain-assets/nftPicks";
-import { burnPicks, shortTokenId } from "@/lib/chain-assets/pickers";
+import { burnPicks } from "@/lib/chain-assets/pickers";
 import { readHeldTokens, type HeldTokens } from "@/lib/chain-assets/reads";
 import {
   readHoldingRows,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/identity-page/walletHoldings";
 
 import type { Say } from "../../send";
+import { whole } from "../../typedValues";
 import {
   doEntry,
   type DoBody,
@@ -35,19 +36,6 @@ const sayOf = (say: Say | null): DoSay | null => {
     ? { words: say.key }
     : { words: say.key, values: say.values };
 };
-
-/** A body field's base units: a bigint, a decimal string or a safe number. */
-function unitsOf(value: unknown): bigint | null {
-  if (typeof value === "bigint") {
-    return value >= 0n ? value : null;
-  }
-  if (typeof value === "string" && /^\d{1,39}$/.test(value)) {
-    return BigInt(value);
-  }
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? BigInt(value)
-    : null;
-}
 
 interface BurnReads {
   /** What the connected wallet holds: the first page of its tokens. */
@@ -82,7 +70,7 @@ function burnGuard(body: DoBody, { held }: BurnReads): DoSay | null {
   if (pick.decimals > 0) {
     return PLACES;
   }
-  const units = unitsOf(body["amount"]);
+  const units = whole(body["amount"]);
   return units === null
     ? null
     : sayOf(tokenBurnAmountGuard(pick.amount, units));
@@ -90,19 +78,19 @@ function burnGuard(body: DoBody, { held }: BurnReads): DoSay | null {
 
 /**
  * The line beside the form, which stays on screen through the review: the
- * amount, symbol and ID of the token the burn destroys, once a held token
- * with no decimal places is picked and an amount it can burn is typed.
- * The record's own sentence names the token by its ID only. None before a
- * pick, for an ID the wallet's tokens don't hold, or for an amount that
- * doesn't read, is under 1 or is more than the wallet holds (the guard
- * says why).
+ * amount, symbol and whole ID of the token the burn destroys, once a held
+ * token with no decimal places is picked and an amount it can burn is
+ * typed. The record's own sentence names the token by the start and end of
+ * its ID only. None before a pick, for an ID the wallet's tokens don't
+ * hold, or for an amount that doesn't read, is under 1 or is more than the
+ * wallet holds (the guard says why).
  */
 function burnNotes(body: DoBody, { held }: BurnReads): readonly DoSay[] {
   if (held === "unknown") {
     return [];
   }
   const pick = burnPicks(held).find((p) => p.assetId === body["assetId"]);
-  const units = unitsOf(body["amount"]);
+  const units = whole(body["amount"]);
   if (
     pick === undefined ||
     pick.decimals > 0 ||
@@ -123,11 +111,17 @@ function burnNotes(body: DoBody, { held }: BurnReads): readonly DoSay[] {
           decimals: pick.decimals,
         },
         symbol: pick.symbol,
-        id: shortTokenId(pick.assetId),
+        id: pick.assetId,
       },
     },
   ];
 }
+
+/** A line under the token list: that a read left some of the wallet's tokens out. */
+const burnPickNotes = ({ held }: BurnReads): readonly DoSay[] =>
+  held !== "unknown" && held.partial
+    ? [{ words: "transactions.do.tokenBurn.pick.more" }]
+    : [];
 
 /**
  * Burn a token: some of a token the wallet holds, destroyed for good. A
@@ -155,6 +149,7 @@ const BURN_TOKENS = doEntry<BurnReads>({
               say: { words: pick.label, values: pick.values },
               ...(pick.decimals > 0 ? { unavailable: PLACES } : {}),
             })),
+      notes: burnPickNotes,
     },
     amount: {
       kind: "amount",
@@ -226,11 +221,28 @@ function nftBurnNotes(
 }
 
 /**
+ * The pick the body names: its own work and class, never an item's place
+ * in the list. Undefined where the wallet's NFTs have no such class.
+ */
+function bodyPick(
+  picks: readonly NftBurnPick[],
+  body: DoBody
+): NftBurnPick | undefined {
+  const work = body["workId"];
+  const index = whole(body["classIndex"]);
+  return picks.find(
+    (p) =>
+      typeof work === "string" &&
+      p.workId === work.toLowerCase() &&
+      index === BigInt(p.classIndex)
+  );
+}
+
+/**
  * Why the wallet can't burn what the form holds, as the chain would
  * refuse it; null when it can, or before a class and a quantity are given.
- * The class is the body's own work and class, never an item's place in the
- * list. A numbered class is offered but can't be burned here yet: its
- * units are burned one by one, by number.
+ * A numbered class is offered but can't be burned here yet: its units are
+ * burned one by one, by number.
  */
 function nftBurnGuard(body: DoBody, { held }: NftBurnReads): DoSay | null {
   if (held === "unknown") {
@@ -240,24 +252,52 @@ function nftBurnGuard(body: DoBody, { held }: NftBurnReads): DoSay | null {
   if (picks.length === 0 && !held.partial) {
     return { words: "transactions.do.nftBurn.pick.none" };
   }
-  const work = body["workId"];
-  const index = unitsOf(body["classIndex"]);
-  const pick = picks.find(
-    (p) =>
-      typeof work === "string" &&
-      p.workId === work.toLowerCase() &&
-      index === BigInt(p.classIndex)
-  );
+  const pick = bodyPick(picks, body);
   if (pick === undefined) {
     return null;
   }
   if (pick.numbered) {
     return NUMBERED;
   }
-  const quantity = unitsOf(body["quantity"]);
+  const quantity = whole(body["quantity"]);
   return quantity === null
     ? null
     : sayOf(nftBurnQuantityGuard(pick.free, quantity));
+}
+
+/**
+ * The line beside the form, which stays on screen through the review: how
+ * many NFTs of which class of which work the burn destroys, the work by
+ * its whole ID, once a class the wallet can burn is picked and a quantity
+ * it has free is typed. The record's own sentence names the work by the
+ * start and end of its ID only. None before a pick, for a numbered class,
+ * or for a quantity that doesn't read, is under 1 or is more than is free
+ * (the guard says why).
+ */
+function nftBurnLine(body: DoBody, { held }: NftBurnReads): readonly DoSay[] {
+  if (held === "unknown") {
+    return [];
+  }
+  const pick = bodyPick(nftBurnPicks(held.rows), body);
+  const quantity = whole(body["quantity"]);
+  if (
+    pick === undefined ||
+    pick.numbered ||
+    quantity === null ||
+    quantity < 1n ||
+    quantity > pick.free
+  ) {
+    return [];
+  }
+  const where = { class: String(pick.classIndex), id: pick.workId };
+  return [
+    quantity === 1n
+      ? { words: "transactions.do.nftBurn.burnsOne", values: where }
+      : {
+          words: "transactions.do.nftBurn.burns",
+          values: { count: quantity.toString(), ...where },
+        },
+  ];
 }
 
 /**
@@ -300,6 +340,7 @@ const BURN_NFTS = doEntry<NftBurnReads>({
     serial: { kind: "fixed", value: () => 0n },
     quantity: { kind: "number", min: 1n },
   },
+  notes: nftBurnLine,
   guard: nftBurnGuard,
   confirm: { kind: "tick", words: "transactions.do.nftBurn.confirm" },
 });
