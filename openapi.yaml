@@ -15163,6 +15163,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: >-
+            Membership eligibility is temporarily unavailable (signed-in
+            callers only).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identities:
     get:
       tags:
@@ -26596,6 +26604,14 @@ paths:
                   $ref: "#/components/schemas/ApiWaveCuration"
         "404":
           description: Wave not found, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: >-
+            Membership eligibility is temporarily unavailable (signed-in
+            callers only).
           content:
             application/json:
               schema:
