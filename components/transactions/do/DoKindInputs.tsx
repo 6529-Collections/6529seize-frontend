@@ -5,7 +5,6 @@ import { useRef, type ChangeEvent } from "react";
 import { CHAIN_HINT_CLASS } from "@/components/chain-identity/chainIdentityUi";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
-import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
 import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
 import { fileItems } from "@/lib/chain-transactions/do/fileItems";
 import {
@@ -115,9 +114,9 @@ export function DoFlagsInput({
 
 /**
  * A file the person chooses, read in the page and never uploaded
- * (fileItems.ts), and its items to pick as a pick's are, which may fill in
- * other fields too (`onPick`). Only the file chosen last is kept, however
- * the reads finish. A file that can't be read gives no items, and its
+ * (fileItems.ts), and its items to pick as a pick's are; what the item
+ * picked sets is read with the body (fieldValues.ts). Only the file chosen
+ * last is kept, however the reads finish. A file that can't be read gives no items, and its
  * words show under the field (kinds.ts fileOf). Items the entry's own
  * `read` got wrong are its mistake: the field refuses, and the console
  * names the entry (`slug`), the field (`path`) and each mistake. An item
@@ -132,13 +131,11 @@ export function DoFileInput({
   typed,
   onChange,
   how,
-  onPick,
   slug,
   path,
   top,
 }: KindInputProps & {
   readonly how: FileHow;
-  readonly onPick?: (item: DoPickItem) => void;
   readonly slug: string;
   readonly path: string;
   /** Whether the field is at the body's top, with no struct or row above it. */
@@ -199,7 +196,6 @@ export function DoFileInput({
           {...(how.many === undefined ? {} : { many: how.many })}
           typed={file.picked}
           onChange={(next) => onChange({ ...file, picked: keysOf(next) })}
-          onPick={onPick ?? (() => undefined)}
         />
       )}
     </div>

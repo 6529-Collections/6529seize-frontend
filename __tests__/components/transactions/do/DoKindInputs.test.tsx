@@ -164,7 +164,6 @@ function FileField({
   path = "who",
   top = true,
   onTyped,
-  onPick,
 }: {
   readonly how?: FileHow;
   readonly start?: Typed;
@@ -174,7 +173,6 @@ function FileField({
   /** Whether the field is at the body's top, with no struct or row above it. */
   readonly top?: boolean;
   readonly onTyped: (typed: Typed) => void;
-  readonly onPick?: (item: DoPickItem) => void;
 }) {
   const [typed, setTyped] = useState<Typed>(start);
   const read = fileOf(typed, how, top);
@@ -192,7 +190,6 @@ function FileField({
           onTyped(next);
         }}
         how={how}
-        {...(onPick === undefined ? {} : { onPick })}
         slug="test-entry"
         path={path}
         top={top}
@@ -235,10 +232,9 @@ describe("a file field", () => {
     openSpy.mockRestore();
   });
 
-  it("offers a good file's items, one picked, and passes the item on", async () => {
+  it("offers a good file's items, and takes the one picked", async () => {
     const onTyped = jest.fn();
-    const onPick = jest.fn<void, [DoPickItem]>();
-    render(<FileField onTyped={onTyped} onPick={onPick} />);
+    render(<FileField onTyped={onTyped} />);
     choose(textFile(`${ONE}\n${TWO}\n`).file);
     const second = await screen.findByRole("radio", { name: /^second/ });
     expect(screen.getAllByRole("radio")).toHaveLength(2);
@@ -246,20 +242,16 @@ describe("a file field", () => {
     expect(lastRead(onTyped)).toEqual({ empty: true });
     fireEvent.click(second);
     expect(lastRead(onTyped)).toEqual({ value: TWO });
-    expect(onPick).toHaveBeenCalledTimes(1);
-    expect(onPick.mock.lastCall?.[0]).toMatchObject({ key: TWO, value: TWO });
   });
 
   it("offers several, listed in the order picked where the order matters", async () => {
     const ordered: FileHow = { ...ONE_OF, many: "ordered" };
     const onTyped = jest.fn();
-    const onPick = jest.fn<void, [DoPickItem]>();
-    render(<FileField how={ordered} onTyped={onTyped} onPick={onPick} />);
+    render(<FileField how={ordered} onTyped={onTyped} />);
     choose(textFile(`${ONE}\n${TWO}\n${THREE}\n`).file);
     fireEvent.click(await screen.findByRole("checkbox", { name: /third/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /first/ }));
     expect(lastRead(onTyped, ordered)).toEqual({ value: [THREE, ONE] });
-    expect(onPick.mock.calls.map(([item]) => item.key)).toEqual([THREE, ONE]);
   });
 
   it("offers several, listed in the file's order where it doesn't", async () => {
