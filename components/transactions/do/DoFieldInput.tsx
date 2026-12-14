@@ -70,6 +70,12 @@ const HINTS: Readonly<Record<string, MessageKey>> = {
   word: "transactions.doScreen.hint.word",
 };
 
+/**
+ * Kinds whose shape words show beside the entry's help too: a date is read
+ * in UTC whatever that help says.
+ */
+const HINT_WITH_HELP: ReadonlySet<string> = new Set(["day", "timeS", "timeMs"]);
+
 const recordOf = (typed: Typed): Readonly<Record<string, Typed>> =>
   typeof typed === "object" && typed !== null && !Array.isArray(typed)
     ? (typed as Readonly<Record<string, Typed>>)
@@ -95,8 +101,23 @@ function accountKind(field: FormField): "identity" | "wallet" | "account" {
 }
 
 /**
+ * The words for a field's shape: its kind's, or for an amount of
+ * $fake6529 (no asset, no places of its own) the unit and its places.
+ */
+function hintOf(field: FormField): MessageKey | undefined {
+  const { how } = field;
+  if (how.kind === "amount") {
+    return how.asset === undefined && how.decimals === undefined
+      ? "transactions.doScreen.hint.amount"
+      : undefined;
+  }
+  return HINTS[how.kind === "account" ? accountKind(field) : how.kind];
+}
+
+/**
  * The id of the label of the field whose input is `id`, which names the
- * input's group where it is one (flags, a file's items).
+ * input's group where it is one (flags, a pick's or a file's items, a
+ * list's rows).
  */
 const labelIdOf = (id: string): string => `${id}-label`;
 
@@ -171,6 +192,7 @@ function LeafInput({
           ))}
           <DoPickInput
             {...base}
+            labelledBy={labelIdOf(id)}
             items={env.picks(at)}
             {...(how.many === undefined ? {} : { many: how.many })}
           />
@@ -213,16 +235,21 @@ function LeafInput({
   }
 }
 
-/** A list's rows, each filled as its item says, with Add and Remove. */
+/**
+ * A list's rows, each filled as its item says, with Add and Remove: one
+ * group, named by the field's label (`labelledBy`).
+ */
 function ListRows({
   field,
   at,
+  labelledBy,
   typed,
   onChange,
   env,
 }: {
   readonly field: FormField & { readonly item: FormField };
   readonly at: string;
+  readonly labelledBy: string;
   readonly typed: Typed;
   readonly onChange: (typed: Typed) => void;
   readonly env: FieldEnv;
@@ -230,7 +257,11 @@ function ListRows({
   const rows: readonly Typed[] = Array.isArray(typed) ? typed : [];
   const full = field.maxItems !== undefined && rows.length >= field.maxItems;
   return (
-    <div className="tw-flex tw-flex-col tw-gap-3">
+    <div
+      role="group"
+      aria-labelledby={labelledBy}
+      className="tw-flex tw-flex-col tw-gap-3"
+    >
       {rows.map((row, i) => (
         <div
           // Rows have no id of their own; their place is what they are.
@@ -310,8 +341,11 @@ export function DoFieldInput({
   }
   const label = labelOf(locale, field.label);
   const help = helpText(locale, env.rowId, fieldHelpPart(field.path));
-  const hint =
-    HINTS[field.how.kind === "account" ? accountKind(field) : field.how.kind];
+  const hint = hintOf(field);
+  const shownHint =
+    hint !== undefined && (help === null || HINT_WITH_HELP.has(field.how.kind))
+      ? hint
+      : null;
   const below = `${id}-below`;
   if (field.fields !== undefined) {
     const own = recordOf(typed);
@@ -335,17 +369,28 @@ export function DoFieldInput({
   }
   const item = field.item;
   const tick = field.how.kind === "yesNo";
+  const labelWords = (
+    <>
+      {label}
+      {field.optional && (
+        <span className="tw-ml-2 tw-font-normal tw-text-iron-400">
+          {t(locale, "transactions.doScreen.optional")}
+        </span>
+      )}
+    </>
+  );
   return (
     <div data-field={field.path}>
-      {!tick && (
+      {!tick && item === undefined && (
         <label id={labelIdOf(id)} htmlFor={id} className={CHAIN_LABEL_CLASS}>
-          {label}
-          {field.optional && (
-            <span className="tw-ml-2 tw-font-normal tw-text-iron-400">
-              {t(locale, "transactions.doScreen.optional")}
-            </span>
-          )}
+          {labelWords}
         </label>
+      )}
+      {/* A list has no one input to label: its words name its rows' group. */}
+      {item !== undefined && (
+        <p id={labelIdOf(id)} className={CHAIN_LABEL_CLASS}>
+          {labelWords}
+        </p>
       )}
       {item === undefined ? (
         <LeafInput
@@ -362,6 +407,7 @@ export function DoFieldInput({
         <ListRows
           field={{ ...field, item }}
           at={at}
+          labelledBy={labelIdOf(id)}
           typed={typed}
           onChange={onChange}
           env={env}
@@ -369,8 +415,8 @@ export function DoFieldInput({
       )}
       <div id={below}>
         {help !== null && <p className={CHAIN_HINT_CLASS}>{help}</p>}
-        {help === null && hint !== undefined && (
-          <p className={CHAIN_HINT_CLASS}>{t(locale, hint)}</p>
+        {shownHint !== null && (
+          <p className={CHAIN_HINT_CLASS}>{t(locale, shownHint)}</p>
         )}
         <DoFieldNote
           locale={locale}

@@ -60,6 +60,7 @@
   "transactions.doScreen.hint.wallet": "A wallet address: 0x and 40 characters.",
   "transactions.doScreen.hint.identity": "A handle, or an identity's 64-character ID.",
   "transactions.doScreen.hint.account": "A handle, an identity's 64-character ID, or a wallet address.",
+  "transactions.doScreen.hint.amount": "An amount in $fake6529, up to 18 decimal places.",
   "transactions.doScreen.hint.day": "A date. Days change at midnight UTC.",
   "transactions.doScreen.hint.time": "A date and time in UTC.",
   "transactions.doScreen.hint.handle": "3 to 15 letters, digits or underscores.",
