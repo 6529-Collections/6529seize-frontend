@@ -28,7 +28,7 @@
   "transactions.amount": "{amount} $fake6529",
   "transactions.fee.value": "About {about} $fake6529, at most {most} $fake6529",
   "transactions.doScreen.title": "Make a change",
-  "transactions.doScreen.notYet": "The 6529 chain doesn't take this kind of change yet.",
+  "transactions.doScreen.notYet": "The 6529 Network doesn't take this kind of change yet.",
   "transactions.doScreen.cantFill": "This page can't fill in this change yet.",
   "transactions.doScreen.cantAsk": "This page can't sign this change. Nothing was sent.",
   "transactions.doScreen.cantSignYet": "This change needs more signatures than this wallet's own, and this page can't collect them yet.",
