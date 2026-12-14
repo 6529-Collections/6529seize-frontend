@@ -133,6 +133,7 @@ export function getAutomatedConfirmationStatus(
 ): Status | undefined {
   if (
     action.state !== State.Signed ||
+    isDropForgeActionBlocked(action) ||
     typeof action.confirmations !== "number" ||
     typeof action.required_confirmations !== "number"
   )

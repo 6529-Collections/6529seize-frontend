@@ -75,6 +75,23 @@ type RegisteredSubmission = {
 const MAX_LAUNCH_REFRESH_ATTEMPTS = 3;
 const RECOVERY_INTERVAL = 5000;
 
+function submittedProof(
+  key: string,
+  hash: string,
+  saved: CapturedProof,
+  launchState: QueryState<ApiDropForgeLaunch | null> | undefined
+): RegisteredSubmission {
+  return {
+    key,
+    hash,
+    attemptId: saved.attempt_id,
+    requiresLaunch: typeof saved.lease === "string",
+    launchUpdates:
+      launchState?.fetchStatus === "idle" ? launchState.dataUpdateCount : null,
+    refreshAttempts: 0,
+  };
+}
+
 function launchHasCaughtUp(
   state: QueryState<ApiDropForgeLaunch | null>,
   submitted: RegisteredSubmission
@@ -459,7 +476,14 @@ function useManualProofRecovery(
         );
         // The accepted proof can outlive this view. Clear only its saved copy.
         acknowledge(raw, held);
-        if (stopped) return;
+        if (stopped) {
+          setRecording((current) =>
+            current?.replace === controls.replace ? null : current
+          );
+          if (original.attempt_id !== undefined)
+            clearSubmission(original.attempt_id);
+          return;
+        }
         acknowledgedProof = original;
         setRecording({
           ...controls,
@@ -468,18 +492,12 @@ function useManualProofRecovery(
           failed: false,
           busy: false,
         });
-        const launchState = client.getQueryState(queryKey);
-        registeredSubmission.current = {
+        registeredSubmission.current = submittedProof(
           key,
-          hash: submittedHash,
-          attemptId: saved.attempt_id,
-          requiresLaunch: typeof saved.lease === "string",
-          launchUpdates:
-            launchState?.fetchStatus === "idle"
-              ? launchState.dataUpdateCount
-              : null,
-          refreshAttempts: 0,
-        };
+          submittedHash,
+          original,
+          client.getQueryState<ApiDropForgeLaunch | null>(queryKey)
+        );
       } catch (error) {
         if (original && isActive()) {
           setRecording({

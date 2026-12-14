@@ -1196,29 +1196,39 @@ it.each([
   }
 );
 
-it("displays the backend confirmation target for an automated transaction", async () => {
-  const current = launch(false);
-  Object.assign(current.actions[0]!, {
-    state: ActionState.Signed,
-    hash: `0x${"a".repeat(64)}`,
-    confirmations: 5,
-    required_confirmations: 6,
-  });
-  jest.mocked(getForgeLaunch).mockResolvedValue(current);
-  renderUI(
-    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
-  );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Automatic launch progress" })
-  );
-  const setup = screen.getByText("Phase 0 setup").closest("summary");
-  if (setup && !setup.parentElement?.hasAttribute("open"))
-    fireEvent.click(setup);
-  expect(screen.getByText("On-chain · 5 of 6 confirmations")).toBeVisible();
-  expect(
-    screen.getByRole("link", { name: /^View Tx for transaction/ })
-  ).toBeVisible();
-});
+it.each([false, true])(
+  "shows the automated confirmation target only when unblocked (wallet blocked = %s)",
+  async (walletBlocked) => {
+    const current = launch(false);
+    Object.assign(current.actions[0]!, {
+      state: ActionState.Signed,
+      hash: `0x${"a".repeat(64)}`,
+      confirmations: 5,
+      required_confirmations: 6,
+      wallet_blocked: walletBlocked,
+    });
+    jest.mocked(getForgeLaunch).mockResolvedValue(current);
+    renderUI(
+      <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Automatic launch progress" })
+    );
+    const setup = screen.getByText("Phase 0 setup").closest("summary");
+    if (setup && !setup.parentElement?.hasAttribute("open"))
+      fireEvent.click(setup);
+    const confirmations = "On-chain · 5 of 6 confirmations";
+    if (walletBlocked) {
+      expect(screen.getByText("Blocked")).toBeVisible();
+      expect(screen.queryByText(confirmations)).not.toBeInTheDocument();
+    } else {
+      expect(screen.getByText(confirmations)).toBeVisible();
+    }
+    expect(
+      screen.getByRole("link", { name: /^View Tx for transaction/ })
+    ).toBeVisible();
+  }
+);
 
 it("keeps manual initialization actionable under the closed blocked automation panel", async () => {
   const current = launch(false);

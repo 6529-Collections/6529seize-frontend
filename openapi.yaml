@@ -40211,12 +40211,14 @@ components:
           type: boolean
           description: >-
             A wallet operation is open and its transaction has not been
-            registered
+            registered. The current backend always returns this field.
+            Older backends may omit it.
         recoverable_manual_transaction_hashes:
           type: array
           description: >-
-            Pending manual transaction hashes that can be recorded again after
-            a verification error
+            Pending manual transaction hashes that can be recorded again after a
+            verification error. The current backend returns an empty array
+            when no hashes qualify. Older backends may omit this field.
           items:
             type: string
         id:

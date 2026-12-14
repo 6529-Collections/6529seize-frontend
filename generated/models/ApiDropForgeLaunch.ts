@@ -19,11 +19,11 @@ export class ApiDropForgeLaunch {
     'metadata_location'?: string;
     'manual_pending'?: boolean;
     /**
-    * A wallet operation is open and its transaction has not been registered
+    * A wallet operation is open and its transaction has not been registered. The current backend always returns this field. Older backends may omit it.
     */
     'manual_wallet_hold'?: boolean;
     /**
-    * Pending manual transaction hashes that can be recorded again after a verification error
+    * Pending manual transaction hashes that can be recorded again after a verification error. The current backend returns an empty array when no hashes qualify. Older backends may omit this field.
     */
     'recoverable_manual_transaction_hashes'?: Array<string>;
     'id': string;

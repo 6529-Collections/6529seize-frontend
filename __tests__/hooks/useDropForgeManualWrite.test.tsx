@@ -577,6 +577,41 @@ it("clears the original proof when a correction succeeds after the locale change
   expect(finishForgeManual).toHaveBeenCalledTimes(2);
 });
 
+it("clears the original recording if a correction completes while another launch is open", async () => {
+  localStorage.setItem(
+    key,
+    JSON.stringify({ hash: "old-hash", lease: "lease" })
+  );
+  let accept!: () => void;
+  const pending = new Promise<{ lease_id: null }>((resolve) => {
+    accept = () => resolve({ lease_id: null });
+  });
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("Hash rejected"))
+    .mockReturnValueOnce(pending);
+  const hook = renderHook(
+    ({ contract }) =>
+      useDropForgeManualWrite(contract, 123, undefined, null, "original"),
+    { initialProps: { contract: "creator" } }
+  );
+  await waitFor(() => expect(hook.result.current.recording?.failed).toBe(true));
+  let correction!: Promise<void>;
+  act(() => {
+    correction = hook.result.current.recording!.replace("corrected-hash");
+  });
+  expect(hook.result.current.recording?.busy).toBe(true);
+  hook.rerender({ contract: "other" });
+  await act(async () => {
+    accept();
+    await correction;
+  });
+  hook.rerender({ contract: "creator" });
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(hook.result.current.recording).toBeNull();
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
+});
+
 it("keeps payment evidence separate from an existing contract-write proof", async () => {
   const otherProof = JSON.stringify({
     hash: "airdrop-hash",
