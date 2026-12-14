@@ -31500,7 +31500,9 @@ components:
     ApiAvailableRatingCredit:
       type: object
       required:
-        - credit
+        - cic_credit
+        - rep_credit
+        - wave_rep_credit
       properties:
         cic_credit:
           type: number
@@ -52195,6 +52197,9 @@ components:
           format: int64
         last_modified:
           type: string
+        level:
+          type: number
+          format: int64
     ApiRatingWithProfileInfoAndLevelPage:
       type: object
       required:
@@ -55868,9 +55873,46 @@ components:
         awards:
           type: array
           items:
-            $ref: "#/components/schemas/ApiWaveDecisionAward"
+            $ref: "#/components/schemas/ApiWaveDecisionWinnerAward"
         drop:
           $ref: "#/components/schemas/ApiDrop"
+    ApiWaveDecisionWinnerAward:
+      type: object
+      description: >-
+        An award as V1 wave decisions serve it: the award as it was stored, so
+        the fields that do not apply to it can be null. Awards stored since the
+        native competition runtime also carry `outcome_position`. V2 decisions
+        and a drop's winning context serve the same award as
+        `ApiWaveDecisionAward`, which leaves those fields out.
+      required:
+        - type
+        - description
+      properties:
+        type:
+          $ref: "#/components/schemas/ApiWaveOutcomeType"
+        subtype:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeSubType"
+        description:
+          type: string
+        credit:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeCredit"
+        rep_category:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          format: int64
+          nullable: true
+        outcome_position:
+          type: integer
+          format: int64
+          description: >-
+            The position of the wave outcome this award comes from. Only on
+            awards stored since the native competition runtime.
     ApiWaveDecisionWinnerV2:
       type: object
       required:
