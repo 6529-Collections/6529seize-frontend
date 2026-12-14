@@ -1422,6 +1422,13 @@ describe("what each screen's opening words promise", () => {
   const messages = EN_US_MESSAGES as Readonly<Record<string, string>>;
 
   it("gives a permission only to a wallet, with fees up to 1 $fake6529", () => {
+    // The Transactions page's row says the same as the screen it opens.
+    expect(messages["transactions.rows.wallet.permit.name"]).toBe(
+      "Let another wallet act for you"
+    );
+    expect(messages["transactions.rows.wallet.permit.line"]).toBe(
+      "Lets another wallet sign some kinds of transaction for your identity. A wallet in your identity signs."
+    );
     const lede = messages["transactions.do.permit.lede"];
     expect(lede).toContain("another wallet");
     expect(lede).toContain("up to 1 $fake6529 on fees");
