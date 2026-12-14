@@ -103,7 +103,7 @@ describe("ChainSinceLine", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     expect(
-      screen.getByText("On the chain since November 13, 2026")
+      screen.getByText("On the 6529 Network since November 13, 2026")
     ).toBeInTheDocument();
   });
 
@@ -117,7 +117,7 @@ describe("ChainSinceLine", () => {
         since.mockReturnValue(settled(north.createdMs) as never);
         render(<ChainSinceLine profile={apiIdentity("northlight")} />);
         expect(
-          screen.getByText("On the chain since November 13, 2026")
+          screen.getByText("On the 6529 Network since November 13, 2026")
         ).toBeInTheDocument();
       } finally {
         restoreTimeZone();
@@ -130,7 +130,9 @@ describe("ChainSinceLine", () => {
     const { container } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const text = screen.getByText("On the chain since November 13, 2026");
+    const text = screen.getByText(
+      "On the 6529 Network since November 13, 2026"
+    );
     const dot = text.closest("p")!.previousElementSibling;
     expect(dot?.tagName).toBe("SPAN");
     expect(dot).toHaveAttribute("aria-hidden", "true");
@@ -150,17 +152,19 @@ describe("ChainSinceLine", () => {
     const { container, unmount } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const line = screen.getByText("On the chain since November 13, 2026");
+    const line = screen.getByText(
+      "On the 6529 Network since November 13, 2026"
+    );
     // A set width that gives way to a narrower row, not a minimum width,
     // which would hold the item wider than a narrow phone.
     expect(line).toHaveClass(
       "tw-tabular-nums",
-      "tw-w-[20.5em]",
+      "tw-w-[25.5em]",
       "tw-max-w-full"
     );
     expect(line.className).not.toMatch(/tw-min-w-/);
     expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
-      "On the chain since November 13, 2026"
+      "On the 6529 Network since November 13, 2026"
     );
     unmount();
 
@@ -168,7 +172,7 @@ describe("ChainSinceLine", () => {
     const held = render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     const bar = held.container.querySelector(`${PLACEHOLDER} p > span`);
     // One shared width: the date never makes the item wider or narrower.
-    expect(bar).toHaveClass("tw-w-[20.5em]", "tw-max-w-full");
+    expect(bar).toHaveClass("tw-w-[25.5em]", "tw-max-w-full");
   });
 
   it("leaves the line out when no time is known", () => {
@@ -178,7 +182,9 @@ describe("ChainSinceLine", () => {
     );
     expect(container.querySelector("[data-chain-since]")).toBeNull();
     expect(container.querySelector(PLACEHOLDER)).toBeNull();
-    expect(screen.queryByText(/On the chain since/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/On the 6529 Network since/)
+    ).not.toBeInTheDocument();
   });
 
   it("holds the line's place while the chain read is out, with nothing to read", () => {
@@ -288,14 +294,16 @@ describe("ChainSinceLine", () => {
     expect(following(site, placeholder)).toBe(true);
     expect(following(placeholder, validator)).toBe(true);
     // The row's text names no chain date until the chain gives one.
-    expect(container.textContent).not.toContain("On the chain since");
+    expect(container.textContent).not.toContain("On the 6529 Network since");
     const placeholderBox = placeholder.firstElementChild!.className;
 
     since.mockReturnValue(settled(north.createdMs) as never);
     rerender(header());
     expect(container.querySelector(PLACEHOLDER)).toBeNull();
     const line = container.querySelector("[data-chain-since]")!;
-    expect(line).toHaveTextContent("On the chain since November 13, 2026");
+    expect(line).toHaveTextContent(
+      "On the 6529 Network since November 13, 2026"
+    );
     expect(following(site, line)).toBe(true);
     expect(following(line, validator)).toBe(true);
     // The date takes the placeholder's box: the same meta item, so the

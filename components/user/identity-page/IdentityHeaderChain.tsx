@@ -55,22 +55,23 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
 /**
  * The chain date's width, the same for the line and its placeholder, so the
  * item keeps its width whatever the date. The line's digits are tabular,
- * 0.7em each, so only the month changes the line's width. Measured in a
- * render of the page, in the header's 13px Montserrat, the widest date is
- * "On the chain since September 10, 2026" at 20.18em, and every two-digit
- * September day and every year to 2030 is as wide. 20.5em keeps about 4px
- * over it, for fonts that draw a little wider on other systems. A narrower
- * month leaves a little space after the date: about 8.5px after a
- * two-digit November date. The width gives way where the row is narrower,
- * on the narrowest phones: there the item shrinks and its words wrap, as
- * the row's other items do.
+ * 0.7em each, so only the month changes the line's width. Measured in
+ * headless Chromium with the page's font file, in the header's 13px
+ * Montserrat, the widest date is "On the 6529 Network since September 10,
+ * 2026" at 24.77em (322px), and every two-digit September day and every
+ * year to 2030 is as wide. 25.5em (331.5px) keeps about 9.5px over it, for
+ * fonts that draw a little wider on other systems. A narrower month leaves
+ * a little space after the date: about 14px after a two-digit November
+ * date. A 390px screen has room for the widest line. The width gives way
+ * where the row is narrower, on the narrowest phones (320px among them):
+ * there the item shrinks and its words wrap, as the row's other items do.
  */
-const DATE_WIDTH = "tw-w-[20.5em] tw-max-w-full";
+const DATE_WIDTH = "tw-w-[25.5em] tw-max-w-full";
 
 /**
- * "On the chain since {date}", once the chain says when: an item of the
- * header's meta row, between the 6529.io date and "Validator since", dated
- * the way "Validator since" is, as a UTC day.
+ * "On the 6529 Network since {date}", once the chain says when: an item of
+ * the header's meta row, between the 6529.io date and "Validator since",
+ * dated the way "Validator since" is, as a UTC day.
  *
  * The chain answers after the page is drawn. Until then, where it can still
  * answer, a placeholder of the line's width holds its place, so nothing in

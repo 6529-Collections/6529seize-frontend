@@ -1,6 +1,6 @@
 {
   "identityPage.header.onSiteSince": "On 6529.io since {date}",
-  "identityPage.header.onChainSince": "On the chain since {date}",
+  "identityPage.header.onChainSince": "On the 6529 Network since {date}",
   "identityPage.ring.level": "Level",
   "identityPage.ring.primary": "Primary",
   "identityPage.ring.captionLevel": "Level {level}",
