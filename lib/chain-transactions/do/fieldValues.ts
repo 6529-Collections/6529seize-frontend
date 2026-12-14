@@ -149,7 +149,9 @@ function leafOf(
     case "account":
       return withText(typed, (text) => accountOf(text, type, how, ctx));
     case "amount":
-      return withText(typed, (text) => amountOf(text, type, how, body, ctx));
+      return withText(typed, (text) =>
+        amountOf(text, { ...field, how }, body, ctx)
+      );
     case "number":
       return withText(typed, (text) => wholeNumber(text, type, how));
     case "day":

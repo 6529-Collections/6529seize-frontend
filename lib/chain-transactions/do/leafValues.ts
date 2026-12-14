@@ -268,6 +268,11 @@ export function accountOf(
 
 type AmountHow = Extract<FormField["how"], { kind: "amount" }>;
 
+/** An amount field: its type, how it is filled, and whether its record built it. */
+type AmountField = Pick<FormField, "type" | "recordMoney"> & {
+  readonly how: AmountHow;
+};
+
 /** Whether an amount is of $fake6529, and its decimal places. */
 interface AmountScale {
   readonly currency: boolean;
@@ -314,18 +319,23 @@ export function amountScale(
 /**
  * An amount in base units, at its scale (amountScale): $fake6529's 18
  * places, or the places the entry gives its asset; its limits written in
- * its own units.
+ * its own units. A money field its record built (form.ts `recordMoney`)
+ * takes only $fake6529: the screen can't fill in another asset's amount
+ * there, since no one has read that asset's places.
  */
 export function amountOf(
   text: string,
-  type: CeType,
-  how: AmountHow,
+  field: AmountField,
   body: DoBody,
   ctx: ValueContext
 ): Parsed {
+  const { type, how } = field;
   const scale = amountScale(how, body, ctx.currency);
   if (scale === null) {
     return WAITING;
+  }
+  if (field.recordMoney === true && !scale.currency) {
+    return say("transactions.doScreen.cantFill");
   }
   const { currency, places: decimals } = scale;
   const limits = {

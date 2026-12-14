@@ -43,6 +43,13 @@ export interface FormField {
   readonly item?: FormField;
   /** A list's most rows: the entry's `maxItems` and the codec's, the lower. */
   readonly maxItems?: number;
+  /**
+   * A money field filled as its record shows it, of the asset a body field
+   * names. A record reads no asset's places, so the field takes only an
+   * amount of $fake6529 (leafValues.ts amountOf); for any other asset, its
+   * entry gives the places.
+   */
+  readonly recordMoney?: true;
 }
 
 export interface Form {
@@ -94,9 +101,9 @@ function byShow(
     case "amount":
       return { kind: "amount" };
     case "money": {
-      // A record reads no asset's places, so it shows another asset's
-      // amount in base units: the form reads it the same way, and
-      // $fake6529 keeps its 18 places (amountScale).
+      // A record reads no asset's places: it shows another asset's amount
+      // in base units. The form takes only $fake6529 in such a field
+      // (FormField `recordMoney`), which keeps its 18 places (amountScale).
       const asset = moneyAsset(spec, names);
       return asset === undefined
         ? { kind: "amount" }
@@ -271,10 +278,15 @@ function structFields(
         label: SHARED_LABEL(name),
         optional: false,
         unfilled,
+        fromRecord: declared[name] === undefined,
       }),
     ];
   });
 }
+
+/** Whether a field filled as its record shows it is a money field (byShow). */
+const isRecordMoney = (how: DoField, fromRecord: boolean): boolean =>
+  fromRecord && how.kind === "amount" && how.asset !== undefined;
 
 /** A form field, its struct's fields and its list's item resolved too. */
 function fieldOf(input: {
@@ -285,9 +297,21 @@ function fieldOf(input: {
   readonly label: MessageKey;
   readonly optional: boolean;
   readonly unfilled: string[];
+  /** Filled as its record shows it, the entry saying nothing of it. */
+  readonly fromRecord?: boolean;
 }): FormField {
   const { name, path, type, how, label, optional, unfilled } = input;
-  const base = { name, path, type, how, label, optional };
+  const base = {
+    name,
+    path,
+    type,
+    how,
+    label,
+    optional,
+    ...(isRecordMoney(how, input.fromRecord === true)
+      ? { recordMoney: true as const }
+      : {}),
+  };
   if (how.kind === "struct" && type.kind === "struct") {
     return { ...base, fields: structFields(path, type, how.fields, unfilled) };
   }
@@ -372,11 +396,22 @@ export function formOf(entry: DoEntry): Form {
     const type = unwrap(raw);
     const spec = fieldSpec({ name, type: eip712TypeName(raw) }, own);
     const optional = signed.optional.includes(name);
-    const how = entry.fields?.[name] ?? byShowFitting(spec, type, names);
+    const declared = entry.fields?.[name];
+    const how = declared ?? byShowFitting(spec, type, names);
     if (how !== null) {
       const label = fieldLabel({ name, type: eip712TypeName(raw) }, spec);
+      const fromRecord = declared === undefined;
       fields.push(
-        fieldOf({ name, path: name, type, how, label, optional, unfilled })
+        fieldOf({
+          name,
+          path: name,
+          type,
+          how,
+          label,
+          optional,
+          unfilled,
+          fromRecord,
+        })
       );
     } else if (optional && !textIntoBytes(spec, type)) {
       left.push(name);

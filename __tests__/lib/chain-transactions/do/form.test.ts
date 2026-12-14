@@ -1,7 +1,10 @@
 /**
  * @jest-environment node
  */
+import type { Hex } from "viem";
+
 import { doEntry, type DoField } from "@/lib/chain-transactions/do/entry";
+import { bodyOf } from "@/lib/chain-transactions/do/fieldValues";
 import { formOf } from "@/lib/chain-transactions/do/form";
 import * as recordFields from "@/lib/chain-transactions/records/fields";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
@@ -16,6 +19,9 @@ import {
  * the rest left out as optional, filled by a pick, or named as fields the
  * screen can't fill.
  */
+
+const CURRENCY: Hex = `0x${"0e".repeat(32)}`;
+const TOKEN: Hex = `0x${"0f".repeat(32)}`;
 
 const kinds = (entry: Parameters<typeof formOf>[0]) =>
   Object.fromEntries(
@@ -68,20 +74,48 @@ describe("formOf", () => {
     }
   });
 
-  it("reads a money field of another asset in base units, as its record shows it", () => {
-    const entry = doEntry({
-      op: "BALANCE_TRANSFER",
-      row: "send",
-      slug: "money-asset",
-      actor: "wallet",
-    });
-    const amount = formOf(entry).fields.find((f) => f.name === "amount");
-    // $fake6529 keeps its 18 places wherever the asset is the currency.
+  it("takes only $fake6529 in a money field its record builds, as no asset's places are read", () => {
+    const send = (fields: Readonly<Record<string, DoField>>) =>
+      formOf(
+        doEntry({
+          op: "BALANCE_TRANSFER",
+          row: "send",
+          slug: "money-asset",
+          actor: "wallet",
+          fields: { assetId: { kind: "word" }, ...fields },
+        })
+      ).fields;
+    const fields = send({});
+    const amount = fields.find((f) => f.name === "amount");
     expect(amount?.how).toEqual({
       kind: "amount",
       asset: "assetId",
       decimals: { places: 0 },
     });
+    expect(amount?.recordMoney).toBe(true);
+    const ctx = {
+      currency: CURRENCY,
+      lookup: () => undefined,
+      picks: () => [],
+    };
+    // $fake6529 keeps its 18 places wherever the asset is the currency.
+    expect(
+      bodyOf(fields, { assetId: CURRENCY, amount: "2.5" }, ctx).body["amount"]
+    ).toBe("2500000000000000000");
+    // Another asset's 5 isn't read as 5 base units: the field refuses.
+    const other = bodyOf(fields, { assetId: TOKEN, amount: "5" }, ctx);
+    expect(other.body["amount"]).toBeUndefined();
+    expect(other.problems.get("amount")).toEqual({
+      words: "transactions.doScreen.cantFill",
+    });
+    // An entry that gives the field itself gives its places.
+    const own = send({
+      amount: { kind: "amount", asset: "assetId", decimals: { places: 6 } },
+    });
+    expect(own.find((f) => f.name === "amount")?.recordMoney).toBeUndefined();
+    expect(
+      bodyOf(own, { assetId: TOKEN, amount: "5" }, ctx).body["amount"]
+    ).toBe("5000000");
   });
 
   it("labels a field with its record's word", () => {
@@ -238,7 +272,6 @@ describe("formOf", () => {
           fields,
         })
       ).unfilled;
-    const token = `0x${"0f".repeat(32)}`;
     // An asset typed in is read before the amount.
     expect(send("typed", { assetId: { kind: "word" } })).not.toContain(
       "amount"
@@ -246,7 +279,7 @@ describe("formOf", () => {
     // Fixed, set by the item picked, or shown only when the body says: the
     // body never holds the asset when the amount is read.
     expect(
-      send("fixed", { assetId: { kind: "fixed", value: () => token } })
+      send("fixed", { assetId: { kind: "fixed", value: () => TOKEN } })
     ).toContain("amount");
     expect(
       send("picked", {
@@ -255,7 +288,7 @@ describe("formOf", () => {
     ).toContain("amount");
     expect(
       send("later", {
-        assetId: { kind: "word", when: () => true, otherwise: () => token },
+        assetId: { kind: "word", when: () => true, otherwise: () => TOKEN },
       })
     ).toContain("amount");
     const places = (how: DoField) =>
