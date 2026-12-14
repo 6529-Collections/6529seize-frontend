@@ -26,7 +26,8 @@ import { useChainResultCount } from "./useChainResultCount";
  * The chain counts a due result only when someone asks; until then it
  * refuses a pause, a resume or a disqualification. Counting is one wallet
  * signature with a fee, said in its dialog. A large result can take more
- * than one count, and the line says how far it has got.
+ * than one count, and the line says how far it has got. When where the
+ * result stands can't be read, it says so and offers to read it again.
  */
 
 const WAIT_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
@@ -122,6 +123,24 @@ export default function ChainResultCount({
         {t(locale, "chainIdentity.waves.decisionAdmin.waitCounting")}
         {progress !== null && ` ${progress}`}
       </p>
+      {state.readFailed && (
+        <>
+          <p
+            role="alert"
+            className="tw-m-0 tw-text-xs tw-leading-5 tw-text-red"
+          >
+            {t(locale, "chainIdentity.waves.settle.readFailed")}
+          </p>
+          <button
+            type="button"
+            className={COMPETITION_BUTTON}
+            disabled={busy}
+            onClick={state.reread}
+          >
+            {t(locale, "chainIdentity.retry")}
+          </button>
+        </>
+      )}
       {sentUntil !== null && (
         <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
           {countSentLine(locale, sentUntil)}

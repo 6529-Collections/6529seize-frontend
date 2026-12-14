@@ -131,6 +131,30 @@ it("offers nothing once the result is counted", async () => {
   expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
 });
 
+it("says when where the result stands can't be read, and reads it again", async () => {
+  read.mockRejectedValueOnce(new Error("The gateway didn't answer."));
+  show();
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")?.textContent).toBe(
+      "Where this decision's result stands couldn't be read from the 6529 Network, so it can't be counted from here yet. Try again."
+    )
+  );
+  expect(
+    screen.queryAllByRole("button", { name: "Count the result" })
+  ).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(
+    0
+  );
+});
+
 it("says how far a count under way has got", async () => {
   read.mockResolvedValue(settlement({ scored: 12 }));
   show();
