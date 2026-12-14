@@ -63,7 +63,7 @@
   "transactions.do.escrowFund.held": "Held payment of {target} $fake6529, deadline {date}",
   "transactions.do.escrowFund.incomplete": "To find an older held payment that isn't listed here, use the 6529 validator app, which can look further back.",
   "transactions.do.escrowFund.lede": "Add $fake6529 to a held payment this wallet set up. Once it holds the full amount, it can be paid out.",
-  "transactions.do.escrowFund.newRules": "The 6529 chain's rules for amounts have changed, and this page doesn't check the new ones yet. To add to a held payment now, use the 6529 validator app.",
+  "transactions.do.escrowFund.newRules": "The 6529 Network's rules for amounts have changed, and this page doesn't check the new ones yet. To add to a held payment now, use the 6529 validator app.",
   "transactions.do.escrowFund.none": "None of your held payments is ready for this now.",
   "transactions.do.escrowFund.prize": "Prize of {target} $fake6529, deadline {date}",
   "transactions.do.escrowFund.role.controller": "You release it",
