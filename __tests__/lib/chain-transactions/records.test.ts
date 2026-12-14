@@ -98,6 +98,20 @@ const CHAIN_RESULTS = new Set([
   "APPROVAL_FORM",
   "KEY_IN_USE",
   "ACTION_OUT_OF_BOUNDS",
+  // 6529 AI's model list, providers, serving keys and paid channels.
+  "LIMIT",
+  "NO_CHANGE",
+  "STATUS",
+  "SERVING_KEY",
+  "BAD_EXPIRY",
+  "OFFER_NOT_MADE",
+  "PAY_KEY_OF_PROVIDER",
+  "CHANNEL_STATE",
+  "VOUCHER_EARLY",
+  "OVER_DEPOSIT",
+  "BAD_VOUCHER_SIG",
+  "FIELD_BOUND",
+  "FIELD_RULE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */

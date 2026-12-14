@@ -12,11 +12,20 @@ export const VALIDATORS_RECORDS: Readonly<Record<string, OpWords>> = {
   VALIDATOR_SEAT_SET: { group: "validators" },
   AWARD_DELIVERY_SET: { group: "validators" },
   AWARD_CLAIM: { group: "validators" },
-  MODEL_REGISTER: { group: "validators" },
-  MODEL_WITHDRAW: { group: "validators" },
-  PROVIDER_REGISTER: { group: "validators" },
-  PROVIDER_UPDATE: { group: "validators" },
-  SERVING_GRANT: { group: "validators" },
+  MODEL_REGISTER: {
+    group: "validators",
+    refused: ["ALREADY_EXISTS", "NOT_FOUND", "TARGET_INACTIVE"],
+  },
+  MODEL_WITHDRAW: {
+    group: "validators",
+    refused: ["NOT_FOUND", "NOT_AUTHORIZED_FOR_OBJECT", "TARGET_INACTIVE"],
+  },
+  PROVIDER_REGISTER: { group: "validators", refused: ["ALREADY_EXISTS"] },
+  PROVIDER_UPDATE: {
+    group: "validators",
+    refused: ["NOT_FOUND", "STALE_VERSION", "STATUS", "NO_CHANGE"],
+  },
+  SERVING_GRANT: { group: "validators", refused: ["SERVING_KEY", "LIMIT"] },
   // Any wallet may send these two; validators' software usually does.
   EXTERNAL_CHECKPOINT_SUBMIT: {
     group: "validators",
