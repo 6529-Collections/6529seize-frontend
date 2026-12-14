@@ -12052,6 +12052,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropV2PageWithoutCount"
+        "400":
+          description: >-
+            Invalid query parameters, such as `serial_nos` that is not a
+            comma-separated list of positive integers, `ids` with an empty ID or
+            one over 100 characters, or `page` or `page_size` not an integer in
+            its range; or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /v2/drops/{id}:
@@ -28032,6 +28042,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDecisionsPageV2"
+        "400":
+          description: >-
+            Invalid query parameters (`page`, `page_size`, `sort`,
+            `sort_direction` or `is_additional_action_promised`), or an unknown
+            query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
         "503":
@@ -28470,6 +28489,15 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWaveSearchAuthor"
+        "400":
+          description: >-
+            Invalid query parameters, such as `handle` over 15 characters or
+            with a character other than a letter, digit or underscore, or `limit`
+            not an integer from 1 to 20; or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found or not visible to the caller
         "503":
@@ -50655,15 +50683,23 @@ components:
         boosted_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_memes_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_gradients_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_nextgen_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         xtdh:
           type: number
           format: double
@@ -55857,15 +55893,23 @@ components:
         boosted_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_memes_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_gradients_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_nextgen_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
     ApiWalletOwnerBalanceMemes:
       type: object
       required:
