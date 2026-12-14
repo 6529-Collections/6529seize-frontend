@@ -374,9 +374,9 @@ only once 6529.io's API takes messages naming such polls (its
   does a poll sent in the 5 minutes before 00:00 UTC, when the next TDH day
   can begin. From 00:00 UTC until the network applies that day, the line is
   `The 6529 Network doesn't have today's TDH yet, so it can't take polls.
-  Try again in a few minutes.` A network with no TDH day yet gets the same
-  line. The day the poll names is the one the network has applied, never
-  the page's clock.
+  Try again later.` The page can't know when the network applies the day.
+  A network with no TDH day yet gets the same line. The day the poll names
+  is the one the network has applied, never the page's clock.
 - The draft expires within the hour, at the closing time, or at 00:00 UTC
   ending the TDH day the poll names, whichever is sooner. A block that ran
   the poll under the next TDH day would refuse it and keep its fee, and no
@@ -397,14 +397,19 @@ only once 6529.io's API takes messages naming such polls (its
   message the queue refuses at once keeps the draft, and its next send
   posts the same poll's message, also from a composer opened again on the
   page. That send signs nothing, so the check before the upload lets it
-  through even when the close is now under 10 minutes away. A message
-  6529.io refuses later shows a toast whose Post again button posts the
-  same message again, with no new poll and no new fee, unless the draft
+  through even when the close is now under 10 minutes away. The poll is
+  kept for the wallet that made it. 6529.io links a poll only to a message
+  by its author, so after a switch to another wallet the same draft makes
+  that wallet's own poll. A message 6529.io refuses later shows a toast
+  whose Post again button posts the same message again, with no new poll
+  and no new fee, unless the draft
   posted it first. It is the only toast for that refusal, and it says why
   when the safety check or a suspension refused the message. A reply to a
   message that is gone posts again without the reply, as its restored
-  draft is. A refusal in a block says its fee was charged, not that
-  nothing was sent.
+  draft is. When the composer was empty and put that draft back, the
+  toast has no Post again button. It says that sending the draft in the
+  composer posts the same poll, which leaves one way to send it. A refusal
+  in a block says its fee was charged, not that nothing was sent.
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat

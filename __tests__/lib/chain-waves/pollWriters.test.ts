@@ -289,17 +289,17 @@ describe("writeChainPollCreate", () => {
     [
       "a TDH day whose next day has begun but not yet applied",
       () => gateway.getTdhDay.mockResolvedValue(TDH_DAY - 1),
-      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later.",
     ],
     [
       "a TDH day still in force 10 minutes into the next UTC day",
       () => clock.mockReturnValue(NEXT_TDH_DAY_AT + 10 * MINUTE),
-      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later.",
     ],
     [
       "a TDH day still in force as the next UTC day starts",
       () => clock.mockReturnValue(NEXT_TDH_DAY_AT),
-      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later.",
     ],
     [
       "a TDH day that may change within 5 minutes",
@@ -315,7 +315,7 @@ describe("writeChainPollCreate", () => {
     [
       "a chain with no TDH day (the gateway's 404)",
       () => gateway.getTdhDay.mockResolvedValue(null),
-      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.",
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later.",
     ],
   ] as [string, () => unknown, string, Record<string, unknown>?][])(
     "refuses %s before anything is stored or signed",
@@ -378,7 +378,7 @@ describe("writeChainPollCreate", () => {
       return {};
     });
     await expect(writeChainPollCreate(config, WALLET, input())).rejects.toThrow(
-      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes."
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later."
     );
     expect(run).not.toHaveBeenCalled();
   });

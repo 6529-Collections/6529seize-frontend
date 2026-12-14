@@ -3,7 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { WagmiContext } from "wagmi";
+import { WagmiContext, type Config } from "wagmi";
+import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
 import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
@@ -64,6 +65,8 @@ const MESSAGE_NOT_POSTED =
 const MESSAGE_REFUSED_TITLE = "Your poll's message wasn't posted.";
 const MESSAGE_REFUSED =
   "The poll is on the 6529 Network. Post its message again and the same poll goes with it, with no new fee.";
+const MESSAGE_IN_DRAFT =
+  "The poll is on the 6529 Network, and its message is back in the composer. Send it unchanged before you leave the page, and the same poll goes with it, with no new fee.";
 const POST_AGAIN = "Post again";
 
 /**
@@ -147,11 +150,24 @@ export function messageNamingPoll(
 }
 
 /**
- * What a poll is, for a send of the same draft again: the poll made for
- * it, whose message wasn't posted, goes with it instead of a second poll.
+ * The wallet that would sign a poll now, in lower case, or null with none.
+ * A poll's document names its author, and 6529.io links a poll only to a
+ * message by that author, so a poll made is kept for its own wallet.
  */
-const pollKeyOf = (drop: PollDraft): string =>
+function signingWalletOf(config: Config | undefined): string | null {
+  const address =
+    config === undefined ? undefined : getAccount(config).address;
+  return address?.toLowerCase() ?? null;
+}
+
+/**
+ * What a poll is, for a send of the same draft again by the same wallet:
+ * the poll made for it, whose message wasn't posted, goes with it instead
+ * of a second poll.
+ */
+const pollKeyOf = (drop: PollDraft, wallet: string | null): string =>
   JSON.stringify([
+    wallet,
     drop.wave_id,
     pollQuestionOf(drop),
     Array.from(drop.poll?.options ?? []),
@@ -163,16 +179,16 @@ const pollKeyOf = (drop: PollDraft): string =>
 
 /** A poll made whose message isn't posted yet. */
 interface MadePoll {
-  /** Its draft (pollKeyOf), for the draft's next send. */
+  /** Its draft and wallet (pollKeyOf), for the draft's next send. */
   readonly key: string;
   readonly receipt: ChainPollReceipt;
 }
 
 /**
- * The polls made whose message isn't posted, by their draft (pollKeyOf),
- * each for its own draft's next send from any composer, while the page
- * stays open. The composer's check before the upload reads it too
- * (hasKeptChainPoll).
+ * The polls made whose message isn't posted, by their draft and wallet
+ * (pollKeyOf), each for its own draft's next send by that wallet from any
+ * composer, while the page stays open. The composer's check before the
+ * upload reads it too (hasKeptChainPoll).
  */
 const keptPolls = new Map<string, MadePoll>();
 
@@ -184,11 +200,14 @@ const keptPolls = new Map<string, MadePoll>();
 const refusedPolls = new Set<MadePoll>();
 
 /**
- * Whether a draft's poll is made on the 6529 Network and its message not
- * posted yet. The draft's next send posts that message and signs nothing.
+ * Whether a draft's poll is made on the 6529 Network by this wallet and
+ * its message not posted yet. The draft's next send posts that message and
+ * signs nothing.
  */
-export const hasKeptChainPoll = (drop: PollDraft): boolean =>
-  keptPolls.has(pollKeyOf(drop));
+export const hasKeptChainPoll = (
+  drop: PollDraft,
+  wallet: string | null
+): boolean => keptPolls.has(pollKeyOf(drop, wallet));
 
 /** @api Resets the shared store between tests. */
 export function resetChainPollsForTests(): void {
@@ -201,8 +220,8 @@ interface PollMessageQueue {
   readonly setToast: (input: AppToastInput) => void;
   readonly locale: SupportedLocale;
   /**
-   * The polls made whose message isn't posted, by their draft (pollKeyOf),
-   * each for its own draft's next send.
+   * The polls made whose message isn't posted, by their draft and wallet
+   * (pollKeyOf), each for its own draft's next send.
    */
   readonly kept: Map<string, MadePoll>;
   /**
@@ -221,6 +240,8 @@ interface PollMessageQueue {
  * (offerPostAgain). The caller's own failure handling runs as before, but
  * its toast is left out: the composer has cleared, so its "try again" can
  * only mean Post again, and that toast says why the message was refused.
+ * When the composer puts the draft back instead, its next send posts the
+ * message, and the toast says so (showMessageInDraft).
  */
 function queuePollMessage(
   queue: PollMessageQueue,
@@ -232,8 +253,17 @@ function queuePollMessage(
     ...body,
     drop: messageNamingPoll(body.drop, made.receipt),
     onError: (error) => {
-      offerPostAgain(queue, body, made, attempt, error);
-      body.onError?.(error);
+      const composer = { draftRestored: false };
+      body.onError?.(error, {
+        draftRestored: () => {
+          composer.draftRestored = true;
+        },
+      });
+      if (composer.draftRestored) {
+        showMessageInDraft(queue, made, attempt, error);
+      } else {
+        offerPostAgain(queue, body, made, attempt, error);
+      }
       return true;
     },
   });
@@ -265,6 +295,40 @@ function messageRefusalReason(
   return /[.!?]$/.test(description) ? description : `${description}.`;
 }
 
+const messageToastId = (made: MadePoll, attempt: number): string =>
+  `chain-poll-message-${made.receipt.pollId.toLowerCase()}-${attempt}`;
+
+/** A refusal toast's line, after why 6529.io refused the message if known. */
+function withRefusalReason(
+  locale: SupportedLocale,
+  error: unknown,
+  line: string
+): string {
+  const reason = messageRefusalReason(locale, error);
+  return reason === null ? line : `${reason} ${line}`;
+}
+
+/**
+ * The toast for a poll's message 6529.io refused after the composer put
+ * the draft back. It has no action: that draft's next send posts the
+ * message, and a Post again as well would leave it to make a new poll.
+ */
+function showMessageInDraft(
+  queue: PollMessageQueue,
+  made: MadePoll,
+  attempt: number,
+  error: unknown
+): void {
+  queue.kept.set(made.key, made);
+  queue.setToast({
+    type: "warning",
+    title: MESSAGE_REFUSED_TITLE,
+    description: withRefusalReason(queue.locale, error, MESSAGE_IN_DRAFT),
+    autoClose: false,
+    toastId: messageToastId(made, attempt),
+  });
+}
+
 /**
  * The toast for a poll's message 6529.io refused (`error`), or that the
  * queue refused at once on Post again (null): its action queues the same
@@ -279,15 +343,13 @@ function offerPostAgain(
   attempt: number,
   error: unknown
 ): void {
-  const toastId = `chain-poll-message-${made.receipt.pollId.toLowerCase()}-${attempt}`;
-  const reason = messageRefusalReason(queue.locale, error);
+  const toastId = messageToastId(made, attempt);
   queue.refused.add(made);
   queue.kept.set(made.key, made);
   queue.setToast({
     type: "warning",
     title: MESSAGE_REFUSED_TITLE,
-    description:
-      reason === null ? MESSAGE_REFUSED : `${reason} ${MESSAGE_REFUSED}`,
+    description: withRefusalReason(queue.locale, error, MESSAGE_REFUSED),
     action: {
       label: POST_AGAIN,
       onClick: () => {
@@ -359,10 +421,16 @@ export function useChainPollDraftRefusal(): (
 ) => string | null {
   const active = useChainPollsActive();
   const inDesktop = useIsDesktopBrowserWallet();
+  const config = useContext(WagmiContext);
   return useCallback(
     (drop) => {
       const poll = drop.poll;
-      if (!active || !poll || !isChatPollDrop(drop) || hasKeptChainPoll(drop)) {
+      if (
+        !active ||
+        !poll ||
+        !isChatPollDrop(drop) ||
+        hasKeptChainPoll(drop, signingWalletOf(config))
+      ) {
         return null;
       }
       return chainPollDraftRefusal(
@@ -374,7 +442,7 @@ export function useChainPollDraftRefusal(): (
         Date.now()
       );
     },
-    [active, inDesktop]
+    [active, config, inDesktop]
   );
 }
 
@@ -420,7 +488,7 @@ export function useChainPollSender({
       const poll = body.drop.poll;
       // The wave, by 6529.io's id.
       const waveId = body.drop.wave_id;
-      const key = pollKeyOf(body.drop);
+      const key = pollKeyOf(body.drop, signingWalletOf(config));
       const made = keptPolls.get(key) ?? null;
       let receipt: ChainPollReceipt;
       let inBlock = true;

@@ -13,7 +13,10 @@ import {
   useChainPollSender,
   withoutPoll,
 } from "@/components/waves/create-drop-content/useChainPollSender";
-import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
+import type {
+  DropErrorReport,
+  DropMutationBody,
+} from "@/components/waves/create-drop-content/drop-submission.types";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -45,6 +48,12 @@ jest.mock("@/components/auth/Auth", () => ({
 jest.mock("@/components/chain-identity/useChainSigner", () => ({
   useChainSigner: () => () => "0x1111111111111111111111111111111111111111",
 }));
+// The wallet connected now, which a kept poll belongs to.
+let mockAccount: string | undefined;
+jest.mock("wagmi/actions", () => ({
+  ...jest.requireActual("wagmi/actions"),
+  getAccount: () => ({ address: mockAccount }),
+}));
 let mockInDesktop = false;
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => mockInDesktop,
@@ -60,11 +69,17 @@ jest.mock("@/lib/chain-waves/pollWriters", () => ({
 const write = writeChainPollCreate as jest.Mock;
 const WAVE_UUID = "7d0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
 const WALLET: Hex = "0x1111111111111111111111111111111111111111";
+const OTHER_WALLET: Hex = "0x2222222222222222222222222222222222222222";
 const CLOSE = 1_797_086_400_000;
 const receipt: ChainPollReceipt = {
   pollId: `0x${"AB".repeat(32)}`,
   txId: `0x${"c3".repeat(32)}`,
   documentCid: `0x01551220${"CD".repeat(32)}`,
+};
+const otherReceipt: ChainPollReceipt = {
+  pollId: `0x${"EF".repeat(32)}`,
+  txId: `0x${"a7".repeat(32)}`,
+  documentCid: `0x01551220${"B9".repeat(32)}`,
 };
 
 const drop = (overrides: Partial<ApiCreateDropRequest> = {}) =>
@@ -117,6 +132,7 @@ beforeEach(() => {
   // The page's kept and refused polls outlive a composer, so a test starts
   // with none.
   resetChainPollsForTests();
+  mockAccount = WALLET;
   mockActive = true;
   mockWriteCheck = "known";
   mockInDesktop = false;
@@ -376,7 +392,7 @@ describe("useChainPollSender", () => {
     write.mockRejectedValueOnce(
       new ChainOperationError(
         "rejected",
-        "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes."
+        "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later."
       )
     );
     const { queueDrop, hook } = render();
@@ -387,7 +403,7 @@ describe("useChainPollSender", () => {
 
     expect(queueDrop).not.toHaveBeenCalled();
     expect(mockSetToast.mock.calls[0]?.[0]?.description).toBe(
-      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes. Nothing was sent. Your poll is still here."
+      "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later. Nothing was sent. Your poll is still here."
     );
   });
 
@@ -477,7 +493,10 @@ describe("useChainPollSender", () => {
 
     // The composer's own failure handling still runs, but its toast is left
     // out: this one is the only one.
-    expect(callerOnError).toHaveBeenCalledWith(refusal);
+    expect(callerOnError).toHaveBeenCalledWith(
+      refusal,
+      expect.objectContaining({ draftRestored: expect.any(Function) })
+    );
     expect(handled).toBe(true);
     expect(mockSetToast).toHaveBeenCalledTimes(1);
     const offer = mockSetToast.mock.calls[0]?.[0] as AppToastInput;
@@ -579,6 +598,53 @@ describe("useChainPollSender", () => {
     expect(again.drop.reply_to).toEqual(replyTo);
     expect(again.drop.metadata).toEqual(
       messageNamingPoll(reply, receipt).metadata
+    );
+  });
+
+  it("leaves out Post again when the composer put the draft back, whose next send posts the same poll", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    const reply = drop({ reply_to: { drop_id: "parent", drop_part_id: 1 } });
+    // The composer was empty, so it puts the draft back without its reply.
+    const composerOnError = jest.fn(
+      (_error: unknown, report?: DropErrorReport) => {
+        report?.draftRestored();
+        return true;
+      }
+    );
+    await act(async () => {
+      await hook.result.current.send?.({
+        ...bodyOf(reply),
+        onError: composerOnError,
+      });
+    });
+    mockSetToast.mockClear();
+
+    act(() => {
+      (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+        new Error("Invalid reply. Drop parent/1 doesn't exist")
+      );
+    });
+
+    expect(composerOnError).toHaveBeenCalledTimes(1);
+    expect(mockSetToast).toHaveBeenCalledTimes(1);
+    expect(mockSetToast.mock.calls[0]?.[0]).toEqual({
+      type: "warning",
+      title: "Your poll's message wasn't posted.",
+      description:
+        "The poll is on the 6529 Network, and its message is back in the composer. Send it unchanged before you leave the page, and the same poll goes with it, with no new fee.",
+      autoClose: false,
+      toastId: `chain-poll-message-${receipt.pollId.toLowerCase()}-0`,
+    });
+
+    // The draft that came back, without its reply, posts the same poll.
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
     );
   });
 
@@ -825,6 +891,38 @@ describe("useChainPollSender", () => {
     expect(write).toHaveBeenCalledTimes(2);
   });
 
+  it("makes a new poll for the same draft after a switch to another wallet, and keeps each wallet its own", async () => {
+    write.mockResolvedValueOnce(receipt).mockResolvedValueOnce(otherReceipt);
+    const queueDrop = jest.fn((_body: DropMutationBody) => false);
+    const { hook } = render(queueDrop);
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+
+    // 6529.io links a poll only to a message by the poll's author, so the
+    // other wallet's send makes its own poll.
+    mockAccount = OTHER_WALLET;
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), otherReceipt)
+    );
+
+    // Back on the first wallet, its own poll goes with the draft, and
+    // nothing is signed.
+    mockAccount = WALLET;
+    queueDrop.mockReturnValue(true);
+    await act(async () => {
+      await hook.result.current.send?.(bodyOf());
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[2]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+  });
+
   it("refuses a second poll while one is on its way", async () => {
     let finish: (value: ChainPollReceipt) => void = () => undefined;
     // A second poll, were it let through, would be made: the refusal is
@@ -906,8 +1004,11 @@ describe("a draft whose poll is made but whose message isn't posted", () => {
   const STAYS_OPEN = "A poll has to stay open for at least 10 minutes.";
   let clock: jest.SpyInstance<number, []>;
 
+  // With the page's wallet, as the composer has.
   const refusalOf = (request: ApiCreateDropRequest) =>
-    renderHook(() => useChainPollDraftRefusal()).result.current(request);
+    renderHook(() => useChainPollDraftRefusal(), { wrapper }).result.current(
+      request
+    );
 
   /** Sends the draft once, a day before it closes. */
   const sendADayBefore = async (
@@ -990,6 +1091,17 @@ describe("a draft whose poll is made but whose message isn't posted", () => {
       },
     });
     expect(refusalOf(other)).toBe(STAYS_OPEN);
+  });
+
+  it("is refused before the upload for another wallet, whose send makes a new poll", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { hook } = render(jest.fn((_body: DropMutationBody) => false));
+    await sendADayBefore(hook);
+
+    clock.mockReturnValue(CLOSE - 9 * MINUTE);
+    expect(refusalOf(drop())).toBeNull();
+    mockAccount = OTHER_WALLET;
+    expect(refusalOf(drop())).toBe(STAYS_OPEN);
   });
 
   it("is refused before the upload again once its message is posted", async () => {

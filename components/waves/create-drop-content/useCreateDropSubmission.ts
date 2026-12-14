@@ -1,7 +1,10 @@
 "use client";
 
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
-import type { DropMutationBody } from "./drop-submission.types";
+import type {
+  DropErrorReport,
+  DropMutationBody,
+} from "./drop-submission.types";
 import type { CreateDropInputHandles } from "@/components/waves/CreateDropInput";
 import type { MissingRequirements } from "@/components/waves/utils/getMissingRequirements";
 import { getMissingRequirements } from "@/components/waves/utils/getMissingRequirements";
@@ -548,7 +551,10 @@ export const useCreateDropSubmission = ({
         isDropMode,
       });
 
-      const handleReplyTargetUnavailableError = (error: unknown): boolean => {
+      const handleReplyTargetUnavailableError = (
+        error: unknown,
+        report?: DropErrorReport
+      ): boolean => {
         if (
           dropRequest.reply_to === undefined ||
           !isReplyTargetUnavailableError(error)
@@ -562,6 +568,9 @@ export const useCreateDropSubmission = ({
           dropWithoutReply,
           submittedDraftState
         );
+        if (wasDraftRestored) {
+          report?.draftRestored();
+        }
         setToast({
           type: "error",
           title: t(locale, "waves.chat.replyTargetUnavailableToast.title"),
@@ -607,8 +616,8 @@ export const useCreateDropSubmission = ({
         dropId: optimisticDrop?.id ?? null,
         keepsDraftWhenRefused: true,
         onSuccess: dropModeSubmitCallbacks.onSuccess,
-        onError: (error) => {
-          if (handleReplyTargetUnavailableError(error)) {
+        onError: (error, report) => {
+          if (handleReplyTargetUnavailableError(error, report)) {
             return true;
           }
           return dropModeSubmitCallbacks.onError?.(error);

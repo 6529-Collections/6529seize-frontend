@@ -56,7 +56,7 @@ const WAVE_CLOSED = "This wave is closed, so it can't take new polls.";
 const NOT_MANAGER = "Only the wave's creator and admins can make polls here.";
 const TOO_MANY_OPEN = `This wave already has ${MAX_OPEN_POLLS} open polls. Wait for one to close.`;
 const TDH_NOT_ON_CHAIN =
-  "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again in a few minutes.";
+  "The 6529 Network doesn't have today's TDH yet, so it can't take polls. Try again later.";
 const TDH_UPDATE_DUE =
   "The 6529 Network's daily TDH update is due at 00:00 UTC, which leaves too little time for a poll sent now. Try again after the update. Nothing was signed.";
 const TOO_LONG =
