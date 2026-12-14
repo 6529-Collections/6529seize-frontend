@@ -264,14 +264,14 @@ describe("a change of the wallet's rules", () => {
   });
 
   describe("from rule version 17, a change of who can cancel", () => {
-    // The default rules' STOP rule is P, or B and R together; this one is
-    // P alone. Every set that meets it met the old one, so it only
+    // The default rules' STOP rule is B, or P and R together; this one is
+    // B alone. Every set that meets it met the old one, so it only
     // strengthens, but who can cancel a change is no longer the same.
     const stopNodes = DEFAULT.nodes.filter((n) => n.class === 5);
-    const pAlone: PolicyNode = { class: 5, op: 1, inputs: [], arg: "0x00" };
+    const bAlone: PolicyNode = { class: 5, op: 1, inputs: [], arg: "0x01" };
     const stricterStop: PolicySet2Body = {
       ...DEFAULT,
-      nodes: [...DEFAULT.nodes.filter((n) => n.class !== 5), pAlone],
+      nodes: [...DEFAULT.nodes.filter((n) => n.class !== 5), bAlone],
     };
     const delay = 2 * DAY;
     const recovery = {

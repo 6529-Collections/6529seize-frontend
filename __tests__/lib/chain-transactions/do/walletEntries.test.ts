@@ -788,7 +788,8 @@ describe("the screens of a wallet's own rules", () => {
   });
 
   it("says each stop the chain would refuse, and what waits or that nothing does", () => {
-    const reads = (rules: WalletRulesRead | null, wallet: string = WHO.P) => ({
+    // The default rules' stop rule is B, or P and R together.
+    const reads = (rules: WalletRulesRead | null, wallet: string = WHO.B) => ({
       rules,
       wallet,
       policyDelayMs: DAY,
@@ -805,15 +806,15 @@ describe("the screens of a wallet's own rules", () => {
     expect(stop(CANCEL_KIND.CONTROL, reads(recovery))).toEqual({
       words: "transactions.do.stop.kind",
     });
-    // P meets the default rules' stop rule alone, but no looser change
+    // B meets the default rules' stop rule alone, but no looser change
     // waits; and a wallet with no rules has nothing waiting.
     expect(stop(CANCEL_KIND.WEAKENING, reads(recovery))).toEqual(notFound);
     expect(stop(CANCEL_KIND.WEAKENING, reads(null))).toEqual(notFound);
     expect(stop(CANCEL_KIND.RECOVERY, reads(recovery, WHO.X))).toEqual({
       words: "transactions.records.refused.KEY_NOT_BOUND",
     });
-    // B alone doesn't meet the stop rule, and isn't named to stop alone.
-    expect(stop(CANCEL_KIND.RECOVERY, reads(recovery, WHO.B))).toEqual({
+    // P alone doesn't meet the stop rule, and isn't named to stop alone.
+    expect(stop(CANCEL_KIND.RECOVERY, reads(recovery, WHO.P))).toEqual({
       words: "transactions.records.refused.SIGNER_THRESHOLD",
     });
     const weakening = rulesOf(DEFAULT, {
