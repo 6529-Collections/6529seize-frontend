@@ -687,6 +687,8 @@ export function useLaunchClaimWrites({
   useEffect(() => {
     const txHash = claimWrite.data;
     if (txHash && waitClaimWrite.isSuccess && !claimWriteReverted) {
+      // This effect event handles a wallet receipt. It is not a DOM ref callback.
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-ref-to-parent
       handleConfirmedClaim(txHash);
     }
   }, [claimWrite.data, waitClaimWrite.isSuccess, claimWriteReverted]);
