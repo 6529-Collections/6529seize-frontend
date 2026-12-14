@@ -182,9 +182,12 @@ const membersNow = (reads: OwnRules, nowMs: number): readonly unknown[] => {
 function sameCount(body: DoBody, reads: OwnRules, nowMs: number): DoSay | null {
   const members = body["members"];
   const count = membersNow(reads, nowMs).length;
-  return Array.isArray(members) && members.length !== count
-    ? { words: "transactions.do.rules.sameCount", values: { count } }
-    : null;
+  if (!Array.isArray(members) || members.length === count) {
+    return null;
+  }
+  return count === 1
+    ? { words: "transactions.do.rules.sameCount.one" }
+    : { words: "transactions.do.rules.sameCount", values: { count } };
 }
 
 /** A member's id word, lowercase; null where it has none. */

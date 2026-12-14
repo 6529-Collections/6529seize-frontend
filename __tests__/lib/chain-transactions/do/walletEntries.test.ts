@@ -491,6 +491,35 @@ describe("the screens of a wallet's own rules", () => {
     }
   );
 
+  it.each(["set-signing-rules", "start-recovery"])(
+    "%s keeps a one-member wallet's one member, in words for one",
+    (slug) => {
+      // A wallet whose first rules are in force: P alone.
+      const ONE: PolicySet2Body = {
+        version: 2,
+        members: [{ kind: 1, id: word(WHO.P) }],
+        nodes: [
+          { class: 1, op: 1, inputs: [], arg: "0x00" },
+          { class: 2, op: 1, inputs: [], arg: "0x00" },
+        ],
+        dailyLimit: 0n,
+        recoveryDelayDays: 7,
+        soloStop: 255,
+      };
+      const reads = { rules: rulesOf(ONE), wallet: WHO.P, policyDelayMs: DAY };
+      const now = entry(slug).prefill?.(reads, ctx(WHO.P)) ?? {};
+      const members = now["members"] as readonly unknown[];
+      expect(members).toHaveLength(1);
+      const added = [...members, { kind: 1, id: word(WHO.B) }];
+      expect(guard(slug, { ...now, members: added }, reads)).toEqual({
+        words: "transactions.do.rules.sameCount.one",
+      });
+      expect(EN_US_MESSAGES["transactions.do.rules.sameCount.one"]).toContain(
+        "its one member"
+      );
+    }
+  );
+
   describe("from rule version 17, a change of who can cancel", () => {
     // Rules that treat P and B alike, so swapping them only strengthens;
     // but the rule that cancels a change now names B first, and from rule
