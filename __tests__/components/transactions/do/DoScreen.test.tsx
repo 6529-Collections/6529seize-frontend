@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import DoScreen from "@/components/transactions/do/DoScreen";
@@ -286,6 +292,27 @@ describe("DoScreen: a link's values", () => {
       "/transactions/do/test-delegation: the screen can't start: preset gives useCase a flag it doesn't offer, or no whole number"
     );
     logged.mockRestore();
+  });
+
+  it("can't fill in a change with a field nothing can fill, and reads nothing for it", async () => {
+    const reads = jest.fn(() => Promise.resolve(null));
+    // The expiry is the entry's own and also what the token picked sets:
+    // the entry's mistake, so the form can't fill it.
+    renderScreen(
+      entryWith({
+        reads,
+        fields: {
+          ...ALL_FIXED,
+          tokenId: { kind: "pick", items: () => [], fills: ["expiry"] },
+        },
+      })
+    );
+    expect(
+      await screen.findByText("This page can't fill in this change yet.")
+    ).toBeInTheDocument();
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(reads).not.toHaveBeenCalled();
+    expect(mockQuote).not.toHaveBeenCalled();
   });
 });
 

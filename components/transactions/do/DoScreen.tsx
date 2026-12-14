@@ -88,6 +88,7 @@ function DoReads({
   const form = useMemo(() => formOf(entry), [entry]);
   const id = identity?.principalId ?? null;
   const handle = identity?.handle ?? null;
+  // A form the screen can't fill stops it below, so nothing is read for it.
   const start = useQuery({
     queryKey: txKey("do-start", entry.slug, wallet, id, query),
     queryFn: ({ signal }) =>
@@ -96,6 +97,7 @@ function DoReads({
         identity: id === null ? null : { id, handle },
         signal,
       }),
+    enabled: form.unfilled.length === 0,
     staleTime: 15_000,
     retry: 1,
   });
