@@ -418,7 +418,7 @@ export const GUIDE_PAGES_PART_1: readonly ValidatorGuidePageSource[] = [
       "## Tested",
       "",
       "[Path A's Tested section](/validator/guide/your-computer#tested) covers the Windows and Mac steps. We ran these:",
-      "- 22 November 2026: the Raspberry Pi's steps 2 to 4, with that weekend's test release, up to the wallet's signature. We used an Ubuntu 24.04 Arm cloud server in place of a Pi, reached by its address. It caught up from an older record and followed the network 2 hours 56 minutes after install.",
+      "- 22 November 2026: the Raspberry Pi's steps 2 to 4, with that weekend's test release, up to the wallet's signature. We used an Ubuntu 24.04 Arm cloud server in place of a Pi, reached by its address. It caught up from an older record and followed the 6529 Network 2 hours 56 minutes after install.",
       "- 22 November 2026: a power cut, by stopping and starting a Windows cloud server. The validator came back by itself.",
       "- 23 November 2026, with that week's test release: `validator open --print` printed the link and the `ssh -L` line of step 4.",
       "- 1 December 2026: a fresh Arm cloud server downloaded release 0.30.0's `.deb` from the address in step 3, and its SHA-256 matched 6529's list of releases.",
