@@ -39,6 +39,7 @@ jest.mock("@/components/user/layout/UserPageTab", () => ({
     <div
       data-testid="tab"
       data-active={p.activeTabId === p.tab.id ? "true" : "false"}
+      aria-current={p.activeTabId === p.tab.id ? "page" : undefined}
     >
       {p.tab.id}
     </div>
@@ -105,6 +106,57 @@ const renderTabs = ({
 };
 
 describe("UserPageTabs", () => {
+  it("scrolls the active tab onto the screen when the page opens on it", async () => {
+    renderTabs({ showWaves: true, isIos: false });
+    const row = document.querySelector<HTMLElement>(
+      "[data-profile-tabs-scroll]"
+    )!;
+    const active = document.querySelector<HTMLElement>(
+      '[aria-current="page"]'
+    )!;
+    const box = (left: number, width: number) =>
+      ({
+        left,
+        right: left + width,
+        width,
+        top: 0,
+        bottom: 40,
+        height: 40,
+      }) as DOMRect;
+    row.getBoundingClientRect = () => box(0, 390);
+    active.getBoundingClientRect = () => box(600, 80);
+    const scrollBy = jest.fn();
+    row.scrollBy = scrollBy;
+    await waitFor(() =>
+      expect(scrollBy).toHaveBeenCalledWith({ left: 445, behavior: "instant" })
+    );
+  });
+
+  it("leaves the row where it is when the active tab is on screen", async () => {
+    renderTabs({ showWaves: true, isIos: false });
+    const row = document.querySelector<HTMLElement>(
+      "[data-profile-tabs-scroll]"
+    )!;
+    const active = document.querySelector<HTMLElement>(
+      '[aria-current="page"]'
+    )!;
+    const box = (left: number, width: number) =>
+      ({
+        left,
+        right: left + width,
+        width,
+        top: 0,
+        bottom: 40,
+        height: 40,
+      }) as DOMRect;
+    row.getBoundingClientRect = () => box(0, 390);
+    active.getBoundingClientRect = () => box(100, 80);
+    const scrollBy = jest.fn();
+    row.scrollBy = scrollBy;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
   it("filters tabs based on context and platform", () => {
     renderTabs({ showWaves: false, isIos: false });
     expect(

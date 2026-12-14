@@ -1,0 +1,32 @@
+import "@/i18n/namespaces/transactions";
+
+import type { OpWords } from "./types";
+
+/**
+ * NFTs, tokens and the market: community tokens, collections, works,
+ * mints, NFT transfers and burns, receipts and orders. A token's amounts
+ * are in its own units, never $fake6529. Words in
+ * i18n/messages/transactions.records.assets.en-US.json.
+ */
+export const ASSETS_RECORDS: Readonly<Record<string, OpWords>> = {
+  ASSET_CREATE: {
+    group: "assets",
+    fields: {
+      cap: { show: "units" },
+      initialSupply: { show: "units" },
+    },
+  },
+  ASSET_MINT: { group: "assets", fields: { amount: { show: "units" } } },
+  ASSET_BURN: { group: "assets", fields: { amount: { show: "units" } } },
+  COLLECTION_CREATE: { group: "assets" },
+  WORK_CREATE: { group: "assets" },
+  NFT_MINT: { group: "assets" },
+  NFT_TRANSFER: { group: "assets" },
+  NFT_BURN: { group: "assets" },
+  CREATOR_ACCEPT: { group: "assets" },
+  CLASS_ADD: { group: "assets", fields: { cap: { show: "units" } } },
+  RECEIPT_ACCEPT: { group: "assets" },
+  ORDER_CREATE: { group: "assets" },
+  ORDER_CANCEL: { group: "assets" },
+  ORDER_FILL: { group: "assets" },
+};

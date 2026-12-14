@@ -7,6 +7,8 @@ import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
+import LazyBodyLoading from "@/components/utils/lazy-load/LazyBodyLoading";
 import clsx from "clsx";
 import {
   useContext,
@@ -17,17 +19,28 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
-import RepCategoryDetails from "./RepCategoryDetails";
 import RepCategoryPill from "./RepCategoryPill";
 import {
   canShowPersonalRepContribution,
   type RepDirection,
 } from "./UserPageRep.helpers";
+import type RepCategoryDetailsComponent from "./RepCategoryDetails";
+
+// A category's details are in their own chunk: saving a contribution brings
+// the chain rating writer, which a page that only shows an identity doesn't
+// need. The list fetches them ahead of the first open: on hover or focus,
+// on the visitor's first interaction with the page, or once the browser is
+// idle. Opening never depends on that: they load on demand too.
+const categoryDetailsLoader = createLazyComponentLoader<
+  ComponentProps<typeof RepCategoryDetailsComponent>
+>(() => import("./RepCategoryDetails"));
+const RepCategoryDetails = categoryDetailsLoader.Loaded;
 
 type CategoryLayout = {
   readonly key: string;
@@ -129,6 +142,16 @@ export default function RepCategoryList({
   const listRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const category = categories.find((item) => item.category === open);
+  const canContribute = canShowPersonalRepContribution(
+    profile,
+    activeProfileProxy?.created_by ?? connectedProfile
+  );
+  // Whoever can save a contribution finds the details loaded by the first
+  // open; hovering or focusing the list fetches them for anyone.
+  categoryDetailsLoader.usePreloadEarly(canContribute);
+  const detailsReady = categoryDetailsLoader.useIsReady({
+    enabled: open !== null,
+  });
   // Refresh live amounts without moving the editor under a different tag.
   const orderedCategories = useMemo(() => {
     if (!selection || !category) return categories;
@@ -226,7 +249,7 @@ export default function RepCategoryList({
             : categories.map((item) => item.category),
       });
   };
-  const details =
+  const loadedDetails =
     category && open ? (
       <RepCategoryDetails
         key={`${category.category}:${connectedProfile?.id ?? "visitor"}:${activeProfileProxy?.id ?? "self"}`}
@@ -277,6 +300,9 @@ export default function RepCategoryList({
         }
       />
     ) : null;
+  // Until the details' chunk arrives, a spinner holds their place.
+  const details =
+    loadedDetails && !detailsReady ? <LazyBodyLoading /> : loadedDetails;
   const moreLabel = getMoreLabel(locale, hidden, isFetchingNextPage);
   const panelEnd = Math.min(
     joined?.end ?? layout?.end ?? visible.length - 1,
@@ -299,6 +325,8 @@ export default function RepCategoryList({
     <>
       <div
         ref={mobile ? undefined : listRef}
+        onPointerEnter={categoryDetailsLoader.preload}
+        onFocus={categoryDetailsLoader.preload}
         className={clsx(
           "tw-relative tw-flex tw-min-w-0 tw-flex-wrap tw-items-start",
           mobile ? "tw-w-full tw-gap-1.5" : "tw-gap-2"
@@ -308,10 +336,7 @@ export default function RepCategoryList({
           <RepCategoryPill
             key={`tag:${item.category}`}
             category={item}
-            showPersonalContribution={canShowPersonalRepContribution(
-              profile,
-              activeProfileProxy?.created_by ?? connectedProfile
-            )}
+            showPersonalContribution={canContribute}
             direction={direction}
             linkAvatars={!isTouchDevice}
             onOpenContributors={(selected) => show(selected.category)}

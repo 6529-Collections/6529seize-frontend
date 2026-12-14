@@ -46,6 +46,9 @@ import ProfileHeaderRelationshipActions, {
   type ProfileModerationControls,
 } from "./ProfileHeaderRelationshipActions";
 import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
+import { ChainSinceLine } from "../identity-page/IdentityHeaderChain";
+import HeaderRingSlot from "./HeaderRingSlot";
+import HeaderWebsite, { getWebsiteStatement } from "./HeaderWebsite";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
   PROFILE_MOBILE_ACTION_CLASS,
@@ -130,7 +133,6 @@ type ProfileHeaderActionColumnProps = Readonly<{
   followHandle: string | null;
   moderationControls: ProfileModerationControls;
   profile: ApiIdentity;
-  showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
 }>;
 
@@ -141,7 +143,6 @@ function ProfileHeaderActionColumn({
   followHandle,
   moderationControls,
   profile,
-  showSubscriptionStatus,
   websiteAction,
 }: ProfileHeaderActionColumnProps) {
   if (!canManageProfilePreferences && !websiteAction && !followHandle) {
@@ -155,7 +156,7 @@ function ProfileHeaderActionColumn({
   if (followHandle) visibilityClass = "tw-flex";
   const desktopLayoutClass = isApp
     ? ""
-    : `lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-1 lg:tw-w-auto lg:tw-flex-none lg:tw-self-start lg:tw-pb-2 lg:tw-pt-0 ${topPaddingClass}`;
+    : `lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-w-auto lg:tw-flex-none lg:tw-self-start lg:tw-pb-2 lg:tw-pt-0 ${topPaddingClass}`;
   return (
     <div
       className={`tw-col-start-2 tw-row-start-1 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${desktopLayoutClass} ${visibilityClass}`}
@@ -193,11 +194,6 @@ function ProfileHeaderActionColumn({
           />
         ) : null}
       </div>
-      {showSubscriptionStatus ? (
-        <div className={isApp ? "tw-hidden" : "tw-hidden lg:tw-block"}>
-          <UserPageHeaderSubscriptionStatus profile={profile} layout="subtle" />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -220,6 +216,7 @@ type ProfileHeaderContentProps = Readonly<{
   showAbout: boolean;
   showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
+  websiteStatement: CicStatement | null;
 }>;
 
 function ProfileHeaderContent({
@@ -240,11 +237,12 @@ function ProfileHeaderContent({
   showAbout,
   showSubscriptionStatus,
   websiteAction,
+  websiteStatement,
 }: ProfileHeaderContentProps) {
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-gap-x-6"}`}
+        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-grid-rows-[auto_auto_auto_1fr] lg:tw-gap-x-6"}`}
       >
         <div
           className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
@@ -279,6 +277,7 @@ function ProfileHeaderContent({
                 mainAddress={mainAddress}
                 level={profile.level}
                 profileEnabledAt={profileEnabledAt}
+                metaAccessory={<ChainSinceLine profile={profile} />}
                 variant="full"
                 titleAccessory={
                   moderationControls.isSuspended ||
@@ -304,10 +303,11 @@ function ProfileHeaderContent({
             followHandle={followHandle}
             moderationControls={moderationControls}
             profile={profile}
-            showSubscriptionStatus={showSubscriptionStatus}
             websiteAction={websiteAction}
           />
         </div>
+
+        <HeaderRingSlot profile={profile} name={profileLabel} />
 
         {websiteAction ? (
           <div
@@ -327,6 +327,15 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
+        {websiteStatement ? (
+          <div
+            className={`tw-mb-4 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
+            data-header-website-phone=""
+          >
+            <HeaderWebsite statement={websiteStatement} />
+          </div>
+        ) : null}
+
         {showSubscriptionStatus ? (
           <div className={isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}>
             <UserPageHeaderSubscriptionStatus
@@ -342,13 +351,30 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        <div className="tw-mt-4 tw-flex tw-items-center sm:tw-mt-6 lg:tw-col-span-2 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-mt-4">
+        <div className="tw-mt-4 tw-flex tw-items-center sm:tw-mt-6 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-mt-4">
           <UserPageHeaderStats
             profile={profile}
             handleOrWallet={normalizedHandleOrWallet}
             followersCount={followersCount}
           />
         </div>
+
+        {!isApp && (websiteStatement || showSubscriptionStatus) ? (
+          <div
+            className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-4 lg:tw-self-start lg:tw-pt-5"
+            data-header-details=""
+          >
+            {websiteStatement ? (
+              <HeaderWebsite statement={websiteStatement} />
+            ) : null}
+            {showSubscriptionStatus ? (
+              <UserPageHeaderSubscriptionStatus
+                profile={profile}
+                layout="subtle"
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -522,6 +548,10 @@ export default function UserPageHeaderClient({
   );
 
   const showAbout = aboutStatement !== null;
+  const websiteStatement = useMemo(
+    () => getWebsiteStatement(statements),
+    [statements]
+  );
 
   const websiteAction =
     cmsWebsiteHref && profile.handle
@@ -738,6 +768,7 @@ export default function UserPageHeaderClient({
           showAbout={showAbout}
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
+          websiteStatement={websiteStatement}
         />
       </section>
       <MobileWrapperConfirmationDialog
