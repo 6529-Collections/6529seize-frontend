@@ -92,6 +92,21 @@ describe("bodyOf: leaf kinds", () => {
     });
   });
 
+  it("takes commas that group digits in threes, and refuses a comma anywhere else", () => {
+    const fields = [leaf("n", u32, { kind: "number" })];
+    expect(read(fields, { n: "1,024" }).body).toEqual({ n: 1024 });
+    for (const typed of ["1,5", "10,00", "1,0000", ",100", "100,"]) {
+      expect(read(fields, { n: typed }).problems.get("n")?.words).toBe(
+        "transactions.doScreen.problem.whole"
+      );
+    }
+    const signed = [leaf("s", i64, { kind: "number" })];
+    expect(read(signed, { s: "-1,000" }).body).toEqual({ s: "-1000" });
+    expect(read(signed, { s: "-1,00" }).problems.get("s")?.words).toBe(
+      "transactions.doScreen.problem.whole"
+    );
+  });
+
   it("says a number is out of the field's range in words", () => {
     const fields = [leaf("n", u8, { kind: "number", min: 1n, max: 64n })];
     expect(read(fields, { n: "0" }).problems.get("n")).toEqual({

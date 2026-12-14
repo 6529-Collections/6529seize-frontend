@@ -6,7 +6,7 @@ import type { CeType } from "@/lib/chain/codec/schema";
 import { addressWord } from "@/lib/chain-identity/state";
 import { docCid } from "@/lib/chain-waves/docs";
 
-import { checksumOk, handleOf } from "../send";
+import { checksumOk, groupsOk, handleOf } from "../send";
 import { whole } from "../typedValues";
 
 import { isPlaces, type DoBody } from "./entry";
@@ -87,9 +87,11 @@ function intRange(type: CeType): {
 }
 
 /**
- * A whole number, within the type's range and the field's. `show` writes
- * a limit as the person reads it (an amount in its own units, not its
- * base units).
+ * A whole number, within the type's range and the field's. Commas may
+ * group its digits in threes, as Send takes them (send.ts `groupsOk`);
+ * a comma anywhere else is refused, never dropped, so "1,5" isn't read
+ * as 15. `show` writes a limit as the person reads it (an amount in its
+ * own units, not its base units).
  */
 export function wholeNumber(
   text: string,
@@ -97,6 +99,10 @@ export function wholeNumber(
   limits: { readonly min?: bigint; readonly max?: bigint },
   show: (n: bigint) => string = (n) => n.toString()
 ): Parsed {
+  const digits = text.startsWith("-") ? text.slice(1) : text;
+  if (digits.includes(",") && !groupsOk(digits)) {
+    return say(`${P}.whole`);
+  }
   const plain = text.replace(/,/g, "");
   if (!/^-?\d{1,78}$/.test(plain)) {
     return say(`${P}.whole`);
