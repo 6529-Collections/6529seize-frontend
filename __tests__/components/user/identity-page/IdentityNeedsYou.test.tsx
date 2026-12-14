@@ -301,7 +301,7 @@ describe("IdentityNeedsYou", () => {
       }
       render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Couldn't read what waits for you on the 6529 chain."
+        "Couldn't read what waits for you on the 6529 Network."
       );
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(refetch).toHaveBeenCalledTimes(1);

@@ -227,7 +227,7 @@ describe("UserPageWallets", () => {
     expect(screen.getByText("3,200.00")).toBeInTheDocument();
     expect(screen.getByText("0.00")).toBeInTheDocument();
     expect(
-      screen.getByText("8 NFTs on the 6529 chain, from 2 works · 120 GOLD")
+      screen.getByText("8 NFTs on the 6529 Network, from 2 works · 120 GOLD")
     ).toBeInTheDocument();
     expect(
       screen.getByText("25.00 $fake6529 waiting to claim")
@@ -401,7 +401,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(mockChainWallets?.["rejoinWaitMs"]).toBeNull();
     expect(
       document.querySelector('[data-own-tools-state="reading"]')
-    ).toHaveTextContent("Reading the 6529 chain");
+    ).toHaveTextContent("Reading the 6529 Network");
   });
 
   it("says the fee settings' read failed where the fees sit, with Try again", () => {
@@ -602,7 +602,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     );
     expect(
       document.querySelector('[data-own-tools-state="reading"]')
-    ).toHaveTextContent("Reading the 6529 chain");
+    ).toHaveTextContent("Reading the 6529 Network");
     expect(manageLine()).toBeNull();
     jest.mocked(useChainIdentityData).mockReturnValue({
       ...chainData(undefined, { refresh }),
@@ -782,14 +782,14 @@ describe("UserPageWallets when the holdings read stopped at its cap", () => {
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(
       screen.getByText(
-        "At least 20,000 NFTs on the 6529 chain, from at least 1 work · 120 GOLD"
+        "At least 20,000 NFTs on the 6529 Network, from at least 1 work · 120 GOLD"
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No NFTs found in a partial check of the 6529 chain")
+      screen.getByText("No NFTs found in a partial check of the 6529 Network")
     ).toBeInTheDocument();
     // A full read still says it plainly.
-    expect(screen.getByText("No NFTs on the 6529 chain")).toBeInTheDocument();
+    expect(screen.getByText("No NFTs on the 6529 Network")).toBeInTheDocument();
   });
 });
 

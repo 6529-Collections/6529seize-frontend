@@ -1098,7 +1098,7 @@ async function settleIdentityPage(page: Page, readsEnd = true) {
     page.getByRole("main").locator("[data-identity-coming]")
   ).toBeVisible({ timeout: PAGE_TIMEOUT });
   if (readsEnd) {
-    await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+    await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
       timeout: 30_000,
     });
   }

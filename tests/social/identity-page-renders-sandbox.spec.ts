@@ -327,7 +327,7 @@ async function settle(page: Page) {
   ).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+  await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
     timeout: 30_000,
   });
   // Let images and fonts finish before the pictures.
@@ -529,7 +529,7 @@ for (const width of WIDTHS) {
                 }
                 if (scenario.gateway === "control-down" && tab === "control") {
                   await expect(
-                    page.getByText("Couldn't read the 6529 chain.")
+                    page.getByText("Couldn't read the 6529 Network.")
                   ).toBeVisible({ timeout: 30_000 });
                 }
                 if (tab === "wallets") {

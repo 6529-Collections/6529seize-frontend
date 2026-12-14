@@ -275,7 +275,7 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     expect(screen.queryByTestId("session")).not.toBeInTheDocument();
     expect(
       document.querySelector('[data-own-tools-state="reading"]')
-    ).toHaveTextContent("Reading the 6529 chain");
+    ).toHaveTextContent("Reading the 6529 Network");
   });
 
   it("says where the rules change, with no link back to /network/identity", () => {

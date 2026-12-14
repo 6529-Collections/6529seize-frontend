@@ -342,7 +342,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     } as never);
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Reading the 6529 chain"
+      "Reading the 6529 Network"
     );
     expect(
       screen.queryByRole("button", { name: "Edit your details" })
@@ -421,7 +421,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
       );
       await waitFor(() => expect(byWallet).toHaveBeenCalledTimes(2));
       expect(screen.getByRole("status")).toHaveTextContent(
-        "Reading the 6529 chain"
+        "Reading the 6529 Network"
       );
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     } finally {
