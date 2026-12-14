@@ -1197,8 +1197,8 @@ for (const width of WIDTHS) {
         "An Ethereum proof, which validators' software usually sends: the wallet that sent it, and no fee."
       );
 
-      // An escrow in the currency: its amounts in $fake6529, under labels
-      // of its own.
+      // A held payment in the currency: its amounts in $fake6529, under
+      // labels of its own.
       const escrow = id("71");
       setup.state.ops.set(
         escrow,
@@ -1224,17 +1224,17 @@ for (const width of WIDTHS) {
         })
       );
       await open(escrow, "done");
-      await expect(sentence).toHaveText("@northlight set up an escrow.");
+      await expect(sentence).toHaveText("@northlight set up a held payment.");
       await expect(what.getByText("Target amount")).toBeVisible();
       await expect(what.getByText("12.50 $fake6529")).toBeVisible();
       await expect(what.getByText("Rated")).toHaveCount(0);
-      await expect(what.getByText("Kind of escrow")).toHaveCount(0);
+      await expect(what.getByText("Kind of held payment")).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "record-escrow",
-        "An escrow in $fake6529, final: its target and starting amounts, who runs it, and its deadline."
+        "A held payment in $fake6529, final: its target and starting amounts, who runs it, and its deadline."
       );
 
       // An order priced in a token: its prices in that token's units.

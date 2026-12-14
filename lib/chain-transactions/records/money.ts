@@ -179,6 +179,8 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
     },
   },
   PROPOSAL_EXECUTE: { group: "money" },
+  // Each escrow operation's own refusals (chain-exec handlers/escrow.rs),
+  // in the words its screen shows before the wallet signs.
   ESCROW_CREATE: {
     group: "money",
     fields: {
@@ -187,11 +189,48 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
         label: "transactions.records.ESCROW_CREATE.fields.target",
       },
     },
+    refused: ["NOT_FOUND", "TARGET_INACTIVE", "INSUFFICIENT_BALANCE"],
   },
-  ESCROW_FUND: { group: "money" },
-  ESCROW_RELEASE: { group: "money" },
-  ESCROW_REFUND: { group: "money" },
-  ESCROW_CANCEL: { group: "money" },
+  ESCROW_FUND: {
+    group: "money",
+    refused: [
+      "FIELD_BOUND",
+      "ESCROW_ASSET_RETIRED",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "ESCROW_TERMINAL",
+      "ESCROW_PAST_DEADLINE",
+      "OVERBOOKED",
+      "INSUFFICIENT_BALANCE",
+      // From rule version 17, a wallet with a daily limit can't
+      // pay more than its rolling window allows at once (chain-exec
+      // `holds.rs` step 9, 0x042F, the amount's field).
+      "OVER_WINDOW",
+    ],
+  },
+  ESCROW_RELEASE: {
+    group: "money",
+    refused: [
+      "ESCROW_ASSET_RETIRED",
+      "ESCROW_TERMINAL",
+      "ESCROW_NOT_FUNDED",
+      "ESCROW_CONDITION_UNMET",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "ESCROW_PAST_DEADLINE",
+    ],
+  },
+  ESCROW_REFUND: {
+    group: "money",
+    refused: ["ESCROW_ASSET_RETIRED", "ESCROW_TERMINAL", "ESCROW_NOT_DUE"],
+  },
+  ESCROW_CANCEL: {
+    group: "money",
+    refused: [
+      "ESCROW_ASSET_RETIRED",
+      "ESCROW_TERMINAL",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "ESCROW_PAST_DEADLINE",
+    ],
+  },
   FEE_SPONSOR_SET: {
     group: "money",
     fields: {
@@ -200,8 +239,12 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
       totalCap: FEE,
       perBeneficiaryDayCap: FEE_OR_NONE,
     },
+    refused: ["TARGET_INACTIVE", "INSUFFICIENT_BALANCE"],
   },
-  FEE_SPONSOR_REVOKE: { group: "money" },
+  FEE_SPONSOR_REVOKE: {
+    group: "money",
+    refused: ["NOT_FOUND", "NOT_AUTHORIZED_FOR_OBJECT"],
+  },
   CHANNEL_OPEN: { group: "money" },
   CHANNEL_CLAIM: { group: "money" },
   CHANNEL_CLOSE_COOP: { group: "money" },

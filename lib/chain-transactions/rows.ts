@@ -81,12 +81,37 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("money", "ask", "BALANCE_TRANSFER", screen("/transactions/ask")),
     row("money", "escrowHold", "ESCROW_CREATE", APP),
     row("money", "escrowPrize", "ESCROW_CREATE", APP),
-    row("money", "escrowFund", "ESCROW_FUND", APP),
-    row("money", "escrowRelease", "ESCROW_RELEASE", APP),
-    row("money", "escrowRefund", "ESCROW_REFUND", APP),
-    row("money", "escrowCancel", "ESCROW_CANCEL", APP),
+    row(
+      "money",
+      "escrowFund",
+      "ESCROW_FUND",
+      screen("/transactions/do/add-to-held-payment")
+    ),
+    row(
+      "money",
+      "escrowRelease",
+      "ESCROW_RELEASE",
+      screen("/transactions/do/pay-out-held-payment")
+    ),
+    row(
+      "money",
+      "escrowRefund",
+      "ESCROW_REFUND",
+      screen("/transactions/do/send-held-payment-back")
+    ),
+    row(
+      "money",
+      "escrowCancel",
+      "ESCROW_CANCEL",
+      screen("/transactions/do/cancel-held-payment")
+    ),
     row("money", "sponsor", "FEE_SPONSOR_SET", APP),
-    row("money", "sponsorEnd", "FEE_SPONSOR_REVOKE", APP),
+    row(
+      "money",
+      "sponsorEnd",
+      "FEE_SPONSOR_REVOKE",
+      screen("/transactions/do/end-sponsorship")
+    ),
     row("money", "delay", "PAYMENT_HOLD", NOT_YET),
     row("money", "awardsHow", "AWARD_DELIVERY_SET", NOT_YET),
     row("money", "awardsClaim", "AWARD_CLAIM", NOT_YET),

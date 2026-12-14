@@ -28,6 +28,10 @@ const SCHEMAS = opSchemasOf(CHAIN_OPS);
 
 /** The chain's result names (chain-tx codes.rs) that records give words to. */
 const CHAIN_RESULTS = new Set([
+  // Step 6's bound on a field, codes.rs 0x0109: ESCROW_FUND's amount of 0 or
+  // above the supply cap (chain-tx escrow.rs check_fund, line 333, release
+  // 0.31.12).
+  "FIELD_BOUND",
   "IDENTITY_HELD",
   "WALLET_LOCKED",
   "FEE_UNCOVERED",
@@ -81,6 +85,17 @@ const CHAIN_RESULTS = new Set([
   "GRANT_LIMIT",
   "GRANT_NOT_LIVE",
   "SKIP_RANGE",
+  // Escrow's, 0x2B01 to 0x2B07.
+  "ESCROW_TERMINAL",
+  "OVERBOOKED",
+  "ESCROW_NOT_FUNDED",
+  "ESCROW_NOT_DUE",
+  "ESCROW_CONDITION_UNMET",
+  "ESCROW_PAST_DEADLINE",
+  "ESCROW_ASSET_RETIRED",
+  // Delayed large payments' window, 0x042F (chain-tx codes.rs, rule
+  // version 17).
+  "OVER_WINDOW",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
@@ -265,6 +280,12 @@ describe("the words of every transaction's record", () => {
     expect(
       refusalKey("RATING_SET", { code: "0x0109", name: "FIELD_BOUND" })
     ).toBeNull();
+    expect(
+      refusalKey("ESCROW_FUND", { code: "0x042f", name: "OVER_WINDOW" })
+    ).toBe("transactions.records.ESCROW_FUND.refused.OVER_WINDOW");
+    expect(has("transactions.records.ESCROW_FUND.refused.OVER_WINDOW")).toBe(
+      true
+    );
     expect(refusalKey(null, null)).toBeNull();
   });
 
@@ -278,5 +299,22 @@ describe("the words of every transaction's record", () => {
     const banned =
       /\b(xTDH|seat|seats|principal|roster|attest\w*|CID|profile|opType|nonce)\b/i;
     expect(record.filter(([, text]) => banned.test(text))).toEqual([]);
+  });
+
+  it("calls money kept until it is paid out a held payment, on every screen and record", () => {
+    const words = Object.entries(messages).filter(([key]) =>
+      key.startsWith("transactions.")
+    );
+    expect(words.filter(([, text]) => /escrow/i.test(text))).toEqual([]);
+    for (const op of [
+      "ESCROW_CREATE",
+      "ESCROW_FUND",
+      "ESCROW_RELEASE",
+      "ESCROW_REFUND",
+      "ESCROW_CANCEL",
+    ]) {
+      expect(messages[`transactions.records.${op}.label`]).toBe("Held payment");
+    }
+    expect(messages["transactions.fields.escrowId"]).toBe("Held payment");
   });
 });
