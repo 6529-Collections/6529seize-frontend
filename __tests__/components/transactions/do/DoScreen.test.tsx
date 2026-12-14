@@ -174,6 +174,50 @@ beforeEach(() => {
   mockRecord.mockClear();
 });
 
+describe("DoScreen: a kind of change the network doesn't take yet", () => {
+  const NOT_YET = "The 6529 Network doesn't take this kind of change yet.";
+
+  it("says so, reads nothing and asks for no fee when GET /v1/ops doesn't list it", () => {
+    mockOps = { ...OPS, names: new Set<string>() };
+    const reads = jest.fn(() => Promise.resolve(null));
+    renderScreen(entryWith({ reads }));
+    expect(screen.getByText(NOT_YET)).toBeInTheDocument();
+    expect(reads).not.toHaveBeenCalled();
+    expect(mockQuote).not.toHaveBeenCalled();
+  });
+
+  it("says the same before the rule version its operation opens at", () => {
+    const later = jest.replaceProperty(SIGNED_OPS, "DELEGATION_SET", {
+      ...SIGNED_OPS.DELEGATION_SET,
+      fromRule: OPS.ruleVersion + 1,
+    });
+    try {
+      const reads = jest.fn(() => Promise.resolve(null));
+      renderScreen(entryWith({ reads }));
+      expect(screen.getByText(NOT_YET)).toBeInTheDocument();
+      expect(reads).not.toHaveBeenCalled();
+      expect(mockQuote).not.toHaveBeenCalled();
+    } finally {
+      later.restore();
+    }
+  });
+
+  it("opens the form at the rule version its operation opens at", async () => {
+    const later = jest.replaceProperty(SIGNED_OPS, "DELEGATION_SET", {
+      ...SIGNED_OPS.DELEGATION_SET,
+      fromRule: OPS.ruleVersion,
+    });
+    try {
+      const reads = jest.fn(() => Promise.resolve(null));
+      renderScreen(entryWith({ reads }));
+      await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(NOT_YET)).not.toBeInTheDocument();
+    } finally {
+      later.restore();
+    }
+  });
+});
+
 describe("DoScreen: a link's values", () => {
   it("stops at a value the entry refuses, before anything is read", () => {
     const reads = jest.fn(() => Promise.resolve(null));
