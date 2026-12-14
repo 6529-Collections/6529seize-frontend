@@ -29,7 +29,7 @@ export type FlagsHow = Extract<FormField["how"], { kind: "flags" }>;
 export type FileHow = Extract<FormField["how"], { kind: "file" }>;
 
 /** How a text field's entry encodes its text to bytes (entry.ts `bytes`). */
-export type TextBytes = NonNullable<
+type TextBytes = NonNullable<
   Extract<FormField["how"], { kind: "text" }>["bytes"]
 >;
 

@@ -16,7 +16,6 @@ import type { MessageKey } from "@/i18n/messages";
 import { u8 } from "@/lib/chain/codec/schema";
 import type { DoPickItem } from "@/lib/chain-transactions/do/entry";
 import type { Typed } from "@/lib/chain-transactions/do/fieldValues";
-import { DO_FILE_MAX_BYTES } from "@/lib/chain-transactions/do/fileItems";
 import {
   fileOf,
   flagsOf,
@@ -379,7 +378,7 @@ describe("a file field", () => {
   it("refuses a file over 1 MB before reading any of it", async () => {
     const onTyped = jest.fn();
     render(<FileField onTyped={onTyped} />);
-    const big = fileOfBytes(new Uint8Array(DO_FILE_MAX_BYTES + 1), "big.txt");
+    const big = fileOfBytes(new Uint8Array(1_048_576 + 1), "big.txt");
     choose(big.file);
     expect(
       await screen.findByText("This file is over 1 MB. Choose a smaller one.")

@@ -32,10 +32,11 @@ import {
   type FileHow,
   type FileTyped,
   type FlagsHow,
-  type TextBytes,
 } from "@/lib/chain-transactions/do/kinds";
 import { typedOf } from "@/lib/chain-transactions/do/typedOf";
 import { TYPED_WORDS } from "@/tests/support/typedWords";
+
+type TextBytes = Parameters<typeof textBytesOf>[1];
 
 /**
  * The flags, file, word and encoded-text fields of a /transactions/do form
