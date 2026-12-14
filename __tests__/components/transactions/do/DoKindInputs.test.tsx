@@ -417,8 +417,11 @@ describe("a file field", () => {
 
   it("tells the person their file stays in the browser, and how big it can be", () => {
     render(<FileField onTyped={jest.fn()} />);
+    // The note under the field stays empty until there is a problem. The
+    // test's description reader joins that empty part after the hint with a
+    // space, which browsers trim.
     expect(screen.getByLabelText("Wallets")).toHaveAccessibleDescription(
-      "Your file is read in your browser and never uploaded. It can be up to 1 MB of text."
+      /^Your file is read in your browser and never uploaded\. It can be up to 1 MB of text\.\s*$/
     );
   });
 
