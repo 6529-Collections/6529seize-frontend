@@ -1286,10 +1286,8 @@ describe("the screens of an identity's permissions", () => {
         },
         { words: "transactions.do.permitAccept.kinds", values: { count: 2 } },
         { words: "transactions.records.HANDLE_CLAIM.label" },
-        {
-          words: "transactions.do.permitAccept.kind.other",
-          values: { code: "0x0999" },
-        },
+        // A kind the page can't name is said in plain words, not by its code.
+        { words: "transactions.do.permitAccept.kind.other" },
         {
           words: "transactions.do.permitAccept.starts",
           values: { time: time(offer.notBefore) },
@@ -1486,5 +1484,11 @@ describe("what each screen's opening words promise", () => {
     );
     expect(chain).toEqual([]);
     expect(messages["transactions.do.refused"]).toMatch(/^The 6529 Network /);
+  });
+
+  it("says a kind of transaction it can't name in plain words, with no code", () => {
+    const other = messages["transactions.do.permitAccept.kind.other"];
+    expect(other).toBe("A kind of transaction this page can't name yet");
+    expect(other).not.toMatch(/0x|\{|type/i);
   });
 });

@@ -104,15 +104,15 @@ async function readAccept(ctx: DoContext): Promise<AcceptReads> {
   };
 }
 
-/** A kind of transaction a permission covers, by its record's label. */
+/**
+ * A kind of transaction a permission covers, by its record's label; in
+ * plain words where the page has none for it, never by its code.
+ */
 function kindSay(code: number, opNames: AcceptReads["opNames"]): DoSay {
   const name = opNames[code] ?? null;
   return name !== null && wordsFor(name) !== null
     ? { words: recordKey(name, "label") }
-    : {
-        words: "transactions.do.permitAccept.kind.other",
-        values: { code: `0x${code.toString(16).padStart(4, "0")}` },
-      };
+    : { words: "transactions.do.permitAccept.kind.other" };
 }
 
 /**

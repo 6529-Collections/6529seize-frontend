@@ -353,7 +353,7 @@
   "transactions.do.permitAccept.from": "{identity} gave this permission.",
   "transactions.do.permitAccept.kinds": "It covers {count} kinds of transaction:",
   "transactions.do.permitAccept.kinds.one": "It covers one kind of transaction:",
-  "transactions.do.permitAccept.kind.other": "Transaction type {code}",
+  "transactions.do.permitAccept.kind.other": "A kind of transaction this page can't name yet",
   "transactions.do.permitAccept.starts": "It starts on {time}.",
   "transactions.do.permitAccept.ends": "It ends on {time}.",
   "transactions.do.permitAccept.noEnd": "It has no end date.",
