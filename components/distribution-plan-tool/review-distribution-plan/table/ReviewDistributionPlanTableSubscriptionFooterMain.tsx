@@ -13,7 +13,6 @@ import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
-import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
 import {
   CheckCircleIcon,
@@ -52,11 +51,12 @@ function getPublishBlockReason(
 ): MessageKey | null {
   if (!overview?.is_normalized) return "emma.review.publishNeedsFinalization";
   if (overview.photos_count <= 0) return "emma.review.publishNeedsPhotos";
-  const airdrops =
-    overview.artist_airdrops_count +
-    overview.team_airdrops_count +
-    (overview.network_museum_airdrops_count ?? 0);
-  if (airdrops <= 0) return "emma.review.publishNeedsAirdrops";
+  if (overview.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum)
+    return overview.network_museum_airdrops_count === 1
+      ? null
+      : "emma.review.publishNeedsNetworkMuseum";
+  if (overview.artist_airdrops_count + overview.team_airdrops_count <= 0)
+    return "emma.review.publishNeedsAirdrops";
   return null;
 }
 
@@ -549,30 +549,34 @@ export function SubscriptionFooterMain({
               handleClose={onClosePhotos}
             />
           )}
-          {airdropUploadDialog && (
-            <DistributionPhaseAirdropsModal
-              show={airdropUploadDialog.isOpen}
-              onAfterLeave={onAirdropUploadAfterLeave}
-              plan={distributionPlan}
-              phase={airdropUploadDialog.value}
-              isUploading={uploadingAirdropsPhase === airdropUploadDialog.value}
-              handleClose={onCloseUploadAirdrops}
-              confirmedTokenId={confirmedTokenId}
-              onUpload={onUploadAirdrops}
-            />
-          )}
-          {airdropViewerDialog && (
-            <DistributionPhaseAirdropsViewerModal
-              show={airdropViewerDialog.isOpen}
-              onAfterLeave={onAirdropViewerAfterLeave}
-              phase={airdropViewerDialog.value}
-              confirmedTokenId={confirmedTokenId}
-              rows={viewedAirdrops}
-              isLoading={viewingAirdropsPhase === airdropViewerDialog.value}
-              error={viewedAirdropsError}
-              handleClose={onCloseViewAirdrops}
-            />
-          )}
+          {airdropUploadDialog &&
+            (!networkMuseum || airdropUploadDialog.value !== "team") && (
+              <DistributionPhaseAirdropsModal
+                show={airdropUploadDialog.isOpen}
+                onAfterLeave={onAirdropUploadAfterLeave}
+                plan={distributionPlan}
+                phase={airdropUploadDialog.value}
+                isUploading={
+                  uploadingAirdropsPhase === airdropUploadDialog.value
+                }
+                handleClose={onCloseUploadAirdrops}
+                confirmedTokenId={confirmedTokenId}
+                onUpload={onUploadAirdrops}
+              />
+            )}
+          {airdropViewerDialog &&
+            (!networkMuseum || airdropViewerDialog.value !== "team") && (
+              <DistributionPhaseAirdropsViewerModal
+                show={airdropViewerDialog.isOpen}
+                onAfterLeave={onAirdropViewerAfterLeave}
+                phase={airdropViewerDialog.value}
+                confirmedTokenId={confirmedTokenId}
+                rows={viewedAirdrops}
+                isLoading={viewingAirdropsPhase === airdropViewerDialog.value}
+                error={viewedAirdropsError}
+                handleClose={onCloseViewAirdrops}
+              />
+            )}
         </>
       )}
     </div>

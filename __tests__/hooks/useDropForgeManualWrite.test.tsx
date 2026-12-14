@@ -89,6 +89,25 @@ it("opens the wallet directly for a claim without a Drop Forge launch", async ()
   expect(localStorage.getItem(key)).toBeNull();
 });
 
+it("coordinates the Museum action even on a manual-only claim", async () => {
+  const { result } = renderHook(() =>
+    useDropForgeManualWrite("creator", 123, undefined, null, {
+      fingerprint: "initial",
+      coordinate: false,
+    })
+  );
+  const write = jest.fn();
+  await act(async () => {
+    await result.current.execute(write, "NETWORK_MUSEUM_AIRDROP");
+  });
+  expect(beginForgeManual).toHaveBeenCalledWith(
+    "creator",
+    123,
+    "NETWORK_MUSEUM_AIRDROP"
+  );
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
 it("registers the new hash with the category and lease of its write, ignoring pre-existing data", async () => {
   const hook = setup("old-hash");
   const write = jest.fn();

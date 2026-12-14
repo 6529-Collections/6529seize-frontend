@@ -1,3 +1,4 @@
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { ConnectorNotConnectedError } from "@wagmi/core";
 import { useLaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
@@ -149,6 +150,30 @@ describe("airdrop transaction summaries", () => {
       );
     }
   );
+
+  it("keeps a confirmed Museum copy disabled when recording completion fails", async () => {
+    updateMintingClaimAction.mockRejectedValueOnce(
+      new Error("Could not save completion")
+    );
+    const { result, rerender } = renderHook(useTestWrites, {
+      initialProps: {},
+    });
+    act(() => {
+      result.current.actions.runAirdropWrite({
+        actionLabel: "Airdrop Network Museum",
+        mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+        entries: [{ wallet: WALLET_A, amount: 1 }],
+      });
+    });
+    await act(async () => {
+      rerender({ data: "0x123", receiptSuccess: true });
+    });
+    expect(result.current.actions.museumAirdropConfirmed).toBe(true);
+    expect(updateMintingClaimAction).toHaveBeenCalledWith({
+      action: NETWORK_MUSEUM_AIRDROP_ACTION,
+      completed: true,
+    });
+  });
 
   it("keeps Research's selected quantity fixed through submission and success", () => {
     const initialProps: HarnessOptions = {};

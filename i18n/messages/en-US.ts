@@ -3446,6 +3446,8 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  "airdropPolicy.epoch1": "Airdrop Policy: Epoch 1",
+  "airdropPolicy.networkMuseum": "Airdrop Policy: Network Museum",
   "artworkAlerts.label": "Artwork alerts",
   "artworkAlerts.on": "On",
   "artworkAlerts.off": "Off",

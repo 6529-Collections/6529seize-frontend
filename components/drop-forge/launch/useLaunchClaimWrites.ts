@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { getAddress, isAddress, parseEther } from "viem";
 import type {
   useSendTransaction,
@@ -100,7 +101,16 @@ export function useLaunchClaimWrites({
   executePayment,
   runConnectedAction,
 }: Readonly<UseLaunchClaimWritesParams>) {
+  const claimReceipt = waitClaimWrite.data;
+  const claimWriteReverted =
+    typeof claimReceipt === "object" &&
+    claimReceipt !== null &&
+    "status" in claimReceipt &&
+    claimReceipt.status === "reverted";
+  const museumClaim = `${forgeMintingChain.id}:${forgeMintingContract}:${claimId}`;
   const {
+    confirmedMuseumClaim,
+    setConfirmedMuseumClaim,
     claim,
     selectedPhase,
     setSelectedPhase,
@@ -682,6 +692,19 @@ export function useLaunchClaimWrites({
     handledClaimWriteSuccessTxHashRef.current = txHash;
     const pendingMintingClaimAction = pendingMintingClaimActionRef.current;
     pendingMintingClaimActionRef.current = null;
+    if (
+      pendingMintingClaimAction === NETWORK_MUSEUM_AIRDROP_ACTION &&
+      claimWriteReverted
+    ) {
+      setClaimTxModal((prev) => ({
+        airdrop: prev?.airdrop,
+        status: "error",
+        txHash,
+        actionLabel: prev?.actionLabel,
+        message: "Transaction failed",
+      }));
+      return;
+    }
     refetchOnChainClaim().catch(() => undefined);
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
@@ -689,6 +712,8 @@ export function useLaunchClaimWrites({
       txHash,
       actionLabel: prev?.actionLabel,
     }));
+    if (pendingMintingClaimAction === NETWORK_MUSEUM_AIRDROP_ACTION)
+      setConfirmedMuseumClaim(museumClaim);
     if (pendingMintingClaimAction) {
       updateMintingClaimAction({
         action: pendingMintingClaimAction,
@@ -698,8 +723,11 @@ export function useLaunchClaimWrites({
   }, [
     claimWrite.data,
     waitClaimWrite.isSuccess,
+    claimWriteReverted,
     refetchOnChainClaim,
     updateMintingClaimAction,
+    museumClaim,
+    setConfirmedMuseumClaim,
   ]);
 
   useEffect(() => {
@@ -757,6 +785,7 @@ export function useLaunchClaimWrites({
   }, [payArtistWrite.data, waitPayArtistWrite.error]);
 
   return {
+    museumAirdropConfirmed: confirmedMuseumClaim === museumClaim,
     runClaimWriteForPhase,
     runAirdropWrite,
     runResearchAirdropWrite,

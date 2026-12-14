@@ -44,6 +44,7 @@ function openPhase0(policy: ApiMemesAirdropPolicy, completed = false) {
 it("sends a single independent Museum copy with a named manual category", () => {
   const write = openPhase0(ApiMemesAirdropPolicy.NetworkMuseum);
   expect(screen.getByText("Airdrop Policy: Network Museum")).toBeVisible();
+  expect(screen.getByText(allocation.wallet)).toHaveClass("tw-break-all");
   expect(
     screen.queryByRole("button", { name: /airdrop team/i })
   ).not.toBeInTheDocument();

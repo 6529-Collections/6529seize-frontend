@@ -15,6 +15,7 @@ import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 
 export function useLaunchClaimState(claimId: number) {
   const [claim, setClaim] = useState<MintingClaim | null>(null);
+  const [confirmedMuseumClaim, setConfirmedMuseumClaim] = useState<string>();
   const [roots, setRoots] = useState<MintingClaimsRootItem[] | null>(null);
   const [rootsLoading, setRootsLoading] = useState(false);
   const [rootsError, setRootsError] = useState<string | null>(null);
@@ -97,6 +98,8 @@ export function useLaunchClaimState(claimId: number) {
   > | null>(null);
 
   return {
+    confirmedMuseumClaim,
+    setConfirmedMuseumClaim,
     claim,
     setClaim,
     roots,

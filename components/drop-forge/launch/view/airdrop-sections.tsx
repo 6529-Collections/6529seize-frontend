@@ -1,3 +1,4 @@
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -59,6 +60,7 @@ function DropForgeAirdropSummaryActionRow({
   recipient?: string | undefined;
   inlineStatus?: ComponentProps<typeof DropForgeInlineStatus>["status"];
 }>) {
+  const locale = useBrowserLocale();
   const isCompleted = action?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || actionPending !== null;
@@ -74,15 +76,12 @@ function DropForgeAirdropSummaryActionRow({
         onActionToggle={onActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
-        <DropForgeFieldBox label="Address Count / Total Airdrops">
+        <DropForgeFieldBox label={t(locale, "dropForge.airdropCounts")}>
           {loading
             ? "loading / loading"
-            : `${summary.addresses.toLocaleString()} / ${summary.totalAirdrops.toLocaleString()}`}
+            : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
           {recipient && (
-            <span
-              className="tw-block tw-truncate tw-font-mono tw-text-sm tw-text-iron-300"
-              title={recipient}
-            >
+            <span className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-iron-300">
               {recipient}
             </span>
           )}
@@ -146,7 +145,6 @@ export function DropForgePhase0AirdropsSection({
   }
 
   const networkMuseum = airdropPolicy === ApiMemesAirdropPolicy.NetworkMuseum;
-  const museumActionName = "NETWORK_MUSEUM_AIRDROP";
   const museumStatus = inlineStatuses?.museum;
   const museumInFlightOrComplete =
     museumStatus?.key === "submitted" ||
@@ -190,7 +188,9 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           artistAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Artist x${artistAirdropSummary.totalAirdrops.toLocaleString()}`}
+        buttonLabel={t(locale, "dropForge.airdropArtistCount", {
+          count: formatInteger(locale, artistAirdropSummary.totalAirdrops),
+        })}
         onClick={() =>
           runAirdropWrite({
             entries: artistAirdrops,
@@ -227,14 +227,16 @@ export function DropForgePhase0AirdropsSection({
             runAirdropWrite({
               entries: museumAirdrop ? [museumAirdrop] : null,
               actionLabel: "Airdrop Network Museum",
-              mintingClaimAction: museumActionName,
+              mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
             })
           }
-          action={mintingClaimActionsByName[museumActionName] ?? null}
+          action={
+            mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null
+          }
           claimWritePending={claimWritePending}
           actionPending={mintingClaimActionPending}
           onActionToggle={onMintingClaimActionToggle}
-          showCompletionToggle={false}
+          showCompletionToggle={museumStatus === undefined}
           recipient={museumAirdrop?.wallet}
         />
       ) : (
@@ -250,7 +252,9 @@ export function DropForgePhase0AirdropsSection({
             phase0AirdropsLoading ||
             teamAirdropSummary.totalAirdrops <= 0
           }
-          buttonLabel={`Airdrop Team x${teamAirdropSummary.totalAirdrops.toLocaleString()}`}
+          buttonLabel={t(locale, "dropForge.airdropTeamCount", {
+            count: formatInteger(locale, teamAirdropSummary.totalAirdrops),
+          })}
           onClick={() =>
             runAirdropWrite({
               entries: teamAirdrops,

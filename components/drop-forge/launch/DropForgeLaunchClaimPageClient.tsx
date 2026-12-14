@@ -1,5 +1,7 @@
 "use client";
 
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
+
 import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims-api";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
 import { withLocalManualSubmission } from "./DropForgeInlineStatus";
@@ -288,6 +290,7 @@ export default function DropForgeLaunchClaimPageClient({
   });
 
   const {
+    museumAirdropConfirmed,
     runAirdropWrite,
     runResearchAirdropWrite,
     runPayArtistWrite,
@@ -436,7 +439,15 @@ export default function DropForgeLaunchClaimPageClient({
         runAirdropWrite={runAirdropWrite}
         subscriptionAirdropSections={subscriptionAirdropSections}
         mintingClaimActionsByName={
-          mintingClaimActionViewState.mintingClaimActionsByName
+          museumAirdropConfirmed
+            ? {
+                ...mintingClaimActionViewState.mintingClaimActionsByName,
+                [NETWORK_MUSEUM_AIRDROP_ACTION]: {
+                  action: NETWORK_MUSEUM_AIRDROP_ACTION,
+                  completed: true,
+                },
+              }
+            : mintingClaimActionViewState.mintingClaimActionsByName
         }
         mintingClaimActionPending={
           mintingClaimActionViewState.mintingClaimActionPending

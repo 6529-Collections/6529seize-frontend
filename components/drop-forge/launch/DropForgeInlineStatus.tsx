@@ -1,3 +1,4 @@
+import { NETWORK_MUSEUM_AIRDROP_LABEL } from "@/constants/network-museum-airdrop";
 import type { ReactNode } from "react";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -65,7 +66,7 @@ export function withLocalManualSubmission(
   const labels: Record<string, string> = {
     ARTIST_AIRDROP: "Airdrop - Artist",
     TEAM_AIRDROP: "Airdrop - Team",
-    NETWORK_MUSEUM_AIRDROP: "Airdrop - Network Museum",
+    NETWORK_MUSEUM_AIRDROP: NETWORK_MUSEUM_AIRDROP_LABEL,
     PHASE0_AIRDROP: "Phase 0 Subscription Airdrops",
     PHASE1_AIRDROP: "Phase 1 Subscription Airdrops",
     PHASE2_AIRDROP: "Phase 2 Subscription Airdrops",
@@ -253,7 +254,7 @@ export function getLaunchInlineStatuses(
   const byLabel = (label: string) =>
     airdrops.filter((action) => normalize(action.label) === normalize(label));
   const museumAction = initial
-    ? byLabel("Airdrop - Network Museum")[0]
+    ? byLabel(NETWORK_MUSEUM_AIRDROP_LABEL)[0]
     : undefined;
   let museum: Status | undefined;
   if (museumAction?.state === State.Confirmed && !museumAction.observed) {

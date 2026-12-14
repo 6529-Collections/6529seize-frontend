@@ -7,7 +7,6 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
-import "@/i18n/namespaces/drop-forge";
 import {
   faDownload,
   faShareNodes,
@@ -129,7 +128,7 @@ export function NetworkMuseumAirdropAssetRow({
   return (
     <div className={assetRowClass}>
       <span className="tw-text-sm tw-font-medium tw-text-iron-100">
-        {t(locale, "dropForge.networkMuseum")}
+        {t(locale, "emma.review.assetNetworkMuseum")}
       </span>
       <span className="tw-justify-self-end tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-400 @[36rem]:tw-justify-self-start @[36rem]:tw-text-left">
         {loading ? "…" : formatAirdropCounts(locale, addresses, count)}

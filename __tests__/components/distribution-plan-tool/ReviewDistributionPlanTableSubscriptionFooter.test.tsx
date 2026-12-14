@@ -1181,7 +1181,7 @@ it("shows the Network Museum as a fixed allocation with no Team upload", async (
       createOverview({
         airdrop_policy: ApiMemesAirdropPolicy.NetworkMuseum,
         network_museum_airdrops_count: 1,
-        artist_airdrops_count: 20,
+        artist_airdrops_count: 0,
         is_normalized: true,
         photos_count: 1,
       })
@@ -1192,9 +1192,33 @@ it("shows the Network Museum as a fixed allocation with no Team upload", async (
   ).toBeVisible();
   expect(screen.getByText("Network Museum")).toBeVisible();
   expect(
+    screen.getByRole("button", { name: "Publish to GitHub" })
+  ).toBeEnabled();
+  expect(
     screen.getByRole("button", { name: "Upload Artist Airdrops" })
   ).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Upload Team Airdrops" })
   ).not.toBeInTheDocument();
+});
+
+it("requires the Museum copy even if old Team allocations are present", async () => {
+  jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockResolvedValue(
+      createOverview({
+        airdrop_policy: ApiMemesAirdropPolicy.NetworkMuseum,
+        network_museum_airdrops_count: 0,
+        team_airdrops_count: 20,
+        is_normalized: true,
+        photos_count: 1,
+      })
+    );
+  render(<TestWrapper initialTokenId="595" />);
+  expect(
+    await screen.findByText("Airdrop Policy: Network Museum")
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Publish to GitHub" })
+  ).toBeDisabled();
 });
