@@ -27,6 +27,7 @@ import {
 } from "@/lib/chain-waves/groupWriters";
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
 import { writeChainPollCreate } from "@/lib/chain-waves/pollWriters";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 import {
   writeChainWaveGroup,
   writeChainWaveSettings,
@@ -246,6 +247,14 @@ describe("each waves writer while the gateway catches up", () => {
           anonymous: false,
           onlyPosters: false,
           closeTime: Date.now() + 3_600_000,
+        }),
+    ],
+    [
+      "a count of a result",
+      () =>
+        countChainResult(config, WALLET, {
+          decisionId: DECISION,
+          scope: WAVE_UUID,
         }),
     ],
     [

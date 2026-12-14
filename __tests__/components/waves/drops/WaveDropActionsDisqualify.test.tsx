@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
 import { invalidateChainEntryQueries } from "@/components/chain-waves/useChainEntryWriters";
@@ -8,9 +14,15 @@ import WaveDropActionsDisqualify from "@/components/waves/drops/WaveDropActionsD
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import {
+  ChainResultPendingError,
+  disqualifyChainEntry,
+} from "@/lib/chain-waves/moderationWriters";
+import { readSettlement } from "@/lib/chain-waves/settlement";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 
 const MOCK_WALLET = "0x1111111111111111111111111111111111111111";
+const DECISION = `0x${"d4".repeat(32)}` as const;
 const mockSetToast = jest.fn();
 let mockActive = true;
 let mockModerator = true;
@@ -41,6 +53,16 @@ jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
 jest.mock("@/lib/chain-waves/moderationWriters", () => ({
   MAX_REASON_LENGTH: 500,
   disqualifyChainEntry: jest.fn(),
+  ChainResultPendingError: jest.requireActual(
+    "@/lib/chain-waves/moderationWriters"
+  ).ChainResultPendingError,
+}));
+jest.mock("@/lib/chain-waves/settlement", () => ({
+  ...jest.requireActual("@/lib/chain-waves/settlement"),
+  readSettlement: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/settlementWriter", () => ({
+  countChainResult: jest.fn(),
 }));
 jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   invalidateChainEntryQueries: jest.fn(),
@@ -264,6 +286,145 @@ describe("the disqualify confirmation", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(mockSetToast).not.toHaveBeenCalled();
+  });
+
+  it("offers to count a result that is waiting, then disqualifies again", async () => {
+    // One count takes fewer entries than the result holds.
+    jest.mocked(readSettlement).mockResolvedValue({
+      decisionId: DECISION,
+      counted: true,
+      due: true,
+      occurrence: 4,
+      resultTime: 0,
+      activeEntries: 40,
+      scored: 0,
+      perRequest: 16,
+    });
+    jest.mocked(countChainResult).mockResolvedValue({
+      decisionId: DECISION,
+      txId: `0x${"c3".repeat(32)}`,
+      occurrence: 4,
+      maxEntries: 40,
+    });
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "This decision's next result is waiting to be counted, and the 6529 Network takes no disqualification until it is. Count it here, then disqualify the entry."
+      )
+    );
+    expect(dialog).toHaveTextContent(
+      "Your wallet signs it and pays the fee from its own $fake6529."
+    );
+    // The refusal's shared sentence isn't shown as an error: the count is.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(readSettlement).toHaveBeenCalledWith(DECISION, expect.anything());
+
+    const action = await screen.findByRole("button", {
+      name: "Count the result",
+    });
+    expect(dialog).toHaveTextContent(
+      "This result has 40 entries left to count. One count takes up to 16 of them, so it needs about 3 counts."
+    );
+    // Once counted, the next result isn't due, and nothing of it is
+    // counted yet.
+    jest.mocked(readSettlement).mockResolvedValue({
+      decisionId: DECISION,
+      counted: true,
+      due: false,
+      occurrence: 5,
+      resultTime: 0,
+      activeEntries: 40,
+      scored: 0,
+      perRequest: 16,
+    });
+    fireEvent.click(action);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. It's in a block and becomes final in a few minutes."
+    );
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "The result is counted. Disqualify the entry now."
+      )
+    );
+    expect(dialog).not.toHaveTextContent("waiting to be counted");
+    // The next result's entries aren't left over from this count.
+    expect(dialog).not.toHaveTextContent("entries left to count");
+    expect(
+      screen.queryByRole("button", { name: "Count the result" })
+    ).toBeNull();
+    expect(countChainResult).toHaveBeenCalledWith(
+      expect.anything(),
+      MOCK_WALLET,
+      expect.objectContaining({
+        decisionId: DECISION,
+        scope: "wave-1",
+        shown: { occurrence: 4 },
+      })
+    );
+
+    jest.mocked(disqualifyChainEntry).mockResolvedValueOnce({
+      entryId: `0x${"e4".repeat(32)}`,
+      txId: `0x${"c4".repeat(32)}`,
+      reasonCid: `0x01551220${"ab".repeat(32)}`,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(disqualifyChainEntry).toHaveBeenCalledTimes(2);
+  });
+
+  it("says when the waiting result can't be read, and reads it again", async () => {
+    let failRead: (error: Error) => void = () => undefined;
+    jest.mocked(readSettlement).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        failRead = reject;
+      })
+    );
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+
+    // While the read is under way, nothing says it failed.
+    await waitFor(() => expect(readSettlement).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    await act(async () => {
+      failRead(new Error("The gateway didn't answer."));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Where this decision's result stands couldn't be read from the 6529 Network, so it can't be counted from here yet. Try again."
+    );
+    expect(
+      screen.queryByRole("button", { name: "Count the result" })
+    ).toBeNull();
+
+    jest.mocked(readSettlement).mockResolvedValue({
+      decisionId: DECISION,
+      counted: true,
+      due: true,
+      occurrence: 4,
+      resultTime: 0,
+      activeEntries: 40,
+      scored: 0,
+      perRequest: 50,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("button", { name: "Count the result" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Count it here, then disqualify the entry."
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("closes and says so when the write was sent but no block held it in time", async () => {

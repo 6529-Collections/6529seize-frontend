@@ -23,7 +23,10 @@ export const WAVES_RECORDS: Readonly<Record<string, OpWords>> = {
   VOTE_RELEASE: { group: "waves" },
   POLL_CREATE: { group: "waves" },
   POLL_BALLOT_SET: { group: "waves" },
-  SETTLEMENT_REQUEST: { group: "waves" },
+  SETTLEMENT_REQUEST: {
+    group: "waves",
+    refused: ["RESULT_NOT_DUE", "DECISION_NOT_OPEN"],
+  },
   GROUP_CREATE: { group: "waves" },
   GROUP_REPLACE: { group: "waves" },
   ROLE_GRANT: { group: "waves" },

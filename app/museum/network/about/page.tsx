@@ -306,8 +306,11 @@ function DraftAbout({
   catalogue,
   safe,
 }: Readonly<{ catalogue: Catalogue | null; safe: Address | null }>) {
-  // The section is left out when the records file no text it can link.
-  const worksGroups = catalogue === null ? [] : howTheMuseumWorks(catalogue);
+  // The Questions line needs no records, so the section shows even when the
+  // registry could not be read.
+  const worksGroups = howTheMuseumWorks(
+    catalogue ?? { aboutTexts: [], policies: [] }
+  );
   return (
     <>
       <header className="tw-max-w-3xl">
