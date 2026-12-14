@@ -110,8 +110,9 @@ export function nextProfileFields(
 ): Map<string, string> {
   const fields = new Map(current?.fields ?? []);
   for (const [key, value] of Object.entries(edits)) {
-    // An edit typed back to the current value leaves that value untouched.
-    if (value !== undefined && value !== fields.get(key)) {
+    // An edit typed back to the current value leaves that value untouched;
+    // a field the document doesn't have reads as empty, as in the form.
+    if (value !== undefined && value !== (fields.get(key) ?? "")) {
       fields.set(key, value.trim());
     }
   }

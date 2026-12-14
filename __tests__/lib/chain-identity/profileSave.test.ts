@@ -287,6 +287,23 @@ describe("saving the profile", () => {
     });
   });
 
+  it("adds no key for an empty edit of a field the document doesn't have", () => {
+    const current = {
+      principal: PRINCIPAL,
+      version: 3,
+      prev: "0x" as const,
+      fields: new Map([["banner1", "#1F3A8A"]]),
+    };
+    expect(
+      Object.fromEntries(
+        nextProfileFields(current, { banner1: "", banner2: "" })
+      )
+    ).toEqual({ banner1: "" });
+    expect(
+      Object.fromEntries(nextProfileFields(null, { website: "" }))
+    ).toEqual({});
+  });
+
   it("signs, stores, then drafts the next version with prev the current CID", async () => {
     const order: string[] = [];
     const onWalletPrompt = jest.fn(() => order.push("prompt"));
