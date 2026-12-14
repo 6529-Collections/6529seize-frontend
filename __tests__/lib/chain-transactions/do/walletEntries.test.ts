@@ -1421,8 +1421,17 @@ describe("what each screen's opening words promise", () => {
       "transactions.do.rules.first",
       "transactions.do.rules.atOnce",
     ]) {
-      expect(messages[key]).toMatch(/\bonce the 6529 chain takes\b/i);
+      expect(messages[key]).toMatch(/\b[Oo]nce the 6529 Network takes\b/);
       expect(messages[key]).not.toMatch(/block/i);
     }
+  });
+
+  it("names the 6529 Network, never the 6529 chain", () => {
+    const chain = Object.entries(messages).filter(
+      ([key, text]) =>
+        key.startsWith("transactions.") && /6529 chain/i.test(text)
+    );
+    expect(chain).toEqual([]);
+    expect(messages["transactions.do.refused"]).toMatch(/^The 6529 Network /);
   });
 });
