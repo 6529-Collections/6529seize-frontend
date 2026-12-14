@@ -18,7 +18,8 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
  * sentence and none of its details, so each burn's sentence says what it
  * burns and how much, from the body alone; a body it can't read keeps the
  * plain sentence. An NFT's class is named in the sentence only, and the
- * record's details show its serial only for a numbered one.
+ * record's details show its number only for a numbered one. Two refusals
+ * whose words state what the chain does are held to it.
  */
 
 const SCHEMAS = opSchemasOf(CHAIN_OPS);
@@ -146,9 +147,10 @@ describe("an NFT burn's record", () => {
     }
   });
 
-  it("keeps the class out of its details, and shows the serial only for a numbered NFT", () => {
+  it("keeps the class out of its details, and shows the number only for a numbered NFT, by the sentence's word", () => {
     const plain = details(modelOf("NFT_BURN", alike, "final"));
     expect(plain).not.toHaveProperty("Class");
+    expect(plain).not.toHaveProperty("Number");
     expect(plain).not.toHaveProperty("Serial");
     const numbered = details(
       modelOf(
@@ -158,6 +160,28 @@ describe("an NFT burn's record", () => {
       )
     );
     expect(numbered).not.toHaveProperty("Class");
-    expect(numbered["Serial"]).toBe("17");
+    expect(numbered).not.toHaveProperty("Serial");
+    expect(numbered["Number"]).toBe("17");
+  });
+
+  it("says both things the chain can't find for a burn: the class, or a numbered NFT", () => {
+    // chain-exec handlers/nft.rs: class_for_serial's existing_class, and
+    // held_unit's NOT_FOUND on field 3 for a number with no NFT.
+    const words = t("en-US", "transactions.records.NFT_BURN.refused.NOT_FOUND");
+    expect(words).toMatch(/class/);
+    expect(words).toMatch(/number/);
+  });
+});
+
+describe("a creator's answer to a draft work", () => {
+  it("says a draft is gone only once refused, which anyone may do after its time ran out", () => {
+    // chain-exec handlers/nft.rs: an expired draft stays (DRAFT_EXPIRED)
+    // until `refuse` deletes it.
+    const words = t(
+      "en-US",
+      "transactions.records.CREATOR_ACCEPT.refused.NOT_FOUND"
+    );
+    expect(words).toMatch(/refused/);
+    expect(words).not.toMatch(/expired draft is deleted/);
   });
 });

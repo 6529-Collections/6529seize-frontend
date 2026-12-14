@@ -1,12 +1,9 @@
 import "@/i18n/namespaces/transactions";
+import { shortTokenId as shortId } from "@/lib/chain-assets/pickers";
 
 import { figureText } from "./format";
 import { say } from "./parts";
 import type { BodyReader, OpWords, RecordSay, SayContext } from "./types";
-
-/** "0x1234…cdef": a token or a work, as the burn screens name it. */
-const shortId = (word: string): string =>
-  `${word.slice(0, 6)}…${word.slice(-4)}`;
 
 /**
  * A token burn's sentence, from the body alone, so the review before
@@ -102,8 +99,13 @@ export const ASSETS_RECORDS: Readonly<Record<string, OpWords>> = {
     refused: ["NOT_FOUND", "UNIT_STATE", "INSUFFICIENT_HOLDING"],
     fields: {
       // The sentence names the class, so its small index stays hidden as
-      // any other code. The serial only for a numbered NFT, never its 0.
-      serial: { show: "number", when: (body) => body.int("serial") !== 0n },
+      // any other code. The serial only for a numbered NFT, never its 0,
+      // as "Number", the word the sentence uses for it.
+      serial: {
+        show: "number",
+        label: "transactions.records.NFT_BURN.fields.serial",
+        when: (body) => body.int("serial") !== 0n,
+      },
     },
   },
   CREATOR_ACCEPT: {
