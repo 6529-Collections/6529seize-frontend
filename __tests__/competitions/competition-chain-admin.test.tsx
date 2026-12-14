@@ -95,6 +95,21 @@ jest.mock("@/helpers/competition.helpers", () => ({
 jest.mock("@/services/api/competitions-api", () => ({
   performCompetitionAction: jest.fn(),
   invalidateCompetition: jest.fn(),
+  competitionScope: jest.requireActual("@/services/api/competitions-api")
+    .competitionScope,
+}));
+jest.mock("@/lib/chain-waves/settlement", () => ({
+  ...jest.requireActual("@/lib/chain-waves/settlement"),
+  readSettlement: jest.fn(async () => ({
+    decisionId: `0x${"d4".repeat(32)}`,
+    counted: true,
+    due: true,
+    occurrence: 2,
+    resultTime: 0,
+    activeEntries: 40,
+    scored: 0,
+    perRequest: 50,
+  })),
 }));
 jest.mock("@/components/competitions/CompetitionAppearance", () => () => null);
 jest.mock(
@@ -367,7 +382,7 @@ it("says results are paused from the 6529 Network's pauses", () => {
   expect(screen.queryByText(/Results are paused/)).not.toBeInTheDocument();
 });
 
-it("says why Pause or Resume waits instead of offering it", () => {
+it("says why Pause or Resume waits instead of offering it", async () => {
   const at = NOW + 150_000;
   mockChain = chainState({ pauseWait: { kind: "result", at } });
   const { unmount } = render(<CompetitionAdmin paused={false} />);
@@ -383,9 +398,13 @@ it("says why Pause or Resume waits instead of offering it", () => {
   render(<CompetitionAdmin paused={false} />);
   expect(
     screen.getByText(
-      "This decision is counting its result. Pausing and resuming come back once it's counted."
+      "This decision's next result is waiting to be counted. Pausing and resuming come back once it's counted."
     )
   ).toBeInTheDocument();
+  // Anyone can ask for the count: it is offered where the wait is said.
+  expect(
+    await screen.findByRole("button", { name: "Count the result" })
+  ).toBeEnabled();
 });
 
 it("holds Pause until a pause sent but not yet in a block expires at its start", async () => {

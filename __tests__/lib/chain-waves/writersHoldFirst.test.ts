@@ -26,6 +26,7 @@ import {
   writeChainGroupReplace,
 } from "@/lib/chain-waves/groupWriters";
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 import {
   writeChainWaveGroup,
   writeChainWaveSettings,
@@ -231,6 +232,14 @@ describe("each waves writer while the gateway catches up", () => {
         disqualifyChainEntry(config, WALLET, {
           dropId: "drop-1",
           reason: "Not the brief",
+        }),
+    ],
+    [
+      "a count of a result",
+      () =>
+        countChainResult(config, WALLET, {
+          decisionId: DECISION,
+          scope: WAVE_UUID,
         }),
     ],
     [

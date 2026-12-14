@@ -138,7 +138,7 @@
   "transactions.rows.votes.voteRelease.name": "Take votes back",
   "transactions.rows.votes.voteRelease.line": "Frees your votes in a decision to use again. A wallet in your identity signs.",
   "transactions.rows.votes.settle.name": "Settle a result",
-  "transactions.rows.votes.settle.line": "Counts a decision's result once its voting ends. Anyone in the wave can; your wallet signs and pays the fee.",
+  "transactions.rows.votes.settle.line": "Counts a decision's result once its voting ends. Anyone in the wave can; your wallet signs it, which costs a fee in $fake6529.",
   "transactions.rows.votes.ballot.name": "Answer a poll",
   "transactions.rows.votes.ballot.line": "Your answer to a poll in a wave. A wallet in your identity signs.",
   "transactions.rows.votes.poll.name": "Start a poll",
