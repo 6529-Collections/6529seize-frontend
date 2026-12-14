@@ -135,6 +135,7 @@ function nextScheduledAction(launch: ApiDropForgeLaunch, now: number) {
 const recoveryCategories = {
   [ManualAction.ArtistAirdrop]: "dropForge.manualCategory.artist",
   [ManualAction.TeamAirdrop]: "dropForge.manualCategory.team",
+  [ManualAction.NetworkMuseumAirdrop]: "dropForge.manualCategory.networkMuseum",
   [ManualAction.Phase0Airdrop]: "dropForge.manualCategory.phase0",
   [ManualAction.Phase1Airdrop]: "dropForge.manualCategory.phase1",
   [ManualAction.Phase2Airdrop]: "dropForge.manualCategory.phase2",

@@ -1,3 +1,4 @@
+import type { MintingClaim } from "@/generated/models/MintingClaim";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
@@ -227,6 +228,8 @@ function DropForgePhaseConfigurationSection({
   selectedPhaseActionLabel,
   claimWritePending,
   showPhase0AirdropSections,
+  airdropPolicy,
+  museumAirdrop,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -260,6 +263,8 @@ function DropForgePhaseConfigurationSection({
   selectedPhaseActionLabel: string;
   claimWritePending: boolean;
   showPhase0AirdropSections: boolean;
+  airdropPolicy: MintingClaim["airdrop_policy"];
+  museumAirdrop: MintingClaim["network_museum_airdrop"];
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
   isInitialized: boolean;
@@ -357,6 +362,8 @@ function DropForgePhaseConfigurationSection({
       <DropForgePhase0AirdropsSection
         inlineStatuses={inlineStatuses}
         visible={showPhase0AirdropSections}
+        airdropPolicy={airdropPolicy}
+        museumAirdrop={museumAirdrop}
         phase0AirdropsError={phase0AirdropsError}
         phase0AirdropsLoading={phase0AirdropsLoading}
         isInitialized={isInitialized}

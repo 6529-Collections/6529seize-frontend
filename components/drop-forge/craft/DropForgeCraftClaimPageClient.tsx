@@ -6,6 +6,8 @@ import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import DropForgeMediaTypePill from "@/components/drop-forge/DropForgeMediaTypePill";
 import { DropForgePermissionFallback } from "@/components/drop-forge/DropForgePermissionFallback";
+import AirdropPolicyPill from "@/components/drop-forge/AirdropPolicyPill";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import DropForgeTestnetIndicator from "@/components/drop-forge/DropForgeTestnetIndicator";
 import { getClaimSeason } from "@/components/drop-forge/claimTraitsData";
@@ -246,10 +248,19 @@ export default function DropForgeCraftClaimPageClient({
             hasPendingChanges={hasPendingPageChanges}
           />
         </DropForgeAccordionSection>
-        <DropForgeAccordionSection title="Distribution" defaultOpen={false}>
+        <DropForgeAccordionSection
+          title="Distribution"
+          defaultOpen={false}
+          headerRight={<AirdropPolicyPill policy={claim.airdrop_policy} />}
+          showHeaderRightWhenOpen
+          showHeaderRightWhenClosed
+        >
           <DistributionSection
             claimId={claimId}
             summariesRefreshNonce={distributionSummariesRefreshNonce}
+            networkMuseum={
+              claim.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum
+            }
           />
         </DropForgeAccordionSection>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import AirdropPolicyPill from "@/components/drop-forge/AirdropPolicyPill";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import CircleLoader, {
   CircleLoaderSize,
@@ -41,6 +43,7 @@ import {
 import { DistributionPhotosViewerModal } from "./ReviewDistributionPlanTableSubscriptionFooterPhotosViewer";
 import {
   AirdropAssetRow,
+  NetworkMuseumAirdropAssetRow,
   PhotosAssetRow,
 } from "./ReviewDistributionPlanTableSubscriptionAssetRows";
 
@@ -50,7 +53,9 @@ function getPublishBlockReason(
   if (!overview?.is_normalized) return "emma.review.publishNeedsFinalization";
   if (overview.photos_count <= 0) return "emma.review.publishNeedsPhotos";
   const airdrops =
-    overview.artist_airdrops_count + overview.team_airdrops_count;
+    overview.artist_airdrops_count +
+    overview.team_airdrops_count +
+    (overview.network_museum_airdrops_count ?? 0);
   if (airdrops <= 0) return "emma.review.publishNeedsAirdrops";
   return null;
 }
@@ -351,6 +356,8 @@ export function SubscriptionFooterMain({
     : publishBlockReason;
   const published = overview?.github_publication;
   const claim = Number(confirmedTokenId);
+  const networkMuseum =
+    overview?.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum;
 
   return (
     <div className="tw-min-w-0 tw-pb-3 tw-@container">
@@ -362,6 +369,7 @@ export function SubscriptionFooterMain({
           })}
         </span>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+          <AirdropPolicyPill policy={overview?.airdrop_policy} />
           <Button variant="secondary" size="sm" onClick={onChangeTokenId}>
             {t(locale, "emma.review.changeToken")}
           </Button>
@@ -381,24 +389,32 @@ export function SubscriptionFooterMain({
           </Button>
         </div>
       </div>
-      {(["artist", "team"] as const).map((phase) => (
-        <AirdropAssetRow
-          key={phase}
-          phase={phase}
-          overview={overview}
-          loadingCount={isLoadingOverview}
-          viewing={viewingAirdropsPhase === phase}
-          uploading={uploadingAirdropsPhase === phase}
-          uploadDisabled={uploadingAirdropsPhase !== null}
-          downloading={downloadingAirdropsPhases[phase]}
-          onView={() => onShowViewAirdrops(phase)}
-          onUpload={() => onShowUploadAirdrops(phase)}
-          onDownload={() => onDownloadAirdrops(phase)}
-          onShare={
-            canShareAirdrops ? () => onShareAirdrops?.(phase) : undefined
-          }
+      {(["artist", "team"] as const)
+        .filter((phase) => !networkMuseum || phase === "artist")
+        .map((phase) => (
+          <AirdropAssetRow
+            key={phase}
+            phase={phase}
+            overview={overview}
+            loadingCount={isLoadingOverview}
+            viewing={viewingAirdropsPhase === phase}
+            uploading={uploadingAirdropsPhase === phase}
+            uploadDisabled={uploadingAirdropsPhase !== null}
+            downloading={downloadingAirdropsPhases[phase]}
+            onView={() => onShowViewAirdrops(phase)}
+            onUpload={() => onShowUploadAirdrops(phase)}
+            onDownload={() => onDownloadAirdrops(phase)}
+            onShare={
+              canShareAirdrops ? () => onShareAirdrops?.(phase) : undefined
+            }
+          />
+        ))}
+      {networkMuseum && (
+        <NetworkMuseumAirdropAssetRow
+          count={overview.network_museum_airdrops_count ?? 0}
+          loading={isLoadingOverview}
         />
-      ))}
+      )}
       <PreparationSection
         processingControl={processingControl}
         finalizeControl={

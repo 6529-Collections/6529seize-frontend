@@ -60,6 +60,7 @@ export class ApiDropForgeManualRequest {
 export enum ApiDropForgeManualRequestActionEnum {
     ArtistAirdrop = 'ARTIST_AIRDROP',
     TeamAirdrop = 'TEAM_AIRDROP',
+    NetworkMuseumAirdrop = 'NETWORK_MUSEUM_AIRDROP',
     Phase0Airdrop = 'PHASE0_AIRDROP',
     Phase1Airdrop = 'PHASE1_AIRDROP',
     Phase2Airdrop = 'PHASE2_AIRDROP',

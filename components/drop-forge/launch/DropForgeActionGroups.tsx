@@ -146,9 +146,13 @@ function ActionRow({
     } as Partial<Record<number, string>>
   )[launch.chain_id];
   const labelKey = actionLabels[action.kind];
+  const airdropLabel =
+    action.label === "Airdrop - Network Museum"
+      ? t(locale, "dropForge.networkMuseum")
+      : action.label;
   const label =
     labelKey === undefined
-      ? (action.label ?? launch.phases[action.phase]?.name)
+      ? (airdropLabel ?? launch.phases[action.phase]?.name)
       : t(locale, labelKey);
   const manual = getManualInlineStatus(action, launch.chain_id);
   const stateLabel = actionStatus(

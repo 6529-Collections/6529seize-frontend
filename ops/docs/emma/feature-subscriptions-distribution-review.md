@@ -77,7 +77,7 @@ The Memes token distribution outputs.
     `allowlists`.
   - `Public` phase downloads: `airdrops` only.
 - `Reset Subscriptions` clears subscriber work for the confirmed token and
-  restores both preparation choices. Artist and team uploads are kept. If a
+  restores both preparation choices and keeps fixed airdrop allocations. If a
   background step is still running, retry the reset once the step finishes.
 - `Artist Airdrops` and `Team Airdrops`:
   - each row has icons for **View** (eye), **Upload**, and **Download CSV**.
@@ -99,6 +99,10 @@ The Memes token distribution outputs.
   - **View** shows the wallet and token totals and a table with full wallet
     addresses. Longer lists scroll beneath a fixed table header.
   - CSV download is disabled when the current phase count is zero.
+- For a claim with **Airdrop Policy: Network Museum**, the **Network Museum** row
+  shows one fixed copy and replaces **Team Airdrops**. Finalization and the
+  published airdrop CSV include that copy. Saving edition size in Craft before or
+  after EMMA gives the same fixed allocation.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
   - max `500MB` per file.

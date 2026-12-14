@@ -166,6 +166,9 @@ plan; Launch exposes progress and transaction recovery controls.
   - Adjust price and start/end windows for the selected phase.
   - Review merkle root and address/spot counts for allowlist phases.
 - Airdrops:
+  - For a claim with **Airdrop Policy: Network Museum**, Phase 0 shows a
+    separate **Network Museum** action for one copy. Launch admins can send it
+    after initialization, and automatic launch progress tracks its transaction.
   - `Phase 0` can expose `Artist Airdrops` and `Team Airdrops` with separate
     address/total summaries.
   - Subscription airdrops can appear per phase with address-count and total

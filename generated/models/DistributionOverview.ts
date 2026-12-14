@@ -12,6 +12,7 @@
  */
 
 import { ApiDistributionGitHubPublication } from '../models/ApiDistributionGitHubPublication';
+import { ApiMemesAirdropPolicy } from '../models/ApiMemesAirdropPolicy';
 import { HttpFile } from '../http/http';
 
 export class DistributionOverview {
@@ -39,6 +40,11 @@ export class DistributionOverview {
     * Total count in the Airdrop - Team phase
     */
     'team_airdrops_count': number;
+    'airdrop_policy'?: ApiMemesAirdropPolicy;
+    /**
+    * Number of copies allocated to the Network Museum
+    */
+    'network_museum_airdrops_count'?: number;
     /**
     * Last recorded GitHub publication, or null if there is no receipt. If GitHub accepted a publish but the receipt could not be saved, this value can lag GitHub until a retry succeeds.
     */
@@ -86,6 +92,18 @@ export class DistributionOverview {
             "format": "int64"
         },
         {
+            "name": "airdrop_policy",
+            "baseName": "airdrop_policy",
+            "type": "ApiMemesAirdropPolicy",
+            "format": ""
+        },
+        {
+            "name": "network_museum_airdrops_count",
+            "baseName": "network_museum_airdrops_count",
+            "type": "number",
+            "format": "int64"
+        },
+        {
             "name": "github_publication",
             "baseName": "github_publication",
             "type": "ApiDistributionGitHubPublication",
@@ -99,3 +117,5 @@ export class DistributionOverview {
     public constructor() {
     }
 }
+
+

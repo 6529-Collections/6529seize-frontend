@@ -7,6 +7,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
+import "@/i18n/namespaces/drop-forge";
 import {
   faDownload,
   faShareNodes,
@@ -21,6 +22,9 @@ import {
   formatAirdropCounts,
   formatAssetCount,
 } from "./ReviewDistributionPlanTableSubscription.utils";
+
+const assetRowClass =
+  "tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]";
 
 const assetIconClass = "tw-size-9 [@media(pointer:coarse)]:tw-size-11";
 
@@ -101,7 +105,7 @@ function AssetRow({
   }
 >) {
   return (
-    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]">
+    <div className={assetRowClass}>
       <span className="tw-text-sm tw-font-medium tw-text-iron-100">
         {label}
       </span>
@@ -112,6 +116,24 @@ function AssetRow({
         <AssetActions label={label} {...actions} />
         {download}
       </div>
+    </div>
+  );
+}
+
+export function NetworkMuseumAirdropAssetRow({
+  count,
+  loading,
+}: Readonly<{ count: number; loading: boolean }>) {
+  const locale = useBrowserLocale();
+  const addresses = count > 0 ? 1 : 0;
+  return (
+    <div className={assetRowClass}>
+      <span className="tw-text-sm tw-font-medium tw-text-iron-100">
+        {t(locale, "dropForge.networkMuseum")}
+      </span>
+      <span className="tw-justify-self-end tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-400 @[36rem]:tw-justify-self-start @[36rem]:tw-text-left">
+        {loading ? "…" : formatAirdropCounts(locale, addresses, count)}
+      </span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { AuthContext } from "@/components/auth/Auth";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { ReviewDistributionPlanTableSubscriptionFooter } from "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooter";
@@ -1171,4 +1172,29 @@ test("shows both choices after resetting subscriptions", async () => {
   ).toBeEnabled();
   expect(screen.queryByText("Finalize Distribution")).not.toBeInTheDocument();
   expect(post).toHaveBeenCalledTimes(1);
+});
+
+it("shows the Network Museum as a fixed allocation with no Team upload", async () => {
+  jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockResolvedValue(
+      createOverview({
+        airdrop_policy: ApiMemesAirdropPolicy.NetworkMuseum,
+        network_museum_airdrops_count: 1,
+        artist_airdrops_count: 20,
+        is_normalized: true,
+        photos_count: 1,
+      })
+    );
+  render(<TestWrapper initialTokenId="595" />);
+  expect(
+    await screen.findByText("Airdrop Policy: Network Museum")
+  ).toBeVisible();
+  expect(screen.getByText("Network Museum")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Upload Artist Airdrops" })
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Upload Team Airdrops" })
+  ).not.toBeInTheDocument();
 });

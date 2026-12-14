@@ -153,6 +153,8 @@ export function getDropForgeManualAction(
     return ManualAction.PayArtist;
   if (text.includes("artist")) return ManualAction.ArtistAirdrop;
   if (text.includes("team")) return ManualAction.TeamAirdrop;
+  if (text === "network_museum_airdrop" || text === "airdrop network museum")
+    return ManualAction.NetworkMuseumAirdrop;
   if (text.includes("research")) return ManualAction.ResearchAirdrop;
   if (text.includes("public")) return ManualAction.PublicPhaseAirdrop;
   const phase = /phase\s*([012])/.exec(text)?.[1];

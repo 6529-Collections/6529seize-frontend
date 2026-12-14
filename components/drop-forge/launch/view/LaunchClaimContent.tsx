@@ -130,6 +130,8 @@ function getLaunchPhasePanelProps(
     onSelectedPhaseAction: props.onSelectedPhaseAction,
     selectedPhaseActionLabel: props.selectedPhaseActionLabel,
     showPhase0AirdropSections: props.showPhase0AirdropSections,
+    airdropPolicy: props.claim?.airdrop_policy,
+    museumAirdrop: props.claim?.network_museum_airdrop,
     phase0AirdropsError: props.phase0AirdropsError,
     phase0AirdropsLoading: props.phase0AirdropsLoading,
     artistAirdropSummary: props.artistAirdropSummary,

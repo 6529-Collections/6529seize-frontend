@@ -65,6 +65,7 @@ export function withLocalManualSubmission(
   const labels: Record<string, string> = {
     ARTIST_AIRDROP: "Airdrop - Artist",
     TEAM_AIRDROP: "Airdrop - Team",
+    NETWORK_MUSEUM_AIRDROP: "Airdrop - Network Museum",
     PHASE0_AIRDROP: "Phase 0 Subscription Airdrops",
     PHASE1_AIRDROP: "Phase 1 Subscription Airdrops",
     PHASE2_AIRDROP: "Phase 2 Subscription Airdrops",
@@ -251,7 +252,21 @@ export function getLaunchInlineStatuses(
   );
   const byLabel = (label: string) =>
     airdrops.filter((action) => normalize(action.label) === normalize(label));
+  const museumAction = initial
+    ? byLabel("Airdrop - Network Museum")[0]
+    : undefined;
+  let museum: Status | undefined;
+  if (museumAction?.state === State.Confirmed && !museumAction.observed) {
+    museum = {
+      key: "transactionVerified",
+      hash: museumAction.hash ?? undefined,
+      chainId: launch.chain_id,
+    };
+  } else if (museumAction) {
+    museum = getRowStatus([museumAction], waiting, launch.chain_id);
+  }
   return {
+    museum,
     setup: getPhaseSetupStatus(config, initial, launch.chain_id),
     artist: initial
       ? getRowStatus(byLabel("Airdrop - Artist"), waiting, launch.chain_id)

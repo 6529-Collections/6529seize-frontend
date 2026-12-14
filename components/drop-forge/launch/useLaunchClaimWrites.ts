@@ -297,6 +297,7 @@ export function useLaunchClaimWrites({
       actionLabel:
         | "Airdrop Artist"
         | "Airdrop Team"
+        | "Airdrop Network Museum"
         | "Airdrop Subscriptions"
         | "Airdrop to Research";
       mintingClaimAction?: string | null;

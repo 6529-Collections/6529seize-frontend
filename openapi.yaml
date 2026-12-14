@@ -39915,6 +39915,7 @@ components:
           enum:
             - ARTIST_AIRDROP
             - TEAM_AIRDROP
+            - NETWORK_MUSEUM_AIRDROP
             - PHASE0_AIRDROP
             - PHASE1_AIRDROP
             - PHASE2_AIRDROP
@@ -46048,6 +46049,11 @@ components:
         percent_unique_cleaned_rank:
           type: integer
           format: int64
+    ApiMemesAirdropPolicy:
+      type: string
+      enum:
+        - EPOCH_1
+        - NETWORK_MUSEUM
     ApiMemesExtendedData:
       type: object
       description: >-
@@ -57756,6 +57762,13 @@ components:
           type: integer
           format: int64
           description: Total count in the Airdrop - Team phase
+        airdrop_policy:
+          $ref: "#/components/schemas/ApiMemesAirdropPolicy"
+        network_museum_airdrops_count:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Number of copies allocated to the Network Museum
         github_publication:
           nullable: true
           description: >-
@@ -57870,6 +57883,10 @@ components:
           nullable: true
         media_uploading:
           type: boolean
+        airdrop_policy:
+          $ref: "#/components/schemas/ApiMemesAirdropPolicy"
+        network_museum_airdrop:
+          $ref: "#/components/schemas/PhaseAirdrop"
         has_auto_launch_plan:
           type: boolean
           description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.

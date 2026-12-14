@@ -2,6 +2,9 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
+import AirdropPolicyPill from "@/components/drop-forge/AirdropPolicyPill";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
+import type { MintingClaim } from "@/generated/models/MintingClaim";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   DropForgeInlineStatus,
@@ -38,6 +41,8 @@ function DropForgeAirdropSummaryActionRow({
   actionPending,
   onActionToggle,
   inlineStatus,
+  showCompletionToggle = true,
+  recipient,
 }: Readonly<{
   title: string;
   loading: boolean;
@@ -50,6 +55,8 @@ function DropForgeAirdropSummaryActionRow({
   claimWritePending: boolean;
   actionPending: string | null;
   onActionToggle: (action: string, completed: boolean) => Promise<void>;
+  showCompletionToggle?: boolean;
+  recipient?: string | undefined;
   inlineStatus?: ComponentProps<typeof DropForgeInlineStatus>["status"];
 }>) {
   const isCompleted = action?.completed ?? false;
@@ -61,7 +68,7 @@ function DropForgeAirdropSummaryActionRow({
       <DropForgeSectionTitleWithToggle
         title={title}
         status={<DropForgeInlineStatus status={inlineStatus} />}
-        action={action}
+        action={showCompletionToggle ? action : undefined}
         toggleDisabled={isActionToggleDisabled}
         toggleAriaLabel={`${title} completed`}
         onActionToggle={onActionToggle}
@@ -71,6 +78,14 @@ function DropForgeAirdropSummaryActionRow({
           {loading
             ? "loading / loading"
             : `${summary.addresses.toLocaleString()} / ${summary.totalAirdrops.toLocaleString()}`}
+          {recipient && (
+            <span
+              className="tw-block tw-truncate tw-font-mono tw-text-sm tw-text-iron-300"
+              title={recipient}
+            >
+              {recipient}
+            </span>
+          )}
         </DropForgeFieldBox>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-end">
           <button
@@ -89,6 +104,8 @@ function DropForgeAirdropSummaryActionRow({
 
 export function DropForgePhase0AirdropsSection({
   visible,
+  airdropPolicy,
+  museumAirdrop,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -104,6 +121,8 @@ export function DropForgePhase0AirdropsSection({
   inlineStatuses,
 }: Readonly<{
   visible: boolean;
+  airdropPolicy: MintingClaim["airdrop_policy"];
+  museumAirdrop: MintingClaim["network_museum_airdrop"];
   inlineStatuses?: ReturnType<typeof getLaunchInlineStatuses>;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
@@ -121,10 +140,19 @@ export function DropForgePhase0AirdropsSection({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   if (!visible) {
     return null;
   }
 
+  const networkMuseum = airdropPolicy === ApiMemesAirdropPolicy.NetworkMuseum;
+  const museumActionName = "NETWORK_MUSEUM_AIRDROP";
+  const museumStatus = inlineStatuses?.museum;
+  const museumInFlightOrComplete =
+    museumStatus?.key === "submitted" ||
+    museumStatus?.key === "mined" ||
+    museumStatus?.key === "completedManually" ||
+    museumStatus?.key === "transactionVerified";
   const availableActionNames = Object.keys(mintingClaimActionsByName);
   const artistActionName = findBestMatchingLaunchActionName(
     availableActionNames,
@@ -143,6 +171,7 @@ export function DropForgePhase0AirdropsSection({
 
   return (
     <div className="tw-space-y-5 tw-pt-3">
+      <AirdropPolicyPill policy={airdropPolicy} />
       {phase0AirdropsError && (
         <p className="tw-mb-0 tw-text-sm tw-text-rose-300">
           {phase0AirdropsError}
@@ -175,31 +204,66 @@ export function DropForgePhase0AirdropsSection({
         onActionToggle={onMintingClaimActionToggle}
       />
 
-      <DropForgeAirdropSummaryActionRow
-        title="Team Airdrops"
-        inlineStatus={inlineStatuses?.team}
-        loading={phase0AirdropsLoading}
-        summary={teamAirdropSummary}
-        isInitialized={isInitialized}
-        disabled={
-          !isInitialized ||
-          claimWritePending ||
-          phase0AirdropsLoading ||
-          teamAirdropSummary.totalAirdrops <= 0
-        }
-        buttonLabel={`Airdrop Team x${teamAirdropSummary.totalAirdrops.toLocaleString()}`}
-        onClick={() =>
-          runAirdropWrite({
-            entries: teamAirdrops,
-            actionLabel: "Airdrop Team",
-            mintingClaimAction: teamActionName,
-          })
-        }
-        action={teamAction}
-        claimWritePending={claimWritePending}
-        actionPending={mintingClaimActionPending}
-        onActionToggle={onMintingClaimActionToggle}
-      />
+      {networkMuseum ? (
+        <DropForgeAirdropSummaryActionRow
+          title={t(locale, "dropForge.networkMuseum")}
+          inlineStatus={museumStatus}
+          loading={false}
+          summary={{
+            addresses: museumAirdrop ? 1 : 0,
+            totalAirdrops: museumAirdrop?.amount ?? 0,
+          }}
+          isInitialized={isInitialized}
+          disabled={
+            !isInitialized ||
+            claimWritePending ||
+            !museumAirdrop ||
+            museumInFlightOrComplete
+          }
+          buttonLabel={t(locale, "dropForge.airdropNetworkMuseum", {
+            count: formatInteger(locale, museumAirdrop?.amount ?? 0),
+          })}
+          onClick={() =>
+            runAirdropWrite({
+              entries: museumAirdrop ? [museumAirdrop] : null,
+              actionLabel: "Airdrop Network Museum",
+              mintingClaimAction: museumActionName,
+            })
+          }
+          action={mintingClaimActionsByName[museumActionName] ?? null}
+          claimWritePending={claimWritePending}
+          actionPending={mintingClaimActionPending}
+          onActionToggle={onMintingClaimActionToggle}
+          showCompletionToggle={false}
+          recipient={museumAirdrop?.wallet}
+        />
+      ) : (
+        <DropForgeAirdropSummaryActionRow
+          title="Team Airdrops"
+          inlineStatus={inlineStatuses?.team}
+          loading={phase0AirdropsLoading}
+          summary={teamAirdropSummary}
+          isInitialized={isInitialized}
+          disabled={
+            !isInitialized ||
+            claimWritePending ||
+            phase0AirdropsLoading ||
+            teamAirdropSummary.totalAirdrops <= 0
+          }
+          buttonLabel={`Airdrop Team x${teamAirdropSummary.totalAirdrops.toLocaleString()}`}
+          onClick={() =>
+            runAirdropWrite({
+              entries: teamAirdrops,
+              actionLabel: "Airdrop Team",
+              mintingClaimAction: teamActionName,
+            })
+          }
+          action={teamAction}
+          claimWritePending={claimWritePending}
+          actionPending={mintingClaimActionPending}
+          onActionToggle={onMintingClaimActionToggle}
+        />
+      )}
     </div>
   );
 }
