@@ -11968,10 +11968,10 @@ paths:
                 $ref: "#/components/schemas/ApiDropV2PageWithoutCount"
         "400":
           description: >-
-            Invalid query parameters: `serial_nos` that is not a comma-separated
-            list of positive integers, `ids` with an empty ID or one over 100
-            characters, `page` or `page_size` not an integer in its range, or an
-            unknown query parameter.
+            Invalid query parameters, such as `serial_nos` that is not a
+            comma-separated list of positive integers, `ids` with an empty ID or
+            one over 100 characters, or `page` or `page_size` not an integer in
+            its range; or an unknown query parameter.
           content:
             application/json:
               schema:
@@ -28277,9 +28277,9 @@ paths:
                   $ref: "#/components/schemas/ApiWaveSearchAuthor"
         "400":
           description: >-
-            Invalid query parameters: `handle` over 15 characters or with a
-            character other than a letter, digit or underscore, `limit` not an
-            integer from 1 to 20, or an unknown query parameter.
+            Invalid query parameters, such as `handle` over 15 characters or
+            with a character other than a letter, digit or underscore, or `limit`
+            not an integer from 1 to 20; or an unknown query parameter.
           content:
             application/json:
               schema:
