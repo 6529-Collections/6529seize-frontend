@@ -134,7 +134,7 @@ export function countHeldUntil(
   nowMs: number,
   raw: string | null = countHoldsSnapshot()
 ): number | null {
-  if (head === null || !head.due) {
+  if (!head?.due) {
     return null;
   }
   const hold = holdsOf(raw).find(
