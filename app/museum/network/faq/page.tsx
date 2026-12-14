@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
+import { TextContents } from "@/components/museum/catalogue/TextContents";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -144,6 +145,15 @@ function AddressLine({ address }: Readonly<{ address: FaqAddress }>) {
 export default function MuseumFaqPage() {
   const title = t(locale, "museum.catalogue.faq.title");
   const addresses = faqAddresses((block) => formatInteger(locale, block));
+  const addressesHeading = t(locale, "museum.catalogue.faq.addresses.heading");
+  // The page is long: a contents list of its sections, in their own words.
+  const contents = [
+    ...FAQ_SECTIONS.map((section) => ({
+      id: section.id,
+      label: t(locale, section.heading),
+    })),
+    { id: "addresses", label: addressesHeading },
+  ];
   return (
     <ReadingPage>
       <Breadcrumbs
@@ -156,6 +166,7 @@ export default function MuseumFaqPage() {
         ]}
       />
       <ReadingHeader title={title} />
+      <TextContents headings={contents} />
       {FAQ_SECTIONS.map((section) => (
         <ReadingSection
           key={section.id}
@@ -167,10 +178,7 @@ export default function MuseumFaqPage() {
           ))}
         </ReadingSection>
       ))}
-      <ReadingSection
-        id="addresses"
-        heading={t(locale, "museum.catalogue.faq.addresses.heading")}
-      >
+      <ReadingSection id="addresses" heading={addressesHeading}>
         <ul className={LIST}>
           {addresses.map((address) => (
             <AddressLine key={address.key} address={address} />

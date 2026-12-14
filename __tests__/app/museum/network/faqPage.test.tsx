@@ -53,6 +53,25 @@ describe("Questions page", () => {
       "Addresses",
     ]);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(19);
+    // A contents list links each section by its own heading, and adds no words.
+    const contents = screen.getByRole("navigation", { name: "Contents" });
+    expect(
+      within(contents)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")])
+    ).toEqual([
+      ["The Museum", "#the-museum"],
+      ["The record", "#the-record"],
+      ["Checking a record", "#checking-a-record"],
+      ["Storage", "#storage"],
+      ["The contract", "#the-contract"],
+      ["Using 6529 Provenance", "#using-6529-provenance"],
+      ["Addresses", "#addresses"],
+    ]);
+    for (const link of within(contents).getAllByRole("link")) {
+      const id = (link.getAttribute("href") ?? "").slice(1);
+      expect(document.getElementById(id)?.tagName).toBe("H2");
+    }
     expect(
       within(sectionOf("The contract"))
         .getAllByRole("heading", { level: 3 })

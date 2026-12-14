@@ -122,7 +122,8 @@ page lists every text as one list with no headings.
 
 **Questions** at `/museum/network/faq` answers common questions about the
 Museum and 6529 Provenance in plain words, in six sections, and ends with the
-registry's addresses, each linked to Etherscan or to an IPFS copy. Its words are
+registry's addresses, each linked to Etherscan or to an IPFS copy. A contents
+list under the title links the sections and the addresses. Its words are
 site copy in `i18n/messages/museumCatalogue.faq.en-US.json`, its facts are
 those of release 1, and it reads nothing from the registry. It names GitHub only
 in words, for the Correction issue, with no link. About links it under "How the
