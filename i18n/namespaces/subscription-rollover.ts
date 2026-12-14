@@ -6,6 +6,8 @@ export const SUBSCRIPTION_ROLLOVER_MESSAGES = registerSourceMessages({
   "subscriptions.upcoming.requestedQuantity": "Requested",
   "subscriptions.upcoming.requestedQuantityForCard":
     "Requested quantity for {title} #{token}",
+  "subscriptions.upcoming.selectQuantity":
+    "Select subscription quantity for {title}",
   "subscriptions.settings.eligibilityRollover":
     "Cards {first}–{last} x{count} · Card {from} onward est. x{current}",
   "subscriptions.settings.eligibilityRolloverLastOpeningCard":

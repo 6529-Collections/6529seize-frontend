@@ -114,6 +114,83 @@ describe("MemeSubscriptionRow", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
+  it.each([true, false])(
+    "keeps a saved request visible while the forecast is pending (estimate flag %s)",
+    (estimate) => {
+      renderWithAuth(
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 478,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 12,
+            eligibility_count: null,
+            eligibility_is_estimate: estimate,
+          }}
+          eligibilityCount={10}
+          readonly={false}
+          refresh={jest.fn()}
+          first={false}
+          date={null}
+        />
+      );
+      expect(screen.getByText("Eligibility pending")).toBeVisible();
+      expect(
+        screen.getByRole("combobox", { name: /requested quantity/i })
+      ).toHaveValue("12");
+      expect(screen.getByRole("option", { name: "10" })).toBeEnabled();
+      expect(screen.getByRole("option", { name: "12" })).toBeDisabled();
+      expect(commonApiPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it("shows a saved zero and lets the owner request one edition", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ count: 1 });
+    const refresh = jest.fn();
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 0,
+          eligibility_count: 1,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={0}
+        readonly={false}
+        refresh={refresh}
+        first={false}
+        date={null}
+      />,
+      { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
+    );
+    const quantity = screen.getByRole("combobox", {
+      name: /requested quantity/i,
+    });
+    expect(quantity).toBeEnabled();
+    expect(quantity).toHaveValue("0");
+    expect(screen.getByRole("option", { name: "0" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "1" })).toBeEnabled();
+    expect(commonApiPost).not.toHaveBeenCalled();
+
+    fireEvent.change(quantity, { target: { value: "1" } });
+    await waitFor(() => {
+      expect(commonApiPost).toHaveBeenCalledWith({
+        endpoint: "subscriptions/test-key/subscription-count",
+        body: { contract: "0x123", token_id: 478, count: 1 },
+      });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(quantity).toHaveValue("1");
+    });
+  });
+
   it("keeps a larger saved request visible and lets the owner select the higher estimate", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ count: 11 });
     renderWithAuth(

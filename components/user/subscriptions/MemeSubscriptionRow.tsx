@@ -145,7 +145,9 @@ export default function MemeSubscriptionRow(
   const forecastEligibility = props.subscription.eligibility_count;
   const hasForecast = !isCompact && forecastEligibility !== undefined;
   const showRequestedQuantity =
-    hasForecast && props.subscription.eligibility_is_estimate;
+    hasForecast &&
+    (forecastEligibility === null ||
+      props.subscription.eligibility_is_estimate);
   const requestLimit = showRequestedQuantity
     ? Math.max(props.eligibilityCount, forecastEligibility ?? 0)
     : props.eligibilityCount;
@@ -423,12 +425,18 @@ export default function MemeSubscriptionRow(
                     title: props.title,
                     token: formatInteger(locale, props.subscription.token_id),
                   })
-                : `Select subscription quantity for ${props.title}`
+                : t(locale, "subscriptions.upcoming.selectQuantity", {
+                    title: props.title,
+                  })
             }
           >
-            {requestLimit < 1 && (
-              <option value={0} className="tw-bg-iron-900 tw-text-iron-100">
-                0
+            {(requestLimit < 1 || displayedCount === 0) && (
+              <option
+                value={0}
+                disabled={requestLimit > 0}
+                className="tw-bg-iron-900 tw-text-iron-100"
+              >
+                {formatInteger(locale, 0)}
               </option>
             )}
             {countOptions.map((num) => (
