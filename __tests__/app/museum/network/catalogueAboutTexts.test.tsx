@@ -701,10 +701,10 @@ describe("About page from the About statement", () => {
     ]);
   });
 
-  // Release 1 heads the section on custody "Held for the network, forever";
-  // release 2 heads it "Held for the network". The page lays out either.
+  // The section on custody under either heading the statement has used:
+  // "Held for the network, forever", then "Held for the network".
   it.each(["Held for the network, forever", "Held for the network"])(
-    "puts the signers box after the section on custody headed %s",
+    "puts the signers box after the words of the section on custody headed %s",
     async (heading) => {
       ready([
         ...aboutTexts,

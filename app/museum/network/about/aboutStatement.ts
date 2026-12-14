@@ -9,9 +9,8 @@ import { plainHeading } from "../_reading/museumText";
  */
 
 /**
- * The section the signers box follows, by its heading in each release of
- * the statement: "Held for the network, forever" in release 1, "Held for
- * the network" from release 2.
+ * The section the signers box follows, under either heading the statement
+ * has used: "Held for the network, forever", then "Held for the network".
  */
 const HELD_SECTIONS: ReadonlySet<string> = new Set([
   "held-for-the-network-forever",
