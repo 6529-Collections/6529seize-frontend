@@ -170,11 +170,15 @@ function leafOf(
     case "handle": {
       const { kind } = how;
       const bytes = how.kind === "text" ? how.bytes : undefined;
-      return withText(typed, (text) =>
-        bytes === undefined
-          ? textValue(kind, text, type)
-          : textBytesOf(text, bytes, type)
-      );
+      // Only spaces is nothing typed. Text is signed as typed, its spaces
+      // too (entry.ts DoField); a handle is read without them.
+      if (typeof typed !== "string" || typed.trim() === "") {
+        return EMPTY;
+      }
+      const text = kind === "handle" ? typed.trim() : typed;
+      return bytes === undefined
+        ? textValue(kind, text, type)
+        : textBytesOf(text, bytes, type);
     }
     // Read field by field (valueOf), or set by the screen.
     case "fixed":

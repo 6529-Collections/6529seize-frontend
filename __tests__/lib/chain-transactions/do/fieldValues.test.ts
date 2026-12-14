@@ -331,6 +331,20 @@ describe("bodyOf: leaf kinds", () => {
     });
   });
 
+  it("keeps a text's spaces as typed, and reads only spaces as nothing typed", () => {
+    const fields = [
+      leaf("note", string(32), { kind: "text" }),
+      leaf("handle", string(15), { kind: "handle" }),
+    ];
+    const reading = read(fields, { note: " a  note ", handle: " north_1 " });
+    expect(reading.problems.size).toBe(0);
+    expect(reading.body).toEqual({ note: " a  note ", handle: "north_1" });
+    expect(read(fields, { note: "   ", handle: "  " }).empty).toEqual([
+      "note",
+      "handle",
+    ]);
+  });
+
   it("names a document by its fingerprint and keeps its bytes for the store", () => {
     const fields = [leaf("doc", bytes(64), { kind: "document" })];
     const docBytes = new TextEncoder().encode("hello");
