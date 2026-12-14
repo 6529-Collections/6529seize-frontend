@@ -349,7 +349,7 @@ describe("DoScreen: reading the item picked", () => {
     renderScreen(entry);
     expect(
       await screen.findByText(
-        "We couldn't look up the one you chose.",
+        "This page couldn't look up the item you chose.",
         {},
         { timeout: 4000 }
       )
@@ -359,7 +359,7 @@ describe("DoScreen: reading the item picked", () => {
     await waitFor(() => expect(read).toHaveBeenCalledTimes(3));
     await waitFor(() =>
       expect(
-        screen.queryByText("We couldn't look up the one you chose.")
+        screen.queryByText("This page couldn't look up the item you chose.")
       ).not.toBeInTheDocument()
     );
     await waitFor(() => expect(lastQuoteKey()).not.toBeNull());
