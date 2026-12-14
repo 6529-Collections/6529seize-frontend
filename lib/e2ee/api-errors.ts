@@ -7,6 +7,11 @@ export class E2eeApiError extends Error {
   readonly code: string | null;
   readonly currentEpoch: number | null;
   readonly retryAfterMs: number;
+  /**
+   * The body's `reason`, when the server names one (for example the rule a
+   * post-quantum enrolment or grant broke, D258(b)).
+   */
+  readonly reason: string | null;
 
   constructor(input: {
     message: string;
@@ -14,6 +19,7 @@ export class E2eeApiError extends Error {
     code?: string | null;
     currentEpoch?: number | null;
     retryAfterMs?: number;
+    reason?: string | null;
   }) {
     super(input.message);
     this.name = "E2eeApiError";
@@ -21,6 +27,7 @@ export class E2eeApiError extends Error {
     this.code = input.code ?? null;
     this.currentEpoch = input.currentEpoch ?? null;
     this.retryAfterMs = input.retryAfterMs ?? 0;
+    this.reason = input.reason ?? null;
   }
 }
 
@@ -30,6 +37,7 @@ interface ErrorShape {
   readonly code?: unknown;
   readonly currentEpoch?: unknown;
   readonly retryAfterMs?: unknown;
+  readonly reason?: unknown;
 }
 
 /** Duck-typed so test doubles (and errors crossing realms) qualify. */
@@ -52,6 +60,7 @@ export function asE2eeApiError(error: unknown): E2eeApiError | null {
       typeof shape.retryAfterMs === "number" ? shape.retryAfterMs : 0,
     currentEpoch:
       typeof shape.currentEpoch === "number" ? shape.currentEpoch : null,
+    reason: typeof shape.reason === "string" ? shape.reason : null,
   });
 }
 

@@ -604,6 +604,37 @@ describe("useSecurityDevices", () => {
       expect(result.current.revokeBlocker(device!)).toBe("device-limit");
     });
 
+    it("hides Revoke where the engine says post-quantum approval refuses it, and says why", () => {
+      // D258(b) v1.2: this browser waits for approval; e2 is approved.
+      mockGrants = [grant("a")];
+      mockE2ee = {
+        engine,
+        status: "ready",
+        devices: [
+          engineDevice("e1", { isThisDevice: true }),
+          engineDevice("e2", {
+            label: "6529 app on iPhone",
+            platform: "phone",
+            authorProofGrantId: "a",
+            linkedAuthorProof: true,
+            canRevoke: false,
+          }),
+          engineDevice("e3", { label: "Chrome on Mac" }),
+        ],
+      };
+      const { result } = renderHook(() => useSecurityDevices());
+      const refused = result.current.otherDevices.find(
+        (device) => device.encryptedDevice?.deviceKey === "e2"
+      );
+      const allowed = result.current.otherDevices.find(
+        (device) => device.encryptedDevice?.deviceKey === "e3"
+      );
+      expect(result.current.canRevoke(refused!)).toBe(false);
+      expect(result.current.revokeBlocker(refused!)).toBe("pq-unapproved");
+      expect(result.current.canRevoke(allowed!)).toBe(true);
+      expect(result.current.revokeBlocker(allowed!)).toBeNull();
+    });
+
     it("needs no explanation where Revoke is offered", () => {
       mockGrants = [grant("a")];
       mockE2eeEnabled = false;

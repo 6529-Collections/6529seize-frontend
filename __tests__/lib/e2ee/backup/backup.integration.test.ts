@@ -323,6 +323,40 @@ describe("E2EE encrypted history backup", () => {
     expect(server.generations("alice")).toHaveLength(1);
   });
 
+  it("unlocks the recovery secret of the active backup without restoring (D258(b))", async () => {
+    const world = await createWorld();
+    const server = createFakeBackupServer(world.clock.now);
+    const alice = await addUser(world, "alice");
+    const backup = managerFor(world, server, alice.primary);
+    await backup.start();
+    await expect(errorCode(backup.unlockRecoverySecret("ABCD"))).resolves.toBe(
+      "E2EE_BACKUP_CODE_FORMAT"
+    );
+    const prepared = await backup.prepareBackup();
+    // No backup yet: nothing to check the code against.
+    await expect(
+      errorCode(backup.unlockRecoverySecret(prepared.code))
+    ).resolves.toBe("E2EE_BACKUP_NONE");
+    await backup.confirmBackup(prepared);
+    const listed = server.requests.length;
+
+    await expect(
+      backup.unlockRecoverySecret(prepared.code.toLowerCase())
+    ).resolves.toEqual(prepared.secret);
+    const wrong = await generateRecoveryCode();
+    await expect(
+      errorCode(backup.unlockRecoverySecret(wrong.code))
+    ).resolves.toBe("E2EE_BACKUP_WRONG_CODE");
+    // Only the status was read: no chunk downloaded, nothing written.
+    expect(
+      server.requests
+        .slice(listed)
+        .every(
+          (request) => request.method === "GET" && !/chunk/.test(request.path)
+        )
+    ).toBe(true);
+  });
+
   it("restores pins and unpins from incremental encrypted backups", async () => {
     const world = await createWorld();
     const server = createFakeBackupServer(world.clock.now);

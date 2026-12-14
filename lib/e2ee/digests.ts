@@ -136,7 +136,8 @@ export function rosterDigest(
 export const digestBytes = (digest: string): Uint8Array =>
   hexToBytes(assertBytes32(digest));
 
-function compareAscii(left: string, right: string): number {
+/** Code-unit order, the same in every locale. */
+export function compareAscii(left: string, right: string): number {
   if (left === right) {
     return 0;
   }

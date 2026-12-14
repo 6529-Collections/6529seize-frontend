@@ -10,6 +10,8 @@ import { DeviceDirectory } from "./directory";
 import { ensureWasm, loadCurrentSuiteDevice } from "./enroll";
 import { E2eeError } from "./errors";
 import { newRuntime } from "./groups";
+import { reportPqKeyChange } from "./pq";
+import { PqState } from "./pq-state";
 import {
   createDefaultScheduler,
   SerialQueue,
@@ -17,7 +19,7 @@ import {
   TimerSet,
 } from "./runtime";
 import { EngineStore } from "./store";
-import { hasPinnedWallets, isPinnedWallet } from "./trust";
+import { hasPinnedWallets, isPinnedWallet } from "./wallet-pins";
 
 /** Engine set-up: the context, its status, and restoring a stored device. */
 
@@ -54,6 +56,28 @@ export function createContext(options: E2eeEngineOptions): EngineContext {
       return hasPinnedWallets(current, profileId) ? false : null;
     },
   });
+  const pq = new PqState({
+    api: options.api,
+    now,
+    verifyEd25519: (pub, digest, sig) => {
+      const wasm = holder.ctx?.wasm;
+      if (!wasm) {
+        return null;
+      }
+      try {
+        return wasm.verifyEd25519(pub, digest, sig);
+      } catch {
+        return false;
+      }
+    },
+    verifyContractSignature: options.verifyContractSignature,
+    signer: options.pqSigner,
+    approvalKeyStore: options.pqApprovalKeyStore,
+    reportKeyChange: (change) =>
+      holder.ctx
+        ? reportPqKeyChange(holder.ctx, change)
+        : Promise.resolve(false),
+  });
   const ctx: EngineContext = {
     options,
     api: options.api,
@@ -67,6 +91,7 @@ export function createContext(options: E2eeEngineOptions): EngineContext {
     timers: new TimerSet(scheduler),
     store: new EngineStore(options.profileId, directory),
     directory,
+    pq,
     lookupReads: options.lookupReads ?? new LookupReads(now),
     knownDeviceProfiles: new Map(),
     wasm: null,

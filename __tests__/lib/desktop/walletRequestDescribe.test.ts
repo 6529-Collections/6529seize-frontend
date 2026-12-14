@@ -8,6 +8,12 @@ import {
   appGrantTimes,
 } from "@/lib/device-signing/app-grant";
 import { buildGrant, buildGrantTypedData } from "@/lib/e2ee/grant";
+import {
+  buildEnrolmentTypedData,
+  deviceSetHash,
+  PQ_STATEMENT,
+  ZERO32,
+} from "@/lib/e2ee/pq/records";
 import { buildProfileCmsPublishTypedData } from "@/lib/profile-cms/builder/publish";
 import { buildMemesSubmissionTypedData } from "@/services/wallet-signatures/memes-submission-signature";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -700,4 +706,143 @@ describe("describeWalletRequest: refusals", () => {
       describeWalletRequest({ ...sepolia, chainId: 1 } as WalletRequest, ORIGIN)
     ).toEqual({ ok: false, refusal: "unknown-typed-data" });
   });
+});
+
+describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
+  const ROOT = `0x${"a1".repeat(32)}`;
+  const CONTROL = `0x${"c2".repeat(32)}`;
+  const enrolment = (wallet: string = ADDRESS) =>
+    buildEnrolmentTypedData({
+      wallet,
+      profile: "profile-1",
+      key_type: 8,
+      root_key_hash: ROOT,
+      control_key_hash: CONTROL,
+      previous_root_key_hash: ZERO32,
+      device_set: deviceSetHash([DEVICE_KEY, MLS_KEY]),
+      nonce: `0x${"4e".repeat(32)}`,
+      issued_at: Math.floor(NOW_MS / 1000),
+    });
+
+  it("describes the wallet, the profile and both key hashes", async () => {
+    const result = describeWalletRequest(
+      await typedRequest(enrolment()),
+      ORIGIN
+    );
+    if (!result.ok || result.value.kind !== "typedData") {
+      throw new Error("not described");
+    }
+    expect(result.value.schema).toBe("pqEnrolment");
+    expect(result.value.statement).toBe(PQ_STATEMENT);
+    expect(result.value.summary).toEqual({
+      wallet: ADDRESS.toLowerCase(),
+      profile: "profile-1",
+      rootKeyHash: ROOT,
+      controlKeyHash: CONTROL,
+    });
+    expect(result.value.details.map((detail) => detail.label)).toEqual([
+      "statement",
+      "wallet",
+      "profile",
+      "keyType",
+      "rootKeyHash",
+      "controlKeyHash",
+      "previousRootKeyHash",
+      "deviceSet",
+      "nonce",
+      "issuedAt",
+    ]);
+  });
+
+  it("accepts the key type as the number 8 or exactly the text 8", async () => {
+    for (const keyType of [8, "8"]) {
+      const request = await tamper(enrolment(), (json) => {
+        json.message.keyType = keyType;
+      });
+      expect(describeWalletRequest(request, ORIGIN).ok).toBe(true);
+    }
+  });
+
+  it("refuses an enrolment for another wallet", async () => {
+    expect(
+      describeWalletRequest(await typedRequest(enrolment(OTHER)), ORIGIN)
+    ).toEqual({ ok: false, refusal: "wrong-wallet" });
+  });
+
+  it("refuses another statement", async () => {
+    const request = await tamper(enrolment(), (json) => {
+      json.message.statement = "Approve my new device.";
+    });
+    expect(describeWalletRequest(request, ORIGIN)).toEqual({
+      ok: false,
+      refusal: "statement-mismatch",
+    });
+  });
+
+  it.each([
+    ["another key type", (json: any) => (json.message.keyType = 7)],
+    [
+      "the same root and control key",
+      (json: any) => (json.message.controlKeyHash = ROOT),
+    ],
+    ["a zero root key", (json: any) => (json.message.rootKeyHash = ZERO32)],
+    [
+      "a previous root (not in v1)",
+      (json: any) => (json.message.previousRootKeyHash = CONTROL),
+    ],
+    [
+      "an upper-case key hash",
+      (json: any) => (json.message.rootKeyHash = ROOT.toUpperCase()),
+    ],
+    ["an empty profile", (json: any) => (json.message.profile = "")],
+    [
+      "a key type with a leading zero",
+      (json: any) => (json.message.keyType = "08"),
+    ],
+    ["a key type in an array", (json: any) => (json.message.keyType = [8])],
+  ])("refuses %s", async (_name, change) => {
+    const request = await tamper(enrolment(), change);
+    expect(describeWalletRequest(request, ORIGIN)).toEqual({
+      ok: false,
+      refusal: "unknown-typed-data",
+    });
+  });
+
+  it.each([
+    [
+      "with a chain id",
+      (json: any) => {
+        json.domain.chainId = 1;
+        json.types.EIP712Domain.push({ name: "chainId", type: "uint256" });
+      },
+    ],
+    [
+      "under another salt",
+      (json: any) => (json.domain.salt = `0x${"ab".repeat(32)}`),
+    ],
+    [
+      "with an extra field",
+      (json: any) => {
+        json.types.PqEnrolment.push({ name: "note", type: "string" });
+        json.message.note = "hidden";
+      },
+    ],
+    [
+      "under another primary type",
+      (json: any) => {
+        json.types.KeyGrant = json.types.PqEnrolment;
+        delete json.types.PqEnrolment;
+        json.primaryType = "KeyGrant";
+      },
+    ],
+  ])(
+    "refuses the schema %s (the 6529 Network name refuses it)",
+    async (_name, change) => {
+      const request = await tamper(enrolment(), change);
+      expect(describeWalletRequest(request, ORIGIN)).toEqual({
+        ok: false,
+        refusal: "unknown-typed-data",
+      });
+    }
+  );
 });

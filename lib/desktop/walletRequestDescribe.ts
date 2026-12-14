@@ -7,7 +7,8 @@
  * honestly is refused: messages that are not readable text or not one of
  * the exact formats 6529 Desktop signs (an allow-list; sign-in challenges
  * never match), and typed data other than the exact schemas it signs
- * (including the 6529 Network operations on `@/lib/desktop/wallet-network`).
+ * (including the 6529 Network operations on `@/lib/desktop/wallet-network`
+ * and the post-quantum enrolment of encrypted chats, `PqEnrolment`).
  */
 
 import { type Address, getTypesForEIP712Domain } from "viem";
@@ -28,6 +29,14 @@ import {
   GRANT_TYPES_V2,
   renderGrantStatement,
 } from "@/lib/e2ee/grant";
+import {
+  PQ_DOMAIN,
+  PQ_ENROLMENT_PRIMARY_TYPE,
+  PQ_ENROLMENT_TYPES,
+  PQ_KEY_TYPE,
+  PQ_STATEMENT,
+  ZERO32,
+} from "@/lib/e2ee/pq/records";
 import {
   PROFILE_CMS_PUBLISH_DOMAIN_NAME,
   PROFILE_CMS_PUBLISH_DOMAIN_VERSION,
@@ -79,6 +88,7 @@ import {
 /** The typed-data schemas the browser page knows how to describe. */
 export type WalletTypedDataKind =
   | "encryptedMessagesGrant"
+  | "pqEnrolment"
   | "signedMessagesGrant"
   | "memesSubmission"
   | "profileSitePublish";
@@ -150,6 +160,9 @@ export type WalletRequestRefusal =
 type DescribedWalletRequest =
   | { readonly ok: true; readonly value: WalletRequestDescription }
   | { readonly ok: false; readonly refusal: WalletRequestRefusal };
+
+/** Typed data that is not exactly a schema this page signs. */
+const UNKNOWN_TYPED_DATA: WalletRequestRefusal = "unknown-typed-data";
 
 const refuse = (refusal: WalletRequestRefusal): DescribedWalletRequest => ({
   ok: false,
@@ -315,6 +328,54 @@ function describeSignedMessagesGrant(
   return typed("signedMessagesGrant", message, statement, {});
 }
 
+const BYTES32 = /^0x[0-9a-f]{64}$/u;
+
+const isNonzeroBytes32 = (value: unknown): value is string =>
+  typeof value === "string" && BYTES32.test(value) && value !== ZERO32;
+
+/**
+ * The post-quantum enrolment of encrypted chats (D258(b) F9): the exact
+ * statement, the connected wallet, key type 8, two different nonzero key
+ * hashes, no previous root and a bytes32 device set and nonce. The summary
+ * names the wallet, the profile and both key hashes.
+ */
+function describePqEnrolment(
+  typedData: TypedData,
+  address: Address
+): DescribedWalletRequest {
+  const { message } = typedData;
+  if (!sameAddress(message["wallet"], address)) return refuse("wrong-wallet");
+  if (message["statement"] !== PQ_STATEMENT) {
+    return refuse("statement-mismatch");
+  }
+  const profile = message["profile"];
+  const root = message["rootKeyHash"];
+  const control = message["controlKeyHash"];
+  const keyType = message["keyType"];
+  if (
+    typeof profile !== "string" ||
+    profile === "" ||
+    // uint8 8: the number or exactly its decimal text (not "08" or [8]).
+    (keyType !== PQ_KEY_TYPE && keyType !== String(PQ_KEY_TYPE)) ||
+    !isNonzeroBytes32(root) ||
+    !isNonzeroBytes32(control) ||
+    root === control ||
+    message["previousRootKeyHash"] !== ZERO32 ||
+    typeof message["deviceSet"] !== "string" ||
+    !BYTES32.test(message["deviceSet"]) ||
+    typeof message["nonce"] !== "string" ||
+    !BYTES32.test(message["nonce"])
+  ) {
+    return refuse(UNKNOWN_TYPED_DATA);
+  }
+  return typed("pqEnrolment", message, PQ_STATEMENT, {
+    wallet: address.toLowerCase(),
+    profile,
+    rootKeyHash: root,
+    controlKeyHash: control,
+  });
+}
+
 function describeMemesSubmission(
   typedData: TypedData,
   address: Address,
@@ -371,7 +432,7 @@ function describeNetwork(
       types
     )
   ) {
-    return refuse("unknown-typed-data");
+    return refuse(UNKNOWN_TYPED_DATA);
   }
   const bodyFields =
     types[`${typedData.primaryType}Body`]?.map((field) => field.name) ?? null;
@@ -401,6 +462,14 @@ function describeTypedData(
 ): DescribedWalletRequest {
   const { primaryType, domain } = typedData;
   const { address } = request;
+  // Under the 6529 Network's name but the pre-genesis salt: checked before
+  // the network table, which refuses everything else in that name.
+  if (
+    primaryType === PQ_ENROLMENT_PRIMARY_TYPE &&
+    hasSchema(typedData, PQ_DOMAIN, PQ_ENROLMENT_TYPES)
+  ) {
+    return describePqEnrolment(typedData, address);
+  }
   if (domain["name"] === NETWORK_DOMAIN_NAME) {
     return describeNetwork(typedData, address, nowMs);
   }
@@ -443,7 +512,7 @@ function describeTypedData(
     const safeTx = describePinnedSafeTx(typedData);
     if (safeTx !== null) return safeTx;
   }
-  return refuse("unknown-typed-data");
+  return refuse(UNKNOWN_TYPED_DATA);
 }
 
 /**
@@ -498,7 +567,7 @@ const REFUSAL_ON_ERROR: Readonly<
   Record<WalletRequest["method"], WalletRequestRefusal>
 > = {
   personal_sign: "unknown-message",
-  eth_signTypedData_v4: "unknown-typed-data",
+  eth_signTypedData_v4: UNKNOWN_TYPED_DATA,
   eth_sendTransaction: "unknown-transaction",
 };
 

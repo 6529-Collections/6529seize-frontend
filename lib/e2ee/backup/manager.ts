@@ -34,6 +34,7 @@ import {
   packSegments,
 } from "./format";
 import { generateRecoveryCode, parseRecoveryCode } from "./recovery-code";
+import { openRecoverySecret } from "./recovery-secret";
 import type { BackupLocalState } from "./state";
 import { backupPinIds, changedHistory, startNewChain } from "./local-chain";
 import type {
@@ -603,6 +604,22 @@ export class E2eeBackupManager {
       }
       throw error;
     }
+  }
+
+  // -- recovery secret ------------------------------------------------------------
+
+  /**
+   * The secret of a recovery code that opens the active backup
+   * (recovery-secret.ts `openRecoverySecret`). The caller wipes it.
+   */
+  unlockRecoverySecret(codeInput: string): Promise<Uint8Array> {
+    return this.serial(() =>
+      openRecoverySecret({
+        codeInput,
+        profileId: this.deps.profileId,
+        loadState: () => this.loadState(),
+      })
+    );
   }
 
   // -- restore ------------------------------------------------------------------

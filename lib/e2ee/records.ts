@@ -132,6 +132,39 @@ export interface StoredTrust {
    * (with a verifying signature and grant).
    */
   legacyOwnWallets?: string[];
+  /**
+   * Post-quantum device approval (D258(b), contract section 5): the
+   * enrolment pinned for each person (this profile included). Once pinned,
+   * that person's devices are trusted only when approved under it. Absent
+   * on records written before device approval.
+   */
+  pqPins?: Record<string, StoredPqPin>;
+  /**
+   * Per person, the server enrolment id whose key change the chat notices
+   * took (engine/pq-pins.ts), so a delivered change is not reported again
+   * after a reload. Only delivered changes are written.
+   */
+  pqSeen?: Record<string, string>;
+  /**
+   * This device has seen the server's post-quantum fields on GET /e2ee/me
+   * (contract v1.3 section 11.2). Kept when they go away: a server that
+   * stops answering them makes pinned people's devices untrusted, not
+   * trusted by wallet again.
+   */
+  pqServerSeen?: boolean;
+  /** The last cutoff (ms, or null for none) those fields named. */
+  pqLastCutoffAt?: number | null;
+  /**
+   * Per person, the enrolment id of a key change the user ignored: its
+   * banners stay hidden until the person's key changes again.
+   */
+  pqIgnored?: Record<string, string>;
+}
+
+/** A pinned post-quantum enrolment: its id and root key hash (lowercase). */
+export interface StoredPqPin {
+  enrolmentId: string;
+  rootKeyHash: string;
 }
 
 export interface StoredMember {

@@ -5,6 +5,8 @@
   "scripts": {
     "build:env-schema": "node scripts/require-6529-command.cjs && node scripts/build-env-schema.cjs",
     "build:mls-wasm": "node scripts/require-6529-command.cjs && node scripts/build-mls-wasm.cjs",
+    "build:pq-wasm": "node scripts/require-6529-command.cjs && node scripts/build-pq-wasm.cjs",
+    "build:pq-worker": "node scripts/require-6529-command.cjs && node scripts/build-pq-wasm.cjs --worker-only",
     "guard:no-package-lock": "node scripts/require-6529-command.cjs && node scripts/assert-no-package-lock.cjs",
     "preinstall": "node scripts/enforce-package-manager.cjs",
     "api-docs:install": "node scripts/require-6529-command.cjs && node standalone/api-docs/scripts/install.mjs",

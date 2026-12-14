@@ -24,6 +24,7 @@ export const E2EE_WAKE_MESSAGE_TYPES: readonly WsMessageType[] = [
   WsMessageType.E2EE_DEVICE_ADDED,
   WsMessageType.E2EE_DEVICE_REVOKED,
   WsMessageType.E2EE_ROSTER_CHANGED,
+  WsMessageType.E2EE_PQ_CHANGED,
 ];
 
 type SignTypedDataAsync = ReturnType<

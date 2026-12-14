@@ -26,6 +26,7 @@ import {
 import { applyPayload, placeholderMessage, undecryptableId } from "./messages";
 import type { StoredOutboxItem } from "../records";
 import { pollAttemptKey, pollRosterHash } from "./poll-roster";
+import { readPqRecordBeforeNotice } from "./pq-pins";
 import { deriveNamedCommitNotices } from "./notice-devices";
 import { credentialWallets } from "./notices";
 import { isStrictRemoval, mayBeIdle, type MemberRef } from "./required-changes";
@@ -151,15 +152,18 @@ async function checkAddedLeaves(
     if (!check.ok || check.profileId === null || !check.record) {
       continue;
     }
-    const trusted = isTrustedMemberDevice(
-      ctx,
-      {
-        profileId: check.profileId,
-        deviceKey,
-        wallet: check.record.grant.wallet,
-      },
-      wallets.get(check.profileId) ?? new Set()
-    );
+    const recordRead = await readPqRecordBeforeNotice(ctx, check.profileId);
+    const trusted =
+      recordRead &&
+      isTrustedMemberDevice(
+        ctx,
+        {
+          profileId: check.profileId,
+          deviceKey,
+          wallet: check.record.grant.wallet,
+        },
+        wallets.get(check.profileId) ?? new Set()
+      );
     if (!trusted || check.verification?.verified !== true) {
       unverified.add(deviceKey);
     }

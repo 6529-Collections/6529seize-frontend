@@ -4,6 +4,23 @@ import type { StoredTrust } from "../records";
 import type { E2eeUntrustedDevice } from "../types";
 import type { ClaimedPackage } from "./claims";
 import { checkpoint, type EngineContext } from "./context";
+import { RetryableError } from "./errors";
+import {
+  judgeFirstSighting,
+  pqCutoffPassed,
+  pqMayRevoke,
+  pqSnapshotVerdict,
+  pqVerdict,
+  type PqVerdict,
+} from "./pq-pins";
+import {
+  emptyTrust,
+  hasPinnedWallets,
+  isOwnWallet,
+  isTrustedWallet,
+  normalizeTrust,
+  trustOf,
+} from "./wallet-pins";
 
 /**
  * Trust on first use for device owners. The delivery service decides which
@@ -18,6 +35,15 @@ import { checkpoint, type EngineContext } from "./context";
  * device is added automatically only when signed by this device's wallet or
  * by a wallet the user added (`ownWallets`). The wallets seen for the own
  * profile are still pinned, but only to judge revocations, as before.
+ *
+ * Post-quantum device approval (D258(b), contract section 5 and v1.3
+ * section 11, engine/pq-pins.ts) comes first: for a person with a pinned
+ * enrolment a device is trusted only when approved under it (wallet pins
+ * and "Add device" no longer count, nor do they while the server's
+ * post-quantum answer is missing); a person whose key waits for the user's
+ * accept has no trusted device; past the cutoff a person with no enrolment
+ * has none either. Before the cutoff a person with no enrolment keeps the
+ * rules above.
  */
 
 type DeviceTrust = "trusted" | E2eeUntrustedDevice["reason"];
@@ -27,39 +53,6 @@ const MAX_DEVICE_DECISIONS = 500;
 /** Bounds the wallets pinned per person (oldest dropped first). */
 const MAX_PINNED_WALLETS = 16;
 
-const emptyTrust = (): StoredTrust => ({
-  wallets: {},
-  approved: [],
-  ignored: [],
-  ownWallets: [],
-});
-
-/**
- * A trust record written before own-device trust became explicit has no
- * `ownWallets`: the wallets it pinned for this profile then are kept as
- * `legacyOwnWallets`, which only judge this device's own revocation.
- * Records written since always carry `ownWallets`, so pins first-sighted
- * later never count there.
- */
-function normalizeTrust(trust: StoredTrust, profileId: string): StoredTrust {
-  if (trust.ownWallets !== undefined) {
-    return trust;
-  }
-  return {
-    ...trust,
-    ownWallets: [],
-    legacyOwnWallets: [...(trust.wallets[profileId] ?? [])],
-  };
-}
-
-const trustOf = (ctx: EngineContext): StoredTrust =>
-  ctx.device?.trust
-    ? normalizeTrust(ctx.device.trust, ctx.profileId)
-    : emptyTrust();
-
-const storedPins = (ctx: EngineContext, profileId: string): string[] =>
-  trustOf(ctx).wallets[profileId] ?? [];
-
 /** Adds `key` as the newest entry (moving it if present), keeping `max`. */
 const remember = (
   list: readonly string[],
@@ -67,61 +60,54 @@ const remember = (
   max: number = MAX_DEVICE_DECISIONS
 ): string[] => [...list.filter((item) => item !== key), key].slice(-max);
 
-/** Whether this profile has seen (and pinned) `profileId` before. */
-export const hasPinnedWallets = (
-  ctx: EngineContext,
-  profileId: string
-): boolean => storedPins(ctx, profileId).length > 0;
-
-/** Pinned wallets of `profileId`; our own device's wallet always counts. */
-export function isPinnedWallet(
-  ctx: EngineContext,
-  profileId: string,
-  wallet: string
-): boolean {
-  const key = wallet.toLowerCase();
-  if (profileId === ctx.profileId && ctx.device?.wallet.toLowerCase() === key) {
-    return true;
-  }
-  return storedPins(ctx, profileId).includes(key);
-}
-
-/** Wallets the user trusts for this profile's own devices (never first-sighted). */
-function isOwnWallet(ctx: EngineContext, wallet: string): boolean {
-  const key = wallet.toLowerCase();
-  return (
-    ctx.device?.wallet.toLowerCase() === key ||
-    (trustOf(ctx).ownWallets ?? []).includes(key)
-  );
-}
-
-/**
- * Whether a device of `profileId` signed by `wallet` may be added without
- * asking: pinned for another person, an own wallet for this profile.
- */
-export function isTrustedWallet(
-  ctx: EngineContext,
-  profileId: string,
-  wallet: string
-): boolean {
-  return profileId === ctx.profileId
-    ? isOwnWallet(ctx, wallet)
-    : isPinnedWallet(ctx, profileId, wallet);
-}
-
 const isApproved = (ctx: EngineContext, deviceKey: string): boolean =>
   trustOf(ctx).approved.includes(deviceKey.toLowerCase());
+
+/**
+ * The trust the post-quantum rule decides for a device of `profileId`, or
+ * null when today's rules apply (a person with no enrolment before the
+ * cutoff, which is every person on a server that never had device
+ * approval).
+ */
+export function pqDeviceTrust(
+  ctx: EngineContext,
+  profileId: string,
+  verdict: PqVerdict
+): DeviceTrust | null {
+  switch (verdict.kind) {
+    case "pinned":
+      return verdict.approved ? "trusted" : "pq-unapproved";
+    case "needs-accept":
+      return "pq-new-key";
+    case "not-enrolled":
+      return pqCutoffPassed(ctx, profileId) ? "pq-not-enrolled" : null;
+  }
+}
+
+/** The post-quantum trust from the cached record only (no I/O). */
+const pqSnapshotTrust = (
+  ctx: EngineContext,
+  profileId: string,
+  deviceKey: string
+): DeviceTrust | null =>
+  pqDeviceTrust(ctx, profileId, pqSnapshotVerdict(ctx, profileId, deviceKey));
 
 /**
  * Whether this device trusts a member device for its owner (roster and
  * notices). Before anything is pinned for another person, `firstSighting`
  * says which wallets their first sighting would pin (when omitted, all).
+ * Synchronous: the post-quantum rule reads the cached record; without one,
+ * a person with a pinned enrolment is not trusted (v1.3 section 11.3).
  */
 export function isTrustedMemberDevice(
   ctx: EngineContext,
   member: { profileId: string; deviceKey: string; wallet: string | null },
   firstSighting?: ReadonlySet<string>
 ): boolean {
+  const pq = pqSnapshotTrust(ctx, member.profileId, member.deviceKey);
+  if (pq !== null) {
+    return pq === "trusted";
+  }
   if (isApproved(ctx, member.deviceKey)) {
     return true;
   }
@@ -150,6 +136,10 @@ export function ownDeviceNeedsApproval(
   const key = device.device_key.toLowerCase();
   if (key === ctx.device?.deviceKey || device.revoked_at !== null) {
     return false;
+  }
+  const pq = pqSnapshotTrust(ctx, ctx.profileId, key);
+  if (pq !== null) {
+    return pq !== "trusted";
   }
   return (
     classifyDevice({
@@ -210,11 +200,23 @@ export function classifyDevice(input: {
   return input.pinned ? "trusted" : "new-wallet";
 }
 
-/** Trust of a device whose grant is acceptable (caller checked `ok`). */
+/**
+ * Trust of a device whose grant is acceptable (caller checked `ok`). The
+ * post-quantum rule reads its owner's record first (and pins a first
+ * enrolment).
+ */
 export async function deviceTrust(
   ctx: EngineContext,
   device: ApiE2eeDevice
 ): Promise<DeviceTrust> {
+  const pq = pqDeviceTrust(
+    ctx,
+    device.profile_id,
+    await pqVerdict(ctx, device.profile_id, device.device_key)
+  );
+  if (pq !== null) {
+    return pq;
+  }
   const verification = await ctx.directory.verify(device);
   return classifyDevice({
     approved: isApproved(ctx, device.device_key),
@@ -245,13 +247,18 @@ async function saveTrust(ctx: EngineContext, next: StoredTrust): Promise<void> {
 /**
  * First sighting: a person with no pinned wallet yet gets the wallets of the
  * given verified devices pinned. People already pinned are left unchanged.
- * Pins for this profile itself only judge revocations (see the header):
- * they never make an own device trusted.
+ * Another person's post-quantum enrolment is judged first
+ * (`judgeFirstSighting`); one it can't judge yet (no post-quantum answer in
+ * this run so far, or a record that can't be read now) keeps no pin until a
+ * later pass, and is returned. A person pinned meanwhile by another caller
+ * keeps those pins, with these added. Pins for this profile itself only
+ * judge revocations (see the header): they never make an own device
+ * trusted.
  */
 export async function pinFirstSighting(
   ctx: EngineContext,
   sightings: readonly { profileId: string; wallet: string }[]
-): Promise<void> {
+): Promise<string[]> {
   const fresh = new Map<string, Set<string>>();
   for (const { profileId, wallet } of sightings) {
     if (hasPinnedWallets(ctx, profileId)) {
@@ -261,16 +268,35 @@ export async function pinFirstSighting(
     wallets.add(wallet.toLowerCase());
     fresh.set(profileId, wallets);
   }
-  if (fresh.size === 0) {
-    return;
+  // Their enrolment first, while none of their wallets is pinned here.
+  const waiting: string[] = [];
+  for (const profileId of [...fresh.keys()]) {
+    if (!(await judgeFirstSighting(ctx, profileId))) {
+      fresh.delete(profileId);
+      waiting.push(profileId);
+    }
   }
   const trust = trustOf(ctx);
   const wallets = { ...trust.wallets };
+  let changed = false;
   for (const [profileId, set] of fresh) {
+    // Pins written meanwhile (another first sighting, or Add device) stay,
+    // and these join them: this person's enrolment was judged above.
     // Insertion order, newest last, so the cap drops the oldest pins.
-    wallets[profileId] = [...set].slice(-MAX_PINNED_WALLETS);
+    const before = wallets[profileId] ?? [];
+    const merged = [...new Set([...before, ...set])].slice(-MAX_PINNED_WALLETS);
+    if (
+      merged.length !== before.length ||
+      merged.some((wallet, i) => wallet !== before[i])
+    ) {
+      wallets[profileId] = merged;
+      changed = true;
+    }
   }
-  await saveTrust(ctx, { ...trust, wallets });
+  if (changed) {
+    await saveTrust(ctx, { ...trust, wallets });
+  }
+  return waiting;
 }
 
 /**
@@ -300,6 +326,51 @@ export async function approveDevice(
   });
   if (device.profileId === ctx.profileId) {
     refreshOwnApprovals(ctx);
+  }
+}
+
+/**
+ * Re-reads, for every listed device of this profile, whether it needs
+ * approval and whether this device may revoke it, after the post-quantum
+ * record changed. Leaves the list alone when a GET /e2ee/me replaced it
+ * meanwhile.
+ */
+export async function refreshOwnDeviceApprovals(
+  ctx: EngineContext
+): Promise<void> {
+  const listed = ctx.store.devices;
+  const registered = ctx.device?.registered === true;
+  let changed = false;
+  const next: typeof listed = [];
+  for (const info of listed) {
+    const record = ctx.directory.cached(info.deviceKey);
+    if (!record || info.isThisDevice || !registered) {
+      next.push(info);
+      continue;
+    }
+    const usable =
+      record.revoked_at === null && (await ctx.directory.verify(record)).ok;
+    const needsApproval =
+      usable && ownDeviceNeedsApproval(ctx, record, info.verified);
+    const canRevoke = pqMayRevoke(ctx, info.deviceKey);
+    if (
+      needsApproval === (info.needsApproval ?? false) &&
+      canRevoke === (info.canRevoke ?? true)
+    ) {
+      next.push(info);
+      continue;
+    }
+    changed = true;
+    const { canRevoke: _previous, ...rest } = info;
+    next.push({
+      ...rest,
+      needsApproval,
+      ...(canRevoke ? {} : { canRevoke: false }),
+    });
+  }
+  if (changed && ctx.store.devices === listed) {
+    ctx.store.devices = next;
+    ctx.store.touch();
   }
 }
 
@@ -361,6 +432,7 @@ export async function ignoreUntrustedDevice(
 /**
  * Leaves already in a group were checked when they joined it; a member seen
  * here for the first time pins the wallets of their verified leaves.
+ * Returns the members whose first sighting waits (`pinFirstSighting`).
  */
 export async function pinLeavesOnFirstSighting(
   ctx: EngineContext,
@@ -369,7 +441,7 @@ export async function pinLeavesOnFirstSighting(
     profileId: string | null;
     identity: string;
   }[]
-): Promise<void> {
+): Promise<string[]> {
   const sightings: { profileId: string; wallet: string }[] = [];
   for (const member of members) {
     const profileId = member.profileId;
@@ -390,7 +462,7 @@ export async function pinLeavesOnFirstSighting(
       sightings.push({ profileId, wallet: credential.wallet });
     }
   }
-  await pinFirstSighting(ctx, sightings);
+  return pinFirstSighting(ctx, sightings);
 }
 
 /** The claimed KeyPackages whose devices are trusted. */
@@ -425,6 +497,13 @@ export async function trustedPackages(
       });
     }
   }
-  await pinFirstSighting(ctx, sightings);
+  const waiting = await pinFirstSighting(ctx, sightings);
+  // A first-seen person whose enrolment can't be judged yet (no
+  // post-quantum answer in this run so far, or a record that can't be read
+  // now) has nothing pinned: judging their devices now would apply the
+  // wallet rule with no wallets pinned. The chat waits and can be retried.
+  if (waiting.length > 0) {
+    throw new RetryableError("first sighting not judged yet");
+  }
   return onlyTrustedPackages(ctx, packages);
 }

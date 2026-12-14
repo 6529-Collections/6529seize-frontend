@@ -142,6 +142,11 @@ function httpClient(token: string): E2eeApiClient {
       reportResults.push(result);
       return result;
     },
+    announcePqApprovalKey: (key, body) =>
+      post(`e2ee/devices/${enc(key)}/pq-key`, body),
+    createPqEnrolment: (body) => post("e2ee/pq/enrolments", body),
+    createPqGrant: (body) => post("e2ee/pq/grants", body),
+    getProfilePq: (id) => get(`e2ee/profiles/${enc(id)}/pq`),
   };
 }
 
