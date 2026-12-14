@@ -150,11 +150,13 @@ describe("6529 AI's channels file", () => {
         paying(),
       ],
     });
+    // A throw is recorded as a value, so a reader that throws fails on the
+    // assertion below.
     let read: unknown;
     try {
       read = readChannelsFile(text);
-    } catch (error) {
-      read = { threw: String(error) };
+    } catch {
+      read = { threw: true };
     }
     expect(read).toMatchObject({ claims: [], unreadable: 3 });
     expect((read as { closes?: unknown[] }).closes).toHaveLength(1);
