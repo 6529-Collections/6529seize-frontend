@@ -4647,6 +4647,15 @@ paths:
           description: Invalid request
         "403":
           description: Profile not authorized
+        "429":
+          description: >-
+            Too many marketplace reads; code MARKET_PROVIDER_BUSY. Retry after
+            the Retry-After header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
         "503":
           description: Source unavailable
   /collect/tdh-listings:
@@ -11970,6 +11979,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropV2PageWithoutCount"
+        "400":
+          description: >-
+            Invalid query parameters, such as `serial_nos` that is not a
+            comma-separated list of positive integers, `ids` with an empty ID or
+            one over 100 characters, or `page` or `page_size` not an integer in
+            its range; or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v2/drops/{id}:
     get:
       tags:
@@ -15610,6 +15629,15 @@ paths:
           description: Trade or asset unavailable
         "409":
           description: Trade state or idempotency conflict
+        "429":
+          description: >-
+            Too many marketplace reads; code MARKET_PROVIDER_BUSY. Retry after
+            the Retry-After header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
         "503":
           description: Trading unavailable
   /market/orders/{order_hash}:
@@ -15673,6 +15701,15 @@ paths:
           description: Malformed order identity or query
         "409":
           description: Unsupported, mismatched or unavailable order or asset
+        "429":
+          description: >-
+            Too many marketplace reads; code MARKET_PROVIDER_BUSY. Retry after
+            the Retry-After header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
         "503":
           description: Provider or chain status could not be verified in time
   /market/operations:
@@ -25694,6 +25731,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves?view=SEARCH instead.
       operationId: getWaves
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaves
       parameters:
         - name: name
           in: query
@@ -25748,6 +25794,21 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: >-
+            The route refuses the request: a parameter it does not know, or
+            `limit`, `name`, `group_id`, `serial_no_less_than` or
+            `direct_message` is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No identity matches `author`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Waves
@@ -26725,6 +26786,15 @@ paths:
         - Waves
       summary: Get info about waves voters (top voters etc)
       operationId: getWaveVotersInfo
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-reads.handlers"
+          name: handleGetWaveVotersInfo
       parameters:
         - name: id
           in: path
@@ -26782,6 +26852,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveVotersPage"
+        "400":
+          description: >-
+            The route refuses the request: a parameter it does not know, or
+            `page`, `page_size`, `sort`, `sort_direction` or `drop_id` is not
+            valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/subscriptions:
     post:
       tags:
@@ -27816,6 +27901,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDecisionsPageV2"
+        "400":
+          description: >-
+            Invalid query parameters (`page`, `page_size`, `sort`,
+            `sort_direction` or `is_additional_action_promised`), or an unknown
+            query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
   /v2/waves/{id}/leaderboard:
@@ -28242,6 +28336,15 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWaveSearchAuthor"
+        "400":
+          description: >-
+            Invalid query parameters, such as `handle` over 15 characters or
+            with a character other than a letter, digit or underscore, or `limit`
+            not an integer from 1 to 20; or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found or not visible to the caller
   /xtdh/stats:
@@ -31808,7 +31911,9 @@ components:
     ApiAvailableRatingCredit:
       type: object
       required:
-        - credit
+        - cic_credit
+        - rep_credit
+        - wave_rep_credit
       properties:
         cic_credit:
           type: number
@@ -50416,15 +50521,23 @@ components:
         boosted_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_memes_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_gradients_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_nextgen_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         xtdh:
           type: number
           format: double
@@ -52503,6 +52616,9 @@ components:
           format: int64
         last_modified:
           type: string
+        level:
+          type: number
+          format: int64
     ApiRatingWithProfileInfoAndLevelPage:
       type: object
       required:
@@ -55615,15 +55731,23 @@ components:
         boosted_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_memes_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_gradients_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
         boosted_nextgen_tdh_rank:
           type: integer
           format: int64
+          nullable: true
+          description: Null when the holder has no TDH record.
     ApiWalletOwnerBalanceMemes:
       type: object
       required:
@@ -56176,9 +56300,46 @@ components:
         awards:
           type: array
           items:
-            $ref: "#/components/schemas/ApiWaveDecisionAward"
+            $ref: "#/components/schemas/ApiWaveDecisionWinnerAward"
         drop:
           $ref: "#/components/schemas/ApiDrop"
+    ApiWaveDecisionWinnerAward:
+      type: object
+      description: >-
+        An award as V1 wave decisions serve it: the award as it was stored, so
+        the fields that do not apply to it can be null. Awards stored since the
+        native competition runtime also carry `outcome_position`. V2 decisions
+        and a drop's winning context serve the same award as
+        `ApiWaveDecisionAward`, which leaves those fields out.
+      required:
+        - type
+        - description
+      properties:
+        type:
+          $ref: "#/components/schemas/ApiWaveOutcomeType"
+        subtype:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeSubType"
+        description:
+          type: string
+        credit:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeCredit"
+        rep_category:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          format: int64
+          nullable: true
+        outcome_position:
+          type: integer
+          format: int64
+          description: >-
+            The position of the wave outcome this award comes from. Only on
+            awards stored since the native competition runtime.
     ApiWaveDecisionWinnerV2:
       type: object
       required:
