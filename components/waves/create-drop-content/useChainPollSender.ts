@@ -254,15 +254,20 @@ function queuePollMessage(
     drop: messageNamingPoll(body.drop, made.receipt),
     onError: (error) => {
       const composer = { draftRestored: false };
-      body.onError?.(error, {
-        draftRestored: () => {
-          composer.draftRestored = true;
-        },
-      });
-      if (composer.draftRestored) {
-        showMessageInDraft(queue, made, attempt, error);
-      } else {
-        offerPostAgain(queue, body, made, attempt, error);
+      try {
+        body.onError?.(error, {
+          draftRestored: () => {
+            composer.draftRestored = true;
+          },
+        });
+      } finally {
+        // Also when the composer's handler throws: the paid poll's message
+        // keeps a way to be posted.
+        if (composer.draftRestored) {
+          showMessageInDraft(queue, made, attempt, error);
+        } else {
+          offerPostAgain(queue, body, made, attempt, error);
+        }
       }
       return true;
     },

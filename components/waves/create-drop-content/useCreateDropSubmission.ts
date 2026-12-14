@@ -384,6 +384,15 @@ export const useCreateDropSubmission = ({
     };
   }, [drop, files, getMarkdown, metadata, pollDraft]);
 
+  // A composer that has unmounted can't take a failed draft back.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const isComposerStillEmptyForRestore = (): boolean => {
     const latestDraftState = latestDraftStateRef.current;
     return (
@@ -412,7 +421,7 @@ export const useCreateDropSubmission = ({
     failedDropRequest: CreateDropConfig,
     submittedDraftState: DraftStateSnapshot
   ): boolean => {
-    if (!isComposerStillEmptyForRestore()) {
+    if (!mountedRef.current || !isComposerStillEmptyForRestore()) {
       return false;
     }
 

@@ -648,6 +648,41 @@ describe("useChainPollSender", () => {
     );
   });
 
+  it("still offers Post again when the composer's own handler throws", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    const broken = new Error("The editor is gone.");
+    await act(async () => {
+      await hook.result.current.send?.({
+        ...bodyOf(),
+        onError: () => {
+          throw broken;
+        },
+      });
+    });
+    mockSetToast.mockClear();
+
+    act(() => {
+      expect(() =>
+        (queueDrop.mock.calls[0]?.[0] as DropMutationBody).onError?.(
+          new Error("Request failed with status 500")
+        )
+      ).toThrow(broken);
+    });
+
+    expect(mockSetToast).toHaveBeenCalledTimes(1);
+    const offer = mockSetToast.mock.calls[0]?.[0] as AppToastInput;
+    expect(offer.action?.label).toBe("Post again");
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(drop(), receipt)
+    );
+  });
+
   it("sends the same poll with its draft after 6529.io refused the message", async () => {
     write.mockResolvedValueOnce(receipt);
     const { queueDrop, hook } = render();

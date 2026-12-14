@@ -402,14 +402,15 @@ only once 6529.io's API takes messages naming such polls (its
   by its author, so after a switch to another wallet the same draft makes
   that wallet's own poll. A message 6529.io refuses later shows a toast
   whose Post again button posts the same message again, with no new poll
-  and no new fee, unless the draft
-  posted it first. It is the only toast for that refusal, and it says why
-  when the safety check or a suspension refused the message. A reply to a
-  message that is gone posts again without the reply, as its restored
-  draft is. When the composer was empty and put that draft back, the
-  toast has no Post again button. It says that sending the draft in the
-  composer posts the same poll, which leaves one way to send it. A refusal
-  in a block says its fee was charged, not that nothing was sent.
+  and no new fee, unless the draft posted it first. It replaces the
+  composer's own failure toast, and it says why when the safety check or a
+  suspension refused the message. A reply to a message that is gone also
+  gets the composer's `Reply not sent.` toast, and posts again without the
+  reply, as its restored draft is. When the composer was empty and put
+  that draft back, the toast has no Post again button. It says that
+  sending the draft in the composer posts the same poll, which leaves one
+  way to send it. A refusal in a block says its fee was charged, not that
+  nothing was sent.
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat

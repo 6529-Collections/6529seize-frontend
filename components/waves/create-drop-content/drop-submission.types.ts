@@ -3,7 +3,10 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 
 /** What a composer's onError tells the code that sent its drop. */
 export interface DropErrorReport {
-  /** The composer put the failed draft back, for the author to send again. */
+  /**
+   * The composer put the failed draft back, for the author to send again.
+   * Call it before onError returns.
+   */
   readonly draftRestored: () => void;
 }
 
