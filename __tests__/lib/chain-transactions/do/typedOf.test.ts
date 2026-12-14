@@ -102,6 +102,25 @@ describe("typedOf", () => {
     ).toBeNull();
   });
 
+  it("keeps a time's seconds, and types nothing for part of a second", () => {
+    const at = leaf("at", u64, { kind: "timeS" });
+    const ms = leaf("ms", u64, { kind: "timeMs" });
+    expect(typedOf(at, "1798761605", {}, back())).toBe("2027-01-01T00:00:05");
+    expect(typedOf(ms, "1798761605000", {}, back())).toBe(
+      "2027-01-01T00:00:05"
+    );
+    // A date field can't show part of a second: the field asks for it.
+    expect(typedOf(ms, 1798761600500, {}, back())).toBeNull();
+    const values = { at: "1798761605", ms: "1798761605000" };
+    const reading = bodyOf([at, ms], typedFrom([at, ms], values, back()), {
+      currency: CURRENCY,
+      lookup: () => undefined,
+      picks: () => [],
+    });
+    expect(reading.problems.size).toBe(0);
+    expect(reading.body).toEqual(values);
+  });
+
   it("picks the item a value names only where one item has it", () => {
     const pick = leaf("tokenId", bytes32, { kind: "pick", items: () => [] });
     const one: readonly DoPickItem[] = [

@@ -62,10 +62,21 @@ function addressOf(value: unknown): string | null {
     : `0x${text.slice(26)}`;
 }
 
-/** A UTC date (and time) as a date field takes it. */
-function dateText(ms: number, withTime: boolean): string {
+/**
+ * A UTC date (and time) as a date field takes it: to the minute, or to
+ * the second where the time has seconds. Null for a time with part of a
+ * second, which a date field can't show, so the field asks for it rather
+ * than sign another time.
+ */
+function dateText(ms: number, withTime: boolean): string | null {
   const iso = new Date(ms).toISOString();
-  return withTime ? iso.slice(0, 16) : iso.slice(0, 10);
+  if (!withTime) {
+    return iso.slice(0, 10);
+  }
+  if (ms % 1000 !== 0) {
+    return null;
+  }
+  return iso.slice(17, 19) === "00" ? iso.slice(0, 16) : iso.slice(0, 19);
 }
 
 function dateTyped(kind: "day" | "timeS" | "timeMs", value: unknown): Typed {

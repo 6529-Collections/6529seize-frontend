@@ -91,6 +91,9 @@ export function DoTextInput({
     <input
       id={id}
       type={shape?.type ?? "text"}
+      // A time to the second: one a link or an item gives keeps its
+      // seconds, and the browser takes it as it stands.
+      step={shape?.type === "datetime-local" ? 1 : undefined}
       inputMode={shape?.mode ?? "text"}
       className={`${CHAIN_INPUT_CLASS} ${shape?.mono === true ? "tw-font-mono" : ""}`}
       value={textOf(typed)}
