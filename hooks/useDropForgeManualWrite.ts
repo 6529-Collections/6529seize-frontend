@@ -330,11 +330,11 @@ export function useDropForgeManualWrite(
 function useCaptureManualProof(
   key: string,
   hash: string | undefined,
-  attempt: RefObject<ManualAttempt | null>,
-  volatileProof: RefObject<VolatileProof | null>
+  attemptRef: RefObject<ManualAttempt | null>,
+  volatileProofRef: RefObject<VolatileProof | null>
 ) {
   useEffect(() => {
-    const current = attempt.current;
+    const current = attemptRef.current;
     if (!hash || current?.key !== key || hash === current.baselineHash) return;
     const submitted: PendingManual & { hash: string } = {
       attempt_id: current.id,
@@ -348,10 +348,10 @@ function useCaptureManualProof(
         return;
       localStorage.setItem(key, JSON.stringify(submitted));
     } catch {
-      volatileProof.current = { key, pending: submitted, notified: false };
+      volatileProofRef.current = { key, pending: submitted, notified: false };
     }
-    attempt.current = null;
-  }, [attempt, hash, key, volatileProof]);
+    attemptRef.current = null;
+  }, [attemptRef, hash, key, volatileProofRef]);
 }
 
 function useManualProofRecovery(
