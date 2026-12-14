@@ -69,7 +69,7 @@ that the Museum's records name, and how many must agree. The server reads them
 from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`, and
 the visitor's browser fetches its answer from
 `/museum/network/about/signers.json`. For each signer the server reads the
-primary ENS name, where there is one, and the identity on the 6529 chain through
+primary ENS name, where there is one, and the identity on the 6529 Network through
 `gateway.6529.io`: handle, display name and picture. A signer whose identity
 cannot be read shows its ENS name and address only. When no identity can be
 read, a line under the list says so. The server also looks back through the

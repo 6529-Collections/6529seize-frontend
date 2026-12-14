@@ -174,13 +174,13 @@ once 6529.io's index lists them:
   `SUBMISSION_CREATE`. A resubmission sends the new entry first, then
   withdraws the old one; while the new entry isn't final, the original
   stays.
-- Before any prompt, the page reads the decision on the chain: an author
+- Before any prompt, the page reads the decision on the network: an author
   outside its submit group, or at its limit of entries in the running, gets
   a message saying so and nothing is sent. A declined wallet prompt, or a
   refusal before anything was sent, leaves the entry in the composer.
 - The entry form opens where 6529.io's API offers it (`permissions.submit`),
   for a decision made on the 6529 Network as for an imported one. When the
-  two disagree, the chain's check above refuses before any prompt, and an
+  two disagree, the network's check above refuses before any prompt, and an
   entry 6529.io doesn't offer can't be made from this site until its API
   catches up.
 - An author's delete of their own entry withdraws it (`SUBMISSION_WITHDRAW`),
@@ -197,7 +197,7 @@ once 6529.io's index lists them:
   form. The page offers `Edit` only on the author's own entry made on the
   6529 Network, while it is in the running and inside its 15 minutes. An
   entry brought over from 6529.io never shows it. Before any wallet prompt,
-  saving reads the entry and its decision on the chain again. If the entry
+  saving reads the entry and its decision on the network again. If the entry
   has left the running or its 15 minutes are over, the form says so and
   nothing is signed.
   The new version takes the entry's place, keeps its first submission time
@@ -234,7 +234,7 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   view, chat and admin groups must be the ones 6529.io names (the chat group
   only while chat is on): open where 6529.io has none, and otherwise the
   group whose 6529 Network id the page derives from 6529.io's group id (an
-  imported group's id carries its import id; a group made on the chain is
+  imported group's id carries its import id; a group made on the network is
   listed under its chain id), not pinned to a group version, which 6529.io
   doesn't have. On a mismatch it says the two records don't
   match and signs nothing. It keeps every other field of
@@ -245,7 +245,7 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   catch a group that isn't the one 6529.io names (open, set, another group,
   or a pinned one), and, for a wave imported from 6529.io, another wave's
   document. Still signed as reported: a made-up document with the right
-  `legacy_id`, the document of a wave made on the chain (it has no 6529.io
+  `legacy_id`, the document of a wave made on the network (it has no 6529.io
   id to check), and the chat group of a wave whose chat is off (6529.io has
   no row of it).
 - One settings change per wave at a time: while one is on its way, another
