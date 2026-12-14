@@ -211,6 +211,19 @@ function firstKeepsWallet(body: DoBody, wallet: Hex | null): DoSay | null {
 }
 
 /**
+ * The first rules' shape is fixed here, and it names member 1 alone
+ * (`firstRules`). A member added after it would sign nothing and couldn't
+ * recover the wallet, though the review would list it, so the first
+ * rules name the wallet alone.
+ */
+function firstAlone(body: DoBody): DoSay | null {
+  const members = body["members"];
+  return Array.isArray(members) && members.length > 1
+    ? { words: "transactions.do.rules.firstAlone" }
+    : null;
+}
+
+/**
  * Who can stop a recovery alone is picked from the members in force, by
  * their place in the list. When the member at the picked place is
  * replaced, the place would name the new wallet, which wasn't the one
@@ -631,11 +644,11 @@ export const WALLET_ENTRIES: readonly DoEntry[] = [
       if (unread !== null || rules === "unknown") {
         return unread ?? UNREAD;
       }
-      // The members a change can name: the wallet itself first, in its
+      // The members a change can name: the wallet itself alone, in its
       // first rules; else the members in force, each in its place.
       const listed =
         rules === null
-          ? firstKeepsWallet(body, wallet)
+          ? (firstKeepsWallet(body, wallet) ?? firstAlone(body))
           : sameCount(body, reads, nowMs);
       if (listed !== null) {
         return listed;

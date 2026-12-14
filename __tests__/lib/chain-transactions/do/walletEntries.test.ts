@@ -452,6 +452,25 @@ describe("the screens of a wallet's own rules", () => {
     ).toBeNull();
   });
 
+  it("names the wallet alone in its first rules, which a member added after it wouldn't sign", () => {
+    const none = { rules: null, wallet: WHO.P, policyDelayMs: DAY };
+    const first = entry("set-signing-rules").prefill?.(none, ctx(WHO.P)) ?? {};
+    const members = first["members"] as readonly unknown[];
+    expect(members).toHaveLength(1);
+    const alone = { words: "transactions.do.rules.firstAlone" };
+    // Kept as member 1, with B added after it as a wallet or a recovery
+    // contact: the first rules name member 1 alone, so B would sign nothing.
+    for (const kind of [1, 3]) {
+      const added = {
+        ...first,
+        members: [...members, { kind, id: word(WHO.B) }],
+      };
+      expect(guard("set-signing-rules", added, none)).toEqual(alone);
+    }
+    // The wallet alone, as the screen starts, is no refusal.
+    expect(guard("set-signing-rules", first, none)).toBeNull();
+  });
+
   it.each(["set-signing-rules", "start-recovery"])(
     "%s keeps the rules' members in their places",
     (slug) => {
