@@ -98,7 +98,7 @@ export default function DropForgeTransactionRecovery({
       </h3>
       <p className="tw-break-all tw-text-sm">
         {t(locale, "dropForge.signer")}: {launch.signer} ·{" "}
-        {t(locale, "dropForge.nonce")}: {formatInteger(locale, recovery.nonce)}
+        {t(locale, "dropForge.nonce")}: {recovery.nonce}
       </p>
       <p className="tw-text-sm">
         {t(locale, "dropForge.executionDeadline")}:{" "}

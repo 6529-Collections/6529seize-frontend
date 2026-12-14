@@ -1,5 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -292,7 +292,6 @@ export function DropForgeLaunchClaimDetailsSection({
 export function DropForgeLaunchClaimTraitsSection({
   claim,
 }: Readonly<{ claim: MintingClaim }>) {
-  const locale = useBrowserLocale();
   return (
     <DropForgeAccordionSection
       title="Traits"
@@ -312,9 +311,7 @@ export function DropForgeLaunchClaimTraitsSection({
                 key={`${attribute.trait_type ?? "trait"}-${index}`}
                 label={attribute.trait_type || "Trait"}
               >
-                {typeof attribute.value === "number"
-                  ? formatDecimalString(locale, attributeValue)
-                  : attributeValue || "—"}
+                {attributeValue || "—"}
               </DropForgeFieldBox>
             );
           })}
