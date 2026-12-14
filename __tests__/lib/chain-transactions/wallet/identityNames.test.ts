@@ -57,7 +57,9 @@ describe("an identity's rules naming a wallet", () => {
   });
 
   it("finds the wallet in the rules in force, or in a waiting change", async () => {
-    mockGet.mockResolvedValue(answer(rules(B, P.toUpperCase()), null));
+    // An address's hex digits may come in upper case; its "0x" doesn't.
+    const upper = `0x${P.slice(2).toUpperCase()}`;
+    mockGet.mockResolvedValue(answer(rules(B, upper), null));
     await expect(readNamedByIdentity(IDENTITY, P)).resolves.toBe(true);
     mockGet.mockResolvedValue(
       answer(rules(B), {
