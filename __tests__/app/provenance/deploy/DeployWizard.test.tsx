@@ -116,14 +116,14 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
 
   await user.type(screen.getByLabelText("Registry name"), "Test Archive");
   expect(
-    screen.getByText("test-archive.sepolia.v1.0.0-beta.3")
+    screen.getByText("test-archive.sepolia.v1.0.0")
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Check the address" }));
   expect(
     await screen.findByText("No contract is at this address yet.")
   ).toBeInTheDocument();
   expect(
-    await screen.findByText("The contract code matches release v1.0.0-beta.3.")
+    await screen.findByText("The contract code matches release v1.0.0.")
   ).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Estimate the cost" }));

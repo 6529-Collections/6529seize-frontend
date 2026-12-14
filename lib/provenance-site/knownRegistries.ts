@@ -1,14 +1,16 @@
 import { getAddress, type Address } from "viem";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-explorer";
+import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import {
   legacyRegistries,
   registryPins,
 } from "@/lib/provenance-core/config/registries";
 
 /**
- * The registries the explorer lists by name: the toolkit's pins, then its earlier test registries,
- * in the toolkit's order. Each note comes from the contract repository's docs/deployments.md. The
+ * The registries the explorer lists by name: the registry the Museum's pages read, then the
+ * toolkit's pins and its earlier test registries, in the toolkit's order, each listed once. Each
+ * note comes from the contract repository's docs/deployments.md. The
  * explorer reads every other fact, such as the build or whether a registry is frozen, from the
  * chain when the visitor opens it.
  */
@@ -22,6 +24,10 @@ export interface KnownRegistry {
 const COPY: Readonly<
   Record<string, { readonly name: MessageKey; readonly note: MessageKey }>
 > = {
+  "0x03412407fb9b9c38ffba1046712a6d8cd9d52707": {
+    name: "provenance.explorer.known.museumMainnet.name",
+    note: "provenance.explorer.known.museumMainnet.note",
+  },
   "0xd21b24ae64d82685b0752db11fe6af473999a55c": {
     name: "provenance.explorer.known.museumBeta3.name",
     note: "provenance.explorer.known.museumBeta3.note",
@@ -44,12 +50,25 @@ const COPY: Readonly<
   },
 };
 
+const MUSEUM_REGISTRY = {
+  chainId: ONCHAIN_MUSEUM_SOURCE.chainId,
+  registry: ONCHAIN_MUSEUM_SOURCE.registry,
+};
+
 export const KNOWN_REGISTRIES: readonly KnownRegistry[] = [
+  MUSEUM_REGISTRY,
   ...registryPins,
   ...legacyRegistries,
-].flatMap((pin) => {
+].flatMap((pin, index, pins) => {
   const copy = COPY[pin.registry.toLowerCase()];
-  return copy === undefined
+  const listedBefore = pins
+    .slice(0, index)
+    .some(
+      (earlier) =>
+        earlier.chainId === pin.chainId &&
+        earlier.registry.toLowerCase() === pin.registry.toLowerCase()
+    );
+  return copy === undefined || listedBefore
     ? []
     : [
         {

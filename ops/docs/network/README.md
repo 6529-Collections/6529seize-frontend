@@ -53,6 +53,10 @@ reference routes, and the 6529 Approvals page.
 - [TDH Glossary](feature-tdh-glossary.md)
 - [Wallet Consolidation](feature-tdh-consolidation.md)
 
+### Transactions
+
+- [Transactions](feature-transactions.md)
+
 ### Contract Wallets
 
 - [6529 Approvals](feature-6529-approvals.md)

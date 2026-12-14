@@ -5,9 +5,9 @@
 The 6529 Network Museum at `/museum/network` collects art chosen by the 6529
 Network. Every Museum page is computed from the verified records of the
 6529 Provenance registry, an on-chain record of the Museum's works, artists,
-acquisitions, decisions and texts. Today the registry is a test deployment on
-the Sepolia test network. The site reads it at request time and keeps what it
-read for up to ten minutes, so a new registry release appears without a deploy.
+acquisitions, decisions and texts. The registry is a contract on Ethereum
+mainnet. The site reads it at request time and keeps what it read for up to
+ten minutes, so a new registry release appears without a deploy.
 
 The Museum menu has **Collection**, **Artists**, **Acquisitions**,
 **Decisions**, **Essays** and **About**, plus search: a search box in the

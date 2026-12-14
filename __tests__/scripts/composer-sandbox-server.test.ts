@@ -40,6 +40,12 @@ function loadSandbox(apiOnly?: string, env: Record<string, string> = {}) {
         "utf8"
       )
     ),
+    "./identityPageFixture.json": JSON.parse(
+      fs.readFileSync(
+        path.join(path.dirname(serverPath), "identityPageFixture.json"),
+        "utf8"
+      )
+    ),
   };
   const requireFixture = Object.assign(
     (name: string) => {

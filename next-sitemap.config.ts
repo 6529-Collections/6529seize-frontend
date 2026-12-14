@@ -127,6 +127,7 @@ const EXACT_EXCLUDED_PATHS = new Set([
   "/stream",
   "/tools/app-wallets",
   "/tools/app-wallets/import-wallet",
+  "/transactions",
   "/validator",
   "/waves/create",
 ]);
@@ -138,6 +139,7 @@ const PREFIX_EXCLUDED_PATHS = [
   "/desktop/",
   "/messages/",
   "/notifications/",
+  "/transactions/",
   "/auth/",
   "/setup/",
   "/builders/",

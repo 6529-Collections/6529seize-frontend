@@ -12,6 +12,7 @@ import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup"
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { ENS_ADDRESS_INPUT_MESSAGES } from "@/i18n/namespaces/ens-address-input";
 import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
+import { IDENTITY_PAGE_MESSAGES } from "@/i18n/namespaces/identity-page";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { STREAM_NAMESPACE_MESSAGES } from "@/i18n/namespaces/stream";
@@ -34,8 +35,10 @@ import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepoli
 import { SUBSCRIPTION_ROLLOVER_MESSAGES } from "@/i18n/namespaces/subscription-rollover";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
+import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
+import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
 
 /**
@@ -65,6 +68,7 @@ export const EN_US_MESSAGES = {
   ...EMMA_MESSAGES,
   ...ENS_ADDRESS_INPUT_MESSAGES,
   ...ENTRY_EDIT_MESSAGES,
+  ...IDENTITY_PAGE_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,
   ...MUSEUM_ONCHAIN_MESSAGES,
@@ -86,8 +90,10 @@ export const EN_US_MESSAGES = {
   ...SUBSCRIPTION_ROLLOVER_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
   ...SAVE_TO_DEVICE_MESSAGES,
+  ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
+  ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
 } as const;
 
