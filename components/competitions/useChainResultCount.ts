@@ -134,39 +134,46 @@ export function useChainResultCount({
     setNote(null);
     setFee(null);
     try {
-      const wallet = signer(config);
-      const writer = await import("@/lib/chain-waves/settlementWriter");
-      await writer.countChainResult(config, wallet, {
-        decisionId,
-        scope,
-        onStage: setStage,
-        onFee: setFee,
-        shown,
-      });
-      setNote(t(locale, "chainIdentity.waves.decisionAdmin.done"));
-      await Promise.all([settlement.refetch(), onCounted?.()]);
-      return "counted";
-    } catch (caught) {
-      await settlement.refetch();
-      if (
-        caught instanceof ChainOperationError &&
-        caught.reason === "timeout"
-      ) {
-        // It was sent and can still land: the writer holds it, and no
-        // page of this browser counts again until it expires.
-        setNote(caught.message);
-        return "sent";
+      try {
+        const wallet = signer(config);
+        const writer = await import("@/lib/chain-waves/settlementWriter");
+        await writer.countChainResult(config, wallet, {
+          decisionId,
+          scope,
+          onStage: setStage,
+          onFee: setFee,
+          shown,
+        });
+      } catch (caught) {
+        await settlement.refetch();
+        if (
+          caught instanceof ChainOperationError &&
+          caught.reason === "timeout"
+        ) {
+          // It was sent and can still land: the writer holds it, and no
+          // page of this browser counts again until it expires.
+          setNote(caught.message);
+          return "sent";
+        }
+        // Null when the wallet declined it: no line.
+        setError(
+          chainWavesErrorMessage(
+            locale,
+            caught,
+            "settle",
+            settleRefusalWords(locale)
+          )
+        );
+        return "failed";
       }
-      // Null when the wallet declined it: no line.
-      setError(
-        chainWavesErrorMessage(
-          locale,
-          caught,
-          "settle",
-          settleRefusalWords(locale)
-        )
-      );
-      return "failed";
+      setNote(t(locale, "chainIdentity.waves.decisionAdmin.done"));
+      try {
+        await Promise.all([settlement.refetch(), onCounted?.()]);
+      } catch {
+        // The count is in a block: a read after it that fails doesn't
+        // undo it, and the page reads again on its own.
+      }
+      return "counted";
     } finally {
       setStage(null);
     }

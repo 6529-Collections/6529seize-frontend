@@ -206,6 +206,25 @@ it("counts the result the dialog showed, then reads the decision again", async (
   expect(read.mock.calls.length).toBeGreaterThan(1);
 });
 
+it("says the count is done when a read after it fails", async () => {
+  count.mockResolvedValue({
+    decisionId: DECISION,
+    txId: TX,
+    occurrence: 2,
+    maxEntries: 40,
+  });
+  onCounted.mockRejectedValue(new Error("The decision couldn't be read."));
+  show();
+  await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+  expect(screen.queryByRole("status")?.textContent).toBe(
+    "Done. It's in a block and becomes final in a few minutes."
+  );
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  expect(onCounted).toHaveBeenCalledTimes(1);
+});
+
 it("says someone else counted it first when the network refused a late count", async () => {
   count.mockRejectedValue(
     new ChainOperationError(
