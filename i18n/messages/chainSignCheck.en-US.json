@@ -19,7 +19,7 @@
   "chainSignCheck.field.decisions": "Decisions",
   "chainSignCheck.field.expectedVersion": "Version it replaces",
   "chainSignCheck.field.granteeKind": "Kind given to",
-  "chainSignCheck.field.granteePublicKey": "Public key",
+  "chainSignCheck.field.granteePublicKey": "Public key of the key given access",
   "chainSignCheck.field.id": "ID",
   "chainSignCheck.field.legacyId": "Earlier ID",
   "chainSignCheck.field.limit": "Limit",

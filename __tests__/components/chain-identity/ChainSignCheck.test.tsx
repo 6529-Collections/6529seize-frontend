@@ -236,7 +236,7 @@ it("shows each item of a list, and a list of plain values on one line", () => {
     "Kind given to: 1 (an app or device)",
     `Given to: ${TARGET}`,
     "Key type: 2 (a browser key)",
-    "Public key: 0x04ab",
+    "Public key of the key given access: 0x04ab",
     "Kinds of transaction: 258 (Identity details), 1793 (Rating), 65535",
     "Options: 0 (none)",
     "Limited to: none",
