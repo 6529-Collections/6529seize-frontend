@@ -687,24 +687,11 @@ export function useLaunchClaimWrites({
 
   useEffect(() => {
     const txHash = claimWrite.data;
-    if (!txHash || !waitClaimWrite.isSuccess) return;
+    if (!txHash || !waitClaimWrite.isSuccess || claimWriteReverted) return;
     if (handledClaimWriteSuccessTxHashRef.current === txHash) return;
     handledClaimWriteSuccessTxHashRef.current = txHash;
     const pendingMintingClaimAction = pendingMintingClaimActionRef.current;
     pendingMintingClaimActionRef.current = null;
-    if (
-      pendingMintingClaimAction === NETWORK_MUSEUM_AIRDROP_ACTION &&
-      claimWriteReverted
-    ) {
-      setClaimTxModal((prev) => ({
-        airdrop: prev?.airdrop,
-        status: "error",
-        txHash,
-        actionLabel: prev?.actionLabel,
-        message: "Transaction failed",
-      }));
-      return;
-    }
     refetchOnChainClaim().catch(() => undefined);
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
@@ -757,7 +744,7 @@ export function useLaunchClaimWrites({
 
   useEffect(() => {
     const txHash = claimWrite.data;
-    if (!txHash || !waitClaimWrite.error) return;
+    if (!txHash || (!waitClaimWrite.error && !claimWriteReverted)) return;
     if (handledClaimWriteErrorTxHashRef.current === txHash) return;
     handledClaimWriteErrorTxHashRef.current = txHash;
     pendingMintingClaimActionRef.current = null;
@@ -768,7 +755,14 @@ export function useLaunchClaimWrites({
       message: getErrorMessage(waitClaimWrite.error, "Transaction failed"),
       actionLabel: prev?.actionLabel,
     }));
-  }, [claimWrite.data, waitClaimWrite.error]);
+  }, [
+    claimWrite.data,
+    waitClaimWrite.error,
+    claimWriteReverted,
+    handledClaimWriteErrorTxHashRef,
+    pendingMintingClaimActionRef,
+    setClaimTxModal,
+  ]);
 
   useEffect(() => {
     const txHash = payArtistWrite.data;

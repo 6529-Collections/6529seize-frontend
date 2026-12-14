@@ -26,9 +26,6 @@ import {
   getMemesMintingAllowlists as getClaimAllowlistSummaries,
 } from "@/services/api/memes-minting-claims-api";
 
-const distributionSummaryLabelClass =
-  "tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300";
-
 export default function DistributionSection({
   claimId,
   summariesRefreshNonce,
@@ -448,13 +445,13 @@ export default function DistributionSection({
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
                 {t(locale, "dropForge.distributionArtist")}
               </p>
               {renderAggregatedAirdropSummaryBox("artist")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
                 {networkMuseum
                   ? t(locale, "dropForge.networkMuseum")
                   : t(locale, "dropForge.distributionTeam")}
@@ -464,7 +461,7 @@ export default function DistributionSection({
               )}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
                 {t(locale, "dropForge.distributionTotal")}
               </p>
               {renderFixedAirdropTotalSummaryBox()}
@@ -478,16 +475,20 @@ export default function DistributionSection({
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Airdrop</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Airdrop
+              </p>
               {renderPhaseSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Allowlist</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Allowlist
+              </p>
               {renderAllowlistSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>
-                {t(locale, "dropForge.distributionTotal")}
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Total
               </p>
               {renderPhaseTotalSummaryBox("phase0")}
             </div>
@@ -500,16 +501,20 @@ export default function DistributionSection({
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Airdrop</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Airdrop
+              </p>
               {renderPhaseSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Allowlist</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Allowlist
+              </p>
               {renderAllowlistSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>
-                {t(locale, "dropForge.distributionTotal")}
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Total
               </p>
               {renderPhaseTotalSummaryBox("phase1")}
             </div>
@@ -522,16 +527,20 @@ export default function DistributionSection({
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Airdrop</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Airdrop
+              </p>
               {renderPhaseSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Allowlist</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Allowlist
+              </p>
               {renderAllowlistSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>
-                {t(locale, "dropForge.distributionTotal")}
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Total
               </p>
               {renderPhaseTotalSummaryBox("phase2")}
             </div>
@@ -544,7 +553,9 @@ export default function DistributionSection({
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
-              <p className={distributionSummaryLabelClass}>Airdrop</p>
+              <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
+                Airdrop
+              </p>
               {renderPhaseSummaryBox("public")}
             </div>
           </div>
