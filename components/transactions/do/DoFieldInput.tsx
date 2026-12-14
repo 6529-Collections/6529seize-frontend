@@ -15,6 +15,7 @@ import type {
   Typed,
 } from "@/lib/chain-transactions/do/fieldValues";
 import type { FormField } from "@/lib/chain-transactions/do/form";
+import { flagsWidth } from "@/lib/chain-transactions/do/pickRules";
 
 import { SayLine, TX_LINK } from "../txUi";
 
@@ -132,7 +133,13 @@ function LeafInput({
       return <DoChoiceInput {...base} choices={how.choices} />;
     case "flags":
       return (
-        <DoFlagsInput {...base} how={how} row={env.rowId} path={field.path} />
+        <DoFlagsInput
+          {...base}
+          how={how}
+          width={flagsWidth(field.type)}
+          row={env.rowId}
+          path={field.path}
+        />
       );
     case "file":
       return (

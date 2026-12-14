@@ -49,9 +49,10 @@ function fileTyped(
 
 /**
  * Ticks, one for each of the field's bits, in its words. Bits that aren't
- * each one bit once are the entry's mistake: no ticks show, and the field
- * says it can't be filled in (kinds.ts flagsOf). A tick the form started
- * from that isn't one of the bits stays, so the field goes on refusing it.
+ * each one bit once, or a bit too big for the field's `width`, are the
+ * entry's mistake: no ticks show, and the field says it can't be filled in
+ * (kinds.ts flagsOf). A tick the form started from that isn't one of the
+ * bits stays, so the field goes on refusing it.
  */
 export function DoFlagsInput({
   locale,
@@ -61,10 +62,13 @@ export function DoFlagsInput({
   typed,
   onChange,
   how,
+  width,
   row,
   path,
 }: KindInputProps & {
   readonly how: FlagsHow;
+  /** How many bits the field holds (pickRules.ts flagsWidth). */
+  readonly width: number;
   readonly row: string;
   readonly path: string;
 }) {
@@ -76,7 +80,7 @@ export function DoFlagsInput({
       aria-describedby={describedBy}
       className="tw-flex tw-flex-col tw-gap-2"
     >
-      {flagsProblems(how.bits).length === 0 &&
+      {flagsProblems(how.bits, width).length === 0 &&
         how.bits.map((bit) => {
           const tick = String(bit.value);
           return (

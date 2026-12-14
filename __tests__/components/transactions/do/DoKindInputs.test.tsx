@@ -43,11 +43,14 @@ const FLAGS: FlagsHow = {
 
 function Flags({
   how = FLAGS,
+  width = 8,
   start = null,
   busy = false,
   onTyped,
 }: {
   readonly how?: FlagsHow;
+  /** How many bits the field holds: a u8's 8, unless a test says. */
+  readonly width?: number;
   readonly start?: Typed;
   readonly busy?: boolean;
   readonly onTyped: (typed: Typed) => void;
@@ -65,6 +68,7 @@ function Flags({
         onTyped(next);
       }}
       how={how}
+      width={width}
       row="noHelp"
       path="scope.flags"
     />
@@ -101,6 +105,23 @@ describe("a flags field's ticks", () => {
     render(<Flags how={twice} onTyped={jest.fn()} />);
     expect(screen.getByRole("group")).toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("show none when a bit is too big for the field, which refuses", () => {
+    const wide: FlagsHow = {
+      kind: "flags",
+      bits: [
+        { value: 1, words: "transactions.where.coming" },
+        { value: 256, words: "transactions.where.onPages" },
+      ],
+    };
+    const { unmount } = render(<Flags how={wide} onTyped={jest.fn()} />);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(flagsOf([], wide, u8)).toEqual(MISTAKE);
+    unmount();
+    // A field of 16 bits holds both.
+    render(<Flags how={wide} width={16} onTyped={jest.fn()} />);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
   it("keep a tick the form started from that isn't a bit, so the field still refuses", () => {
