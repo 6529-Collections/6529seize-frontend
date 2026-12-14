@@ -1,6 +1,6 @@
-import { useCallback, useEffect, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, type RefObject } from "react";
 import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
-import { getAddress, isAddress, parseEther } from "viem";
+import { getAddress, isAddress, parseEther, type Hash } from "viem";
 import type {
   useSendTransaction,
   UseWaitForTransactionReceiptReturnType,
@@ -642,9 +642,7 @@ export function useLaunchClaimWrites({
     }));
   }, [payArtistWrite.data]);
 
-  useEffect(() => {
-    const txHash = claimWrite.data;
-    if (!txHash || !waitClaimWrite.isSuccess || claimWriteReverted) return;
+  const handleConfirmedClaim = useEffectEvent((txHash: Hash) => {
     if (handledClaimWriteSuccessTxHashRef.current === txHash) return;
     handledClaimWriteSuccessTxHashRef.current = txHash;
     const pendingMintingClaimAction = pendingMintingClaimActionRef.current;
@@ -684,18 +682,14 @@ export function useLaunchClaimWrites({
         completed: true,
       }).catch(() => undefined);
     }
-  }, [
-    claimWrite.data,
-    waitClaimWrite.isSuccess,
-    claimReceipt,
-    repricedClaimTransaction,
-    claimWriteReverted,
-    refetchOnChainClaim,
-    updateMintingClaimAction,
-    museumClaim,
-    forgeMintingChain.id,
-    setConfirmedMuseumReceipt,
-  ]);
+  });
+
+  useEffect(() => {
+    const txHash = claimWrite.data;
+    if (txHash && waitClaimWrite.isSuccess && !claimWriteReverted) {
+      handleConfirmedClaim(txHash);
+    }
+  }, [claimWrite.data, waitClaimWrite.isSuccess, claimWriteReverted]);
 
   useEffect(() => {
     const txHash = payArtistWrite.data;

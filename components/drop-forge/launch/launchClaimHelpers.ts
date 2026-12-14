@@ -90,7 +90,7 @@ export function getPhaseWriteConfig(
   | { startDate: number; endDate: number; merkleRoot: string } {
   const startDate = parseLocalDateTimeToUnixSeconds(window?.start ?? "");
   const endDate = parseLocalDateTimeToUnixSeconds(window?.end ?? "");
-  if (startDate == null || endDate == null) {
+  if (startDate === null || endDate === null) {
     return { error: "Enter valid local start and end dates." };
   }
   if (endDate <= startDate) {
