@@ -48,7 +48,7 @@ export interface FaqQuestion {
   readonly blocks: readonly FaqBlock[];
 }
 
-export interface FaqSection {
+interface FaqSection {
   readonly id: string;
   readonly heading: MessageKey;
   readonly questions: readonly FaqQuestion[];
