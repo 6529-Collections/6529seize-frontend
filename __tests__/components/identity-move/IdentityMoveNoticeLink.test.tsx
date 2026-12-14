@@ -143,9 +143,11 @@ describe("IdentityMoveNotice on your own page, with the page's own decision", ()
         <TryAgain />
       </>
     );
-    expect(await screen.findByRole("link", { name: LINK })).toHaveAttribute(
-      "href",
-      "/network/identity"
+    // A missing link fails as a value, not as a throw.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: LINK })?.getAttribute("href")
+      ).toBe("/network/identity")
     );
     expect(byWallet).toHaveBeenCalledTimes(2);
     byWallet.mockResolvedValue(ON_CHAIN as never);
@@ -169,9 +171,12 @@ describe("IdentityMoveNotice on your own page, with the page's own decision", ()
           : ON_CHAIN) as never
     );
     render(<IdentityMoveNotice profile={STALE} />);
-    expect(
-      await screen.findByRole("link", { name: WALLET_LINK })
-    ).toHaveAttribute("href", "/network/identity");
+    // A missing link fails as a value, not as a throw.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: WALLET_LINK })?.getAttribute("href")
+      ).toBe("/network/identity")
+    );
     expect(notice()).toHaveTextContent(
       "Change yours there, through this site."
     );
