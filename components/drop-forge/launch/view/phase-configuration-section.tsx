@@ -30,6 +30,7 @@ import type {
   RenderSelectedPhasePanelProps,
   LaunchPhaseSelectionSectionProps,
   LaunchPhaseConfigView,
+  LaunchMuseumReceipt,
   LaunchPhaseDiffsView,
   LaunchSubscriptionAirdropSectionView,
 } from "@/components/drop-forge/launch/view/types";
@@ -228,7 +229,7 @@ function DropForgePhaseConfigurationSection({
   selectedPhaseActionLabel,
   claimWritePending,
   showPhase0AirdropSections,
-  museumAirdropConfirmed = false,
+  museumReceipt,
   airdropPolicy,
   museumAirdrop,
   phase0AirdropsError,
@@ -264,7 +265,7 @@ function DropForgePhaseConfigurationSection({
   selectedPhaseActionLabel: string;
   claimWritePending: boolean;
   showPhase0AirdropSections: boolean;
-  museumAirdropConfirmed?: boolean;
+  museumReceipt?: LaunchMuseumReceipt | undefined;
   airdropPolicy: MintingClaim["airdrop_policy"];
   museumAirdrop: MintingClaim["network_museum_airdrop"];
   phase0AirdropsError: string | null;
@@ -364,7 +365,7 @@ function DropForgePhaseConfigurationSection({
       <DropForgePhase0AirdropsSection
         inlineStatuses={inlineStatuses}
         visible={showPhase0AirdropSections}
-        museumAirdropConfirmed={museumAirdropConfirmed}
+        museumReceipt={museumReceipt}
         airdropPolicy={airdropPolicy}
         museumAirdrop={museumAirdrop}
         phase0AirdropsError={phase0AirdropsError}

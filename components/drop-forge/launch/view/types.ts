@@ -108,8 +108,13 @@ interface LaunchSelectedPhaseConfigProps {
   selectedPhaseActionLabel: string;
 }
 
+export type LaunchMuseumReceipt = Readonly<{
+  hash: `0x${string}`;
+  chainId: number;
+}>;
+
 interface LaunchPhase0AirdropsProps {
-  museumAirdropConfirmed?: boolean;
+  museumReceipt?: LaunchMuseumReceipt | undefined;
   showPhase0AirdropSections: boolean;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;

@@ -11,6 +11,8 @@ interface HarnessOptions {
   data?: `0x${string}`;
   error?: WriteParams["claimWrite"]["error"];
   receiptSuccess?: boolean;
+  receiptHash?: `0x${string}`;
+  repricedHash?: `0x${string}` | undefined;
   receiptError?: Error;
   failManual?: boolean;
 }
@@ -77,6 +79,8 @@ function useTestWrites({
   data,
   error,
   receiptSuccess = false,
+  receiptHash,
+  repricedHash,
   receiptError,
   failManual = false,
 }: HarnessOptions = {}) {
@@ -91,8 +95,15 @@ function useTestWrites({
     payArtistWrite: { error: null } as WriteParams["payArtistWrite"],
     waitClaimWrite: {
       isSuccess: receiptSuccess,
+      data: receiptHash ? { transactionHash: receiptHash } : undefined,
       error: receiptError,
     } as WriteParams["waitClaimWrite"],
+    repricedClaimTransaction: {
+      current:
+        data && repricedHash
+          ? { original: data, replacement: repricedHash }
+          : null,
+    },
     waitPayArtistWrite: {
       isSuccess: false,
       error: null,
@@ -166,14 +177,54 @@ describe("airdrop transaction summaries", () => {
       });
     });
     await act(async () => {
-      rerender({ data: "0x123", receiptSuccess: true });
+      rerender({ data: "0x123", receiptHash: "0x123", receiptSuccess: true });
     });
-    expect(result.current.actions.museumAirdropConfirmed).toBe(true);
+    expect(result.current.actions.museumReceipt).toMatchObject({
+      hash: "0x123",
+      chainId: 11155111,
+    });
     expect(updateMintingClaimAction).toHaveBeenCalledWith({
       action: NETWORK_MUSEUM_AIRDROP_ACTION,
       completed: true,
     });
   });
+
+  it.each([
+    { repricedHash: "0x456", expectedHash: "0x456" },
+    { repricedHash: undefined, expectedHash: undefined },
+  ] as const)(
+    "uses a matching gas repricing and ignores an unrelated replacement ($expectedHash)",
+    ({ repricedHash, expectedHash }) => {
+      const { result, rerender } = renderHook(useTestWrites, {
+        initialProps: {},
+      });
+      act(() => {
+        result.current.actions.runAirdropWrite({
+          actionLabel: "Airdrop Network Museum",
+          mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+          entries: [{ wallet: WALLET_A, amount: 1 }],
+        });
+      });
+      act(() => {
+        rerender({
+          data: "0x123",
+          receiptHash: "0x456",
+          repricedHash,
+          receiptSuccess: true,
+        });
+      });
+      expect(result.current.actions.museumReceipt?.hash).toBe(expectedHash);
+      if (expectedHash) {
+        expect(updateMintingClaimAction).toHaveBeenCalledWith({
+          action: NETWORK_MUSEUM_AIRDROP_ACTION,
+          completed: true,
+        });
+      } else {
+        expect(updateMintingClaimAction).not.toHaveBeenCalled();
+        expect(result.current.state.claimTxModal?.status).toBe("error");
+      }
+    }
+  );
 
   it("keeps Research's selected quantity fixed through submission and success", () => {
     const initialProps: HarnessOptions = {};

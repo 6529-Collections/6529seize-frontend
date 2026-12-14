@@ -12,7 +12,7 @@ import {
   getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   BTN_METADATA_UPDATE_ACTION,
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -23,6 +23,7 @@ import { findBestMatchingLaunchActionName } from "@/components/drop-forge/launch
 import type {
   DropForgeLaunchClaimPageViewProps,
   LaunchAirdropSummaryView,
+  LaunchMuseumReceipt,
   LaunchSubscriptionAirdropSectionView,
 } from "@/components/drop-forge/launch/view/types";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
@@ -43,6 +44,7 @@ function DropForgeAirdropSummaryActionRow({
   onActionToggle,
   inlineStatus,
   showCompletionToggle = true,
+  completionControl,
   recipient,
 }: Readonly<{
   title: string;
@@ -57,6 +59,7 @@ function DropForgeAirdropSummaryActionRow({
   actionPending: string | null;
   onActionToggle: (action: string, completed: boolean) => Promise<void>;
   showCompletionToggle?: boolean;
+  completionControl?: ReactNode;
   recipient?: string | undefined;
   inlineStatus?: ComponentProps<typeof DropForgeInlineStatus>["status"];
 }>) {
@@ -77,14 +80,18 @@ function DropForgeAirdropSummaryActionRow({
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgeFieldBox label={t(locale, "dropForge.airdropCounts")}>
-          {loading
-            ? "loading / loading"
-            : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
-          {recipient && (
-            <span className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-iron-300">
-              {recipient}
+          <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
+            <span>
+              {loading
+                ? "loading / loading"
+                : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
             </span>
-          )}
+            {recipient && (
+              <span className="tw-break-all tw-font-mono tw-text-sm tw-text-iron-300">
+                {recipient}
+              </span>
+            )}
+          </div>
         </DropForgeFieldBox>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-end">
           <button
@@ -95,17 +102,33 @@ function DropForgeAirdropSummaryActionRow({
           >
             {buttonLabel}
           </button>
+          {completionControl}
         </div>
       </div>
     </div>
   );
 }
 
+function getMuseumAirdropStatus(
+  status: ComponentProps<typeof DropForgeInlineStatus>["status"],
+  receipt: LaunchMuseumReceipt | undefined
+): ComponentProps<typeof DropForgeInlineStatus>["status"] {
+  if (!receipt || status?.key === "needsReview" || status?.key === "reverted")
+    return status;
+  if (
+    status?.key === "transactionVerified" ||
+    status?.key === "completedManually"
+  ) {
+    return status.hash ? status : { ...status, ...receipt };
+  }
+  return { key: "transactionVerified", ...receipt };
+}
+
 export function DropForgePhase0AirdropsSection({
   visible,
   airdropPolicy,
   museumAirdrop,
-  museumAirdropConfirmed = false,
+  museumReceipt,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -123,7 +146,7 @@ export function DropForgePhase0AirdropsSection({
   visible: boolean;
   airdropPolicy: MintingClaim["airdrop_policy"];
   museumAirdrop: MintingClaim["network_museum_airdrop"];
-  museumAirdropConfirmed?: boolean;
+  museumReceipt?: LaunchMuseumReceipt | undefined;
   inlineStatuses?: ReturnType<typeof getLaunchInlineStatuses>;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
@@ -148,18 +171,17 @@ export function DropForgePhase0AirdropsSection({
 
   const networkMuseum = airdropPolicy === ApiMemesAirdropPolicy.NetworkMuseum;
   const savedMuseumStatus = inlineStatuses?.museum;
-  const museumStatus = museumAirdropConfirmed
-    ? {
-        key: "completedManually" as const,
-        hash: savedMuseumStatus?.hash,
-        chainId: savedMuseumStatus?.chainId,
-      }
-    : savedMuseumStatus;
-  const museumInFlightOrComplete =
-    museumStatus?.key === "submitted" ||
-    museumStatus?.key === "mined" ||
+  const museumStatus = getMuseumAirdropStatus(savedMuseumStatus, museumReceipt);
+  const museumSettled =
     museumStatus?.key === "completedManually" ||
     museumStatus?.key === "transactionVerified";
+  const museumInFlightOrComplete =
+    museumSettled ||
+    museumStatus?.key === "submitted" ||
+    museumStatus?.key === "mined" ||
+    museumReceipt !== undefined;
+  const museumAction =
+    mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null;
   const availableActionNames = Object.keys(mintingClaimActionsByName);
   const artistActionName = findBestMatchingLaunchActionName(
     availableActionNames,
@@ -239,8 +261,23 @@ export function DropForgePhase0AirdropsSection({
               mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
             })
           }
-          action={
-            mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null
+          action={museumAction}
+          completionControl={
+            museumSettled && museumAction?.completed !== true ? (
+              <button
+                type="button"
+                disabled={mintingClaimActionPending !== null}
+                className="tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
+                onClick={() =>
+                  void onMintingClaimActionToggle(
+                    NETWORK_MUSEUM_AIRDROP_ACTION,
+                    true
+                  )
+                }
+              >
+                {t(locale, "dropForge.saveMuseumCompletion")}
+              </button>
+            ) : undefined
           }
           claimWritePending={claimWritePending}
           actionPending={mintingClaimActionPending}

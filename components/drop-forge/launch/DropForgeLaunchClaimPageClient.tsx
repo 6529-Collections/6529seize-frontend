@@ -4,7 +4,8 @@ import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
 import { withLocalManualSubmission } from "./DropForgeInlineStatus";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { Hash } from "viem";
 import {
   useSendTransaction,
   useWaitForTransactionReceipt,
@@ -52,10 +53,23 @@ export default function DropForgeLaunchClaimPageClient({
   } = useDropForgePermissions();
   const claimWrite = useWriteContract();
   const payArtistWrite = useSendTransaction();
+  const repricedClaimTransaction = useRef<{
+    original: Hash;
+    replacement: Hash;
+  } | null>(null);
   const waitClaimWrite = useWaitForTransactionReceipt({
     chainId: forgeMintingChain.id,
     confirmations: 1,
     hash: claimWrite.data,
+    onReplaced: ({ reason, replacedTransaction, transactionReceipt }) => {
+      repricedClaimTransaction.current =
+        reason === "repriced"
+          ? {
+              original: replacedTransaction.hash,
+              replacement: transactionReceipt.transactionHash,
+            }
+          : null;
+    },
   });
   const waitPayArtistWrite = useWaitForTransactionReceipt({
     chainId: forgeMintingChain.id,
@@ -288,7 +302,7 @@ export default function DropForgeLaunchClaimPageClient({
   });
 
   const {
-    museumAirdropConfirmed,
+    museumReceipt,
     runAirdropWrite,
     runResearchAirdropWrite,
     runPayArtistWrite,
@@ -310,6 +324,7 @@ export default function DropForgeLaunchClaimPageClient({
     claimWrite,
     payArtistWrite,
     waitClaimWrite,
+    repricedClaimTransaction,
     waitPayArtistWrite,
     refetchOnChainClaim,
     updateMintingClaimAction,
@@ -436,7 +451,7 @@ export default function DropForgeLaunchClaimPageClient({
         teamAirdrops={teamAirdrops}
         runAirdropWrite={runAirdropWrite}
         subscriptionAirdropSections={subscriptionAirdropSections}
-        museumAirdropConfirmed={museumAirdropConfirmed}
+        museumReceipt={museumReceipt}
         mintingClaimActionsByName={
           mintingClaimActionViewState.mintingClaimActionsByName
         }

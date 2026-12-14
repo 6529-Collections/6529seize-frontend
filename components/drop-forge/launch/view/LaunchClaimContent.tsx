@@ -130,7 +130,7 @@ function getLaunchPhasePanelProps(
     onSelectedPhaseAction: props.onSelectedPhaseAction,
     selectedPhaseActionLabel: props.selectedPhaseActionLabel,
     showPhase0AirdropSections: props.showPhase0AirdropSections,
-    museumAirdropConfirmed: props.museumAirdropConfirmed ?? false,
+    museumReceipt: props.museumReceipt,
     airdropPolicy: props.claim?.airdrop_policy,
     museumAirdrop: props.claim?.network_museum_airdrop,
     phase0AirdropsError: props.phase0AirdropsError,

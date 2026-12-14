@@ -3,6 +3,8 @@ import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy"
 import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
 import { fireEvent, render, screen } from "@testing-library/react";
 
+const transactionHash = `0x${"12".repeat(32)}` as const;
+
 const allocation = {
   wallet: "0xbECfa2bA5a782D11E1a0e821E8F2e30b6684178c",
   amount: 1,
@@ -11,15 +13,34 @@ const allocation = {
 function openPhase0(
   policy: ApiMemesAirdropPolicy,
   completed = false,
-  receiptConfirmed = false
+  receiptConfirmed = false,
+  recordedConfirmation = false
 ) {
   const runAirdropWrite = jest.fn();
+  const onMintingClaimActionToggle = jest.fn();
   render(
     <DropForgePhase0AirdropsSection
       visible
       airdropPolicy={policy}
       museumAirdrop={allocation}
-      museumAirdropConfirmed={receiptConfirmed}
+      museumReceipt={
+        receiptConfirmed ? { hash: transactionHash, chainId: 1 } : undefined
+      }
+      inlineStatuses={
+        recordedConfirmation
+          ? {
+              museum: {
+                key: "completedManually",
+                hash: transactionHash,
+                chainId: 1,
+              },
+              setup: undefined,
+              artist: undefined,
+              team: undefined,
+              subscription: () => undefined,
+            }
+          : undefined
+      }
       phase0AirdropsError={null}
       phase0AirdropsLoading={false}
       isInitialized
@@ -40,14 +61,16 @@ function openPhase0(
           : {}
       }
       mintingClaimActionPending={null}
-      onMintingClaimActionToggle={jest.fn()}
+      onMintingClaimActionToggle={onMintingClaimActionToggle}
     />
   );
-  return runAirdropWrite;
+  return { runAirdropWrite, onMintingClaimActionToggle };
 }
 
 it("sends a single independent Museum copy with a named manual category", () => {
-  const write = openPhase0(ApiMemesAirdropPolicy.NetworkMuseum);
+  const { runAirdropWrite: write } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum
+  );
   expect(screen.getByText("Airdrop Policy: Network Museum")).toBeVisible();
   expect(screen.getByText(allocation.wallet)).toHaveClass("tw-break-all");
   expect(
@@ -76,7 +99,10 @@ it("keeps the Team action on an Epoch 1 claim", () => {
 });
 
 it("disables the Museum send after completion", () => {
-  const write = openPhase0(ApiMemesAirdropPolicy.NetworkMuseum, true);
+  const { runAirdropWrite: write } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    true
+  );
   const button = screen.getByRole("button", {
     name: "Airdrop Network Museum ×1",
   });
@@ -86,12 +112,46 @@ it("disables the Museum send after completion", () => {
 });
 
 it("shows a verified manual send without offering to undo the receipt", () => {
-  openPhase0(ApiMemesAirdropPolicy.NetworkMuseum, false, true);
-  expect(screen.getByText("Completed manually")).toBeVisible();
+  const { runAirdropWrite, onMintingClaimActionToggle } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    true
+  );
+  expect(
+    screen.getByRole("link", { name: /^View transaction .* on Etherscan/ })
+  ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save Museum completion" })
+  );
+  expect(onMintingClaimActionToggle).toHaveBeenCalledWith(
+    "NETWORK_MUSEUM_AIRDROP",
+    true
+  );
+  expect(runAirdropWrite).not.toHaveBeenCalled();
   expect(
     screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
   ).toBeDisabled();
   expect(
     screen.queryByLabelText("Network Museum completed")
   ).not.toBeInTheDocument();
+});
+
+it("can save a missing completion flag after reloading a verified plan", () => {
+  const { runAirdropWrite, onMintingClaimActionToggle } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    false,
+    true
+  );
+  expect(
+    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+  ).toBeDisabled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save Museum completion" })
+  );
+  expect(onMintingClaimActionToggle).toHaveBeenCalledWith(
+    "NETWORK_MUSEUM_AIRDROP",
+    true
+  );
+  expect(runAirdropWrite).not.toHaveBeenCalled();
 });
