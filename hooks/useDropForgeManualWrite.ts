@@ -176,18 +176,37 @@ function ownsVolatileProof(
   );
 }
 
+function persistCapturedProof(
+  attempt: ManualAttempt,
+  hash: string
+): VolatileProof | null | undefined {
+  const { id, key, lease, action } = attempt;
+  const submitted: CapturedProof = {
+    attempt_id: id,
+    lease,
+    ...(action !== undefined ? { action } : {}),
+    hash,
+  };
+  try {
+    const saved = pendingManual(key);
+    if (saved?.attempt_id !== id || saved.lease !== lease) return undefined;
+    localStorage.setItem(key, JSON.stringify(submitted));
+    return null;
+  } catch {
+    return { key, pending: submitted, notified: false };
+  }
+}
+
+type ManualWriteOptions =
+  | string
+  | { fingerprint: string; storageSuffix?: string; coordinate?: boolean };
+
 export function useDropForgeManualWrite(
   contract: string,
   claim: number,
   hash: string | undefined,
   error: unknown,
-  options:
-    | string
-    | {
-        fingerprint: string;
-        storageSuffix?: string;
-        coordinate?: boolean;
-      } = ""
+  options: ManualWriteOptions = ""
 ) {
   const { requestAuth, setToast } = useAuth();
   const locale = useBrowserLocale();
@@ -280,7 +299,14 @@ export function useDropForgeManualWrite(
     },
     [coordinate, requestAuth, contract, claim, key, cancel, locale]
   );
-  useCaptureManualProof(key, hash, attempt, volatileProof);
+  useEffect(() => {
+    const current = attempt.current;
+    if (!hash || current?.key !== key || hash === current.baselineHash) return;
+    const captured = persistCapturedProof(current, hash);
+    if (captured === undefined) return;
+    if (captured) volatileProof.current = captured;
+    attempt.current = null;
+  }, [hash, key]);
   const recording = useManualProofRecovery(
     contract,
     claim,
@@ -325,33 +351,6 @@ export function useDropForgeManualWrite(
         }
       : null;
   return { execute, submitted, recording };
-}
-
-function useCaptureManualProof(
-  key: string,
-  hash: string | undefined,
-  attemptRef: RefObject<ManualAttempt | null>,
-  volatileProofRef: RefObject<VolatileProof | null>
-) {
-  useEffect(() => {
-    const current = attemptRef.current;
-    if (!hash || current?.key !== key || hash === current.baselineHash) return;
-    const submitted: PendingManual & { hash: string } = {
-      attempt_id: current.id,
-      lease: current.lease,
-      ...(current.action !== undefined ? { action: current.action } : {}),
-      hash,
-    };
-    try {
-      const saved = pendingManual(key);
-      if (saved?.attempt_id !== current.id || saved.lease !== current.lease)
-        return;
-      localStorage.setItem(key, JSON.stringify(submitted));
-    } catch {
-      volatileProofRef.current = { key, pending: submitted, notified: false };
-    }
-    attemptRef.current = null;
-  }, [attemptRef, hash, key, volatileProofRef]);
 }
 
 function useManualProofRecovery(
