@@ -1,5 +1,12 @@
+import { isAddress, type Address, type Hash } from "viem";
 import { getClaimSeason } from "@/components/drop-forge/claimTraitsData";
+import {
+  parseLocalDateTimeToUnixSeconds,
+  type LaunchPhaseKey,
+} from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
+import { NULL_MERKLE } from "@/constants/constants";
 import type { MintingClaim } from "@/generated/models/MintingClaim";
+import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 
 export function isMissingRequiredLaunchInfo(claim: MintingClaim): boolean {
   const noImageLocation = !claim.image_location?.trim();
@@ -28,4 +35,70 @@ export function isMissingRequiredLaunchInfo(claim: MintingClaim): boolean {
     hasEmptyAttributeValue ||
     animationRequiredButMissingLocation
   );
+}
+
+export function getAirdropWritePayload(
+  entries: ReadonlyArray<Partial<PhaseAirdrop>>
+) {
+  const parsedEntries = entries
+    .map((entry) => ({
+      wallet: (entry.wallet ?? "").trim(),
+      amount: Number(entry.amount ?? 0),
+    }))
+    .filter(
+      (entry) =>
+        isAddress(entry.wallet) &&
+        Number.isInteger(entry.amount) &&
+        entry.amount > 0
+    );
+  if (!parsedEntries.length) return undefined;
+  const recipients = parsedEntries.map((entry) => entry.wallet as Address);
+  const amounts = parsedEntries.map((entry) => BigInt(entry.amount));
+  return {
+    recipients,
+    amounts,
+    airdrop: {
+      quantity: amounts.reduce((sum, amount) => sum + amount, 0n).toString(),
+      walletCount: new Set(recipients.map((wallet) => wallet.toLowerCase()))
+        .size,
+    },
+  };
+}
+
+export type RepricedClaimTransaction = { original: Hash; replacement: Hash };
+
+export function getMuseumReceiptHash(
+  submittedHash: Hash,
+  receiptHash: Hash | undefined,
+  repriced: RepricedClaimTransaction | null
+): Hash | undefined {
+  if (receiptHash === submittedHash) return receiptHash;
+  if (
+    repriced?.original === submittedHash &&
+    repriced.replacement === receiptHash
+  )
+    return receiptHash;
+  return undefined;
+}
+
+export function getPhaseWriteConfig(
+  window: { start: string; end: string } | undefined,
+  phase: LaunchPhaseKey,
+  root: string | null | undefined
+):
+  | { error: string }
+  | { startDate: number; endDate: number; merkleRoot: string } {
+  const startDate = parseLocalDateTimeToUnixSeconds(window?.start ?? "");
+  const endDate = parseLocalDateTimeToUnixSeconds(window?.end ?? "");
+  if (startDate == null || endDate == null) {
+    return { error: "Enter valid local start and end dates." };
+  }
+  if (endDate <= startDate) {
+    return { error: "Set the phase end after the phase start." };
+  }
+  const merkleRoot = phase === "publicphase" ? NULL_MERKLE : root;
+  if (!merkleRoot) {
+    return { error: "Add the Merkle root for this phase before continuing." };
+  }
+  return { startDate, endDate, merkleRoot };
 }

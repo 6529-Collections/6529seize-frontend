@@ -182,6 +182,19 @@ export function DropForgePhase0AirdropsSection({
     museumReceipt !== undefined;
   const museumAction =
     mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null;
+  const museumCompletionControl =
+    museumSettled && museumAction?.completed !== true ? (
+      <button
+        type="button"
+        disabled={mintingClaimActionPending !== null}
+        className="tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
+        onClick={() =>
+          void onMintingClaimActionToggle(NETWORK_MUSEUM_AIRDROP_ACTION, true)
+        }
+      >
+        {t(locale, "dropForge.saveMuseumCompletion")}
+      </button>
+    ) : undefined;
   const availableActionNames = Object.keys(mintingClaimActionsByName);
   const artistActionName = findBestMatchingLaunchActionName(
     availableActionNames,
@@ -262,23 +275,7 @@ export function DropForgePhase0AirdropsSection({
             })
           }
           action={museumAction}
-          completionControl={
-            museumSettled && museumAction?.completed !== true ? (
-              <button
-                type="button"
-                disabled={mintingClaimActionPending !== null}
-                className="tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
-                onClick={() =>
-                  void onMintingClaimActionToggle(
-                    NETWORK_MUSEUM_AIRDROP_ACTION,
-                    true
-                  )
-                }
-              >
-                {t(locale, "dropForge.saveMuseumCompletion")}
-              </button>
-            ) : undefined
-          }
+          completionControl={museumCompletionControl}
           claimWritePending={claimWritePending}
           actionPending={mintingClaimActionPending}
           onActionToggle={onMintingClaimActionToggle}
