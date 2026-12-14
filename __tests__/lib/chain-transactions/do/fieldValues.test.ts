@@ -134,20 +134,15 @@ describe("bodyOf: leaf kinds", () => {
   });
 
   it("reads an amount of another asset as whole units, once the asset is read", () => {
-    const token: Hex = `0x${"0f".repeat(32)}`;
     const units = { places: 0 };
     const fields = [
       leaf("count", u64, { kind: "amount", asset: "assetId", decimals: units }),
-      leaf("assetId", bytes32, { kind: "fixed", value: () => token }),
-    ];
-    // The asset isn't in the body yet: the amount waits.
-    expect(read(fields, { count: "3" }).waiting).toEqual(["count"]);
-    const withAsset = [
-      leaf("count", u64, { kind: "amount", asset: "assetId", decimals: units }),
       leaf("assetId", bytes32, { kind: "wallet" }),
     ];
+    // The asset isn't typed yet: the amount waits.
+    expect(read(fields, { count: "3" }).waiting).toEqual(["count"]);
     const tokenWallet = "0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f";
-    const reading = read(withAsset, { count: "3", assetId: tokenWallet });
+    const reading = read(fields, { count: "3", assetId: tokenWallet });
     expect(reading.body["count"]).toBe("3");
   });
 

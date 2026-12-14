@@ -9,6 +9,7 @@ import type { FieldSpec } from "../records/types";
 import { SIGNED_OPS } from "../signedOps";
 
 import type { DoEntry, DoField } from "./entry";
+import { readOrder } from "./fieldValues";
 
 /**
  * The form a /transactions/do screen shows for an entry: one field for
@@ -54,7 +55,10 @@ export interface Form {
    * that doesn't set one is refused.
    */
   readonly fromPick: readonly string[];
-  /** Fields nothing fills, by path: the entry can't be signed as written. */
+  /**
+   * Fields nothing fills, by path, and amounts whose asset or places no
+   * field read before them gives: the entry can't be signed as written.
+   */
   readonly unfilled: readonly string[];
 }
 
@@ -306,6 +310,43 @@ function fieldOf(input: {
   return base;
 }
 
+/**
+ * The body's amounts whose asset or places come from a field the body
+ * doesn't hold yet when the amount is read (fieldValues.ts readOrder): one
+ * the screen sets itself (a fixed field, one the item picked sets, an
+ * account's kind), one left out, or one read after the amount. Such an
+ * amount would wait for it for ever, so the screen can't fill it in.
+ */
+function amountsOnLaterFields(fields: readonly FormField[]): string[] {
+  // When a field is read: its turn (readOrder), then its place in the body.
+  const turn = (field: FormField): number =>
+    readOrder(field) * fields.length + fields.indexOf(field);
+  const readBefore = (amount: FormField, name: string | undefined) => {
+    if (name === undefined) {
+      return true;
+    }
+    const other = fields.find((field) => field.name === name);
+    return (
+      other !== undefined &&
+      other.how.kind !== "fixed" &&
+      turn(other) < turn(amount)
+    );
+  };
+  return fields.flatMap((field) => {
+    const { how } = field;
+    if (how.kind !== "amount") {
+      return [];
+    }
+    const places =
+      how.decimals !== undefined && "field" in how.decimals
+        ? how.decimals.field
+        : undefined;
+    return readBefore(field, how.asset) && readBefore(field, places)
+      ? []
+      : [field.path];
+  });
+}
+
 /** The form for `entry`: its operation's body, field by field. */
 export function formOf(entry: DoEntry): Form {
   const signed = SIGNED_OPS[entry.op];
@@ -343,5 +384,6 @@ export function formOf(entry: DoEntry): Form {
       unfilled.push(name);
     }
   }
+  unfilled.push(...amountsOnLaterFields(fields));
   return { fields, left, fromPick, unfilled };
 }

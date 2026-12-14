@@ -226,4 +226,49 @@ describe("formOf", () => {
     );
     expect(nested.unfilled).toContain("scope.categories");
   });
+
+  it("can't fill an amount whose asset or places the screen sets itself, or reads after it", () => {
+    const send = (slug: string, fields: Readonly<Record<string, DoField>>) =>
+      formOf(
+        doEntry({
+          op: "BALANCE_TRANSFER",
+          row: "send",
+          slug,
+          actor: "wallet",
+          fields,
+        })
+      ).unfilled;
+    const token = `0x${"0f".repeat(32)}`;
+    // An asset typed in is read before the amount.
+    expect(send("typed", { assetId: { kind: "word" } })).not.toContain(
+      "amount"
+    );
+    // Fixed, set by the item picked, or shown only when the body says: the
+    // body never holds the asset when the amount is read.
+    expect(
+      send("fixed", { assetId: { kind: "fixed", value: () => token } })
+    ).toContain("amount");
+    expect(
+      send("picked", {
+        recipient: { kind: "pick", items: () => [], fills: ["assetId"] },
+      })
+    ).toContain("amount");
+    expect(
+      send("later", {
+        assetId: { kind: "word", when: () => true, otherwise: () => token },
+      })
+    ).toContain("amount");
+    const places = (how: DoField) =>
+      send("places", {
+        assetId: { kind: "word" },
+        amount: {
+          kind: "amount",
+          asset: "assetId",
+          decimals: { field: "recipientKind" },
+        },
+        recipientKind: how,
+      });
+    expect(places({ kind: "number" })).not.toContain("amount");
+    expect(places({ kind: "fixed", value: () => 2 })).toContain("amount");
+  });
 });

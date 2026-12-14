@@ -298,9 +298,11 @@ function rowsOf(
 /**
  * Fields read in order: the rest; then amounts whose asset or places
  * another field gives (places given as a number need no other field);
- * then those the body may hide.
+ * then those the body may hide. Fields of one turn are read in the
+ * body's order. The form refuses an amount whose field comes later
+ * (form.ts).
  */
-const readOrder = (field: FormField): number => {
+export const readOrder = (field: FormField): number => {
   const { how } = field;
   if (how.when !== undefined) {
     return 2;
