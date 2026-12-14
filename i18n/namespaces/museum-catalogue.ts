@@ -13,8 +13,8 @@ import worksMessages from "@/i18n/messages/museumCatalogue.works.en-US.json";
  * edited apart: shell (navigation, footer, shared blocks), home, works
  * (Collection, Work, Series), artists (Artists, Organizations, Acquisitions),
  * decisions (Decisions, Policies, Essays, About texts), about (the About
- * page) and faq (the Questions page). Import this module from every module that uses these keys in a
- * browser.
+ * page) and faq (the Questions page). Import this module from every module
+ * that uses these keys in a browser.
  */
 export const MUSEUM_CATALOGUE_MESSAGES = registerSourceMessages({
   ...shellMessages,

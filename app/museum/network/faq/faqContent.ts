@@ -7,7 +7,11 @@ import {
 import type { MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
-import { MUSEUM_WAVE_URL } from "../about/AboutPractical";
+import {
+  HOME_VERIFY,
+  MUSEUM_WAVE_URL,
+  RIGHTS_GUIDES,
+} from "../about/AboutPractical";
 
 /*
  * The Questions page, in its order: each section's questions, and each
@@ -62,8 +66,6 @@ export interface FaqAddress {
 
 const PROVENANCE = "/provenance";
 const PROVENANCE_DEPLOY = "/provenance/deploy";
-/** The Guides heading of the Essays page, where the rights guides are listed. */
-const RIGHTS_GUIDES = `${museumRoutes.essays}#essays-guides`;
 
 const text = (
   key: MessageKey,
@@ -242,7 +244,7 @@ const CHECKING: FaqSection = {
         text("museum.catalogue.faq.checking.check.p2", {
           home: {
             label: "museum.catalogue.faq.checking.check.home",
-            href: museumRoutes.home,
+            href: HOME_VERIFY,
           },
         }),
       ],

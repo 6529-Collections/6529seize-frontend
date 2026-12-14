@@ -515,6 +515,19 @@ describe("About page", () => {
       screen.getByRole("heading", { level: 2, name: "Corrections and contact" })
     ).toBeInTheDocument();
   });
+
+  it("keeps the Questions line when the registry could not be read", async () => {
+    jest
+      .mocked(getCatalogue)
+      .mockResolvedValue({ status: "unavailable", errorCode: "rpc" });
+    render(await MuseumAboutPage());
+    const section = screen
+      .getByRole("heading", { level: 2, name: "How the Museum works" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(section).getByRole("link", { name: "All questions" })
+    ).toHaveAttribute("href", "/museum/network/faq");
+  });
 });
 
 /** A made-up About statement with the headings the page places its live parts by. */

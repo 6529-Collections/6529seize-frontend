@@ -53,6 +53,11 @@ describe("Questions page", () => {
       "Addresses",
     ]);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(19);
+    // Every anchor on the page is unique, so each question can be linked.
+    const ids = [...document.querySelectorAll("[id]")].map(
+      (element) => element.id
+    );
+    expect(new Set(ids).size).toBe(ids.length);
     // A contents list links each section by its own heading, and adds no words.
     const contents = screen.getByRole("navigation", { name: "Contents" });
     expect(
@@ -121,7 +126,7 @@ describe("Questions page", () => {
         "/waves/5f207393-5418-4a75-8738-e40edb44a94d",
       ],
       ["6529 Provenance toolkit", "/provenance"],
-      ["Museum's home page", "/museum/network"],
+      ["Museum's home page", "/museum/network#museum-home-provenance"],
       ["6529 Provenance", "/provenance"],
       ["deploy guide", "/provenance/deploy"],
       ["data profile", "/museum/network/about/standards"],
