@@ -264,8 +264,8 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     );
     // Inside the key's card, under its heading: not between two cards.
     expect(
-      screen.getByTestId("session").querySelector("[data-signing-wallet]")
-    ).not.toBeNull();
+      screen.getByTestId("session").querySelectorAll("[data-signing-wallet]")
+    ).toHaveLength(1);
     expect(document.querySelectorAll("[data-signing-wallet]")).toHaveLength(1);
     unmount();
     jest
