@@ -386,7 +386,7 @@
   "transactions.do.recovery.normal": "It waits as long as the wallet's rules set, and applies on {time} unless it's cancelled.",
   "transactions.do.recovery.replaces.recovery": "It takes the place of the recovery that's waiting now, which won't apply.",
   "transactions.do.recovery.replaces.weakening": "It takes the place of the change to the rules that's waiting now, which won't apply.",
-  "transactions.do.rules.lede": "Changes the wallet's members, its daily limit, how long a recovery waits and who can stop a recovery alone. Which members sign what stays as it is. A change that only makes the rules stricter applies at once. Any other change waits, and the members who can cancel a change can cancel it until then.",
+  "transactions.do.rules.lede": "Changes the wallet's members, its daily limit, how long a recovery waits and who can stop a recovery alone. Which members sign what stays as it is. A change that only makes the rules stricter applies at once, unless it changes who can cancel a waiting change. Any other change waits, and the members who can cancel a change can cancel it until then.",
   "transactions.do.rules.first": "These are the wallet's first signing rules, so they apply once the 6529 chain takes them.",
   "transactions.do.rules.atOnce": "This change only makes the rules stricter, so it applies once the 6529 chain takes it.",
   "transactions.do.rules.drops": "The looser change that was waiting won't apply.",

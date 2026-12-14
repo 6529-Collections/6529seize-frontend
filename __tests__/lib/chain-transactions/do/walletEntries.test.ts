@@ -1396,6 +1396,18 @@ describe("what each screen's opening words promise", () => {
     );
   });
 
+  it("names when a stricter change still waits, as the screen's own line does", () => {
+    // From rule version 17 a stricter change that changes who can cancel
+    // waits (`transactions.do.rules.waits.stop`), so the opening words
+    // can't promise every stricter change applies at once.
+    expect(messages["transactions.do.rules.lede"]).toContain(
+      "A change that only makes the rules stricter applies at once, unless it changes who can cancel a waiting change."
+    );
+    expect(messages["transactions.do.rules.waits.stop"]).toContain(
+      "it changes who can cancel a waiting change"
+    );
+  });
+
   it("makes a shared wallet whose every member approves", () => {
     expect(messages["transactions.do.shared.lede"]).toContain(
       "Every member approves each payment and each change to its rules."
