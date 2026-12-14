@@ -25932,6 +25932,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     post:
       tags:
         - Waves
@@ -26978,6 +26980,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveVotersPage"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/subscriptions:
     post:
       tags:
