@@ -1337,6 +1337,61 @@ describe("the screens of an identity's permissions", () => {
     }
   });
 
+  it("says the kinds it can't name in one line, with their count", async () => {
+    const grantId: Hex = `0x${"22".repeat(32)}`;
+    const offer = {
+      version: 3,
+      grantor: principal,
+      ops: [0x0102, 0x0998, 0x0999],
+      notBefore: 0,
+      expiresAt: 0,
+    };
+    const offered = jest.mocked(readGrantOffer).mockResolvedValue(offer);
+    const ops = jest.spyOn(chainGateway, "getOps").mockResolvedValue({
+      ops: [{ opType: 0x0102, name: "HANDLE_CLAIM" }],
+    } as never);
+    const found = jest
+      .spyOn(chainGateway, "getIdentity")
+      .mockResolvedValue({ handle: "giver" } as never);
+    const link = ctx(WHO.P, { grant: grantId });
+    const unnamed = (lines: readonly DoSay[]) =>
+      lines.filter((line) =>
+        line.words.startsWith("transactions.do.permitAccept.kind.")
+      );
+    try {
+      const reads = await entry("accept-permission").reads?.(link);
+      const said = notes("accept-permission", {}, reads);
+      expect(said).toEqual([
+        {
+          words: "transactions.do.permitAccept.from",
+          values: { identity: "giver" },
+        },
+        { words: "transactions.do.permitAccept.kinds", values: { count: 3 } },
+        { words: "transactions.records.HANDLE_CLAIM.label" },
+        {
+          words: "transactions.do.permitAccept.kind.others",
+          values: { count: 2 },
+        },
+        { words: "transactions.do.permitAccept.noEnd" },
+      ]);
+      // Two kinds it can't name are one line, not the same line twice.
+      expect(unnamed(said)).toHaveLength(1);
+      // With none it can name, all of them are still one line.
+      offered.mockResolvedValue({ ...offer, ops: [0x0997, 0x0998, 0x0999] });
+      const none = await entry("accept-permission").reads?.(link);
+      expect(unnamed(notes("accept-permission", {}, none))).toEqual([
+        {
+          words: "transactions.do.permitAccept.kind.others",
+          values: { count: 3 },
+        },
+      ]);
+    } finally {
+      offered.mockReset();
+      ops.mockRestore();
+      found.mockRestore();
+    }
+  });
+
   it("ends a permission it gave, at the version read", () => {
     const reads = {
       keys: keysWith([grant]),
@@ -1505,5 +1560,11 @@ describe("what each screen's opening words promise", () => {
     const other = messages["transactions.do.permitAccept.kind.other"];
     expect(other).toBe("A kind of transaction this page can't name yet");
     expect(other).not.toMatch(/0x|\{|type/i);
+    // Two or more in one line, by their count alone.
+    const others = messages["transactions.do.permitAccept.kind.others"];
+    expect(others).toBe(
+      "{count} kinds of transaction this page can't name yet"
+    );
+    expect(others).not.toMatch(/0x|type/i);
   });
 });

@@ -105,14 +105,33 @@ async function readAccept(ctx: DoContext): Promise<AcceptReads> {
 }
 
 /**
- * A kind of transaction a permission covers, by its record's label; in
- * plain words where the page has none for it, never by its code.
+ * The kinds of transaction a permission covers: each one by its record's
+ * label, then one line, in plain words, for those the page has no words
+ * for, never by their codes.
  */
-function kindSay(code: number, opNames: AcceptReads["opNames"]): DoSay {
-  const name = opNames[code] ?? null;
-  return name !== null && wordsFor(name) !== null
-    ? { words: recordKey(name, "label") }
-    : { words: "transactions.do.permitAccept.kind.other" };
+function kindLines(
+  codes: readonly number[],
+  opNames: AcceptReads["opNames"]
+): DoSay[] {
+  const lines: DoSay[] = [];
+  let unnamed = 0;
+  for (const code of codes) {
+    const name = opNames[code] ?? null;
+    if (name !== null && wordsFor(name) !== null) {
+      lines.push({ words: recordKey(name, "label") });
+    } else {
+      unnamed += 1;
+    }
+  }
+  if (unnamed === 1) {
+    lines.push({ words: "transactions.do.permitAccept.kind.other" });
+  } else if (unnamed > 1) {
+    lines.push({
+      words: "transactions.do.permitAccept.kind.others",
+      values: { count: unnamed },
+    });
+  }
+  return lines;
 }
 
 /**
@@ -134,7 +153,7 @@ function acceptNotes(reads: AcceptReads): DoSay[] {
     count === 1
       ? { words: "transactions.do.permitAccept.kinds.one" }
       : { words: "transactions.do.permitAccept.kinds", values: { count } },
-    ...grant.ops.map((code) => kindSay(code, reads.opNames)),
+    ...kindLines(grant.ops, reads.opNames),
   ];
   if (grant.notBefore > Date.now()) {
     lines.push({
