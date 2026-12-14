@@ -585,7 +585,10 @@ describe("the screens of a wallet's own rules", () => {
       // An id that holds no address: the page can't name that member.
       const odd: PolicySet2Body = {
         ...TWO,
-        members: [TWO.members[0], { kind: 2, id: `0x${"11".repeat(32)}` }],
+        members: [
+          ...TWO.members.slice(0, 1),
+          { kind: 2, id: `0x${"11".repeat(32)}` },
+        ],
       };
       const reads = { rules: rulesOf(odd), wallet: WHO.P, policyDelayMs: DAY };
       // No start from first rules: a wallet that has rules keeps them.
@@ -683,12 +686,14 @@ describe("the screens of a wallet's own rules", () => {
       const reads = { rules: rulesOf(TWO), wallet: WHO.P, policyDelayMs: DAY };
       const now = entry("set-signing-rules").prefill?.(reads, ctx(WHO.P)) ?? {};
       const members = now["members"] as readonly Record<string, unknown>[];
+      type Member = Readonly<Record<string, unknown>>;
       // B kept as a wallet but made a recovery contact counts as new too.
-      for (const [member, who] of [
+      const cases: readonly (readonly [Member, string])[] = [
         [{ kind: 3, id: word(WHO.X) }, WHO.X],
         [{ ...members[1], kind: 3 }, WHO.B],
-      ] as const) {
-        expect(wordAddress(String(member.id))).toBe(who);
+      ];
+      for (const [member, who] of cases) {
+        expect(wordAddress(String(member["id"]))).toBe(who);
         facts.mockImplementation(factsOf());
         await expect(
           check(

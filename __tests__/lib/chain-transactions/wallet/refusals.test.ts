@@ -27,7 +27,7 @@ describe("a refusal's words", () => {
       ["POLICY_SET", "NOT_A_REFUSAL"],
       ["POLICY_CANCEL", "lowercase"],
       ["NOT_AN_OP", "RECOVERY_PENDING"],
-    ]) {
+    ] as const) {
       expect(refusalWords(op, name)).toBe("transactions.do.refused");
     }
     expect(messages["transactions.do.refused"]).toBeDefined();
