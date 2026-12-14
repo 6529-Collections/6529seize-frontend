@@ -4,9 +4,10 @@ import { AuthContext } from "@/components/auth/Auth";
 import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { commonApiPost } from "@/services/api/common-api";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/subscription-rollover";
 import { formatInteger } from "@/i18n/format";
 import SubscriptionSettingToggle from "./SubscriptionSettingToggle";
 
@@ -30,6 +31,52 @@ export default function UserPageSubscriptionsEditionPreference(
 
   const subscriptionEligibilityCount =
     props.details?.subscription_eligibility_count ?? 1;
+  const rollover = props.details?.eligibility_rollover;
+  const count = formatInteger(locale, subscriptionEligibilityCount);
+  let eligibilityNote: ReactNode = t(
+    locale,
+    "subscriptions.settings.eligibilityBadge",
+    { count }
+  );
+  if (rollover) {
+    const lastOpeningCard = rollover.next_card_position === 3;
+    const values = {
+      first: formatInteger(locale, rollover.next_card_position),
+      last: formatInteger(locale, 3),
+      from: formatInteger(locale, 4),
+      count,
+    };
+    if (rollover.current_season_eligibility === null) {
+      eligibilityNote = tRich(
+        locale,
+        lastOpeningCard
+          ? "subscriptions.settings.eligibilityRolloverLastOpeningCardPending"
+          : "subscriptions.settings.eligibilityRolloverPending",
+        {
+          ...values,
+          pending: (
+            <span key="pending">
+              <span aria-hidden="true">—</span>
+              <span className="tw-sr-only">
+                {t(locale, "subscriptions.upcoming.eligibilityPending")}
+              </span>
+            </span>
+          ),
+        }
+      );
+    } else {
+      eligibilityNote = t(
+        locale,
+        lastOpeningCard
+          ? "subscriptions.settings.eligibilityRolloverLastOpeningCard"
+          : "subscriptions.settings.eligibilityRollover",
+        {
+          ...values,
+          current: formatInteger(locale, rollover.current_season_eligibility),
+        }
+      );
+    }
+  }
 
   useEffect(() => {
     setIsAllEditions(props.details?.subscribe_all_editions ?? false);
@@ -90,13 +137,7 @@ export default function UserPageSubscriptionsEditionPreference(
     <SubscriptionSettingToggle
       layout={props.layout ?? "row"}
       label={t(locale, "subscriptions.settings.editions")}
-      labelNote={
-        props.details
-          ? t(locale, "subscriptions.settings.eligibilityBadge", {
-              count: formatInteger(locale, subscriptionEligibilityCount),
-            })
-          : undefined
-      }
+      labelNote={props.details ? eligibilityNote : undefined}
       checked={
         props.readonly
           ? (props.details?.subscribe_all_editions ?? false)

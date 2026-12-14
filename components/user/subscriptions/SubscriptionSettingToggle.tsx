@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -72,7 +72,7 @@ export default function SubscriptionSettingToggle({
 }: Readonly<{
   label: string;
   layout?: "row" | "inline";
-  labelNote?: string | undefined;
+  labelNote?: ReactNode;
   detail?: string | undefined;
   description?: string | undefined;
   describedBy?: string | undefined;

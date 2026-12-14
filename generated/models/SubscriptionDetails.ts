@@ -11,6 +11,7 @@
  * Do not edit the class manually.
  */
 
+import { ApiSubscriptionEligibilityRollover } from '../models/ApiSubscriptionEligibilityRollover';
 import { HttpFile } from '../http/http';
 
 export class SubscriptionDetails {
@@ -20,6 +21,7 @@ export class SubscriptionDetails {
     'automatic': boolean;
     'subscribe_all_editions': boolean;
     'subscription_eligibility_count': number;
+    'eligibility_rollover'?: ApiSubscriptionEligibilityRollover;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -61,6 +63,12 @@ export class SubscriptionDetails {
             "baseName": "subscription_eligibility_count",
             "type": "number",
             "format": "int64"
+        },
+        {
+            "name": "eligibility_rollover",
+            "baseName": "eligibility_rollover",
+            "type": "ApiSubscriptionEligibilityRollover",
+            "format": ""
         }    ];
 
     static getAttributeTypeMap() {

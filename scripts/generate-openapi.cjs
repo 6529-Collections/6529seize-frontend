@@ -16,6 +16,7 @@ const backupDir = path.join(
   `.generated-backup-${process.pid}-${Date.now()}`
 );
 const contractModelsWithUnusedImports = new Set([
+  "ApiSubscriptionEligibilityRollover.ts",
   "ApiChainRelayPendingRequest.ts",
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",

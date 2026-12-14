@@ -31,6 +31,7 @@ import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
 import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-money";
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
+import { SUBSCRIPTION_ROLLOVER_MESSAGES } from "@/i18n/namespaces/subscription-rollover";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
@@ -82,6 +83,7 @@ export const EN_US_MESSAGES = {
   ...STREAM_SEPOLIA_MESSAGES,
   ...STREAM_SEPOLIA_NETWORK_MESSAGES,
   ...STREAM_SEPOLIA_MONEY_MESSAGES,
+  ...SUBSCRIPTION_ROLLOVER_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
   ...SAVE_TO_DEVICE_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
