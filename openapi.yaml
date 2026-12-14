@@ -25746,10 +25746,9 @@ paths:
                   $ref: "#/components/schemas/ApiWave"
         "400":
           description: >-
-            The route refuses the request: a parameter it does not know,
-            `limit` outside 1 to 50, an empty `name` or `group_id`,
-            `serial_no_less_than` below 1, or `direct_message` other than
-            `true` or `false`.
+            The route refuses the request: a parameter it does not know, or
+            `limit`, `name`, `group_id`, `serial_no_less_than` or
+            `direct_message` is not valid.
           content:
             application/json:
               schema:
@@ -26805,9 +26804,9 @@ paths:
                 $ref: "#/components/schemas/ApiWaveVotersPage"
         "400":
           description: >-
-            The route refuses the request: a parameter it does not know,
-            `page` below 1, `page_size` outside 1 to 100, or an unknown `sort`
-            or `sort_direction`.
+            The route refuses the request: a parameter it does not know, or
+            `page`, `page_size`, `sort`, `sort_direction` or `drop_id` is not
+            valid.
           content:
             application/json:
               schema:
