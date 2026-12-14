@@ -166,6 +166,10 @@ it("takes a banner colour off with Clear, and saves the field empty", async () =
   // A colour picked here and cleared again is no change.
   fireEvent.change(second, { target: { value: "#223344" } });
   expect(save).toBeEnabled();
+  // A missing Clear fails as a count, not as a throw.
+  expect(
+    screen.queryAllByRole("button", { name: "Clear banner color 2" })
+  ).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Clear banner color 2" }));
   expect(second).toHaveAccessibleDescription("Not set");
   expect(save).toBeDisabled();
