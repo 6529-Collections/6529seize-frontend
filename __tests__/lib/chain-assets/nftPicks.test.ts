@@ -5,7 +5,7 @@ import type { Hex } from "viem";
 
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { nftBurnQuantityGuard } from "@/lib/chain-assets/guards";
-import { freeUnits, nftBurnPicks } from "@/lib/chain-assets/nftPicks";
+import { nftBurnPicks } from "@/lib/chain-assets/nftPicks";
 import type { WalletHoldingRow } from "@/lib/identity-page/walletHoldings";
 
 /**
@@ -32,13 +32,17 @@ const row = (
   ...over,
 });
 
-describe("freeUnits", () => {
-  it("is what the wallet holds, less what is locked and granted, never below zero", () => {
-    expect(freeUnits(row(work("01"), 1))).toBe(5n);
-    expect(freeUnits(row(work("01"), 1, { locked: 2n }))).toBe(3n);
-    expect(freeUnits(row(work("01"), 1, { locked: 2n, granted: 1n }))).toBe(2n);
-    expect(freeUnits(row(work("01"), 1, { locked: 5n }))).toBe(0n);
-    expect(freeUnits(row(work("01"), 1, { locked: 4n, granted: 4n }))).toBe(0n);
+describe("what is free to burn", () => {
+  /** What one class of a work offers free, or null when it isn't offered. */
+  const freeOf = (over: Partial<WalletHoldingRow>) =>
+    nftBurnPicks([row(work("01"), 1, over)])[0]?.free ?? null;
+
+  it("is what the wallet holds, less what is locked and granted; a class with none isn't offered", () => {
+    expect(freeOf({})).toBe(5n);
+    expect(freeOf({ locked: 2n })).toBe(3n);
+    expect(freeOf({ locked: 2n, granted: 1n })).toBe(2n);
+    expect(freeOf({ locked: 5n })).toBeNull();
+    expect(freeOf({ locked: 4n, granted: 4n })).toBeNull();
   });
 });
 

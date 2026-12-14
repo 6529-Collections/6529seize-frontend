@@ -18,7 +18,7 @@ import { shortTokenId } from "./pickers";
  * holds, less its `locked` units (those in a listing) and its `granted`
  * ones, the test the chain's own burn makes. Never below zero.
  */
-export const freeUnits = (row: WalletHoldingRow): bigint => {
+const freeUnits = (row: WalletHoldingRow): bigint => {
   const free = row.quantity - row.locked - row.granted;
   return free > 0n ? free : 0n;
 };

@@ -200,7 +200,7 @@ function versionOf(value: unknown): number | null | undefined {
  * One row of /v1/holdings/by-wallet, checked: null when any field is
  * missing or doesn't fit.
  */
-export function holdingRowOf(value: unknown): WalletHoldingRow | null {
+function holdingRowOf(value: unknown): WalletHoldingRow | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }

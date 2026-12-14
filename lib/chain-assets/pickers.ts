@@ -3,22 +3,20 @@ import type { Hex } from "viem";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
-import { roomOf } from "./guards";
-import { TOKEN_KIND, type HeldTokens, type TokenFacts } from "./reads";
+import { TOKEN_KIND, type HeldTokens } from "./reads";
 import { tokenAmountText } from "./units";
 
 /**
- * The rows a token screen offers to pick from, built from what it read:
- * the tokens a wallet can burn, and the tokens an identity can issue more
- * of. Two tokens can share a symbol, so every row shows the start and end
- * of its ID too.
+ * The rows the token burn screen offers to pick from, built from what it
+ * read: the tokens a wallet can burn. Two tokens can share a symbol, so
+ * every row shows the start and end of its ID too.
  */
 
 interface TokenPick {
   readonly assetId: Hex;
   readonly symbol: string;
   readonly decimals: number;
-  /** Base units: what the wallet holds, or what the cap leaves to issue. */
+  /** Base units: what the wallet holds. */
   readonly amount: bigint;
   readonly label: MessageKey;
   readonly values: Readonly<Record<string, string>>;
@@ -66,30 +64,5 @@ export function burnPicks(held: HeldTokens): readonly TokenPick[] {
           ]
         : []
     )
-    .sort(bySymbolThenId);
-}
-
-/** The tokens an identity can issue more of, with what each cap leaves. */
-export function mintPicks(tokens: readonly TokenFacts[]): readonly TokenPick[] {
-  return tokens
-    .flatMap((token): TokenPick[] => {
-      const room = roomOf(token);
-      return room > 0n
-        ? [
-            {
-              assetId: token.assetId,
-              symbol: token.symbol,
-              decimals: token.decimals,
-              amount: room,
-              label: "transactions.do.token.pick.room",
-              values: {
-                amount: tokenAmountText(room, token.decimals),
-                symbol: token.symbol,
-                id: shortTokenId(token.assetId),
-              },
-            },
-          ]
-        : [];
-    })
     .sort(bySymbolThenId);
 }

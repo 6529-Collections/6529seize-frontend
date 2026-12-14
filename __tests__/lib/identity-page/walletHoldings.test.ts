@@ -2,7 +2,6 @@ import type { Hex } from "viem";
 
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
-  holdingRowOf,
   readHoldingRows,
   type WalletHoldingRow,
 } from "@/lib/identity-page/walletHoldings";
@@ -77,10 +76,22 @@ beforeEach(() => {
   get.mockReset();
 });
 
+/**
+ * `value` read as the only row of a one-page read: the row as checked, or
+ * "unknown" where it doesn't fit.
+ */
+async function oneRow(
+  value: unknown
+): Promise<WalletHoldingRow | "unknown" | undefined> {
+  pages({ "": last([value]) });
+  const read = await readHoldingRows(WALLET);
+  return read === "unknown" ? read : read.rows[0];
+}
+
 describe("a wallet's holdings row, checked", () => {
-  it("gives its fields, the work ID in lower case and its counts as whole numbers", () => {
+  it("gives its fields, the work ID in lower case and its counts as whole numbers", async () => {
     expect(
-      holdingRowOf(
+      await oneRow(
         row({
           workId: work("AB"),
           classIndex: 255,
@@ -101,13 +112,13 @@ describe("a wallet's holdings row, checked", () => {
     });
   });
 
-  it("gives no content version where the 6529 chain gives none, and none on a numbered row", () => {
-    expect(holdingRowOf(row())).toMatchObject({ contentVersion: null });
-    expect(holdingRowOf(row({ contentVersion: null }))).toMatchObject({
+  it("gives no content version where the 6529 chain gives none, and none on a numbered row", async () => {
+    expect(await oneRow(row())).toMatchObject({ contentVersion: null });
+    expect(await oneRow(row({ contentVersion: null }))).toMatchObject({
       contentVersion: null,
     });
     expect(
-      holdingRowOf(row({ numbered: true, contentVersion: null }))
+      await oneRow(row({ numbered: true, contentVersion: null }))
     ).toMatchObject({ numbered: true, contentVersion: null });
   });
 
@@ -131,12 +142,12 @@ describe("a wallet's holdings row, checked", () => {
       "a content version on a numbered row",
       { numbered: true, contentVersion: 2 },
     ],
-  ])("refuses a row with %s", (_, over) => {
-    expect(holdingRowOf(row(over))).toBeNull();
+  ])("refuses a row with %s", async (_, over) => {
+    expect(await oneRow(row(over))).toBe("unknown");
   });
 
-  it.each([[null], ["a row"], [[row()]]])("refuses %p", (value) => {
-    expect(holdingRowOf(value)).toBeNull();
+  it.each([[null], ["a row"], [[row()]]])("refuses %p", async (value) => {
+    expect(await oneRow(value)).toBe("unknown");
   });
 });
 
