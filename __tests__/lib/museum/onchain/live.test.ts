@@ -23,8 +23,9 @@ import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
 import { readRegistrySnapshot } from "@/lib/museum/onchain/registry";
 import { recordsInRelease } from "@/lib/museum/onchain/releases";
 
-// Reads Sepolia and 6529 IPFS. Opt in with ONCHAIN_MUSEUM_LIVE=1 once the
-// registry address is set; ordinary runs make no network requests.
+// Reads the registry on the network ONCHAIN_MUSEUM_NETWORK names, and 6529
+// IPFS. Opt in with ONCHAIN_MUSEUM_LIVE=1; ordinary runs make no network
+// requests.
 const live = process.env["ONCHAIN_MUSEUM_LIVE"] === "1" ? it : it.skip;
 // Reads a local copy of the whole release (`records.json` and `payloads/`)
 // and 6529 IPFS for its texts and file index. Opt in with the directory in

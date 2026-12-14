@@ -107,7 +107,7 @@ async function expectAnyVisible(
 
 async function expectProfileShell(page: Page, activeTab: string | RegExp) {
   const profileSections = page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
 
   await expect(profileSections).toBeVisible();
@@ -260,7 +260,7 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
 
     const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
     await expect(walletChecker).toBeVisible();
-    await expect(page.getByText(/^\d of 4 addresses$/).first()).toBeVisible();
+    await expect(page.getByText(/^\d+ wallets?$/).first()).toBeVisible();
     const addWallet = page.getByRole("link", {
       name: "Add another wallet",
       exact: true,

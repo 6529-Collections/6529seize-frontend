@@ -1,6 +1,5 @@
 "use client";
 
-import { containsDisallowedLink } from "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { DropMutationBody } from "./drop-submission.types";
 import type { CreateDropInputHandles } from "@/components/waves/CreateDropInput";
@@ -32,6 +31,9 @@ import {
   hasMetadataContent,
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
+import { signEntryRequest } from "./signEntryRequest";
+import { isBlockedChatDropRequest } from "./chat-drop-blocked";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
@@ -71,29 +73,6 @@ type ReplyTargetRecovery = {
     readonly mentionedWaves: NonNullable<CreateDropConfig["mentioned_waves"]>;
     readonly referencedNfts: CreateDropConfig["referenced_nfts"];
   }) => void;
-};
-
-const isBlockedChatDropRequest = ({
-  dropRequest,
-  isChatBlockedBySlowMode,
-  isChatLinksRestrictionActive,
-}: {
-  readonly dropRequest: CreateDropConfig;
-  readonly isChatBlockedBySlowMode: boolean;
-  readonly isChatLinksRestrictionActive: boolean;
-}): boolean => {
-  if (dropRequest.drop_type !== ApiDropType.Chat) {
-    return false;
-  }
-
-  if (isChatBlockedBySlowMode) {
-    return true;
-  }
-
-  return (
-    isChatLinksRestrictionActive &&
-    dropRequest.parts.some((part) => containsDisallowedLink(part.content))
-  );
 };
 
 const buildCreateDropRequest = ({
@@ -361,6 +340,8 @@ export const useCreateDropSubmission = ({
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
 }) => {
   const dismissMobileComposer = useDismissMobileComposer();
+  // Entries in this wave go to the 6529 Network.
+  const chainWaves = useChainWavesActive();
   const {
     locale,
     pollDraft,
@@ -465,57 +446,11 @@ export const useCreateDropSubmission = ({
     if (!wave.participation.signature_required) {
       return requestBody;
     }
-
-    // Use direct signature if there are no terms to display
-    if (!wave.participation.terms) {
-      const { success, signature, signatureMessage } = await signDrop({
-        drop: requestBody,
-        termsOfService: null,
-      });
-
-      if (!success || !signature) {
-        return null;
-      }
-
-      return {
-        ...requestBody,
-        signature,
-        ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-      };
-    }
-
-    // For terms that need to be displayed, use the terms flow
-    return new Promise<ApiCreateDropRequest | null>((resolve) => {
-      // Define callback for when signing completes
-      const handleSigningComplete = (result: {
-        success: boolean;
-        signature?: string | undefined;
-        signatureMessage?: string | undefined;
-      }) => {
-        if (!result.success || !result.signature) {
-          resolve(null);
-          return;
-        }
-
-        const updatedDropRequest = {
-          ...requestBody,
-          signature: result.signature,
-          ...(result.signatureMessage
-            ? { signature_message: result.signatureMessage }
-            : {}),
-        };
-        resolve(updatedDropRequest);
-      };
-
-      // Show the terms modal through a global event
-      const event = new CustomEvent("showTermsModal", {
-        detail: {
-          drop: requestBody,
-          termsOfService: wave.participation.terms,
-          onComplete: handleSigningComplete,
-        },
-      });
-      document.dispatchEvent(event);
+    return signEntryRequest(requestBody, wave.participation.terms, {
+      signDrop,
+      toChain: chainWaves,
+      locale,
+      setToast,
     });
   };
 

@@ -36,6 +36,7 @@ jest.mock(
 
 let headerProps: any;
 let activityProps: any;
+let mobileProps: any;
 
 jest.mock(
   "@/components/user/rep/header/UserPageRepHeader",
@@ -51,12 +52,10 @@ jest.mock(
     return <div data-testid="activity" />;
   }
 );
-jest.mock(
-  "@/components/user/rep/UserPageRepMobile",
-  () => (props: any) => {
-    return <div data-testid="mobile" />;
-  }
-);
+jest.mock("@/components/user/rep/UserPageRepMobile", () => (props: any) => {
+  mobileProps = props;
+  return <div data-testid="mobile" />;
+});
 jest.mock(
   "@/components/user/utils/rate/UserPageRateWrapper",
   () => (props: any) => {
@@ -69,7 +68,7 @@ describe("UserPageRep", () => {
   const infiniteQueryMock = useInfiniteQuery as jest.Mock;
 
   beforeEach(() => {
-    headerProps = activityProps = undefined;
+    headerProps = activityProps = mobileProps = undefined;
     queryMock.mockClear();
     infiniteQueryMock.mockClear();
     queryMock
@@ -84,21 +83,20 @@ describe("UserPageRep", () => {
     });
   });
 
-  it("passes repRates and params to children", () => {
+  it("passes repRates and params to children; the wide Activity Log is on History", () => {
     const profile = { id: "profile-id", handle: "alice" } as ApiIdentity;
     const params = { p: 1 } as any;
     render(
       <AuthContext.Provider
-        value={{ connectedProfile: { handle: "charlie" } } as any}>
-        <UserPageRep
-          profile={profile}
-          initialActivityLogParams={params}
-        />
+        value={{ connectedProfile: { handle: "charlie" } } as any}
+      >
+        <UserPageRep profile={profile} initialActivityLogParams={params} />
       </AuthContext.Provider>
     );
     expect(headerProps.overview).toEqual({ score: 1 });
     expect(headerProps.profile).toBe(profile);
-    expect(activityProps.initialActivityLogParams).toBe(params);
+    expect(mobileProps.initialActivityLogParams).toBe(params);
+    expect(activityProps).toBeUndefined();
   });
 
   it("disables wallet-only REP and NIC queries in both directions", () => {
@@ -114,9 +112,14 @@ describe("UserPageRep", () => {
 
     act(() => headerProps.onRepDirectionChange("given"));
 
-    expect(queryMock.mock.calls.map(([options]) => options.enabled)).toEqual(
-      [false, false, false, false, false, false]
-    );
+    expect(queryMock.mock.calls.map(([options]) => options.enabled)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(
       infiniteQueryMock.mock.calls.map(([options]) => options.enabled)
     ).toEqual([false, false, false, false]);

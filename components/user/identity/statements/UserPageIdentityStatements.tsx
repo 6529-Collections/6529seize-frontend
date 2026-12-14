@@ -12,7 +12,6 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { t } from "@/i18n/messages";
-import UserPageIdentityStatementsConsolidatedAddresses from "./consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import UserPageIdentityStatementsContacts from "./contacts/UserPageIdentityStatementsContacts";
 import UserPageIdentityAddStatementsHeader from "./header/UserPageIdentityAddStatementsHeader";
 import UserPageIdentityStatementsNFTAccounts from "./nft-accounts/UserPageIdentityStatementsNFTAccounts";
@@ -88,10 +87,8 @@ export default function UserPageIdentityStatements({
 
   return (
     <div className="tw-pt-4 lg:tw-border-x-0 lg:tw-border-b-0 lg:tw-border-t lg:tw-border-solid lg:tw-border-white/10 lg:tw-px-6 lg:tw-pt-6">
+      {/* The wallets card sits in the identity's Wallets tab. */}
       <div>
-        <UserPageIdentityStatementsConsolidatedAddresses profile={profile} />
-      </div>
-      <div className="tw-mt-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5">
         <UserPageIdentityAddStatementsHeader
           profile={profile}
           headerAction={headerAction}

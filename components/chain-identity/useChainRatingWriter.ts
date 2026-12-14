@@ -11,7 +11,6 @@ import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
-import { writeChainRating } from "@/lib/chain-identity/ratings";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { formatFake6529 } from "./chainAmount";
 import { fetchChainRuleVersion } from "./chainRuleVersion";
@@ -80,6 +79,8 @@ export async function refreshRatings(
  * write, done or not, refreshes what the forms show as left to give.
  * The wallet must be one of the signed-in identity's wallets, and a proxy
  * can't rate there (`useChainSigner`): nothing is read or signed otherwise.
+ * The writer (ratingWriter.ts) loads with the first rating, so the pages
+ * with a rating button don't carry it.
  */
 export function useChainRatingWriter(): ChainRatingWriter | null {
   const active = useChainIdentityActive();
@@ -95,7 +96,10 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
     return async ({ matter, profile, category, amount }) => {
       const wallet = signer(config);
       try {
-        const ruleVersion = await fetchChainRuleVersion(queryClient);
+        const [ruleVersion, { writeChainRating }] = await Promise.all([
+          fetchChainRuleVersion(queryClient),
+          import("@/lib/chain-identity/ratingWriter"),
+        ]);
         await writeChainRating(config, wallet, {
           ruleVersion,
           matter,

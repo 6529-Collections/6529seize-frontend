@@ -1,7 +1,8 @@
 /**
  * P40 schema rules for the seven bodies in `ops.ts`, with DECISION_CREATE
- * as P61 1.16 has it (its config rules 1 to 25, rule version 7), and
- * PTDH_GRANT's and PTDH_REVOKE's step 6 as chain-tx `ptdh_ops.rs` has it.
+ * as P61 1.16 has it (its config rules 1 to 25, rule version 7),
+ * PTDH_GRANT's and PTDH_REVOKE's step 6 as chain-tx `ptdh_ops.rs` has it,
+ * and BALANCE_TRANSFER's and PENDING_CLAIM's from `transferRules.ts`.
  *
  * Schema rules read only the bytes, the envelope and the signed rule
  * version's Params; a failure is inadmissible and free (P40 §1.3). A client
@@ -18,13 +19,14 @@
 import type { Hex } from "viem";
 
 import { hexBytes, isZeroValue } from "./ce";
-import { ChainCodecError, ChainResultCode, resultDetail } from "./errors";
+import { ChainCodecError, ChainResultCode } from "./errors";
 import { derivedId, ObjectKind, publicKeyId, repCategoryId } from "./ids";
 import {
   DISCUSS_PSEUDO_OP,
   GRANT_SCOPE_FLAG,
   OpType,
   PTDH_GRANTEE_KIND,
+  type BalanceTransferBody,
   type BudgetLimit,
   type CapabilityGrantBody,
   type DecisionConfig,
@@ -33,6 +35,7 @@ import {
   type GroupRef,
   type IdentityCreateBody,
   type OperationSchema,
+  type PendingClaimBody,
   type PtdhGrantBody,
   type PtdhRevokeBody,
   type RatingSetBody,
@@ -42,7 +45,11 @@ import {
   type VoteSetBody,
   type WaveCreateBody,
 } from "./ops";
-import { bytes16, bytes32 } from "./schema";
+import { ADDRESS_WORD, failure, isZero32 } from "./ruleBasics";
+import { bytes16 } from "./schema";
+import { balanceTransferRules, pendingClaimRules } from "./transferRules";
+
+export { TRANSFER_PARAMS } from "./transferRules";
 
 /**
  * The Params these rules read. MAX_VOTE_ABS and MAX_SESSION_LIFETIME_MS are
@@ -105,11 +112,6 @@ function firstFailure(checks: readonly Check[]): ChainCodecError | null {
   return null;
 }
 
-function failure(code: number, reason: string, field: number, item = 0): ChainCodecError {
-  return new ChainCodecError(code, reason, ["body"], resultDetail(field, item));
-}
-
-const isZero32 = (value: Hex): boolean => isZeroValue(bytes32, value);
 const absBig = (value: bigint): bigint => (value < 0n ? -value : value);
 
 /** P40 §5.3: 3-15 bytes of `[a-z0-9_]`, already lowercased. */
@@ -591,7 +593,6 @@ function ratingSetRules(body: RatingSetBody, ctx: BodyRuleContext): ChainCodecEr
 
 // ------------------------------------------------------- P65 proxy TDH
 
-const ADDRESS_WORD = /^0x0{24}[0-9a-f]{40}$/i;
 const SCOPE_RESERVED_BITS = 0xe0;
 
 /** Whether `id` is above `previous` as bytes32 words (both 32-byte hex). */
@@ -760,6 +761,10 @@ export function checkBodyRules(
       return ptdhGrantRules(body as PtdhGrantBody);
     case OpType.PTDH_REVOKE:
       return ptdhRevokeRules(body as PtdhRevokeBody);
+    case OpType.BALANCE_TRANSFER:
+      return balanceTransferRules(body as BalanceTransferBody);
+    case OpType.PENDING_CLAIM:
+      return pendingClaimRules(body as PendingClaimBody);
     default:
       return new ChainCodecError(ChainResultCode.UNKNOWN_OP, "no schema rules for this operation");
   }
