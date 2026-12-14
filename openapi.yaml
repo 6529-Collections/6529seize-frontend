@@ -10919,6 +10919,15 @@ paths:
         - Drops
       summary: Get curations for a drop
       operationId: getDropCurations
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/curations/drop-curations.handlers"
+          name: handleGetDropCurations
       parameters:
         - name: dropId
           in: path
@@ -10939,6 +10948,10 @@ paths:
                   $ref: "#/components/schemas/ApiDropCuration"
         "404":
           description: Drop not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Drops
