@@ -600,7 +600,7 @@
   "transactions.do.modelWithdraw.pick.listedAt": "Listed from this browser on {at}",
   "transactions.do.modelWithdraw.pick.license": "License: {license}",
   "transactions.do.modelWithdraw.pick.licenseOther": "License: Other",
-  "transactions.do.modelWithdraw.pick.unread": "The 6529 chain didn't answer about this model. Try again in a minute.",
+  "transactions.do.modelWithdraw.pick.unread": "The 6529 Network didn't answer about this model. Try again in a minute.",
   "transactions.do.modelWithdraw.pick.none": "This wallet hasn't listed a model from this browser, so there's nothing to withdraw here.",
 
   "transactions.state.waiting": "It's waiting for a block, which usually takes under a minute.",
