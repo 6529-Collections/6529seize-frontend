@@ -1,5 +1,4 @@
 "use client";
-import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { v4 as uuidv4 } from "uuid";
 import {
   useCallback,
@@ -146,10 +145,7 @@ export function useDropForgeManualWrite(
   );
   const execute = useCallback(
     async (write: () => void, label?: string, configPhase?: string) => {
-      if (
-        !coordinate &&
-        getDropForgeManualAction(label) !== NETWORK_MUSEUM_AIRDROP_ACTION
-      ) {
+      if (!coordinate) {
         write();
         return;
       }

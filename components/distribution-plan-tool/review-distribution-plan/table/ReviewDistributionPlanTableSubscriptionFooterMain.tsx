@@ -13,6 +13,7 @@ import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
 import {
   CheckCircleIcon,

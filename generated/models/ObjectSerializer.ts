@@ -1855,7 +1855,6 @@ import { ApiMemeLabMarketData } from '../models/ApiMemeLabMarketData';
 import { ApiMemeLabMedia } from '../models/ApiMemeLabMedia';
 import { ApiMemeLabPage } from '../models/ApiMemeLabPage';
 import { ApiMemeLabStats } from '../models/ApiMemeLabStats';
-import { ApiMemesAirdropPolicy } from '../models/ApiMemesAirdropPolicy';
 import { ApiMemesExtendedData                                    , ApiMemesExtendedDataTokenTypeEnum                              } from '../models/ApiMemesExtendedData';
 import { ApiMemesExtendedDataNft       , ApiMemesExtendedDataNftTokenTypeEnum                              } from '../models/ApiMemesExtendedDataNft';
 import { ApiMemesExtendedDataPage } from '../models/ApiMemesExtendedDataPage';

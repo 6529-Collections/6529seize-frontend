@@ -8,13 +8,18 @@ const allocation = {
   amount: 1,
 };
 
-function openPhase0(policy: ApiMemesAirdropPolicy, completed = false) {
+function openPhase0(
+  policy: ApiMemesAirdropPolicy,
+  completed = false,
+  receiptConfirmed = false
+) {
   const runAirdropWrite = jest.fn();
   render(
     <DropForgePhase0AirdropsSection
       visible
       airdropPolicy={policy}
       museumAirdrop={allocation}
+      museumAirdropConfirmed={receiptConfirmed}
       phase0AirdropsError={null}
       phase0AirdropsLoading={false}
       isInitialized
@@ -25,11 +30,11 @@ function openPhase0(policy: ApiMemesAirdropPolicy, completed = false) {
       teamAirdrops={[]}
       runAirdropWrite={runAirdropWrite}
       mintingClaimActionsByName={
-        completed
+        policy === ApiMemesAirdropPolicy.NetworkMuseum
           ? {
               NETWORK_MUSEUM_AIRDROP: {
                 action: "NETWORK_MUSEUM_AIRDROP",
-                completed: true,
+                completed,
               },
             }
           : {}
@@ -78,4 +83,15 @@ it("disables the Museum send after completion", () => {
   expect(button).toBeDisabled();
   fireEvent.click(button);
   expect(write).not.toHaveBeenCalled();
+});
+
+it("shows a verified manual send without offering to undo the receipt", () => {
+  openPhase0(ApiMemesAirdropPolicy.NetworkMuseum, false, true);
+  expect(screen.getByText("Completed manually")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+  ).toBeDisabled();
+  expect(
+    screen.queryByLabelText("Network Museum completed")
+  ).not.toBeInTheDocument();
 });

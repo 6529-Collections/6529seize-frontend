@@ -11,7 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { HttpFile } from '../http/http';
 
 export enum ApiMemesAirdropPolicy {
     Epoch1 = 'EPOCH_1',

@@ -109,6 +109,7 @@ interface LaunchSelectedPhaseConfigProps {
 }
 
 interface LaunchPhase0AirdropsProps {
+  museumAirdropConfirmed?: boolean;
   showPhase0AirdropSections: boolean;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;

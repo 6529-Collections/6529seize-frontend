@@ -105,6 +105,7 @@ export function DropForgePhase0AirdropsSection({
   visible,
   airdropPolicy,
   museumAirdrop,
+  museumAirdropConfirmed = false,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -122,6 +123,7 @@ export function DropForgePhase0AirdropsSection({
   visible: boolean;
   airdropPolicy: MintingClaim["airdrop_policy"];
   museumAirdrop: MintingClaim["network_museum_airdrop"];
+  museumAirdropConfirmed?: boolean;
   inlineStatuses?: ReturnType<typeof getLaunchInlineStatuses>;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
@@ -145,7 +147,14 @@ export function DropForgePhase0AirdropsSection({
   }
 
   const networkMuseum = airdropPolicy === ApiMemesAirdropPolicy.NetworkMuseum;
-  const museumStatus = inlineStatuses?.museum;
+  const savedMuseumStatus = inlineStatuses?.museum;
+  const museumStatus = museumAirdropConfirmed
+    ? {
+        key: "completedManually" as const,
+        hash: savedMuseumStatus?.hash,
+        chainId: savedMuseumStatus?.chainId,
+      }
+    : savedMuseumStatus;
   const museumInFlightOrComplete =
     museumStatus?.key === "submitted" ||
     museumStatus?.key === "mined" ||

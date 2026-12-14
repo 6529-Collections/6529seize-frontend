@@ -136,8 +136,10 @@ The Memes token distribution outputs.
     invalidates the old job and allows a new operation. To resume the existing
     job, restore the original phase selections and sign in.
 - `Publish to GitHub`:
-  - enabled only when all are true: normalized, photos count > 0, combined
-    artist/team airdrops count > 0.
+  - publishing requires a finalized distribution and at least one photo.
+    **Airdrop Policy: Epoch 1** also requires at least one Artist or Team
+    airdrop. **Airdrop Policy: Network Museum** requires the single fixed
+    Network Museum copy.
   - the finishing row explains the current publishing requirement when disabled.
   - while publishing, modal close is blocked.
   - success modal can show message, GitHub folder link, deleted files, uploaded

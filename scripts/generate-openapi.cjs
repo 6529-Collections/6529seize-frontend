@@ -21,10 +21,12 @@ const contractModelsWithUnusedImports = new Set([
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
   "ApiDropForgeManualProgress.ts",
+  "ApiMemesAirdropPolicy.ts",
 ]);
 const dropForgeSerializerImports = new Set([
   "../models/ApiDropForgeAction",
   "../models/ApiDropForgeManualProgress",
+  "../models/ApiMemesAirdropPolicy",
 ]);
 
 function removePath(targetPath) {
