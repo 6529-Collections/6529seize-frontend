@@ -95,11 +95,13 @@ export function useIdentityPageDecisionState({
     handle !== null &&
     listsWallet(connectedProfile, wallet);
   // The identity the page at that handle shows on the chain: its own read.
+  // A failure of it is held the same way.
   const page = useQuery({
     ...chainIdentityOfQuery(
       connectedProfile ? walletsOf(connectedProfile) : []
     ),
     enabled: candidate && fetchingProfile !== true,
+    retryOnMount: !holdFailure,
   });
   const [decided, setDecided] = useState<Decision | null>(null);
   const made = madeDecision({

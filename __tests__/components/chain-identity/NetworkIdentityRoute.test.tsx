@@ -18,6 +18,10 @@ import {
   readChainIdentityAgain,
 } from "@/components/chain-identity/useChainIdentityData";
 import { useIdentityPageDecision } from "@/components/chain-identity/useIdentityPageHandle";
+import {
+  chainIdentityOfQuery,
+  walletsOf,
+} from "@/components/user/identity-page/useIdentityChain";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   SIGNED_IN,
@@ -411,6 +415,40 @@ describe("/network/identity", () => {
       expect(await screen.findByTestId("create-page")).toBeInTheDocument();
       await settle();
       expect(byWallet).toHaveBeenCalledTimes(1);
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it("opens on the identity page's own read that failed before it opened, and tries it no more", async () => {
+      // 6529.io groups the wallet under old_name, so the identity page's own
+      // read is by old_name's primary wallet, which the gateway fails.
+      mockAuth = signedInAs(STALE);
+      byWallet.mockImplementation(async (wallet) => {
+        if (wallet.toLowerCase() === STALE_PRIMARY) {
+          throw new Error("gateway down");
+        }
+        return ON_CHAIN as never;
+      });
+      // Both reads were made on the identity page: the wallet's answered,
+      // and the page's own failed.
+      await client.prefetchQuery(
+        chainIdentityByWalletQuery(IDENTITY_WALLET.toLowerCase() as Hex)
+      );
+      await client.prefetchQuery({
+        ...chainIdentityOfQuery(walletsOf(STALE)),
+        retry: false,
+      });
+      render(
+        <QueryClientProvider client={client}>
+          <NetworkIdentityRoute />
+        </QueryClientProvider>
+      );
+      // The page shows at once: no "Reading" through a round of tries.
+      expect(screen.queryAllByTestId("create-page")).toHaveLength(1);
+      await settle();
+      const pageReads = byWallet.mock.calls.filter(
+        ([wallet]) => wallet === STALE_PRIMARY
+      );
+      expect(pageReads).toHaveLength(1);
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
