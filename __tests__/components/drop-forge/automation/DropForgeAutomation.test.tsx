@@ -595,6 +595,44 @@ it.each([
       ).not.toBeInTheDocument();
   }
 );
+it.each([
+  [true, "Initialized manually"],
+  [false, "Initialized on-chain"],
+])(
+  "labels confirmed initialization with a matching manual receipt (%s)",
+  async (matches, label) => {
+    const current = launch(true);
+    const action = current.actions[0]!;
+    const hash = `0x${"a".repeat(64)}`;
+    Object.assign(action, {
+      hash,
+      observed: true,
+      manual_transaction: {
+        hash: matches ? hash : `0x${"b".repeat(64)}`,
+        state: ManualState.Confirmed,
+      },
+    });
+    jest.mocked(getForgeLaunch).mockResolvedValue(current);
+    renderUI(
+      <DropForgeAutomationStatus
+        claimId={123}
+        onConfirmedWork={() => undefined}
+      />
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Automatic launch progress" })
+    );
+    const phase = screen.getByText("Phase 0 setup").closest("summary")!;
+    expect(phase).toHaveTextContent("Completed");
+    fireEvent.click(phase);
+    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.getByRole("link", { name: "View Tx" })).toHaveAttribute(
+      "href",
+      `https://etherscan.io/tx/${hash}`
+    );
+  }
+);
+
 it("queues Launch once and shows durable initialization rather than a wallet transaction prompt", async () => {
   jest.mocked(getForgeLaunch).mockResolvedValue(null);
   jest.mocked(requestForgeLaunch).mockResolvedValue(launch(false));

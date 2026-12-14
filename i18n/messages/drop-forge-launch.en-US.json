@@ -42,6 +42,7 @@
   "dropForge.inline.blocked": "Automation blocked",
   "dropForge.inline.completedManually": "Completed manually",
   "dropForge.inline.initialized": "Initialized on-chain",
+  "dropForge.inline.initializedManually": "Initialized manually",
   "dropForge.inline.phaseVerified": "Phase update verified",
   "dropForge.inline.automationOff": "Automatic launch is off",
   "dropForge.claimInitialized": "Claim initialized",

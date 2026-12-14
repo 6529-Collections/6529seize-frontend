@@ -65,21 +65,25 @@ function groupStatus(
 
 function wasCompletedManually(action: ApiDropForgeAction): boolean {
   const proof = action.manual_transaction;
+  if (proof?.state !== ManualState.Confirmed) return false;
+  if (action.kind === Kind.Initialize) return proof.hash === action.hash;
   return (
-    proof?.state === ManualState.Confirmed &&
-    (action.observed === true ||
-      !action.hash ||
-      proof.hash === action.hash ||
-      action.kind === Kind.Update ||
-      action.kind === Kind.Initialize)
+    action.observed === true ||
+    !action.hash ||
+    proof.hash === action.hash ||
+    action.kind === Kind.Update
   );
 }
 
 function completedActionStatus(action: ApiDropForgeAction) {
   if ((action.unfilled_tokens ?? 0) > 0)
     return "dropForge.actionPartiallyFulfilled";
-  if (action.kind === Kind.Initialize) return "dropForge.inline.initialized";
-  if (wasCompletedManually(action)) return "dropForge.inline.completedManually";
+  const manual = wasCompletedManually(action);
+  if (action.kind === Kind.Initialize)
+    return manual
+      ? "dropForge.inline.initializedManually"
+      : "dropForge.inline.initialized";
+  if (manual) return "dropForge.inline.completedManually";
   return action.observed ? "dropForge.actionSkipped" : "dropForge.actionDone";
 }
 
