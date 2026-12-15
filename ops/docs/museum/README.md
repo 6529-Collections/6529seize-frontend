@@ -51,20 +51,21 @@ The page's words come from the About statement in the records,
 from the Markdown. The quote that ends the idea becomes the pull quote, and
 the sections after the `---` rule form the practical layer.
 The live parts go where the draft in the site's messages has them. The signers
-follow the words of "Held for the network, forever", and the counts come first
-in the practical layer. "How the Museum works" carries the links to the
-Museum's texts. A line of links follows each of "Take part", "Using the images"
+follow the words of the section on custody, headed "Held for the network,
+forever" or "Held for the network", and the counts come first in the practical
+layer. "How the Museum works" carries the links to the Museum's texts. A line
+of links follows each of "Take part", "Using the images"
 and "Check it yourself", found by the heading's slug, and leaves out a link the
 section's own words already give. A line with no link left is not shown.
 Between the pull quote and the rule, a line names the statement, links to its
 own page and gives its date when the record has one.
-The statement needs a title, the rule,
-"Held for the network, forever" above the rule and "How the Museum works"
-below it, with no words between the rule and the next heading. Otherwise, or
+The statement needs a title, the rule, the section on custody above the rule
+(under either heading) and "How the Museum works" below it, with no words
+between the rule and the next heading. Otherwise, or
 when the registry cannot be read or has not filed the statement under About,
 the page shows that draft.
 
-Under "Held for the network, forever", the page shows the signers of the Safe
+Under the section on custody, the page shows the signers of the Safe
 that the Museum's records name, and how many must agree. The server reads them
 from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`, and
 the visitor's browser fetches its answer from
