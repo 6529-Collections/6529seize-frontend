@@ -63,6 +63,7 @@
   "dropForge.settings.helpUtc": "UTC",
   "dropForge.settings.helpTimeline": "Mint-day timeline",
   "dropForge.settings.helpMintDay": "Mint day · {date}",
+  "dropForge.settings.helpMintPhase": "Mint Phase",
   "dropForge.settings.helpFirstAttempt": "First attempt",
   "dropForge.settings.helpMintOpens": "Mint opens",
   "dropForge.settings.helpWatchLabel": "Mint Watch",

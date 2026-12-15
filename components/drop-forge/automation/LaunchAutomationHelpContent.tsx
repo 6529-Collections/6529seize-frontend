@@ -36,7 +36,7 @@ const phaseLabels = {
 
 function MintWatchInfo({ locale }: { readonly locale: SupportedLocale }) {
   return (
-    <Popover className="tw-inline-flex">
+    <Popover className="tw-inline-flex tw-shrink-0">
       <PopoverButton
         aria-label={t(locale, "dropForge.settings.helpWatchInfo")}
         className="tw-inline-flex tw-size-7 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
@@ -44,8 +44,8 @@ function MintWatchInfo({ locale }: { readonly locale: SupportedLocale }) {
         <InformationCircleIcon className="tw-size-4" aria-hidden="true" />
       </PopoverButton>
       <PopoverPanel
-        anchor={{ to: "bottom end", gap: 4, padding: 12 }}
-        className="tailwind-scope tw-z-[1102] tw-max-w-[min(16rem,calc(100vw-2rem))] tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-3 tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-200 tw-shadow-xl"
+        anchor={{ to: "bottom end", gap: 4, padding: "1.75rem" }}
+        className="tailwind-scope tw-z-[1102] tw-box-border tw-w-[min(18.75rem,calc(100vw-3.5rem))] tw-whitespace-normal tw-break-words tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-3 tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-200 tw-shadow-xl"
       >
         {t(locale, "dropForge.settings.helpWatchDefinition")}
       </PopoverPanel>
@@ -91,55 +91,64 @@ function Timeline({
   readonly schedule: HelpSchedule;
   readonly clock: HelpClock;
 }) {
-  const cell = "tw-px-1.5 tw-py-2 tw-align-top sm:tw-px-2.5";
+  const cell = "tw-px-1.5 tw-py-2 tw-align-middle sm:tw-px-2.5";
   return (
     <>
-      <table className="tw-w-full tw-border-collapse tw-text-left tw-text-xs tw-tabular-nums sm:tw-text-sm">
-        <caption className="tw-pb-2 tw-text-left tw-text-xs tw-text-iron-400">
-          {t(locale, "dropForge.settings.helpMintDay", { date: clock.mintDay })}
-        </caption>
-        <thead className="tw-bg-iron-900 tw-text-iron-100">
-          <tr>
-            <th className={cell} scope="col">
-              {t(locale, "dropForge.phaseGroup")}
-            </th>
-            <th className={cell} scope="col">
-              {t(locale, "dropForge.settings.helpFirstAttempt")}
-            </th>
-            <th className={cell} scope="col">
-              {t(locale, "dropForge.settings.helpMintOpens")}
-            </th>
-            <th className={cell} scope="col">
-              <span className="tw-flex tw-items-center tw-gap-0.5">
-                {t(locale, "dropForge.settings.helpWatchLabel")}
-                <MintWatchInfo locale={locale} />
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="tw-divide-y tw-divide-iron-800">
-          {schedule.rows.map((row) => (
-            <tr key={row.id}>
-              <th className={cell} scope="row">
-                {t(locale, phaseLabels[row.id])}
+      <div
+        role="region"
+        aria-label={t(locale, "dropForge.settings.helpTimeline")}
+        tabIndex={0}
+        className="tw-overflow-x-auto focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+      >
+        <table className="tw-w-full tw-border-collapse tw-whitespace-nowrap tw-text-left tw-text-xs tw-tabular-nums sm:tw-text-sm">
+          <caption className="tw-pb-2 tw-text-left tw-text-xs tw-text-iron-400">
+            {t(locale, "dropForge.settings.helpMintDay", {
+              date: clock.mintDay,
+            })}
+          </caption>
+          <thead className="tw-bg-iron-900 tw-text-iron-100">
+            <tr>
+              <th className={cell} scope="col">
+                {t(locale, "dropForge.settings.helpMintPhase")}
               </th>
-              <td className={cell}>
-                <FirstAttempt row={row} locale={locale} clock={clock} />
-              </td>
-              <td className={cell}>
-                {row.mint === null ? (
-                  t(locale, "dropForge.settings.helpPublicLive")
-                ) : (
-                  <ScheduleTime instant={row.mint} clock={clock} />
-                )}
-              </td>
-              <td className={clsx(cell, "tw-text-primary-300")}>
-                <ScheduleTime instant={row.watch} clock={clock} />
-              </td>
+              <th className={cell} scope="col">
+                {t(locale, "dropForge.settings.helpFirstAttempt")}
+              </th>
+              <th className={cell} scope="col">
+                {t(locale, "dropForge.settings.helpMintOpens")}
+              </th>
+              <th className={cell} scope="col">
+                <span className="tw-inline-flex tw-items-center">
+                  {t(locale, "dropForge.settings.helpWatchLabel")}
+                  <MintWatchInfo locale={locale} />
+                </span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="tw-divide-y tw-divide-iron-800">
+            {schedule.rows.map((row) => (
+              <tr key={row.id}>
+                <th className={cell} scope="row">
+                  {t(locale, phaseLabels[row.id])}
+                </th>
+                <td className={cell}>
+                  <FirstAttempt row={row} locale={locale} clock={clock} />
+                </td>
+                <td className={cell}>
+                  {row.mint === null ? (
+                    t(locale, "dropForge.settings.helpPublicLive")
+                  ) : (
+                    <ScheduleTime instant={row.mint} clock={clock} />
+                  )}
+                </td>
+                <td className={clsx(cell, "tw-text-primary-300")}>
+                  <ScheduleTime instant={row.watch} clock={clock} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400">
         {t(locale, "dropForge.settings.helpScheduledTimes")}
       </p>
@@ -165,7 +174,7 @@ export default function LaunchAutomationHelpContent({
   readonly locale: SupportedLocale;
 }) {
   const id = useId();
-  const [section, setSection] = useState<HelpSection | null>("timeline");
+  const [section, setSection] = useState<HelpSection | null>(null);
   const [schedule] = useState(getLaunchAutomationHelpSchedule);
   const [timeDisplay, setTimeDisplay] = useLocalPreference<TimeDisplay>(
     TIME_DISPLAY_KEY,
@@ -281,9 +290,11 @@ export default function LaunchAutomationHelpContent({
             </button>
           ))}
         </fieldset>
-        <output className="tw-text-xs tw-tabular-nums tw-text-iron-400">
-          {clock.offset}
-        </output>
+        {timeDisplay === "local" && (
+          <output className="tw-text-xs tw-tabular-nums tw-text-iron-400">
+            {clock.offset}
+          </output>
+        )}
       </div>
       <div className="tw-divide-y tw-divide-iron-800">
         {topics.map(({ key, label, content }) => (
