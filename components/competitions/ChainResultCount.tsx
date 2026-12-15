@@ -71,7 +71,7 @@ export function countsNeeded(
   });
 }
 
-/** That a count sent from here waits for a block, until when. */
+/** That a count sent from this browser waits for a block, until when. */
 export const countSentLine = (locale: SupportedLocale, until: number) =>
   t(locale, "chainIdentity.waves.settle.waitSent", {
     time: formatDate(locale, until, WAIT_TIME),
