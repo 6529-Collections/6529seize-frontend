@@ -436,9 +436,10 @@ describe("fetchXtdhRecord", () => {
     expect(mostInFlight).toBe(4);
   });
 
-  it("starts no more collection reads once one fails", async () => {
+  it("starts no more collection reads once one fails, and fails after the started ones end", async () => {
     const contracts = ["0xb1", "0xb2", "0xb3", "0xb4", "0xb5", "0xb6", "0xb7"];
     const started: string[] = [];
+    const ended: string[] = [];
     const { fetchJson } = api({
       stats: () => stats,
       "xtdh/grants": () => ({ data: [], count: 0, page: 1, next: false }),
@@ -454,13 +455,14 @@ describe("fetchXtdhRecord", () => {
           throw new Error("down");
         }
         await new Promise((resolve) => setTimeout(resolve, 20));
+        ended.push(contract);
         return { data: [token(contract, 1, 5)], page: 1, next: false };
       },
     });
 
     await expect(fetchXtdhRecord("alice", fetchJson)).rejects.toThrow("down");
-    await new Promise((resolve) => setTimeout(resolve, 60));
 
+    expect(ended).toEqual(["0xb2", "0xb3", "0xb4"]);
     expect(started).toEqual(["0xb1", "0xb2", "0xb3", "0xb4"]);
   });
 

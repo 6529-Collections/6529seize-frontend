@@ -219,24 +219,28 @@ export async function fetchXtdhRecord(
   );
   // A few collections at a time; results keep the collections' order, so
   // the rows and gap lines come out the same on every run.
-  // One failure fails the record, so the reads that haven't started skip.
+  // One failure fails the record: the reads that haven't started skip, and
+  // the error waits for the started ones to end, so a retry can't overlap
+  // them.
   const limit = pLimit(COLLECTIONS_AT_ONCE);
-  let failed = false;
+  const failures: unknown[] = [];
   const perCollection = await Promise.all(
     collections.map((collection) =>
       limit(async () => {
-        if (failed) {
-          return { tokens: [], gaps: [] };
+        if (failures.length === 0) {
+          try {
+            return await fetchCollectionTokens(identity, collection, fetchJson);
+          } catch (error) {
+            failures.push(error);
+          }
         }
-        try {
-          return await fetchCollectionTokens(identity, collection, fetchJson);
-        } catch (error) {
-          failed = true;
-          throw error;
-        }
+        return { tokens: [], gaps: [] };
       })
     )
   );
+  if (failures.length > 0) {
+    throw failures[0];
+  }
   for (const result of perCollection) {
     tokens.push(...result.tokens);
     gaps.push(...result.gaps);
