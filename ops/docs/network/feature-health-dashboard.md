@@ -31,7 +31,7 @@ Parent: [Network Index](README.md)
 4. Compare event cards: `Posters`, `Posts`, `Submissions`, `Voters`,
    `Vote Volume`, `Active Identities`, and `Consolidations Formed`.
 5. Compare cumulative cards: `Active Votes`, `Network TDH`,
-   `TDH Utilization %`, `xTDH Granted`, and `Identities`.
+   `TDH Utilization %`, and `Identities`.
 6. Hover key values for full comma-formatted numbers.
 7. Hover trend bars for compact values and date labels when available.
 8. Open the `Network TDH` card to go to [Network Stats](feature-network-stats.md).
@@ -41,7 +41,7 @@ Parent: [Network Index](README.md)
 - Check if activity is up or down across the last day and week.
 - Compare `Posters` vs `Posts` to estimate unique participation.
 - Verify the latest mint card and recent mint/subscription split.
-- Use `Network TDH` and `xTDH Granted` to gauge TDH movement.
+- Use `Network TDH` to gauge TDH movement.
 - Open `Network TDH` when you need deeper TDH history charts.
 
 ## Edge Cases
