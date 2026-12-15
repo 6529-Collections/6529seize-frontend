@@ -124,7 +124,6 @@ describe("useSidebarSections", () => {
       { name: "Identities", href: "/network" },
       { name: "Activity", href: "/network/activity" },
       { name: "TDH", href: "/network/tdh" },
-      { name: "xTDH Overview", href: "/network/xtdh" },
       { name: "Proxy TDH", href: "/network/proxy-tdh" },
       { name: "Wave Score", href: "/network/wave-score" },
       {
