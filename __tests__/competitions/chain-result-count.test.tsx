@@ -266,6 +266,34 @@ it("says someone else counted it first when the network refused a late count", a
   expect(dialog).toBeInTheDocument();
 });
 
+it("words this site's refusal of a held count from its message", async () => {
+  count.mockRejectedValue(
+    new ChainOperationError("rejected", "raw", "COUNT_HELD")
+  );
+  show();
+  const dialog = await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("alert").map((node) => node.textContent)
+    ).toEqual([
+      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes.",
+    ])
+  );
+  expect(dialog).toBeInTheDocument();
+});
+
+it("words the note of a sent count no block took yet from its message", async () => {
+  count.mockRejectedValue(new ChainOperationError("timeout", "raw"));
+  show();
+  await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+  expect(
+    screen.queryAllByRole("status").map((node) => node.textContent)
+  ).toContain(PENDING);
+});
+
 it("shows the count's fee once the wallet is asked to sign it", async () => {
   count.mockImplementation(async (_config, _wallet, input) => {
     input.onFee?.(2_250_000_000_000_000n);

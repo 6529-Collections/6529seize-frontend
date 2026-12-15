@@ -157,8 +157,9 @@ export function useChainResultCount({
           caught.reason === "timeout"
         ) {
           // It was sent and can still land: the writer holds it, and no
-          // page of this browser counts again until it expires.
-          setNote(caught.message);
+          // page of this browser counts again until it expires. The writer
+          // gives a timeout only once the wallet has signed.
+          setNote(t(locale, "chainIdentity.waves.settle.own.pending"));
           return "sent";
         }
         // Null when the wallet declined it: no line.
