@@ -2548,6 +2548,35 @@
       ]
     },
     {
+      "id": "profiles.xtdh-record",
+      "kind": "business_rule",
+      "title": "Download your xTDH record",
+      "aliases": [
+        "download my xTDH",
+        "xTDH CSV",
+        "xTDH export",
+        "xTDH retired",
+        "keep my xTDH grants",
+        "xTDH record"
+      ],
+      "keywords": ["xTDH", "grant", "CSV", "download", "export", "identity"],
+      "facts": [
+        "xTDH is being retired. On your own identity page, a notice above the tabs says so and has a Download my xTDH record button.",
+        "The notice shows only when you are signed in on your own identity page, not acting as another identity's proxy, and your identity has some xTDH: a balance, or xTDH generated, given or received.",
+        "The button saves a CSV named xtdh-record-{handle or wallet}-{date}.csv. It has your xTDH totals (balance, generated, given, received), every grant you made with its status, rate, token count and dates, and each token you hold that has xTDH or an xTDH rate.",
+        "Grants you received are not listed one by one. They count in the received total and in each token's xTDH.",
+        "On the web the browser saves the file; in the 6529 app the share sheet opens. If the file can't be made, a message says so and nothing is saved."
+      ],
+      "canonical_path": "/{user}",
+      "related_paths": ["/{user}"],
+      "tags": ["profiles", "xtdh"],
+      "source_refs": [
+        "ops/docs/profiles/feature-xtdh-record-download.md",
+        "components/xtdh/record/XtdhRecordNotice.tsx",
+        "components/xtdh/record/xtdhRecord.ts"
+      ]
+    },
+    {
       "id": "profiles.brain-tab",
       "kind": "route",
       "title": "Profile Brain tab",
