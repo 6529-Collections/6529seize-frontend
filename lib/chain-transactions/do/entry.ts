@@ -172,8 +172,10 @@ export interface DoEntry<R = unknown> {
  * sets those only when it asks for the change, from the finished body of
  * the form that signs. `formOf`, `guard`, `notes`, `check`, `actor`,
  * `signers` and a field's `when` and `otherwise` are given this body, so
- * none of them reads a fixed field. `lane`, `signsAs`, `confirm`'s text
- * and `beforeSign` get the body asked for, with the fixed fields set.
+ * none of them reads a fixed field. The request gives `actor` and
+ * `signers` the body asked for too, so one that read a fixed field would
+ * answer the screen and the request apart. `lane`, `signsAs`, `confirm`'s
+ * text and `beforeSign` get the body asked for, with the fixed fields set.
  */
 export type DoBody = Readonly<Record<string, unknown>>;
 
