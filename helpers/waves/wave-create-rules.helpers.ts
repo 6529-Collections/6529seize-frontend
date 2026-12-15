@@ -403,7 +403,7 @@ export const getCreateRules = ({
     groupsCache,
     endDate: getCreateWaveEndDate({ config }),
     creditLabel:
-      WAVE_VOTING_LABELS[config.voting.type ?? ApiWaveCreditType.TdhPlusXtdh],
+      WAVE_VOTING_LABELS[config.voting.type ?? ApiWaveCreditType.Tdh],
     isChatWave,
   };
 
