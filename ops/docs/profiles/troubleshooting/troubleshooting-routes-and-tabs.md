@@ -11,9 +11,9 @@ Use this page when:
 Scope:
 
 - profile routes: `/{user}`, `/{user}/brain`, `/{user}/collected`,
-  `/{user}/xtdh`, `/{user}/subscriptions`, `/{user}/proxy`
+  `/{user}/subscriptions`, `/{user}/proxy`
 - legacy aliases: `/{user}/identity`, `/{user}/waves`, `/{user}/groups`,
-  `/{user}/followers`
+  `/{user}/followers`, `/{user}/xtdh`
 - unsupported route: `/{user}/rep`
 
 ## Location in the Site

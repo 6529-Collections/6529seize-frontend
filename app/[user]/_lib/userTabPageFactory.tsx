@@ -79,16 +79,6 @@ const normalizeSearchParams = (
   }, {} as UserSearchParams);
 };
 
-const serializeSearchParams = (query: UserSearchParams): string => {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    for (const entry of Array.isArray(value) ? value : [value]) {
-      if (entry !== undefined) params.append(key, entry);
-    }
-  }
-  return params.toString();
-};
-
 const isNotFoundError = (error: unknown): boolean => {
   if (
     error === null ||
@@ -195,11 +185,6 @@ export function createUserTabPage<
       getUserPageProfile(user),
     ]);
     const query: UserSearchParams = normalizeSearchParams(resolvedSearchParams);
-    const needsXtdhDefault = subroute === "xtdh" && query["tab"] === undefined;
-    if (needsXtdhDefault) {
-      query["tab"] = "granted";
-    }
-
     const needsRedirect = userPageNeedsRedirect({
       profile,
       req: { query: { ...query, user } },
@@ -208,11 +193,6 @@ export function createUserTabPage<
 
     if (needsRedirect) {
       return redirect(needsRedirect.redirect.destination);
-    }
-    if (needsXtdhDefault) {
-      return redirect(
-        `/${encodeURIComponent(user)}/xtdh?${serializeSearchParams(query)}`
-      );
     }
 
     const headerStatePromise = getUserPageHeaderState(

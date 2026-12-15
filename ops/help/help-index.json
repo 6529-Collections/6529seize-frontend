@@ -2313,14 +2313,14 @@
         "curation",
         "proxy",
         "subscriptions",
-        "brain",
-        "xtdh"
+        "brain"
       ],
       "facts": [
-        "An identity's page has tabs such as Identity, Curation, Collected, Subscriptions, Proxy, Brain and xTDH.",
+        "An identity's page has tabs such as Identity, Curation, Collected, Subscriptions, Proxy and Brain.",
+        "The identity page has no xTDH tab. An old /{user}/xtdh link redirects to /{user}.",
         "The default Identity tab opens at /{user}; legacy /{user}/identity redirects there.",
         "Selecting a profile tab immediately highlights it and hides the previous content. The loading placeholder appears only if the switch takes longer than 100 ms; ready content appears immediately. The header and banner remain in place, vertical scroll is preserved within the destination's available height, and the latest tab selection wins. Leaving Collected exits transfer mode and clears transfer selections.",
-        "Profile tab links retain address and locale. The xTDH tab opens with tab=granted; other tab-specific filters do not carry between main profile tabs.",
+        "Profile tab links retain address and locale; other tab-specific filters do not carry between main profile tabs.",
         "Other profile tabs can be opened directly through routes such as /{user}/curations or /{user}/collected.",
         "Unavailable or gated tabs can be hidden depending on the identity's state and feature visibility rules. On a fresh load of an identity page, the app waits for the signed-in session before it shows Brain, and before it shows Proxy where the build has no chain gateway. Direct links keep their loading state while access is checked. Proxy shows to every visitor where the build has a chain gateway, otherwise only on your own identity."
       ],
@@ -3282,8 +3282,6 @@
         "Daily xTDH rate is xtdh_rate = produced_today - granted_out_today + received_today.",
         "Total xTDH accumulates as xtdh_total = xtdh_total_previous + xtdh_rate.",
         "The key idea is grants: a profile that produces xTDH can grant future xTDH flow to all tokens in an external ERC-721 collection or to a selected subset of tokens.",
-        "To select a collection in Create New Grant, paste its Ethereum contract address (0x followed by 40 hexadecimal characters), select the ERC-721 result, then choose all tokens, individual IDs, or ranges. Collection-name search, ENS names, and marketplace URLs are not supported for this lookup.",
-        "If collection metadata fails to load, use Try again. A missing or non-ERC-721 result cannot be selected. Contract metadata lookup is not a spam or authenticity check.",
         "If you own a token with an active grant, you receive your share of that grant while you own the token.",
         "Per-token grant flow is grant_amount_per_token = rate / denominator, where the denominator is either the collection total supply for full-collection grants or the number of selected tokens for partial grants.",
         "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
@@ -3291,14 +3289,14 @@
         "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
         "No produced xTDH is intended to disappear; it is allocated to someone.",
         "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
-        "Profile xTDH information is available under /{user}/xtdh when visible."
+        "No page on the site creates, stops or revokes xTDH grants, and the identity page has no xTDH tab."
       ],
       "canonical_path": "/network/xtdh",
-      "related_paths": ["/xtdh", "/{user}/xtdh", "/network"],
+      "related_paths": ["/xtdh", "/network"],
       "tags": ["network", "xtdh", "glossary"],
       "source_refs": [
         "ops/docs/network/feature-xtdh-formulas.md",
-        "ops/docs/profiles/tabs/feature-xtdh-tab.md"
+        "ops/docs/network/feature-xtdh-network-overview.md"
       ]
     },
     {
@@ -3326,10 +3324,11 @@
         "The live xTDH Allocations Dashboard lives at /xtdh.",
         "The /xtdh dashboard shows network-wide stats and lets users drill down through Collections, Tokens, Contributors, and Grant details.",
         "Use /network/xtdh for the static xTDH Overview and formulas page.",
-        "Profile xTDH information is available under /{user}/xtdh when visible."
+        "While collections first load, full-width placeholder rows appear and the search and sort controls remain visible but disabled.",
+        "A grant with an end shows Last grant: the final daily xTDH run that can add xTDH for it, at 00:00 UTC on the UTC date of the grant's end. It is shown in UTC, so every viewer sees the same run."
       ],
       "canonical_path": "/xtdh",
-      "related_paths": ["/network/xtdh", "/{user}/xtdh", "/network"],
+      "related_paths": ["/network/xtdh", "/network"],
       "tags": ["network", "xtdh"],
       "source_refs": [
         "app/xtdh/page.tsx",
@@ -7494,87 +7493,6 @@
         "components/user/utils/UserFollowBtn.tsx",
         "ops/docs/profiles/navigation/feature-header-summary.md"
       ]
-    },
-    {
-      "id": "profiles.xtdh-tab",
-      "kind": "route",
-      "title": "Profile xTDH tab",
-      "aliases": ["profile xtdh", "xtdh tab", "granted xtdh", "received xtdh"],
-      "keywords": [
-        "profile",
-        "xtdh",
-        "granted",
-        "received",
-        "collections",
-        "tokens"
-      ],
-      "facts": [
-        "Profile xTDH lives at /{user}/xtdh.",
-        "The tab has received and granted views where available.",
-        "Owner mode affects which xTDH grant actions are visible.",
-        "Granted and Received use text buttons without a background, with compact text below medium widths and larger text on desktop. Granted status filters use rounded pills on all screen sizes. Owners can use + Grant beside the view buttons or the Outbound stat to switch to Granted, scroll to Create New Grant and focus its first input."
-      ],
-      "canonical_path": "/{user}/xtdh",
-      "related_paths": ["/network/xtdh"],
-      "tags": ["profiles", "xtdh"],
-      "source_refs": [
-        "app/[user]/(profile)/xtdh/page.tsx",
-        "ops/docs/profiles/tabs/feature-xtdh-tab.md"
-      ]
-    },
-    {
-      "id": "profiles.xtdh-received",
-      "kind": "workflow",
-      "title": "Profile xTDH received view",
-      "aliases": [
-        "received xtdh",
-        "xtdh received",
-        "xTDH collections step",
-        "xTDH tokens step"
-      ],
-      "keywords": [
-        "xtdh",
-        "received",
-        "collections",
-        "tokens",
-        "contributors",
-        "grant"
-      ],
-      "facts": [
-        "The xTDH received view has documented collection, token, contributor, and grant detail steps.",
-        "While collections first load, full-width placeholder rows appear and the search and sort controls remain visible but disabled.",
-        "State can persist across the received-view step flow.",
-        "Use /{user}/xtdh for profile-specific xTDH received information.",
-        "Profile collections are separate cards; below medium widths search and sort share a row, details use two columns, and a chevron indicates a card opens its tokens. The global xTDH page keeps its layout."
-      ],
-      "canonical_path": "/{user}/xtdh",
-      "related_paths": ["/network/xtdh"],
-      "tags": ["profiles", "xtdh", "received"],
-      "source_refs": ["ops/docs/profiles/tabs/feature-xtdh-received-view.md"]
-    },
-    {
-      "id": "profiles.xtdh-granted",
-      "kind": "workflow",
-      "title": "Profile xTDH granted view",
-      "aliases": [
-        "granted xtdh",
-        "xtdh granted",
-        "create xtdh grant",
-        "new grant"
-      ],
-      "keywords": ["xtdh", "granted", "grant", "create", "profile", "owner"],
-      "facts": [
-        "The xTDH granted view lists grants and documents grant actions. Collection thumbnails show an NFT placeholder when artwork is missing or cannot load.",
-        "Open a grant's Show tokens disclosure to view its token artwork. If indexed artwork is missing, the grid can recover artwork and placeholder names from original Arweave or IPFS metadata. Unavailable artwork shows the token ID; a failed thumbnail shows Load Error while the token details remain visible. Close and reopen the disclosure to retry the image.",
-        "A create-new-grant flow is available where owner permissions allow it.",
-        "A grant with an end shows Last grant: the final daily xTDH run that can add xTDH for it, at 00:00 UTC on the UTC date of the grant's end. It is shown in UTC, so every viewer sees the same run.",
-        "Use profile xTDH for profile-specific grants and Network xTDH for global context.",
-        "Grants appear as separate cards with swipeable status filter chips. Below medium widths, eligible owner Stop Grant and Revoke Grant actions are in the three-dot Grant actions bottom sheet; desktop keeps individual buttons. The same confirmation dialogs are required."
-      ],
-      "canonical_path": "/{user}/xtdh",
-      "related_paths": ["/network/xtdh"],
-      "tags": ["profiles", "xtdh", "granted"],
-      "source_refs": ["ops/docs/profiles/tabs/feature-xtdh-granted-view.md"]
     },
     {
       "id": "profiles.cms-builder",
