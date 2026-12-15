@@ -83,7 +83,16 @@ it("opens and closes help without expanding the settings", async () => {
   const timeline = within(dialog).getByRole("button", {
     name: "Mint-day timeline",
   });
+  for (const heading of within(dialog).getAllByRole("heading", { level: 3 })) {
+    expect(within(heading).getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+  }
+  expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
+  fireEvent.click(timeline);
   expect(timeline).toHaveAttribute("aria-expanded", "true");
+  expect(within(dialog).getByRole("table")).toBeVisible();
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Pause and manual controls" })
   );
@@ -130,11 +139,27 @@ it("keeps the time display across dialog mounts and shows Mint Watch help on req
     expect(
       timeDisplay.getByRole("button", { name: "Local Time" })
     ).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(help.getByRole("button", { name: "What is Mint Watch?" }));
+    expect(help.getByRole("status")).toHaveTextContent(/^UTC(?:[+-].+)?$/);
+    fireEvent.click(help.getByRole("button", { name: "Mint-day timeline" }));
+    const scrollRegion = help.getByRole("region", {
+      name: "Mint-day timeline",
+    });
+    expect(scrollRegion).toHaveAttribute("tabindex", "0");
+    const timeline = within(scrollRegion);
+    expect(
+      timeline.getByRole("columnheader", { name: "Mint Phase" })
+    ).toBeVisible();
+    const watchHeader = timeline.getByRole("columnheader", {
+      name: /^Mint Watch/,
+    });
+    fireEvent.click(
+      within(watchHeader).getByRole("button", { name: "What is Mint Watch?" })
+    );
     expect(
       await screen.findByText(/checks on-chain readiness and required airdrops/)
     ).toBeVisible();
     fireEvent.click(timeDisplay.getByRole("button", { name: "UTC" }));
+    expect(help.queryByRole("status")).not.toBeInTheDocument();
     expect(help.getByText("15:20")).toBeVisible();
     fireEvent.click(
       help.getByRole("button", { name: "Wallet blocks and retries" })
@@ -151,6 +176,10 @@ it("keeps the time display across dialog mounts and shows Mint Watch help on req
     expect(reopened.getByRole("button", { name: "UTC" })).toHaveAttribute(
       "aria-pressed",
       "true"
+    );
+    expect(reopened.queryByRole("status")).not.toBeInTheDocument();
+    fireEvent.click(
+      reopened.getByRole("button", { name: "Mint-day timeline" })
     );
     expect(reopened.getByText("15:20")).toBeVisible();
   } finally {
