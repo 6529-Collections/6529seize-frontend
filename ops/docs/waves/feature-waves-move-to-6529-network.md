@@ -481,7 +481,7 @@ only once 6529.io's API takes messages naming such polls (its
   way to send it. A refusal in a block says its fee was charged, not that
   nothing was sent.
 
-The notice then gives the switch-on day as the day the move happened, and
+The notice then gives the switch-on day as the day the move happened. It
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
 settings, admin post deletion and new waves go there from this site. Other
 wave settings can't be changed here yet. Chat keeps working. Waves and
