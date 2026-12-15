@@ -12,14 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import { dropForgeIconButtonClassName } from "../drop-forge-section-styles";
-
-const topics = [
-  ["dropForge.settings.launch", "dropForge.settings.helpLaunch"],
-  ["dropForge.settings.preparation", "dropForge.settings.helpPreparation"],
-  ["dropForge.settings.artist", "dropForge.settings.helpPayment"],
-  ["dropForge.settings.helpTimingTitle", "dropForge.settings.helpTiming"],
-  ["dropForge.settings.helpOpsTitle", "dropForge.settings.helpOps"],
-] as const;
+import LaunchAutomationHelpContent from "./LaunchAutomationHelpContent";
 
 export default function LaunchAutomationHelp() {
   const locale = useBrowserLocale();
@@ -56,18 +49,7 @@ export default function LaunchAutomationHelp() {
                 {t(locale, "common.close")}
               </Button>
             </header>
-            <dl className="tw-m-0 tw-min-h-0 tw-space-y-4 tw-overflow-y-auto tw-overscroll-contain tw-p-4 tw-text-base tw-leading-6 sm:tw-p-6">
-              {topics.map(([label, description]) => (
-                <div key={label}>
-                  <dt className="tw-font-semibold tw-text-iron-100">
-                    {t(locale, label)}
-                  </dt>
-                  <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
-                    {t(locale, description)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <LaunchAutomationHelpContent locale={locale} />
           </DialogPanel>
         </div>
       </Dialog>
