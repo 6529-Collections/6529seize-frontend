@@ -14,7 +14,7 @@ pagination, and profile links.
 - Sidebar path: `Network -> Identities`
 - Query params:
   - `page` (page number)
-  - `sort-by` (UI options: `level`, `tdh`, `xtdh`, `rep`, `cic`)
+  - `sort-by` (UI options: `level`, `tdh`, `rep`, `cic`)
   - `sort-direction` (`asc`, `desc`)
   - `group` (group id)
 - URL-only advanced `sort-by` values are also accepted:
@@ -100,7 +100,7 @@ pagination, and profile links.
 3. Select `Create and use new group` to save and apply the criteria.
 4. (Optional) use the REP or NIC criteria action in the selected-group summary
    to grant credits to every matching member.
-5. Sort by `Level`, `TDH`, `xTDH`, `REP`, or `NIC`.
+5. Sort by `Level`, `TDH`, `REP`, or `NIC`.
 6. Move through pages with pagination when more than one page exists.
 7. Open a profile from a row/card.
 8. Open `Nerd view` when you need the alternate leaderboard.
@@ -110,12 +110,14 @@ pagination, and profile links.
 - Desktop uses a table; small screens use cards.
 - Table/card rank is continuous across pages.
 - Profile links use `detail_view_key` and can point to handle routes or address routes.
-- `TDH` and `xTDH` show compact values; desktop cells include hover tooltips with value and rate.
+- `TDH` shows a compact value; the desktop cell has a hover tooltip with the value and rate.
+- The table and cards have no xTDH column or figure.
 - `Last Seen` is shown only when activity timestamp is available.
 
 ## Edge Cases
 
-- Missing/invalid `sort-by` falls back to `level`.
+- Missing/invalid `sort-by` falls back to `level`. So does `sort-by=xtdh`
+  from old links.
 - Missing/invalid `sort-direction` falls back to descending.
 - Missing/non-numeric `page` falls back to `1`.
 - Changing `group` in the URL after first mount does not reapply scope automatically.
