@@ -367,7 +367,7 @@ async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
 
 /** Connects the scripted wallet through the page's own Connect wallet. */
 async function connect(page: Page) {
-  const section = page.locator("#chain-identity-connect");
+  const section = page.getByRole("main").locator("#chain-identity-connect");
   await expect(section).toBeVisible({ timeout: UI_TIMEOUT });
   const option = page
     .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
@@ -462,7 +462,7 @@ for (const width of WIDTHS) {
       await page.goto("/network/identity", { timeout: 240_000 });
       await connect(page);
 
-      const wallets = page.locator("#chain-identity-wallets");
+      const wallets = page.getByRole("main").locator("#chain-identity-wallets");
       await expect(
         wallets.getByText("This wallet can leave by signing for itself.")
       ).toBeVisible({ timeout: UI_TIMEOUT });
