@@ -63,19 +63,18 @@ received from grants, granted out, and added to your total.
 
 - If `/network/xtdh` fails, reopen the URL directly.
 - For TDH baseline rules, open `/network/tdh`.
-- For live network-wide xTDH data, open `/xtdh`.
+- A saved `/xtdh` link opens `/network/xtdh`: the xTDH allocations dashboard
+  was removed.
 
 ## Limitations
 
 - This page is reference-only.
 - It does not show live stats.
 - It does not create or edit grants.
-- Use `/xtdh` for live balances.
 
 ## Related Pages
 
 - [Network Index](README.md)
-- [xTDH Network Overview](feature-xtdh-network-overview.md)
 - [TDH Boost Rules](feature-tdh-boost-rules.md)
 - [Network Definitions](feature-network-definitions.md)
 - [Network Routes and Health Troubleshooting](troubleshooting-network-routes-and-health.md)
