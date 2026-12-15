@@ -58,7 +58,7 @@ const ARCHIVED = "This decision is already archived.";
 const DESIGNATED =
   "This decision is the wave's designated decision, so it can't be archived.";
 const LATE_DRAFT =
-  "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again.";
+  "The 6529 Network gateway drafted this pause to expire at another time than when it starts. Nothing was signed. Try again.";
 const LATE_RESUME =
   "The 6529 Network gateway drafted this resume to expire after the decision's next result time. Nothing was signed. Try again.";
 const pauseResultSoon = (time: string) =>
@@ -181,12 +181,12 @@ const pausesOf = async (decisionId: Hex, signal: AbortSignal | undefined) =>
   (await wavesGateway.getDecisionPauses(decisionId, signal))?.pauses ?? [];
 
 /**
- * The wallet's signing, refusing a draft that expires after `latestMs`
- * before the wallet is asked, in the words `late`.
+ * The wallet's signing, refusing before the wallet is asked a draft whose
+ * expiry `fits` doesn't accept, in the words `late`.
  */
-const expiringBy = (
+const expiringWhen = (
   signing: ChainSigning,
-  latestMs: number,
+  fits: (expiresAt: number) => boolean,
   late: string
 ): ChainSigning => ({
   ...signing,
@@ -194,7 +194,7 @@ const expiringBy = (
     ...signing.signer,
     sign: async (draft) => {
       const expiresAt = draftExpiresAt(draft);
-      if (expiresAt === null || expiresAt > latestMs) {
+      if (expiresAt === null || !fits(expiresAt)) {
         refuse(late);
       }
       return signing.signer.sign(draft);
@@ -242,7 +242,13 @@ export async function pauseChainDecision(
         expectedConfigVersion: decision.configVersion,
         start,
       }),
-    expiringBy(walletSigning(config, wallet), start, LATE_DRAFT),
+    // Exactly at its start, as 6529 Desktop's host and browser page require
+    // of a pause: no block can include it once it has started.
+    expiringWhen(
+      walletSigning(config, wallet),
+      (expiresAt) => expiresAt === start,
+      LATE_DRAFT
+    ),
     {
       pending: () => new ChainOperationError("timeout", PAUSE_PENDING),
       onStage: input.onStage,
@@ -298,7 +304,9 @@ export async function resumeChainDecision(
         expectedPauseVersion: pause.version,
         expiresAt,
       }),
-    expiresAt === null ? signing : expiringBy(signing, expiresAt, LATE_RESUME),
+    expiresAt === null
+      ? signing
+      : expiringWhen(signing, (at) => at <= expiresAt, LATE_RESUME),
     {
       pending: () => new ChainOperationError("timeout", RESUME_PENDING),
       onStage: input.onStage,

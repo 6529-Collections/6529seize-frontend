@@ -248,25 +248,35 @@ describe("pauseChainDecision", () => {
     expect(onStage).toHaveBeenCalledWith("preparing");
   });
 
-  it("refuses a draft that would expire after the pause starts, before the wallet signs", async () => {
-    const start = NOW + PAUSE_LEAD_MS;
-    run.mockImplementationOnce(
-      async (
-        _request: unknown,
-        _type: unknown,
-        signer: { sign: (draft: unknown) => Promise<unknown> }
-      ) => {
-        await signer.sign(inBlock("WavePauseSet", start + 1).draft);
-      }
-    );
-    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
-      "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again."
-    );
-    const wallet = (walletSigner as jest.Mock).mock.results[0]?.value as {
-      sign: jest.Mock;
-    };
-    expect(wallet.sign).not.toHaveBeenCalled();
-  });
+  // A pause's draft expires exactly at its start, as 6529 Desktop's host
+  // and browser page require: a millisecond either side is refused.
+  it.each([
+    ["after", 1],
+    ["before", -1],
+  ])(
+    "refuses a draft that would expire just %s the pause starts, before the wallet signs",
+    async (_side, offset) => {
+      const start = NOW + PAUSE_LEAD_MS;
+      run.mockImplementationOnce(
+        async (
+          _request: unknown,
+          _type: unknown,
+          signer: { sign: (draft: unknown) => Promise<unknown> }
+        ) => {
+          await signer.sign(inBlock("WavePauseSet", start + offset).draft);
+        }
+      );
+      await expect(
+        pauseChainDecision(config, WALLET, input())
+      ).rejects.toThrow(
+        "The 6529 Network gateway drafted this pause to expire at another time than when it starts. Nothing was signed. Try again."
+      );
+      const wallet = (walletSigner as jest.Mock).mock.results[0]?.value as {
+        sign: jest.Mock;
+      };
+      expect(wallet.sign).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     ["an approve decision", { kind: "approve", counted: false }],
