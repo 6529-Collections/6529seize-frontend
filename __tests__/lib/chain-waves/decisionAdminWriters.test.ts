@@ -1,4 +1,4 @@
-import type { Hex } from "viem";
+import { UnsupportedProviderMethodError, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { formatDate } from "@/i18n/format";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -665,5 +665,96 @@ describe("the next result time", () => {
     run.mockImplementationOnce(signs("WavePauseSet", NOW + PAUSE_LEAD_MS));
     await pauseChainDecision(config, WALLET, input({ onSigned }));
     expect(onSigned).toHaveBeenCalledWith(TX, NOW + PAUSE_LEAD_MS);
+  });
+});
+
+describe("in 6529 Desktop", () => {
+  const DESKTOP_REFUSED =
+    "This version of 6529 Desktop can't sign this request. Nothing was signed. Update 6529 Desktop, or open this decision on 6529.io in your web browser.";
+  // What 6529 Desktop's forwarding throws when it won't sign a request
+  // (EIP-1193 4200), before its browser page is asked.
+  const refusedInDesktop = () =>
+    new UnsupportedProviderMethodError(
+      new Error("The browser page will not sign this request.")
+    );
+  // Each write, the draft its wallet is asked to sign (its type and
+  // expiry), and the pauses it reads: a resume needs one to remove.
+  const writes = [
+    [
+      "a pause",
+      "WavePauseSet",
+      NOW + PAUSE_LEAD_MS,
+      [],
+      (extra: Record<string, unknown>) =>
+        pauseChainDecision(config, WALLET, input(extra)),
+    ],
+    [
+      "a resume",
+      "WavePauseRemove",
+      NOW + 60_000,
+      [pause()],
+      (extra: Record<string, unknown>) =>
+        resumeChainDecision(config, WALLET, input(extra)),
+    ],
+    [
+      "an archive",
+      "DecisionArchive",
+      NOW + 60_000,
+      [],
+      (extra: Record<string, unknown>) =>
+        archiveChainDecision(config, WALLET, input(extra)),
+    ],
+  ] as const;
+  /** The wallet refuses as `error`, once the draft reaches it. */
+  const walletRefuses = (
+    primaryType: string,
+    expiresAt: number,
+    error: Error
+  ) => {
+    (walletSigner as jest.Mock).mockReturnValueOnce({
+      keyType: 1,
+      sign: jest.fn().mockRejectedValue(error),
+    });
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock(primaryType, expiresAt).draft);
+      }
+    );
+  };
+
+  it.each(writes)(
+    "says when 6529 Desktop won't sign %s, and that nothing was signed",
+    async (_name, primaryType, expiresAt, pauses, write) => {
+      pausesAre(pauses);
+      walletRefuses(primaryType, expiresAt, refusedInDesktop());
+      const failure: unknown = await write({ inDesktop: true }).catch(
+        (error: unknown) => error
+      );
+      expect(failure).toBeInstanceOf(ChainOperationError);
+      expect(failure).toMatchObject({ reason: "rejected" });
+      expect((failure as Error).message).toBe(DESKTOP_REFUSED);
+    }
+  );
+
+  it.each(writes)(
+    "keeps a web wallet's own error for %s",
+    async (_name, primaryType, expiresAt, pauses, write) => {
+      pausesAre(pauses);
+      const error = refusedInDesktop();
+      walletRefuses(primaryType, expiresAt, error);
+      await expect(write({})).rejects.toBe(error);
+    }
+  );
+
+  it("keeps any other wallet error in 6529 Desktop", async () => {
+    const error = new Error("The browser wallet failed.");
+    walletRefuses("WavePauseSet", NOW + PAUSE_LEAD_MS, error);
+    await expect(
+      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toBe(error);
   });
 });

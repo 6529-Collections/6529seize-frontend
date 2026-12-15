@@ -11,6 +11,7 @@ import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesError
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { getCompetitionsRoute } from "@/helpers/competition.helpers";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -80,6 +81,8 @@ export default function ChainDecisionAdmin({
   const client = useQueryClient();
   const config = useContext(WagmiContext);
   const signer = useChainSigner();
+  // In 6529 Desktop a request its forwarding won't sign gets its own words.
+  const inDesktop = useIsDesktopBrowserWallet();
   // A pause sent from here that no block took in time: none is offered
   // again until it expires, so two can't both land.
   const [pauseSentUntil, setPauseSentUntil] = useState<number | null>(null);
@@ -166,6 +169,7 @@ export default function ChainDecisionAdmin({
       const input = {
         decisionId,
         scope: competition.wave_id,
+        inDesktop,
         onStage: setStage,
         onSigned: (_txId: string, expiresAt: number | null) => {
           signed.expiresAt = expiresAt;
