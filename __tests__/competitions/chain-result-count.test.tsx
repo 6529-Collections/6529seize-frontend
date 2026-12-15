@@ -156,12 +156,24 @@ it("says when where the result stands can't be read, and reads it again", async 
 });
 
 it("moves focus to Count the result once a read again succeeds", async () => {
-  read.mockRejectedValueOnce(new Error("The gateway didn't answer."));
+  let answer: (head: ChainSettlement) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((resolve) => {
+        answer = resolve;
+      })
+    );
   show();
   const retry = await screen.findByRole("button", { name: "Try again" });
   // A click in a test doesn't move focus as a keyboard press does.
   retry.focus();
   fireEvent.click(retry);
+  // The read again answers later, as a gateway's does.
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  await act(async () => {
+    answer(settlement());
+  });
   await waitFor(() =>
     expect(
       screen.queryAllByRole("button", { name: "Count the result" })
@@ -169,9 +181,83 @@ it("moves focus to Count the result once a read again succeeds", async () => {
   );
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Count the result" })
+      screen.queryAllByRole("button", { name: "Count the result" })[0]
     ).toHaveFocus()
   );
+});
+
+it("says it is trying again while a read again is out, keeps focus and takes no second press", async () => {
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(new Promise<ChainSettlement>(() => undefined));
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+  expect(retry).toHaveAttribute("aria-disabled", "true");
+  expect(retry).not.toBeDisabled();
+  expect(retry).toHaveAccessibleName("Trying again");
+  expect(retry).toHaveFocus();
+  // The failure is still said while the read again is out.
+  expect(screen.queryAllByRole("alert")).toHaveLength(1);
+  fireEvent.click(retry);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it("gives Try again back, with focus, when the read again fails", async () => {
+  let failRead: (error: Error) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((_resolve, reject) => {
+        failRead = reject;
+      })
+    );
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+  await act(async () => {
+    failRead(new Error("The gateway didn't answer."));
+  });
+  await waitFor(() => expect(retry).not.toHaveAttribute("aria-busy"));
+  expect(retry).not.toHaveAttribute("aria-disabled");
+  expect(retry).toHaveAccessibleName("Try again");
+  expect(retry).toBeInTheDocument();
+  expect(retry).toHaveFocus();
+  expect(screen.queryAllByRole("alert")).toHaveLength(1);
+});
+
+it("says so when a read again fails too, and keeps focus on Try again", async () => {
+  let failRead: (error: Error) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((_resolve, reject) => {
+        failRead = reject;
+      })
+    );
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // The alert alone says the first failure. The line for a second one is
+  // already on the page, empty.
+  const regions = screen.queryAllByRole("status");
+  expect(regions.map((node) => node.textContent)).toEqual(["", ""]);
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+  expect(regions.map((node) => node.textContent)).toEqual(["", ""]);
+  await act(async () => {
+    failRead(new Error("The gateway didn't answer."));
+  });
+  await waitFor(() =>
+    expect(regions.map((node) => node.textContent)).toContain(
+      "It still couldn't be read from the 6529 Network. Try again in a moment."
+    )
+  );
+  expect(retry).toHaveFocus();
 });
 
 it("moves focus to the block's first line when a read again finds no result due", async () => {
@@ -487,6 +573,35 @@ it("moves focus to the wait line when a hold takes away the focused count button
       })[0]
     ).toHaveFocus()
   );
+});
+
+it("leaves focus where the person moved it when a hold takes away the count button", async () => {
+  render(
+    <>
+      <ChainResultCount decisionId={DECISION} onCounted={onCounted} />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(
+    screen.queryAllByText("Your count is waiting for a block.", {
+      exact: false,
+    })
+  ).toHaveLength(1);
+  expect(elsewhere).toHaveFocus();
 });
 
 it("moves focus to the block's first line when a count takes away the focused count button", async () => {

@@ -142,17 +142,37 @@ export default function ChainResultCount({
           </p>
           <button
             type="button"
-            className={COMPETITION_BUTTON}
+            className={`${COMPETITION_BUTTON} aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-50`}
             disabled={busy}
+            // While the read again is out, it says so and takes no press.
+            // It isn't disabled, so it keeps focus.
+            aria-disabled={state.rereading ? true : undefined}
+            aria-busy={state.rereading ? true : undefined}
             onClick={state.reread}
             // Once a read again succeeds, this goes: focus moves to the
-            // count, or, when none is offered, to the first line.
+            // count, or, when none is offered, to the first line. When it
+            // fails, this stays, with focus.
             onFocus={(event) => {
               keepFocus(event.currentTarget, [countButton, firstLine]);
             }}
           >
-            {t(locale, "chainIdentity.retry")}
+            {t(
+              locale,
+              state.rereading
+                ? "chainIdentity.waves.settle.retrying"
+                : "chainIdentity.retry"
+            )}
           </button>
+          {/* On the page with "Try again", so a screen reader says the line
+              when a read again fails too. Empty, it takes no place in the
+              layout. */}
+          <p
+            role="status"
+            className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 empty:tw-absolute"
+          >
+            {state.readFailedAgain &&
+              t(locale, "chainIdentity.waves.settle.readFailedAgain")}
+          </p>
         </>
       )}
       {/* Always on the page, so a screen reader says the line once it
