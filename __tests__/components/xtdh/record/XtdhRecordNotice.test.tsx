@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 
 import { AuthContext } from "@/components/auth/authContext";
 import type { AuthContextType } from "@/components/auth/authTypes";
@@ -80,6 +80,7 @@ function renderNotice({
       </AuthContext.Provider>
     </QueryClientProvider>
   );
+  return client;
 }
 
 describe("XtdhRecordNotice", () => {
@@ -154,6 +155,27 @@ describe("XtdhRecordNotice", () => {
 
     await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId("xtdh-record-notice")).not.toBeInTheDocument();
+  });
+
+  it("hides again when a later read of your stats fails", async () => {
+    mockedFetch.mockResolvedValue({ ...zeroStats, xtdh: 3 });
+    const client = renderNotice();
+    expect(
+      await screen.findByTestId("xtdh-record-notice")
+    ).toBeInTheDocument();
+
+    mockedFetch.mockRejectedValue(new Error("Not found"));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByTestId("xtdh-record-notice")
+        ).not.toBeInTheDocument(),
+      { timeout: 5_000 }
+    );
   });
 
   it("uses your wallet when you have no profile", async () => {

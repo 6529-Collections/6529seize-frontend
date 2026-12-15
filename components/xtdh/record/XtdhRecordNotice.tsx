@@ -55,7 +55,7 @@ export default function XtdhRecordNotice({
   const primaryAddress = connectedProfile?.primary_wallet ?? address ?? "";
   const identity = connectedProfile?.handle ?? (primaryAddress || null);
 
-  const { data: stats } = useQuery({
+  const { data: stats, isError } = useQuery({
     queryKey: [QueryKey.IDENTITY_TDH_STATS, identity?.toLowerCase()],
     queryFn: () =>
       commonApiFetch<ApiXTdhStats>({
@@ -67,7 +67,15 @@ export default function XtdhRecordNotice({
     refetchOnWindowFocus: false,
   });
 
-  if (!isMyProfile || identity === null || !stats || !hasXtdhRecord(stats)) {
+  // isError too: a failed refetch keeps the last stats, and once xTDH reads
+  // stop answering the download would fail.
+  if (
+    !isMyProfile ||
+    identity === null ||
+    isError ||
+    !stats ||
+    !hasXtdhRecord(stats)
+  ) {
     return null;
   }
 
