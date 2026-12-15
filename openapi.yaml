@@ -29912,6 +29912,11 @@ paths:
         - xTDH
       summary: Create xTDH grant
       operationId: grantXTdh
+      deprecated: true
+      description: >-
+        xTDH is disabled, so grants can no longer be created. Every request is
+        refused with 423 and code XTDH_DISABLED, before authentication. xTDH
+        reads keep serving the last figures and grants.
       requestBody:
         required: true
         content:
@@ -29919,14 +29924,8 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiXTdhCreateGrant"
       responses:
-        "201":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiXTdhGrant"
-        "400":
-          description: Invalid request
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED). The body is { error, code }.
   /xtdh/grants/{id}:
     get:
       tags:
@@ -29953,6 +29952,11 @@ paths:
         - xTDH
       summary: Update xTDH grant
       operationId: updateXTdhGrant
+      deprecated: true
+      description: >-
+        xTDH is disabled, so grants can no longer be changed or stopped. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication. xTDH reads keep serving the last figures and grants.
       parameters:
         - name: id
           in: path
@@ -29966,16 +29970,8 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiXTdhGrantUpdateRequest"
       responses:
-        "201":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiXTdhGrant"
-        "403":
-          description: Invalid input
-        "404":
-          description: Not Found
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED). The body is { error, code }.
   /xtdh/grants/{id}/tokens:
     get:
       tags:
