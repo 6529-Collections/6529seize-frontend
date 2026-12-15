@@ -104,6 +104,20 @@ describe("useWaveConfig", () => {
       );
     });
 
+    it.each([ApiWaveCreditType.TdhPlusXtdh, ApiWaveCreditType.Xtdh])(
+      "reopens a draft saved with retired %s votes on TDH",
+      (retiredType) => {
+        const { result } = renderHook(() => useWaveConfig());
+        act(() => {
+          result.current.replaceConfig({
+            ...result.current.config,
+            voting: { ...result.current.config.voting, type: retiredType },
+          });
+        });
+        expect(result.current.config.voting.type).toBe(ApiWaveCreditType.Tdh);
+      }
+    );
+
     it("should initialize with default Chat wave configuration", () => {
       const { result } = renderHook(() => useWaveConfig());
 
