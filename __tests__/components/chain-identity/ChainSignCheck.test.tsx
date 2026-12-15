@@ -18,6 +18,7 @@ import {
 } from "@/lib/chain-identity/identityOps";
 import { sessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { opOfPrimaryType } from "@/lib/chain-identity/signCheck";
+import * as signCheck from "@/lib/chain-identity/signCheck";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { wordsFor } from "@/lib/chain-transactions/records";
 import {
@@ -48,6 +49,8 @@ const ORDER =
   "Your wallet also shows technical values that aren't listed here. The values below appear among them, in this order, under the wallet's own names.";
 /** The fixture's fee limit: 2,250,000 of $fake6529's 10^18 units. */
 const FEE_LINE = "Fee limit: 2250000 (0.00000000000225 $fake6529 at most)";
+/** The prompt's line when the change has no values for the wallet to show. */
+const NONE = "Your wallet asks you to sign a message for this change.";
 
 /** The rating draft's lines, in the order and form the wallet shows them. */
 const RATING_LINES = [
@@ -449,6 +452,29 @@ it.each([
     expect(parseFake6529((shown ?? "").replaceAll(",", ""))).toBe(raw);
   }
 );
+
+it("shows the fee limit under the prompt when the change has no values to show", () => {
+  // No type this site signs has a body without fields yet: a spy gives none.
+  const none = jest.spyOn(signCheck, "walletLines").mockReturnValue([]);
+  try {
+    render(<ChainSignCheck draft={ratingDraft()} keyType={1} />);
+    const check = screen.getByRole("region", { name: HEAD });
+    const under = within(check).getByText(NONE).nextElementSibling;
+    expect(under).toHaveTextContent(FEE_LINE);
+    expect(within(check).queryByRole("list")).not.toBeInTheDocument();
+    expect(within(check).queryByText(ORDER)).not.toBeInTheDocument();
+  } finally {
+    none.mockRestore();
+  }
+});
+
+it("says the fee limit can't be shown for a type this site doesn't sign", () => {
+  render(<ChainSignCheck draft={draftOf("NotSigned", {})} keyType={1} />);
+  const check = screen.getByRole("region", { name: HEAD });
+  const under = within(check).getByText(NONE).nextElementSibling;
+  expect(under).toHaveTextContent("Fee limit: can't be shown here");
+  expect(within(check).queryByRole("list")).not.toBeInTheDocument();
+});
 
 it("names identities by their handles once the chain identity is on", async () => {
   mockActive = true;

@@ -145,7 +145,14 @@ function WalletRequest({
   readonly feeLimit: bigint | null;
 }) {
   if (lines.length === 0) {
-    return <p className={LINE}>{t(locale, "chainSignCheck.wallet.none")}</p>;
+    // With no values of the change to show, the wallet still shows its fee
+    // limit.
+    return (
+      <>
+        <p className={LINE}>{t(locale, "chainSignCheck.wallet.none")}</p>
+        <p className={`tw-m-0 ${ITEM}`}>{feeLimitText(locale, feeLimit)}</p>
+      </>
+    );
   }
   return (
     <>

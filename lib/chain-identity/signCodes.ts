@@ -202,7 +202,7 @@ const NONE_WORD: readonly Meaning[] = [{ key: "chainSignCheck.code.none" }];
 const at = (ms: bigint): readonly Meaning[] => (isMs(ms) ? [{ ms }] : NONE);
 
 const BUDGET_FEE = BigInt(BUDGET_KIND.FEE);
-const RATED = [BigInt(BUDGET_KIND.REP), BigInt(BUDGET_KIND.NIC)];
+const RATED = new Set([BigInt(BUDGET_KIND.REP), BigInt(BUDGET_KIND.NIC)]);
 
 /**
  * By struct and field, as CODES: values that read as an amount, a date or
@@ -220,7 +220,7 @@ const READINGS: Readonly<Record<string, Reading>> = {
     if (kind === BUDGET_FEE) {
       return [{ fake6529: value }];
     }
-    return RATED.includes(kind as bigint) && value >= RATING_BOUND
+    return RATED.has(kind as bigint) && value >= RATING_BOUND
       ? [{ key: "chainSignCheck.code.noLimit" }]
       : NONE;
   },
