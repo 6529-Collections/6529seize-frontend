@@ -15455,6 +15455,12 @@ paths:
         every score at 0.
       operationId: getIdentityByKey
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleGetIdentityByKey
       parameters:
         - name: identity_key
           in: path
@@ -15473,6 +15479,10 @@ paths:
                 $ref: "#/components/schemas/ApiIdentity"
         "404":
           description: No identity has this handle, ENS name or `id`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identities/by-wallet/{wallet}:
     get:
       tags:
