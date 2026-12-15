@@ -543,6 +543,74 @@ describe("DoScreen: a file field's item", () => {
   });
 });
 
+describe("DoScreen: a field the item picked sets, as the entry sees it", () => {
+  // As burning NFTs: the class comes from the item picked, and the entry's
+  // notes, guard and check read it from the body. Two of a class are
+  // burned; the wallet holds one of class 2 and five of class 3.
+  const HELD: Readonly<Record<string, number>> = { "2": 1, "3": 5 };
+  const BURNED = 2;
+  const MOST: DoSay = {
+    words: "transactions.doScreen.problem.tooMany" as MessageKey,
+    values: { max: "1" },
+  };
+  const MOST_TEXT = "This holds at most 1.";
+  const classOf = (body: DoBody): string | null =>
+    body["useCase"] === undefined ? null : String(body["useCase"]);
+
+  const burning = (check?: NonNullable<DoEntry["check"]>) => {
+    const { useCase: _set, ...rest } = ALL_FIXED;
+    return entryWith({
+      fields: {
+        ...rest,
+        tokenId: {
+          kind: "pick",
+          items: () => [
+            { ...named("a", DO_TOKEN), sets: { useCase: 2 } },
+            { ...named("b", DO_TOKEN), sets: { useCase: 3 } },
+          ],
+          fills: ["useCase"],
+        },
+      },
+      notes: (body) => {
+        const at = classOf(body);
+        return at === null
+          ? []
+          : [
+              {
+                words: "transactions.doScreen.document.file" as MessageKey,
+                values: { name: `class ${at}` },
+              },
+            ];
+      },
+      guard: (body) => {
+        const at = classOf(body);
+        return at !== null && (HELD[at] ?? 0) < BURNED ? MOST : null;
+      },
+      ...(check === undefined ? {} : { check }),
+    });
+  };
+
+  it("refuses to burn more than the wallet holds of the class picked, and asks for no fee", async () => {
+    renderScreen(burning());
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    await waitFor(() =>
+      expect(screen.queryAllByText(MOST_TEXT)).toHaveLength(1)
+    );
+    expect(screen.queryAllByText("Chosen: class 2")).toHaveLength(1);
+    expect(lastQuoteKey()).toBeNull();
+  });
+
+  it("gives the notes and the check the class picked, and asks for the fee of a burn the wallet holds enough for", async () => {
+    const check = jest.fn((_body: DoBody) => Promise.resolve(null));
+    renderScreen(burning(check));
+    fireEvent.click(await screen.findByLabelText("Chosen: b"));
+    await waitFor(() => expect(lastQuoteKey()).toContain('"useCase":3'));
+    expect(check.mock.lastCall?.[0]["useCase"]).toBe(3);
+    expect(screen.queryAllByText("Chosen: class 3")).toHaveLength(1);
+    expect(screen.queryAllByText(MOST_TEXT)).toHaveLength(0);
+  });
+});
+
 describe("DoScreen: Sign", () => {
   const SHOWN: Quote = { about: 10n, most: 20n, maxWork: 100n, cover: null };
   const CHECKED = {

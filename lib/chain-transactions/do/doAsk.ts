@@ -44,6 +44,25 @@ const CANT = "transactions.doScreen.cantFill";
 const lower = (value: string): Hex => value.toLowerCase() as Hex;
 
 /**
+ * The body with what the items picked set in the fields only a pick
+ * fills (form.ts `fromPick`): the body the change asks for, and the one
+ * the entry's guard, notes, check and signers are given.
+ */
+export function withPickSets(
+  form: Form,
+  body: DoBody,
+  sets: DoBody
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...body };
+  for (const name of form.fromPick) {
+    if (Object.hasOwn(sets, name)) {
+      out[name] = sets[name];
+    }
+  }
+  return out;
+}
+
+/**
  * Whether a key besides the connected wallet's own signs `ask`: another
  * wallet's rules it signs as, or more signatures after its own.
  */
@@ -168,12 +187,7 @@ export function doAsk(input: {
   if (Object.keys(input.sets).some((name) => !names.has(name))) {
     return refused(CANT);
   }
-  const body: Record<string, unknown> = { ...input.body };
-  for (const name of form.fromPick) {
-    if (Object.hasOwn(input.sets, name)) {
-      body[name] = input.sets[name];
-    }
-  }
+  const body = withPickSets(form, input.body, input.sets);
   withFixed(form.fields, body, body, reads, ctx);
   const missing = codec.body.fields.some(
     ([name]) => body[name] === undefined && !form.left.includes(name)

@@ -13,6 +13,7 @@ import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
 import {
   doAsk,
   othersSign,
+  withPickSets,
   type SignerPicks,
 } from "@/lib/chain-transactions/do/doAsk";
 import type {
@@ -93,6 +94,9 @@ function shapeOf(
  * form from the body and what the picks found (entry.ts `formOf`), the
  * form it decides is read in its place. `decided` is false while the
  * chain's choice can't be told, or names a form the entry hasn't got.
+ * `seen` is the body with what the items picked set, as the change asks
+ * for it (doAsk.ts withPickSets): the body the entry's guard, notes,
+ * check and signers are given.
  */
 function useDoReading(input: {
   readonly entry: DoEntry;
@@ -118,7 +122,8 @@ function useDoReading(input: {
   const shape = decidedShape ?? start;
   const reading =
     shape === start ? first : bodyOf(shape.form.fields, typed, values);
-  return { shape, reading, found, decided: decidedShape !== null };
+  const seen = withPickSets(shape.form, reading.body, reading.sets);
+  return { shape, reading, seen, found, decided: decidedShape !== null };
 }
 
 /**
@@ -131,6 +136,7 @@ function useDoReading(input: {
 function useDoAsking(input: {
   readonly shape: EntryShape;
   readonly reading: BodyReading;
+  readonly seen: DoBody;
   readonly reads: unknown;
   readonly ctx: DoContext;
   readonly found: DoFound;
@@ -160,7 +166,7 @@ function useDoAsking(input: {
   const othersToo = own !== null && "ask" in own && othersSign(own.ask);
   const shownAsk = own !== null && "ask" in own && !othersToo ? own.ask : null;
   const actor = ready
-    ? actorOf(shape.entry, reading.body, reads, ctx, found)
+    ? actorOf(shape.entry, input.seen, reads, ctx, found)
     : null;
   const fee = useDoQuote({
     key: shownAsk === null ? null : pickKey(shownAsk),
@@ -265,7 +271,7 @@ export function useDoForm(input: {
     lookup,
     picks: (at) => picksAt(pathOf(at)),
   };
-  const { shape, reading, found, decided } = useDoReading({
+  const { shape, reading, seen, found, decided } = useDoReading({
     entry,
     shapes,
     start,
@@ -285,12 +291,12 @@ export function useDoForm(input: {
     reading.empty.length === 0;
   const complete = filled && found.ready && decided;
   const guard = complete
-    ? (current.guard?.(reading.body, reads, ctx, found.found) ?? null)
+    ? (current.guard?.(seen, reads, ctx, found.found) ?? null)
     : null;
-  const notes = current.notes?.(reading.body, reads, ctx, found.found) ?? [];
+  const notes = current.notes?.(seen, reads, ctx, found.found) ?? [];
   const check = useDoCheck({
     entry: current,
-    body: reading.body,
+    body: seen,
     reads,
     ctx,
     found: found.found,
@@ -300,6 +306,7 @@ export function useDoForm(input: {
   const asking = useDoAsking({
     shape,
     reading,
+    seen,
     reads,
     ctx,
     found: found.found,
@@ -345,6 +352,7 @@ export function useDoForm(input: {
     signerPicks,
     setSignerPicks,
     reading,
+    seen,
     found,
     complete,
     guard,

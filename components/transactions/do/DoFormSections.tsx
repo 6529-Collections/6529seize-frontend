@@ -132,7 +132,7 @@ export function DoWhoSigns({
   readonly ctx: DoContext;
   readonly state: DoState;
 }) {
-  const { current, complete, reading, signerPicks, setSignerPicks } = state;
+  const { current, complete, seen, signerPicks, setSignerPicks } = state;
   return (
     <DoSigners
       locale={locale}
@@ -140,13 +140,13 @@ export function DoWhoSigns({
         signer,
         wallets: complete
           ? signer
-              .wallets(reading.body, reads)
+              .wallets(seen, reads)
               .map((w) => w.toLowerCase() as Hex)
               .filter((w) => w !== ctx.wallet)
           : [],
       }))}
       entryZero={ctx.wallet}
-      body={reading.body}
+      body={seen}
       reads={reads}
       picks={signerPicks}
       onPicks={(role, wallets) =>
