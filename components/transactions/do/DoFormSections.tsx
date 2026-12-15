@@ -14,7 +14,7 @@ import { FeeLines } from "../SendParts";
 import { SayLine, TX_LINK } from "../txUi";
 
 import { DoFieldInput, type FieldEnv } from "./DoFieldInput";
-import { doErrorText } from "./doFlow";
+import { doErrorText, type DoPhase } from "./doFlow";
 import { opChoices, pathOf } from "./doFormParts";
 import { DoSigners } from "./DoSigners";
 import { sayLine, sayText } from "./doWords";
@@ -30,6 +30,17 @@ type DoState = ReturnType<typeof useDoForm>;
  */
 const busyIn = (state: DoState): boolean =>
   state.phase.kind !== "form" && state.phase.kind !== "error";
+
+/**
+ * The step once the person picks who signs after a failed check: the
+ * failure's words stay, without the change it checked, so the form stops
+ * comparing the two (DoForm.tsx), which would take the pick back. Any
+ * other step stays as it is.
+ */
+const dropAsked = (phase: DoPhase): DoPhase =>
+  phase.kind === "error" && phase.asked !== undefined
+    ? { kind: "error", text: phase.text }
+    : phase;
 
 /**
  * The choice of form, where an entry has several and the person chooses
@@ -153,9 +164,10 @@ export function DoWhoSigns({
       reads={reads}
       picks={signerPicks}
       busy={busyIn(state)}
-      onPicks={(role, wallets) =>
-        setSignerPicks((prev) => ({ ...prev, [role]: wallets }))
-      }
+      onPicks={(role, wallets) => {
+        state.setPhase(dropAsked);
+        setSignerPicks((prev) => ({ ...prev, [role]: wallets }));
+      }}
     />
   );
 }

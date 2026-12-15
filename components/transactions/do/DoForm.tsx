@@ -92,21 +92,20 @@ export function DoForm({
     });
   }
   // A check that fails failed for the change it checked. Where a read that
-  // refreshed while it ran has changed that change, its words give way to
-  // the same note. The form looks once, on the render where the failure
-  // lands, and then drops the change it kept, so a wallet picked to sign
-  // after that leaves the words as they are.
-  if (phase.kind === "error" && phase.asked !== undefined) {
-    const { cover, gate } = phase.asked;
-    if (standsNow(cover, gate)) {
-      setPhase({ kind: "error", text: phase.text });
-    } else {
-      state.setSignerPicks({});
-      setPhase({
-        kind: "error",
-        text: t(locale, "transactions.doScreen.changed"),
-      });
-    }
+  // refreshes, while it runs or after, changes that change, its words give
+  // way to the same note, as the form compares on every render. A wallet
+  // picked to sign after the failure ends the compare (DoWhoSigns), so the
+  // pick and the words stay; any other change to the form goes back to it.
+  if (
+    phase.kind === "error" &&
+    phase.asked !== undefined &&
+    !standsNow(phase.asked.cover, phase.asked.gate)
+  ) {
+    state.setSignerPicks({});
+    setPhase({
+      kind: "error",
+      text: t(locale, "transactions.doScreen.changed"),
+    });
   }
 
   const onContinue = async () => {

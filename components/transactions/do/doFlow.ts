@@ -88,8 +88,9 @@ export type DoPhase =
       readonly text: string;
       /**
        * Where a check failed: the change it checked, as a review keeps it
-       * (its cover and its gate). The form looks at it once, on the render
-       * where the failure lands, then drops it (DoForm.tsx).
+       * (its cover and its gate). The form compares it with the change
+       * asked for now on every render (DoForm.tsx) until a wallet picked to
+       * sign drops it (DoFormSections.tsx) or the form is changed.
        */
       readonly asked?: { readonly cover: Cover | null; readonly gate: string };
     };
