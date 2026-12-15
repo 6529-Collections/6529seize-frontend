@@ -32,18 +32,10 @@ export default function UserPageCollectedFiltersSortBy({
       key: sort,
     }));
 
-    return items.filter((item) => {
-      if (collection) {
-        return COLLECTED_COLLECTIONS_META[collection].filters.sort.includes(
-          item.value
-        );
-      }
-      // If no collection is selected (All), exclude XTDH options
-      return (
-        item.value !== CollectionSort.XTDH &&
-        item.value !== CollectionSort.XTDH_DAY
-      );
-    });
+    if (collection === null) return items;
+    return items.filter((item) =>
+      COLLECTED_COLLECTIONS_META[collection].filters.sort.includes(item.value)
+    );
   }, [collection]);
 
   return (

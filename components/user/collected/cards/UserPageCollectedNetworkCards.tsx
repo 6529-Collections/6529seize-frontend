@@ -1,6 +1,5 @@
 import CommonTablePagination from "@/components/utils/table/paginator/CommonTablePagination";
 import type { ApiXTdhToken } from "@/generated/models/ApiXTdhToken";
-import { formatStatFloor } from "@/helpers/Helpers";
 import { useTokenMetadataQuery } from "@/hooks/useAlchemyNftQueries";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
@@ -124,11 +123,6 @@ function NetworkCard({
       tokenId: card.token,
     }
   );
-  const xtdhLabel = translate(locale, "user.collected.networkCards.xtdh");
-  const xtdhRateLabel = translate(
-    locale,
-    "user.collected.networkCards.xtdhPerDay"
-  );
 
   return (
     <div className="tw-group tw-relative tw-flex tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.02] tw-shadow-xl tw-transition-all tw-duration-300 hover:tw-border-white/30">
@@ -170,25 +164,6 @@ function NetworkCard({
         <div className="tw-flex tw-justify-between tw-gap-x-2">
           <span className="tw-block tw-w-full tw-truncate tw-text-[15px] tw-font-semibold tw-leading-[19.25px] tw-text-iron-100 tw-transition-colors group-hover:tw-text-white">
             {tokenName}
-          </span>
-        </div>
-
-        <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.08] tw-pt-2.5">
-          <span className="tw-flex tw-max-w-full tw-flex-wrap tw-items-baseline tw-gap-x-1.5 tw-text-meta tw-font-medium tw-tabular-nums">
-            <span className="tw-order-2 tw-font-normal tw-text-iron-500">
-              {xtdhLabel}
-            </span>
-            <span className="tw-order-1 tw-text-iron-100">
-              {formatStatFloor(card.xtdh, 1)}
-            </span>
-          </span>
-          <span className="tw-flex tw-max-w-full tw-flex-wrap tw-items-baseline tw-justify-end tw-gap-x-1.5 tw-text-meta tw-font-medium tw-tabular-nums">
-            <span className="tw-order-2 tw-font-normal tw-text-iron-500">
-              {xtdhRateLabel}
-            </span>
-            <span className="tw-order-1 tw-text-iron-100">
-              {formatStatFloor(card.xtdh_rate, 1)}
-            </span>
           </span>
         </div>
       </div>
