@@ -126,4 +126,47 @@ describe("an entry's check at review", () => {
     ).resolves.toEqual({ kind: "stopped" });
     expect(check).not.toHaveBeenCalled();
   });
+
+  it("stops for a body already changed when the entry has no check, too", async () => {
+    const gone = new AbortController();
+    gone.abort();
+    expect(await reviewCheck({}, {}, null, ctxFor(gone.signal), {})).toEqual({
+      kind: "stopped",
+    });
+    // A body still shown, with no check, is clear.
+    expect(await reviewCheck({}, {}, null, running(), {})).toEqual({
+      kind: "clear",
+    });
+  });
+
+  it("says it couldn't check when reading its answer throws", async () => {
+    const unreadable = {
+      get words(): string {
+        throw new Error("no words to read");
+      },
+    };
+    const odd = {
+      check: () => Promise.resolve(unreadable as unknown as DoSay),
+    };
+    const outcome: unknown = await reviewCheck(
+      odd,
+      {},
+      null,
+      running(),
+      {}
+    ).catch((error: unknown) => ({ threw: String(error) }));
+    expect(outcome).toEqual(UNCHECKED);
+
+    // A body changed while it ran stops, as before.
+    const gone = new AbortController();
+    const changing = {
+      check: () => {
+        gone.abort();
+        return Promise.resolve(unreadable as unknown as DoSay);
+      },
+    };
+    expect(
+      await reviewCheck(changing, {}, null, ctxFor(gone.signal), {})
+    ).toEqual({ kind: "stopped" });
+  });
 });

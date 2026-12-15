@@ -7,15 +7,17 @@ import {
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { readWalletBalance } from "@/lib/chain-identity/state";
+import {
+  countHeldUntil,
+  holdCount,
+  SETTLE_WINDOW_MS,
+} from "@/lib/chain-waves/countHolds";
 import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   readSettlement,
   type ChainSettlement,
 } from "@/lib/chain-waves/settlement";
-import {
-  countChainResult,
-  SETTLE_WINDOW_MS,
-} from "@/lib/chain-waves/settlementWriter";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
@@ -106,6 +108,26 @@ const signsAndLands = (drafted = draft()) =>
     }
   );
 
+/** The gateway drafts; the wallet signs; then the wait ends with `error`. */
+const signsAndThrows = (error: Error) =>
+  run.mockImplementationOnce(
+    async (
+      _request: unknown,
+      _type: unknown,
+      signer: { sign: (value: unknown) => Promise<unknown> }
+    ) => {
+      await signer.sign(draft());
+      throw error;
+    }
+  );
+
+/** How a write ended: "resolved", or the message it threw. */
+const outcomeOf = (write: Promise<unknown>): Promise<string> =>
+  write.then(
+    () => "resolved",
+    (error: unknown) => (error instanceof Error ? error.message : String(error))
+  );
+
 const input = (overrides: Record<string, unknown> = {}) => ({
   decisionId: DECISION,
   scope: SCOPE,
@@ -115,6 +137,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
 let clock: jest.SpyInstance<number, []>;
 
 beforeEach(() => {
+  localStorage.clear();
   jest.clearAllMocks();
   run.mockReset();
   read.mockReset();
@@ -336,5 +359,184 @@ describe("countChainResult", () => {
       )
     );
     expect(onSigned).toHaveBeenCalledWith(TX, EXPIRES);
+  });
+
+  it("holds a sent count no block took yet, and sends no second one of that result", async () => {
+    signsAndThrows(new ChainOperationError("timeout", "not yet"));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "Your count was sent to the 6529 Network but isn't in a block yet."
+    );
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+
+    signsAndLands();
+    const second = await outcomeOf(countChainResult(config, WALLET, input()));
+    expect(second).toBe(
+      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+    );
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the count at the head the wallet signed against", async () => {
+    read
+      .mockResolvedValueOnce(settlement())
+      .mockResolvedValueOnce(settlement({ scored: 32 }));
+    signsAndThrows(new ChainOperationError("timeout", "not yet"));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "isn't in a block yet"
+    );
+    expect(countHeldUntil(settlement({ scored: 32 }), NOW)).toBe(EXPIRES);
+    expect(countHeldUntil(settlement({ scored: 33 }), NOW)).toBeNull();
+  });
+
+  it("lets the count go once a block took it, so the next one can go", async () => {
+    signsAndLands();
+    await countChainResult(config, WALLET, input());
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+    signsAndLands();
+    await expect(
+      countChainResult(config, WALLET, input())
+    ).resolves.toBeDefined();
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets the count go when a block refused it", async () => {
+    signsAndThrows(
+      new ChainOperationError(
+        "failed",
+        "The 6529 Network refused this change: RESULT_NOT_DUE.",
+        "RESULT_NOT_DUE"
+      )
+    );
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "RESULT_NOT_DUE"
+    );
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+  });
+
+  it("lets the count go when the gateway refused it", async () => {
+    signsAndThrows(new ChainGatewayError(400, "BAD_REQUEST", "refused"));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "refused"
+    );
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+  });
+
+  it("keeps the hold when its wait is stopped after it was sent", async () => {
+    const stop = new AbortController();
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(draft());
+        // The caller stops the wait just as a read of the sent count
+        // answers 404, which awaitFinal passes on once stopped. Only the
+        // stop keeps this from counting as the gateway's refusal.
+        stop.abort();
+        throw new ChainGatewayError(404, "NOT_FOUND", "stopped");
+      }
+    );
+    await expect(
+      countChainResult(config, WALLET, input(), stop.signal)
+    ).rejects.toThrow("stopped");
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+  });
+
+  it("holds nothing when the wallet declines to sign", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        walletSign().mockRejectedValueOnce(new Error("User rejected"));
+        return signer.sign(draft());
+      }
+    );
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow();
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+  });
+
+  it("keeps another page's hold when a count started before it is declined", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        // Another page signs its count while this one's prompt is open,
+        // and this one is declined.
+        walletSign().mockImplementationOnce(async () => {
+          holdCount(settlement(), EXPIRES);
+          throw new Error("User rejected");
+        });
+        return signer.sign(draft());
+      }
+    );
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow();
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+  });
+
+  it("keeps another page's hold when the gateway refuses a count before its signature", async () => {
+    run.mockImplementationOnce(async () => {
+      // Another page signs its count while this one is drafted, and the
+      // gateway refuses this one's draft.
+      holdCount(settlement(), EXPIRES);
+      throw new ChainGatewayError(400, "BAD_REQUEST", "draft refused");
+    });
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "draft refused"
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+  });
+
+  it("asks no wallet when another page's count was signed during this one's draft", async () => {
+    const theirs = NOW + 300_000;
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        // Another page signs its count while this one is drafted.
+        holdCount(settlement(), theirs);
+        await signer.sign(draft());
+        return { draft: draft(), status: { status: "in_block", height: 1 } };
+      }
+    );
+    const outcome = await outcomeOf(countChainResult(config, WALLET, input()));
+    expect(outcome).toBe(
+      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+    expect(countHeldUntil(settlement(), NOW)).toBe(theirs);
+  });
+
+  it("sends nothing when another page's count was signed while this wallet was asked", async () => {
+    const theirs = NOW + 300_000;
+    let submitted = false;
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        // Another page's count is signed while this prompt is open.
+        walletSign().mockImplementationOnce(async () => {
+          holdCount(settlement(), theirs);
+        });
+        await signer.sign(draft());
+        submitted = true;
+        return { draft: draft(), status: { status: "in_block", height: 1 } };
+      }
+    );
+    const outcome = await outcomeOf(countChainResult(config, WALLET, input()));
+    expect(outcome).toBe(
+      "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes."
+    );
+    expect(submitted).toBe(false);
+    expect(countHeldUntil(settlement(), NOW)).toBe(theirs);
   });
 });
