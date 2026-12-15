@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
+import { TakesFocusOnHold } from "@/__tests__/helpers/takesFocusOnHold";
 import ChainResultCount from "@/components/competitions/ChainResultCount";
 import { formatDate } from "@/i18n/format";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -641,6 +642,54 @@ it("leaves focus where the person moved it when a hold takes away the count butt
     })
   ).toHaveLength(1);
   expect(elsewhere).toHaveFocus();
+});
+
+it("leaves focus on the page when the person clicked away from the count button before a hold takes it", async () => {
+  show();
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  // A press on the page outside any control: focus leaves the button for
+  // the page's body.
+  fireEvent.pointerDown(document.body);
+  action.blur();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(
+    screen.queryAllByText("Your count is waiting for a block.", {
+      exact: false,
+    })
+  ).toHaveLength(1);
+  expect(document.body).toHaveFocus();
+});
+
+it("leaves focus on what took it as a hold takes away the count button", async () => {
+  render(
+    <>
+      <ChainResultCount decisionId={DECISION} onCounted={onCounted} />
+      <TakesFocusOnHold />
+    </>
+  );
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(screen.getByRole("textbox", { name: "Note" })).toHaveFocus();
 });
 
 it("moves focus to the block's first line when a count takes away the focused count button", async () => {

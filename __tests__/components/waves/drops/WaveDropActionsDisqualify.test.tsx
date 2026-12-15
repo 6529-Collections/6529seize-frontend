@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { TakesFocusOnHold } from "@/__tests__/helpers/takesFocusOnHold";
 import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
 import { invalidateChainEntryQueries } from "@/components/chain-waves/useChainEntryWriters";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -200,10 +201,11 @@ describe("the disqualify confirmation", () => {
   const invalidateDrops = jest.fn();
   const onClose = jest.fn();
   const drop = { id: "drop-1", wave: { id: "wave-1" } };
-  const renderDialog = () =>
+  const renderDialog = (beside?: ReactNode) =>
     render(
       <ReactQueryWrapperContext.Provider value={{ invalidateDrops } as never}>
         <ChainEntryDisqualifyDialog drop={drop} onClose={onClose} />
+        {beside}
       </ReactQueryWrapperContext.Provider>
     );
   const typeReason = (value: string) =>
@@ -624,12 +626,12 @@ describe("the disqualify confirmation", () => {
     });
 
     /** Opens the count of a result that is waiting. */
-    const openCount = () => {
+    const openCount = (beside?: ReactNode) => {
       jest.mocked(readSettlement).mockResolvedValue(waiting);
       jest
         .mocked(disqualifyChainEntry)
         .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
-      renderDialog();
+      renderDialog(beside);
       typeReason("Not the artist's own work.");
       fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
       return screen.findByRole("button", { name: "Count the result" });
@@ -688,6 +690,20 @@ describe("the disqualify confirmation", () => {
         })
       ).toHaveLength(1);
       expect(reason).toHaveFocus();
+    });
+
+    it("leaves focus on what took it as a hold takes away the count button", async () => {
+      const action = await openCount(<TakesFocusOnHold />);
+      action.focus();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(0)
+      );
+      expect(screen.getByRole("textbox", { name: "Note" })).toHaveFocus();
     });
   });
 

@@ -15,7 +15,8 @@ type Targets = readonly RefObject<HTMLElement | null>[];
  * that take focus in its place, in order. When the control that last had
  * focus is gone and focus fell to the page's body with it, the first of them
  * still on the page takes focus, so it doesn't stay on the body, or leave a
- * dialog. When the person moved focus elsewhere, it stays there.
+ * dialog. When the person moved focus elsewhere, it stays there. A focus or
+ * a press outside the control while it is still on the page forgets it.
  */
 export function useFocusFallback(): (
   control: HTMLElement,
@@ -39,6 +40,25 @@ export function useFocusFallback(): (
       .find((target) => target.current?.isConnected === true)
       ?.current?.focus();
   });
+  useEffect(() => {
+    // Focus or a press elsewhere while the control is still on the page is
+    // the person moving on: the control going later moves nothing.
+    const forget = (event: Event) => {
+      const held = last.current;
+      if (
+        held?.control.isConnected === true &&
+        !(event.target instanceof Node && held.control.contains(event.target))
+      ) {
+        last.current = null;
+      }
+    };
+    document.addEventListener("focusin", forget);
+    document.addEventListener("pointerdown", forget);
+    return () => {
+      document.removeEventListener("focusin", forget);
+      document.removeEventListener("pointerdown", forget);
+    };
+  }, []);
   return (control, targets) => {
     last.current = { control, targets };
   };
