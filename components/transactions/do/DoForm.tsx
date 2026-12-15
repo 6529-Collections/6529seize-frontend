@@ -91,6 +91,23 @@ export function DoForm({
       text: t(locale, "transactions.doScreen.changed"),
     });
   }
+  // A check that fails failed for the change it checked. Where a read that
+  // refreshed while it ran has changed that change, its words give way to
+  // the same note. The form looks once, on the render where the failure
+  // lands, and then drops the change it kept, so a wallet picked to sign
+  // after that leaves the words as they are.
+  if (phase.kind === "error" && phase.asked !== undefined) {
+    const { cover, gate } = phase.asked;
+    if (standsNow(cover, gate)) {
+      setPhase({ kind: "error", text: phase.text });
+    } else {
+      state.setSignerPicks({});
+      setPhase({
+        kind: "error",
+        text: t(locale, "transactions.doScreen.changed"),
+      });
+    }
+  }
 
   const onContinue = async () => {
     if (
@@ -129,7 +146,11 @@ export function DoForm({
         facts: { body, context, wallet, gate },
       });
     } catch (error) {
-      setPhase({ kind: "error", text: doErrorText(locale, error, codec.name) });
+      setPhase({
+        kind: "error",
+        text: doErrorText(locale, error, codec.name),
+        asked: { cover: shown.cover, gate },
+      });
     }
   };
   const reviewed =

@@ -83,7 +83,16 @@ export type DoPhase =
       readonly shown: Quote;
       readonly facts: DoSignFacts;
     }
-  | { readonly kind: "error"; readonly text: string };
+  | {
+      readonly kind: "error";
+      readonly text: string;
+      /**
+       * Where a check failed: the change it checked, as a review keeps it
+       * (its cover and its gate). The form looks at it once, on the render
+       * where the failure lands, then drops it (DoForm.tsx).
+       */
+      readonly asked?: { readonly cover: Cover | null; readonly gate: string };
+    };
 
 type Reviewed = Extract<DoPhase, { readonly checked: CheckedDraft }>;
 

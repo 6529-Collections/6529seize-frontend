@@ -11,6 +11,7 @@ import type { Hex } from "viem";
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import DoScreen from "@/components/transactions/do/DoScreen";
 import type { MessageKey } from "@/i18n/messages";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
 import type { DoEntry, DoSay } from "@/lib/chain-transactions/do/entry";
 import type { Quote } from "@/lib/chain-transactions/flow";
@@ -35,8 +36,10 @@ import { ALL_FIXED, entryWith, fixed, named, ONLY } from "./doScreenTestUtils";
  * read that refreshes and changes the change asked for (an item picked, a
  * field the screen sets, the form the chain decides or the nonce lane)
  * takes the screen back to the form, which says so, also while the check
- * still runs. A read that refreshes with the same data, a minute later,
- * leaves the review up. The clock stands still unless a test moves it.
+ * still runs, whether that check then passes or fails. A wallet picked to
+ * sign after a check fails leaves the failure's words up. A read that
+ * refreshes with the same data, a minute later, leaves the review up. The
+ * clock stands still unless a test moves it.
  */
 
 let mockConnected: Hex = DO_WALLET;
@@ -189,6 +192,19 @@ const picking = (): DoEntry =>
     },
   });
 
+/** The test's entry, with a wallet the person can pick to co-sign. */
+const coSigning = (): DoEntry =>
+  reading({
+    signers: [
+      {
+        role: 2,
+        words: "transactions.doScreen.signers.each" as MessageKey,
+        wallets: () => [DO_OTHER_WALLET],
+        pick: { complete: () => true, helps: () => true },
+      },
+    ],
+  });
+
 /** The token the pick offers once its reads refresh. */
 const OTHER_TOKEN: Hex = `0x${"00".repeat(31)}08`;
 
@@ -229,17 +245,34 @@ async function toReview(): Promise<HTMLElement> {
   return screen.findByRole("button", { name: "Sign and send" });
 }
 
-/** The check at Continue held open; the function lets it finish. */
-function heldCheck(): () => void {
+/**
+ * The check at Continue held open; the function lets it finish, or fail
+ * with `error` where one is given.
+ */
+function heldCheck(error?: Error): () => void {
   let finish = (): void => undefined;
   mockDraftChecked.mockImplementationOnce(
     () =>
-      new Promise<CheckedDraft>((resolve) => {
-        finish = () => resolve(CHECKED);
+      new Promise<CheckedDraft>((resolve, reject) => {
+        finish = () => {
+          if (error === undefined) {
+            resolve(CHECKED);
+          } else {
+            reject(error);
+          }
+        };
       })
   );
   return () => finish();
 }
+
+/** A check that fails: the draft sent back isn't the one asked for. */
+const MISMATCH = new ChainOperationError(
+  "draft_mismatch",
+  "The draft sent back isn't the one asked for."
+);
+const MISMATCH_TEXT =
+  "The 6529 Network sent back something other than what you asked for, so nothing was signed.";
 
 beforeEach(() => {
   clock = jest.spyOn(Date, "now").mockReturnValue(START_MS);
@@ -339,24 +372,27 @@ describe("DoScreen: the review stands only for the change it shows", () => {
   });
 
   it("takes no change to who else signs while the review is shown", async () => {
-    renderScreen(
-      reading({
-        signers: [
-          {
-            role: 2,
-            words: "transactions.doScreen.signers.each" as MessageKey,
-            wallets: () => [DO_OTHER_WALLET],
-            pick: { complete: () => true, helps: () => true },
-          },
-        ],
-      })
-    );
+    renderScreen(coSigning());
     const box = await screen.findByRole("checkbox", {
       name: shortHex(DO_OTHER_WALLET),
     });
     expect(box).toBeEnabled();
     await toReview();
     expect(box).toBeDisabled();
+  });
+
+  it("keeps a failed check's words, and a wallet picked to sign after them", async () => {
+    mockDraftChecked.mockRejectedValueOnce(MISMATCH);
+    renderScreen(coSigning());
+    const box = await screen.findByRole("checkbox", {
+      name: shortHex(DO_OTHER_WALLET),
+    });
+    await pressContinue();
+    await screen.findByText(MISMATCH_TEXT);
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+    expect(screen.queryByText(MISMATCH_TEXT)).not.toBeNull();
+    expect(screen.queryByText(CHANGED_TEXT)).toBeNull();
   });
 
   it("goes back to the form, and says so, once a read that refreshes changes the item picked", async () => {
@@ -430,6 +466,25 @@ describe("DoScreen: the review stands only for the change it shows", () => {
     await waitFor(() =>
       expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
     );
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form, and says so, once a read that refreshes while the check runs changes the item picked and the check then fails", async () => {
+    const fail = heldCheck(MISMATCH);
+    const { client } = renderScreen(picking());
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    await pressContinue();
+    await waitFor(() => expect(mockDraftChecked).toHaveBeenCalledTimes(1));
+    latest = { ...latest, token: OTHER_TOKEN };
+    await refresh(client);
+    await act(async () => {
+      fail();
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
+    );
+    expect(screen.queryByText(MISMATCH_TEXT)).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
     expect(mockSign).not.toHaveBeenCalled();
   });
