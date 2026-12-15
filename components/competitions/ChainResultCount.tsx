@@ -1,7 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/chain-identity";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { useCompetition } from "@/contexts/CompetitionContext";
@@ -108,6 +108,8 @@ export default function ChainResultCount({
   const countButton = useRef<HTMLButtonElement>(null);
   const waitLine = useRef<HTMLParagraphElement>(null);
   const keepFocus = useFocusFallback();
+  // Set when a count closes the dialog, until the focus after it is done.
+  const countClosed = useRef(false);
 
   const begin = () => {
     state.clear();
@@ -118,9 +120,29 @@ export default function ChainResultCount({
   const run = async () => {
     // Counted, or sent and still able to land: the dialog closes either way.
     if ((await state.count(shown)) !== "failed") {
+      countClosed.current = true;
       setOpen(false);
     }
   };
+
+  // Once a count closes its dialog, Headless UI gives focus back to where
+  // it was before the dialog opened. When the count took the count button
+  // away, focus moves on from there a frame later: to the wait line, or to
+  // the first line.
+  useEffect(() => {
+    if (open || !countClosed.current) {
+      return;
+    }
+    countClosed.current = false;
+    const frame = requestAnimationFrame(() => {
+      if (countButton.current?.isConnected !== true) {
+        (waitLine.current ?? firstLine.current)?.focus();
+      }
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [open]);
 
   return (
     <div className="tw-flex tw-max-w-xs tw-flex-col tw-items-start tw-gap-2">
