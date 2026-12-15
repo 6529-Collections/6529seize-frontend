@@ -119,7 +119,7 @@ export function useWaveConfig({
         adminCanDeleteDrops: true,
       },
       voting: {
-        type: ApiWaveCreditType.TdhPlusXtdh,
+        type: ApiWaveCreditType.Tdh,
         creditScope: ApiWaveCreditScope.Wave,
         category: null,
         profileId: null,

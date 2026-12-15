@@ -24,7 +24,8 @@ waves with active leaderboard entries appear above waves with zero. Within
 each group, the waves with the highest total Wave REP appear first.
 Use `Load more` to browse additional results.
 
-This includes ongoing TDH, TDH + xTDH, and card-set TDH votes, regardless of
+This includes ongoing TDH (also in older TDH + xTDH waves, which count TDH
+alone since xTDH's retirement) and card-set TDH votes, regardless of
 whether you have joined or pinned the wave. Upcoming, ended, completed and unresolved-result waves are
 excluded. DMs, subwaves of DMs and inaccessible waves are excluded, even when
 you can read the DM parent. Visibility does not guarantee

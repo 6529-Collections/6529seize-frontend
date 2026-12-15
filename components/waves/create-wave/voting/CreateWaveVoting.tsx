@@ -26,11 +26,12 @@ import CreateWaveAdvancedSection from "../utils/CreateWaveAdvancedSection";
 import CreateWaveStepHeader from "../utils/CreateWaveStepHeader";
 import { DECISION_EDITOR_MOBILE_STYLES } from "../utils/createWaveFormStyles";
 
+// xTDH is retired, so new waves can't pick TDH + XTDH or XTDH.
 const VOTING_TYPES_ORDER: Record<ApiWaveCreditType, number | undefined> = {
-  [ApiWaveCreditType.TdhPlusXtdh]: 0,
-  [ApiWaveCreditType.Tdh]: 1,
-  [ApiWaveCreditType.Rep]: 2,
-  [ApiWaveCreditType.CardSetTdh]: 3,
+  [ApiWaveCreditType.Tdh]: 0,
+  [ApiWaveCreditType.Rep]: 1,
+  [ApiWaveCreditType.CardSetTdh]: 2,
+  [ApiWaveCreditType.TdhPlusXtdh]: undefined,
   [ApiWaveCreditType.Xtdh]: undefined,
 };
 

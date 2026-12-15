@@ -132,12 +132,10 @@ describe("useWaveConfig", () => {
       expect(result.current.config.dates.isRolling).toBe(false);
     });
 
-    it("should initialize voting with TDH + XTDH configuration", () => {
+    it("should initialize voting with TDH configuration", () => {
       const { result } = renderHook(() => useWaveConfig());
 
-      expect(result.current.config.voting.type).toBe(
-        ApiWaveCreditType.TdhPlusXtdh
-      );
+      expect(result.current.config.voting.type).toBe(ApiWaveCreditType.Tdh);
       expect(result.current.config.voting.creditScope).toBe(
         ApiWaveCreditScope.Wave
       );

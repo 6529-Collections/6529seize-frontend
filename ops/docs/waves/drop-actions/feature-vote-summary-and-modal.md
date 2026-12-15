@@ -3,8 +3,8 @@
 ## Overview
 
 Non-chat single-drop panels show a vote summary strip with current total,
-optional projected total, wave credit label (`TDH`, `XTDH`, `TDH + XTDH`, or
-`Rep`), and a `Vote` action when voting is visible. Selecting `Vote` opens
+optional projected total, wave credit label (`TDH` or `Rep`; `XTDH` and
+`TDH + XTDH` waves show `TDH`), and a `Vote` action when voting is visible. Selecting `Vote` opens
 `Vote for this artwork` with the shared vote-entry form.
 
 Participatory drops in rank waves can also show a separate current-vote
