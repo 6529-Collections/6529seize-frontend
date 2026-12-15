@@ -111,13 +111,12 @@ pagination, and profile links.
 - Table/card rank is continuous across pages.
 - Profile links use `detail_view_key` and can point to handle routes or address routes.
 - `TDH` shows a compact value; the desktop cell has a hover tooltip with the value and rate.
-- The table and cards have no xTDH column or figure.
 - `Last Seen` is shown only when activity timestamp is available.
 
 ## Edge Cases
 
-- Missing/invalid `sort-by` falls back to `level`. So does `sort-by=xtdh`
-  from old links.
+- A missing or invalid `sort-by`, including `sort-by=xtdh`, falls back to
+  `level`.
 - Missing/invalid `sort-direction` falls back to descending.
 - Missing/non-numeric `page` falls back to `1`.
 - Changing `group` in the URL after first mount does not reapply scope automatically.
