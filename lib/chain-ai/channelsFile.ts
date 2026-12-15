@@ -214,14 +214,16 @@ export function readChannelsFile(text: string): ChannelsFile | null {
   }
   const closes: ChannelsFileClose[] = [];
   for (const entry of paying) {
-    if (
-      !isRecord(entry) ||
-      ENDED_PAYING.has(String(entry["state"])) ||
-      absent(entry["close"])
-    ) {
+    if (!isRecord(entry) || absent(entry["close"])) {
       continue;
     }
-    const close = closeOf(entry);
+    // The app writes the state as a string: any other value doesn't read,
+    // and is never turned into one.
+    const state = entry["state"];
+    if (typeof state === "string" && ENDED_PAYING.has(state)) {
+      continue;
+    }
+    const close = typeof state === "string" ? closeOf(entry) : null;
     if (close === null) {
       unreadable += 1;
     } else {

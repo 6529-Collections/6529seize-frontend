@@ -6,8 +6,17 @@ import {
   chainGateway,
   type ChainDraft,
 } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainNonceGoneError,
+  ChainOperationError,
+} from "@/lib/chain-identity/operation";
 import { readWalletBalance } from "@/lib/chain-identity/state";
+import {
+  countHeldUntil,
+  holdCount,
+  releaseCount,
+  SETTLE_WINDOW_MS,
+} from "./countHolds";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { chainIdOf, LegacyObjectKind } from "./ids";
 import {
@@ -33,16 +42,11 @@ import {
  * takes its fee. It reads again before the wallet is asked: a count
  * someone else closed meanwhile would be refused in a block. It returns
  * once a block holds it; its block is then followed until final
- * (inBlockWatch.ts). 6529 Desktop's wallet takes a forwarded one (its
- * table lists SettlementRequest), so it runs there too.
+ * (inBlockWatch.ts). From the wallet's signature until a block takes it,
+ * or its time passes, this browser sends no second count of that result
+ * (countHolds.ts). 6529 Desktop's wallet takes a forwarded one (its table
+ * lists SettlementRequest), so it runs there too.
  */
-
-/**
- * How long a count's draft stays open. A count that lands after someone
- * else closed the result is refused with its fee taken, so the window is
- * short: 10 minutes, as 6529 Desktop's settle vectors sign.
- */
-export const SETTLE_WINDOW_MS = 600_000;
 
 const NOT_ON_CHAIN = "This decision isn't on the 6529 Network.";
 const NOT_COUNTED =
@@ -57,6 +61,10 @@ const LATE_DRAFT =
   "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again.";
 const COUNT_PENDING =
   "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again.";
+const COUNT_HELD =
+  "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes.";
+const COUNT_HELD_UNSENT =
+  "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes.";
 
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
@@ -138,11 +146,39 @@ const worstFee = (draft: ChainDraft): bigint | null =>
   /^\d+$/.test(draft.fee.worst) ? BigInt(draft.fee.worst) : null;
 
 /**
+ * Whether a count this call signed surely won't land: a block refused it,
+ * the gateway refused its submit, or another write from this browser took
+ * its nonce before it went out. Anything else after the signature, a wait
+ * its caller stopped included, may still land: its hold stays until its
+ * expiry or until the head moves on.
+ */
+function surelyEnded(error: unknown, signal: AbortSignal | undefined): boolean {
+  if (error instanceof ChainNonceGoneError) {
+    return true;
+  }
+  if (error instanceof ChainOperationError) {
+    return error.reason === "failed";
+  }
+  // A submit with no answer is followed until it shows up (submitAndAwait
+  // in operation.ts), so a gateway error here is a refusal, unless the
+  // caller stopped the write.
+  return (
+    error instanceof ChainGatewayError &&
+    error.status > 0 &&
+    error.status < 502 &&
+    signal?.aborted !== true
+  );
+}
+
+/**
  * The wallet's signing, checking the draft before the wallet is asked: it
  * expires by `latestMs`, the result is still the one counted and still
- * waiting, and the wallet holds the fee at today's prices (the draft's
- * `worst`; a block's base fee can raise it, which the chain then refuses
- * before any block, with no fee taken). It then tells `onFee` that fee.
+ * waiting, no count of it from this browser is held, and the wallet holds
+ * the fee at today's prices (the draft's `worst`; a block's base fee can
+ * raise it, which the chain then refuses before any block, with no fee
+ * taken). It then tells `onFee` that fee. Once the wallet has signed, it
+ * reads the holds again before it holds the result, and sends nothing when
+ * another count went first.
  */
 function checkedSigning(
   signing: ChainSigning,
@@ -152,12 +188,15 @@ function checkedSigning(
     latestMs,
     signal,
     onFee,
+    held,
   }: {
     readonly wallet: Hex;
     readonly settlement: ChainSettlement;
     readonly latestMs: number;
     readonly signal: AbortSignal | undefined;
     readonly onFee: ChainCountInput["onFee"];
+    /** Set once this count holds the result: until when. */
+    readonly held: { until: number | null };
   }
 ): ChainSigning {
   return {
@@ -173,12 +212,14 @@ function checkedSigning(
           readSettlement(settlement.decisionId, signal),
           walletBalanceOrNull(wallet, signal),
         ]);
-        if (
-          now === null ||
-          !now.due ||
-          now.occurrence !== settlement.occurrence
-        ) {
-          refuse(COUNTED_MEANWHILE);
+        const current =
+          now !== null && now.due && now.occurrence === settlement.occurrence
+            ? now
+            : refuse(COUNTED_MEANWHILE);
+        // Another page or tab of this browser may have signed a count of
+        // this result since this one was checked: the wallet isn't asked.
+        if (countHeldUntil(current, Date.now()) !== null) {
+          refuse(COUNT_HELD);
         }
         const fee = worstFee(draft);
         if (balance !== null && fee !== null && balance < fee) {
@@ -187,7 +228,19 @@ function checkedSigning(
         if (fee !== null) {
           onFee?.(fee);
         }
-        return signing.signer.sign(draft);
+        const signature = await signing.signer.sign(draft);
+        // One signed elsewhere while this wallet's prompt was open went
+        // first: this one isn't sent.
+        if (countHeldUntil(current, Date.now()) !== null) {
+          refuse(COUNT_HELD_UNSENT);
+        }
+        // Held from the signature until a block takes it or its time
+        // passes: no page, tab or reload of this browser counts the result
+        // again meanwhile (countHolds.ts).
+        const until = expiresAt ?? latestMs;
+        holdCount(current, until);
+        held.until = until;
+        return signature;
       },
     },
   };
@@ -216,8 +269,16 @@ export async function countChainResult(
     await readSettlement(decisionId, signal),
     input.shown
   );
+  // A count this browser signed that no block has taken yet holds this
+  // one, whichever page or tab sent it.
+  if (countHeldUntil(settlement, Date.now()) !== null) {
+    refuse(COUNT_HELD);
+  }
   const maxEntries = entriesToCount(settlement);
   const latestMs = Date.now() + SETTLE_WINDOW_MS;
+  // This count's own hold, once the wallet has signed: it lets go of that
+  // one only, never a hold another page or tab set.
+  const held: { until: number | null } = { until: null };
   const sent = await sendWalletWrite(
     (actor) =>
       settlementRequest(actor, {
@@ -232,6 +293,7 @@ export async function countChainResult(
       latestMs,
       signal,
       onFee: input.onFee,
+      held,
     }),
     {
       pending: () => new ChainOperationError("timeout", COUNT_PENDING),
@@ -240,7 +302,19 @@ export async function countChainResult(
       signal,
       about: { scope: input.scope },
     }
-  );
+  ).catch((error: unknown) => {
+    // It stays held unless it surely won't land: a block refused it, or it
+    // never went out. A count that ended before its signature held
+    // nothing, and lets nothing go.
+    if (held.until !== null && surelyEnded(error, signal)) {
+      releaseCount(settlement, held.until);
+    }
+    throw error;
+  });
+  // A block took it.
+  if (held.until !== null) {
+    releaseCount(settlement, held.until);
+  }
   return {
     decisionId: settlement.decisionId,
     txId: sent.txId,

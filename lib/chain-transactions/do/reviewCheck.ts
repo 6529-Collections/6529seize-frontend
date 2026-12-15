@@ -21,11 +21,11 @@ import {
  * What the check came to:
  * - clear: it found nothing to refuse, or the entry has no check;
  * - refused: its words, and nothing is signed;
- * - unchecked: it couldn't read what it needed (it threw), or it gave
- *   something that is neither null nor words, so the screen says it
- *   couldn't check, and nothing is signed;
- * - stopped: the body changed while it ran, so its answer is about a body
- *   no longer shown, and never shows.
+ * - unchecked: it couldn't read what it needed (it threw), it gave
+ *   something that is neither null nor words, or its answer couldn't be
+ *   read, so the screen says it couldn't check, and nothing is signed;
+ * - stopped: the body changed before or while it ran, so its answer is
+ *   about a body no longer shown, and never shows.
  */
 type CheckAnswer =
   | { readonly kind: "clear" }
@@ -51,23 +51,24 @@ export async function reviewCheck(
   ctx: DoContext,
   found: DoFound
 ): Promise<CheckAnswer> {
+  // A body no longer shown stops, with a check or without one.
+  if (stopped(ctx.signal)) {
+    return STOPPED;
+  }
   if (entry.check === undefined) {
     return CLEAR;
   }
-  if (stopped(ctx.signal)) {
-    return STOPPED;
-  }
-  let answer: unknown;
   try {
-    answer = await entry.check(body, reads, ctx, found);
+    const answer: unknown = await entry.check(body, reads, ctx, found);
+    if (stopped(ctx.signal)) {
+      return STOPPED;
+    }
+    if (answer === null) {
+      return CLEAR;
+    }
+    // Inside the try: reading an answer that throws is an unchecked one.
+    return isSay(answer) ? { kind: "refused", say: answer } : UNCHECKED;
   } catch {
     return stopped(ctx.signal) ? STOPPED : UNCHECKED;
   }
-  if (stopped(ctx.signal)) {
-    return STOPPED;
-  }
-  if (answer === null) {
-    return CLEAR;
-  }
-  return isSay(answer) ? { kind: "refused", say: answer } : UNCHECKED;
 }
