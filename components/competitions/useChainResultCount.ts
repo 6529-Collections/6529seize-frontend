@@ -35,8 +35,8 @@ export interface ChainResultCountState {
   /** Where the decision's next result stands at the head, once read. */
   readonly head: ChainSettlement | null;
   /**
-   * The read of where the result stands failed, and nothing was read since,
-   * also while a read again is out.
+   * The latest read of where the result stands failed, after this block
+   * opened, and nothing was read since, also while a read again is out.
    */
   readonly readFailed: boolean;
   /** After a failed read, a read again is out. */
@@ -66,6 +66,18 @@ export interface ChainResultCountState {
   readonly count: (shown?: {
     readonly occurrence: number;
   }) => Promise<ChainCountOutcome>;
+}
+
+/**
+ * The failures a decision's read already had when the block opened, kept
+ * for that decision: a failure from an earlier visit isn't said again.
+ */
+function useFailuresAtMount(decisionId: Hex | null, failures: number): number {
+  const [opened, setOpened] = useState({ decisionId, failures });
+  if (opened.decisionId !== decisionId) {
+    setOpened({ decisionId, failures });
+  }
+  return opened.decisionId === decisionId ? opened.failures : failures;
 }
 
 /**
@@ -118,6 +130,10 @@ export function useChainResultCount({
     readonly decisionId: Hex | null;
     readonly failures: number;
   } | null>(null);
+  const failuresAtMount = useFailuresAtMount(
+    decisionId,
+    settlement.errorUpdateCount
+  );
   // The counts this browser signed that no block has taken yet, from any
   // page or tab (countHolds.ts): a remount or a reload keeps them. Each
   // change reads the clock again, so a count signed after this page opened
@@ -200,9 +216,13 @@ export function useChainResultCount({
   };
 
   // A read that has nothing yet clears its failure when it reads again. The
-  // failure here holds from the first failed read until a read succeeds, so
-  // "Try again" stays, with focus, while the read again is out.
-  const readFailed = head === null && settlement.errorUpdateCount > 0;
+  // failure here holds from a failed read until a read answers, so "Try
+  // again" stays, with focus, while the read again is out. It counts only
+  // when it is the latest answer, and came after this block opened.
+  const readFailed =
+    head === null &&
+    settlement.errorUpdatedAt > settlement.dataUpdatedAt &&
+    settlement.errorUpdateCount > failuresAtMount;
   const rereading = readFailed && settlement.isFetching;
   const readFailedAgain =
     readFailed &&

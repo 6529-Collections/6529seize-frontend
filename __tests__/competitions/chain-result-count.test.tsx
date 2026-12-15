@@ -260,6 +260,45 @@ it("says so when a read again fails too, and keeps focus on Try again", async ()
   expect(retry).toHaveFocus();
 });
 
+it("says no failure once a read again finds nothing to read", async () => {
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockResolvedValueOnce(null);
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryAllByRole("alert")).toHaveLength(0));
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+});
+
+it("doesn't say again a failed read from before the block opened, and reads again", async () => {
+  let answer: (head: ChainSettlement) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((resolve) => {
+        answer = resolve;
+      })
+    );
+  const { rerender } = show();
+  await screen.findByRole("alert");
+  // The block closes and opens again, and the page still holds the failed
+  // read. The read again on opening is out.
+  rerender(<></>);
+  rerender(<ChainResultCount decisionId={DECISION} onCounted={onCounted} />);
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+  await act(async () => {
+    answer(settlement());
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+});
+
 it("moves focus to the block's first line when a read again finds no result due", async () => {
   read
     .mockRejectedValueOnce(new Error("The gateway didn't answer."))
