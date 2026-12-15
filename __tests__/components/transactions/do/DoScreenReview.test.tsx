@@ -14,17 +14,27 @@ import type { MessageKey } from "@/i18n/messages";
 import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
 import type { DoEntry, DoSay } from "@/lib/chain-transactions/do/entry";
 import type { Quote } from "@/lib/chain-transactions/flow";
-import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
-import { DO_OTHER_WALLET, DO_WALLET } from "@/tests/support/doScreenEntries";
+import {
+  SIGNED_OPS,
+  type SignedOpName,
+} from "@/lib/chain-transactions/signedOps";
+import {
+  DO_OTHER_WALLET,
+  DO_TOKEN,
+  DO_WALLET,
+} from "@/tests/support/doScreenEntries";
 
-import { entryWith } from "./doScreenTestUtils";
+import { ALL_FIXED, entryWith, fixed, named, ONLY } from "./doScreenTestUtils";
 
 /**
  * The review on a /transactions/do screen stands only for the change it
  * shows: Sign stays off once a read that refreshes makes the entry's guard
  * or its check refuse, a typed confirmation counts only for the text asked
  * for now and never for an empty one, the wallet the change was asked for
- * is the one that signs it, and who else signs can't change under it.
+ * is the one that signs it, and who else signs can't change under it. A
+ * read that refreshes and changes the change asked for (an item picked, a
+ * field the screen sets, or the form the chain decides) takes the screen
+ * back to the form, which says so, also while the check still runs.
  */
 
 let mockConnected: Hex = DO_WALLET;
@@ -126,16 +136,53 @@ const NO: DoSay = {
 };
 const NO_TEXT = "A handle is 3 to 15 letters, digits or underscores.";
 
-/** What the test's entry reads: whether the change is refused, and a name. */
+/** The line the screen shows when it goes back to the form. */
+const CHANGED_TEXT =
+  "This change was updated while you were reviewing it. Look it over again, then press Continue.";
+
+/**
+ * What the test's entry reads: whether the change is refused, a name, the
+ * token its pick offers, the expiry the screen sets, and the form the
+ * chain decides.
+ */
 interface Reads {
   readonly taken: boolean;
   readonly name: string;
+  readonly token: Hex;
+  readonly expiry: string;
+  readonly form: SignedOpName;
 }
-let latest: Reads = { taken: false, name: "alpha" };
+const START: Reads = {
+  taken: false,
+  name: "alpha",
+  token: DO_TOKEN,
+  expiry: "1798761600",
+  form: "DELEGATION_SET",
+};
+let latest: Reads = START;
 
 /** The test's entry, reading `latest` each time its reads run. */
 const reading = (more: Partial<DoEntry>): DoEntry =>
   entryWith({ reads: () => Promise.resolve(latest), ...more });
+
+/** The test's entry, its token picked from the one its reads offer. */
+const { tokenId: _picked, ...REST_FIXED } = ALL_FIXED;
+const picking = (): DoEntry =>
+  reading({
+    fields: {
+      ...REST_FIXED,
+      tokenId: {
+        kind: "pick",
+        items: (reads) => [named("a", (reads as Reads).token)],
+      },
+    },
+  });
+
+/** The token the pick offers once its reads refresh. */
+const OTHER_TOKEN: Hex = `0x${"00".repeat(31)}08`;
+
+/** The fields the screen sets in two forms of the same body. */
+const KEYED = { scope: fixed(1), holder: fixed(`0x${"11".repeat(32)}`) };
 
 /** The screen, with the query client its reads are kept in. */
 function renderScreen(entry: DoEntry) {
@@ -158,16 +205,33 @@ async function refresh(client: QueryClient) {
   });
 }
 
-/** Continue, then the review's Sign button. */
-async function toReview(): Promise<HTMLElement> {
+/** Continue, once it can be pressed. */
+async function pressContinue(): Promise<void> {
   const go = await screen.findByRole("button", { name: "Continue" });
   await waitFor(() => expect(go).toBeEnabled());
   fireEvent.click(go);
+}
+
+/** Continue, then the review's Sign button. */
+async function toReview(): Promise<HTMLElement> {
+  await pressContinue();
   return screen.findByRole("button", { name: "Sign and send" });
 }
 
+/** The check at Continue held open; the function lets it finish. */
+function heldCheck(): () => void {
+  let finish = (): void => undefined;
+  mockDraftChecked.mockImplementationOnce(
+    () =>
+      new Promise<CheckedDraft>((resolve) => {
+        finish = () => resolve(CHECKED);
+      })
+  );
+  return () => finish();
+}
+
 beforeEach(() => {
-  latest = { taken: false, name: "alpha" };
+  latest = START;
   mockConnected = DO_WALLET;
   mockQuote.mockClear();
   mockDraftChecked.mockReset();
@@ -277,5 +341,80 @@ describe("DoScreen: the review stands only for the change it shows", () => {
     expect(box).toBeEnabled();
     await toReview();
     expect(box).toBeDisabled();
+  });
+
+  it("goes back to the form, and says so, once a read that refreshes changes the item picked", async () => {
+    const { client } = renderScreen(picking());
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    await toReview();
+    latest = { ...latest, token: OTHER_TOKEN };
+    await refresh(client);
+    await waitFor(() =>
+      expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
+    );
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form, and says so, once a read that refreshes changes the form the chain decides", async () => {
+    // Both forms ask for the same body: only the form changes.
+    latest = { ...latest, form: "DELEGATION_REVOKE" };
+    const { client } = renderScreen(
+      reading({
+        forms: [
+          { op: "DELEGATION_REVOKE", say: ONLY, fields: KEYED },
+          { op: "DELEGATION_RENOUNCE", say: ONLY, fields: KEYED },
+        ],
+        formOf: (_body, reads) => (reads as Reads).form,
+      })
+    );
+    await toReview();
+    latest = { ...latest, form: "DELEGATION_RENOUNCE" };
+    await refresh(client);
+    await waitFor(() =>
+      expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
+    );
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form, and says so, once a read that refreshes changes a field the screen sets", async () => {
+    const { client } = renderScreen(
+      reading({
+        fields: {
+          ...ALL_FIXED,
+          expiry: {
+            kind: "fixed",
+            value: (_body, reads) => (reads as Reads).expiry,
+          },
+        },
+      })
+    );
+    await toReview();
+    latest = { ...latest, expiry: "1798848000" };
+    await refresh(client);
+    await waitFor(() =>
+      expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
+    );
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form, and says so, once a read that refreshes while the check runs changes the item picked", async () => {
+    const finish = heldCheck();
+    const { client } = renderScreen(picking());
+    fireEvent.click(await screen.findByLabelText("Chosen: a"));
+    await pressContinue();
+    await waitFor(() => expect(mockDraftChecked).toHaveBeenCalledTimes(1));
+    latest = { ...latest, token: OTHER_TOKEN };
+    await refresh(client);
+    await act(async () => {
+      finish();
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
+    );
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
+    expect(mockSign).not.toHaveBeenCalled();
   });
 });

@@ -65,6 +65,13 @@ interface DoSignFacts {
   readonly body: DoBody;
   readonly context: DraftCheckContext;
   readonly wallet: Hex;
+  /**
+   * The form that signs and the body asked for at Continue, its fixed
+   * fields and what the items picked set included (picks.ts pickKey). The
+   * review stands only while the change asked for now reads the same
+   * (DoForm.tsx).
+   */
+  readonly gate: string;
 }
 
 export type DoPhase =

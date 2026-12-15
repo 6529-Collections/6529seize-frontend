@@ -13,7 +13,9 @@ import type {
   DoContext,
   DoEntry,
 } from "@/lib/chain-transactions/do/entry";
-import type { OpsFacts } from "@/lib/chain-transactions/reads";
+import { pickKey } from "@/lib/chain-transactions/do/picks";
+import type { DraftAsk } from "@/lib/chain-transactions/draftAsk";
+import type { Cover, OpsFacts } from "@/lib/chain-transactions/reads";
 import type { Say } from "@/lib/chain-transactions/send";
 
 import { SayLine, TX_CARD, TxConnectLine } from "../txUi";
@@ -67,6 +69,28 @@ export function DoForm({
   // its check is clear, as reads that refresh may change either one while
   // the review is shown.
   const clear = state.guard === null && state.check.kind === "clear";
+  // The review stands only for the change asked for at Continue: the form
+  // that signs and the body the wallet signs, its fixed fields and what
+  // the items picked set included. A read that refreshes can change them
+  // while the review is shown, or while the check that puts it up still
+  // runs: the screen then goes back to the form and says so, and Continue
+  // checks the change again. It goes back as it renders, so a review of a
+  // change that is out of date is never on screen to sign.
+  const gateOf = (ask: DraftAsk) => pickKey([ask.opType, ask.body]);
+  const standsNow = (cover: Cover | null, gate: string) => {
+    const now = state.makeAsk(cover);
+    return "ask" in now && gateOf(now.ask) === gate;
+  };
+  if (
+    phase.kind === "review" &&
+    !standsNow(phase.shown.cover, phase.facts.gate)
+  ) {
+    state.setSignerPicks({});
+    setPhase({
+      kind: "error",
+      text: t(locale, "transactions.doScreen.changed"),
+    });
+  }
 
   const onContinue = async () => {
     if (
@@ -88,6 +112,7 @@ export function DoForm({
     // The entry's look at Sign reads the body asked for, as it is signed:
     // with what the item picked sets, which the form never shows.
     const body = asked.ask.body;
+    const gate = gateOf(asked.ask);
     setPhase({ kind: "checking" });
     try {
       const { checked, context } = await checkDo({
@@ -101,7 +126,7 @@ export function DoForm({
         kind: "review",
         checked,
         shown,
-        facts: { body, context, wallet },
+        facts: { body, context, wallet, gate },
       });
     } catch (error) {
       setPhase({ kind: "error", text: doErrorText(locale, error, codec.name) });

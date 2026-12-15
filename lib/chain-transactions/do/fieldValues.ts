@@ -2,7 +2,12 @@ import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
-import { sortSetEntries, zeroValue } from "@/lib/chain/codec/ce";
+import {
+  encodeCe,
+  sortSetEntries,
+  toHex,
+  zeroValue,
+} from "@/lib/chain/codec/ce";
 import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 
@@ -10,7 +15,7 @@ import type { DoBody, DoPickItem, DoSay } from "./entry";
 import type { FormField } from "./form";
 import { fileOf, flagsOf, textBytesOf, wordOf, type FileTyped } from "./kinds";
 import { takesFound } from "./pickRules";
-import { pickedOf, pickKey } from "./picks";
+import { pickedOf } from "./picks";
 import {
   accountOf,
   amountOf,
@@ -259,7 +264,11 @@ function ceOf(type: CeType, value: unknown): unknown {
   return value;
 }
 
-/** A set's items in the codec's order, without repeats. */
+/**
+ * A set's items in the codec's order, without repeats: rows the codec
+ * writes the same way are one row, as an optional left empty and one set
+ * to its type's zero are.
+ */
 function setOrder(type: CeType, items: readonly unknown[]): unknown[] {
   if (type.kind !== "set") {
     return [...items];
@@ -272,8 +281,11 @@ function setOrder(type: CeType, items: readonly unknown[]): unknown[] {
   const seen = new Set<string>();
   return sorted.flatMap((ce) => {
     const found = keyed.find((k) => k.ce === ce);
-    const key = pickKey(found?.value);
-    if (found === undefined || seen.has(key)) {
+    if (found === undefined) {
+      return [];
+    }
+    const key = toHex(encodeCe(type.item, ce));
+    if (seen.has(key)) {
       return [];
     }
     seen.add(key);

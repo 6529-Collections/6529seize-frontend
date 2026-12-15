@@ -448,29 +448,30 @@ describe("bodyOf: structs and lists", () => {
     expect(reading?.problems.size).toBe(0);
   });
 
+  const budget = struct("Budget", [
+    ["kind", u8],
+    ["limit", optional(u64)],
+  ]);
+  const budgets: FormField = {
+    ...leaf("budgets", set(budget, 4), {
+      kind: "list",
+      item: { kind: "struct", fields: {} },
+    }),
+    maxItems: 4,
+    item: {
+      ...leaf("budgets", budget, { kind: "struct", fields: {} }),
+      path: "budgets[]",
+      fields: [
+        { ...leaf("kind", u8, { kind: "number" }), path: "budgets[].kind" },
+        {
+          ...leaf("limit", u64, { kind: "number" }, true),
+          path: "budgets[].limit",
+        },
+      ],
+    },
+  };
+
   it("orders a set's rows when a row leaves its optional wide number empty", () => {
-    const budget = struct("Budget", [
-      ["kind", u8],
-      ["limit", optional(u64)],
-    ]);
-    const budgets: FormField = {
-      ...leaf("budgets", set(budget, 4), {
-        kind: "list",
-        item: { kind: "struct", fields: {} },
-      }),
-      maxItems: 4,
-      item: {
-        ...leaf("budgets", budget, { kind: "struct", fields: {} }),
-        path: "budgets[]",
-        fields: [
-          { ...leaf("kind", u8, { kind: "number" }), path: "budgets[].kind" },
-          {
-            ...leaf("limit", u64, { kind: "number" }, true),
-            path: "budgets[].limit",
-          },
-        ],
-      },
-    };
     const reading = readOrNull([budgets], {
       budgets: [
         { kind: "2", limit: null },
@@ -480,6 +481,16 @@ describe("bodyOf: structs and lists", () => {
     expect(reading?.body).toEqual({
       budgets: [{ kind: 1, limit: "7" }, { kind: 2 }],
     });
+  });
+
+  it("keeps one of two set rows the codec writes the same way, a number left empty and one of 0", () => {
+    const reading = readOrNull([budgets], {
+      budgets: [
+        { kind: "1", limit: null },
+        { kind: "1", limit: "0" },
+      ],
+    });
+    expect(reading?.body).toEqual({ budgets: [{ kind: 1 }] });
   });
 });
 
