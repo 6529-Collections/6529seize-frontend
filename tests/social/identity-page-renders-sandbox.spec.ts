@@ -506,13 +506,14 @@ for (const width of WIDTHS) {
                   await settle(page);
                   await expectNoErrorScreen(page, consoleErrors);
                 }
-                // The profile header shows no xTDH figure.
-                await expect(
-                  page
-                    .getByRole("main")
-                    .last()
-                    .locator('section[aria-labelledby="profile-heading"]')
-                ).not.toContainText("xTDH");
+                // The profile header shows no xTDH figure. It is there
+                // first, so a missing header can't pass the check.
+                const header = page
+                  .getByRole("main")
+                  .last()
+                  .locator('section[aria-labelledby="profile-heading"]');
+                await expect(header).toHaveCount(1);
+                await expect(header).not.toContainText("xTDH");
                 const validators = scenario.validators ?? {
                   wallets: 1,
                   count: "2",
