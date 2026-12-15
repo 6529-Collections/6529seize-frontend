@@ -12097,6 +12097,12 @@ paths:
         Requires the user to be authenticated. Wave pictures are always chat
         media (metadata removed, neutral file name); `purpose` is ignored.
       operationId: createMultipartWaveMediaUrl
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/waves/wave-media.handlers"
+          name: handleCreateMultipartWaveMediaUrl
       requestBody:
         required: true
         content:
@@ -12104,7 +12110,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateMediaUploadUrlRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -12112,6 +12118,14 @@ paths:
                 $ref: "#/components/schemas/ApiStartMultipartMediaUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Please create a profile first").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /wave-media/multipart-upload/part:
     post:
       tags:
@@ -12119,6 +12133,12 @@ paths:
       summary: Upload a part of multipart upload
       description: Requires the user to be authenticated
       operationId: uploadPartOfWaveMultipartUpload
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/waves/wave-media.handlers"
+          name: handleUploadPartOfWaveMultipartUpload
       requestBody:
         required: true
         content:
@@ -12126,7 +12146,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiUploadPartOfMultipartUploadRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -12134,6 +12154,14 @@ paths:
                 $ref: "#/components/schemas/ApiUploadPartOfMultipartUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Please create a profile first").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /wave-media/multipart-upload/completion:
     post:
       tags:
@@ -12146,6 +12174,12 @@ paths:
         processing; follow processing with GET
         /drop-media/uploads/{media_upload_id}.
       operationId: completeWaveMultipartUpload
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/waves/wave-media.handlers"
+          name: handleCompleteWaveMultipartUpload
       requestBody:
         required: true
         content:
@@ -12153,7 +12187,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCompleteMultipartUploadRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -12161,6 +12195,14 @@ paths:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Please create a profile first").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v2/boosted-drops:
     get:
       tags:
@@ -26047,6 +26089,12 @@ paths:
       summary: Create S3 URL for wave PFP
       description: Requires the user to be authenticated
       operationId: createWaveMediaUrl
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/waves/wave-media.handlers"
+          name: handleCreateWaveMediaUrl
       requestBody:
         required: true
         content:
@@ -26054,7 +26102,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateMediaUploadUrlRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -26062,6 +26110,14 @@ paths:
                 $ref: "#/components/schemas/ApiCreateMediaUrlResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Please create a profile first").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves-overview:
     get:
       tags:
