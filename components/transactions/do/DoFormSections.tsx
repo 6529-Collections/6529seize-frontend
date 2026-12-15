@@ -24,7 +24,10 @@ import type { useDoForm } from "./useDoForm";
 /** What the form's sections read: the form's state (useDoForm). */
 type DoState = ReturnType<typeof useDoForm>;
 
-/** Whether the form takes no input: it is checking, signing or sending. */
+/**
+ * Whether the form takes no input: the change is being checked, is shown
+ * for review, or is being signed or sent.
+ */
 const busyIn = (state: DoState): boolean =>
   state.phase.kind !== "form" && state.phase.kind !== "error";
 
@@ -149,6 +152,7 @@ export function DoWhoSigns({
       body={seen}
       reads={reads}
       picks={signerPicks}
+      busy={busyIn(state)}
       onPicks={(role, wallets) =>
         setSignerPicks((prev) => ({ ...prev, [role]: wallets }))
       }

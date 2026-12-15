@@ -63,11 +63,22 @@ export function DoForm({
   const state = useDoForm({ entry, reads, ctx, values, facts, connected });
   const { codec, current, form, phase, setPhase, reading, own } = state;
   const shown = state.fee.data ?? null;
+  // The entry lets the change go out only while its guard says nothing and
+  // its check is clear, as reads that refresh may change either one while
+  // the review is shown.
+  const clear = state.guard === null && state.check.kind === "clear";
 
   const onContinue = async () => {
-    if (own === null || !("ask" in own) || shown === null) {
+    if (
+      own === null ||
+      !("ask" in own) ||
+      shown === null ||
+      connected === null
+    ) {
       return;
     }
+    // The draft is asked for the wallet connected now, which signs it.
+    const wallet = connected;
     // The change goes out as the fee line says: with the sponsorship the
     // probe found paying, else on the wallet's own fee.
     const asked = state.makeAsk(shown.cover);
@@ -86,7 +97,12 @@ export function DoForm({
         networkId,
         docs: reading.docs,
       });
-      setPhase({ kind: "review", checked, shown, facts: { body, context } });
+      setPhase({
+        kind: "review",
+        checked,
+        shown,
+        facts: { body, context, wallet },
+      });
     } catch (error) {
       setPhase({ kind: "error", text: doErrorText(locale, error, codec.name) });
     }
@@ -157,12 +173,15 @@ export function DoForm({
           // field and what the item picked sets included.
           body={reviewed.facts.body}
           reads={reads}
+          blocked={!clear}
           onBack={() => setPhase(DO_FORM)}
-          onSign={() =>
+          onSign={() => {
+            if (!clear) {
+              return;
+            }
             void signDo({
               config,
               locale,
-              connected,
               reviewed,
               entry: current,
               reads,
@@ -171,8 +190,8 @@ export function DoForm({
               op: codec.name,
               setPhase,
               go: (href) => router.push(href),
-            })
-          }
+            });
+          }}
         />
       )}
     </div>

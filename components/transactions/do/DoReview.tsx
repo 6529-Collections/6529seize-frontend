@@ -26,23 +26,29 @@ type Reviewed = Extract<
 
 /**
  * For a change that can't be undone, what the person confirms first: a
- * tick, or the text the entry names, typed exactly.
+ * tick, or the text the entry names, typed exactly. The review keeps what
+ * is ticked or typed, and reads it against the text as it is now.
  */
 function ConfirmStep({
   locale,
   confirm,
   text,
   busy,
-  onReady,
+  ticked,
+  typed,
+  onTick,
+  onType,
 }: {
   readonly locale: SupportedLocale;
   readonly confirm: DoConfirm;
   readonly text: string | null;
   readonly busy: boolean;
-  readonly onReady: (ready: boolean) => void;
+  readonly ticked: boolean;
+  readonly typed: string;
+  readonly onTick: (ticked: boolean) => void;
+  readonly onType: (typed: string) => void;
 }) {
   const id = useId();
-  const [typed, setTyped] = useState("");
   if (confirm.kind === "tick") {
     return (
       <label
@@ -53,8 +59,9 @@ function ConfirmStep({
           id={id}
           type="checkbox"
           className="tw-mt-1 tw-h-4 tw-w-4"
+          checked={ticked}
           disabled={busy}
-          onChange={(event) => onReady(event.target.checked)}
+          onChange={(event) => onTick(event.target.checked)}
         />
         {t(locale, confirm.words)}
       </label>
@@ -73,10 +80,7 @@ function ConfirmStep({
         autoComplete="off"
         spellCheck={false}
         aria-describedby={`${id}-what`}
-        onChange={(event) => {
-          setTyped(event.target.value);
-          onReady(text !== null && event.target.value === text);
-        }}
+        onChange={(event) => onType(event.target.value)}
       />
       <p id={`${id}-what`} className={CHAIN_HINT_CLASS}>
         {t(locale, "transactions.doScreen.confirmType", { text: text ?? "" })}
@@ -90,6 +94,8 @@ function ConfirmStep({
  * each value the wallet asks to sign, read from the checked copy the wallet
  * is given (ChainSignCheck); the fee it signs at most; for a change that
  * can't be undone, the entry's confirm step; then Sign, or Back to the form.
+ * Sign stays off while the entry stands in the way (`blocked`), and until
+ * what is confirmed matches what the entry asks for now.
  */
 export function DoReview({
   locale,
@@ -97,6 +103,7 @@ export function DoReview({
   confirm,
   body,
   reads,
+  blocked,
   onSign,
   onBack,
 }: {
@@ -105,12 +112,22 @@ export function DoReview({
   readonly confirm: DoConfirm | undefined;
   readonly body: DoBody;
   readonly reads: unknown;
+  readonly blocked: boolean;
   readonly onSign: () => void;
   readonly onBack: () => void;
 }) {
-  const [confirmed, setConfirmed] = useState(confirm === undefined);
+  const [ticked, setTicked] = useState(false);
+  const [typed, setTyped] = useState("");
   const busy = phase.kind !== "review";
   const text = confirm?.kind === "type" ? confirm.text(body, reads) : null;
+  // Worked out at each render, so text that reads refresh to something new
+  // must be typed again.
+  let confirmed = true;
+  if (confirm?.kind === "tick") {
+    confirmed = ticked;
+  } else if (confirm?.kind === "type") {
+    confirmed = text !== null && typed === text;
+  }
   return (
     <section
       className={`${TX_CARD} tw-flex tw-flex-col tw-gap-4`}
@@ -133,7 +150,10 @@ export function DoReview({
           confirm={confirm}
           text={text}
           busy={busy}
-          onReady={setConfirmed}
+          ticked={ticked}
+          typed={typed}
+          onTick={setTicked}
+          onType={setTyped}
         />
       )}
       <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row-reverse">
@@ -141,7 +161,7 @@ export function DoReview({
           variant="primary"
           size="lg"
           type="button"
-          disabled={!confirmed || busy}
+          disabled={!confirmed || busy || blocked}
           loading={busy}
           onClick={onSign}
         >

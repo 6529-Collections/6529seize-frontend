@@ -452,16 +452,21 @@ it.each([
 
 it("names identities by their handles once the chain identity is on", async () => {
   mockActive = true;
+  // Each identity by its own handle, so the rater and the identity rated
+  // can't be mistaken for each other.
+  type Identity = Awaited<ReturnType<typeof chainGateway.getIdentity>>;
+  const handleOf = (id: string): Identity =>
+    ({ handle: id === RATER ? "rater" : "target" }) as Identity;
   const read = jest
     .spyOn(chainGateway, "getIdentity")
-    .mockResolvedValue({ handle: "rater" } as Awaited<
-      ReturnType<typeof chainGateway.getIdentity>
-    >);
+    .mockImplementation((id) => Promise.resolve(handleOf(id)));
   try {
     render(<ChainSignCheck draft={ratingDraft()} keyType={1} />);
     const check = screen.getByRole("region", { name: HEAD });
     expect(await within(check).findByText("@rater")).toBeInTheDocument();
+    expect(await within(check).findByText("@target")).toBeInTheDocument();
     expect(sentence(check)).toMatch(/^@rater asked to rate /);
+    expect(sentence(check)).toContain("@target");
   } finally {
     read.mockRestore();
   }

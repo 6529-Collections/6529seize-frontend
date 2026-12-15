@@ -59,11 +59,15 @@ function renderCheck(entry: DoEntry, body: DoBody = BODY_A, ready = true) {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   return renderHook(
-    (props: { readonly body: DoBody; readonly ready: boolean }) =>
+    (props: {
+      readonly body: DoBody;
+      readonly ready: boolean;
+      readonly reads?: unknown;
+    }) =>
       useDoCheck({
         entry,
         body: props.body,
-        reads: null,
+        reads: props.reads ?? null,
         ctx: CTX,
         found: {},
         ready: props.ready,
@@ -141,6 +145,19 @@ describe("useDoCheck", () => {
     expect(view.result.current.kind).toBe("checking");
     act(() => calls[1]?.answer(null));
     await waitFor(() => expect(view.result.current.kind).toBe("clear"));
+  });
+
+  it("checks the same body again when what the screen read changes", async () => {
+    const { calls, check } = handCheck();
+    const view = renderCheck({ ...DELEGATION_TEST_ENTRY, check });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0]?.answer(null));
+    await waitFor(() => expect(view.result.current.kind).toBe("clear"));
+    view.rerender({ body: BODY_A, ready: true, reads: { version: 2 } });
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]?.body).toEqual(BODY_A);
+    act(() => calls[1]?.answer(NO));
+    await waitFor(() => expect(view.result.current.kind).toBe("refused"));
   });
 
   it("shows an answer only for the body it was about", async () => {

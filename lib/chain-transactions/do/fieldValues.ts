@@ -2,7 +2,7 @@ import type { Hex } from "viem";
 
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
-import { sortSetEntries } from "@/lib/chain/codec/ce";
+import { sortSetEntries, zeroValue } from "@/lib/chain/codec/ce";
 import type { CeType } from "@/lib/chain/codec/schema";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 
@@ -250,7 +250,13 @@ function ceOf(type: CeType, value: unknown): unknown {
   if (type.kind === "list" || type.kind === "set") {
     return (value as readonly unknown[]).map((v) => ceOf(type.item, v));
   }
-  return type.kind === "optional" ? ceOf(type.inner, value) : value;
+  if (type.kind === "optional") {
+    // One left empty is written as its type's zero, as the codec writes it.
+    return value === undefined || value === null
+      ? zeroValue(type.inner)
+      : ceOf(type.inner, value);
+  }
+  return value;
 }
 
 /** A set's items in the codec's order, without repeats. */
@@ -291,10 +297,15 @@ function rowsOf(
       values: { max: field.maxItems },
     });
   }
+  const unread = () =>
+    walk.problems.size + walk.waiting.length + walk.empty.length;
+  const before = unread();
   const values = rows.map((row, i) =>
     valueOf(item, row, { at: `${at}.${i}`, top: false }, siblings, walk)
   );
-  return setOrder(field.type, values);
+  // Rows not all read (one empty, waiting or with a problem) have no order
+  // the codec takes yet; nothing is sent until they are.
+  return unread() === before ? setOrder(field.type, values) : values;
 }
 
 /**

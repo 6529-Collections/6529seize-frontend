@@ -57,6 +57,7 @@ function PickedRole({
   body,
   reads,
   picked,
+  busy,
   onPicks,
 }: {
   readonly locale: SupportedLocale;
@@ -66,6 +67,7 @@ function PickedRole({
   readonly body: DoBody;
   readonly reads: unknown;
   readonly picked: readonly Hex[];
+  readonly busy: boolean;
   readonly onPicks: (wallets: readonly Hex[]) => void;
 }) {
   const { pick } = signer;
@@ -87,14 +89,18 @@ function PickedRole({
                   type="checkbox"
                   className="tw-h-4 tw-w-4"
                   checked={on}
-                  disabled={!offered}
-                  onChange={(event) =>
+                  disabled={busy || !offered}
+                  onChange={(event) => {
+                    // As Sign does, a disabled tick takes no change.
+                    if (busy) {
+                      return;
+                    }
                     onPicks(
                       event.target.checked
                         ? [...picked, wallet]
                         : picked.filter((w) => w !== wallet)
-                    )
-                  }
+                    );
+                  }}
                 />
                 <SignerName locale={locale} wallet={wallet} />
               </label>
@@ -118,7 +124,9 @@ function PickedRole({
  * Who else signs the change, role by role, in the entry's words: each
  * role's wallets as the draft lists them, or, where the person picks who
  * signs, a tick for each wallet that can still help make a set the chain
- * takes. Nothing shows where no other wallet signs.
+ * takes. Nothing shows where no other wallet signs. The ticks take nothing
+ * while the change is checked, reviewed or signed (`busy`), as the rest of
+ * the form.
  */
 export function DoSigners({
   locale,
@@ -127,6 +135,7 @@ export function DoSigners({
   body,
   reads,
   picks,
+  busy,
   onPicks,
 }: {
   readonly locale: SupportedLocale;
@@ -139,6 +148,7 @@ export function DoSigners({
   readonly body: DoBody;
   readonly reads: unknown;
   readonly picks: SignerPicks;
+  readonly busy: boolean;
   readonly onPicks: (role: number, wallets: readonly Hex[]) => void;
 }) {
   const shown = roles.filter((role) => role.wallets.length > 0);
@@ -174,6 +184,7 @@ export function DoSigners({
                 body={body}
                 reads={reads}
                 picked={picks[signer.role] ?? []}
+                busy={busy}
                 onPicks={(next) => onPicks(signer.role, next)}
               />
             )}

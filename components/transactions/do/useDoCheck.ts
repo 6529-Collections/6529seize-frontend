@@ -42,10 +42,10 @@ const UNCHECKED = {
 
 /**
  * The entry's check at review, run under the body it checks: the query's
- * key is the body and what the picks found, so a change to either drops
- * the run under way (its signal stops it) and starts one for the new
- * body, and an answer shows only for the body it was about. No draft is
- * asked for until it comes back clear.
+ * key is the body, what the picks found and what the screen read, so a
+ * change to any of them drops the run under way (its signal stops it) and
+ * starts one for what is shown now, and an answer shows only for what it
+ * was about. No draft is asked for until it comes back clear.
  */
 export function useDoCheck(input: {
   readonly entry: DoEntry;
@@ -58,7 +58,7 @@ export function useDoCheck(input: {
 }): DoCheck {
   const { entry, body, reads, ctx, found, ready } = input;
   const checks = entry.check !== undefined;
-  const key = ready && checks ? pickKey([body, found]) : null;
+  const key = ready && checks ? pickKey([body, found, reads]) : null;
   const settled = useDebouncedValue(key, 400);
   const asked = useQuery({
     queryKey: txKey(

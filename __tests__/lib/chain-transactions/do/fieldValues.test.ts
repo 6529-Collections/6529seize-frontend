@@ -11,6 +11,7 @@ import {
   bytes32,
   i64,
   list,
+  optional,
   set,
   string,
   struct,
@@ -418,6 +419,66 @@ describe("bodyOf: structs and lists", () => {
     expect(reading.problems.get("grantees")).toEqual({
       words: "transactions.doScreen.problem.tooMany",
       values: { max: 2 },
+    });
+  });
+
+  /** The reading, or null where reading the body throws. */
+  const readOrNull = (
+    fields: readonly FormField[],
+    typed: Readonly<Record<string, Typed>>
+  ) => {
+    try {
+      return read(fields, typed);
+    } catch {
+      return null;
+    }
+  };
+
+  it("lists a set's row just added as empty, and reads the rest", () => {
+    const limits: FormField = {
+      ...leaf("limits", set(u64, 4), {
+        kind: "list",
+        item: { kind: "number" },
+      }),
+      maxItems: 4,
+      item: { ...leaf("limits", u64, { kind: "number" }), path: "limits[]" },
+    };
+    const reading = readOrNull([limits], { limits: ["5", null] });
+    expect(reading?.empty).toEqual(["limits.1"]);
+    expect(reading?.problems.size).toBe(0);
+  });
+
+  it("orders a set's rows when a row leaves its optional wide number empty", () => {
+    const budget = struct("Budget", [
+      ["kind", u8],
+      ["limit", optional(u64)],
+    ]);
+    const budgets: FormField = {
+      ...leaf("budgets", set(budget, 4), {
+        kind: "list",
+        item: { kind: "struct", fields: {} },
+      }),
+      maxItems: 4,
+      item: {
+        ...leaf("budgets", budget, { kind: "struct", fields: {} }),
+        path: "budgets[]",
+        fields: [
+          { ...leaf("kind", u8, { kind: "number" }), path: "budgets[].kind" },
+          {
+            ...leaf("limit", u64, { kind: "number" }, true),
+            path: "budgets[].limit",
+          },
+        ],
+      },
+    };
+    const reading = readOrNull([budgets], {
+      budgets: [
+        { kind: "2", limit: null },
+        { kind: "1", limit: "7" },
+      ],
+    });
+    expect(reading?.body).toEqual({
+      budgets: [{ kind: 1, limit: "7" }, { kind: 2 }],
     });
   });
 });

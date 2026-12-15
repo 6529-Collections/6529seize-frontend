@@ -57,11 +57,14 @@ import { sayText } from "./doWords";
 /**
  * What the entry's last look at Sign reads besides the draft: the body
  * the draft was asked for, which is what is signed (a pick's sets and
- * the fixed fields in it), and the figures the draft was checked against.
+ * the fixed fields in it), and the figures the draft was checked against;
+ * and the wallet the draft was asked for, which signs it, as Send's plan
+ * keeps its `from`, whichever wallet is connected by then.
  */
 interface DoSignFacts {
   readonly body: DoBody;
   readonly context: DraftCheckContext;
+  readonly wallet: Hex;
 }
 
 export type DoPhase =
@@ -207,7 +210,8 @@ function lookFirst(input: {
 
 /**
  * The entry takes its last look at the checked draft, and only where it
- * says nothing stands in the way does the wallet sign the checked copy;
+ * says nothing stands in the way does the wallet the draft was asked for
+ * sign the checked copy;
  * the record is kept before the submit, so a page closed while it sends
  * still finds the transaction; then the screen goes to the record. A
  * place in line another change took marks the record replaced; a submit
@@ -217,7 +221,6 @@ function lookFirst(input: {
 export async function signDo(input: {
   readonly config: Config;
   readonly locale: SupportedLocale;
-  readonly connected: Hex;
   readonly reviewed: Reviewed;
   /** The entry as the form that signs, and what its look reads. */
   readonly entry: Pick<DoEntry, "beforeSign">;
@@ -239,7 +242,7 @@ export async function signDo(input: {
   const href = `/transactions/${checked.txId}`;
   setPhase({ kind: "signing", checked, shown, facts });
   try {
-    await signAndSubmit(input.config, input.connected, checked, () => {
+    await signAndSubmit(input.config, facts.wallet, checked, () => {
       setPhase({ kind: "sending", checked, shown, facts });
       const record = signedOpRecord(
         { ...checked.draft, opName: input.op },

@@ -116,8 +116,8 @@ function hintOf(field: FormField): MessageKey | undefined {
 
 /**
  * The id of the label of the field whose input is `id`, which names the
- * input's group where it is one (flags, a pick's or a file's items, a
- * list's rows).
+ * input's group where it is one (flags, a pick's or a file's items, kinds
+ * of transaction ticked, a list's rows).
  */
 const labelIdOf = (id: string): string => `${id}-label`;
 
@@ -155,7 +155,7 @@ function LeafInput({
         />
       );
     case "yesNo":
-      return <DoTickInput {...base} label={field.label} />;
+      return <DoTickInput {...base} label={labelOf(locale, field.label)} />;
     case "choice":
       return <DoChoiceInput {...base} choices={how.choices} />;
     case "flags":
@@ -202,6 +202,7 @@ function LeafInput({
       return (
         <DoOpsInput
           {...base}
+          labelledBy={labelIdOf(id)}
           many={field.type.kind === "list" || field.type.kind === "set"}
           ops={env.ops}
         />

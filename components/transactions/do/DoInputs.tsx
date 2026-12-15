@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChangeEvent } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 
 import {
   CHAIN_HINT_CLASS,
@@ -154,9 +154,11 @@ export function DoAccountInput({
   );
 }
 
-/** A tick: on is 1 (or true), off is 0. */
+/**
+ * A tick: on is 1 (or true), off is 0. Its label is the field's words, as
+ * every field's label reads them (doFormParts.ts labelOf).
+ */
 export function DoTickInput({
-  locale,
   id,
   busy,
   describedBy,
@@ -164,7 +166,7 @@ export function DoTickInput({
   typed,
   onChange,
 }: InputBase & {
-  readonly label: MessageKey;
+  readonly label: string;
   readonly typed: Typed;
   readonly onChange: (typed: Typed) => void;
 }) {
@@ -182,7 +184,7 @@ export function DoTickInput({
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.checked)}
       />
-      {t(locale, label)}
+      {label}
     </label>
   );
 }
@@ -354,17 +356,22 @@ export interface OpChoice {
   readonly label: string;
 }
 
-/** Kinds of transaction: ticks for a list, one choice for a single one. */
+/**
+ * Kinds of transaction: ticks for a list, named as a group by the field's
+ * label (`labelledBy`), or one choice for a single one.
+ */
 export function DoOpsInput({
   locale,
   id,
   busy,
   describedBy,
+  labelledBy,
   many,
   ops,
   typed,
   onChange,
 }: InputBase & {
+  readonly labelledBy: string;
   readonly many: boolean;
   readonly ops: readonly OpChoice[];
   readonly typed: Typed;
@@ -394,6 +401,7 @@ export function DoOpsInput({
     <div
       id={id}
       role="group"
+      aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       className="tw-grid tw-max-h-72 tw-gap-2 tw-overflow-y-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-p-3 sm:tw-grid-cols-2"
     >
@@ -439,7 +447,9 @@ const isKept = (typed: Typed): boolean =>
 /**
  * A document: a file, or text pasted in. The page names it by its own
  * fingerprint and keeps it in the 6529 Network's store when the change is
- * checked, before anything is signed.
+ * checked, before anything is signed. A file is read after it is chosen;
+ * a read that finishes once text is pasted, another file is chosen or the
+ * change is being checked is dropped, so the field keeps what was done last.
  */
 export function DoDocumentInput({
   locale,
@@ -458,16 +468,26 @@ export function DoDocumentInput({
     doc !== null && fileName === null
       ? new TextDecoder().decode(doc.bytes)
       : "";
+  // Counts what was done in the field; a file's read hands on its bytes
+  // only if nothing was done since it began.
+  const latest = useRef(0);
+  useEffect(() => {
+    if (busy) {
+      latest.current += 1;
+    }
+  }, [busy]);
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file === undefined) {
       return;
     }
-    void file
-      .arrayBuffer()
-      .then((buffer) =>
-        onChange({ name: file.name, bytes: new Uint8Array(buffer) })
-      );
+    latest.current += 1;
+    const mine = latest.current;
+    void file.arrayBuffer().then((buffer) => {
+      if (latest.current === mine) {
+        onChange({ name: file.name, bytes: new Uint8Array(buffer) });
+      }
+    });
   };
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
@@ -499,7 +519,8 @@ export function DoDocumentInput({
         className={`${CHAIN_INPUT_CLASS} tw-min-h-24`}
         value={pasted}
         disabled={busy}
-        onChange={(event) =>
+        onChange={(event) => {
+          latest.current += 1;
           onChange(
             event.target.value === ""
               ? null
@@ -507,8 +528,8 @@ export function DoDocumentInput({
                   name: null,
                   bytes: new TextEncoder().encode(event.target.value),
                 }
-          )
-        }
+          );
+        }}
       />
     </div>
   );

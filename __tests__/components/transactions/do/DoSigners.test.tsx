@@ -57,7 +57,8 @@ function renderSigners(
     readonly wallets: readonly Hex[];
   }[],
   entryZero: Hex | null = ZERO,
-  onPicks: (role: number, wallets: readonly Hex[]) => void = () => undefined
+  onPicks: (role: number, wallets: readonly Hex[]) => void = () => undefined,
+  busy = false
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -72,6 +73,7 @@ function renderSigners(
         body={{}}
         reads={null}
         picks={picks}
+        busy={busy}
         onPicks={(role, wallets) => {
           onPicks(role, wallets);
           setPicks((prev) => ({ ...prev, [role]: wallets }));
@@ -142,6 +144,16 @@ describe("DoSigners", () => {
     expect(onPicks).toHaveBeenLastCalledWith(2, [A, B]);
     expect(screen.queryByText(PICK_MORE)).not.toBeInTheDocument();
     expect(tick(C)).toBeDisabled();
+  });
+
+  it("takes no tick while the change is checked, reviewed or signed", () => {
+    const onPicks = jest.fn<void, [number, readonly Hex[]]>();
+    renderSigners([{ signer: TWO_OR_D, wallets: [A, D] }], ZERO, onPicks, true);
+    for (const wallet of [A, D]) {
+      expect(tick(wallet)).toBeDisabled();
+    }
+    fireEvent.click(tick(D));
+    expect(onPicks).not.toHaveBeenCalled();
   });
 
   it("asks for more while no wallet is connected", () => {
