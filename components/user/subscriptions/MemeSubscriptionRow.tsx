@@ -17,7 +17,12 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import { commonApiPost } from "@/services/api/common-api";
+import {
+  commonApiPost,
+  getStructuredApiErrorBody,
+  getStructuredApiErrorCode,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
@@ -39,6 +44,20 @@ import UserPageSubscriptionsToggle from "./UserPageSubscriptionsToggle";
 import { useSubscriptionAllocationStatus } from "./useSubscriptionAllocationStatus";
 
 const SUBSCRIPTION_COUNT_SELECT_CLASS = `${getEmbeddedDropdownClasses({ height: 40, y: 0, left: 12, right: 20, text: "sm", leading: "none" })} tw-w-12 [color-scheme:dark] disabled:tw-text-iron-500`;
+
+function isOverEligibility(error: unknown): boolean {
+  if (getStructuredApiErrorCode(error) === "OVER_ELIGIBILITY") return true;
+  if (getStructuredApiErrorStatus(error) !== 400) return false;
+
+  // An API rolled back to the legacy release sends the same error without a code.
+  const message = getStructuredApiErrorBody(error)?.["error"];
+  return (
+    typeof message === "string" &&
+    /^Eligibility count for Meme #\d+ is \d+\. You cannot increase the subscription count beyond this limit\.$/.test(
+      message
+    )
+  );
+}
 
 function MintingTodayLabel({
   tokenId,
@@ -131,7 +150,7 @@ export default function MemeSubscriptionRow(
     first: boolean;
     date: SeasonMintRow | null;
     artwork?: ReactElement | undefined;
-    refresh: () => void;
+    refresh: (scope?: "eligibility") => void;
     variant?: "default" | "compact";
     balanceLabel?: string;
     subscribedView?: boolean;
@@ -144,7 +163,7 @@ export default function MemeSubscriptionRow(
   const locale = useBrowserLocale();
   const forecastEligibility = props.subscription.eligibility_count;
   const hasForecast = !isCompact && forecastEligibility !== undefined;
-  const showRequestedQuantity =
+  const hasUnconfirmedEligibility =
     hasForecast &&
     (forecastEligibility === null ||
       props.subscription.eligibility_is_estimate === true);
@@ -172,26 +191,33 @@ export default function MemeSubscriptionRow(
     !!props.subscription.subscribed
   );
 
-  const subscribedCount = useMemo<number>(
-    () => props.subscription.subscribed_count ?? 1,
-    [props.subscription.subscribed_count]
-  );
-
-  const [selectedCount, setSelectedCount] = useState<number>(subscribedCount);
+  const subscribedCount = props.subscription.subscribed_count ?? 1;
+  const [savedEdit, setSavedEdit] = useState<{
+    previousCount: number;
+    count: number;
+  } | null>(null);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  if (savedEdit && savedEdit.previousCount !== subscribedCount) {
+    setSavedEdit(null);
+  }
+  const savedCount =
+    savedEdit?.previousCount === subscribedCount
+      ? savedEdit.count
+      : subscribedCount;
+  const selectedCount = pendingCount ?? savedCount;
+  const showFullRequest =
+    hasUnconfirmedEligibility || (hasForecast && !props.minting_today);
+  const showRequestedQuantity =
+    hasUnconfirmedEligibility ||
+    (showFullRequest && savedCount > rowEligibility);
   const displayedCount = Math.max(
     0,
-    showRequestedQuantity
-      ? selectedCount
-      : Math.min(selectedCount, rowEligibility)
+    showFullRequest ? selectedCount : Math.min(selectedCount, rowEligibility)
   );
   const countOptions = useMemo(
     () => Array.from({ length: requestLimit }, (_, i) => i + 1),
     [requestLimit]
   );
-
-  useEffect(() => {
-    setSelectedCount(subscribedCount);
-  }, [subscribedCount]);
 
   const { final, hasNoAllocation } = useSubscriptionAllocationStatus({
     profileKey: props.profileKey,
@@ -205,7 +231,8 @@ export default function MemeSubscriptionRow(
     setSubscribed(!!props.subscription.subscribed);
   }, [props.subscription.subscribed]);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
+  const isSubmitting = isToggling || pendingCount !== null;
   const isToggleDisabled =
     props.readonly ||
     isSubmitting ||
@@ -241,7 +268,7 @@ export default function MemeSubscriptionRow(
       subscribed: boolean;
     }
 
-    setIsSubmitting(true);
+    setIsToggling(true);
     try {
       const { success } = await requestAuth();
       if (!success) {
@@ -284,7 +311,7 @@ export default function MemeSubscriptionRow(
       });
       return;
     } finally {
-      setIsSubmitting(false);
+      setIsToggling(false);
     }
   };
 
@@ -300,11 +327,10 @@ export default function MemeSubscriptionRow(
       count: number;
     }
 
-    setIsSubmitting(true);
+    setPendingCount(value);
     try {
       const { success } = await requestAuth();
       if (!success) {
-        setSelectedCount(subscribedCount);
         return;
       }
 
@@ -318,9 +344,10 @@ export default function MemeSubscriptionRow(
           token_id: props.subscription.token_id,
           count: value,
         },
+        errorMode: "structured",
       });
       const responseCount = response.count;
-      setSelectedCount(responseCount);
+      setSavedEdit({ previousCount: subscribedCount, count: responseCount });
       setToast({
         title: "Subscription count updated.",
         description: `${props.title} #${props.subscription.token_id}: ${responseCount}.`,
@@ -334,11 +361,14 @@ export default function MemeSubscriptionRow(
         ],
       });
     } catch (e: unknown) {
-      setSelectedCount(subscribedCount);
+      const eligibilityChanged = isOverEligibility(e);
+      if (eligibilityChanged) props.refresh("eligibility");
       setToast({
         type: "error",
         title: "Couldn't update subscription count.",
-        description: "Please try again.",
+        description: eligibilityChanged
+          ? "Eligibility changed. Check the refreshed options before trying again."
+          : "Please try again.",
         details: getToastErrorDetails(
           e,
           "Could not update subscription count."
@@ -346,13 +376,12 @@ export default function MemeSubscriptionRow(
       });
       return;
     } finally {
-      setIsSubmitting(false);
+      setPendingCount(null);
     }
   };
 
   const handleCountChange = async (value: string): Promise<void> => {
     const nextValue = Number.parseInt(value, 10);
-    setSelectedCount(nextValue);
     await handleUpdateSubscriptionCount(nextValue);
   };
 
@@ -392,15 +421,9 @@ export default function MemeSubscriptionRow(
       );
     }
 
-    const selectorCount =
-      hasForecast && requestLimit > 0 && !props.minting_today
-        ? Math.max(0, selectedCount)
-        : displayedCount;
-    const selectorShowsRequest =
-      showRequestedQuantity || selectorCount > rowEligibility;
     const isCountSelectDisabled =
       requestLimit < 1 ||
-      (disableWhenSingleOption && requestLimit === 1 && selectorCount === 1) ||
+      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1) ||
       props.readonly ||
       isSubmitting ||
       props.minting_today;
@@ -409,7 +432,7 @@ export default function MemeSubscriptionRow(
       <span
         className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountSelectDisabled ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
       >
-        {selectorShowsRequest && (
+        {showRequestedQuantity && (
           <span className="tw-pl-2 tw-text-meta tw-text-iron-400">
             {t(locale, "subscriptions.upcoming.requestedQuantity")}
           </span>
@@ -421,13 +444,13 @@ export default function MemeSubscriptionRow(
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
                 : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
             }
-            value={selectorCount}
+            value={displayedCount}
             disabled={isCountSelectDisabled}
             onChange={(e) => {
               handleCountChange(e.target.value).catch(() => undefined);
             }}
             aria-label={
-              selectorShowsRequest
+              showFullRequest
                 ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
                     title: props.title,
                     token: formatInteger(locale, props.subscription.token_id),
@@ -437,7 +460,7 @@ export default function MemeSubscriptionRow(
                   })
             }
           >
-            {(requestLimit < 1 || selectorCount === 0) && (
+            {(requestLimit < 1 || displayedCount === 0) && (
               <option
                 value={0}
                 disabled={requestLimit > 0}
@@ -455,9 +478,9 @@ export default function MemeSubscriptionRow(
                 {formatInteger(locale, num)}
               </option>
             ))}
-            {selectorCount > requestLimit && (
-              <option value={selectorCount} disabled>
-                {formatInteger(locale, selectorCount)}
+            {displayedCount > requestLimit && (
+              <option value={displayedCount} disabled>
+                {formatInteger(locale, displayedCount)}
               </option>
             )}
           </select>

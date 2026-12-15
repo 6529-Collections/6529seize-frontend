@@ -24156,9 +24156,10 @@ paths:
                 $ref: "#/components/schemas/SubscriptionCountResponse"
         "400":
           description: >-
-            Not enough balance, NFT already released, or exceeds eligibility. A
-            signed record that does not verify or does not state the request
-            gets INVALID_SIGNED_RECORD, with the reason in `reason`.
+            Not enough balance, NFT already released, or exceeds eligibility
+            (OVER_ELIGIBILITY). A signed record that does not verify or does not
+            state the request gets INVALID_SIGNED_RECORD, with the reason in
+            `reason`.
         "403":
           description: User can only change subscription mode for their own consolidation
         "409":

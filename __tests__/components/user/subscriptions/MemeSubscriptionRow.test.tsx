@@ -4,6 +4,7 @@ import {
   createMockAuthContext,
   renderWithAuth,
 } from "@/__tests__/utils/testContexts";
+import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import MemeSubscriptionRow from "@/components/user/subscriptions/MemeSubscriptionRow";
 import { useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -16,6 +17,7 @@ jest.mock("@tanstack/react-query", () => ({
 }));
 
 jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
   commonApiFetch: jest.fn(),
   commonApiPost: jest.fn(),
 }));
@@ -226,6 +228,7 @@ describe("MemeSubscriptionRow", () => {
       expect(commonApiPost).toHaveBeenCalledWith({
         endpoint: "subscriptions/test-key/subscription-count",
         body: { contract: "0x123", token_id: 478, count: 1 },
+        errorMode: "structured",
       });
       expect(refresh).toHaveBeenCalledTimes(1);
       expect(quantity).toHaveValue("1");
@@ -272,6 +275,7 @@ describe("MemeSubscriptionRow", () => {
       expect(commonApiPost).toHaveBeenCalledWith({
         endpoint: "subscriptions/test-key/subscription-count",
         body: { contract: "0x123", token_id: 478, count: 11 },
+        errorMode: "structured",
       });
       expect(quantity).toBeEnabled();
       expect(quantity).toHaveValue("11");
@@ -279,7 +283,8 @@ describe("MemeSubscriptionRow", () => {
   });
 
   it("shows a saved request above this card's eligibility until mint day", async () => {
-    jest.mocked(commonApiPost).mockResolvedValue({ count: 7 });
+    const update = createDeferredPromise<{ count: number }>();
+    jest.mocked(commonApiPost).mockReturnValue(update.promise);
     const refresh = jest.fn();
     const row = (subscribedCount: number, mintingToday = false) => (
       <MemeSubscriptionRow
@@ -307,10 +312,18 @@ describe("MemeSubscriptionRow", () => {
     });
 
     const quantity = screen.getByRole("combobox");
+    const quantityName = "Requested quantity for The Memes #597";
     expect(quantity).toHaveValue("5");
+    expect(quantity).toHaveAccessibleName(quantityName);
     expect(screen.getByText("Eligibility x5")).toBeVisible();
     fireEvent.change(quantity, { target: { value: "7" } });
 
+    expect(quantity).toHaveValue("7");
+    expect(quantity).toHaveAccessibleName(quantityName);
+    expect(
+      screen.queryByText("Requested", { exact: true })
+    ).not.toBeInTheDocument();
+    update.resolve({ count: 7 });
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledTimes(1);
       expect(quantity).toBeEnabled();
@@ -319,6 +332,7 @@ describe("MemeSubscriptionRow", () => {
     expect(commonApiPost).toHaveBeenCalledWith({
       endpoint: "subscriptions/test-key/subscription-count",
       body: { contract: "0x123", token_id: 597, count: 7 },
+      errorMode: "structured",
     });
     expect(quantity).toHaveAccessibleName(
       "Requested quantity for The Memes #597"
@@ -334,6 +348,99 @@ describe("MemeSubscriptionRow", () => {
     expect(mintDayQuantity).toHaveValue("5");
     expect(commonApiPost).toHaveBeenCalledTimes(1);
   });
+
+  it("shows a visitor the same confirmed-card request and mint-day quantity as the owner", () => {
+    const row = (mintingToday: boolean) => (
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 597,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 7,
+          eligibility_count: 5,
+          eligibility_is_estimate: false,
+        }}
+        eligibilityCount={10}
+        minting_today={mintingToday}
+        readonly
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />
+    );
+    const { rerender } = renderWithAuth(row(false));
+    const quantity = () =>
+      screen.getByRole("group", {
+        name: "Subscription quantity for The Memes #597",
+      });
+
+    expect(quantity()).toHaveTextContent("Requested 7");
+    expect(screen.getByText("Eligibility x5")).toBeVisible();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    rerender(row(true));
+    expect(quantity()).toHaveTextContent(/^5$/);
+  });
+
+  it.each(["coded", "old API"])(
+    "refreshes eligibility on a %s rejection and restores the saved request",
+    async (kind) => {
+      const message =
+        "Eligibility count for Meme #597 is 5. You cannot increase the subscription count beyond this limit.";
+      jest.mocked(commonApiPost).mockRejectedValue(
+        Object.assign(new Error(message), {
+          status: 400,
+          response: {
+            body: {
+              error: message,
+              ...(kind === "coded" && { code: "OVER_ELIGIBILITY" }),
+            },
+          },
+        })
+      );
+      const refresh = jest.fn();
+      const row = (eligibilityCount: number) => (
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 597,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 7,
+            eligibility_count: eligibilityCount,
+          }}
+          eligibilityCount={eligibilityCount}
+          readonly={false}
+          refresh={refresh}
+          first={false}
+          date={null}
+        />
+      );
+      const { rerender } = renderWithAuth(row(10), {
+        requestAuth: jest.fn().mockResolvedValue({ success: true }),
+      });
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "9" },
+      });
+      await waitFor(() => {
+        expect(refresh).toHaveBeenCalledWith("eligibility");
+        expect(screen.getByRole("combobox")).toHaveValue("7");
+      });
+      rerender(row(5));
+      expect(screen.getByRole("combobox")).toHaveValue("7");
+      expect(screen.getByText("Requested", { exact: true })).toBeVisible();
+      expect(screen.getByRole("option", { name: "5" })).toBeEnabled();
+      expect(screen.getByRole("option", { name: "7" })).toBeDisabled();
+      expect(
+        screen.queryByRole("option", { name: "9" })
+      ).not.toBeInTheDocument();
+      expect(commonApiPost).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("allows opt-in when only the target card has a positive estimate", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ subscribed: true });
@@ -742,10 +849,13 @@ describe("Upcoming quantity eligibility changes", () => {
     expect(commonApiPost).not.toHaveBeenCalled();
   });
 
-  it("clamps the initial value and follows a refreshed automatic quantity", () => {
+  it("uses global eligibility and the legacy quantity display when the API omits forecasts", () => {
     const { rerender } = render(row(10));
     const selector = screen.getByRole("combobox");
     expect(selector).toHaveValue("10");
+    expect(screen.getByText("/ 10")).toBeVisible();
+    expect(screen.getAllByRole("option")).toHaveLength(10);
+    expect(screen.queryByText("Eligibility x10")).not.toBeInTheDocument();
     rerender(row(24, 24));
     expect(selector).toHaveValue("24");
     expect(commonApiPost).not.toHaveBeenCalled();
@@ -775,6 +885,7 @@ describe("Upcoming quantity eligibility changes", () => {
       expect(commonApiPost).toHaveBeenCalledWith({
         endpoint: "subscriptions/test-key/subscription-count",
         body: { contract: "0x123", token_id: 558, count: 11 },
+        errorMode: "structured",
       })
     );
     await waitFor(() => expect(screen.getByRole("combobox")).toBeEnabled());
@@ -798,6 +909,7 @@ describe("Upcoming quantity eligibility changes", () => {
     expect(commonApiPost).toHaveBeenCalledWith({
       endpoint: "subscriptions/test-key/subscription-count",
       body: { contract: "0x123", token_id: 558, count: 9 },
+      errorMode: "structured",
     });
     expect(commonApiPost).toHaveBeenCalledTimes(1);
   });

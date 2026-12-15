@@ -42,7 +42,7 @@ export default function UserPageSubscriptionsUpcoming(
     details: SubscriptionDetails | undefined;
     memes_subscriptions: NFTSubscription[];
     readonly: boolean;
-    refresh: () => void;
+    refresh: (scope?: "eligibility") => void;
     loading?: boolean | undefined;
     error?: boolean | undefined;
     detailsError?: boolean | undefined;

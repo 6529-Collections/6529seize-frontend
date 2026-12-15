@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import type { ApiSubscriptionCoverage } from "../../generated/models/ApiSubscriptionCoverage";
 import { ApiSubscriptionCoverageMode as Mode } from "../../generated/models/ApiSubscriptionCoverageMode";
 import { ApiSubscriptionCoverageStatus as Status } from "../../generated/models/ApiSubscriptionCoverageStatus";
@@ -22,6 +23,38 @@ const phase = process.env["SUBSCRIPTION_AUDIT_PHASE"] ?? "after";
 const fullAudit = Boolean(process.env["SUBSCRIPTION_AUDIT_PHASE"]);
 const SUBSCRIPTION_PROFILE_KEY = "0x0000000000000000000000000000000000000529";
 const SUBSCRIPTION_CONTRACT = "0x33fd426905f149f8376e227d0c9d3340aad17af1";
+
+async function setSubscriptionViewer(page: Page, owner: boolean) {
+  await page.addInitScript(
+    ({ owner, address }) => {
+      document.cookie = "essential-cookies-consent=true; path=/";
+      document.cookie = "performance-cookies-consent=false; path=/";
+      if (!owner) return;
+      const token = [
+        btoa(JSON.stringify({ alg: "none", typ: "JWT" })),
+        btoa(JSON.stringify({ sub: address, exp: 2000000000 })),
+        "",
+      ].join(".");
+      localStorage.setItem("6529-wallet-active-address", address);
+      localStorage.setItem(
+        "6529-wallet-accounts",
+        JSON.stringify([
+          {
+            address,
+            jwt: token,
+            role: null,
+            refreshToken: null,
+            authSessionVersion: "v2",
+            profileId: "00000000-0000-4000-8000-000000000531",
+            profileHandle: "playwright",
+          },
+        ])
+      );
+    },
+    { owner, address: SUBSCRIPTION_PROFILE_KEY }
+  );
+}
+
 const point = (token_id: number) => ({
   token_id,
   mint_at: new Date(Date.UTC(2026, 10, 16 + (token_id - 575) * 2, 15, 40)),
@@ -409,6 +442,113 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     ).toHaveText(/5\s*\/\s*5/);
   });
 
+  test("refreshes stale eligibility after a rejected quantity edit", async ({
+    page,
+    context,
+  }, testInfo) => {
+    testInfo.skip(
+      !testInfo.project.name.startsWith("web-"),
+      "Exercises the profile subscription selector on the web."
+    );
+    test.setTimeout(240000);
+    await hideNextDevOverlay(context);
+    await setSubscriptionViewer(page, true);
+    await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));
+    await installSubscriptionFixtures(page);
+
+    const postedCounts: number[] = [];
+    const detailsRefreshes: string[] = [];
+    const upcomingRefreshes: string[] = [];
+    await page.route(
+      (url) => url.pathname.includes("/subscriptions/consolidation/details/"),
+      async (route) => {
+        const refresh = new URL(route.request().url()).searchParams.get(
+          "refresh"
+        );
+        if (refresh) detailsRefreshes.push(refresh);
+        await route.fulfill({
+          json: {
+            balance: 1,
+            automatic: false,
+            subscribe_all_editions: false,
+            subscription_eligibility_count:
+              postedCounts.length && refresh ? 5 : 10,
+          },
+        });
+      }
+    );
+    await page.route(
+      (url) =>
+        url.pathname.includes("/subscriptions/consolidation/upcoming-memes/"),
+      async (route) => {
+        const refresh = new URL(route.request().url()).searchParams.get(
+          "refresh"
+        );
+        if (refresh) upcomingRefreshes.push(refresh);
+        await route.fulfill({
+          json: [
+            {
+              token_id: 596,
+              contract: SUBSCRIPTION_CONTRACT,
+              subscribed: true,
+              subscribed_count: 7,
+              eligibility_count: postedCounts.length && refresh ? 5 : 10,
+              eligibility_is_estimate: false,
+            },
+          ],
+        });
+      }
+    );
+    await page.route(
+      (url) => url.pathname.endsWith("/subscription-count"),
+      async (route) => {
+        const { count } = route.request().postDataJSON() as { count: number };
+        postedCounts.push(count);
+        await route.fulfill({
+          status: 400,
+          json: {
+            code: "OVER_ELIGIBILITY",
+            error: "Eligibility count for Meme #596 is 5.",
+          },
+        });
+      }
+    );
+    await page.goto("/playwright/subscriptions", {
+      waitUntil: "domcontentloaded",
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+
+    const upcoming = page.getByRole("region", { name: "Upcoming Drops" });
+    const quantity = upcoming.getByRole("combobox", {
+      name: "Requested quantity for The Memes #596",
+    });
+    await expect(quantity).toHaveValue("7", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      quantity.getByRole("option", { name: "10", exact: true })
+    ).toBeEnabled();
+    await quantity.selectOption("9");
+
+    await expect(
+      upcoming.getByText("Eligibility x5", { exact: true })
+    ).toBeVisible();
+    await expect(quantity).toHaveValue("7");
+    await expect(
+      upcoming.getByText("Requested", { exact: true })
+    ).toBeVisible();
+    await expect(
+      quantity.getByRole("option", { name: "5", exact: true })
+    ).toBeEnabled();
+    await expect(
+      quantity.getByRole("option", { name: "7", exact: true })
+    ).toBeDisabled();
+    await expect(
+      quantity.getByRole("option", { name: "9", exact: true })
+    ).toHaveCount(0);
+    expect(postedCounts).toEqual([9]);
+    expect(detailsRefreshes).toHaveLength(1);
+    expect(upcomingRefreshes).toEqual(detailsRefreshes);
+  });
+
   for (const owner of [true, false]) {
     test(`keeps subscription states clear as ${owner ? "owner" : "visitor"}`, async ({
       page,
@@ -418,35 +558,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       await hideNextDevOverlay(context);
       await page.clock.install({ time: new Date("2026-11-16T10:00:00Z") });
       await page.clock.setFixedTime(new Date("2026-11-16T10:00:00Z"));
-      await page.addInitScript(
-        ({ owner }) => {
-          document.cookie = "essential-cookies-consent=true; path=/";
-          document.cookie = "performance-cookies-consent=false; path=/";
-          if (!owner) return;
-          const address = "0x0000000000000000000000000000000000000529";
-          const token = [
-            btoa(JSON.stringify({ alg: "none", typ: "JWT" })),
-            btoa(JSON.stringify({ sub: address, exp: 2000000000 })),
-            "",
-          ].join(".");
-          localStorage.setItem("6529-wallet-active-address", address);
-          localStorage.setItem(
-            "6529-wallet-accounts",
-            JSON.stringify([
-              {
-                address,
-                jwt: token,
-                role: null,
-                refreshToken: null,
-                authSessionVersion: "v2",
-                profileId: "00000000-0000-4000-8000-000000000531",
-                profileHandle: "playwright",
-              },
-            ])
-          );
-        },
-        { owner }
-      );
+      await setSubscriptionViewer(page, owner);
       await installSubscriptionFixtures(page);
       let current: (typeof states)[number][1] = states[0]![1];
       let finalResponse: Promise<void> | undefined;

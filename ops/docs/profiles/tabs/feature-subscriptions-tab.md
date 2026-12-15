@@ -385,9 +385,12 @@ On the web and Android, the tab appears after the page loads.
   - rows without a separate eligibility badge display a saved quantity of 11
     as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
     to 12 and data refreshes. When a card has its own eligibility badge, the
-    editable selector shows the full saved request. It labels the quantity
-    `Requested` if it exceeds the card's eligibility. On mint day, the
-    confirmed quantity is capped by the card's eligibility
+    upcoming row shows the full saved request to owners and visitors. It
+    labels the quantity `Requested` if it exceeds the card's eligibility. On
+    mint day, the confirmed quantity is capped by the card's eligibility
+  - if eligibility changes before a quantity edit is accepted, the page
+    refreshes the available options. The previous request stays saved until
+    the owner submits another quantity
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:
