@@ -358,7 +358,10 @@ function checkResume(
 /**
  * An archive: not archived already, at the settings version signed; past
  * DRAFT only by the wave's controller; never the wave's designated
- * decision. The 6529 Network takes it at any time.
+ * decision. A result being counted doesn't stop it: the 6529 Network's
+ * archive doesn't apply P40 8.8's check 5, so it is accepted while a
+ * result is due. The decision is written ARCHIVED with phase SETTLING, and
+ * that result is still counted afterwards.
  */
 function checkArchive(
   admin: Extract<NetworkDecisionAdmin, { action: "archive" }>,
