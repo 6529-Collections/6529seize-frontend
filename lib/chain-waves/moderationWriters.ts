@@ -57,6 +57,18 @@ const LATE_DRAFT =
 const DISQUALIFY_PENDING =
   "The disqualification was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
 
+/**
+ * The refusal for an entry whose decision has a result waiting to be
+ * counted (RESULT_PENDING), with that decision, so the dialog can offer
+ * to count it. Nothing was signed.
+ */
+export class ChainResultPendingError extends ChainOperationError {
+  constructor(readonly decisionId: Hex) {
+    super("rejected", COUNTING, "RESULT_PENDING");
+    this.name = "ChainResultPendingError";
+  }
+}
+
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
 };
@@ -254,7 +266,7 @@ export async function disqualifyChainEntry(
   }
   const decision = await getCheckedDecision(entry.decisionId, signal);
   if (isCounting(decision)) {
-    refuse(COUNTING);
+    throw new ChainResultPendingError(decision.decisionId);
   }
   // The chain checks the result time at the block's time, not the head's.
   if (resultSoon(decision, Date.now())) {

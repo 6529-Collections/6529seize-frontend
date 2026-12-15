@@ -119,7 +119,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("votes", "entry", "SUBMISSION_CREATE", link(WAVES)),
     row("votes", "withdraw", "SUBMISSION_WITHDRAW", link(WAVES)),
     row("votes", "voteRelease", "VOTE_RELEASE", NOT_YET),
-    row("votes", "settle", "SETTLEMENT_REQUEST", APP),
+    row("votes", "settle", "SETTLEMENT_REQUEST", link(WAVES)),
     row("votes", "ballot", "POLL_BALLOT_SET", link(WAVES)),
     row("votes", "poll", "POLL_CREATE", NOT_YET),
     row("votes", "decision", "DECISION_CREATE", link(WAVES)),

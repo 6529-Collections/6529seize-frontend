@@ -15,6 +15,7 @@ describe("museumSitemapEntries", () => {
       "https://6529.io/museum/network/decisions",
       "https://6529.io/museum/network/essays",
       "https://6529.io/museum/network/about",
+      "https://6529.io/museum/network/faq",
     ]);
   });
 
@@ -37,7 +38,7 @@ describe("museumSitemapEntries", () => {
     });
     const urls = entries.map((entry) => entry.url);
 
-    expect(urls).toHaveLength(7 + 9);
+    expect(urls).toHaveLength(8 + 9);
     expect(urls).toEqual(
       expect.arrayContaining([
         "https://6529.io/museum/network/works/6529NM-W-0001",
@@ -74,7 +75,7 @@ describe("museumSitemapEntries", () => {
         } as never,
       ],
     }).map((entry) => entry.url);
-    expect(urls).toHaveLength(7 + 1 + 9 + 10_000);
+    expect(urls).toHaveLength(8 + 1 + 9 + 10_000);
     expect(urls).toEqual(
       expect.arrayContaining([
         "https://6529.io/museum/network/series/chromie-squiggle/squiggles",
@@ -87,6 +88,6 @@ describe("museumSitemapEntries", () => {
       ...empty,
       series: [{ href: `${M}/series/century`, slug: "century" } as never],
     });
-    expect(century).toHaveLength(7 + 1);
+    expect(century).toHaveLength(8 + 1);
   });
 });

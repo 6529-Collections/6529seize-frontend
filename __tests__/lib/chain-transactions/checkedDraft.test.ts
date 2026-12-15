@@ -17,34 +17,68 @@ import {
   txHeader,
   txIdOf,
 } from "@/lib/chain/codec/envelope";
-import type { CeType } from "@/lib/chain/codec/schema";
+import { familyOperation } from "@/lib/chain/codec/ops";
+import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
 import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError, digestOf } from "@/lib/chain-identity/operation";
-import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import {
+  pinnedTypes,
+  type PinnedTypes,
+} from "@/lib/chain-identity/typedDataTypes";
 import * as envelope from "@/lib/chain/codec/envelope";
 import * as typedDataTypes from "@/lib/chain-identity/typedDataTypes";
 import {
+  MORE_SIGNERS_PROBLEM,
+  OTHER_ACTION_PROBLEM,
+  OTHER_VERSION_PROBLEM,
+} from "@/lib/chain-transactions/askRefusal";
+import {
   type CheckedDraft,
   checkedDraft,
-  CLOCK_PROBLEM,
   draftProblems,
-  type DraftAsk,
-  type DraftCheckContext,
+  NOT_YET_PROBLEM,
 } from "@/lib/chain-transactions/checkedDraft";
+import type {
+  DraftAsk,
+  DraftCheckContext,
+} from "@/lib/chain-transactions/draftAsk";
+import { CLOCK_PROBLEM } from "@/lib/chain-transactions/draftHeader";
 import { opSchemasOf } from "@/lib/chain-transactions/opSchema";
-import { readNetwork } from "@/lib/chain-transactions/reads";
+import { type Cover, readNetwork } from "@/lib/chain-transactions/reads";
 import {
   SIGNED_OPS,
   type SignedOpName,
 } from "@/lib/chain-transactions/signedOps";
-import { draftChecked, signAndSubmit } from "@/lib/chain-transactions/flow";
-import { CHAIN_OPS } from "@/tests/support/chainOps";
+import {
+  draftChecked,
+  draftRequest,
+  quote,
+  signAndSubmit,
+} from "@/lib/chain-transactions/flow";
+import {
+  CHAIN_OPS,
+  type ChainOpCase,
+  SCHEMA_REF,
+} from "@/tests/support/chainOps";
+import { FAMILY_OPS } from "@/lib/chain/codec/families";
+import type { FamilyOp, OpFamily } from "@/lib/chain/codec/families/types";
 import {
   MERGE_VECTORS,
-  NONCE_SKIP_E6,
+  OP_EXAMPLES,
   OP_TYPE_VECTORS,
 } from "./fixtures/signedOpVectors";
+import { FAMILY_FIXTURES } from "./fixtures/families";
+import {
+  EXAMPLE_BATCH_ROW,
+  EXAMPLE_CHOICE_ROW,
+  EXAMPLE_FAMILY,
+  EXAMPLE_PAYMENT,
+  EXAMPLE_PAYMENT_ROW,
+  EXAMPLE_PROPOSE_ROW,
+  withExampleFamily,
+  type WithExample,
+} from "../chain/codec/fixtures/exampleFamily";
 import { fundIdentity } from "@/lib/chain-identity/identityOps";
 import {
   ChainNonceGoneError,
@@ -193,9 +227,26 @@ function codecValue(type: CeType, value: unknown): unknown {
   return value;
 }
 
+/** An operation as SIGNED_OPS holds it. */
+type Signed = (typeof SIGNED_OPS)[SignedOpName];
+
+/**
+ * The key GET /v1/ops gives the form of a variant body `op` is: its case,
+ * or its action's "opType/opVersion"; null for an operation with one body.
+ */
+function formKey(op: Signed): string | null {
+  if (op.codec.variantCase !== undefined) {
+    return String(op.codec.variantCase);
+  }
+  return op.pair === undefined ? null : `${op.pair[0]}/${op.pair[1]}`;
+}
+
 /** The body as the node writes it: each left-out optional field as its zero. */
-function nodeBody(ask: DraftAsk): Record<string, unknown> {
-  const { codec, optional } = SIGNED_OPS[ask.opType];
+function nodeBody(
+  ask: DraftAsk,
+  signed: Signed = SIGNED_OPS[ask.opType]
+): Record<string, unknown> {
+  const { codec, optional } = signed;
   const body: Record<string, unknown> = { ...ask.body };
   for (const [name, type] of codec.body.fields) {
     if (optional.includes(name)) {
@@ -210,9 +261,9 @@ function codecTx(
   ask: DraftAsk,
   header: Header,
   body: Record<string, unknown>,
-  network: Hex
+  network: Hex,
+  op = SIGNED_OPS[ask.opType].codec
 ) {
-  const op = SIGNED_OPS[ask.opType].codec;
   const h = txHeader({
     ruleVersion: Number(header["ruleVersion"]),
     principal: header["principal"] as Hex,
@@ -239,7 +290,10 @@ function codecTx(
   >[0];
 }
 
-/** A draft as the gateway answers it, consistent in itself. */
+/**
+ * A draft as the gateway answers it, consistent in itself; of `o.signed`
+ * under `o.types` where SIGNED_OPS and the pinned types don't hold it.
+ */
 function nodeDraft(
   ask: DraftAsk,
   o: {
@@ -248,13 +302,16 @@ function nodeDraft(
     network?: Hex;
     fee?: Partial<ChainDraft["fee"]>;
     typedExtra?: (typed: ChainTypedData) => ChainTypedData;
+    signed?: Signed;
+    types?: PinnedTypes | null;
   } = {}
 ): ChainDraft {
-  const { codec } = SIGNED_OPS[ask.opType];
+  const signed = o.signed ?? SIGNED_OPS[ask.opType];
+  const { codec } = signed;
   const primary = codec.primaryType;
-  const types = pinnedTypes(primary) ?? {};
+  const types = o.types ?? pinnedTypes(primary) ?? {};
   const header = nodeHeader(ask, o.header);
-  const body = o.body ?? nodeBody(ask);
+  const body = o.body ?? nodeBody(ask, signed);
   const network = o.network ?? NETWORK;
   let typedData: ChainTypedData = {
     domain: { name: "6529 Network", version: "1", salt: network },
@@ -272,12 +329,12 @@ function nodeDraft(
   if (o.typedExtra) {
     typedData = o.typedExtra(typedData);
   }
-  const tx = codecTx(ask, header, body, network);
+  const tx = codecTx(ask, header, body, network, codec);
   return {
     txId: txIdOf(tx),
     opType: codec.opType,
-    opName: ask.opType,
-    opVersion: 1,
+    opName: codec.name,
+    opVersion: codec.opVersion,
     typedData,
     unsigned: toHex(encodeUnsignedTx(tx)),
     envelope: { networkId: network, header },
@@ -729,6 +786,462 @@ describe("the nonce a Send or a Claim takes at Sign", () => {
   });
 });
 
+describe("a change more than the wallet's own key signs", () => {
+  const MEMBER: Hex = "0x4444444444444444444444444444444444444444";
+  const COSIGNER: Hex = "0x5555555555555555555555555555555555555555";
+  const MERGED: Hex = "0x6666666666666666666666666666666666666666";
+
+  it.each([
+    ["a member key for entry 0", { member: MEMBER }],
+    ["signature entries", { signers: [{ role: 2, signer: COSIGNER }] }],
+    ["no signature entries, named", { signers: [] }],
+    ["co-signers", { cosigners: [COSIGNER] }],
+    ["a merge's other side", { mergeSources: [MERGED] }],
+  ] as const)(
+    "is refused before signing until the page checks its entries: %s",
+    (_name, over) => {
+      const draft = nodeDraft(sendAsk());
+      const ask = sendAsk(over);
+      expect(draftProblems(draft, ask, ctx)).toEqual([MORE_SIGNERS_PROBLEM]);
+      expect(() => checkedDraft(draft, ask, ctx)).toThrow(ChainOperationError);
+    }
+  );
+
+  const COVER: Cover = {
+    allowanceId: `0x${"77".repeat(32)}`,
+    sponsor: "0x7777777777777777777777777777777777777777",
+    covers: ["BALANCE_TRANSFER"],
+    address: false,
+    left: 10n ** 18n,
+    expiresAt: 1_900_000_000_000,
+    paysFailures: false,
+  };
+
+  it.each<[string, Partial<DraftAsk>]>([
+    ["a member key for entry 0", { member: MEMBER }],
+    ["no signature entries, named", { signers: [] }],
+    ["co-signers", { cosigners: [COSIGNER] }],
+    ["a merge's other side", { mergeSources: [MERGED] }],
+    ["another version", { opVersion: 2 }],
+    [
+      "an operation the page doesn't sign",
+      { opType: "toString" as SignedOpName },
+    ],
+  ])(
+    "is refused before anything is asked of the node: %s",
+    async (_name, over) => {
+      const asked: ChainDraftRequest[] = [];
+      const drafter = async (request: ChainDraftRequest) => {
+        asked.push(request);
+        return nodeDraft(sendAsk());
+      };
+      const ask = sendAsk(over);
+      const refused = { reason: "draft_mismatch", resultName: "DRAFT_REFUSED" };
+      await expect(
+        draftChecked(ask, ctx, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      await expect(
+        quote(() => ask, null, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      await expect(
+        quote(() => ask, COVER, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      // The sponsored ask alone, beside an own-fee ask the page signs.
+      await expect(
+        quote((c) => (c === null ? sendAsk() : ask), COVER, undefined, drafter)
+      ).rejects.toMatchObject(refused);
+      expect(asked).toEqual([]);
+    }
+  );
+
+  it("would be drafted with its member key and its own lists as given, and leaves out a list not given", () => {
+    const named = draftRequest(
+      sendAsk({
+        member: MEMBER,
+        cosigners: [COSIGNER],
+        mergeSources: [MERGED],
+      })
+    );
+    const plain = draftRequest(sendAsk());
+    expect(named).toMatchObject({
+      signer: SIGNER,
+      member: MEMBER,
+      cosigners: [COSIGNER],
+      mergeSources: [MERGED],
+    });
+    expect(Object.keys(plain)).toEqual(
+      expect.not.arrayContaining(["member", "cosigners", "mergeSources"])
+    );
+    expect(plain).toMatchObject({ signer: SIGNER });
+  });
+});
+
+describe("the version of a change", () => {
+  it("is refused when it isn't the one the page's codec writes", () => {
+    const draft = nodeDraft(sendAsk());
+    const ask = sendAsk({ opVersion: 2 });
+    expect(draftProblems(draft, ask, ctx)).toEqual([OTHER_VERSION_PROBLEM]);
+    expect(() => checkedDraft(draft, ask, ctx)).toThrow(ChainOperationError);
+  });
+
+  describe("of a family's operation at version 2, its structs nested two deep", () => {
+    const listed = CHAIN_OPS.filter((op) => op.listed);
+    const batchAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
+      opType: "EXAMPLE_BATCH" as SignedOpName,
+      opVersion: 2,
+      principal: null,
+      keyType: 1,
+      signer: SIGNER,
+      nonceLane: 0,
+      body: {
+        legs: [
+          { amount: "5", to: { id: word(TO) } },
+          { amount: "7000000000000", to: { id: OTHER_IDENTITY } },
+        ],
+      },
+      ...over,
+    });
+    /** The made-up family's draft check, with its operation and its draft. */
+    const withBatch = <T>(
+      run: (
+        problems: (ask: DraftAsk, rows?: readonly unknown[]) => string[],
+        signed: Signed,
+        draft: ChainDraft
+      ) => T
+    ): T =>
+      withExampleFamily((loaded) => {
+        const signed = loaded.SIGNED_OPS["EXAMPLE_BATCH"] as Signed;
+        const draft = nodeDraft(batchAsk(), {
+          signed,
+          types: loaded.pinnedTypes("ExampleBatch"),
+        });
+        return run(
+          (ask, rows = [...listed, EXAMPLE_BATCH_ROW]) =>
+            loaded.draftProblems(draft, ask, {
+              ...ctx,
+              schemas: opSchemasOf(rows),
+            }),
+          signed,
+          draft
+        );
+      });
+
+    it("passes the whole check", () => {
+      withBatch((problems) => {
+        expect(problems(batchAsk())).toEqual([]);
+      });
+    });
+
+    it("is refused at version 1", () => {
+      withBatch((problems) => {
+        expect(problems(batchAsk({ opVersion: 1 }))).toEqual([
+          OTHER_VERSION_PROBLEM,
+        ]);
+      });
+    });
+
+    it("is refused where the chain lists another version of it only", () => {
+      withBatch((problems) => {
+        expect(
+          problems(batchAsk(), [
+            ...listed,
+            { ...EXAMPLE_BATCH_ROW, opVersion: 1 },
+          ])
+        ).toContain("the chain doesn't take this kind of change");
+      });
+    });
+
+    it("writes its version into the bytes it sends, after its code", () => {
+      withBatch((_problems, signed, draft) => {
+        const ask = batchAsk();
+        const tx = codecTx(
+          ask,
+          nodeHeader(ask),
+          nodeBody(ask, signed),
+          NETWORK,
+          signed.codec
+        );
+        const v2 = encodeUnsignedTx(tx);
+        const v1 = encodeUnsignedTx({ ...tx, op: { ...tx.op, opVersion: 1 } });
+        const at = v2.findIndex((byte, i) => byte !== v1[i]);
+        expect(toHex(v2)).toBe(draft.unsigned);
+        expect(v2.length).toBe(v1.length);
+        expect([...v2.slice(at - 3, at + 1)]).toEqual([0x09, 0xfb, 0x00, 0x02]);
+        expect(v1[at]).toBe(1);
+        expect([...v2.slice(at + 1)]).toEqual([...v1.slice(at + 1)]);
+      });
+    });
+  });
+});
+
+describe("a variant body's form", () => {
+  type Row = (typeof CHAIN_OPS)[number];
+  const rows: readonly Row[] = [
+    ...CHAIN_OPS.filter((op) => op.listed),
+    EXAMPLE_CHOICE_ROW,
+    EXAMPLE_PROPOSE_ROW,
+  ];
+  const PAYEE: Hex = `0x${"3c".repeat(32)}`;
+  const choiceAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
+    opType: "EXAMPLE_CHOICE_TWO" as SignedOpName,
+    opVersion: 1,
+    principal: null,
+    keyType: 1,
+    signer: SIGNER,
+    nonceLane: 0,
+    body: { amount: "7000000000000" },
+    ...over,
+  });
+  const proposeAsk = (over: Partial<DraftAsk> = {}): DraftAsk => ({
+    opType: "EXAMPLE_PROPOSE_PAYMENT" as SignedOpName,
+    opVersion: 2,
+    principal: null,
+    keyType: 1,
+    signer: SIGNER,
+    nonceLane: 0,
+    body: {
+      opType: 0x09fe,
+      opVersion: 1,
+      action: { amount: "5", to: { id: PAYEE } },
+    },
+    ...over,
+  });
+  /** The made-up family's draft check, with the node's draft of `asked`. */
+  const withForm = <T>(
+    asked: DraftAsk,
+    run: (
+      problems: (ask: DraftAsk, listing?: readonly unknown[]) => string[],
+      signed: Signed,
+      draft: ChainDraft,
+      loaded: WithExample
+    ) => T,
+    types?: (pinned: PinnedTypes | null) => PinnedTypes
+  ): T =>
+    withExampleFamily((loaded) => {
+      const signed = loaded.SIGNED_OPS[asked.opType] as Signed;
+      const pinned = loaded.pinnedTypes(signed.codec.primaryType);
+      const draft = nodeDraft(asked, {
+        signed,
+        types: types === undefined ? pinned : types(pinned),
+      });
+      return run(
+        (ask, listing = rows) =>
+          loaded.draftProblems(draft, ask, {
+            ...ctx,
+            schemas: opSchemasOf(listing),
+          }),
+        signed,
+        draft,
+        loaded
+      );
+    });
+  /** The rows with `name`'s row changed, or left out where `change` gives null. */
+  const rowsWith = (
+    name: string,
+    change: (row: Row) => Row | null
+  ): readonly unknown[] =>
+    rows.flatMap((row) => {
+      const changed = row.name === name ? change(row) : row;
+      return changed === null ? [] : [changed];
+    });
+  /** The draft requests the page sends the node for a fee quote of `asked`. */
+  const requested = async (asked: DraftAsk): Promise<ChainDraftRequest[]> => {
+    const out: ChainDraftRequest[] = [];
+    await withForm(asked, (_problems, _signed, draft, loaded) =>
+      loaded.quote(
+        () => asked,
+        null,
+        undefined,
+        async (request) => {
+          out.push(request);
+          return draft;
+        }
+      )
+    );
+    return out;
+  };
+
+  describe("by its case, as SERVING_GRANT's", () => {
+    it("passes the whole check", () => {
+      withForm(choiceAsk(), (problems) => {
+        expect(problems(choiceAsk())).toEqual([]);
+      });
+    });
+
+    it("writes its case after its version, before the case's own body", () => {
+      withForm(choiceAsk(), (_problems, signed, draft) => {
+        const ask = choiceAsk();
+        const { codec } = signed;
+        const tx = codecTx(
+          ask,
+          nodeHeader(ask),
+          nodeBody(ask, signed),
+          NETWORK,
+          codec
+        );
+        const cased = encodeUnsignedTx(tx);
+        const bare = encodeUnsignedTx({
+          ...tx,
+          op: familyOperation(
+            codec.name,
+            codec.opType,
+            codec.primaryType,
+            codec.body,
+            { opVersion: codec.opVersion }
+          ),
+        });
+        const body = encodeCe(codec.body, tx.body as never);
+        const head = bare.slice(0, bare.length - body.length);
+        expect(toHex(cased)).toBe(draft.unsigned);
+        expect([...head.slice(-4)]).toEqual([0x09, 0xfa, 0x00, 0x01]);
+        expect([...cased]).toEqual([...head, 0x00, 0x02, ...body]);
+      });
+    });
+
+    it("is drafted by its operation's name, with its case", async () => {
+      const asked = await requested(choiceAsk());
+      expect(asked).toEqual([
+        expect.objectContaining({
+          opType: "EXAMPLE_CHOICE",
+          opVersion: 1,
+          variantCase: 2,
+        }),
+      ]);
+    });
+
+    it.each([
+      [
+        "under another primary type",
+        (c: ChainOpCase): ChainOpCase | null => ({
+          ...c,
+          primaryType: "ExampleChoiceOther",
+        }),
+      ],
+      [
+        "with another field type",
+        (c: ChainOpCase): ChainOpCase | null => ({
+          ...c,
+          body: [{ name: "amount", type: "uint128" }],
+        }),
+      ],
+      ["not at all", (_c: ChainOpCase): ChainOpCase | null => null],
+    ] as const)(
+      "is refused where the chain lists that case %s",
+      (_name, change) => {
+        const listing = rowsWith("EXAMPLE_CHOICE", (row) => ({
+          ...row,
+          variant: {
+            caseType: "uint16",
+            cases: (row.variant?.cases ?? []).flatMap((c) => {
+              const changed =
+                "variantCase" in c && c.variantCase === 2 ? change(c) : c;
+              return changed === null ? [] : [changed];
+            }),
+          },
+        }));
+        withForm(choiceAsk(), (problems) => {
+          expect(problems(choiceAsk(), listing)).toContain(
+            "it isn't written the way the chain writes this change"
+          );
+        });
+      }
+    );
+
+    it("is refused where the chain lists the operation with one body", () => {
+      const listing = rowsWith("EXAMPLE_CHOICE", (row) => ({
+        ...row,
+        primaryType: "ExampleChoiceTwo",
+        body: [{ name: "amount", type: "uint64" }],
+        variant: null,
+      }));
+      withForm(choiceAsk(), (problems) => {
+        expect(problems(choiceAsk(), listing)).toContain(
+          "it isn't written the way the chain writes this change"
+        );
+      });
+    });
+
+    it("is refused when the node drafts its other case", () => {
+      const one = choiceAsk({
+        opType: "EXAMPLE_CHOICE_ONE" as SignedOpName,
+        body: { to: { id: PAYEE } },
+      });
+      withForm(one, (problems) => {
+        expect(problems(choiceAsk())).toContain(
+          "it isn't written the way the chain writes this change"
+        );
+      });
+    });
+  });
+
+  describe("by the action it carries, as PROPOSAL_CREATE 2's", () => {
+    it("passes the whole check", () => {
+      withForm(proposeAsk(), (problems) => {
+        expect(problems(proposeAsk())).toEqual([]);
+      });
+    });
+
+    it.each([
+      ["another operation", 0x09fb, 1],
+      ["another version of it", 0x09fe, 2],
+    ] as const)(
+      "is refused when its body carries %s",
+      (_name, opType, opVersion) => {
+        const ask = proposeAsk({
+          body: { ...proposeAsk().body, opType, opVersion },
+        });
+        withForm(ask, (problems) => {
+          expect(problems(ask)).toEqual([OTHER_ACTION_PROBLEM]);
+        });
+      }
+    );
+
+    it("is refused where the chain lists another action only", () => {
+      const listing = rowsWith("EXAMPLE_PROPOSE", (row) => ({
+        ...row,
+        variant: {
+          caseType: "pair",
+          cases: (row.variant?.cases ?? []).map((c) => ({
+            ...c,
+            opType: 0x09fb,
+          })),
+        },
+      }));
+      withForm(proposeAsk(), (problems) => {
+        expect(problems(proposeAsk(), listing)).toContain(
+          "it isn't written the way the chain writes this change"
+        );
+      });
+    });
+
+    it("is refused when the node's types give its action other fields", () => {
+      withForm(
+        proposeAsk(),
+        (problems) => {
+          expect(problems(proposeAsk())).toContain(
+            "it isn't written the way the chain writes this change"
+          );
+        },
+        (pinned) => ({
+          ...pinned,
+          ExamplePaymentBody: [
+            { name: "amount", type: "uint128" },
+            { name: "to", type: "ExamplePayee" },
+          ],
+        })
+      );
+    });
+
+    it("is drafted by its operation's name, with no case", async () => {
+      const asked = await requested(proposeAsk());
+      expect(asked).toEqual([
+        expect.objectContaining({ opType: "EXAMPLE_PROPOSE", opVersion: 2 }),
+      ]);
+      expect(asked[0]).not.toHaveProperty("variantCase");
+    });
+  });
+});
+
 // ------------------------------------------- every operation the page signs
 
 /** A codec type as EIP-712 names it. */
@@ -752,10 +1265,101 @@ function eip712Of(type: CeType): string {
   }
 }
 
+/** Every struct `type` nests, however deep, into `out` by name. */
+function nestedStructs(type: CeType, out: Map<string, StructType>): void {
+  if (type.kind === "optional") {
+    nestedStructs(type.inner, out);
+  } else if (type.kind === "list" || type.kind === "set") {
+    nestedStructs(type.item, out);
+  } else if (type.kind === "struct" && !out.has(type.name)) {
+    out.set(type.name, type);
+    for (const [, field] of type.fields) {
+      nestedStructs(field, out);
+    }
+  }
+}
+
 const pinnedBody = (name: SignedOpName) => {
   const primary = SIGNED_OPS[name].codec.primaryType;
   return pinnedTypes(primary)?.[`${primary}Body`];
 };
+
+/**
+ * The kinds of operation among `ops` that no whole transaction in
+ * `examples` (their names) is of: a form by its case, a form by the action
+ * it carries, an operation at a later version than 1. The first of each a
+ * family file adds brings the validator's example, so its bytes and txId
+ * are held to the validator's (FamilyFixtures.examples).
+ */
+function missingExamples(
+  ops: Readonly<Record<string, FamilyOp>>,
+  examples: readonly string[]
+): string[] {
+  const kinds: readonly (readonly [string, (op: FamilyOp) => boolean])[] = [
+    ["a form by its case", (op) => op.codec.variantCase !== undefined],
+    ["a form by the action it carries", (op) => op.pair !== undefined],
+    ["an operation at a later version", (op) => op.codec.opVersion > 1],
+  ];
+  const named = new Set(examples);
+  const entries = Object.entries(ops);
+  return kinds
+    .filter(
+      ([, is]) =>
+        entries.some(([, op]) => is(op)) &&
+        !entries.some(([name, op]) => is(op) && named.has(name))
+    )
+    .map(([kind]) => kind);
+}
+
+/** The rule version the test list of operations (CHAIN_OPS) is from. */
+const LIST_RULE = 16;
+
+/** A row of the test list of operations. */
+type ChainRow = (typeof CHAIN_OPS)[number];
+
+/** The form a row lists: its primary type and body, or a case's. */
+interface OpForm {
+  readonly primaryType: string | null;
+  readonly body: unknown;
+}
+
+/**
+ * How `rows`, the rule version 16 list, give `op` (`name` in SIGNED_OPS):
+ * its row's form, and what is wrong. One the chain runs at 16 has a listed
+ * row. One it opens later (`fromRule`) has none listed, and a row of its
+ * own that opens at that rule version, copied from schema.rs at a
+ * validator commit (chainOps.ts `opensAt`, `SCHEMA_REF`).
+ */
+function rule16Listing(
+  name: string,
+  op: Signed,
+  rows: readonly ChainRow[]
+): { readonly problems: string[]; readonly form: OpForm | undefined } {
+  const later = (op.fromRule ?? 0) > LIST_RULE;
+  const own = rows.filter(
+    (r) => r.opType === op.codec.opType && r.opVersion === op.codec.opVersion
+  );
+  const problems: string[] = [];
+  if (later && own.some((r) => r.listed)) {
+    problems.push(`${name}: listed at rule version 16, which it opens after`);
+  }
+  const row = later
+    ? own.find((r) => r.opensAt?.ruleVersion === op.fromRule)
+    : own.find((r) => r.listed);
+  if (row?.name !== op.codec.name) {
+    return {
+      problems: [...problems, `${name}: no row of its own`],
+      form: undefined,
+    };
+  }
+  if (later && !SCHEMA_REF.test(row.opensAt?.from ?? "")) {
+    problems.push(`${name}: its row names no schema.rs ref`);
+  }
+  const [listed] = opSchemasOf([row]);
+  const key = formKey(op);
+  const form = key === null ? listed : listed?.cases.find((c) => c.key === key);
+  return { problems, form };
+}
 
 describe("every operation the page signs", () => {
   const ops = Object.entries(SIGNED_OPS) as [
@@ -764,34 +1368,105 @@ describe("every operation the page signs", () => {
   ][];
 
   it.each(ops)("%s: pins the body its codec writes", (name, op) => {
-    expect(op.codec.name).toBe(name);
-    expect(op.codec.opVersion).toBe(1);
+    // A variant body's form is keyed by its operation's name and "_".
+    const named = formKey(op) === null ? op.codec.name : `${op.codec.name}_`;
+    expect(formKey(op) === null ? name : name.slice(0, named.length)).toBe(
+      named
+    );
     expect(pinnedBody(name)).toEqual(
       op.codec.body.fields.map(([field, type]) => ({
         name: field,
         type: eip712Of(type),
       }))
     );
+    const primary = op.codec.primaryType;
+    const structs = new Map<string, StructType>();
+    for (const [, type] of op.codec.body.fields) {
+      nestedStructs(type, structs);
+    }
+    const pinned = pinnedTypes(primary) ?? {};
+    expect(Object.keys(pinned).sort()).toEqual(
+      [primary, "TxHeader", `${primary}Body`, ...structs.keys()].sort()
+    );
+    for (const [structName, { fields }] of structs) {
+      expect(pinned[structName]).toEqual(
+        fields.map(([field, type]) => ({ name: field, type: eip712Of(type) }))
+      );
+    }
   });
 
   it.each(ops)("%s: is listed so by a rule version 16 chain", (name, op) => {
-    const row = CHAIN_OPS.find(
-      (r) => r.listed && r.opType === op.codec.opType && r.opVersion === 1
-    );
-    expect(row?.name).toBe(name);
-    expect(row?.primaryType).toBe(op.codec.primaryType);
-    expect(row?.body).toEqual(pinnedBody(name));
+    const { problems, form } = rule16Listing(name, op, CHAIN_OPS);
+    expect(problems).toEqual([]);
+    expect(form?.primaryType).toBe(op.codec.primaryType);
+    expect(form?.body).toEqual(pinnedBody(name));
   });
 
-  it.each(Object.entries(OP_TYPE_VECTORS))(
+  it("catches an operation the chain opens later listed at rule version 16", () => {
+    // EXAMPLE_PAYMENT, made up: as the chain runs it now, and opening at
+    // rule version 18.
+    const now: Signed = { codec: EXAMPLE_PAYMENT, lanes: [3], optional: [] };
+    const later: Signed = { ...now, fromRule: 18 };
+    const unmarked: ChainRow = { ...EXAMPLE_PAYMENT_ROW, listed: false };
+    const row: ChainRow = {
+      ...EXAMPLE_PAYMENT_ROW,
+      listed: false,
+      opensAt: {
+        ruleVersion: 18,
+        from: "crates/chain-tx/src/schema.rs at 0123456789abcdef",
+      },
+    };
+    const problems = (o: Signed, rows: readonly ChainRow[]) =>
+      rule16Listing("EXAMPLE_PAYMENT", o, [...CHAIN_OPS, ...rows]).problems;
+    expect(problems(later, [row])).toEqual([]);
+    expect(problems(later, [{ ...row, listed: true }])).toEqual([
+      "EXAMPLE_PAYMENT: listed at rule version 16, which it opens after",
+    ]);
+    expect(problems(later, [row, EXAMPLE_PAYMENT_ROW])).toEqual([
+      "EXAMPLE_PAYMENT: listed at rule version 16, which it opens after",
+    ]);
+    expect(problems(later, [unmarked])).toEqual([
+      "EXAMPLE_PAYMENT: no row of its own",
+    ]);
+    // A ref must name a commit, by at least 9 hex digits: never a branch.
+    for (const from of [
+      "",
+      "crates/chain-tx/src/schema.rs at main",
+      "crates/chain-tx/src/schema.rs at release/1.2.3",
+      "crates/chain-tx/src/schema.rs at 01234567",
+      "crates/chain-tx/src/schema.rs at 0123456789ABCDEF",
+    ]) {
+      expect(
+        problems(later, [{ ...row, opensAt: { ruleVersion: 18, from } }])
+      ).toEqual(["EXAMPLE_PAYMENT: its row names no schema.rs ref"]);
+    }
+    // Opening at 16 or before, it must be listed there.
+    expect(problems(now, [row])).toEqual([
+      "EXAMPLE_PAYMENT: no row of its own",
+    ]);
+    expect(problems(now, [EXAMPLE_PAYMENT_ROW])).toEqual([]);
+  });
+
+  it.each(Object.entries({ ...FAMILY_FIXTURES.vectors, ...OP_TYPE_VECTORS }))(
     "%s: has the validator's type and type hash",
     (name, vector) => {
       const { codec } = SIGNED_OPS[name as SignedOpName];
-      const pinned = pinnedBody(name as SignedOpName) ?? [];
+      const primary = codec.primaryType;
+      const types = pinnedTypes(primary) ?? {};
+      // The pinned body's struct, then every struct it nests, by name, as
+      // EIP-712's encodeType writes a type and the types it uses.
+      const body = `${primary}Body`;
+      const nested = Object.keys(types)
+        .filter((type) => ![primary, "TxHeader", body].includes(type))
+        .sort();
+      const written = [body, ...nested]
+        .map(
+          (type) =>
+            `${type}(${(types[type] ?? []).map((f) => `${f.type} ${f.name}`).join(",")})`
+        )
+        .join("");
       expect(encodeType(codec.body)).toBe(vector.bodyType);
-      expect(
-        `${codec.primaryType}Body(${pinned.map((f) => `${f.type} ${f.name}`).join(",")})`
-      ).toBe(vector.bodyType);
+      expect(written).toBe(vector.bodyType);
       expect(vector.typeHash ?? vector.bodyTypeHash).toBeDefined();
       if (vector.typeHash !== undefined) {
         expect(typeHash(primaryStruct(codec))).toBe(vector.typeHash);
@@ -810,7 +1485,10 @@ describe("every operation the page signs", () => {
     // app knows the wallet's own rules (rulesProblem); this page doesn't
     // read them, so it keeps a removal to the everyday lanes.
     const everyday = [0, 1, 4, 5, 6, 7];
+    // A family's fixture lanes come first, so none of them stands in for
+    // the lanes of an operation the page signed before the family files.
     const special: Partial<Record<SignedOpName, readonly number[]>> = {
+      ...FAMILY_FIXTURES.lanes,
       BALANCE_TRANSFER: [0, 3],
       PENDING_CLAIM: [0],
       IDENTITY_CREATE: [0],
@@ -821,26 +1499,42 @@ describe("every operation the page signs", () => {
     }
   });
 
-  it("encodes example E6, a nonce skip, to the validator's bytes and txId", () => {
-    const e6 = NONCE_SKIP_E6;
-    const tx = {
-      networkId: e6.networkId,
-      header: txHeader({
-        principal: e6.principal,
-        keyId: word(e6.wallet),
-        nonce: e6.nonce,
-        notBefore: e6.notBefore,
-        expiresAt: e6.expiresAt,
-        maxWork: e6.maxWork,
-      }),
-      op: SIGNED_OPS.NONCE_SKIP.codec,
-      body: e6.body,
-    } as Parameters<typeof txIdOf>[0];
+  it.each(Object.entries({ ...FAMILY_FIXTURES.examples, ...OP_EXAMPLES }))(
+    "%s: writes the validator's whole transaction, its bytes and txId",
+    (name, example) => {
+      const { codec } = SIGNED_OPS[name as SignedOpName];
+      const tx = {
+        networkId: example.networkId,
+        header: txHeader(example.header),
+        op: codec,
+        body: example.body,
+      } as Parameters<typeof txIdOf>[0];
+      if (example.ceBody !== undefined) {
+        expect(toHex(encodeCe(codec.body, example.body as never))).toBe(
+          example.ceBody
+        );
+      }
+      expect(toHex(encodeUnsignedTx(tx))).toBe(example.unsigned);
+      expect(txIdOf(tx)).toBe(example.txId);
+    }
+  );
+
+  it("bring a validator example for the first form by case, the first by action and the first later version", () => {
     expect(
-      toHex(encodeCe(SIGNED_OPS.NONCE_SKIP.codec.body, e6.body as never))
-    ).toBe(e6.ceBody);
-    expect(toHex(encodeUnsignedTx(tx))).toBe(e6.unsigned);
-    expect(txIdOf(tx)).toBe(e6.txId);
+      missingExamples(FAMILY_OPS, Object.keys(FAMILY_FIXTURES.examples))
+    ).toEqual([]);
+    const made = EXAMPLE_FAMILY.ops;
+    expect(missingExamples(made, ["EXAMPLE_PAYMENT"])).toEqual([
+      "a form by its case",
+      "a form by the action it carries",
+      "an operation at a later version",
+    ]);
+    expect(
+      missingExamples(made, ["EXAMPLE_CHOICE_TWO", "EXAMPLE_BATCH"])
+    ).toEqual(["a form by the action it carries"]);
+    expect(
+      missingExamples(made, ["EXAMPLE_CHOICE_ONE", "EXAMPLE_PROPOSE_PAYMENT"])
+    ).toEqual([]);
   });
 
   it.each(["IDENTITY_MERGE", "IDENTITY_MERGE_STEP"] as const)(
@@ -878,7 +1572,7 @@ const opAsk = (
   over: Partial<DraftAsk> = {}
 ): DraftAsk => ({
   opType,
-  opVersion: 1,
+  opVersion: SIGNED_OPS[opType].codec.opVersion,
   principal: IDENTITY,
   keyType: 1,
   signer: SIGNER,
@@ -978,15 +1672,148 @@ const ASKS: readonly DraftAsk[] = [
   opAsk("IDENTITY_MERGE", { from: OTHER_IDENTITY, keepHandle: 1, maxUnits: 8 }),
   opAsk("IDENTITY_MERGE_STEP", { into: IDENTITY, maxUnits: 4 }),
   opAsk("IDENTITY_REMOVE", { wallet: TO }),
+  ...FAMILY_FIXTURES.asks.map((ask) => opAsk(ask.op, ask.body, ask.over)),
 ];
+
+describe("an operation the chain opens at a later rule version", () => {
+  // The made-up family's EXAMPLE_PAYMENT, opening at rule version 18.
+  const OPENS = 18;
+  const family: OpFamily = {
+    ...EXAMPLE_FAMILY,
+    ops: {
+      ...EXAMPLE_FAMILY.ops,
+      EXAMPLE_PAYMENT: {
+        ...EXAMPLE_FAMILY.ops.EXAMPLE_PAYMENT,
+        fromRule: OPENS,
+      },
+    },
+  };
+  const ask: DraftAsk = {
+    opType: "EXAMPLE_PAYMENT" as SignedOpName,
+    opVersion: 1,
+    principal: null,
+    keyType: 1,
+    signer: SIGNER,
+    nonceLane: 3,
+    body: { amount: "5", to: { id: word(TO) } },
+  };
+  const listed = CHAIN_OPS.filter((op) => op.listed);
+  /** Its draft check at rule version `rule`, against `rows` as GET /v1/ops. */
+  const problemsAt = (rule: number, rows: readonly unknown[]): string[] =>
+    withExampleFamily((loaded) => {
+      const signed = loaded.SIGNED_OPS["EXAMPLE_PAYMENT"] as Signed;
+      expect(signed.fromRule).toBe(OPENS);
+      const draft = nodeDraft(ask, {
+        header: { ruleVersion: rule },
+        signed,
+        types: loaded.pinnedTypes("ExamplePayment"),
+      });
+      return loaded.draftProblems(draft, ask, {
+        ...ctx,
+        ruleVersion: rule,
+        schemas: opSchemasOf(rows),
+      });
+    }, family);
+
+  it("is refused before it opens, whether or not the chain lists it", () => {
+    expect(problemsAt(LIST_RULE, listed)).toEqual([NOT_YET_PROBLEM]);
+    expect(problemsAt(LIST_RULE, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([
+      NOT_YET_PROBLEM,
+    ]);
+    expect(problemsAt(OPENS - 1, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([
+      NOT_YET_PROBLEM,
+    ]);
+  });
+
+  it("is refused at Sign before the node is asked for a draft, until it opens", async () => {
+    /** What draftChecked asks of the node at `rule`, and what it comes to. */
+    const atSign = async (rule: number) => {
+      const asked: ChainDraftRequest[] = [];
+      const outcome: unknown = await withExampleFamily((loaded) => {
+        const draft = nodeDraft(ask, {
+          header: { ruleVersion: rule },
+          signed: loaded.SIGNED_OPS["EXAMPLE_PAYMENT"] as Signed,
+          types: loaded.pinnedTypes("ExamplePayment"),
+        });
+        const chain = {
+          ...ctx,
+          ruleVersion: rule,
+          schemas: opSchemasOf([...listed, EXAMPLE_PAYMENT_ROW]),
+        };
+        return loaded
+          .draftChecked(ask, chain, undefined, async (request) => {
+            asked.push(request);
+            return draft;
+          })
+          .then(
+            () => null,
+            (error: unknown) => error
+          );
+      }, family);
+      return { asked, outcome };
+    };
+    const early = await atSign(OPENS - 1);
+    expect(early.asked).toHaveLength(0);
+    expect(early.outcome).toMatchObject({
+      reason: "draft_mismatch",
+      resultName: "NOT_YET",
+      message:
+        "The 6529 Network doesn't take this kind of change yet. Nothing was signed.",
+      values: { detail: NOT_YET_PROBLEM },
+    });
+    const open = await atSign(OPENS);
+    expect(open.asked).toHaveLength(1);
+    expect(open.outcome).toBeNull();
+  });
+
+  it("passes from the rule version it opens at, where the chain lists it", () => {
+    expect(problemsAt(OPENS, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([]);
+    expect(problemsAt(OPENS + 1, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([]);
+    expect(problemsAt(OPENS, listed)).toEqual([
+      "the chain doesn't take this kind of change",
+    ]);
+  });
+});
+
+/**
+ * The chain an ask is checked against: ctx, or for an operation the chain
+ * opens at a later rule version (`fromRule`), that rule version, with its
+ * row from schema.rs (`opensAt`) listed where it opens after 16.
+ */
+function chainFor(ask: DraftAsk): DraftCheckContext {
+  const { codec, fromRule } = SIGNED_OPS[ask.opType];
+  if (fromRule === undefined || fromRule <= ctx.ruleVersion) {
+    return ctx;
+  }
+  const opens = (r: ChainRow) =>
+    r.name === codec.name &&
+    r.opVersion === codec.opVersion &&
+    r.opensAt?.ruleVersion === fromRule;
+  return {
+    ...ctx,
+    ruleVersion: fromRule,
+    schemas: opSchemasOf(CHAIN_OPS.filter((r) => r.listed || opens(r))),
+  };
+}
 
 describe("a draft of another operation", () => {
   it.each(ASKS.map((ask) => [ask.opType, ask] as const))(
     "%s passes, with the page's own txId and bytes",
     (_name, ask) => {
-      const draft = nodeDraft(ask);
-      expect(draftProblems(draft, ask, ctx)).toEqual([]);
-      const checked = checkedDraft(draft, ask, ctx);
+      const { fromRule } = SIGNED_OPS[ask.opType];
+      if (fromRule !== undefined && fromRule > LIST_RULE) {
+        // Not open at rule version 16: refused there, before the list is read.
+        const early = nodeDraft(ask, { header: { ruleVersion: LIST_RULE } });
+        expect(
+          draftProblems(early, ask, { ...ctx, ruleVersion: LIST_RULE })
+        ).toEqual([NOT_YET_PROBLEM]);
+      }
+      const chain = chainFor(ask);
+      const draft = nodeDraft(ask, {
+        header: { ruleVersion: chain.ruleVersion },
+      });
+      expect(draftProblems(draft, ask, chain)).toEqual([]);
+      const checked = checkedDraft(draft, ask, chain);
       expect(checked.txId).toBe(draft.txId);
       expect(checked.draft.unsigned).toBe(draft.unsigned);
       expect(checked.typedData.message["header"]).toMatchObject({
