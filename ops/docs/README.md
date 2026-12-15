@@ -128,7 +128,8 @@ Route patterns use normalized placeholders: `{param}` for one segment,
 - Profiles:
   `/{user}`, `/{user}/brain`, `/{user}/collected`, `/{user}/followers`,
   `/{user}/groups`, `/{user}/identity`, `/{user}/proxy`,
-  `/{user}/subscriptions`, `/{user}/waves`, `/{user}/xtdh`,
+  `/{user}/subscriptions`, `/{user}/waves`, `/{user}/xtdh` (redirects to
+  `/{user}`),
   `/{user}/cms/builder` for the website studio when enabled, custom published
   pages such as `/{user}/studio`,
   `/about/primary-address`

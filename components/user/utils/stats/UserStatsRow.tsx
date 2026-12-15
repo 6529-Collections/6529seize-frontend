@@ -176,7 +176,7 @@ export default function UserStatsRow({
 
   const stats = [
     { id: "tdh", path: "/collected", amount: tdh, rate: tdh_rate },
-    { id: "xtdh", path: "/xtdh", amount: xtdh, rate: xtdh_rate },
+    { id: "xtdh", path: "", amount: xtdh, rate: xtdh_rate },
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;

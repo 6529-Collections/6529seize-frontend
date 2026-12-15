@@ -83,8 +83,8 @@ Notes:
 
 ## Limitations / Notes
 
-- `/xtdh` is read-only. Grant creation/editing is handled on profile xTDH
-  routes.
+- `/xtdh` is read-only. No page on the site creates, stops or revokes
+  grants.
 - Metrics and lists come from live backend calculations and can change between
   refreshes.
 - Deep links support collection + sort/group state, not token/grant detail

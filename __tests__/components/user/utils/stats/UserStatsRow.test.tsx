@@ -213,7 +213,7 @@ describe("UserStatsRow", () => {
     ).toHaveAttribute("href", "/bob/collected");
     expect(
       screen.getByRole("link", { name: "View bob's xTDH: 56" })
-    ).toHaveAttribute("href", "/bob/xtdh");
+    ).toHaveAttribute("href", "/bob");
     expect(
       screen.getByRole("link", { name: "View bob's NIC: 7" })
     ).toHaveAttribute("href", "/bob");
