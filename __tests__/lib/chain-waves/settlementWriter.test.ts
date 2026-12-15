@@ -412,6 +412,33 @@ describe("countChainResult", () => {
     expect(countHeldUntil(settlement(), NOW)).toBeNull();
   });
 
+  it("lets the count go when the gateway refused it", async () => {
+    signsAndThrows(new ChainGatewayError(400, "BAD_REQUEST", "refused"));
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "refused"
+    );
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+  });
+
+  it("keeps the hold when its wait is stopped after it was sent", async () => {
+    const stop = new AbortController();
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(draft());
+        stop.abort();
+        throw new ChainGatewayError(0, "ABORTED", "stopped");
+      }
+    );
+    await expect(
+      countChainResult(config, WALLET, input(), stop.signal)
+    ).rejects.toThrow("stopped");
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+  });
+
   it("holds nothing when the wallet declines to sign", async () => {
     run.mockImplementationOnce(
       async (

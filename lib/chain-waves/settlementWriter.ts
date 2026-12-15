@@ -6,7 +6,10 @@ import {
   chainGateway,
   type ChainDraft,
 } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainNonceGoneError,
+  ChainOperationError,
+} from "@/lib/chain-identity/operation";
 import { readWalletBalance } from "@/lib/chain-identity/state";
 import { countHeldUntil, holdCount, releaseCount } from "./countHolds";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
@@ -143,6 +146,31 @@ const worstFee = (draft: ChainDraft): bigint | null =>
   /^\d+$/.test(draft.fee.worst) ? BigInt(draft.fee.worst) : null;
 
 /**
+ * Whether a count this call signed surely won't land: a block refused it,
+ * the gateway refused its submit, or another write from this browser took
+ * its nonce before it went out. Anything else after the signature, a wait
+ * its caller stopped included, may still land: its hold stays until its
+ * expiry or until the head moves on.
+ */
+function surelyEnded(error: unknown, signal: AbortSignal | undefined): boolean {
+  if (error instanceof ChainNonceGoneError) {
+    return true;
+  }
+  if (error instanceof ChainOperationError) {
+    return error.reason === "failed";
+  }
+  // A submit with no answer is followed until it shows up (submitAndAwait
+  // in operation.ts), so a gateway error here is a refusal, unless the
+  // caller stopped the write.
+  return (
+    error instanceof ChainGatewayError &&
+    error.status > 0 &&
+    error.status < 502 &&
+    signal?.aborted !== true
+  );
+}
+
+/**
  * The wallet's signing, checking the draft before the wallet is asked: it
  * expires by `latestMs`, the result is still the one counted and still
  * waiting, and the wallet holds the fee at today's prices (the draft's
@@ -262,13 +290,10 @@ export async function countChainResult(
       about: { scope: input.scope },
     }
   ).catch((error: unknown) => {
-    // Sent and in no block yet, it stays held. Anything else ended it: a
-    // block refused it, or it never went out. A count that ended before
-    // its signature held nothing, and lets nothing go.
-    if (
-      held.until !== null &&
-      !(error instanceof ChainOperationError && error.reason === "timeout")
-    ) {
+    // It stays held unless it surely won't land: a block refused it, or it
+    // never went out. A count that ended before its signature held
+    // nothing, and lets nothing go.
+    if (held.until !== null && surelyEnded(error, signal)) {
       releaseCount(settlement, held.until);
     }
     throw error;
