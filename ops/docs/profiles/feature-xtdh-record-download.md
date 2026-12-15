@@ -10,7 +10,8 @@ holds.
 ## Location in the Site
 
 - `/{user}` and its tabs, when `{user}` is your own identity. The notice sits
-  above the tabs, under the 6529 Network notice.
+  above the tabs, under the
+  [6529 Network notice](feature-identity-move-to-6529-network.md).
 
 ## When It Shows
 

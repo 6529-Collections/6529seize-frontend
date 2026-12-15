@@ -1,3 +1,5 @@
+import pLimit from "p-limit";
+
 import type { ApiXTdhCollection } from "@/generated/models/ApiXTdhCollection";
 import type { ApiXTdhCollectionsPage } from "@/generated/models/ApiXTdhCollectionsPage";
 import type { ApiXTdhGrant } from "@/generated/models/ApiXTdhGrant";
@@ -34,6 +36,8 @@ type FetchJson = <T>(param: {
 const GRANTS_PAGE_SIZE = 500;
 const LIST_PAGE_SIZE = 100;
 const MAX_PAGES = 1_000;
+/** Collections whose tokens are read at the same time. */
+const COLLECTIONS_AT_ONCE = 4;
 
 /**
  * The lists order by one column with no tiebreak, so rows with equal values
@@ -213,8 +217,15 @@ export async function fetchXtdhRecord(
   const gaps = [grants.gap, collectionList.gap].filter(
     (gap): gap is string => gap !== null
   );
-  for (const collection of collections) {
-    const result = await fetchCollectionTokens(identity, collection, fetchJson);
+  // A few collections at a time; results keep the collections' order, so
+  // the rows and gap lines come out the same on every run.
+  const limit = pLimit(COLLECTIONS_AT_ONCE);
+  const perCollection = await Promise.all(
+    collections.map((collection) =>
+      limit(() => fetchCollectionTokens(identity, collection, fetchJson))
+    )
+  );
+  for (const result of perCollection) {
     tokens.push(...result.tokens);
     gaps.push(...result.gaps);
   }

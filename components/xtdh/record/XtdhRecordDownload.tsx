@@ -91,20 +91,26 @@ export default function XtdhRecordDownload({
     }
   };
 
+  const label = isPreparing
+    ? t(locale, "xtdh.record.downloadPreparing")
+    : t(locale, "xtdh.record.downloadAction");
+
+  // aria-disabled, not disabled: a disabled button would drop keyboard focus
+  // while the record is made. The status line says it for screen readers.
   return (
     <div>
       <button
         type="button"
         onClick={() => void onDownload()}
-        disabled={isPreparing}
-        aria-busy={isPreparing}
-        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/40 tw-bg-primary-400/10 tw-px-3 tw-py-1.5 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition tw-duration-200 tw-ease-out hover:tw-border-primary-400/70 hover:tw-bg-primary-400/20 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-70 sm:tw-min-h-9"
+        aria-disabled={isPreparing}
+        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/40 tw-bg-primary-400/10 tw-px-3 tw-py-1.5 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition tw-duration-200 tw-ease-out hover:tw-border-primary-400/70 hover:tw-bg-primary-400/20 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 aria-disabled:tw-cursor-wait aria-disabled:tw-opacity-70 sm:tw-min-h-9"
       >
         <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-        {isPreparing
-          ? t(locale, "xtdh.record.downloadPreparing")
-          : t(locale, "xtdh.record.downloadAction")}
+        {label}
       </button>
+      <span role="status" className="tw-sr-only">
+        {isPreparing ? label : ""}
+      </span>
     </div>
   );
 }

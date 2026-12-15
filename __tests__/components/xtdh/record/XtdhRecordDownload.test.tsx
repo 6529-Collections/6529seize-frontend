@@ -137,6 +137,39 @@ describe("XtdhRecordDownload", () => {
     expect(mockedShare).not.toHaveBeenCalled();
   });
 
+  it("keeps focus on the button and says so while the record is made", async () => {
+    let finish: (value: XtdhRecordSource) => void = () => undefined;
+    mockedFetchXtdhRecord.mockReturnValue(
+      new Promise<XtdhRecordSource>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const user = userEvent.setup();
+    renderAs("alice", "0xabc");
+
+    await user.tab();
+    await user.keyboard("{Enter}");
+
+    const busy = await screen.findByRole("button", {
+      name: "Preparing your record…",
+    });
+    expect(busy).toHaveFocus();
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Preparing your record…"
+    );
+    await user.click(busy);
+    expect(mockedFetchXtdhRecord).toHaveBeenCalledTimes(1);
+
+    finish(source);
+    const done = await screen.findByRole("button", {
+      name: "Download my xTDH record",
+    });
+    expect(done).toHaveFocus();
+    expect(done).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
   it("opens the share sheet with the CSV in the app", async () => {
     mockCapacitor.isCapacitor = true;
     mockedFetchXtdhRecord.mockResolvedValue(source);
