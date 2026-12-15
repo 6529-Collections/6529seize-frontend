@@ -336,8 +336,10 @@ const BURN_NFTS = doEntry<NftBurnReads>({
       fills: ["classIndex"],
       notes: ({ held }, { params }) => nftBurnNotes(held, params),
     },
-    // Alike units only: a numbered class's units are picked by number.
-    serial: { kind: "fixed", value: () => 0n },
+    // Alike units only: a numbered class's units are picked by number. A
+    // u64 goes in the body as a decimal string, as a typed one does: the
+    // draft request is sent as JSON, which can't hold a bigint.
+    serial: { kind: "fixed", value: () => "0" },
     quantity: { kind: "number", min: 1n },
   },
   notes: nftBurnLine,

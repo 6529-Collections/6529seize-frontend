@@ -383,7 +383,7 @@ describe("burning NFTs", () => {
     const serial = fieldOf(burn, "serial");
     expect(serial.kind).toBe("fixed");
     if (serial.kind === "fixed") {
-      expect(serial.value({}, reads(), ctx())).toBe(0n);
+      expect(serial.value({}, reads(), ctx())).toBe("0");
     }
     expect(fieldOf(burn, "quantity")).toEqual({ kind: "number", min: 1n });
   });
@@ -456,6 +456,28 @@ describe("burning NFTs", () => {
     expect(guardOf()(body(4n), reads(), ctx(), {})).toBeNull();
     expect(guardOf()(body(5n), reads(), ctx(), {})).toEqual({ words: OVER });
     expect(pickField().items({ held: "unknown" }, ctx())).toEqual([]);
+  });
+
+  it("gives the class picked, its serial and the quantity typed in a body the draft request can send as JSON", () => {
+    const second = pickField().items(reads(), ctx())[1];
+    const serial = fieldOf(burn, "serial");
+    expect(serial.kind).toBe("fixed");
+    // The body the screen asks for: the work picked, what its item sets,
+    // the fixed serial, and the quantity typed, a u64 as a decimal string.
+    const body = {
+      workId: second?.value,
+      ...second?.sets,
+      serial: serial.kind === "fixed" ? serial.value({}, reads(), ctx()) : null,
+      quantity: "2",
+    };
+    expect(body).toEqual({
+      workId: WORK_A,
+      classIndex: 2,
+      serial: "0",
+      quantity: "2",
+    });
+    // The gateway is sent the draft request as JSON (gateway.ts bodyOf).
+    expect(JSON.parse(JSON.stringify(body))).toEqual(body);
   });
 
   it("offers a numbered class but refuses it in plain words, and refuses more than is free in the record's words", () => {
