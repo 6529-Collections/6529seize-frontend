@@ -73,7 +73,7 @@
   "dropForge.settings.helpPhase2": "Phase 2",
   "dropForge.settings.helpPublic": "Public",
   "dropForge.settings.helpLaunchAccepted": "When Launch is accepted",
-  "dropForge.settings.helpJustAfter": "Just after {time}",
+  "dropForge.settings.helpAfter": "After {time}",
   "dropForge.settings.helpPublicLive": "When the update is on-chain",
   "dropForge.settings.helpScheduledTimes": "These are scheduled times. Airdrops wait for the required on-chain confirmations.",
   "dropForge.settings.helpPrepareTitle": "Prepare in EMMA and start in Craft",

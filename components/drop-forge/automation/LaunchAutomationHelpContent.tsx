@@ -74,7 +74,7 @@ function FirstAttempt({
   if (row.firstAttempt === null)
     return t(locale, "dropForge.settings.helpLaunchAccepted");
   if (row.id === "public") {
-    return t(locale, "dropForge.settings.helpJustAfter", {
+    return t(locale, "dropForge.settings.helpAfter", {
       time: clock.time(row.firstAttempt),
     });
   }
@@ -259,11 +259,10 @@ export default function LaunchAutomationHelpContent({
   return (
     <div className="tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-px-4 tw-pb-2 sm:tw-px-6">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-3">
-        <div
-          role="group"
-          aria-label={t(locale, "dropForge.settings.helpTimeDisplay")}
-          className="tw-inline-flex tw-gap-0.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-0.5"
-        >
+        <fieldset className="tw-m-0 tw-inline-flex tw-min-w-0 tw-gap-0.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-0.5">
+          <legend className="tw-sr-only">
+            {t(locale, "dropForge.settings.helpTimeDisplay")}
+          </legend>
           {(["local", "UTC"] as const).map((display) => (
             <button
               key={display}
@@ -280,7 +279,7 @@ export default function LaunchAutomationHelpContent({
               {timeLabels[display]}
             </button>
           ))}
-        </div>
+        </fieldset>
         <output className="tw-text-xs tw-tabular-nums tw-text-iron-400">
           {clock.offset}
         </output>

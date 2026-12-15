@@ -124,15 +124,17 @@ it("keeps the time display across dialog mounts and shows Mint Watch help on req
   try {
     const first = show(false);
     const help = await openHelp();
-    expect(help.getByRole("button", { name: "Local Time" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
+    const timeDisplay = within(
+      help.getByRole("group", { name: "Time display" })
     );
+    expect(
+      timeDisplay.getByRole("button", { name: "Local Time" })
+    ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(help.getByRole("button", { name: "What is Mint Watch?" }));
     expect(
       await screen.findByText(/checks on-chain readiness and required airdrops/)
     ).toBeVisible();
-    fireEvent.click(help.getByRole("button", { name: "UTC" }));
+    fireEvent.click(timeDisplay.getByRole("button", { name: "UTC" }));
     expect(help.getByText("15:20")).toBeVisible();
     fireEvent.click(
       help.getByRole("button", { name: "Wallet blocks and retries" })
