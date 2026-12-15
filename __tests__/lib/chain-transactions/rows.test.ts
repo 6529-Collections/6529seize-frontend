@@ -17,6 +17,29 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
 
 const words = messages as Readonly<Record<string, string>>;
 const SCHEMA = new Set(CHAIN_OPS.map((op) => op.name));
+
+/**
+ * What the fixture was made from (tests/support/chainOps.ts): the
+ * operations GET /v1/ops served at rule version 16, by name, and the
+ * validator messages, which it never lists. An operation the chain opens
+ * later is added beside them, so these stay as they are and every count
+ * below is read from the rows.
+ */
+const SERVED_AT_16 = 100;
+const VALIDATOR_MESSAGES = [
+  "VALIDATOR_ENROLL",
+  "VALIDATOR_CONFIGURE",
+  "VALIDATOR_EXIT",
+];
+const namesWhere = (pick: (op: (typeof CHAIN_OPS)[number]) => boolean) =>
+  new Set(CHAIN_OPS.filter(pick).map((op) => op.name));
+const SERVED = namesWhere((op) => op.listed);
+/** Operations no version of which was served at rule version 16. */
+const OPEN_LATER = new Set(
+  [...namesWhere((op) => op.opensAt !== undefined)].filter(
+    (n) => !SERVED.has(n)
+  )
+);
 type Groups = ReturnType<typeof offeredGroups>;
 const ids = (groups: Groups) =>
   groups.flatMap((g) => g.rows.map((r) => `${g.id}.${r.id}`));
@@ -28,7 +51,9 @@ const rowsOf = (groups: Groups) =>
 describe("the rows the chain runs", () => {
   it("gives every operation in the validator's schema a row of its own", () => {
     const groups = offeredGroups(SCHEMA, true);
-    expect(SCHEMA.size).toBe(103);
+    expect(SCHEMA.size).toBe(
+      SERVED_AT_16 + VALIDATOR_MESSAGES.length + OPEN_LATER.size
+    );
     expect(groups.map((g) => g.id)).not.toContain("other");
     expect(ops(groups)).toEqual(SCHEMA);
   });
@@ -105,20 +130,17 @@ describe("the rows the chain runs", () => {
         principalZero: false,
       })),
     });
-    expect(facts?.names.size).toBe(100);
+    expect(facts?.names).toEqual(SERVED);
+    expect(SERVED.size).toBe(SERVED_AT_16);
     const groups = offeredGroups(facts?.names ?? new Set(), true);
     expect(groups.map((g) => g.id)).not.toContain("other");
     expect(ops(groups)).toEqual(facts?.names);
+    // Besides the rows of operations the chain opens after rule version 16.
     expect(
-      CHAIN_OPS.filter((op) => !op.listed).map((op) => [
-        op.name,
-        op.primaryType,
-      ])
-    ).toEqual([
-      ["VALIDATOR_ENROLL", null],
-      ["VALIDATOR_CONFIGURE", null],
-      ["VALIDATOR_EXIT", null],
-    ]);
+      CHAIN_OPS.filter((op) => !op.listed && op.opensAt === undefined).map(
+        (op) => [op.name, op.primaryType]
+      )
+    ).toEqual(VALIDATOR_MESSAGES.map((name) => [name, null]));
   });
 });
 
@@ -187,6 +209,47 @@ describe("every row", () => {
     const seat = rows.find((r) => r.op === "VALIDATOR_SEAT_SET");
     expect(words[seat?.name ?? ""]).toBe("Name your validator");
     expect(seat?.where.kind).toBe("notYet");
+  });
+
+  it("sends a person to the wave pages for each change they make", () => {
+    // The wave pages sign these through lib/chain-waves: entries and their
+    // withdrawal (entryWriters.ts), votes and poll answers (writers.ts), a
+    // decision made and opened (decisionWriters.ts), and a decision paused,
+    // let go on and archived (decisionAdminWriters.ts), a wave's rules and
+    // groups (waveSettings.ts), an entry disqualified (moderationWriters.ts),
+    // a group made or changed in place (groupWriters.ts), and a result
+    // counted (settlementWriter.ts).
+    const onWaves = [
+      "VOTE_SET",
+      "SUBMISSION_CREATE",
+      "SUBMISSION_WITHDRAW",
+      "POLL_BALLOT_SET",
+      "DECISION_CREATE",
+      "DECISION_OPEN",
+      "WAVE_PAUSE_SET",
+      "WAVE_PAUSE_REMOVE",
+      "DECISION_ARCHIVE",
+      "WAVE_POLICY_REPLACE",
+      "MODERATION_DECIDE",
+      "GROUP_CREATE",
+      "GROUP_REPLACE",
+      "SETTLEMENT_REQUEST",
+    ];
+    for (const op of onWaves) {
+      expect(rows.find((r) => r.op === op)?.where).toEqual({
+        kind: "link",
+        href: "/waves",
+      });
+    }
+  });
+
+  it("words a count of a result as its screens and its record do", () => {
+    // Any wallet signs a count for itself: it names no identity or wave.
+    const settle = rows.find((r) => r.op === "SETTLEMENT_REQUEST");
+    expect(words[settle?.name ?? ""]).toBe("Count a result");
+    expect(words[settle?.line ?? ""]).toBe(
+      "Counts a decision's result once it is due. Any wallet can sign it and pay its fee in $fake6529."
+    );
   });
 
   it("is unique in its group", () => {

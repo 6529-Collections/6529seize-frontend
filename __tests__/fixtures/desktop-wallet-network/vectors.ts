@@ -6,11 +6,9 @@
  * `typedDataForSigning`, serialized as viem sends `eth_signTypedData_v4`.
  * The website test describes every vector; 6529 Desktop dumps the same list
  * (`buildNetworkVectors()`) and runs each request through its own parsing,
- * so both sides accept and refuse the same requests. This repo has no
- * SETTLEMENT_REQUEST builder yet, so its requests follow the chain's
- * settlement request body and a settle header (principal zero, the
- * decision's settle lane, a 10-minute window); `NETWORK_SETTLE_LANE_VECTORS`
- * pins the settle lane.
+ * so both sides accept and refuse the same requests. A SETTLEMENT_REQUEST
+ * has a settle header (principal zero, the decision's settle nonce series,
+ * a 10-minute window); `NETWORK_SETTLE_LANE_VECTORS` pins that series.
  *
  * The wallet is a public development account (Hardhat/Anvil account 1).
  */
@@ -51,6 +49,7 @@ import {
 } from "@/lib/chain-waves/decisionOps";
 import {
   submissionCreate,
+  submissionEdit,
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
 import {
@@ -59,6 +58,7 @@ import {
   voteSet,
   waveRatingSet,
 } from "@/lib/chain-waves/ops";
+import { settlementRequest } from "@/lib/chain-waves/settlementOps";
 
 /** Public development account (Hardhat/Anvil account 1), the signer. */
 export const NETWORK_VECTOR_WALLET =
@@ -499,6 +499,17 @@ function bodyRefusals(): NetworkVector[] {
       manifestHash: MANIFEST,
       contentCid: CID,
     });
+  const entryEdit = () =>
+    submissionEdit(PRINCIPAL, actor, {
+      entryId: ENTRY,
+      expectedVersion: 1,
+      manifestHash: MANIFEST,
+      contentCid: CID,
+    });
+  // SUBMISSION_EDIT exists from rule version 17; at an earlier one the chain
+  // refuses it at step 1, before it reads the body. Each refused edit below
+  // differs from the accepted one in its body alone.
+  const rv17 = (signedHeader: Body) => ({ ...signedHeader, ruleVersion: "17" });
   const nic = () =>
     ratingSet(PRINCIPAL, actor, {
       matter: "NIC",
@@ -509,6 +520,9 @@ function bodyRefusals(): NetworkVector[] {
     });
   const created = { principal: ZERO_WORD, feeMode: 0 };
   const badCid: Hex = `0x00551220${"ab".repeat(32)}`;
+  // A two-byte codec varint that isn't minimal (0x80 0x00): the chain refuses
+  // it with BAD_CID.
+  const wideCid: Hex = `0x0180001220${"ab".repeat(32)}`;
   const rule = refused("network-rule");
   const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
   return [
@@ -565,6 +579,11 @@ function bodyRefusals(): NetworkVector[] {
       rule
     ),
     typedVector(
+      "submission-create-cid-varint-not-minimal",
+      signed(entry(), { body: change({ contentCid: wideCid }) }),
+      rule
+    ),
+    typedVector(
       "submission-withdraw-version-0",
       signed(
         submissionWithdraw(PRINCIPAL, actor, {
@@ -573,6 +592,62 @@ function bodyRefusals(): NetworkVector[] {
         }),
         { body: change({ expectedVersion: "0" }) }
       ),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-entry",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ entryId: ZERO_WORD }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-version-0",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ expectedVersion: "0" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-zero-manifest",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ manifestHash: ZERO_WORD }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-bad-cid",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-cid-varint-not-minimal",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: wideCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-empty-cid",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: "0x" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-edit-cid-35-bytes",
+      signed(entryEdit(), {
+        header: rv17,
+        body: change({ contentCid: `0x01551220${"00".repeat(31)}` }),
+      }),
       rule
     ),
     typedVector(
@@ -630,17 +705,22 @@ function bodyRefusals(): NetworkVector[] {
 }
 
 /**
- * SETTLEMENT_REQUEST (0x0609), as the chain's settlement request rules
- * have it: body (decisionId, occurrence, maxEntries), principal zero, the
- * wallet's own key, the decision's settle lane and a 10-minute window.
+ * SETTLEMENT_REQUEST (0x0609), as the website writes it
+ * (`settlementOps.ts` `settlementRequest`) and the chain's settlement
+ * request rules have it: body (decisionId, occurrence, maxEntries),
+ * principal zero, the wallet's own key, the decision's settle nonce series
+ * and a 10-minute window. The header's series comes from `settleLaneOf`
+ * here, not from the builder.
  */
 const settle = (decisionId: Hex, occurrence: number, maxEntries: number) =>
-  chainOperation(
-    "SETTLEMENT_REQUEST",
-    "SettlementRequest",
-    ZERO_WORD,
+  settlementRequest(
     { kind: "wallet", address: wallet },
-    { decisionId, occurrence, maxEntries }
+    {
+      decisionId,
+      occurrence,
+      maxEntries,
+      expiresAt: Number(SETTLE_EXPIRES_AT),
+    }
   );
 
 const settleHeader = (decisionId: Hex): HeaderOptions => ({
@@ -1767,6 +1847,44 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
         )
       ),
       ok("SubmissionWithdraw")
+    ),
+    typedVector(
+      "submission-edit",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        // SUBMISSION_EDIT exists from rule version 17.
+        { header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }) }
+      ),
+      ok("SubmissionEdit")
+    ),
+    typedVector(
+      "submission-edit-largest-version",
+      signed(
+        submissionEdit(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        ),
+        {
+          header: (signedHeader) => ({ ...signedHeader, ruleVersion: "17" }),
+          body: (body) => ({ ...body, expectedVersion: "4294967295" }),
+        }
+      ),
+      ok("SubmissionEdit")
     ),
     ...settleAccepted(),
     ...transferAccepted(),

@@ -675,15 +675,17 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, and as rc.6's without the decision operations", () => {
+  it("hashes as 6529 Desktop's table, as the entry edit's without the decision operations, and as rc.6's without both", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
-      "fd1d311aa2e4af1b8ee81150d73c171973b407261ff633450ab0f53d041296cb"
+      "9e5d9aac61137518bc39d0ae5fdd2e2714b0243cc29597bd5f84e26e0af90e0c"
     );
     const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
       operations: Record<string, unknown>;
       opLanes: Record<string, number>;
     };
+    const hashOfTable = () =>
+      sha256(new TextEncoder().encode(canonicalJson(table))).slice(2);
     for (const operation of [
       "WavePauseSet",
       "WavePauseRemove",
@@ -694,12 +696,16 @@ describe("6529 Network table", () => {
       delete table.operations[operation];
       delete table.opLanes[operation];
     }
-    const without = sha256(
-      new TextEncoder().encode(canonicalJson(table))
-    ).slice(2);
-    expect(without).not.toBe(walletNetworkHash(NETWORK_VECTOR_ID));
-    // Without them, the table is rc.6's: PolicyCancel its last.
-    expect(without).toBe(
+    // Without them, the table is the entry edit's: SubmissionEdit its last.
+    expect(hashOfTable()).toBe(
+      "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60"
+    );
+    // An entry edit takes no pinned lane, as an entry and a withdrawal.
+    expect(table.opLanes["SubmissionEdit"]).toBeUndefined();
+    expect(Object.keys(table.operations)).toContain("SubmissionEdit");
+    delete table.operations["SubmissionEdit"];
+    // Without it too, the table is rc.6's: PolicyCancel its last.
+    expect(hashOfTable()).toBe(
       "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
     );
   });

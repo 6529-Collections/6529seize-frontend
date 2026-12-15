@@ -57,6 +57,7 @@ import {
   pollBallotSet,
   settlementRequest,
   submissionCreate,
+  submissionEdit,
   submissionWithdraw,
   voteSet,
   wavePolicyReplace,
@@ -232,6 +233,8 @@ function readBody(
       return wavePolicyReplace(body);
     case "PolicyCancel":
       return policyCancel(body);
+    case "SubmissionEdit":
+      return submissionEdit(body);
     case "WavePauseSet":
       return wavePauseSet(body, header);
     case "WavePauseRemove":

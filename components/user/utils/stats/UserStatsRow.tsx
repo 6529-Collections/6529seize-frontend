@@ -176,7 +176,8 @@ export default function UserStatsRow({
 
   const stats = [
     { id: "tdh", path: "/collected", amount: tdh, rate: tdh_rate },
-    { id: "xtdh", path: "/xtdh", amount: xtdh, rate: xtdh_rate },
+    // The identity page has no xTDH section, so the figure opens nothing.
+    { id: "xtdh", path: null, amount: xtdh, rate: xtdh_rate },
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
@@ -190,30 +191,19 @@ export default function UserStatsRow({
         className={compact ? styles["compact"] : styles["regular"]}
         style={raters ? { alignItems: "baseline" } : undefined}
       >
-        {shownStats.map(({ id, path, amount, rate }) => {
+        {shownStats.map((stat) => {
+          const { id, amount, rate } = stat;
           const value = formatUserStatsRowStatFloor(amount, locale);
           const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
           const rateValue = showRate
             ? formatUserStatsRowStatFloor(rate, locale)
             : "";
-          const linkLabel = getUserStatsRowMessage(
-            showRate
-              ? `user.statsRow.links.${id}WithRate`
-              : `user.statsRow.links.${id}`,
-            { handle, value, rate: rateValue },
-            locale
-          );
 
           const raterCount = ratersOf(id, raters);
           const rateUnder =
             id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
-          const link = (
-            <Link
-              key={id}
-              href={`${profileHref}${path}`}
-              aria-label={linkLabel}
-              className={styles["action"]}
-            >
+          const content = (
+            <>
               <span className={styles["value"]}>{value}</span>{" "}
               <span className={styles["label"]}>
                 {getUserStatsRowMessage(
@@ -228,8 +218,29 @@ export default function UserStatsRow({
                   <span className={rateClasses}>+{rateValue}</span>
                 </>
               )}
-            </Link>
+            </>
           );
+          const link =
+            stat.path === null ? (
+              <span key={id} className={styles["stat"]}>
+                {content}
+              </span>
+            ) : (
+              <Link
+                key={id}
+                href={`${profileHref}${stat.path}`}
+                aria-label={getUserStatsRowMessage(
+                  showRate
+                    ? `user.statsRow.links.${stat.id}WithRate`
+                    : `user.statsRow.links.${stat.id}`,
+                  { handle, value, rate: rateValue },
+                  locale
+                )}
+                className={styles["action"]}
+              >
+                {content}
+              </Link>
+            );
           if (rateUnder) {
             const change = tdhDay
               ? getUserStatsRowMessage(

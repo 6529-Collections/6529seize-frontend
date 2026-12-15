@@ -54,10 +54,12 @@ A drop the v2 API types as a chat post but references as a decision entry
 (`competition_entry`) is an entry before its decision is read, and stays one
 if that read fails. In its wave and on its own page, its delete is a
 withdrawal or is refused as above, never 6529.io's delete. Once its wave
-moves it can't be edited there on any route: the edit menu doesn't offer
-it, the composer's up-arrow edit skips it, and a curation's Edit post link
-says: An entry can't be edited on this site in a wave that moves to the
-6529 Network. The other surfaces above keep the staying default for it too.
+moves, 6529.io's own edit is closed for it on every route. The edit menu
+doesn't offer it, and the composer's up-arrow edit skips it. A curation's
+Edit post link says: An entry can't be edited on this site in a wave that
+moves to the 6529 Network. Its author edits it on the 6529 Network instead,
+from the entry's own page (Entries, below). The other surfaces above keep
+the staying default for it too.
 
 The browser's request guard follows the same rule: it refuses a write only
 for a wave a page has read as moving, and a new wave.
@@ -172,13 +174,13 @@ once 6529.io's index lists them:
   `SUBMISSION_CREATE`. A resubmission sends the new entry first, then
   withdraws the old one; while the new entry isn't final, the original
   stays.
-- Before any prompt, the page reads the decision on the chain: an author
+- Before any prompt, the page reads the decision on the network: an author
   outside its submit group, or at its limit of entries in the running, gets
   a message saying so and nothing is sent. A declined wallet prompt, or a
   refusal before anything was sent, leaves the entry in the composer.
 - The entry form opens where 6529.io's API offers it (`permissions.submit`),
   for a decision made on the 6529 Network as for an imported one. When the
-  two disagree, the chain's check above refuses before any prompt, and an
+  two disagree, the network's check above refuses before any prompt, and an
   entry 6529.io doesn't offer can't be made from this site until its API
   catches up.
 - An author's delete of their own entry withdraws it (`SUBMISSION_WITHDRAW`),
@@ -190,6 +192,21 @@ once 6529.io's index lists them:
   disqualified. Where the page doesn't know the entry's state yet, the
   network's own record is read before any wallet prompt, and a withdrawal
   it wouldn't take is refused there with a plain line; nothing is signed.
+- From rule version 17, the author edits an active entry in its first 15
+  minutes with `SUBMISSION_EDIT`: `Edit` on the entry's own page opens its
+  form. The page offers `Edit` only on the author's own entry made on the
+  6529 Network, while it is in the running and inside its 15 minutes. An
+  entry brought over from 6529.io never shows it. Before any wallet prompt,
+  saving reads the entry and its decision on the network again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
+  The new version takes the entry's place, keeps its first submission time
+  and starts with no votes; its voters get those votes back the next time
+  they vote in that decision.
+  No validator release runs `SUBMISSION_EDIT` yet, so
+  `SUBMISSION_EDIT_ON_CHAIN` (`lib/chain-waves/entryEditRelease.ts`) is false
+  and the page offers no `Edit`. It turns true in the change that follows a
+  validator release that runs it.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.
@@ -217,7 +234,7 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   view, chat and admin groups must be the ones 6529.io names (the chat group
   only while chat is on): open where 6529.io has none, and otherwise the
   group whose 6529 Network id the page derives from 6529.io's group id (an
-  imported group's id carries its import id; a group made on the chain is
+  imported group's id carries its import id; a group made on the network is
   listed under its chain id), not pinned to a group version, which 6529.io
   doesn't have. On a mismatch it says the two records don't
   match and signs nothing. It keeps every other field of
@@ -228,14 +245,14 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   catch a group that isn't the one 6529.io names (open, set, another group,
   or a pinned one), and, for a wave imported from 6529.io, another wave's
   document. Still signed as reported: a made-up document with the right
-  `legacy_id`, the document of a wave made on the chain (it has no 6529.io
+  `legacy_id`, the document of a wave made on the network (it has no 6529.io
   id to check), and the chat group of a wave whose chat is off (6529.io has
   no row of it).
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.
-- The wallet signs and pays the fee in $fake6529. Once a block holds the
-  change, a toast says: Saved on the 6529 Network. 6529.io shows the change
+- The wallet signs the change, which costs a fee in $fake6529. Once a block
+  holds it, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror
   copies the wave from the network.
 - The wave's groups (view, chat, admin), chat on or off and picture can't be
@@ -286,6 +303,115 @@ by the browser key), from the decision's Settings:
   shows as `Your pause: Failed` or, for a resume or an archive,
   `Your decision change: Failed`, with the same reasons.
 
+Disqualifying an entry, signed by the connected wallet (never by the browser
+key), from the drop menu and the mobile menu:
+
+- A wave manager or moderator, as the 6529 Network reads the connected
+  wallet's identity, sees `Disqualify` on someone else's entry in the
+  running. A gateway that doesn't say who moderates still says who manages,
+  and a manager can disqualify. The item isn't offered for a winner, for the
+  viewer's own entry, which its author withdraws instead, or for an entry
+  the page's decision lookup says was withdrawn or disqualified.
+- The dialog asks for a reason of up to 500 characters. The page stores the
+  reason document in the 6529 Network's document store, then sends
+  `MODERATION_DECIDE` with action 1 (disqualify), the wave's policy version,
+  the entry and its version, and a commitment to that document. The network
+  keeps only the commitment, a fingerprint of the document, and not where
+  the document is stored, so nothing on the network leads a reader to the
+  reason. The page doesn't show the reason to anyone yet: not the entrant,
+  and not the moderator once the dialog closes. A disqualification doesn't
+  end: the entry can't win, and each voter gets their votes on it back with
+  their next vote in the decision.
+- Before the wallet prompt, the page reads the entry, its decision, its wave
+  and the wallet's rights on the network. An entry no longer in the running,
+  a result being counted, a closed wave, or a wallet that neither manages
+  nor moderates the wave gets a line saying so, and nothing is signed. In
+  6529 Desktop the action says it doesn't work there yet.
+- The network refuses a disqualification in a block from a published
+  decision's next result time until that result is counted, and still takes
+  the fee. Less than a minute before that time, the page refuses before
+  anything is signed. Otherwise the draft expires at that time, or an hour
+  after the page asks for it when that comes first. The page always sets
+  this expiry itself, as it does for an entry edit, and a draft the gateway
+  gives a later expiry isn't signed. A block holds a draft only before it
+  expires, so every draft the page signs has at least a minute to land, and
+  none can land after the result time. An ended decision counts no more
+  results. An archived one counts at most the result that was due when it
+  was archived, and the page refuses while it does, as above. So neither
+  one's result time limits the expiry.
+- Once a block holds it, a toast says `Entry disqualified.` and the wave's
+  drops reload. The page doesn't remove the entry itself: it shows the entry
+  as 6529.io's index lists it.
+
+Making a poll, signed by the connected wallet (never by the browser key),
+from the composer's poll button. This needs a build with
+`NEXT_PUBLIC_FEATURE_CHAIN_POLLS=true`, which is off by default. It goes on
+only once 6529.io's API takes messages naming such polls (its
+`FEATURE_WAVES_CHAIN_POLLS`).
+
+- A wave manager writes the question as the message and adds 2 to 32
+  choices of up to 500 characters each. The manager picks one or many
+  answers, whether 6529.io hides who answered, and whether only those who
+  can post answer. The poll closes 10 minutes to 30 days ahead. Under
+  the hide choice, the composer says: Answers are public on the 6529
+  Network. This hides who answered on 6529.io only.
+- On send, the page stores the poll document in the 6529 Network's document
+  store. It holds the question, the choices, the author's identity, one or
+  many answers, and hidden or shown. The page then sends `POLL_CREATE` with
+  a commitment to that document, the number of choices, the most a ballot
+  can pick, the closing time, a minimum TDH of 1 and the TDH day in force.
+  The composer reads `Getting your poll ready.`,
+  `Waiting for your wallet.`, then `Sending to the 6529 Network.`
+- Before the message's media is uploaded, the page refuses a poll sent
+  from 6529 Desktop, and choices or a closing time outside the network's
+  bounds, with a line saying so. In 6529 Desktop the poll button says it
+  doesn't work there yet. While the page is still checking whether the wave
+  moved, or couldn't check, a poll is refused as every other change is.
+- Before the wallet prompt, the page reads the wave, with its count of open
+  polls, the wallet's rights and the TDH day in force. A closed wave, a
+  wallet that doesn't manage the wave, a wave with 16 open polls, or a
+  document over 256 KiB gets a line saying so, and nothing is signed. So
+  does a poll sent in the 5 minutes before 00:00 UTC, when the next TDH day
+  can begin. From 00:00 UTC until the network applies that day, the line is
+  `The 6529 Network doesn't have today's TDH yet, so it can't take polls.
+  Try again later.` The page can't know when the network applies the day.
+  A network with no TDH day yet gets the same line. The day the poll names
+  is the one the network has applied, never the page's clock.
+- The draft expires within the hour, at the closing time, or at 00:00 UTC
+  ending the TDH day the poll names, whichever is sooner. A block that ran
+  the poll under the next TDH day would refuse it and keep its fee, and no
+  block can take the draft after that 00:00. The network's rule that a poll
+  closes at or after its draft's expiry also holds.
+- Once a block holds the poll, the message posts through 6529.io's send
+  queue without the poll, with two metadata rows naming it: `chain_poll`
+  (the poll's id) and `chain_poll_document` (the document's CID). 6529.io
+  shows the poll on the message once its block is final and the document's
+  author wrote the message. No live update says so. A toast says it shows
+  on the message the next time the wave loads. The wave's Polls tab loads
+  again about 75 seconds after the block is final, and again at 150
+  seconds. The message shows no poll until then. The composer keeps
+  the draft and its reply until the poll is made. A poll sent that no
+  block holds in time still posts its message. The poll shows on it if a
+  block takes it later.
+- While the page stays open, a poll is never made twice for one message. A
+  message the queue refuses at once keeps the draft, and its next send
+  posts the same poll's message, also from a composer opened again on the
+  page. That send signs nothing, so the check before the upload lets it
+  through even when the close is now under 10 minutes away. The poll is
+  kept for the wallet that made it. 6529.io links a poll only to a message
+  by its author, so after a switch to another wallet the same draft makes
+  that wallet's own poll. A message 6529.io refuses later shows a toast
+  whose Post again button posts the same message again, with no new poll
+  and no new fee, unless the draft posted it first. It replaces the
+  composer's own failure toast, and it says why when the safety check or a
+  suspension refused the message. A reply to a message that is gone also
+  gets the composer's `Reply not sent.` toast, and posts again without the
+  reply, as its restored draft is. When the composer was empty and put
+  that draft back, the toast has no Post again button. It says that
+  sending the draft in the composer posts the same poll, which leaves one
+  way to send it. A refusal in a block says its fee was charged, not that
+  nothing was sent.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
 settings and admin post deletion go there from this site. Other wave settings can't be changed
@@ -293,14 +419,17 @@ here yet. Chat keeps working. Waves and decisions made outside 6529.io show
 here once their documents reach the 6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
-and archive, deleting someone else's entry, new waves and decisions, and new
-polls stay paused until their own changes reach this site.
+and archive, and new waves and decisions stay paused until their own changes
+reach this site. New polls stay paused until their flag is on, as above.
+So does deleting someone else's entry: a wave
+manager or moderator disqualifies it instead.
+
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
-- The poll button stays and says: New polls aren't open yet. Polls made on
-  the 6529 Network don't show on 6529.io yet. The Polls tab says the second
-  sentence too.
+- Until new polls go to the 6529 Network, the poll button stays and says:
+  New polls aren't open yet. Polls made on the 6529 Network don't show on
+  6529.io yet. The Polls tab says the second sentence too.
 - Creating a wave, a subwave or a profile curation says: New waves aren't
   open yet while waves move to the 6529 Network. This shows from the freeze.
 - Delete my chat history says: In this wave, delete your posts one at a
@@ -359,6 +488,8 @@ the entry page's lines: the write-check refusals
 menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
 `withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
 recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
+The `Disqualify` item and its dialog (`chainIdentity.waves.disqualify.*`)
+are en-US only, like the rest of the `chainIdentity` namespace.
 The moved wave's settings lines, refusals and toasts (`waves.chainSettings.*`,
 in the `wave-chain-settings` namespace) are en-US only as well; that debt,
 and the shared 6529 Network messages these toasts can still show in English,

@@ -139,6 +139,7 @@ export type NetworkTitle =
   | "PollBallotSet"
   | "SubmissionCreate"
   | "SubmissionWithdraw"
+  | "SubmissionEdit"
   | "SettlementRequest"
   | "SettlementRequest.one"
   | "BalanceTransfer"

@@ -1,5 +1,5 @@
 {
-  "sha256": "fd1d311aa2e4af1b8ee81150d73c171973b407261ff633450ab0f53d041296cb",
+  "sha256": "9e5d9aac61137518bc39d0ae5fdd2e2714b0243cc29597bd5f84e26e0af90e0c",
   "canonical": {
     "delegation": {
       "collections": [
@@ -8,11 +8,38 @@
         "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
         "0x0c58ef43ff3032005e472cb5709f8908acb00205"
       ],
-      "highImpactUseCases": [1, 2, 3, 4, 16, 17, 997, 998],
+      "highImpactUseCases": [
+        1,
+        2,
+        3,
+        4,
+        16,
+        17,
+        997,
+        998
+      ],
       "maxExpiry": "64060588800",
       "maxRevokeUseCase": 998,
       "useCases": [
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 997, 998
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        997,
+        998
       ]
     },
     "domain": {
@@ -22,7 +49,12 @@
     },
     "drip": "Send $fake6529 for fees to this wallet on the 6529 chain.\n\nWallet: ",
     "feeAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
-    "grantOps": [258, 1542, 1544, 1793],
+    "grantOps": [
+      258,
+      1542,
+      1544,
+      1793
+    ],
     "limits": {
       "grantFeeBudget": "100000000000000000000",
       "grantLifetimeMs": "2678400000",
@@ -1622,6 +1654,102 @@
           }
         ]
       },
+      "SubmissionEdit": {
+        "SubmissionEdit": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "SubmissionEditBody"
+          }
+        ],
+        "SubmissionEditBody": [
+          {
+            "name": "entryId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "manifestHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "contentCid",
+            "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
       "SubmissionWithdraw": {
         "SubmissionWithdraw": [
           {
@@ -2255,7 +2383,13 @@
         ]
       }
     },
-    "settleLanes": [1, 4, 5, 6, 7],
+    "settleLanes": [
+      1,
+      4,
+      5,
+      6,
+      7
+    ],
     "v": 1
   }
 }

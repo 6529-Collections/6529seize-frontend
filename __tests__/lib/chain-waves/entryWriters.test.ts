@@ -33,6 +33,8 @@ import { VOTER, WALLET } from "./wavesDraftFixture";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     uploadDoc: jest.fn(),
     getState: jest.fn(),
@@ -331,7 +333,7 @@ describe("writeChainEntry", () => {
         competitionId: COMPETITION_UUID,
         consent: async () => null,
       })
-    ).rejects.toThrow("counting its result");
+    ).rejects.toThrow("hasn't been counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -707,7 +709,7 @@ describe("writeChainWithdrawal", () => {
     gateway.getDecision.mockResolvedValueOnce(decision({ due: true }));
     await expect(
       writeChainWithdrawal(config, WALLET, { dropId: DROP_UUID })
-    ).rejects.toThrow("counting its result");
+    ).rejects.toThrow("hasn't been counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 });

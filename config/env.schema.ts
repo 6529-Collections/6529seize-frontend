@@ -184,6 +184,10 @@ export const publicEnvSchema = z.object({
   // chain gateway after the waves switch-on (lib/chain-waves/config.ts). On
   // only when exactly "true" and NEXT_PUBLIC_CHAIN_GATEWAY_URL is set.
   NEXT_PUBLIC_FEATURE_CHAIN_WAVES: z.string().optional(),
+  // New polls in a wave that moved go to the 6529 Network
+  // (lib/chain-waves/config.ts). On only when exactly "true" and the waves
+  // flows are on, after the API takes messages naming such polls.
+  NEXT_PUBLIC_FEATURE_CHAIN_POLLS: z.string().optional(),
   NEXT_PUBLIC_PROFILE_CMS_BUILDER_API_ENABLED: z.string().optional(),
   NEXT_PUBLIC_PROFILE_CMS_BUILDER_ENABLED: z.string().optional(),
   NEXT_PUBLIC_CLOUDFRONT_DOMAIN: z.string().optional(),

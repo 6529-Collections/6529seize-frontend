@@ -1,7 +1,6 @@
 import { ApiXTdhGrantTargetChain } from "@/generated/models/ApiXTdhGrantTargetChain";
 import type { SupportedChain } from "@/types/nft";
 import { isValidEthAddress } from "@/helpers/Helpers";
-import { shortenAddress as shortenGenericAddress } from "@/helpers/address.helpers";
 import { getTargetTokensCountInfo } from "@/components/user/xtdh/utils/xtdhGrantFormatters";
 
 import type { TokenPanelState } from "./types";
@@ -27,23 +26,6 @@ export function getContractAddress(
   }
 
   return trimmed as `0x${string}`;
-}
-
-export function shortenAddress(address: `0x${string}`): string {
-  return shortenGenericAddress(address);
-}
-
-export function formatContractLabel(contract?: string): string {
-  if (!contract) {
-    return "this contract";
-  }
-
-  const address = getContractAddress(contract);
-  if (address) {
-    return shortenAddress(address);
-  }
-
-  return contract;
 }
 
 export function formatTotalSupply(value?: string | null): string {

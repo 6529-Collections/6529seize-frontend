@@ -9,14 +9,16 @@
  * identity's wallet signing first to add another wallet, DelegationSet
  * and DelegationRevoke, the Delegation Center on the 6529 Network,
  * WavePolicyReplace, a moved wave's settings that live in its document, and
- * PolicyCancel, the cancel of one of the identity's waiting changes; rc.7
- * adds WavePauseSet, WavePauseRemove and DecisionArchive, a wave manager
- * pausing, resuming and archiving a decision); everything else (other
- * transfers, the joining wallet's own signature, other cancels, a wave's
- * groups or controller, group and decision settings) continues in the
- * browser. 6529 Desktop keeps the same table and reports the SHA-256 of its
- * canonical JSON as `networkSignatures` in its capabilities; the website
- * forwards these requests only when the two are equal.
+ * PolicyCancel, the cancel of one of the identity's waiting changes; then
+ * SubmissionEdit, the author's edit of an entry in its first 15 minutes,
+ * from rule version 17; then WavePauseSet, WavePauseRemove and
+ * DecisionArchive, a wave manager pausing, resuming and archiving a
+ * decision); everything else (other transfers, the joining wallet's own
+ * signature, other cancels, a wave's groups or controller, group and
+ * decision settings) continues in the browser. 6529 Desktop keeps the same
+ * table and reports the SHA-256 of its canonical JSON as
+ * `networkSignatures` in its capabilities; the website forwards these
+ * requests only when the two are equal.
  */
 
 import { sha256, type Hex } from "viem";
@@ -53,6 +55,7 @@ export const NETWORK_OPERATIONS = [
   "DelegationRevoke",
   "WavePolicyReplace",
   "PolicyCancel",
+  "SubmissionEdit",
   "WavePauseSet",
   "WavePauseRemove",
   "DecisionArchive",
