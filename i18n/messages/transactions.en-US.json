@@ -33,6 +33,7 @@
   "transactions.declined": "You didn't approve it, so nothing was sent.",
   "transactions.error": "Something went wrong, and nothing was sent. Try again.",
   "transactions.mismatch": "The 6529 Network sent back something other than what you asked for, so nothing was signed.",
+  "transactions.notYet": "The 6529 Network doesn't take this kind of change yet, so nothing was signed.",
   "transactions.clock": "This computer's clock is about {minutes} minutes off from the 6529 Network's. Set this computer's time, then try again.",
   "transactions.connectToSign": "Connect {wallet} to sign.",
   "transactions.switchWallet": "Switch your wallet to {wallet}, then try again.",

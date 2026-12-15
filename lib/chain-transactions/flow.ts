@@ -19,7 +19,7 @@ import {
   NOT_YET_PROBLEM,
   type CheckedDraft,
 } from "./checkedDraft";
-import { assertChecked, mismatch } from "./checkedRegistry";
+import { assertChecked, notYet } from "./checkedRegistry";
 import type { DraftAsk, DraftCheckContext } from "./draftAsk";
 import type { Cover } from "./reads";
 import { notOpenYet, SIGNED_OPS } from "./signedOps";
@@ -154,8 +154,8 @@ export async function quote(
  * nonce, the draft asks for the one after this browser's last write from the
  * wallet, as the site's other writes do (`draftAskingNonce`). An ask the
  * page won't sign is refused before it is drafted, and so is an operation
- * the chain opens at a later rule version than `ctx` has, with the refusal
- * the draft check gives it.
+ * the chain opens at a later rule version than `ctx` has, in words that say
+ * the 6529 Network doesn't take it yet (`notYet`).
  */
 export async function draftChecked(
   ask: DraftAsk,
@@ -165,7 +165,7 @@ export async function draftChecked(
 ): Promise<CheckedDraft> {
   refuseBeforeDraft(ask);
   if (notOpenYet(ask.opType, ctx.ruleVersion)) {
-    throw mismatch(NOT_YET_PROBLEM);
+    throw notYet(NOT_YET_PROBLEM);
   }
   const { draft: made, asked } = await draftAskingNonce(
     draftRequest(ask),

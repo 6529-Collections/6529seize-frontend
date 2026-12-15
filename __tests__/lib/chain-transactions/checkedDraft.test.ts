@@ -1756,7 +1756,9 @@ describe("an operation the chain opens at a later rule version", () => {
     expect(early.asked).toHaveLength(0);
     expect(early.outcome).toMatchObject({
       reason: "draft_mismatch",
-      resultName: "DRAFT_MISMATCH",
+      resultName: "NOT_YET",
+      message:
+        "The 6529 Network doesn't take this kind of change yet. Nothing was signed.",
       values: { detail: NOT_YET_PROBLEM },
     });
     const open = await atSign(OPENS);
