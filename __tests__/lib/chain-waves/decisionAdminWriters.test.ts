@@ -7,6 +7,7 @@ import {
   runOperation,
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
+import { desktopWalletSignsNetwork } from "@/services/desktop/desktopBrowserWallet";
 import {
   archiveChainDecision,
   PAUSE_LEAD_MS,
@@ -47,6 +48,9 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
   sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
+}));
+jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
+  desktopWalletSignsNetwork: jest.fn(() => false),
 }));
 
 const config = {} as Config;
@@ -671,8 +675,9 @@ describe("the next result time", () => {
 describe("in 6529 Desktop", () => {
   const DESKTOP_REFUSED =
     "This version of 6529 Desktop can't sign this request. Nothing was signed. Update 6529 Desktop, or open this decision on 6529.io in your web browser.";
-  // What 6529 Desktop's forwarding throws when it won't sign a request
-  // (EIP-1193 4200), before its browser page is asked.
+  // What 6529 Desktop's forwarding throws (EIP-1193 4200) when it refuses
+  // a request before its browser page is asked: here, because this 6529
+  // Desktop doesn't sign this website's 6529 Network changes.
   const refusedInDesktop = () =>
     new UnsupportedProviderMethodError(
       new Error("The browser page will not sign this request.")
@@ -726,8 +731,12 @@ describe("in 6529 Desktop", () => {
     );
   };
 
+  beforeEach(() => {
+    jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+  });
+
   it.each(writes)(
-    "says when 6529 Desktop won't sign %s, and that nothing was signed",
+    "says when this 6529 Desktop doesn't sign %s, and that nothing was signed",
     async (_name, primaryType, expiresAt, pauses, write) => {
       pausesAre(pauses);
       walletRefuses(primaryType, expiresAt, refusedInDesktop());
@@ -749,6 +758,15 @@ describe("in 6529 Desktop", () => {
       await expect(write({})).rejects.toBe(error);
     }
   );
+
+  it("keeps the refusal of a 6529 Desktop that signs this website's 6529 Network changes", async () => {
+    jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+    const error = refusedInDesktop();
+    walletRefuses("WavePauseSet", NOW + PAUSE_LEAD_MS, error);
+    await expect(
+      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toBe(error);
+  });
 
   it("keeps any other wallet error in 6529 Desktop", async () => {
     const error = new Error("The browser wallet failed.");

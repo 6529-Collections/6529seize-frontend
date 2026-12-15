@@ -4,6 +4,7 @@ import { formatDate } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { desktopWalletSignsNetwork } from "@/services/desktop/desktopBrowserWallet";
 import { decisionArchive, wavePauseRemove, wavePauseSet } from "./decisionOps";
 import {
   isCountedDecision,
@@ -78,9 +79,9 @@ const DESKTOP_REFUSED =
 
 /**
  * EIP-1193 4200: the wallet won't take this request. 6529 Desktop's
- * forwarding answers so when it refuses a request in the app, before its
- * browser page is asked, or when that page refuses it: either way nothing
- * was signed.
+ * forwarding throws it, with nothing signed, when it refuses a 6529 Network
+ * change in the app because this 6529 Desktop didn't report this website's
+ * table of them (walletForwardingPrecheck.ts).
  */
 const UNSUPPORTED_REQUEST = 4200;
 /** How deep a wallet error's causes are read for that code. */
@@ -119,7 +120,8 @@ interface ChainDecisionAdminInput {
   readonly scope: string;
   /**
    * The wallet signs through 6529 Desktop's browser forwarding: a request
-   * that 6529 Desktop won't sign is refused in DESKTOP_REFUSED's words.
+   * that this 6529 Desktop doesn't sign is refused in DESKTOP_REFUSED's
+   * words.
    */
   readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
@@ -215,9 +217,9 @@ const pausesOf = async (decisionId: Hex, signal: AbortSignal | undefined) =>
 
 /**
  * The connected wallet's signing. In 6529 Desktop, a request its
- * forwarding won't sign (an older 6529 Desktop, or one with another table
- * of 6529 Network signatures) is refused in DESKTOP_REFUSED's words rather
- * than as an unknown error.
+ * forwarding refuses because this 6529 Desktop doesn't sign this website's
+ * 6529 Network changes (an older one, or one with another table of them)
+ * is refused in DESKTOP_REFUSED's words rather than as an unknown error.
  */
 const managerSigning = (
   config: Config,
@@ -236,7 +238,7 @@ const managerSigning = (
         try {
           return await base.signer.sign(draft);
         } catch (error) {
-          if (isUnsupportedRequest(error)) {
+          if (isUnsupportedRequest(error) && !desktopWalletSignsNetwork()) {
             refuse(DESKTOP_REFUSED);
           }
           throw error;
