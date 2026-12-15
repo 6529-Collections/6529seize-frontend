@@ -489,6 +489,44 @@ it("moves focus to the wait line when a hold takes away the focused count button
   );
 });
 
+it("moves focus to the block's first line when a count takes away the focused count button", async () => {
+  read.mockRejectedValueOnce(new Error("The gateway didn't answer."));
+  count.mockResolvedValue({
+    decisionId: DECISION,
+    txId: TX,
+    occurrence: 2,
+    maxEntries: 40,
+  });
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // A click in a test doesn't move focus as a keyboard press does.
+  retry.focus();
+  fireEvent.click(retry);
+  // The read again succeeds, and focus moves to the count.
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })[0]
+    ).toHaveFocus()
+  );
+  // Once counted, the next result isn't due, so the count button goes,
+  // and no count waits for a block, so there is no wait line.
+  read.mockResolvedValue(settlement({ due: false, occurrence: 3 }));
+  const dialog = await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  await waitFor(() => expect(screen.queryAllByText(WAITING)[0]).toHaveFocus());
+});
+
 it("holds the action for a count another page signed after this one opened", async () => {
   jest.useFakeTimers({ now: NOW });
   try {
