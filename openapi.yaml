@@ -15250,6 +15250,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: >-
+            `group.rep.user_identity` or `group.cic.user_identity` names no
+            profile ("Profile not found for identity …").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /groups/preview-members:
     post:
       tags:
@@ -15417,6 +15427,13 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Group not found
+        "423":
+          description: >-
+            A wave that moves to the 6529 Network uses the group. The code is
+            WAVES_FROZEN while the waves freeze is on before the move and
+            WAVES_ON_CHAIN after it. The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /groups/{id}/identity_groups/{identity_group_id}:
     get:
       tags:
@@ -22744,6 +22761,12 @@ paths:
           description: Invalid request, or the caller has no profile yet.
         "401":
           description: Authentication required
+        "404":
+          description: "`target_id` names no profile (\"Profile with id … does not exist\")."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /proxies/{proxyId}:
     get:
       tags:
@@ -22863,6 +22886,11 @@ paths:
           description: Authentication required
         "404":
           description: Proxy or action not found
+        "423":
+          description: >-
+            The action is ALLOCATE_REP or ALLOCATE_CIC and the identity freeze
+            is on (code IDENTITY_FROZEN), while profiles move to the 6529
+            Network. The body is `{ error, code }`.
   /proxies/{proxyId}/actions/{actionId}:
     put:
       tags:
@@ -22905,6 +22933,11 @@ paths:
           description: Authentication required
         "404":
           description: Proxy or action not found
+        "423":
+          description: >-
+            The action is ALLOCATE_REP or ALLOCATE_CIC and the identity freeze
+            is on (code IDENTITY_FROZEN), while profiles move to the 6529
+            Network. The body is `{ error, code }`.
   /push-notifications/register:
     post:
       tags:
@@ -23152,6 +23185,12 @@ paths:
           description: Invalid request
         "401":
           description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Create a profile before you rate").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "423":
           description: >-
             The identity freeze is on (code IDENTITY_FROZEN), while profiles
@@ -25281,6 +25320,8 @@ paths:
             The wave moves to the 6529 Network. The code is WAVES_FROZEN while
             the waves freeze is on before the move and WAVES_ON_CHAIN after it.
             The freeze refuses it before authentication.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     get:
       tags:
         - WaveREP
@@ -25899,6 +25940,8 @@ paths:
           description: >-
             The wave moved to the 6529 Network; its decisions pause there. The
             body is `{ error, code }` with code WAVES_ON_CHAIN.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{waveId}/pauses/{id}:
     delete:
       tags:
@@ -25953,6 +25996,8 @@ paths:
           description: >-
             The wave moved to the 6529 Network; its decisions pause there. The
             body is `{ error, code }` with code WAVES_ON_CHAIN.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{waveId}/search:
     get:
       tags:
@@ -26325,6 +26370,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: >-
+            `parent_wave_id` names no wave the caller can see ("Parent wave …
+            not found").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "423":
+          description: >-
+            Waves are frozen while they move to the 6529 Network, so no new wave
+            is made here (code WAVES_FROZEN). The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /wave-group-validation:
     post:
       tags:
@@ -26420,6 +26479,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}:
     get:
       tags:
@@ -26470,8 +26531,23 @@ paths:
                 additionalProperties: false
         "401":
           description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile, is acting as a proxy ("Proxies can't
+            delete waves"), or neither created the wave nor administers it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+        "423":
+          description: >-
+            The wave moves to the 6529 Network. The code is WAVES_FROZEN while
+            the waves freeze is on before the move and WAVES_ON_CHAIN after it.
+            The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     post:
       tags:
         - Waves
@@ -26510,8 +26586,23 @@ paths:
           description: Invalid request
         "401":
           description: Authentication required
+        "403":
+          description: >-
+            The caller is not a wave administrator ("Only wave administrators
+            can edit a wave").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+        "423":
+          description: >-
+            The wave moves to the 6529 Network. The code is WAVES_FROZEN while
+            the waves freeze is on before the move and WAVES_ON_CHAIN after it.
+            The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/subwaves:
     get:
       tags:
@@ -26897,6 +26988,13 @@ paths:
           description: Only wave creators or admins can change pinned drop
         "404":
           description: Wave or drop not found
+        "423":
+          description: >-
+            The wave moves to the 6529 Network. The code is WAVES_FROZEN while
+            the waves freeze is on before the move and WAVES_ON_CHAIN after it.
+            The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/pins:
     post:
       tags:
@@ -26934,6 +27032,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Waves
@@ -26970,6 +27072,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/mute:
     post:
       tags:
@@ -27007,6 +27113,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Waves
@@ -27043,6 +27153,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/leaderboard:
     get:
       tags:
@@ -27255,6 +27369,24 @@ paths:
           description: Invalid request
         "401":
           description: Authentication required
+        "403":
+          description: >-
+            The caller cannot manage the wave's curations: no profile, acting as
+            a proxy ("Proxies can't manage curations"), or not a wave
+            administrator ("You can't manage curations in wave …").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave not found
+        "423":
+          description: >-
+            The wave moves to the 6529 Network. The code is WAVES_FROZEN while
+            the waves freeze is on before the move and WAVES_ON_CHAIN after it.
+            The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/curations/{curation_id}/drops:
     get:
       tags:
@@ -27367,6 +27499,24 @@ paths:
           description: Invalid request
         "401":
           description: Authentication required
+        "403":
+          description: >-
+            The caller cannot manage the wave's curations: no profile, acting as
+            a proxy ("Proxies can't manage curations"), or not a wave
+            administrator ("You can't manage curations in wave …").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave or curation not found
+        "423":
+          description: >-
+            The wave moves to the 6529 Network. The code is WAVES_FROZEN while
+            the waves freeze is on before the move and WAVES_ON_CHAIN after it.
+            The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Waves
@@ -27400,6 +27550,24 @@ paths:
                 additionalProperties: false
         "401":
           description: Authentication required
+        "403":
+          description: >-
+            The caller cannot manage the wave's curations: no profile, acting as
+            a proxy ("Proxies can't manage curations"), or not a wave
+            administrator ("You can't manage curations in wave …").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Wave or curation not found
+        "423":
+          description: >-
+            The wave moves to the 6529 Network. The code is WAVES_FROZEN while
+            the waves freeze is on before the move and WAVES_ON_CHAIN after it.
+            The body is `{ error, code }`.
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/logs:
     get:
       tags:
@@ -27601,6 +27769,8 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Waves
@@ -27647,6 +27817,8 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /v2/official-waves:
     get:
       tags:
