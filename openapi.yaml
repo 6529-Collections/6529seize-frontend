@@ -11556,6 +11556,12 @@ paths:
         defined MIME types. Optional `purpose` (default `chat`) is recorded with
         the upload; chat uploads get a neutral public file name.
       operationId: createDropMediaUrl
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drops/drops-media.handlers"
+          name: handleCreateDropMediaUrl
       requestBody:
         required: true
         content:
@@ -11571,6 +11577,18 @@ paths:
                 $ref: "#/components/schemas/ApiCreateMediaUrlResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Please create a profile first").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "429":
+          description: >-
+            The profile's upload budget is used up, with code
+            MEDIA_UPLOAD_BUDGET_EXCEEDED.
   /attachments/multipart-upload:
     post:
       tags:
@@ -11680,6 +11698,12 @@ paths:
         file name; `decision_entry` uploads keep the original bytes and file
         name and can only be attached to a decision entry.
       operationId: createMultipartDropMediaUrl
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drops/drops-media.handlers"
+          name: handleCreateMultipartDropMediaUrl
       requestBody:
         required: true
         content:
@@ -11695,6 +11719,14 @@ paths:
                 $ref: "#/components/schemas/ApiStartMultipartMediaUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: The caller has no profile yet ("Please create a profile first").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "429":
           description: >-
             The profile's upload budget is used up, with code
@@ -11711,6 +11743,12 @@ paths:
         at least 5 MiB. Keep the ETag header of each PUT response for the
         completion.
       operationId: uploadPartOfDropMultipartUpload
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drops/drops-media.handlers"
+          name: handleUploadPartOfDropMultipartUpload
       requestBody:
         required: true
         content:
@@ -11726,6 +11764,16 @@ paths:
                 $ref: "#/components/schemas/ApiUploadPartOfMultipartUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            the upload is not the caller's ("Cannot write this media upload").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drop-media/multipart-upload/completion:
     post:
       tags:
@@ -11742,6 +11790,12 @@ paths:
         If processing takes longer, media_status is processing until that
         endpoint reports ready or failed.
       operationId: completeDropMultipartUpload
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drops/drops-media.handlers"
+          name: handleCompleteDropMultipartUpload
       requestBody:
         required: true
         content:
@@ -11757,6 +11811,16 @@ paths:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            the upload is not the caller's ("Cannot write this media upload").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "413":
           description: >-
             A video, audio or GLB file is larger than 500 MiB, with code
@@ -40417,6 +40481,12 @@ components:
           description: The indexed supply must include the verified manual Research receipt
         manual_transaction:
           $ref: "#/components/schemas/ApiDropForgeManualProgress"
+        confirmations:
+          type: integer
+          description: Confirmations observed for the current automated transaction
+        required_confirmations:
+          type: integer
+          description: Confirmations required to settle the automated transaction
         supply_evidence:
           $ref: "#/components/schemas/ApiDropForgeSupplyEvidence"
         payment_recipient:
@@ -40630,6 +40700,20 @@ components:
           type: string
         manual_pending:
           type: boolean
+        manual_wallet_hold:
+          type: boolean
+          description: >-
+            A wallet operation is open and its transaction has not been
+            registered. The current backend always returns this field.
+            Older backends may omit it.
+        recoverable_manual_transaction_hashes:
+          type: array
+          description: >-
+            Pending manual transaction hashes that can be recorded again after a
+            verification error. The current backend returns an empty array
+            when no hashes qualify. Older backends may omit this field.
+          items:
+            type: string
         id:
           type: string
         revision:

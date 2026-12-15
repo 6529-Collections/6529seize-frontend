@@ -32,6 +32,13 @@ Automation’s header actions run left to right as refresh, info, and the operat
 wave. Refresh is shown only while expanded; the info and wave actions remain
 available while collapsed without shifting position.
 
+Open the info button to see the mint-day timeline, wallet retry rules and
+post-mint timing. The timeline shows the standard schedule for the current or
+next mint. **Local Time** uses your device's time zone, and **UTC** shows the
+same schedule in UTC. The dialog remembers your choice on this device. The
+info button beside **Mint Watch** explains what it checks and where it reports
+problems.
+
 The wallet panel shows the network beside its title, followed by an optional verified
 ENS name and a shortened address. Hover the address to see it in full. The copy icon
 copies the full address and confirms success; the explorer icon opens the wallet on

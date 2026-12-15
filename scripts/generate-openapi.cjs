@@ -25,6 +25,7 @@ const contractModelsWithUnusedImports = new Set([
 ]);
 const dropForgeSerializerImports = new Set([
   "../models/ApiDropForgeAction",
+  "../models/ApiDropForgeLaunch",
   "../models/ApiDropForgeManualProgress",
 ]);
 
