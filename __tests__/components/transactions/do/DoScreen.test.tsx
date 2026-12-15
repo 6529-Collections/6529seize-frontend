@@ -1,32 +1,21 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
-import DoScreen from "@/components/transactions/do/DoScreen";
 import type { MessageKey } from "@/i18n/messages";
 import type { CheckedDraft } from "@/lib/chain-transactions/checkedDraft";
-import type {
-  DoBody,
-  DoEntry,
-  DoField,
-  DoSay,
-} from "@/lib/chain-transactions/do/entry";
+import type { DoBody, DoEntry, DoSay } from "@/lib/chain-transactions/do/entry";
 import type { Quote } from "@/lib/chain-transactions/flow";
 import type { Cover } from "@/lib/chain-transactions/reads";
 import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
+import { DO_TOKEN, DO_WALLET } from "@/tests/support/doScreenEntries";
+
 import {
-  DELEGATION_TEST_ENTRY,
-  DO_COLLECTION,
-  DO_OTHER_WALLET,
-  DO_TOKEN,
-  DO_WALLET,
-} from "@/tests/support/doScreenEntries";
+  ALL_FIXED,
+  entryWith,
+  named,
+  ONLY,
+  renderScreen,
+} from "./doScreenTestUtils";
 
 /**
  * A /transactions/do screen (DoScreen.tsx) from its entry: a link's value
@@ -127,51 +116,15 @@ jest.mock("@/hooks/device-signing/useMinuteClock", () => ({
   useMinuteClock: () => Date.UTC(2026, 11, 11, 12, 0),
 }));
 
-/** A value a fixed field gives (entry.ts `DoJson`). */
-type FixedValue = ReturnType<Extract<DoField, { kind: "fixed" }>["value"]>;
-
-const fixed = (value: FixedValue): DoField => ({
-  kind: "fixed",
-  value: () => value,
-});
-
-/** Every field of the body set by the screen: the form is filled at once. */
-const ALL_FIXED: Readonly<Record<string, DoField>> = {
-  collection: fixed(DO_COLLECTION),
-  delegate: fixed(DO_OTHER_WALLET),
-  useCase: fixed(1),
-  allTokens: fixed(0),
-  tokenId: fixed(DO_TOKEN),
-  expiry: fixed("1798761600"),
-};
-
 /** The entry's own words when its check refuses. */
 const NO: DoSay = {
   words: "transactions.doScreen.problem.handle" as MessageKey,
 };
 const NO_TEXT = "A handle is 3 to 15 letters, digits or underscores.";
-const ONLY: DoSay = { words: "transactions.doScreen.field" as MessageKey };
-
-const entryWith = (more: Partial<DoEntry>): DoEntry => ({
-  ...DELEGATION_TEST_ENTRY,
-  fields: ALL_FIXED,
-  ...more,
-});
 
 /** The key of the last draft the fee probe was asked for; null for none. */
 const lastQuoteKey = (): string | null =>
   mockQuote.mock.calls.at(-1)?.[0].key ?? null;
-
-function renderScreen(entry: DoEntry) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <DoScreen entry={entry} />
-    </QueryClientProvider>
-  );
-}
 
 beforeEach(() => {
   mockSearch = new URLSearchParams();
@@ -397,16 +350,6 @@ describe("DoScreen: reading the item picked", () => {
   });
 });
 
-/** A pick item named "Chosen: <key>" on the screen. */
-const named = (key: string, value: unknown) => ({
-  key,
-  value,
-  say: {
-    words: "transactions.doScreen.document.file" as MessageKey,
-    values: { name: key },
-  },
-});
-
 describe("DoScreen: what the item picked carries", () => {
   it("gives the entry what the item picked carries, under its field's name", async () => {
     renderScreen(
@@ -543,74 +486,6 @@ describe("DoScreen: a file field's item", () => {
     // The body asked for takes the use case from the item picked.
     await waitFor(() => expect(lastQuoteKey()).toContain('"useCase":2'));
     expect(screen.queryByLabelText(/^Use/)).not.toBeInTheDocument();
-  });
-});
-
-describe("DoScreen: a field the item picked sets, as the entry sees it", () => {
-  // As burning NFTs: the class comes from the item picked, and the entry's
-  // notes, guard and check read it from the body. Two of a class are
-  // burned; the wallet holds one of class 2 and five of class 3.
-  const HELD: Readonly<Record<string, number>> = { "2": 1, "3": 5 };
-  const BURNED = 2;
-  const MOST: DoSay = {
-    words: "transactions.doScreen.problem.tooMany" as MessageKey,
-    values: { max: "1" },
-  };
-  const MOST_TEXT = "This holds at most 1.";
-  const classOf = (body: DoBody): string | null =>
-    body["useCase"] === undefined ? null : String(body["useCase"]);
-
-  const burning = (check?: NonNullable<DoEntry["check"]>) => {
-    const { useCase: _set, ...rest } = ALL_FIXED;
-    return entryWith({
-      fields: {
-        ...rest,
-        tokenId: {
-          kind: "pick",
-          items: () => [
-            { ...named("a", DO_TOKEN), sets: { useCase: 2 } },
-            { ...named("b", DO_TOKEN), sets: { useCase: 3 } },
-          ],
-          fills: ["useCase"],
-        },
-      },
-      notes: (body) => {
-        const at = classOf(body);
-        return at === null
-          ? []
-          : [
-              {
-                words: "transactions.doScreen.document.file" as MessageKey,
-                values: { name: `class ${at}` },
-              },
-            ];
-      },
-      guard: (body) => {
-        const at = classOf(body);
-        return at !== null && (HELD[at] ?? 0) < BURNED ? MOST : null;
-      },
-      ...(check === undefined ? {} : { check }),
-    });
-  };
-
-  it("refuses to burn more than the wallet holds of the class picked, and asks for no fee", async () => {
-    renderScreen(burning());
-    fireEvent.click(await screen.findByLabelText("Chosen: a"));
-    await waitFor(() =>
-      expect(screen.queryAllByText(MOST_TEXT)).toHaveLength(1)
-    );
-    expect(screen.queryAllByText("Chosen: class 2")).toHaveLength(1);
-    expect(lastQuoteKey()).toBeNull();
-  });
-
-  it("gives the notes and the check the class picked, and asks for the fee of a burn the wallet holds enough for", async () => {
-    const check = jest.fn((_body: DoBody) => Promise.resolve(null));
-    renderScreen(burning(check));
-    fireEvent.click(await screen.findByLabelText("Chosen: b"));
-    await waitFor(() => expect(lastQuoteKey()).toContain('"useCase":3'));
-    expect(check.mock.lastCall?.[0]["useCase"]).toBe(3);
-    expect(screen.queryAllByText("Chosen: class 3")).toHaveLength(1);
-    expect(screen.queryAllByText(MOST_TEXT)).toHaveLength(0);
   });
 });
 

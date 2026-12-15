@@ -171,10 +171,12 @@ export type DoBody = Readonly<Record<string, unknown>>;
 /**
  * A value as the body holds it, which its JSON carries as it is: an
  * integer of up to 32 bits as a number and a wider one as its decimal
- * string (leafValues.ts `intValue`), never a bigint, at any depth. A
- * fixed field gives one (`DoField` "fixed").
+ * string (leafValues.ts `intValue`), never a bigint, at any depth. Every
+ * value an entry writes into the body is one: a pick item's value and
+ * what it sets (`DoPickItem`), a hidden field's `otherwise`, and a fixed
+ * field's value (`DoField` "fixed").
  */
-type DoJson =
+export type DoJson =
   | string
   | number
   | boolean
@@ -353,14 +355,14 @@ export interface DoPickItem {
    * signed.
    */
   readonly key: string;
-  readonly value: unknown;
+  readonly value: DoJson;
   readonly say: DoSay;
   /** More lines under its words: its amount, its dates, its state. */
   readonly lines?: readonly DoSay[];
   /** Why it can't be picked now, when it can't: it shows, and says this. */
   readonly unavailable?: DoSay;
   /** The other body fields this choice sets, by name. */
-  readonly sets?: DoBody;
+  readonly sets?: Readonly<Record<string, DoJson>>;
   /**
    * What the item already holds that the screen would otherwise read once
    * it is picked (a file's wallet, its network and who signs for it): it
@@ -462,7 +464,7 @@ type DoWhen =
   | { readonly when?: undefined; readonly otherwise?: undefined }
   | {
       readonly when: (body: DoBody) => boolean;
-      readonly otherwise: (body: DoBody) => unknown;
+      readonly otherwise: (body: DoBody) => DoJson;
     };
 
 type DoFieldHow<R> =

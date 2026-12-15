@@ -345,7 +345,14 @@ function structOf(
 /**
  * One field's value, a struct's and a list's included; undefined when not
  * read. A field the body says isn't typed (`when`) takes the value the
- * body gives it (`otherwise`), and shows nothing.
+ * body gives it (`otherwise`), and shows nothing. At the body's top,
+ * `when` and `otherwise` see what the items picked set as well, as the
+ * change will have it (doAsk.ts withPickSets): a field the body may hide
+ * is read after every other (`readOrder`), so each pick the body can't
+ * hide has set its fields by then. The fixed fields aren't there, and
+ * can't be: each is set from the finished body, this field's value
+ * included, only when the change is asked for, and is left out where its
+ * own `when` hides it.
  */
 function valueOf(
   field: FormField,
@@ -356,9 +363,12 @@ function valueOf(
 ): unknown {
   const { at } = place;
   const { when, otherwise } = field.how;
-  if (when !== undefined && !when(siblings)) {
-    walk.hidden.push(at);
-    return otherwise(siblings);
+  if (when !== undefined) {
+    const seen = place.top ? { ...siblings, ...walk.sets } : siblings;
+    if (!when(seen)) {
+      walk.hidden.push(at);
+      return otherwise(seen);
+    }
   }
   if (field.fields !== undefined) {
     return structOf(field.fields, typed, walk, {}, at);

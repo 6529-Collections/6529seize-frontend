@@ -45,8 +45,10 @@ const lower = (value: string): Hex => value.toLowerCase() as Hex;
 
 /**
  * The body with what the items picked set in the fields only a pick
- * fills (form.ts `fromPick`): the body the change asks for, and the one
- * the entry's guard, notes, check and signers are given.
+ * fills (form.ts `fromPick`). The change asks for it with its fixed
+ * fields set as well (withFixed, in doAsk); the screen gives it as it is
+ * to the entry's `formOf`, guard, notes, check, actor and signers
+ * (useDoForm.ts).
  */
 export function withPickSets(
   form: Form,

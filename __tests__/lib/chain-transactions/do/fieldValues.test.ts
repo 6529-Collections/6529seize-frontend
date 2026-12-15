@@ -452,6 +452,23 @@ describe("bodyOf: picks", () => {
     expect(first.sets).toEqual({ expiry: 100 });
   });
 
+  it("gives a field the body may hide what the item picked sets", () => {
+    const hiding = [
+      ...fields,
+      leaf("note", u8, {
+        kind: "number",
+        when: (body) => body["expiry"] === 100,
+        otherwise: (body) => (body["expiry"] === 200 ? 2 : 0),
+      }),
+    ];
+    const first = read(hiding, { tokenId: "first", note: "5" }, ctx);
+    expect(first.body).toEqual({ tokenId: TOKEN, note: 5 });
+    expect(first.hidden).toEqual([]);
+    const second = read(hiding, { tokenId: "second", note: "5" }, ctx);
+    expect(second.body).toEqual({ tokenId: TOKEN, note: 2 });
+    expect(second.hidden).toEqual(["note"]);
+  });
+
   it("refuses a pick whose items share a key", () => {
     const twins: readonly DoPickItem[] = [
       { key: "same", value: TOKEN, say: SAY },
@@ -596,5 +613,26 @@ describe("bodyOf: picks", () => {
       "transactions.doScreen.cantFill"
     );
     expect(reading.sets).toEqual({});
+  });
+});
+
+describe("bodyOf: a field the body may hide", () => {
+  it("sees no fixed value, which the change sets only when it is asked for", () => {
+    const fields = [
+      leaf("kind", u8, { kind: "fixed", value: () => 7 }),
+      leaf("shown", u8, {
+        kind: "number",
+        when: (body) => body["kind"] === undefined,
+        otherwise: () => 0,
+      }),
+      leaf("left", u8, {
+        kind: "number",
+        when: () => false,
+        otherwise: (body) => (body["kind"] === undefined ? 1 : 2),
+      }),
+    ];
+    const reading = read(fields, { shown: "5", left: "5" });
+    expect(reading.body).toEqual({ shown: 5, left: 1 });
+    expect(reading.hidden).toEqual(["left"]);
   });
 });

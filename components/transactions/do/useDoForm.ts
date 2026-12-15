@@ -94,9 +94,14 @@ function shapeOf(
  * form from the body and what the picks found (entry.ts `formOf`), the
  * form it decides is read in its place. `decided` is false while the
  * chain's choice can't be told, or names a form the entry hasn't got.
- * `seen` is the body with what the items picked set, as the change asks
- * for it (doAsk.ts withPickSets): the body the entry's guard, notes,
- * check and signers are given.
+ *
+ * `formOf` is given the first form's body with what the items picked set
+ * (doAsk.ts withPickSets), and the entry's guard, notes, check, actor and
+ * signers the same for the form that signs (`seen`). Neither has the
+ * fixed fields: the change sets them only when it is asked for, from the
+ * finished body of the form that signs (doAsk.ts withFixed), while
+ * `formOf` is still deciding that form and the notes read the body as it
+ * is filled in.
  */
 function useDoReading(input: {
   readonly entry: DoEntry;
@@ -117,7 +122,8 @@ function useDoReading(input: {
     ctx,
     first.found
   );
-  const signed = formSigned(entry, chosen, first.body, reads, found.found);
+  const firstSeen = withPickSets(start.form, first.body, first.sets);
+  const signed = formSigned(entry, chosen, firstSeen, reads, found.found);
   const decidedShape = signed === null ? null : shapeOf(shapes, signed);
   const shape = decidedShape ?? start;
   const reading =
