@@ -132,6 +132,21 @@ describe("an entry's look at the draft before it is signed", () => {
     ).toEqual(UNCHECKED);
   });
 
+  it("fails closed: an answer that throws when it is read signs nothing", () => {
+    const unreadable = {
+      get words(): string {
+        throw new Error("no words to read");
+      },
+    };
+    let outcome: unknown;
+    try {
+      outcome = check(() => unreadable as unknown as DoSay);
+    } catch (error) {
+      outcome = { threw: String(error) };
+    }
+    expect(outcome).toEqual(UNCHECKED);
+  });
+
   it.each([
     undefined,
     false,

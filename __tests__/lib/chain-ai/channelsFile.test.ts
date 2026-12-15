@@ -140,6 +140,28 @@ describe("6529 AI's channels file", () => {
     expect(read?.unreadable).toBe(2);
   });
 
+  it("counts a paying channel whose state isn't a string, and takes the rest", () => {
+    const text = JSON.stringify({
+      served: [],
+      paying: [
+        paying({ state: { toString: null } }),
+        paying({ state: 5 }),
+        paying({ state: null }),
+        paying(),
+      ],
+    });
+    // A throw is recorded as a value, so a reader that throws fails on the
+    // assertion below.
+    let read: unknown;
+    try {
+      read = readChannelsFile(text);
+    } catch {
+      read = { threw: true };
+    }
+    expect(read).toMatchObject({ claims: [], unreadable: 3 });
+    expect((read as { closes?: unknown[] }).closes).toHaveLength(1);
+  });
+
   it("reads a close only with a 65-byte signature, as the chain takes one", () => {
     expect(closed.providerSig).toMatch(/^0x[0-9a-f]{130}$/);
     const read = readChannelsFile(

@@ -31,8 +31,8 @@ import {
 import { AboutSigners } from "./AboutSigners";
 import {
   CHECK_SECTION,
-  HELD_SECTION,
   IMAGES_SECTION,
+  isHeldSection,
   linkedPages,
   statementLayout,
   TAKE_PART_SECTION,
@@ -686,7 +686,7 @@ function StatementAbout({
             className={IDEA_MARKDOWN}
             reading={reading}
           />
-          {section.id === HELD_SECTION ? <Signers safe={safe} /> : null}
+          {isHeldSection(section.id) ? <Signers safe={safe} /> : null}
         </IdeaFrame>
       ))}
       {layout.invitation === null ? null : (
