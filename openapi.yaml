@@ -30156,21 +30156,25 @@ paths:
         - xTDH
       summary: Create xTDH grant
       operationId: grantXTdh
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled, so grants can no longer be created. Every request is
+        refused with 423 and code XTDH_DISABLED, before authentication or body
+        validation. xTDH reads keep serving the last figures and grants.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/ApiXTdhCreateGrant"
       responses:
-        "201":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrant"
-        "400":
-          description: Invalid request
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grants/{id}:
     get:
       tags:
@@ -30197,6 +30201,13 @@ paths:
         - xTDH
       summary: Update xTDH grant
       operationId: updateXTdhGrant
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled, so grants can no longer be changed or stopped. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication or body validation. xTDH reads keep serving the last
+        figures and grants.
       parameters:
         - name: id
           in: path
@@ -30204,22 +30215,18 @@ paths:
           schema:
             type: string
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/ApiXTdhGrantUpdateRequest"
       responses:
-        "201":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrant"
-        "403":
-          description: Invalid input
-        "404":
-          description: Not Found
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grants/{id}/tokens:
     get:
       tags:
@@ -59630,6 +59637,20 @@ components:
         outgoing_tokens_count:
           type: number
           format: int64
+    ApiXTdhDisabledError:
+      type: object
+      additionalProperties: false
+      description: The body of a refused xTDH grant write.
+      required:
+        - error
+        - code
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum:
+            - XTDH_DISABLED
     ApiXTdhGrant:
       type: object
       required:

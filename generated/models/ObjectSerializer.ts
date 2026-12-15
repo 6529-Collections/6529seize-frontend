@@ -1101,6 +1101,7 @@ export * from '../models/ApiXTdhCollectionsPage';
 export * from '../models/ApiXTdhContribution';
 export * from '../models/ApiXTdhContributionsPage';
 export * from '../models/ApiXTdhCreateGrant';
+export * from '../models/ApiXTdhDisabledError';
 export * from '../models/ApiXTdhGlobalStats';
 export * from '../models/ApiXTdhGrant';
 export * from '../models/ApiXTdhGrantStatus';
@@ -2268,6 +2269,7 @@ import { ApiXTdhCollectionsPage } from '../models/ApiXTdhCollectionsPage';
 import { ApiXTdhContribution } from '../models/ApiXTdhContribution';
 import { ApiXTdhContributionsPage } from '../models/ApiXTdhContributionsPage';
 import { ApiXTdhCreateGrant       } from '../models/ApiXTdhCreateGrant';
+import { ApiXTdhDisabledError , ApiXTdhDisabledErrorCodeEnum   } from '../models/ApiXTdhDisabledError';
 import { ApiXTdhGlobalStats } from '../models/ApiXTdhGlobalStats';
 import { ApiXTdhGrant                 } from '../models/ApiXTdhGrant';
 import { ApiXTdhGrantStatus } from '../models/ApiXTdhGrantStatus';
@@ -2695,6 +2697,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiWavesOverviewType",
     "ApiWavesPinFilter",
     "ApiWavesV2ListType",
+    "ApiXTdhDisabledErrorCodeEnum",
     "ApiXTdhGrantStatus",
     "ApiXTdhGrantTargetChain",
     "ApiXTdhGrantTargetTokenMode",
@@ -3721,6 +3724,7 @@ let typeMap: {[index: string]: any} = {
     "ApiXTdhContribution": ApiXTdhContribution,
     "ApiXTdhContributionsPage": ApiXTdhContributionsPage,
     "ApiXTdhCreateGrant": ApiXTdhCreateGrant,
+    "ApiXTdhDisabledError": ApiXTdhDisabledError,
     "ApiXTdhGlobalStats": ApiXTdhGlobalStats,
     "ApiXTdhGrant": ApiXTdhGrant,
     "ApiXTdhGrantToken": ApiXTdhGrantToken,
