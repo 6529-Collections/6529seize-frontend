@@ -94,10 +94,9 @@ function Timeline({
   const cell = "tw-px-1.5 tw-py-2 tw-align-middle sm:tw-px-2.5";
   return (
     <>
-      <div
-        role="region"
+      <section
         aria-label={t(locale, "dropForge.settings.helpTimeline")}
-        tabIndex={0}
+        tabIndex={0 /* NOSONAR: keyboard access for the scrollable timeline */}
         className="tw-overflow-x-auto focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
       >
         <table className="tw-w-full tw-border-collapse tw-whitespace-nowrap tw-text-left tw-text-xs tw-tabular-nums sm:tw-text-sm">
@@ -148,7 +147,7 @@ function Timeline({
             ))}
           </tbody>
         </table>
-      </div>
+      </section>
       <p className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400">
         {t(locale, "dropForge.settings.helpScheduledTimes")}
       </p>

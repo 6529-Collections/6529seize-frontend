@@ -141,10 +141,17 @@ it("keeps the time display across dialog mounts and shows Mint Watch help on req
     ).toHaveAttribute("aria-pressed", "true");
     expect(help.getByRole("status")).toHaveTextContent(/^UTC(?:[+-].+)?$/);
     fireEvent.click(help.getByRole("button", { name: "Mint-day timeline" }));
+    const scrollRegion = help.getByRole("region", {
+      name: "Mint-day timeline",
+    });
+    expect(scrollRegion).toHaveAttribute("tabindex", "0");
+    const timeline = within(scrollRegion);
     expect(
-      help.getByRole("columnheader", { name: "Mint Phase" })
+      timeline.getByRole("columnheader", { name: "Mint Phase" })
     ).toBeVisible();
-    const watchHeader = help.getByRole("columnheader", { name: /^Mint Watch/ });
+    const watchHeader = timeline.getByRole("columnheader", {
+      name: /^Mint Watch/,
+    });
     fireEvent.click(
       within(watchHeader).getByRole("button", { name: "What is Mint Watch?" })
     );
