@@ -39,8 +39,10 @@ import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
  * who isn't the group's controller or a group whose list is stored, not
  * inline. The group's name and the form go in its description document
  * (docClass 6), kept in the gateway's document store, which defHash
- * commits to. 6529 Desktop's wallet forwarding doesn't list either
- * operation, so there they stop before anything is read or signed.
+ * commits to. In 6529 Desktop the browser page signs both, as its network
+ * table lists them; a 6529 Desktop that doesn't report this website's
+ * table refuses the wallet request before anything is signed
+ * (walletForwardingPrecheck.ts).
  */
 
 const refuse = (sentence: string): never => {
@@ -49,8 +51,6 @@ const refuse = (sentence: string): never => {
 
 const lower = (value: string): string => value.toLowerCase();
 
-const IN_DESKTOP =
-  "Groups on the 6529 Network can't be made or changed in 6529 Desktop yet. Nothing was signed. Open this page on 6529.io in your web browser to do it.";
 const NO_NAME = "Give the group a name.";
 const LONG_NAME = "A group's name can be at most 100 characters.";
 const NO_RATER =
@@ -114,11 +114,8 @@ export function groupDocument(input: {
   };
 }
 
-/** Refuses what no read can change: Desktop, the name and the form. */
-function checkForm(payload: ApiCreateGroup, inDesktop: boolean | undefined) {
-  if (inDesktop === true) {
-    refuse(IN_DESKTOP);
-  }
+/** Refuses what no read can change: the name and the form. */
+function checkForm(payload: ApiCreateGroup) {
   const name = payload.name.trim();
   if (name === "") {
     refuse(NO_NAME);
@@ -153,8 +150,6 @@ async function raterOf(
 
 interface ChainGroupWriteInput {
   readonly payload: ApiCreateGroup;
-  /** The wallet signs through 6529 Desktop's browser forwarding. */
-  readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }
 
@@ -215,7 +210,7 @@ export async function writeChainGroupCreate(
   signal?: AbortSignal
 ): Promise<ChainGroupReceipt> {
   input.onStage?.("preparing");
-  checkForm(input.payload, input.inDesktop);
+  checkForm(input.payload);
   // Before any read, and before the description document is stored.
   await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
@@ -258,7 +253,7 @@ export async function writeChainGroupReplace(
   signal?: AbortSignal
 ): Promise<ChainGroupReceipt> {
   input.onStage?.("preparing");
-  checkForm(input.payload, input.inDesktop);
+  checkForm(input.payload);
   // Before any read, and before the description document is stored.
   await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);

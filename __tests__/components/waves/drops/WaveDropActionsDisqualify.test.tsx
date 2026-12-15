@@ -252,7 +252,6 @@ describe("the disqualify confirmation", () => {
       expect.objectContaining({
         dropId: "drop-1",
         reason: "Not the artist's own work.",
-        inDesktop: false,
       })
     );
     expect(mockSetToast).toHaveBeenCalledWith(

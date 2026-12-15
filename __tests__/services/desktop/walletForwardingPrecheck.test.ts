@@ -203,6 +203,48 @@ describe("walletForwardingPrecheck", () => {
     }
   });
 
+  it("sends a group change or a disqualification only when 6529 Desktop signs 6529 Network changes", () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+    try {
+      for (const name of [
+        "group-create",
+        "group-replace",
+        "moderation-decide",
+      ]) {
+        const vector = buildNetworkVectors().find(
+          (item) => item.name === name
+        )!;
+        const parsed = parseWalletRequest(
+          {
+            method: vector.method,
+            params: [...vector.params],
+            address: NETWORK_VECTOR_WALLET,
+            chainId: 1,
+          },
+          [1]
+        );
+        if (!parsed.ok) throw new Error(parsed.problem);
+        // Refused before the shell is asked: nothing is signed, and the
+        // dialog says to continue on 6529.io in the browser.
+        jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+        jest.mocked(showDesktopWalletRefusal).mockClear();
+        expect(walletForwardingPrecheck(parsed.value)).toBeNull();
+        expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
+        jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+        jest.mocked(showDesktopWalletRefusal).mockClear();
+        expect(walletForwardingPrecheck(parsed.value)).toEqual({
+          fingerprint: null,
+        });
+        expect(showDesktopWalletRefusal).not.toHaveBeenCalled();
+      }
+    } finally {
+      jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+      setTestPublicEnv({});
+      clock.mockRestore();
+    }
+  });
+
   it("never sends a settle on a lane other than its decision's", () => {
     const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
     setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });

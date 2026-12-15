@@ -282,13 +282,19 @@ Ship order for groups, disqualifying and new waves (`GroupCreate`,
    that has both.
 
 Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
-change first. Making or changing a group, disqualifying an entry and making a
-wave still stop in 6529 Desktop before anything is signed, with a sentence that
-says to use 6529.io in a web browser, until a later website change lifts those
-stops.
-Setting a new group on a wave changes the wave's groups, which 6529 Desktop
-doesn't send. Whichever of this change and the decision change above lands
-second regenerates the fixtures and the table hash.
+change first. In a 6529 Desktop build whose table lists them, changing a group
+in place and disqualifying an entry go to the browser page. A 6529 Desktop that
+doesn't report this website's table refuses them before anything is signed,
+and the dialog says to continue on 6529.io in your browser.
+
+A new group in a moved wave's group editor is set on the wave next, which
+changes the wave's groups, and 6529 Desktop doesn't send that. So the editor
+still makes no group in 6529 Desktop: before anything is read or signed, it
+says that 6529 Desktop can't change a wave's groups yet and to use 6529.io in
+a web browser. Making a wave stops in 6529 Desktop until the website change
+that makes new waves on the 6529 Network drops its own stop. Whichever of this
+change and the decision change above lands second regenerates the fixtures and
+the table hash.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and decision settings are not sent this way: they show

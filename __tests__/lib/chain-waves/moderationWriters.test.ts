@@ -495,15 +495,6 @@ describe("disqualifyChainEntry", () => {
     expect(identityByWallet).not.toHaveBeenCalled();
   });
 
-  it("refuses in 6529 Desktop before anything is read or signed", async () => {
-    await expect(
-      disqualifyChainEntry(config, WALLET, input({ inDesktop: true }))
-    ).rejects.toThrow("doesn't work in 6529 Desktop yet");
-    expect(identityByWallet).not.toHaveBeenCalled();
-    expect(uploadDoc).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
-  });
-
   it("reads a disqualification signed that no block held in time as pending", async () => {
     run.mockImplementationOnce(
       async (
