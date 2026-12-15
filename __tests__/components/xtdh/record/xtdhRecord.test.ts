@@ -237,6 +237,15 @@ describe("xtdhRecordFileName", () => {
       "xtdh-record-identity-2026-12-11.csv"
     );
   });
+
+  it("drops dashes at either end of the name, and keeps them inside", () => {
+    expect(xtdhRecordFileName("--My  Wallet--", MADE_AT)).toBe(
+      "xtdh-record-my-wallet-2026-12-11.csv"
+    );
+    expect(xtdhRecordFileName("a--b", MADE_AT)).toBe(
+      "xtdh-record-a--b-2026-12-11.csv"
+    );
+  });
 });
 
 describe("fetchXtdhRecord", () => {

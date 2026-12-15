@@ -96,7 +96,7 @@ export default function XtdhRecordDownload({
     : t(locale, "xtdh.record.downloadAction");
 
   // aria-disabled, not disabled: a disabled button would drop keyboard focus
-  // while the record is made. The status line says it for screen readers.
+  // while the record is made. The <output> line says it for screen readers.
   return (
     <div>
       <button
@@ -108,9 +108,7 @@ export default function XtdhRecordDownload({
         <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
         {label}
       </button>
-      <span role="status" className="tw-sr-only">
-        {isPreparing ? label : ""}
-      </span>
+      <output className="tw-sr-only">{isPreparing ? label : ""}</output>
     </div>
   );
 }

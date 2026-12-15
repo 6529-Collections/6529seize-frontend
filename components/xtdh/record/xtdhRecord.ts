@@ -377,13 +377,23 @@ export function buildXtdhRecordCsv({
   return `${UTF8_BOM}${lines.join("\r\n")}\r\n`;
 }
 
+function trimDashes(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === "-") {
+    start += 1;
+  }
+  while (end > start && value[end - 1] === "-") {
+    end -= 1;
+  }
+  return value.slice(start, end);
+}
+
 /** Such as xtdh-record-alice-2026-12-11.csv. */
 export function xtdhRecordFileName(identityName: string, madeAt: Date): string {
   const slug =
-    identityName
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9._-]+/g, "-")
-      .replaceAll(/^-+|-+$/g, "")
-      .slice(0, 60) || "identity";
+    trimDashes(
+      identityName.toLowerCase().replaceAll(/[^a-z0-9._-]+/g, "-")
+    ).slice(0, 60) || "identity";
   return `xtdh-record-${slug}-${utcTime(madeAt.getTime()).slice(0, 10)}.csv`;
 }
