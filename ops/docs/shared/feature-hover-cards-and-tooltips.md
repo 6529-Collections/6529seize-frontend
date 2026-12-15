@@ -16,8 +16,7 @@ reposition to stay visible in the viewport.
   `/waves/{waveId}`, `/messages/{waveId}`, and `/notifications`.
 - Wave mention hover cards on `#wave` links inside drop content on
   `/waves/{waveId}` and `/messages/{waveId}`.
-- Helper tooltips in xTDH stat and grant surfaces (for example `/xtdh` and
-  group xTDH grant setup screens).
+- Helper tooltips in group xTDH grant setup screens.
 - Helper tooltips in network health metric cards in the Network area.
 
 ## Entry Points
@@ -111,5 +110,4 @@ reposition to stay visible in the viewport.
 - [Wave Drop Content Display](../waves/drop-actions/feature-content-display.md)
 - [Brain Wave List Name Tooltips](../waves/sidebars/feature-brain-list-name-tooltips.md)
 - [Notifications Feed](../notifications/feature-notifications-feed.md)
-- [xTDH Network Overview](../network/feature-xtdh-network-overview.md)
 - [Network Health Dashboard](../network/feature-health-dashboard.md)

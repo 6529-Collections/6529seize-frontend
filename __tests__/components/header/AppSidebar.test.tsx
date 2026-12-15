@@ -309,7 +309,6 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
         expect.arrayContaining([
           { label: "Identities", path: "/network" },
           { label: "xTDH Overview", path: "/network/xtdh" },
-          { label: "xTDH Allocations Dashboard", path: "/xtdh" },
           { label: "Wave Score", path: "/network/wave-score" },
           { label: "Network Nerd", path: "/network/nerd" },
           {
@@ -321,6 +320,11 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       expect(
         flattenMenuChildren(aboutChildren).some(
           (item) => item.path === "/network/prenodes"
+        )
+      ).toBe(false);
+      expect(
+        flattenMenuChildren(aboutChildren).some(
+          (item) => item.path === "/xtdh"
         )
       ).toBe(false);
       expect(getChildGroup(aboutChildren, "Safe Collecting").children).toEqual(
