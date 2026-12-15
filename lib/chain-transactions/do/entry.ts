@@ -168,6 +168,20 @@ export interface DoEntry<R = unknown> {
 /** The body as the form holds it, by field name. */
 export type DoBody = Readonly<Record<string, unknown>>;
 
+/**
+ * A value as the body holds it, which its JSON carries as it is: an
+ * integer of up to 32 bits as a number and a wider one as its decimal
+ * string (leafValues.ts `intValue`), never a bigint, at any depth. A
+ * fixed field gives one (`DoField` "fixed").
+ */
+type DoJson =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly DoJson[]
+  | { readonly [name: string]: DoJson };
+
 /** Whom a change acts for: the person's identity, or the wallet itself. */
 export type DoActor = "identity" | "wallet";
 
@@ -571,7 +585,7 @@ type DoFieldHow<R> =
     }
   | {
       readonly kind: "fixed";
-      readonly value: (body: DoBody, reads: R, ctx: DoContext) => unknown;
+      readonly value: (body: DoBody, reads: R, ctx: DoContext) => DoJson;
     };
 
 /**

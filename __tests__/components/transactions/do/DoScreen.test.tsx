@@ -127,7 +127,10 @@ jest.mock("@/hooks/device-signing/useMinuteClock", () => ({
   useMinuteClock: () => Date.UTC(2026, 11, 11, 12, 0),
 }));
 
-const fixed = (value: unknown): DoField => ({
+/** A value a fixed field gives (entry.ts `DoJson`). */
+type FixedValue = ReturnType<Extract<DoField, { kind: "fixed" }>["value"]>;
+
+const fixed = (value: FixedValue): DoField => ({
   kind: "fixed",
   value: () => value,
 });
