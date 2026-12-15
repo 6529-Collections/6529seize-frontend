@@ -131,7 +131,6 @@ function applyEffectiveAppPrCiPlan(plan) {
       file === "hooks/useRepAllocation.ts" ||
       file === "tests/social/profile-rep-edit-sandbox.spec.ts" ||
       file === "tests/social/profile-about-sandbox.spec.ts" ||
-      file === "tests/social/profile-xtdh-sandbox.spec.ts" ||
       file === "tests/social/profile-proxy-sandbox.spec.ts" ||
       // The profile pages and session recovery packs start this server.
       file === "tests/support/composerSandboxServer.cjs"

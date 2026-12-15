@@ -70,13 +70,12 @@ received from grants, granted out, and added to your total.
 - This page is reference-only.
 - It does not show live stats.
 - It does not create or edit grants.
-- Use `/xtdh` and profile xTDH routes for live balances and grant actions.
+- Use `/xtdh` for live balances.
 
 ## Related Pages
 
 - [Network Index](README.md)
 - [xTDH Network Overview](feature-xtdh-network-overview.md)
-- [xTDH Profile Tab](../profiles/tabs/feature-xtdh-tab.md)
 - [TDH Boost Rules](feature-tdh-boost-rules.md)
 - [Network Definitions](feature-network-definitions.md)
 - [Network Routes and Health Troubleshooting](troubleshooting-network-routes-and-health.md)
