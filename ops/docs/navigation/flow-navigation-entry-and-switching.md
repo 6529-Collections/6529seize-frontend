@@ -51,7 +51,7 @@ context-aware `Back`).
 
 - Desktop web metrics jump: open `About` -> `Network & Reputation`, then move
   between `Network Health`, `Network Definitions`, `Levels`,
-  `Network TDH Stats`, `xTDH Overview`, and `xTDH Allocations Dashboard`.
+  `Network TDH Stats`, and `xTDH Overview`.
 - Collapsed desktop rail: open a flyout submenu and pick a nested route without
   expanding the rail.
 - Wave discovery jump: on web/sidebar, open `/waves` with the `Waves` row, then
