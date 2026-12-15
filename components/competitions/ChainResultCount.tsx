@@ -106,6 +106,7 @@ export default function ChainResultCount({
   const more = countsNeeded(locale, head);
   const firstLine = useRef<HTMLParagraphElement>(null);
   const countButton = useRef<HTMLButtonElement>(null);
+  const waitLine = useRef<HTMLParagraphElement>(null);
   const keepFocus = useFocusFallback();
 
   const begin = () => {
@@ -152,11 +153,20 @@ export default function ChainResultCount({
           </button>
         </>
       )}
-      {sentUntil !== null && (
-        <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-          {countSentLine(locale, sentUntil)}
-        </p>
-      )}
+      {/* Always on the page, so a screen reader says the line once it
+          appears, even when a count sent from another page holds this one.
+          Empty, it takes no place in the layout. */}
+      <div role="status" className="empty:tw-absolute">
+        {sentUntil !== null && (
+          <p
+            ref={waitLine}
+            tabIndex={-1}
+            className={`tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 ${FOCUS_TARGET_CLASS}`}
+          >
+            {countSentLine(locale, sentUntil)}
+          </p>
+        )}
+      </div>
       {state.canCount && (
         <button
           ref={countButton}
@@ -164,6 +174,9 @@ export default function ChainResultCount({
           className={COMPETITION_BUTTON}
           disabled={busy}
           onClick={begin}
+          // When this goes while it has focus, as a hold takes it away,
+          // focus moves to the wait line, or, with none, to the first line.
+          {...keepFocus([waitLine, firstLine])}
         >
           {action}
         </button>

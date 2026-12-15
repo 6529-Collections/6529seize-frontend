@@ -38,6 +38,7 @@ export default function ChainDisqualifyCount({
   const counted = head !== null && !head.due;
   const leadLine = useRef<HTMLParagraphElement>(null);
   const countButton = useRef<HTMLButtonElement>(null);
+  const waitLine = useRef<HTMLParagraphElement>(null);
   const keepFocus = useFocusFallback();
   let lead = t(locale, "chainIdentity.waves.settle.disqualifyFirst");
   if (progress !== null) {
@@ -81,11 +82,19 @@ export default function ChainDisqualifyCount({
           {more}
         </p>
       )}
-      {sentUntil !== null && (
-        <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-          {countSentLine(locale, sentUntil)}
-        </p>
-      )}
+      {/* Always in the dialog, so a screen reader says the line once it
+          appears. Empty, it takes no place in the layout. */}
+      <div role="status" className="empty:tw-absolute">
+        {sentUntil !== null && (
+          <p
+            ref={waitLine}
+            tabIndex={-1}
+            className={`tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 ${FOCUS_TARGET_CLASS}`}
+          >
+            {countSentLine(locale, sentUntil)}
+          </p>
+        )}
+      </div>
       {state.canCount && (
         <button
           ref={countButton}
@@ -97,6 +106,9 @@ export default function ChainDisqualifyCount({
               head === null ? undefined : { occurrence: head.occurrence }
             );
           }}
+          // When this goes while it has focus, as a hold takes it away,
+          // focus moves to the wait line, or, with none, to the lead line.
+          {...keepFocus([waitLine, leadLine])}
         >
           {t(locale, "chainIdentity.waves.settle.action")}
         </button>

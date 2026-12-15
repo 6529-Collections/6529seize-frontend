@@ -292,9 +292,10 @@ it("counts the result the dialog showed, then reads the decision again", async (
       shown: { occurrence: 2 },
     })
   );
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Done. It's in a block and becomes final in a few minutes."
-  );
+  // The wait line's status region is empty: nothing waits for a block.
+  expect(
+    screen.queryAllByRole("status").map((node) => node.textContent)
+  ).toEqual(["", "Done. It's in a block and becomes final in a few minutes."]);
   expect(onCounted).toHaveBeenCalledTimes(1);
   expect(read.mock.calls.length).toBeGreaterThan(1);
 });
@@ -311,9 +312,9 @@ it("says the count is done when a read after it fails", async () => {
   await openDialog();
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
-  expect(screen.queryByRole("status")?.textContent).toBe(
-    "Done. It's in a block and becomes final in a few minutes."
-  );
+  expect(
+    screen.queryAllByRole("status").map((node) => node.textContent)
+  ).toEqual(["", "Done. It's in a block and becomes final in a few minutes."]);
   expect(screen.queryAllByRole("alert")).toHaveLength(0);
   expect(onCounted).toHaveBeenCalledTimes(1);
 });
@@ -439,6 +440,53 @@ it("holds the action when another page of this browser sent a count", async () =
       exact: false,
     })
   ).toHaveLength(1);
+});
+
+it("says a count held from another page as a status message", async () => {
+  show();
+  await screen.findByRole("button", { name: "Count the result" });
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("status").map((node) => node.textContent)
+    ).toContainEqual(
+      expect.stringContaining("Your count is waiting for a block.")
+    )
+  );
+});
+
+it("keeps the status region in place before any hold", async () => {
+  show();
+  await screen.findByRole("button", { name: "Count the result" });
+  // A region already on the page is announced when its line appears.
+  const regions = screen.queryAllByRole("status");
+  expect(regions).toHaveLength(1);
+  expect(regions[0]?.textContent).toBe("");
+});
+
+it("moves focus to the wait line when a hold takes away the focused count button", async () => {
+  show();
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryAllByText("Your count is waiting for a block.", {
+        exact: false,
+      })[0]
+    ).toHaveFocus()
+  );
 });
 
 it("holds the action for a count another page signed after this one opened", async () => {

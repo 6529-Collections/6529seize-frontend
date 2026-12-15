@@ -14,6 +14,7 @@ import WaveDropActionsDisqualify from "@/components/waves/drops/WaveDropActionsD
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { holdCount } from "@/lib/chain-waves/countHolds";
 import {
   ChainResultPendingError,
   disqualifyChainEntry,
@@ -345,8 +346,14 @@ describe("the disqualify confirmation", () => {
       perRequest: 16,
     });
     fireEvent.click(action);
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Done. It's in a block and becomes final in a few minutes."
+    // The wait line's status region stays empty: nothing waits for a block.
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("status").map((node) => node.textContent)
+      ).toEqual([
+        "",
+        "Done. It's in a block and becomes final in a few minutes.",
+      ])
     );
     await waitFor(() =>
       expect(dialog).toHaveTextContent(
@@ -427,18 +434,18 @@ describe("the disqualify confirmation", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  describe("focus once a read again succeeds", () => {
-    const waiting = {
-      decisionId: DECISION,
-      counted: true,
-      due: true,
-      occurrence: 4,
-      resultTime: 0,
-      activeEntries: 40,
-      scored: 0,
-      perRequest: 50,
-    };
+  const waiting = {
+    decisionId: DECISION,
+    counted: true,
+    due: true,
+    occurrence: 4,
+    resultTime: 0,
+    activeEntries: 40,
+    scored: 0,
+    perRequest: 50,
+  };
 
+  describe("focus once a read again succeeds", () => {
     /** Opens the count with a failed read, then reads again from "Try again". */
     const retryFailedRead = async () => {
       jest
@@ -517,6 +524,61 @@ describe("the disqualify confirmation", () => {
         ).toHaveLength(1)
       );
       expect(reason).toHaveFocus();
+    });
+  });
+
+  describe("a count held from another page", () => {
+    beforeEach(() => {
+      localStorage.clear();
+    });
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    /** Opens the count of a result that is waiting. */
+    const openCount = () => {
+      jest.mocked(readSettlement).mockResolvedValue(waiting);
+      jest
+        .mocked(disqualifyChainEntry)
+        .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+      renderDialog();
+      typeReason("Not the artist's own work.");
+      fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+      return screen.findByRole("button", { name: "Count the result" });
+    };
+
+    it("is said as a status message", async () => {
+      await openCount();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("status").map((node) => node.textContent)
+        ).toContainEqual(
+          expect.stringContaining("Your count is waiting for a block.")
+        )
+      );
+    });
+
+    it("moves focus to the wait line when it takes away the focused count button", async () => {
+      const action = await openCount();
+      action.focus();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(0)
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryAllByText("Your count is waiting for a block.", {
+            exact: false,
+          })[0]
+        ).toHaveFocus()
+      );
     });
   });
 
