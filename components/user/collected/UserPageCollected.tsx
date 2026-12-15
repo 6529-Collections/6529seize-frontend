@@ -199,7 +199,6 @@ export default function UserPageCollected({
 
     if (
       (nextCollection !== null &&
-        nextCollection !== CollectedCollectionType.NETWORK &&
         !COLLECTED_COLLECTIONS_META[nextCollection].filters.sort.includes(
           filters.sortBy
         )) ||
@@ -212,23 +211,6 @@ export default function UserPageCollected({
           {
             name: "sortBy",
             value: CollectionSort.TOKEN_ID,
-          },
-          {
-            name: "sortDirection",
-            value: SortDirection.DESC,
-          },
-        ],
-      };
-    }
-
-    if (nextCollection === CollectedCollectionType.NETWORK) {
-      return {
-        nextSortBy: CollectionSort.XTDH,
-        nextSortDirection: SortDirection.DESC,
-        updateItems: [
-          {
-            name: "sortBy",
-            value: CollectionSort.XTDH,
           },
           {
             name: "sortDirection",
@@ -564,8 +546,6 @@ export default function UserPageCollected({
     identity: filters.handleOrWallet,
     page: filters.page,
     pageSize: filters.pageSize,
-    sort: filters.sortBy,
-    order: filters.sortDirection,
     contract: filters.subcollection,
     enabled: isNetwork,
   });
