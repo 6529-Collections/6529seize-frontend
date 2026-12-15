@@ -1,5 +1,3 @@
-import type { SortDirection } from "@/entities/ISort";
-
 export type GrantedFilterStatus =
   | "ALL"
   | "PENDING"
@@ -14,18 +12,3 @@ export type GrantedSortField =
   | "valid_from"
   | "valid_to"
   | "tdh_rate";
-
-export type GrantedTab = "PENDING" | "ACTIVE" | "REVOKED" | "FAILED";
-
-export type GrantedActiveFilter = "ALL" | "ENDED" | "ACTIVE" | "NOT_STARTED";
-
-export interface UserPageXtdhGrantedListFilters {
-  readonly activeTab: GrantedTab;
-  readonly activeSubFilter: GrantedActiveFilter;
-  readonly activeSortField: GrantedSortField;
-  readonly activeSortDirection: SortDirection;
-  readonly apiSortDirection: SortDirection;
-  readonly handleTabChange: (tab: GrantedTab) => void;
-  readonly handleSubFilterChange: (filter: GrantedActiveFilter) => void;
-  readonly handleSortFieldChange: (sort: GrantedSortField) => void;
-}

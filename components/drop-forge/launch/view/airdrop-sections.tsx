@@ -337,6 +337,7 @@ export function DropForgeSubscriptionAirdropSections({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   if (sections.length === 0) {
     return null;
   }
@@ -355,7 +356,7 @@ export function DropForgeSubscriptionAirdropSections({
           : null;
         const buttonLabel =
           section.airdropCount > 0
-            ? `Airdrop Subscriptions x${section.airdropCount.toLocaleString()}`
+            ? `Airdrop Subscriptions x${formatInteger(locale, section.airdropCount)}`
             : "Airdrop Subscriptions";
         return (
           <div key={section.phaseKey} className="tw-space-y-5">

@@ -40,6 +40,7 @@ type Status = {
     | "retryScheduled"
     | "completedManually"
     | "initialized"
+    | "initializedManually"
     | "phaseVerified"
     | "automationOff";
   phase?: string | undefined;
@@ -128,6 +129,34 @@ export function getManualInlineStatus(
   };
 }
 
+export function getAutomatedConfirmationStatus(
+  action: ApiDropForgeAction,
+  chainId: number
+): Status | undefined {
+  if (
+    action.state !== State.Signed ||
+    isDropForgeActionBlocked(action) ||
+    typeof action.confirmations !== "number" ||
+    typeof action.required_confirmations !== "number"
+  )
+    return undefined;
+  return {
+    key: "mined",
+    hash: action.hash ?? undefined,
+    chainId,
+    confirmations: action.confirmations,
+    requiredConfirmations: action.required_confirmations,
+  };
+}
+
+export function getVerifiedInitializationHash(action: ApiDropForgeAction) {
+  const proof = action.manual_transaction;
+  return proof?.state === ManualState.Confirmed &&
+    (!action.hash || proof.hash === action.hash)
+    ? proof.hash
+    : undefined;
+}
+
 function getRowStatus(
   actions: ApiDropForgeAction[],
   waiting: Status | undefined,
@@ -175,6 +204,11 @@ function getRowStatus(
     (status) => status.key === "submitted" || status.key === "mined"
   );
   if (review || inFlight) return review ?? inFlight;
+  const blocked = actions.find(isDropForgeActionBlocked);
+  const automated = actions
+    .map((action) => getAutomatedConfirmationStatus(action, chainId))
+    .find((status) => status !== undefined);
+  if (automated && !blocked) return automated;
   if (waiting) return waiting;
   if (
     actions.some(
@@ -182,7 +216,6 @@ function getRowStatus(
     )
   )
     return { key: "automationOff" };
-  const blocked = actions.find((action) => isDropForgeActionBlocked(action));
   if (blocked) {
     return { key: "blocked", detail: blocked.attempt_error ?? undefined };
   }
@@ -209,9 +242,17 @@ function getPhaseSetupStatus(
   const configured = config.state === State.Confirmed;
   if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
     return getManualInlineStatus(config, chainId);
+  if (configured && initial) {
+    const manualHash = getVerifiedInitializationHash(config);
+    return {
+      key: manualHash ? "initializedManually" : "initialized",
+      hash: manualHash ?? config.hash ?? undefined,
+      chainId,
+    };
+  }
   if (configured)
     return {
-      key: initial ? "initialized" : "phaseVerified",
+      key: "phaseVerified",
       hash: verifiedProof?.hash ?? config.hash ?? undefined,
       chainId,
     };
@@ -368,6 +409,7 @@ export function DropForgeInlineStatus({
   const positive = [
     "completedManually",
     "initialized",
+    "initializedManually",
     "phaseVerified",
     "transactionVerified",
   ].includes(status.key);
