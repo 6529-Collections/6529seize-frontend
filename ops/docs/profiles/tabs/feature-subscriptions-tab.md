@@ -369,8 +369,8 @@ On the web and Android, the tab appears after the page loads.
   - subscribed rows without a separate eligibility badge show selected
     quantity / current eligibility, such as `2 / 2`. During the season
     opening, cards 1–3 show the previous-season eligibility beside the card
-    title and just the quantity in the selector. Later cards show a
-    current-season estimate beside the title and label the quantity `Requested`
+    title. Later cards show a current-season estimate beside the title and
+    label the quantity `Requested`
   - the estimate uses complete sets of the current season's released, indexed
     cards. It updates when holdings are refreshed and is pending until the
     first card's holdings are indexed
@@ -384,8 +384,10 @@ On the web and Android, the tab appears after the page loads.
     future cards; automatic eligibility updates never overwrite it
   - rows without a separate eligibility badge display a saved quantity of 11
     as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
-    to 12 and data refreshes. An estimated row displays the full saved request
-    even when new edits have a lower limit
+    to 12 and data refreshes. When a card has its own eligibility badge, the
+    editable selector shows the full saved request. It labels the quantity
+    `Requested` if it exceeds the card's eligibility. On mint day, the
+    confirmed quantity is capped by the card's eligibility
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:

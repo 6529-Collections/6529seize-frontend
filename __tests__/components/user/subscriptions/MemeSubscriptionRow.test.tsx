@@ -278,6 +278,63 @@ describe("MemeSubscriptionRow", () => {
     });
   });
 
+  it("shows a saved request above this card's eligibility until mint day", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ count: 7 });
+    const refresh = jest.fn();
+    const row = (subscribedCount: number, mintingToday = false) => (
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 597,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: subscribedCount,
+          eligibility_count: 5,
+          eligibility_is_estimate: false,
+        }}
+        eligibilityCount={10}
+        minting_today={mintingToday}
+        readonly={false}
+        refresh={refresh}
+        first={false}
+        date={null}
+      />
+    );
+    const { rerender } = renderWithAuth(row(5), {
+      requestAuth: jest.fn().mockResolvedValue({ success: true }),
+    });
+
+    const quantity = screen.getByRole("combobox");
+    expect(quantity).toHaveValue("5");
+    expect(screen.getByText("Eligibility x5")).toBeVisible();
+    fireEvent.change(quantity, { target: { value: "7" } });
+
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(quantity).toBeEnabled();
+      expect(quantity).toHaveValue("7");
+    });
+    expect(commonApiPost).toHaveBeenCalledWith({
+      endpoint: "subscriptions/test-key/subscription-count",
+      body: { contract: "0x123", token_id: 597, count: 7 },
+    });
+    expect(quantity).toHaveAccessibleName(
+      "Requested quantity for The Memes #597"
+    );
+
+    rerender(row(7));
+    expect(screen.getByRole("combobox")).toHaveValue("7");
+    expect(screen.getByText("Eligibility x5")).toBeVisible();
+
+    rerender(row(7, true));
+    const mintDayQuantity = screen.getByRole("combobox");
+    expect(mintDayQuantity).toBeDisabled();
+    expect(mintDayQuantity).toHaveValue("5");
+    expect(commonApiPost).toHaveBeenCalledTimes(1);
+  });
+
   it("allows opt-in when only the target card has a positive estimate", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ subscribed: true });
     renderWithAuth(

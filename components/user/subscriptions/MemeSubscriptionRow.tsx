@@ -147,7 +147,7 @@ export default function MemeSubscriptionRow(
   const showRequestedQuantity =
     hasForecast &&
     (forecastEligibility === null ||
-      props.subscription.eligibility_is_estimate);
+      props.subscription.eligibility_is_estimate === true);
   const rowEligibility = hasForecast
     ? (forecastEligibility ?? props.eligibilityCount)
     : props.eligibilityCount;
@@ -392,9 +392,15 @@ export default function MemeSubscriptionRow(
       );
     }
 
+    const selectorCount =
+      hasForecast && requestLimit > 0 && !props.minting_today
+        ? Math.max(0, selectedCount)
+        : displayedCount;
+    const selectorShowsRequest =
+      showRequestedQuantity || selectorCount > rowEligibility;
     const isCountSelectDisabled =
       requestLimit < 1 ||
-      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1) ||
+      (disableWhenSingleOption && requestLimit === 1 && selectorCount === 1) ||
       props.readonly ||
       isSubmitting ||
       props.minting_today;
@@ -403,7 +409,7 @@ export default function MemeSubscriptionRow(
       <span
         className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountSelectDisabled ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
       >
-        {showRequestedQuantity && (
+        {selectorShowsRequest && (
           <span className="tw-pl-2 tw-text-meta tw-text-iron-400">
             {t(locale, "subscriptions.upcoming.requestedQuantity")}
           </span>
@@ -415,13 +421,13 @@ export default function MemeSubscriptionRow(
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
                 : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
             }
-            value={displayedCount}
+            value={selectorCount}
             disabled={isCountSelectDisabled}
             onChange={(e) => {
               handleCountChange(e.target.value).catch(() => undefined);
             }}
             aria-label={
-              showRequestedQuantity
+              selectorShowsRequest
                 ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
                     title: props.title,
                     token: formatInteger(locale, props.subscription.token_id),
@@ -431,7 +437,7 @@ export default function MemeSubscriptionRow(
                   })
             }
           >
-            {(requestLimit < 1 || displayedCount === 0) && (
+            {(requestLimit < 1 || selectorCount === 0) && (
               <option
                 value={0}
                 disabled={requestLimit > 0}
@@ -449,9 +455,9 @@ export default function MemeSubscriptionRow(
                 {formatInteger(locale, num)}
               </option>
             ))}
-            {displayedCount > requestLimit && (
-              <option value={displayedCount} disabled>
-                {formatInteger(locale, displayedCount)}
+            {selectorCount > requestLimit && (
+              <option value={selectorCount} disabled>
+                {formatInteger(locale, selectorCount)}
               </option>
             )}
           </select>
