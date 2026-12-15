@@ -24,9 +24,9 @@ import {
  * What it came to:
  * - sign: the entry has no beforeSign, or it gave null;
  * - refused: its words, and nothing is signed;
- * - unchecked: it threw, or gave something that is neither null nor
- *   words, so the screen says it couldn't check the draft, and nothing is
- *   signed.
+ * - unchecked: it threw, gave something that is neither null nor words,
+ *   or gave an answer that couldn't be read, so the screen says it
+ *   couldn't check the draft, and nothing is signed.
  */
 type SignAnswer =
   | { readonly kind: "sign" }
@@ -60,20 +60,20 @@ export function signCheck(
     return SIGN;
   }
   const { typedData, body, reads, ctx, found, checked } = look;
-  let answer: unknown;
   try {
-    answer = entry.beforeSign(
+    const answer: unknown = entry.beforeSign(
       typedData,
       body,
       reads,
       { ...ctx, mostFee: checked.mostFee, now: checked.clock },
       found
     );
+    if (answer === null) {
+      return SIGN;
+    }
+    // Inside the try: reading an answer that throws is an unchecked one.
+    return isSay(answer) ? { kind: "refused", say: answer } : UNCHECKED;
   } catch {
     return UNCHECKED;
   }
-  if (answer === null) {
-    return SIGN;
-  }
-  return isSay(answer) ? { kind: "refused", say: answer } : UNCHECKED;
 }

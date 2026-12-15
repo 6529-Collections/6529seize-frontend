@@ -19,7 +19,7 @@ Only builds with `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set to `true` and
 `NEXT_PUBLIC_CHAIN_GATEWAY_URL` set to the gateway's https origin have the
 page. Once the switch-on has passed (`NEXT_PUBLIC_IDENTITY_FREEZE_AT` plus 24
 hours, or `NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT` when later), the page takes
-changes, and profile pages use the chain for REP and NIC and link here. Before
+changes, and profile pages use the network for REP and NIC and link here. Before
 that, the page says when changes open.
 
 ## Location in the Site
@@ -59,7 +59,7 @@ builder sends no change. It says the fee: save with the
 wallet instead. Each save costs a $fake6529 fee from the identity's balance,
 as a profile save on this page does, but the site builder doesn't show the
 fee before the wallet asks. If someone saved the profile in the meantime,
-the chain refuses the save and still takes its fee; the builder then tries
+the network refuses the save and still takes its fee; the builder then tries
 once more on the newer document. It never saves over a profile document it
 can't read.
 

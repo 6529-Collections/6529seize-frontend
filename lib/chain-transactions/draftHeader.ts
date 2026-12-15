@@ -20,7 +20,7 @@ export const ZERO32: Hex = `0x${"00".repeat(32)}`;
 /** The window a draft has when none is asked (chain-api draft.rs VALID_MS). */
 export const DRAFT_VALID_MS = 3_600_000;
 /** How far the node's time may be from this computer's clock. */
-const CLOCK_ROOM_MS = 600_000;
+export const CLOCK_ROOM_MS = 600_000;
 /**
  * The node's fee limit is 2.25 times its worst case (node-api
  * transfer_most); the page takes up to FEE_ROOM times that.
