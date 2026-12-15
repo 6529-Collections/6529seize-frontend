@@ -10,7 +10,7 @@ import {
 } from "@/lib/chain/codec/schema";
 import type { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import type { draftProblems } from "@/lib/chain-transactions/checkedDraft";
-import type { quote } from "@/lib/chain-transactions/flow";
+import type { draftChecked, quote } from "@/lib/chain-transactions/flow";
 import type { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 
 /**
@@ -237,12 +237,14 @@ export interface WithExample {
   readonly pinnedTypes: typeof pinnedTypes;
   readonly draftProblems: typeof draftProblems;
   readonly quote: typeof quote;
+  readonly draftChecked: typeof draftChecked;
 }
 
 /**
- * Runs `run` with SIGNED_OPS, the pinned types, the draft check and the
- * draft request loaded afresh, a made-up family (`family`, EXAMPLE_FAMILY
- * unless given) in place of the money family's file.
+ * Runs `run` with SIGNED_OPS, the pinned types, the draft check, the
+ * draft request and the draft at Sign loaded afresh, a made-up family
+ * (`family`, EXAMPLE_FAMILY unless given) in place of the money family's
+ * file.
  */
 export function withExampleFamily<T>(
   run: (loaded: WithExample) => T,
@@ -264,6 +266,8 @@ export function withExampleFamily<T>(
           require("@/lib/chain-transactions/checkedDraft") as WithExample
         ).draftProblems,
         quote: (require("@/lib/chain-transactions/flow") as WithExample).quote,
+        draftChecked: (require("@/lib/chain-transactions/flow") as WithExample)
+          .draftChecked,
       }),
     };
   });

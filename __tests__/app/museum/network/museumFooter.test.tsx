@@ -40,6 +40,16 @@ describe("MuseumFooter", () => {
     expect(screen.queryByText(/frozen/u)).toBeNull();
   });
 
+  it("links the Questions page beside the registry and 6529 Provenance", () => {
+    render(<MuseumFooter source={source} />);
+    expect(
+      screen.getByRole("link", { name: "Questions about the Museum" })
+    ).toHaveAttribute("href", "/museum/network/faq");
+    expect(
+      screen.getByRole("link", { name: "How 6529 Provenance works" })
+    ).toHaveAttribute("href", "/provenance");
+  });
+
   it("says the registry is a test contract when its network is a test network", () => {
     jest.replaceProperty(ONCHAIN_MUSEUM_NETWORK, "testnet", true);
     jest.replaceProperty(

@@ -15,6 +15,7 @@
   "wavesMove.session.addVotes": "Add votes to this browser",
   "wavesMove.pollsNotOpen": "New polls aren't open yet.",
   "wavesMove.chainPolls": "Polls made on the 6529 Network don't show on 6529.io yet.",
+  "wavesMove.chainPollAnswersPublic": "Answers are public on the 6529 Network. This hides who answered on 6529.io only.",
   "wavesMove.groupNamePending": "This group's name shows here once 6529.io has read it from the 6529 Network.",
   "wavesMove.newWavesClosed": "New waves aren't open yet while waves move to the 6529 Network.",
   "wavesMove.chatHistoryOneByOne": "In this wave, delete your posts one at a time. Each delete is signed by your device.",

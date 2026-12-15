@@ -14,6 +14,11 @@ export interface ChainWave {
   readonly controller: Hex;
   readonly status: "open" | "closed";
   readonly policyVersion: number;
+  /**
+   * The wave's open polls (PollCount.open), which POLL_CREATE checks.
+   * Absent from gateways that don't say.
+   */
+  readonly openPolls?: number;
 }
 
 export interface ChainDecision {
@@ -212,6 +217,10 @@ const HEAD = { at: "head" } as const;
 const lower = (value: string): string => value.toLowerCase();
 // chain-state `family::POLL_BALLOT`, as a ballots page's cursor starts.
 const POLL_BALLOT_FAMILY = "060c";
+/** A wave's polls a page of GET /v1/waves/{id}/polls holds, at most. */
+const WAVE_POLL_PAGE = 100;
+/** Pages read for a wave's open polls, at most. */
+const WAVE_POLL_PAGES = 50;
 
 export const wavesGateway = {
   getWave: (waveId: Hex, signal?: AbortSignal) =>
@@ -291,6 +300,45 @@ export const wavesGateway = {
       `/v1/polls/by-legacy/${encodeURIComponent(lower(uuid))}`,
       { signal, query: HEAD, nullOn404: true }
     ),
+
+  /**
+   * How many of the wave's polls are open, counting up to `limit`: the
+   * chain takes a new poll only while fewer than 16 are. The wave's polls
+   * page by poll id, a hundred at a time, open and closed alike.
+   */
+  countOpenWavePolls: async (
+    waveId: Hex,
+    limit: number,
+    signal?: AbortSignal
+  ): Promise<number> => {
+    let open = 0;
+    let after: string | undefined;
+    for (let page = 0; page < WAVE_POLL_PAGES; page++) {
+      const rows = await chainGatewayGet<readonly ChainPoll[]>(
+        `/v1/waves/${lower(waveId)}/polls`,
+        { signal, query: { ...HEAD, limit: WAVE_POLL_PAGE, after } }
+      );
+      open += rows.filter((poll) => poll.status === "open").length;
+      const last = rows.at(-1);
+      if (open >= limit || rows.length < WAVE_POLL_PAGE || !last) {
+        return open;
+      }
+      after = lower(last.pollId);
+    }
+    return open;
+  },
+
+  /**
+   * The TDH day in force on the chain (its Meta.tdhCycleCurrent), which a
+   * new poll names; null before the first.
+   */
+  getTdhDay: async (signal?: AbortSignal): Promise<number | null> => {
+    const day = await chainGatewayGet<{ readonly day: number } | null>(
+      "/v1/tdh",
+      { signal, query: HEAD, nullOn404: true }
+    );
+    return day?.day ?? null;
+  },
 
   /**
    * The cluster's ballot in the poll, or null when it has none yet. The

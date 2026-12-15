@@ -3,6 +3,7 @@
  */
 import type { CeType, Fields } from "@/lib/chain/codec/schema";
 import { DO_ENTRIES } from "@/lib/chain-transactions/do/entries";
+import { WITHDRAW_MODEL } from "@/lib/chain-transactions/do/entries/ai";
 import {
   doEntry,
   isPlaces,
@@ -186,12 +187,13 @@ function accountProblems(
 /**
  * An amount: the asset it names is a field beside it, and an amount
  * naming one gives its places (`decimals`), never left to a default: from
- * a whole-number field beside it, or a constant from 0 to 18. Read at the
- * wrong places, an amount is off by a power of ten.
+ * another whole-number field beside it, never itself, or a constant from 0
+ * to 18. Read at the wrong places, an amount is off by a power of ten.
  */
 function amountProblems(
   level: Level,
   at: string,
+  name: string,
   { asset, decimals }: { readonly asset?: unknown; readonly decimals?: unknown }
 ): string[] {
   const problems: string[] = [];
@@ -211,7 +213,9 @@ function amountProblems(
   ) as { readonly field?: unknown; readonly places?: unknown };
   if (typeof field === "string" && places === undefined) {
     const type = level.types.get(field);
-    if (type === undefined) {
+    if (field === name) {
+      problems.push(`${at} reads its places from itself`);
+    } else if (type === undefined) {
       problems.push(`${at} reads ${field}, which isn't beside it`);
     } else if (type.kind !== "uint") {
       problems.push(`${at} reads its places from ${field}, not a whole number`);
@@ -321,7 +325,12 @@ function fieldProblems(
     case "account":
       return accountProblems(level, at, field.kinds, inner);
     case "amount":
-      return amountProblems(level, at, field);
+      return amountProblems(
+        level,
+        at,
+        path.slice(path.lastIndexOf(".") + 1),
+        field
+      );
     case "flags":
       return [
         ...(inner.kind === "uint" ? [] : [`${at} isn't a whole number`]),
@@ -573,6 +582,12 @@ describe("the /transactions/do entries", () => {
     expect(entryProblems(DO_ENTRIES)).toEqual([]);
   });
 
+  it("held back from the page are checked the same, with the row each opens once on it", () => {
+    const held = [WITHDRAW_MODEL];
+    expect(DO_ENTRIES.filter((e) => held.includes(e))).toEqual([]);
+    expect(entryProblems(held, rowsFor(held))).toEqual([]);
+  });
+
   it("are refused for each of those mistakes", () => {
     const release = (row: string, over: Partial<DoEntry>): DoEntry =>
       doEntry({
@@ -798,11 +813,13 @@ describe("the /transactions/do entries", () => {
       }),
       grant("flagsInList", { grantees: flags }),
       grant("places", {
-        endDay: { kind: "amount", decimals: { field: "endDay" } },
         amounts: {
           kind: "list",
           item: { kind: "amount", decimals: { places: 18 } },
         },
+      }),
+      grant("placesSelf", {
+        endDay: { kind: "amount", decimals: { field: "endDay" } },
       }),
       grant("placesStruct", {
         endDay: { kind: "amount", decimals: { field: "scope" } },
@@ -841,6 +858,7 @@ describe("the /transactions/do entries", () => {
       "grant-flagbits: scope.flags: bit 4 twice",
       "grant-flagbits: scope.flags: bit 256 doesn't fit 8 bits",
       "grant-flagsinlist: grantees isn't a whole number",
+      "grant-placesself: endDay reads its places from itself",
       "grant-placesstruct: endDay reads its places from scope, not a whole number",
       "grant-placesaway: amounts[] reads endDay, which isn't beside it",
       "grant-placesmany: endDay gives its places as neither a field nor 0 to 18",
@@ -876,6 +894,28 @@ describe("the /transactions/do entries", () => {
     expect(entryProblems(entries, rowsFor(entries))).toEqual([
       "transfer-noplaces: amount reads an asset's amount, but not its places",
     ]);
+  });
+
+  it("read an amount's places from another whole number beside it, never from itself", () => {
+    // A made-up operation with two whole numbers at its body's top, so one
+    // can give the other's places.
+    withExampleFamily(({ SIGNED_OPS: signed }) => {
+      const propose = (row: string, decimals: string): DoEntry =>
+        doEntry({
+          op: "EXAMPLE_PROPOSE_PAYMENT" as SignedOpName,
+          row,
+          slug: `propose-${row.toLowerCase()}`,
+          actor: "identity",
+          fields: { opType: { kind: "amount", decimals: { field: decimals } } },
+        });
+      const entries = [
+        propose("beside", "opVersion"),
+        propose("self", "opType"),
+      ];
+      expect(
+        entryProblems(entries, rowsFor(entries, [], signed), signed)
+      ).toEqual(["propose-self: opType reads its places from itself"]);
+    });
   });
 
   it("write an account's kind only in a field no pick's item fills", () => {
