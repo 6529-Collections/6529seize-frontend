@@ -69,14 +69,14 @@ export function DoForm({
   // its check is clear, as reads that refresh may change either one while
   // the review is shown.
   const clear = state.guard === null && state.check.kind === "clear";
-  // The review stands only for the change asked for at Continue: the form
-  // that signs and the body the wallet signs, its fixed fields and what
-  // the items picked set included. A read that refreshes can change them
+  // The review stands only for the change asked for at Continue, whole:
+  // its form, its body (fixed fields and pick sets included), who it acts
+  // for, who signs and its nonce lane. A read that refreshes can change it
   // while the review is shown, or while the check that puts it up still
   // runs: the screen then goes back to the form and says so, and Continue
   // checks the change again. It goes back as it renders, so a review of a
   // change that is out of date is never on screen to sign.
-  const gateOf = (ask: DraftAsk) => pickKey([ask.opType, ask.body]);
+  const gateOf = (ask: DraftAsk) => pickKey(ask);
   const standsNow = (cover: Cover | null, gate: string) => {
     const now = state.makeAsk(cover);
     return "ask" in now && gateOf(now.ask) === gate;

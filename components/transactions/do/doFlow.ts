@@ -66,10 +66,10 @@ interface DoSignFacts {
   readonly context: DraftCheckContext;
   readonly wallet: Hex;
   /**
-   * The form that signs and the body asked for at Continue, its fixed
-   * fields and what the items picked set included (picks.ts pickKey). The
-   * review stands only while the change asked for now reads the same
-   * (DoForm.tsx).
+   * The change asked for at Continue, whole: its form, its body (fixed
+   * fields and pick sets included), who it acts for, who signs and its
+   * nonce lane (picks.ts pickKey). The review stands only while the change
+   * asked for now reads the same (DoForm.tsx).
    */
   readonly gate: string;
 }

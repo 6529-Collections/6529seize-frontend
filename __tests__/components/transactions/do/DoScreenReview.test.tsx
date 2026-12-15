@@ -33,8 +33,10 @@ import { ALL_FIXED, entryWith, fixed, named, ONLY } from "./doScreenTestUtils";
  * for now and never for an empty one, the wallet the change was asked for
  * is the one that signs it, and who else signs can't change under it. A
  * read that refreshes and changes the change asked for (an item picked, a
- * field the screen sets, or the form the chain decides) takes the screen
- * back to the form, which says so, also while the check still runs.
+ * field the screen sets, the form the chain decides or the nonce lane)
+ * takes the screen back to the form, which says so, also while the check
+ * still runs. A read that refreshes with the same data, a minute later,
+ * leaves the review up. The clock stands still unless a test moves it.
  */
 
 let mockConnected: Hex = DO_WALLET;
@@ -142,8 +144,8 @@ const CHANGED_TEXT =
 
 /**
  * What the test's entry reads: whether the change is refused, a name, the
- * token its pick offers, the expiry the screen sets, and the form the
- * chain decides.
+ * token its pick offers, the expiry the screen sets, the form the chain
+ * decides, and the nonce lane.
  */
 interface Reads {
   readonly taken: boolean;
@@ -151,6 +153,7 @@ interface Reads {
   readonly token: Hex;
   readonly expiry: string;
   readonly form: SignedOpName;
+  readonly lane: number;
 }
 const START: Reads = {
   taken: false,
@@ -158,8 +161,16 @@ const START: Reads = {
   token: DO_TOKEN,
   expiry: "1798761600",
   form: "DELEGATION_SET",
+  lane: 0,
 };
 let latest: Reads = START;
+
+/**
+ * The time Date.now gives in each test, the instant of the minute clock
+ * above, so nothing in the file goes stale by time alone.
+ */
+const START_MS = Date.UTC(2026, 11, 11, 12, 0);
+let clock: jest.SpyInstance<number, []>;
 
 /** The test's entry, reading `latest` each time its reads run. */
 const reading = (more: Partial<DoEntry>): DoEntry =>
@@ -231,6 +242,7 @@ function heldCheck(): () => void {
 }
 
 beforeEach(() => {
+  clock = jest.spyOn(Date, "now").mockReturnValue(START_MS);
   latest = START;
   mockConnected = DO_WALLET;
   mockQuote.mockClear();
@@ -238,6 +250,10 @@ beforeEach(() => {
   mockDraftChecked.mockResolvedValue(CHECKED);
   mockSign.mockReset();
   mockSign.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  clock.mockRestore();
 });
 
 describe("DoScreen: the review stands only for the change it shows", () => {
@@ -416,5 +432,34 @@ describe("DoScreen: the review stands only for the change it shows", () => {
     );
     expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
     expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form, and says so, once a read that refreshes changes the nonce lane", async () => {
+    const { client } = renderScreen(
+      reading({ lane: (_body, reads) => (reads as Reads).lane })
+    );
+    await toReview();
+    latest = { ...latest, lane: 1 };
+    await refresh(client);
+    await waitFor(() =>
+      expect(screen.queryByText(CHANGED_TEXT)).not.toBeNull()
+    );
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBeNull();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("keeps the review up, and signs, once a read that refreshes a minute later finds the same data", async () => {
+    const { client, rerender } = renderScreen(
+      reading({ lane: (_body, reads) => (reads as Reads).lane })
+    );
+    const sign = await toReview();
+    clock.mockReturnValue(START_MS + 60_000);
+    latest = { ...latest };
+    await refresh(client);
+    rerender();
+    expect(screen.queryByText(CHANGED_TEXT)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign and send" })).toBe(sign);
+    fireEvent.click(sign);
+    await waitFor(() => expect(mockSign).toHaveBeenCalledTimes(1));
   });
 });
