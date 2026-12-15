@@ -472,8 +472,6 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
-  "links.xtdh": "View {handle}'s xTDH: {value}",
-  "links.xtdhWithRate": "View {handle}'s xTDH: {value}, +{rate}",
   "links.nic": "View {handle}'s NIC: {value}",
   "links.rep": "View {handle}'s Rep: {value}",
   "links.followers": "View {handle}'s followers: {value} {followersLabel}",
