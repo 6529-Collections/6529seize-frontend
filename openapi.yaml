@@ -15523,6 +15523,12 @@ paths:
         - Identities
       summary: Subscribe authenticated user to identities actions.
       operationId: subscribeToIdentityActions
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleSubscribeToIdentityActions
       parameters:
         - name: id
           in: path
@@ -15537,19 +15543,48 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiIdentitySubscriptionActions"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentitySubscriptionActions"
+        "400":
+          description: >-
+            The body has no `actions`, names an unknown action or has another
+            key, or the caller has blocked the identity ("You can't follow a
+            profile you have blocked").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            is acting as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     delete:
       tags:
         - Identities
       summary: Unsubscribe authenticated user from identity actions.
       operationId: unsubscribeFromIdentityActions
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleUnsubscribeFromIdentityActions
       parameters:
         - name: id
           in: path
@@ -15564,12 +15599,38 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiIdentitySubscriptionActions"
       responses:
-        "201":
-          description: successful operation
+        "200":
+          description: >-
+            The actions the caller still follows. `DROP_VOTED` in the request
+            is ignored.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentitySubscriptionActions"
+        "400":
+          description: >-
+            The body has no `actions`, names an unknown action or has another
+            key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            is acting as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Identity not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identities/{id}/artwork-alerts:
     get:
       tags:
@@ -15713,6 +15774,12 @@ paths:
         - Identities
       summary: Mute identity notifications for authenticated user.
       operationId: muteIdentity
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleMuteIdentity
       parameters:
         - name: id
           in: path
@@ -15728,18 +15795,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiIdentityMuteState"
         "400":
-          description: Invalid request
+          description: The identity is the caller's own.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized
         "403":
-          description: Forbidden
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            is acting as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     delete:
       tags:
         - Identities
       summary: Unmute identity notifications for authenticated user.
       operationId: unmuteIdentity
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleUnmuteIdentity
       parameters:
         - name: id
           in: path
@@ -15754,12 +15841,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentityMuteState"
+        "400":
+          description: The identity is the caller's own.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized
         "403":
-          description: Forbidden
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            is acting as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identities/{id}/activity:
     get:
       tags:
@@ -18830,15 +18933,43 @@ paths:
         - Notifications
       summary: Mark all notifications as read
       operationId: markAllNotificationsAsRead
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleMarkAllNotificationsAsRead
       responses:
         "200":
-          description: successful operation
+          description: An empty object.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("You need to create a profile before
+            you can access notifications"), or is acting as a proxy
+            ("Proxies cannot access notifications").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /notifications/{id}/read:
     post:
       tags:
         - Notifications
       summary: Mark notification as read
       operationId: markNotificationAsRead
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleMarkNotificationAsRead
       parameters:
         - name: id
           in: path
@@ -18847,14 +18978,44 @@ paths:
             type: string
           description: Notification ID
       responses:
-        "201":
-          description: successful operation
+        "200":
+          description: >-
+            An empty object. An id that is not one of the caller's
+            notifications changes nothing.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+        "400":
+          description: The id is not a number ("Invalid notification id").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("You need to create a profile before
+            you can access notifications"), or is acting as a proxy
+            ("Proxies cannot access notifications").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /notifications/wave/{wave_id}/read:
     post:
       tags:
         - Notifications
       summary: Mark wave notifications as read
       operationId: markWaveNotificationsAsRead
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleMarkWaveNotificationsAsRead
       parameters:
         - name: wave_id
           in: path
@@ -18875,6 +19036,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMarkWaveReadResponse"
+        "400":
+          description: >-
+            The body has a key other than `read_through_serial_no` and
+            `request_dm_unread_state`, or `read_through_serial_no` is not a
+            whole number from 0.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("You need to create a profile before
+            you can access notifications"), or is acting as a proxy
+            ("Proxies cannot access notifications").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: The wave is not found or the caller cannot read it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /notifications/wave-subscription/{wave_id}:
     get:
       tags:
@@ -18900,6 +19089,12 @@ paths:
         - Notifications
       summary: Subscribe to wave notifications
       operationId: subscribeToWaveNotifications
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleSubscribeToWaveNotifications
       parameters:
         - name: wave_id
           in: path
@@ -18920,11 +19115,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveNotificationPreferences"
+        "400":
+          description: >-
+            The body has an unknown key, `subscribed` is not a boolean, or
+            `enabled_group_notifications` names an unknown group. The wave id
+            `read` is answered as `POST /notifications/{id}/read` with the id
+            `wave-subscription`: 400 "Invalid notification id", or that
+            route's 403.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("You need to create a profile before
+            you can access notifications"), or is acting as a proxy
+            ("Proxies cannot manage wave notification subscriptions").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     delete:
       tags:
         - Notifications
       summary: Unsubscribe from wave notifications
       operationId: unsubscribeFromWaveNotifications
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleUnsubscribeFromWaveNotifications
       parameters:
         - name: wave_id
           in: path
@@ -18939,6 +19162,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveNotificationPreferences"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("You need to create a profile before
+            you can access notifications"), or is acting as a proxy
+            ("Proxies cannot manage wave notification subscriptions").
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v2/notifications:
     get:
       tags:
