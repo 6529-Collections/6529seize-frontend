@@ -473,4 +473,52 @@ describe("countChainResult", () => {
     await expect(countChainResult(config, WALLET, input())).rejects.toThrow();
     expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
   });
+
+  it("asks no wallet when another page's count was signed during this one's draft", async () => {
+    const theirs = NOW + 300_000;
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        // Another page signs its count while this one is drafted.
+        holdCount(settlement(), theirs);
+        await signer.sign(draft());
+        return { draft: draft(), status: { status: "in_block", height: 1 } };
+      }
+    );
+    const outcome = await outcomeOf(countChainResult(config, WALLET, input()));
+    expect(outcome).toBe(
+      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+    expect(countHeldUntil(settlement(), NOW)).toBe(theirs);
+  });
+
+  it("sends nothing when another page's count was signed while this wallet was asked", async () => {
+    const theirs = NOW + 300_000;
+    let submitted = false;
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        // Another page's count is signed while this prompt is open.
+        walletSign().mockImplementationOnce(async () => {
+          holdCount(settlement(), theirs);
+        });
+        await signer.sign(draft());
+        submitted = true;
+        return { draft: draft(), status: { status: "in_block", height: 1 } };
+      }
+    );
+    const outcome = await outcomeOf(countChainResult(config, WALLET, input()));
+    expect(outcome).toBe(
+      "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes."
+    );
+    expect(submitted).toBe(false);
+    expect(countHeldUntil(settlement(), NOW)).toBe(theirs);
+  });
 });

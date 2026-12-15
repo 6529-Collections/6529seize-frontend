@@ -65,6 +65,8 @@ const COUNT_PENDING =
   "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again.";
 const COUNT_HELD =
   "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes.";
+const COUNT_HELD_UNSENT =
+  "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes.";
 
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
@@ -173,9 +175,12 @@ function surelyEnded(error: unknown, signal: AbortSignal | undefined): boolean {
 /**
  * The wallet's signing, checking the draft before the wallet is asked: it
  * expires by `latestMs`, the result is still the one counted and still
- * waiting, and the wallet holds the fee at today's prices (the draft's
- * `worst`; a block's base fee can raise it, which the chain then refuses
- * before any block, with no fee taken). It then tells `onFee` that fee.
+ * waiting, no count of it from this browser is held, and the wallet holds
+ * the fee at today's prices (the draft's `worst`; a block's base fee can
+ * raise it, which the chain then refuses before any block, with no fee
+ * taken). It then tells `onFee` that fee. Once the wallet has signed, it
+ * reads the holds again before it holds the result, and sends nothing when
+ * another count went first.
  */
 function checkedSigning(
   signing: ChainSigning,
@@ -213,6 +218,11 @@ function checkedSigning(
           now !== null && now.due && now.occurrence === settlement.occurrence
             ? now
             : refuse(COUNTED_MEANWHILE);
+        // Another page or tab of this browser may have signed a count of
+        // this result since this one was checked: the wallet isn't asked.
+        if (countHeldUntil(current, Date.now()) !== null) {
+          refuse(COUNT_HELD);
+        }
         const fee = worstFee(draft);
         if (balance !== null && fee !== null && balance < fee) {
           refuse(FEE_SHORT);
@@ -221,6 +231,11 @@ function checkedSigning(
           onFee?.(fee);
         }
         const signature = await signing.signer.sign(draft);
+        // One signed elsewhere while this wallet's prompt was open went
+        // first: this one isn't sent.
+        if (countHeldUntil(current, Date.now()) !== null) {
+          refuse(COUNT_HELD_UNSENT);
+        }
         // Held from the signature until a block takes it or its time
         // passes: no page, tab or reload of this browser counts the result
         // again meanwhile (countHolds.ts).
