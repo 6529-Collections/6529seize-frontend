@@ -171,7 +171,7 @@ it("shows a verified manual send without offering to undo the receipt", async ()
     true
   );
   expect(
-    screen.getByRole("link", { name: /^View transaction .* on Etherscan/ })
+    screen.getByRole("link", { name: /^View Tx for transaction .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
   fireEvent.click(
     screen.getByRole("button", { name: "Save Museum completion" })
