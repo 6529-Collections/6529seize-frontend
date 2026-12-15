@@ -10,6 +10,7 @@ import type { Hex } from "viem";
 import ChainResultCount from "@/components/competitions/ChainResultCount";
 import { formatDate } from "@/i18n/format";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { holdCount } from "@/lib/chain-waves/countHolds";
 import {
   readSettlement,
   type ChainSettlement,
@@ -84,6 +85,9 @@ const WAITING =
 const DIALOG =
   "The 6529 Network counts a result only when someone asks. It counts the votes it already holds, so nobody picks a score or a winner. Your wallet signs it and pays the fee from its own $fake6529. If someone else counts it first, the network refuses yours and still charges the fee.";
 
+const PENDING =
+  "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again.";
+
 const onCounted = jest.fn();
 
 const show = () =>
@@ -99,6 +103,7 @@ const openDialog = async () => {
 };
 
 beforeEach(() => {
+  localStorage.clear();
   jest.clearAllMocks();
   read.mockResolvedValue(settlement());
   onCounted.mockResolvedValue(undefined);
@@ -124,6 +129,30 @@ it("offers nothing once the result is counted", async () => {
   });
   expect(screen.getByText(WAITING)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
+});
+
+it("says when where the result stands can't be read, and reads it again", async () => {
+  read.mockRejectedValueOnce(new Error("The gateway didn't answer."));
+  show();
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")?.textContent).toBe(
+      "Where this decision's result stands couldn't be read from the 6529 Network, so it can't be counted from here yet. Try again."
+    )
+  );
+  expect(
+    screen.queryAllByRole("button", { name: "Count the result" })
+  ).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(
+    0
+  );
 });
 
 it("says how far a count under way has got", async () => {
@@ -201,6 +230,25 @@ it("counts the result the dialog showed, then reads the decision again", async (
   expect(read.mock.calls.length).toBeGreaterThan(1);
 });
 
+it("says the count is done when a read after it fails", async () => {
+  count.mockResolvedValue({
+    decisionId: DECISION,
+    txId: TX,
+    occurrence: 2,
+    maxEntries: 40,
+  });
+  onCounted.mockRejectedValue(new Error("The decision couldn't be read."));
+  show();
+  await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+  expect(screen.queryByRole("status")?.textContent).toBe(
+    "Done. It's in a block and becomes final in a few minutes."
+  );
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  expect(onCounted).toHaveBeenCalledTimes(1);
+});
+
 it("says someone else counted it first when the network refused a late count", async () => {
   count.mockRejectedValue(
     new ChainOperationError(
@@ -237,15 +285,17 @@ it("shows the count's fee once the wallet is asked to sign it", async () => {
   );
 });
 
+/** The writer holds the count from its signature; no block takes it in time. */
+const sentNoBlock = (until: number) => {
+  count.mockImplementation(async () => {
+    holdCount(settlement(), until);
+    throw new ChainOperationError("timeout", PENDING);
+  });
+};
+
 it("holds the action while a sent count waits for a block", async () => {
   const until = NOW + 600_000;
-  count.mockImplementation(async (_config, _wallet, input) => {
-    input.onSigned?.(TX, until);
-    throw new ChainOperationError(
-      "timeout",
-      "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again."
-    );
-  });
+  sentNoBlock(until);
   show();
   await openDialog();
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -258,26 +308,75 @@ it("holds the action while a sent count waits for a block", async () => {
   expect(screen.queryByRole("button", { name: "Count the result" })).toBeNull();
 });
 
+it("keeps holding the action when the page is opened again", async () => {
+  const until = NOW + 600_000;
+  const line = `Your count is waiting for a block. If no block takes it by ${formatDate("en-US", until, { timeStyle: "short" })}, it doesn't happen.`;
+  sentNoBlock(until);
+  const first = show();
+  await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await screen.findByText(line);
+  first.unmount();
+
+  show();
+  // Once the new page has read the result, it still holds the count.
+  await waitFor(() => expect(screen.queryAllByText(line)).toHaveLength(1));
+  expect(
+    screen.queryAllByRole("button", { name: "Count the result" })
+  ).toHaveLength(0);
+});
+
+it("holds the action when another page of this browser sent a count", async () => {
+  show();
+  await screen.findByRole("button", { name: "Count the result" });
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(
+    screen.queryAllByText("Your count is waiting for a block.", {
+      exact: false,
+    })
+  ).toHaveLength(1);
+});
+
+it("holds the action for a count another page signed after this one opened", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    show();
+    await screen.findByRole("button", { name: "Count the result" });
+    // Five minutes on, another page signs a count, open for its whole
+    // window.
+    jest.setSystemTime(NOW + 300_000);
+    act(() => {
+      holdCount(settlement(), NOW + 900_000);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("button", { name: "Count the result" })
+      ).toHaveLength(0)
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("stops its clock once a sent count's wait is over", async () => {
   jest.useFakeTimers({ now: NOW });
   const started = jest.spyOn(globalThis, "setInterval");
   const stopped = jest.spyOn(globalThis, "clearInterval");
   try {
-    const until = NOW + 10_000;
-    count.mockImplementation(async (_config, _wallet, input) => {
-      input.onSigned?.(TX, until);
-      throw new ChainOperationError(
-        "timeout",
-        "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again."
-      );
-    });
+    sentNoBlock(NOW + 10_000);
     show();
     await openDialog();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    const line = await screen.findByText(
-      "Your count is waiting for a block.",
-      { exact: false }
-    );
+    const line = await screen.findByText("Your count is waiting for a block.", {
+      exact: false,
+    });
     // The clock ticks every 15 seconds while the count waits.
     const clocks = started.mock.calls.flatMap((call, index) =>
       call[1] === 15_000 ? [started.mock.results[index]?.value] : []
