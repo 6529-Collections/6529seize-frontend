@@ -1,29 +1,16 @@
 import { capitalizeEveryWord, numberWithCommas } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
+import { formatDecimalString } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 const WEI_PER_ETH = 1_000_000_000_000_000_000n;
 
-function formatBigIntWithCommas(value: bigint): string {
-  const digits = value.toString();
-  const length = digits.length;
-
-  if (length <= 3) {
-    return digits;
-  }
-
-  let grouped = "";
-  const firstGroupLength = length % 3 || 3;
-  grouped += digits.slice(0, firstGroupLength);
-
-  for (let index = firstGroupLength; index < length; index += 3) {
-    grouped += `,${digits.slice(index, index + 3)}`;
-  }
-
-  return grouped;
-}
-
-export function formatWeiToEth(wei: bigint, decimals = 5): string {
+export function formatWeiToEth(
+  wei: bigint,
+  decimals = 5,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
   if (wei <= 0n) {
     return "0";
   }
@@ -43,9 +30,9 @@ export function formatWeiToEth(wei: bigint, decimals = 5): string {
 
   const trimmedFractional = fractionalRaw.slice(0, trimmedLength);
   if (!trimmedFractional) {
-    return formatBigIntWithCommas(integerPart);
+    return formatDecimalString(locale, integerPart.toString());
   }
-  return `${formatBigIntWithCommas(integerPart)}.${trimmedFractional}`;
+  return formatDecimalString(locale, `${integerPart}.${trimmedFractional}`);
 }
 
 export function formatEditionSize(manifoldClaim: ManifoldClaim): string {
