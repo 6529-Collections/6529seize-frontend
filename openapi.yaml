@@ -25897,12 +25897,8 @@ paths:
           description: Wave not found
         "423":
           description: >-
-            The wave moved to the 6529 Network (code WAVES_ON_CHAIN); its
-            decisions pause there.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+            The wave moved to the 6529 Network; its decisions pause there. The
+            body is `{ error, code }` with code WAVES_ON_CHAIN.
   /waves/{waveId}/pauses/{id}:
     delete:
       tags:
@@ -25955,12 +25951,8 @@ paths:
           description: Wave or pause not found
         "423":
           description: >-
-            The wave moved to the 6529 Network (code WAVES_ON_CHAIN); its
-            decisions pause there.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+            The wave moved to the 6529 Network; its decisions pause there. The
+            body is `{ error, code }` with code WAVES_ON_CHAIN.
   /waves/{waveId}/search:
     get:
       tags:
@@ -26405,19 +26397,23 @@ paths:
           description: Authentication required
         "403":
           description: |
-            The caller has no profile yet ("Please create a profile first"),
-            is acting as a proxy without the CREATE_WAVE action, or new
-            direct messages through this route are closed (code
-            LEGACY_DM_CLOSED).
-            A recipient does not admit new direct messages from the caller.
-            Existing conversations with the same members are returned without
-            this check. The body is `{ error, code, handle }` (handle may be
-            null when the recipient has none) where code is
-            DM_RECIPIENT_NOT_ACCEPTING, DM_RECIPIENT_PEOPLE_I_FOLLOW_ONLY,
-            DM_RECIPIENT_GROUP_MEMBERS_ONLY (plus group_id and group_name only
-            when the recipient's group is public) or
-            DM_SENDER_BLOCKED_RECIPIENT. A recipient's block is reported as
-            DM_RECIPIENT_NOT_ACCEPTING and never disclosed.
+            One of these cases:
+
+            - The caller has no profile yet. The body is `{ error }` with
+              "Please create a profile first".
+            - The caller is acting as a proxy without the CREATE_WAVE action.
+              The body is `{ error }`.
+            - New direct messages through this route are closed. The body is
+              `{ error, code }` with code LEGACY_DM_CLOSED.
+            - A recipient does not admit new direct messages from the caller.
+              Existing conversations with the same members are returned
+              without this check. The body is `{ error, code, handle }`
+              (handle may be null when the recipient has none) where code is
+              DM_RECIPIENT_NOT_ACCEPTING, DM_RECIPIENT_PEOPLE_I_FOLLOW_ONLY,
+              DM_RECIPIENT_GROUP_MEMBERS_ONLY (plus group_id and group_name
+              only when the recipient's group is public) or
+              DM_SENDER_BLOCKED_RECIPIENT. A recipient's block is reported as
+              DM_RECIPIENT_NOT_ACCEPTING and never disclosed.
         "404":
           description: The caller's profile was not found ("Profile not found").
           content:
