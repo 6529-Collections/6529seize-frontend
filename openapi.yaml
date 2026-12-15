@@ -29913,6 +29913,7 @@ paths:
       summary: Create xTDH grant
       operationId: grantXTdh
       deprecated: true
+      security: []
       description: >-
         xTDH is disabled, so grants can no longer be created. Every request is
         refused with 423 and code XTDH_DISABLED, before authentication or body
@@ -29957,6 +29958,7 @@ paths:
       summary: Update xTDH grant
       operationId: updateXTdhGrant
       deprecated: true
+      security: []
       description: >-
         xTDH is disabled, so grants can no longer be changed or stopped. Every
         request is refused with 423 and code XTDH_DISABLED, before
