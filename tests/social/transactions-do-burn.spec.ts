@@ -1,27 +1,21 @@
-import fs from "node:fs";
-import path from "node:path";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 
-import type { BrowserContext, Page } from "@playwright/test";
-
-import { routeAppKitHostedReads } from "../support/appKitHostedReads";
+import { useLocalSandboxMutationGuard } from "../support/localSandbox";
 import {
-  hideNextDevOverlay,
-  useLocalSandboxMutationGuard,
-} from "../support/localSandbox";
-import {
-  installScriptedWallet,
-  SCRIPTED_WALLET_NAME,
-  SCRIPTED_WALLET_RDNS,
-  ScriptedWalletKey,
-} from "../support/scriptedWallet";
-import {
-  answerTxGateway,
   HELD_TOKENS,
-  txGatewayState,
   WORKS,
   type TxGatewayState,
 } from "../support/transactionsGateway";
-import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  checkPage,
+  connect,
+  render,
+  setUp,
+  UI_TIMEOUT,
+  WIDTHS,
+  type Setup,
+} from "../support/transactionsSandboxPage";
+import { expect, test } from "../testHelpers";
 
 /**
  * The burn screens, /transactions/do/burn-tokens and burn-nfts, on the
@@ -49,59 +43,17 @@ test.skip(
   "The burn screens need the sandbox built with the Transactions page on."
 );
 
-const RENDER_DIR = process.env["TX_RENDER_DIR"] ?? null;
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const UI_TIMEOUT = 30_000;
-
-const WIDTHS = [
-  {
-    name: "1440",
-    viewport: { width: 1440, height: 900 },
-    mobile: false,
-    scale: 1,
-  },
-  {
-    name: "390",
-    viewport: { width: 390, height: 844 },
-    mobile: true,
-    scale: 3,
-  },
-] as const;
-
-const jwtFor = (wallet: string) =>
-  [
-    Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
-      "base64url"
-    ),
-    Buffer.from(
-      JSON.stringify({
-        sub: wallet,
-        role: "",
-        iat: 1760000000,
-        exp: 2000000000,
-      })
-    ).toString("base64url"),
-    "",
-  ].join(".");
-
-interface Setup {
-  readonly state: TxGatewayState;
-  readonly outside: Set<string>;
+interface BurnSetup extends Setup {
   /** The holdings reads the page made, by their query. */
   readonly holdingsReads: URLSearchParams[];
 }
 
-/**
- * A fresh throwaway wallet, signed in through the sandbox's per-browser dev
- * wallet and installed as an injected wallet; the gateway answered here;
- * every other host blocked.
- */
-async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
-  const key = ScriptedWalletKey.random();
-  const me = key.address.toLowerCase();
-  await installScriptedWallet(context, key);
-  const state = txGatewayState(me);
-  const outside = new Set<string>();
+/** The sandbox page set up, with each holdings read the page makes noted. */
+async function setUpBurn(
+  page: Page,
+  context: BrowserContext
+): Promise<BurnSetup> {
+  const setup = await setUp(page, context);
   const holdingsReads: URLSearchParams[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -109,97 +61,41 @@ async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
       holdingsReads.push(url.searchParams);
     }
   });
-  await page.route("**/*", async (route) => {
-    const host = new URL(route.request().url()).hostname;
-    if (LOCAL_HOSTS.has(host)) {
-      await route.fallback();
-      return;
-    }
-    outside.add(host);
-    await route.abort("blockedbyclient");
-  });
-  await routeAppKitHostedReads(page);
-  await answerTxGateway(page, state);
-  await page.route("**/api/open-graph**", (route) =>
-    route.fulfill({ json: {} })
-  );
-  await hideNextDevOverlay(context);
-  await context.addInitScript(
-    ({ address, jwt }) => {
-      // about:blank, between two request links, has no cookies or storage.
-      if (!location.protocol.startsWith("http")) {
-        return;
-      }
-      document.cookie = "essential-cookies-consent=true; path=/";
-      document.cookie = "performance-cookies-consent=false; path=/";
-      localStorage.setItem("6529-dev-auth-test-wallet", address);
-      localStorage.setItem("6529-dev-auth-test-jwt", jwt);
-    },
-    { address: me, jwt: jwtFor(me) }
-  );
-  return { state, outside, holdingsReads };
+  return { ...setup, holdingsReads };
 }
 
-/** Connects the scripted wallet through the page's own Connect wallet. */
-async function connect(page: Page) {
-  const line = page.getByRole("main").locator("[data-connect-line]");
-  await expect(line).toBeVisible({ timeout: UI_TIMEOUT });
-  const option = page
-    .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
-    .or(page.getByRole("button", { name: SCRIPTED_WALLET_NAME }))
-    .first();
-  // The first click loads the wallet stack: click again only while the
-  // modal is still absent.
-  await expect(async () => {
-    if (!(await option.isVisible())) {
-      await line
-        .getByRole("button", { name: "Connect wallet" })
-        .click({ timeout: 10_000 });
-    }
-    await expect(option).toBeVisible({ timeout: 20_000 });
-  }, "the wallet modal did not list the scripted wallet").toPass({
-    timeout: 180_000,
-    intervals: [1_000],
-  });
-  await option.click();
-  await expect(line).toHaveCount(0, { timeout: UI_TIMEOUT });
+/** What one burn screen's review shows before signing. */
+interface ReviewStep {
+  readonly review: Locator;
+  /** The form's line naming what the burn destroys. */
+  readonly burns: Locator;
+  /** The record's own sentence for the burn. */
+  readonly sentence: string;
+  readonly picture: string;
+  readonly caption: string;
+  /** The tick Sign and send waits for. */
+  readonly tick: string;
 }
 
-async function render(
+/**
+ * Before signing: the burn's line and the record's own sentence, Sign and
+ * send held until the tick, and nothing sent.
+ */
+async function checkReview(
   page: Page,
-  width: string,
-  name: string,
-  caption: string
+  setup: BurnSetup,
+  width: (typeof WIDTHS)[number],
+  step: ReviewStep
 ) {
-  if (RENDER_DIR === null) {
-    return;
-  }
-  fs.mkdirSync(RENDER_DIR, { recursive: true });
-  await page
-    .waitForLoadState("networkidle", { timeout: 10_000 })
-    .catch(() => {});
-  const file = `${name}-${width}.png`;
-  const first = `${name}-${width}-first.png`;
-  await page.screenshot({ path: path.join(RENDER_DIR, file), fullPage: true });
-  await page.screenshot({ path: path.join(RENDER_DIR, first) });
-  fs.appendFileSync(
-    path.join(RENDER_DIR, "INDEX.txt"),
-    `${file}: ${caption}\n${first}: Its first screen.\n`
-  );
-}
-
-async function checkPage(page: Page, setup: Setup, width: number) {
-  await expectNoHorizontalOverflow(page);
-  expect(await page.evaluate(() => window.innerWidth)).toBe(width);
-  expect(
-    [...setup.outside].filter(
-      (host) =>
-        !host.includes("walletconnect") &&
-        !host.includes("web3modal") &&
-        !host.includes("coinbase") &&
-        !host.includes("google")
-    )
-  ).toEqual([]);
+  await expect(step.burns).toBeVisible();
+  await expect(step.review.getByText(step.sentence)).toBeVisible();
+  const sign = step.review.getByRole("button", { name: "Sign and send" });
+  await expect(sign).toBeDisabled();
+  await checkPage(page, setup, width.viewport.width);
+  await render(page, width.name, step.picture, step.caption);
+  await step.review.getByLabel(step.tick).check();
+  await expect(sign).toBeEnabled();
+  expect(setup.state.submits).toEqual([]);
 }
 
 /** The last draft request the page sent, and its body. */
@@ -226,7 +122,7 @@ for (const width of WIDTHS) {
       context,
     }) => {
       test.setTimeout(300_000);
-      const setup = await setUp(page, context);
+      const setup = await setUpBurn(page, context);
       // Two holding records a page, so the wallet's NFTs take two pages.
       setup.state.holdingsScan = 2;
       await page.goto("/transactions/do/burn-nfts", { timeout: 240_000 });
@@ -318,27 +214,15 @@ for (const width of WIDTHS) {
       expect(Number(body["classIndex"])).toBe(2);
       expect(String(body["serial"])).toBe("0");
       expect(String(body["quantity"])).toBe("2");
-      // Before signing: the burn's line, and the record's own sentence.
-      await expect(burns).toBeVisible();
-      await expect(
-        review.getByText("burn 2 NFTs of class 2 of work 0x2f6d…a3c8")
-      ).toBeVisible();
-      const sign = review.getByRole("button", { name: "Sign and send" });
-      await expect(sign).toBeDisabled();
-      await checkPage(page, setup, width.viewport.width);
-      await render(
-        page,
-        width.name,
-        "burn-nfts-review",
-        "Burn an NFT, the review: what the wallet signs, read from the checked draft, the fee, and the tick before Sign and send."
-      );
-      await review
-        .getByLabel(
-          "I understand that burned NFTs are gone for good. Nobody can get them back."
-        )
-        .check();
-      await expect(sign).toBeEnabled();
-      expect(setup.state.submits).toEqual([]);
+      await checkReview(page, setup, width, {
+        review,
+        burns,
+        sentence: "burn 2 NFTs of class 2 of work 0x2f6d…a3c8",
+        picture: "burn-nfts-review",
+        caption:
+          "Burn an NFT, the review: what the wallet signs, read from the checked draft, the fee, and the tick before Sign and send.",
+        tick: "I understand that burned NFTs are gone for good. Nobody can get them back.",
+      });
     });
 
     test("burn a token: a token to pick, more than the wallet holds refused, then the review", async ({
@@ -346,7 +230,7 @@ for (const width of WIDTHS) {
       context,
     }) => {
       test.setTimeout(300_000);
-      const setup = await setUp(page, context);
+      const setup = await setUpBurn(page, context);
       await page.goto("/transactions/do/burn-tokens", { timeout: 240_000 });
       const main = page.getByRole("main");
       await expect(
@@ -421,27 +305,15 @@ for (const width of WIDTHS) {
       expect(draft["opType"]).toBe("ASSET_BURN");
       expect(String(body["assetId"])).toBe(HELD_TOKENS[1]?.assetId);
       expect(String(body["amount"])).toBe("25");
-      // Before signing: the burn's line, and the record's own sentence.
-      await expect(burns).toBeVisible();
-      await expect(
-        review.getByText("burn 25 units of token 0x4d2e…8a1c")
-      ).toBeVisible();
-      const sign = review.getByRole("button", { name: "Sign and send" });
-      await expect(sign).toBeDisabled();
-      await checkPage(page, setup, width.viewport.width);
-      await render(
-        page,
-        width.name,
-        "burn-tokens-review",
-        "Burn a token, the review: what the wallet signs, read from the checked draft, the fee, and the tick before Sign and send."
-      );
-      await review
-        .getByLabel(
-          "I understand that burned tokens are gone for good. Nobody can get them back."
-        )
-        .check();
-      await expect(sign).toBeEnabled();
-      expect(setup.state.submits).toEqual([]);
+      await checkReview(page, setup, width, {
+        review,
+        burns,
+        sentence: "burn 25 units of token 0x4d2e…8a1c",
+        picture: "burn-tokens-review",
+        caption:
+          "Burn a token, the review: what the wallet signs, read from the checked draft, the fee, and the tick before Sign and send.",
+        tick: "I understand that burned tokens are gone for good. Nobody can get them back.",
+      });
     });
   });
 }
