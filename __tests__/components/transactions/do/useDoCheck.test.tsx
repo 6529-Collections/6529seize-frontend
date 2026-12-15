@@ -51,6 +51,13 @@ function handCheck() {
   return { calls, check };
 }
 
+/** The props of the check's first render and of each rerender. */
+type CheckProps = {
+  readonly body: DoBody;
+  readonly ready: boolean;
+  readonly reads?: unknown;
+};
+
 function renderCheck(entry: DoEntry, body: DoBody = BODY_A, ready = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -58,12 +65,9 @@ function renderCheck(entry: DoEntry, body: DoBody = BODY_A, ready = true) {
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
+  const initialProps: CheckProps = { body, ready };
   return renderHook(
-    (props: {
-      readonly body: DoBody;
-      readonly ready: boolean;
-      readonly reads?: unknown;
-    }) =>
+    (props: CheckProps) =>
       useDoCheck({
         entry,
         body: props.body,
@@ -72,7 +76,7 @@ function renderCheck(entry: DoEntry, body: DoBody = BODY_A, ready = true) {
         found: {},
         ready: props.ready,
       }),
-    { wrapper, initialProps: { body, ready } }
+    { wrapper, initialProps }
   );
 }
 
