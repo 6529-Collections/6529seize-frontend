@@ -464,7 +464,7 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     );
   });
 
-  test("keeps Network card metrics readable and page counts below artwork", async ({
+  test("keeps Network cards free of xTDH and page counts below artwork", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -475,37 +475,12 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     const networkCount = page.getByText(/^Page 1 of \d+$/, { exact: true });
     await expect(networkCards).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(networkCount).toBeVisible();
+    await expect(networkCards.getByRole("listitem").first()).toBeVisible();
+    // The Collected tab no longer shows xTDH values on Network cards.
+    await expect(networkCards.getByText(/xTDH/)).toHaveCount(0);
 
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
-      for (const card of await networkCards.getByRole("listitem").all()) {
-        const metrics = card.getByText(/^xTDH(?:\/day)?$/, { exact: true });
-        await expect(metrics).toHaveCount(2);
-        const metricLayout = await metrics.evaluateAll((labels) => {
-          const cardBounds = labels[0]!.closest("li")!.getBoundingClientRect();
-          const bounds = labels.map((label) =>
-            label.parentElement!.getBoundingClientRect()
-          );
-          const [total, rate] = bounds;
-          return {
-            overlap:
-              Math.min(total!.right, rate!.right) >
-                Math.max(total!.left, rate!.left) + 1 &&
-              Math.min(total!.bottom, rate!.bottom) >
-                Math.max(total!.top, rate!.top) + 1,
-            textFits: labels.every((label) =>
-              Array.from(label.parentElement!.children).every((part) => {
-                const rect = part.getBoundingClientRect();
-                return (
-                  rect.left >= cardBounds.left && rect.right <= cardBounds.right
-                );
-              })
-            ),
-          };
-        });
-        expect(metricLayout.overlap).toBe(false);
-        expect(metricLayout.textFits).toBe(true);
-      }
       await expect(networkCount).toHaveCSS("white-space", "nowrap");
       const layout = await networkCount.evaluate((node) => {
         const count = node.getBoundingClientRect();
@@ -918,9 +893,10 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
       exact: true,
     });
     await expect(networkView).toHaveAttribute("aria-expanded", "false");
-    await expect(
-      page.getByRole("button", { name: "Sort By: xTDH", exact: true })
-    ).toBeVisible();
+    // The Network view has no sort since xTDH sorting was removed.
+    await expect(page.getByRole("button", { name: /^Sort By:/ })).toHaveCount(
+      0
+    );
     await expectNoHorizontalOverflow(page);
     await networkView.press("Enter");
     await page.getByRole("menuitem", { name: "Native", exact: true }).click();
@@ -965,9 +941,7 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
       page,
       (url) => url.searchParams.get("collection") === "network"
     );
-    await expect(
-      sortTabs.getByRole("tab", { name: "xTDH", exact: true })
-    ).toBeVisible();
+    await expect(sortTabs).toHaveCount(0);
     await viewTabs
       .getByRole("tab", { name: "Network", exact: true })
       .press("ArrowLeft");
