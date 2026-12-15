@@ -430,8 +430,11 @@ describe("countChainResult", () => {
         signer: { sign: (value: unknown) => Promise<unknown> }
       ) => {
         await signer.sign(draft());
+        // The caller stops the wait just as a read of the sent count
+        // answers 404, which awaitFinal passes on once stopped. Only the
+        // stop keeps this from counting as the gateway's refusal.
         stop.abort();
-        throw new ChainGatewayError(0, "ABORTED", "stopped");
+        throw new ChainGatewayError(404, "NOT_FOUND", "stopped");
       }
     );
     await expect(
