@@ -35,6 +35,22 @@ describe("a write's stage on hover and focus", () => {
     ).toHaveTextContent("In a block, not final yet");
   });
 
+  it("gives a poll on its way its own line, in its own first words", () => {
+    const { rerender } = render(
+      <ChainEntryStageLine stage={null} pollStage="preparing" />
+    );
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByText("Getting your poll ready.")).toBeInTheDocument();
+    rerender(<ChainEntryStageLine stage="preparing" pollStage="sending" />);
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+    expect(
+      screen.getByText("Sending to the 6529 Network.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Getting your poll ready.")
+    ).not.toBeInTheDocument();
+  });
+
   it("gives no detail to a line that isn't done", () => {
     render(<ChainEntryStageLine stage="waiting" />);
     expect(screen.getByText("Waiting for a block.")).not.toHaveAttribute(

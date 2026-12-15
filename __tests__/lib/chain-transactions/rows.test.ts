@@ -217,7 +217,8 @@ describe("every row", () => {
     // decision made and opened (decisionWriters.ts), and a decision paused,
     // let go on and archived (decisionAdminWriters.ts), a wave's rules and
     // groups (waveSettings.ts), an entry disqualified (moderationWriters.ts),
-    // and a group made or changed in place (groupWriters.ts).
+    // a group made or changed in place (groupWriters.ts), and a result
+    // counted (settlementWriter.ts).
     const onWaves = [
       "VOTE_SET",
       "SUBMISSION_CREATE",
@@ -232,6 +233,7 @@ describe("every row", () => {
       "MODERATION_DECIDE",
       "GROUP_CREATE",
       "GROUP_REPLACE",
+      "SETTLEMENT_REQUEST",
     ];
     for (const op of onWaves) {
       expect(rows.find((r) => r.op === op)?.where).toEqual({
@@ -239,6 +241,15 @@ describe("every row", () => {
         href: "/waves",
       });
     }
+  });
+
+  it("words a count of a result as its screens and its record do", () => {
+    // Any wallet signs a count for itself: it names no identity or wave.
+    const settle = rows.find((r) => r.op === "SETTLEMENT_REQUEST");
+    expect(words[settle?.name ?? ""]).toBe("Count a result");
+    expect(words[settle?.line ?? ""]).toBe(
+      "Counts a decision's result once it is due. Any wallet can sign it and pay its fee in $fake6529."
+    );
   });
 
   it("is unique in its group", () => {

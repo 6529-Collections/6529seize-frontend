@@ -81,6 +81,22 @@ const CHAIN_RESULTS = new Set([
   "GRANT_LIMIT",
   "GRANT_NOT_LIVE",
   "SKIP_RANGE",
+  "DECISION_NOT_OPEN",
+  "RESULT_NOT_DUE",
+  // 6529 AI's model list, providers, serving keys and paid channels.
+  "LIMIT",
+  "NO_CHANGE",
+  "STATUS",
+  "SERVING_KEY",
+  "BAD_EXPIRY",
+  "OFFER_NOT_MADE",
+  "PAY_KEY_OF_PROVIDER",
+  "CHANNEL_STATE",
+  "VOUCHER_EARLY",
+  "OVER_DEPOSIT",
+  "BAD_VOUCHER_SIG",
+  "FIELD_BOUND",
+  "FIELD_RULE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
@@ -266,6 +282,37 @@ describe("the words of every transaction's record", () => {
       refusalKey("RATING_SET", { code: "0x0109", name: "FIELD_BOUND" })
     ).toBeNull();
     expect(refusalKey(null, null)).toBeNull();
+  });
+
+  it("says why a count of a result was refused in its own words", () => {
+    expect(
+      refusalKey("SETTLEMENT_REQUEST", {
+        code: "0x261b",
+        name: "RESULT_NOT_DUE",
+      })
+    ).toBe("transactions.records.SETTLEMENT_REQUEST.refused.RESULT_NOT_DUE");
+    expect(
+      refusalKey("SETTLEMENT_REQUEST", {
+        code: "0x2606",
+        name: "DECISION_NOT_OPEN",
+      })
+    ).toBe("transactions.records.SETTLEMENT_REQUEST.refused.DECISION_NOT_OPEN");
+    // Another type's refusal by the same name has no words of its own.
+    expect(
+      refusalKey("VOTE_SET", { code: "0x2606", name: "DECISION_NOT_OPEN" })
+    ).toBeNull();
+  });
+
+  it("words a count of a result as its screens do", () => {
+    expect(messages["transactions.records.SETTLEMENT_REQUEST.label"]).toBe(
+      "Result count"
+    );
+    expect(messages["transactions.records.SETTLEMENT_REQUEST.did"]).toBe(
+      "counted a decision's result"
+    );
+    expect(messages["transactions.records.SETTLEMENT_REQUEST.ask"]).toBe(
+      "count a decision's result"
+    );
   });
 
   it("uses no spec terms or xTDH in any record's words", () => {

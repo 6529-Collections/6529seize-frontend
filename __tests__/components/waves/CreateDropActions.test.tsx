@@ -148,6 +148,10 @@ jest.mock("@/components/auth/Auth", () => ({
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: jest.fn(() => false),
   useWaveMovedToChain: jest.fn(() => false),
+  useChainPollsActive: jest.fn(() => false),
+}));
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: jest.fn(() => false),
 }));
 
 describe("CreateDropActions", () => {
@@ -358,6 +362,49 @@ describe("CreateDropActions", () => {
       });
     } finally {
       wavesMove.useWavesWritesPaused.mockReturnValue(false);
+      wavesMove.useWaveMovedToChain.mockReturnValue(false);
+    }
+  });
+
+  it("keeps the poll button in 6529 Desktop and says polls can't be made there yet", async () => {
+    const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
+    const desktop = jest.requireMock(
+      "@/hooks/desktop/useIsDesktopBrowserWallet"
+    );
+    wavesMove.useChainPollsActive.mockReturnValue(true);
+    desktop.useIsDesktopBrowserWallet.mockReturnValue(true);
+    try {
+      render(<CreateDropActions {...defaultProps} canCreatePoll={true} />);
+      const pollButton = screen.getByLabelText("Add poll");
+      expect(pollButton).toHaveAttribute("aria-disabled", "true");
+      expect(pollButton).toHaveAccessibleDescription(
+        "Making a poll doesn't work in 6529 Desktop yet. Open this wave on 6529.io in your web browser to do it."
+      );
+      await userEvent.click(pollButton);
+      expect(defaultProps.onTogglePoll).not.toHaveBeenCalled();
+      expect(mockSetToast).toHaveBeenCalledWith({
+        message:
+          "Making a poll doesn't work in 6529 Desktop yet. Open this wave on 6529.io in your web browser to do it.",
+        type: "warning",
+      });
+    } finally {
+      wavesMove.useChainPollsActive.mockReturnValue(false);
+      desktop.useIsDesktopBrowserWallet.mockReturnValue(false);
+    }
+  });
+
+  it("opens the poll for the 6529 Network outside 6529 Desktop", async () => {
+    const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
+    wavesMove.useChainPollsActive.mockReturnValue(true);
+    wavesMove.useWaveMovedToChain.mockReturnValue(true);
+    try {
+      render(<CreateDropActions {...defaultProps} canCreatePoll={true} />);
+      const pollButton = screen.getByLabelText("Add poll");
+      expect(pollButton).not.toHaveAttribute("aria-disabled");
+      await userEvent.click(pollButton);
+      expect(defaultProps.onTogglePoll).toHaveBeenCalled();
+    } finally {
+      wavesMove.useChainPollsActive.mockReturnValue(false);
       wavesMove.useWaveMovedToChain.mockReturnValue(false);
     }
   });

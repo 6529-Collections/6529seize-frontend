@@ -14,6 +14,18 @@ export const mismatch = (detail: string): ChainOperationError =>
   });
 
 /**
+ * A change refused before its draft because the 6529 Network doesn't take
+ * it yet (`detail`): nothing was drafted, so it has words of its own.
+ */
+export const notYet = (detail: string): ChainOperationError =>
+  new ChainOperationError(
+    "draft_mismatch",
+    "The 6529 Network doesn't take this kind of change yet. Nothing was signed.",
+    "NOT_YET",
+    { detail, problems: detail }
+  );
+
+/**
  * The drafts checkedDraft returned, each frozen: the only ones the page
  * signs. signAndSubmit (flow.ts) asks assertChecked before the wallet
  * opens, as the 6529 validator app signs only the drafts it checked
