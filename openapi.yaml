@@ -26234,6 +26234,15 @@ paths:
         /v2/drops/{id}/replies for reply threads, and GET
         /v2/waves/{id}/curations/{curation_id}/drops for curation drops.
       operationId: getDropsOfWave
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-drops-feed.handler"
+          name: handleGetDropsOfWave
       parameters:
         - name: id
           in: path
@@ -26305,6 +26314,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDropsFeed"
+        "404":
+          description: >-
+            The wave is not found or not visible to the caller, `drop_id` names
+            no drop in the wave, or `curation_id` names no curation of the
+            wave.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/my-chat-history:
     post:
       tags:
