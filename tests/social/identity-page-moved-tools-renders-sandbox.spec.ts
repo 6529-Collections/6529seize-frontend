@@ -1110,7 +1110,10 @@ async function settleIdentityPage(page: Page, readsEnd = true) {
 
 /** The section is shown and in the window, once any scroll to it ends. */
 async function expectSectionInView(page: Page, section: string) {
-  const target = page.locator(`[id="${section}"]`).filter({ visible: true });
+  const target = page
+    .getByRole("main")
+    .locator(`[id="${section}"]`)
+    .filter({ visible: true });
   await expect(target.first()).toBeVisible({ timeout: 120_000 });
   await expect(target.first()).toBeInViewport({ timeout: 30_000 });
   await page.waitForTimeout(1000);
@@ -1121,7 +1124,9 @@ async function expectSectionInView(page: Page, section: string) {
 async function expectNoOwnChanges(page: Page) {
   // Long enough for the lazy parts to have loaded, had they been allowed.
   await page.waitForTimeout(3000);
-  await expect(page.locator("[data-handle-links]")).toHaveCount(0);
+  await expect(
+    page.getByRole("main").locator("[data-handle-links]")
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Edit your details" })
   ).toHaveCount(0);
@@ -1134,7 +1139,7 @@ async function expectNoOwnChanges(page: Page) {
     "chain-identity-profile",
     "chain-identity-rating",
   ]) {
-    await expect(page.locator(`[id="${id}"]`)).toHaveCount(0);
+    await expect(page.getByRole("main").locator(`[id="${id}"]`)).toHaveCount(0);
   }
 }
 
@@ -1175,18 +1180,22 @@ const NORTH_BIO = "Collecting since 2021. Mostly Memes, some generative art.";
 
 /** The details form, open, shows the details document's fields. */
 async function expectDetailsFilled(page: Page) {
-  await expect(page.locator("#chain-profile-bio")).toHaveValue(NORTH_BIO, {
+  await expect(
+    page.getByRole("main").locator("#chain-profile-bio")
+  ).toHaveValue(NORTH_BIO, {
     timeout: 60_000,
   });
-  await expect(page.locator("#chain-profile-website")).toHaveValue(
-    "https://northlight.example"
-  );
+  await expect(
+    page.getByRole("main").locator("#chain-profile-website")
+  ).toHaveValue("https://northlight.example");
   return "details_form=filled_from_document";
 }
 
 /** The handle form's button, for an identity that has a handle. */
 async function expectChangeHandleButton(page: Page) {
-  const section = page.locator('[id="chain-identity-handle"]');
+  const section = page
+    .getByRole("main")
+    .locator('[id="chain-identity-handle"]');
   await expect(
     section.getByRole("button", { name: "Change handle" })
   ).toBeVisible({ timeout: 60_000 });
@@ -1198,7 +1207,10 @@ async function expectChangeHandleButton(page: Page) {
 
 /** One line of the page's text, short, for the INDEX. */
 async function textOf(page: Page, selector: string): Promise<string> {
-  const found = page.locator(selector).filter({ visible: true });
+  const found = page
+    .getByRole("main")
+    .locator(selector)
+    .filter({ visible: true });
   if ((await found.count()) === 0) {
     return "none";
   }
@@ -1287,7 +1299,7 @@ async function openDetailsFacts(page: Page): Promise<string[]> {
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const filled = await expectDetailsFilled(page);
-  const colours = page.locator('input[type="color"]').filter({
+  const colours = page.getByRole("main").locator('input[type="color"]').filter({
     visible: true,
   });
   await expect(colours).toHaveCount(2, { timeout: 60_000 });
@@ -1322,7 +1334,7 @@ async function expectFeeRules(
   page: Page,
   rules: keyof typeof FEE_HINTS
 ): Promise<void> {
-  const card = page.locator('[id="chain-identity-summary"]');
+  const card = page.getByRole("main").locator('[id="chain-identity-summary"]');
   await expect(card).toContainText(FEE_HINTS[rules].wallet, {
     timeout: 120_000,
   });
@@ -1336,11 +1348,14 @@ async function expectFeeRules(
  */
 async function feeHintsFacts(page: Page): Promise<string[]> {
   await expectFeeRules(page, "wallets");
-  const fees = page.locator('[id="chain-identity-fees"]');
+  const fees = page.getByRole("main").locator('[id="chain-identity-fees"]');
   await expect(
     fees.getByRole("button", { name: "Get $fake6529" })
   ).toBeVisible();
-  const forms = await page.locator("#chain-identity-move-amount").count();
+  const forms = await page
+    .getByRole("main")
+    .locator("#chain-identity-move-amount")
+    .count();
   expect
     .soft(forms, "no form to move $fake6529 once wallets pay the fees")
     .toBe(0);
@@ -1360,9 +1375,12 @@ async function feeHintsFacts(page: Page): Promise<string[]> {
  */
 async function moveFormFacts(page: Page): Promise<string[]> {
   await expectFeeRules(page, "identity");
-  const amount = page.locator("#chain-identity-move-amount");
+  const amount = page.getByRole("main").locator("#chain-identity-move-amount");
   await expect(amount).toBeVisible({ timeout: 60_000 });
-  const row = amount.locator("xpath=..");
+  const row = page
+    .getByRole("main")
+    .locator("#chain-identity-move-amount")
+    .locator("xpath=..");
   const parts = [
     amount,
     row.getByRole("button", { name: "All", exact: true }),
@@ -1397,6 +1415,7 @@ async function moveFormFacts(page: Page): Promise<string[]> {
 async function ownChangesFacts(page: Page): Promise<string[]> {
   // The section the "Signs with" line sits in, by its id.
   const signing = page
+    .getByRole("main")
     .locator("[data-signing-wallet]")
     .filter({ visible: true });
   const signingIn =
@@ -1414,6 +1433,7 @@ async function ownChangesFacts(page: Page): Promise<string[]> {
     `wallets_line_links=${
       (
         await page
+          .getByRole("main")
           .locator("[data-manage-wallets-line] a")
           .evaluateAll((links) =>
             links.map((link) => link.getAttribute("href") ?? "")
@@ -1422,6 +1442,7 @@ async function ownChangesFacts(page: Page): Promise<string[]> {
     }`,
     `balances_card=${await textOf(page, '[id="chain-identity-summary"]')}`,
     `join_cards=${await page
+      .getByRole("main")
       .locator('[id="chain-identity-requests"] li')
       .count()}`,
     `move_notice=${await textOf(page, '[data-testid="identity-move-notice"]')}`,
@@ -1458,6 +1479,7 @@ async function headerDateFacts(page: Page): Promise<string[]> {
   return [
     ...(await measure(
       page
+        .getByRole("main")
         .locator("[data-chain-since] p > span")
         .filter({ visible: true })
         .first(),
@@ -1475,7 +1497,10 @@ async function headerDateFacts(page: Page): Promise<string[]> {
 
 /** The header's links show under the name; the release link doesn't yet. */
 async function expectHeaderLinks(page: Page) {
-  const links = page.locator("[data-handle-links]").filter({ visible: true });
+  const links = page
+    .getByRole("main")
+    .locator("[data-handle-links]")
+    .filter({ visible: true });
   await expect(links.first()).toBeVisible({ timeout: 120_000 });
   await expect(
     links.first().getByRole("link", { name: "Change your handle" })
@@ -1621,7 +1646,9 @@ for (const width of WIDTHS) {
         await seedSession(context, me, { id: null, handle: null });
         await page.goto("/network/identity", { timeout: PAGE_TIMEOUT });
         // Connect through the page's own Connect wallet.
-        const connectSection = page.locator('[id="chain-identity-connect"]');
+        const connectSection = page
+          .getByRole("main")
+          .locator('[id="chain-identity-connect"]');
         await expect(connectSection).toBeVisible({ timeout: PAGE_TIMEOUT });
         const option = page
           .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
@@ -1681,7 +1708,7 @@ for (const width of WIDTHS) {
             .toBeVisible();
         } else if (stay.onChain) {
           await expect(
-            page.locator('[id="chain-identity-handle"]')
+            page.getByRole("main").locator('[id="chain-identity-handle"]')
           ).toBeVisible({ timeout: 120_000 });
         } else {
           await expect(
@@ -1691,7 +1718,9 @@ for (const width of WIDTHS) {
             // A join the page can check, asked by one of quietharbor's own
             // wallets: it offers to sign it. Soft, so the card has its
             // picture taken either way.
-            const card = page.locator('[id="chain-identity-requests"]');
+            const card = page
+              .getByRole("main")
+              .locator('[id="chain-identity-requests"]');
             await expect(card).toBeVisible({ timeout: 120_000 });
             const review = card.getByRole("button", {
               name: "Review and sign",
@@ -1722,6 +1751,7 @@ for (const width of WIDTHS) {
             "from=/network/identity",
             "wallet=connected",
             `join_cards=${await page
+              .getByRole("main")
               .locator('[id="chain-identity-requests"] li')
               .count()}`,
             ...stayFacts,
@@ -1772,7 +1802,9 @@ for (const width of WIDTHS) {
         if (view.own && view.gateway === "not-on-chain") {
           // No identity on the chain yet: no handle on it to change.
           await page.waitForTimeout(3000);
-          await expect(page.locator("[data-handle-links]")).toHaveCount(0);
+          await expect(
+            page.getByRole("main").locator("[data-handle-links]")
+          ).toHaveCount(0);
           facts.push("header_handle_links=none");
           if (view.path.endsWith("/wallets")) {
             // The wallet is in no identity on the chain: it can't leave one.
@@ -1786,7 +1818,7 @@ for (const width of WIDTHS) {
             ).toHaveAttribute("href", "/network/identity");
             // quietharbor's request to add this wallet, as a card.
             await expect(
-              page.locator('[id="chain-identity-requests"]')
+              page.getByRole("main").locator('[id="chain-identity-requests"]')
             ).toBeVisible({ timeout: 120_000 });
             await expect(
               page.getByRole("link", { name: "Leave this identity" })
@@ -1800,6 +1832,7 @@ for (const width of WIDTHS) {
           // The wallet's own changes aren't here: the line says why.
           await expect(
             page
+              .getByRole("main")
               .locator(
                 "[data-manage-wallets-line], [data-own-tools-state], [data-own-tools-connect]"
               )
@@ -1810,6 +1843,7 @@ for (const width of WIDTHS) {
             // The Identity and Control tabs name the wallets to connect,
             // never the one signed in.
             const line = page
+              .getByRole("main")
               .locator("[data-own-tools-connect]")
               .filter({ visible: true })
               .first();
@@ -1831,7 +1865,7 @@ for (const width of WIDTHS) {
               await expect(button).toHaveAttribute("aria-expanded", "false");
             }
             await expect(
-              page.locator('[id="chain-identity-rating"]')
+              page.getByRole("main").locator('[id="chain-identity-rating"]')
             ).toBeVisible();
             facts.push(
               `rep_left=${await textOf(page, '[id="chain-identity-rating"]')}`
@@ -1851,6 +1885,7 @@ for (const width of WIDTHS) {
         }
         if (view.clickHeaderHandle) {
           await page
+            .getByRole("main")
             .locator("[data-handle-links]")
             .filter({ visible: true })
             .first()
