@@ -67,9 +67,17 @@ describe("count holds", () => {
   it("lets it go when the count ended", () => {
     holdCount(settlement(), UNTIL, NOW);
     holdCount(settlement({ decisionId: OTHER }), UNTIL, NOW);
-    releaseCount(settlement(), NOW);
+    releaseCount(settlement(), UNTIL, NOW);
     expect(countHeldUntil(settlement(), NOW)).toBeNull();
     expect(countHeldUntil(settlement({ decisionId: OTHER }), NOW)).toBe(UNTIL);
+  });
+
+  it("lets go only the hold the ended count set", () => {
+    holdCount(settlement(), UNTIL, NOW);
+    releaseCount(settlement(), UNTIL - 1, NOW);
+    expect(countHeldUntil(settlement(), NOW)).toBe(UNTIL);
+    releaseCount(settlement(), UNTIL, NOW);
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
   });
 
   it("keeps the hold for a reload of the page", () => {
@@ -113,7 +121,7 @@ describe("count holds", () => {
     });
     holdCount(settlement(), UNTIL, NOW);
     expect(countHeldUntil(settlement(), NOW)).toBe(UNTIL);
-    releaseCount(settlement(), NOW);
+    releaseCount(settlement(), UNTIL, NOW);
     expect(countHeldUntil(settlement(), NOW)).toBeNull();
   });
 
@@ -121,7 +129,7 @@ describe("count holds", () => {
     const heard = jest.fn();
     const stop = subscribeCountHolds(heard);
     holdCount(settlement(), UNTIL, NOW);
-    releaseCount(settlement(), NOW);
+    releaseCount(settlement(), UNTIL, NOW);
     globalThis.dispatchEvent(
       new StorageEvent("storage", { key: "6529.chainWaves.countHolds.v1" })
     );

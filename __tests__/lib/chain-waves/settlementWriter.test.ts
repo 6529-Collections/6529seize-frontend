@@ -7,7 +7,7 @@ import {
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { readWalletBalance } from "@/lib/chain-identity/state";
-import { countHeldUntil } from "@/lib/chain-waves/countHolds";
+import { countHeldUntil, holdCount } from "@/lib/chain-waves/countHolds";
 import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   readSettlement,
@@ -425,5 +425,25 @@ describe("countChainResult", () => {
     );
     await expect(countChainResult(config, WALLET, input())).rejects.toThrow();
     expect(countHeldUntil(settlement(), NOW)).toBeNull();
+  });
+
+  it("keeps another page's hold when a count started before it is declined", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (value: unknown) => Promise<unknown> }
+      ) => {
+        // Another page signs its count while this one's prompt is open,
+        // and this one is declined.
+        walletSign().mockImplementationOnce(async () => {
+          holdCount(settlement(), EXPIRES);
+          throw new Error("User rejected");
+        });
+        return signer.sign(draft());
+      }
+    );
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow();
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
   });
 });

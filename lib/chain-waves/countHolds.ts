@@ -106,16 +106,21 @@ export function holdCount(
 }
 
 /**
- * Lets the result's count go: a block took it, or it never went out.
- * Holds whose time has passed go too.
+ * Lets the count that held the result until `expiresAt` go: a block took
+ * it, or it surely won't land. Only that hold goes, so a count that ends
+ * never lets go of another page's or tab's hold. Holds whose time has
+ * passed go too.
  */
 export function releaseCount(
   settlement: ChainSettlement,
+  expiresAt: number,
   nowMs: number = Date.now()
 ): void {
   const holds = holdsOf(countHoldsSnapshot());
   const kept = holds.filter(
-    (hold) => hold.expiresAt > nowMs && !isFor(hold, settlement)
+    (hold) =>
+      hold.expiresAt > nowMs &&
+      !(isFor(hold, settlement) && hold.expiresAt === expiresAt)
   );
   if (kept.length !== holds.length) {
     save(kept);

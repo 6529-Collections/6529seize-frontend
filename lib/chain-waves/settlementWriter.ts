@@ -157,12 +157,15 @@ function checkedSigning(
     latestMs,
     signal,
     onFee,
+    held,
   }: {
     readonly wallet: Hex;
     readonly settlement: ChainSettlement;
     readonly latestMs: number;
     readonly signal: AbortSignal | undefined;
     readonly onFee: ChainCountInput["onFee"];
+    /** Set once this count holds the result: until when. */
+    readonly held: { until: number | null };
   }
 ): ChainSigning {
   return {
@@ -193,7 +196,9 @@ function checkedSigning(
         // Held from the signature until a block takes it or its time
         // passes: no page, tab or reload of this browser counts the result
         // again meanwhile (countHolds.ts).
-        holdCount(current, expiresAt ?? latestMs);
+        const until = expiresAt ?? latestMs;
+        holdCount(current, until);
+        held.until = until;
         return signature;
       },
     },
@@ -230,6 +235,9 @@ export async function countChainResult(
   }
   const maxEntries = entriesToCount(settlement);
   const latestMs = Date.now() + SETTLE_WINDOW_MS;
+  // This count's own hold, once the wallet has signed: it lets go of that
+  // one only, never a hold another page or tab set.
+  const held: { until: number | null } = { until: null };
   const sent = await sendWalletWrite(
     (actor) =>
       settlementRequest(actor, {
@@ -244,6 +252,7 @@ export async function countChainResult(
       latestMs,
       signal,
       onFee: input.onFee,
+      held,
     }),
     {
       pending: () => new ChainOperationError("timeout", COUNT_PENDING),
@@ -254,14 +263,20 @@ export async function countChainResult(
     }
   ).catch((error: unknown) => {
     // Sent and in no block yet, it stays held. Anything else ended it: a
-    // block refused it, or it never went out.
-    if (!(error instanceof ChainOperationError && error.reason === "timeout")) {
-      releaseCount(settlement);
+    // block refused it, or it never went out. A count that ended before
+    // its signature held nothing, and lets nothing go.
+    if (
+      held.until !== null &&
+      !(error instanceof ChainOperationError && error.reason === "timeout")
+    ) {
+      releaseCount(settlement, held.until);
     }
     throw error;
   });
   // A block took it.
-  releaseCount(settlement);
+  if (held.until !== null) {
+    releaseCount(settlement, held.until);
+  }
   return {
     decisionId: settlement.decisionId,
     txId: sent.txId,
