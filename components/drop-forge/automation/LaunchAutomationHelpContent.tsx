@@ -8,6 +8,7 @@ import clsx from "clsx";
 import useLocalPreference from "@/hooks/useLocalPreference";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import {
   getLaunchAutomationHelpSchedule,
   getLaunchHelpClock,
