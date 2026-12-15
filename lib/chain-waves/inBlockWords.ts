@@ -16,7 +16,8 @@ export type InBlockWrite =
   | "settings"
   | "disqualify"
   | "settle"
-  | "group";
+  | "group"
+  | "poll";
 
 const WRITE_KEY = {
   vote: "chainIdentity.waves.inBlock.write.vote",
@@ -32,6 +33,7 @@ const WRITE_KEY = {
   disqualify: "chainIdentity.waves.inBlock.write.disqualify",
   settle: "chainIdentity.waves.inBlock.write.settle",
   group: "chainIdentity.waves.inBlock.write.group",
+  poll: "chainIdentity.waves.inBlock.write.poll",
 } as const;
 
 /**

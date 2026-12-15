@@ -24,9 +24,9 @@ export function useWavesMoveDropGuard(
   const { setToast } = useAuth();
   const queryClient = useQueryClient();
   // Entries open on the 6529 Network at the switch-on; new polls stay
-  // closed until they open there too.
+  // closed until they open there too, with their own flag.
   const entriesPausedForMove = useWavesWritesPaused("entries");
-  const pollsPausedForMove = useWavesWritesPaused();
+  const pollsPausedForMove = useWavesWritesPaused("newPolls");
   // In a wave that moved, a poll is refused because new polls aren't open
   // there yet, not because of a pause.
   const pollsNotOpenHere = useWaveMovedToChain() && pollsPausedForMove;
