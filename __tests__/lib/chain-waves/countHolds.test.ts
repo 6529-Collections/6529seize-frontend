@@ -136,6 +136,27 @@ describe("count holds", () => {
     expect(countHeldUntil(settlement(), NOW)).toBeNull();
   });
 
+  it("keeps the hold in this tab when storage can't be reached at all", () => {
+    const getter = jest.spyOn(globalThis, "localStorage", "get");
+    getter.mockImplementation(() => {
+      throw new DOMException("Access denied", "SecurityError");
+    });
+    try {
+      // A fresh copy of the module, so what it keeps in memory stays here.
+      jest.isolateModules(() => {
+        const blocked =
+          require("@/lib/chain-waves/countHolds") as typeof CountHoldsModule;
+        expect(blocked.countHoldsSnapshot()).toBeNull();
+        blocked.holdCount(settlement(), UNTIL, NOW);
+        expect(blocked.countHeldUntil(settlement(), NOW)).toBe(UNTIL);
+        blocked.releaseCount(settlement(), UNTIL, NOW);
+        expect(blocked.countHeldUntil(settlement(), NOW)).toBeNull();
+      });
+    } finally {
+      getter.mockRestore();
+    }
+  });
+
   it("tells the pages each change, and another tab's", () => {
     const heard = jest.fn();
     const stop = subscribeCountHolds(heard);
