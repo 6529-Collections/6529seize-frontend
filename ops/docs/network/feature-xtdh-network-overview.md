@@ -83,12 +83,27 @@ Notes:
 
 ## Limitations / Notes
 
-- `/xtdh` is read-only. Grant creation/editing is handled on profile xTDH
-  routes.
+- `/xtdh` is read-only. No page on the site creates, stops or revokes
+  grants.
 - Metrics and lists come from live backend calculations and can change between
   refreshes.
 - Deep links support collection + sort/group state, not token/grant detail
   state.
+
+### Localization fallback debt
+
+- Surface: `XtdhCollectionsList`, the received collections list on `/xtdh`.
+- Current fallback: its loading and search-empty states read
+  `xtdh.collections.*` keys from the `en-US` catalog. Locales without these keys
+  show the `en-US` copy.
+- Remaining untranslated surface: the failure, generic empty-state, controls and
+  pagination copy is still written in the component.
+- User impact: non-English locales can see English copy. Search, retry,
+  selection and pagination still work.
+- Owner and follow-up: xTDH frontend maintainers move the remaining copy into
+  the catalog at the next xTDH UI change.
+- Expected remediation: stable `xtdh.collections.*` keys, locale-aware
+  formatting where needed, and focused fallback tests.
 
 ## Related Pages
 

@@ -69,18 +69,20 @@ describe("UserPageTab", () => {
     expect(screen.getByText("Identity")).not.toHaveClass("tw-font-semibold");
   });
 
-  it("renders localized badges in the link name", () => {
+  it("renders a badge in the link name", () => {
     render(
       <UserPageTab
-        tab={USER_PAGE_TAB_MAP[USER_PAGE_TAB_IDS.XTDH]}
+        tab={{
+          ...USER_PAGE_TAB_MAP[USER_PAGE_TAB_IDS.PROXY],
+          badge: "Beta",
+        }}
         activeTabId={USER_PAGE_TAB_IDS.REP}
       />
     );
 
-    expect(screen.getByRole("link", { name: "xTDH Beta" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "xTDH Beta" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Proxy Beta" })).toHaveAttribute(
       "href",
-      "/bob/xtdh?address=0x1&locale=DE-de&tab=granted"
+      "/bob/proxy?address=0x1&locale=DE-de"
     );
   });
 });

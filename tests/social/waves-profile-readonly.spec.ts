@@ -1,16 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { escapeRegExp } from "lodash";
-import { ApiProfileClassification } from "../../generated/models/ApiProfileClassification";
 import type { ApiWaveOverviewPage } from "../../generated/models/ApiWaveOverviewPage";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
-import type { ApiXTdhGrantsPage } from "../../generated/models/ApiXTdhGrantsPage";
-import { ApiXTdhGrantStatus } from "../../generated/models/ApiXTdhGrantStatus";
-import { ApiXTdhGrantTargetChain } from "../../generated/models/ApiXTdhGrantTargetChain";
-import { ApiXTdhGrantTargetTokenMode } from "../../generated/models/ApiXTdhGrantTargetTokenMode";
 import { fetchWaveDiscoveryPage } from "./waveDiscoveryPagination";
-import type { ApiXTdhGrantTokensPage } from "../../generated/models/ApiXTdhGrantTokensPage";
 import { expectUrlState } from "../support/urlState";
-import { mediaResolverUrlPattern } from "../support/mediaResolverHosts";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import { expectCompetitionScroll } from "../support/competitionScroll";
 import {
@@ -82,11 +75,6 @@ const PROFILE_TAB_PATHS = [
     path: `/${PROFILE_HANDLE}/collected`,
     title: /collected|punk6529/i,
     activeTab: "Collected",
-  },
-  {
-    path: `/${PROFILE_HANDLE}/xtdh`,
-    title: /xtdh|punk6529/i,
-    activeTab: /xTDH/,
   },
 ];
 
@@ -212,7 +200,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await collectionsReady;
       await route.continue();
     });
-    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=received`);
+    await gotoReady(page, "/xtdh");
     const section = page
       .getByRole("heading", { name: "xTDH Collections", exact: true })
       .locator("xpath=ancestor::section[1]");
@@ -245,10 +233,9 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(sortControl).toHaveCount(1);
       await expect(sortControl).toBeDisabled();
       await expect(sortControl).toHaveCSS("font-size", "14px");
+      // /xtdh keeps the full-size sort control below desktop widths.
       const width = page.viewportSize()?.width ?? 1280;
-      let sortHeight = "44px";
-      if (width < 768) sortHeight = "40px";
-      else if (width >= 1024) sortHeight = "32px";
+      const sortHeight = width >= 1024 ? "32px" : "44px";
       await expect(sortControl).toHaveCSS("height", sortHeight);
       loadingLayout = await skeleton.evaluate(measureCard);
       await expectNoHorizontalOverflow(page);
@@ -280,346 +267,6 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       test.info(),
       "received-collections-loaded"
     );
-  });
-
-  test("loads granted collection metadata through the desktop batch proxy fallback", async ({
-    page,
-  }) => {
-    const address = "0xa94161fbe69e08ff5a36dfafa61bdf29dd2fb928";
-    // Keep grants stable without creating any real grant. Metadata uses the real
-    // backend in deployed environments; local/PR coverage controls that boundary.
-    await page.route("**/api/xtdh/grants?**", (route) =>
-      route.fulfill({
-        json: {
-          count: 1,
-          page: 1,
-          next: false,
-          data: [
-            {
-              id: "alchemy-proxy-regression",
-              grantor: { handle: PROFILE_HANDLE },
-              target_chain: "ETHEREUM_MAINNET",
-              target_contract: address,
-              target_token_mode: "ALL",
-              target_tokens_count: 274,
-              rate: 3,
-              status: "GRANTED",
-              error_details: null,
-              created_at: 1791642831943,
-              updated_at: 1791642976046,
-              valid_from: 1791642976046,
-              valid_to: null,
-              is_irrevocable: false,
-              total_granted: 11,
-            },
-          ],
-        },
-      })
-    );
-    await page.route("**/api/alchemy/contracts", (route) =>
-      route.fulfill({ status: 500, json: { error: "Required" } })
-    );
-    const deployedEnvironment = ["staging", "production"].includes(
-      process.env["PLAYWRIGHT_ENV"] ?? "local"
-    );
-    if (!deployedEnvironment) {
-      await page.route("**/alchemy-proxy/contracts", (route) =>
-        route.fulfill({
-          json: {
-            contracts: [
-              {
-                address,
-                chain: "ethereum",
-                metadata: {
-                  address,
-                  _checksum: address,
-                  name: "Voxelglyph",
-                  tokenType: "ERC721",
-                  totalSupply: "273",
-                },
-              },
-            ],
-          },
-        })
-      );
-    }
-    const fallbackResponse = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/alchemy-proxy/contracts" &&
-        response.request().method() === "POST"
-    );
-    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=granted`);
-    const response = await fallbackResponse;
-    expect(response.status()).toBe(200);
-    // The picker converts the lowercase grant address to its EIP-55 checksum.
-    expect(response.request().postDataJSON()).toEqual({
-      contracts: [
-        {
-          address: "0xA94161fBE69E08fF5a36DfAfa61BdF29DD2Fb928",
-          chain: "ethereum",
-        },
-      ],
-    });
-    await expect(page.getByText("Voxelglyph", { exact: true })).toBeVisible();
-    await expect(page.getByText("ERC721", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Contract details unavailable", { exact: true })
-    ).toHaveCount(0);
-    await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(
-      page,
-      test.info(),
-      "granted-metadata-proxy-fallback"
-    );
-  });
-
-  test("renders grant thumbnails from both Alchemy CDNs with an intentional failure fallback", async ({
-    page,
-  }) => {
-    const alchemyThumbnail =
-      "https://nft2-cdn.alchemy.com/cdn-cgi/image/width=250,height=250,fit=scale-down/eth-mainnet/a3062b74e1b4d79fdab0ca1ec5a92615";
-    const cloudinaryThumbnail =
-      "https://res.cloudinary.com/alchemyapi/image/upload/thumbnailv2/eth-mainnet/136dc79022a5b971800cf8405adb5cea_ea0b833e";
-    const thumbnails = [
-      alchemyThumbnail,
-      cloudinaryThumbnail,
-      null,
-      null,
-      null,
-    ];
-    const tokenUri =
-      "https://arweave.net/fLAMSnWmzM9tAso6xMRSSPC2ZYaRoqjRnqGKaxk7vRQ";
-    let collectionImageUrl = "null";
-    let releaseMetadata: () => void;
-    const metadataReady = new Promise<void>((resolve) => {
-      releaseMetadata = resolve;
-    });
-    // Production and staging can have different (or no) grants for this profile.
-    // Control grant/token data while exercising the deployed disclosure, grid,
-    // real CDN responses and image optimizer in both environments.
-    const grantId = "thumbnail-fixture";
-    const tokens = ["1", "2", "3", "17", "18"].map((token) => ({
-      token,
-      xtdh: 1,
-    }));
-    const grantsPage: ApiXTdhGrantsPage = {
-      data: [
-        {
-          id: grantId,
-          grantor: {
-            id: "thumbnail-grantor",
-            chain_id: null,
-            handle: PROFILE_HANDLE,
-            primary_address: "0x0000000000000000000000000000000000000001",
-            pfp: null,
-            banner1_color: null,
-            banner2_color: null,
-            cic: 0,
-            rep: 0,
-            tdh: 0,
-            tdh_rate: 0,
-            xtdh: 0,
-            xtdh_rate: 0,
-            level: 0,
-            classification: ApiProfileClassification.Pseudonym,
-            sub_classification: null,
-            subscribed_actions: [],
-            archived: false,
-            active_main_stage_submission_ids: [],
-            winner_main_stage_drop_ids: [],
-            artist_of_prevote_cards: [],
-            profile_wave_id: null,
-            is_wave_creator: false,
-          },
-          target_chain: ApiXTdhGrantTargetChain.EthereumMainnet,
-          target_contract: "0x0c58ef43ff3032005e472cb5709f8908acb00205",
-          target_token_mode: ApiXTdhGrantTargetTokenMode.Include,
-          target_tokens_count: tokens.length,
-          target_collection_name: "Thumbnail fixture collection",
-          created_at: 1_760_000_000_000,
-          updated_at: 1_760_000_000_000,
-          valid_from: 1_760_000_000_000,
-          valid_to: null,
-          rate: 3,
-          error_details: null,
-          status: ApiXTdhGrantStatus.Granted,
-          is_irrevocable: false,
-          total_granted: 3,
-        },
-      ],
-      count: 1,
-      page: 1,
-      next: false,
-    };
-    const tokensPage: ApiXTdhGrantTokensPage = {
-      data: tokens,
-      count: tokens.length,
-      page: 1,
-      next: false,
-    };
-    await page.route("**/api/xtdh/grants?**", (route) =>
-      route.fulfill({ json: grantsPage })
-    );
-    const tokensRoute = `**/api/xtdh/grants/${grantId}/tokens?**`;
-    await page.route(tokensRoute, (route) =>
-      route.fulfill({ json: tokensPage })
-    );
-    await page.route("**/api/alchemy/contracts", (route) => {
-      const body = route.request().postDataJSON() as {
-        contracts: { address: string; chain: string }[];
-      };
-      return route.fulfill({
-        json: {
-          contracts: body.contracts.map((contract) => ({
-            ...contract,
-            metadata: {
-              address: contract.address,
-              name: "Thumbnail fixture collection",
-              tokenType: "ERC721",
-              openSeaMetadata: { imageUrl: collectionImageUrl },
-            },
-          })),
-        },
-      });
-    });
-    // Token metadata resolves through the deployed build's media resolver
-    // (media.6529.io in production, the separate content domain on staging).
-    await page.route(
-      mediaResolverUrlPattern(
-        "/arweave/fLAMSnWmzM9tAso6xMRSSPC2ZYaRoqjRnqGKaxk7vRQ"
-      ),
-      (route) =>
-        route.fulfill({
-          json: {
-            name: "Recovered original artwork",
-            image: cloudinaryThumbnail,
-          },
-        })
-    );
-    await page.route("**/api/alchemy/token-metadata", async (route) => {
-      await metadataReady;
-      const body = route.request().postDataJSON() as { tokenIds: string[] };
-      await route.fulfill({
-        json: {
-          tokens: body.tokenIds.map((tokenId, index) => ({
-            tokenId,
-            name: tokenId === "18" ? "#18" : `Thumbnail fixture ${index}`,
-            ...(tokenId === "18" ? { tokenUri } : {}),
-            image: { thumbnailUrl: thumbnails[index % thumbnails.length] },
-            ...(tokenId === "17"
-              ? {
-                  raw: {
-                    metadata: { original_image_url: cloudinaryThumbnail },
-                  },
-                }
-              : {}),
-          })),
-        },
-      });
-    });
-    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=granted`);
-    await expect(page.getByText("NFT", { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: "Thumbnail fixture collection",
-        exact: true,
-      })
-    ).toHaveCount(0);
-    await page
-      .getByRole("button", { name: /^Show [\d,]+ tokens$/ })
-      .first()
-      .click();
-    const tokenList = page.getByRole("list", { name: "Selected tokens" });
-    try {
-      await expect(
-        tokenList.getByLabel("Loading thumbnail").first()
-      ).toBeVisible();
-      await captureSafeScreenshot(page, test.info(), "grant-thumbnail-loading");
-    } finally {
-      releaseMetadata!();
-    }
-    for (const name of [
-      "Thumbnail fixture 0",
-      "Thumbnail fixture 1",
-      "Thumbnail fixture 3",
-      "Recovered original artwork",
-    ]) {
-      const image = tokenList.getByRole("img", { name, exact: true });
-      await image.scrollIntoViewIfNeeded();
-      await expect(image).toBeVisible();
-      await expect
-        .poll(
-          () =>
-            image.evaluate(
-              (element: HTMLImageElement) =>
-                element.complete && element.naturalWidth > 0
-            ),
-          { timeout: 30000 }
-        )
-        .toBe(true);
-    }
-    await expect(
-      tokenList
-        .getByText("#3", { exact: true })
-        .and(page.getByRole("list", { name: "Selected tokens" }).locator("div"))
-    ).toBeVisible();
-    const source = await tokenList
-      .getByRole("img", { name: "Thumbnail fixture 0", exact: true })
-      .getAttribute("src");
-    expect(new URL(source!, page.url()).pathname).toBe("/_next/image");
-    await expectNoHorizontalOverflow(page);
-
-    await captureSafeScreenshot(page, test.info(), "grant-thumbnail-artwork");
-
-    // A fresh browser load must also replace real collection/token image failures.
-    collectionImageUrl = alchemyThumbnail;
-    await page.route("**/_next/image?**", async (route) => {
-      const sourceUrl = new URL(route.request().url()).searchParams.get("url");
-      if (sourceUrl === alchemyThumbnail) {
-        await route.abort("failed");
-      } else {
-        await route.fallback();
-      }
-    });
-    await page.reload();
-    await waitForRouteReady(page);
-    await page
-      .getByRole("button", { name: /^Show [\d,]+ tokens$/ })
-      .first()
-      .click();
-    await expect(page.getByText("NFT", { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: "Thumbnail fixture collection",
-        exact: true,
-      })
-    ).toHaveCount(0);
-    await expect(
-      tokenList.getByRole("img", { name: "Failed to load thumbnail" }).first()
-    ).toBeVisible();
-    await expect(
-      tokenList.getByRole("img", { name: "Thumbnail fixture 0", exact: true })
-    ).toHaveCount(0);
-    await expect(
-      tokenList.getByText("Thumbnail fixture 0", { exact: true })
-    ).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(page, test.info(), "grant-thumbnail-error");
-
-    await page.route(tokensRoute, (route) =>
-      route.fulfill({ json: { data: [], count: 0, page: 1, next: false } })
-    );
-    await page.reload();
-    await waitForRouteReady(page);
-    await page
-      .getByRole("button", { name: /^Show [\d,]+ tokens$/ })
-      .first()
-      .click();
-    await expect(
-      page.getByText("No specific token IDs were returned for this grant.")
-    ).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(page, test.info(), "grant-token-empty");
   });
 
   for (const subscribed of [true, false]) {
@@ -3365,6 +3012,16 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       )
       .toBeLessThanOrEqual(2);
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("opens the identity page from an old xTDH tab link", async ({
+    page,
+  }) => {
+    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=granted`);
+
+    await expectUrlState(page, (url) => url.pathname === `/${PROFILE_HANDLE}`);
+    await expectProfileShell(page, "Identity");
+    await expectProfileTabLinks(page);
   });
 
   for (const tab of PROFILE_TAB_PATHS) {
