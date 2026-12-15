@@ -49,10 +49,11 @@ interface Decision {
  * while its reads come in.
  *
  * A read that fails, the wallet's or the identity page's own, decides that
- * /network/identity stays, for now. `holdFailure` keeps that: /network/identity's own route holds it, so its
- * Try again reads in place and never moves the page. Everywhere else a
- * read that then works decides again, so the move notice and the Wallets
- * tab don't link to /network/identity only for it to send you back.
+ * /network/identity stays, for now. `holdFailure` keeps that:
+ * /network/identity's own route holds it, so its Try again reads in place
+ * and never moves the page. Everywhere else a read that then works decides
+ * again, so the move notice and the Wallets tab don't link to
+ * /network/identity only for it to send you back.
  */
 export function useIdentityPageDecision(
   options: { readonly holdFailure?: boolean } = {}
