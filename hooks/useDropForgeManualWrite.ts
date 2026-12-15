@@ -74,6 +74,7 @@ type RegisteredSubmission = {
 };
 const MAX_LAUNCH_REFRESH_ATTEMPTS = 3;
 const RECOVERY_INTERVAL = 5000;
+const inFlightManualRecovery = new Map<string, Promise<void>>();
 
 function submittedProof(
   key: string,
@@ -404,7 +405,6 @@ function useManualProofRecovery(
   useEffect(() => {
     const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
-    let recovering: Promise<void> | undefined;
     let acknowledgedProof: CapturedProof | undefined;
     const isActive = () => !stopped;
     function acknowledge(raw: string | null, held: VolatileProof | null) {
@@ -537,6 +537,7 @@ function useManualProofRecovery(
         if (replacement) throw manualRecoveryError();
         return;
       }
+      const recovering = inFlightManualRecovery.get(key);
       if (recovering) {
         if (!replacement) return;
         // A background retry may start while the operator is signing in.
@@ -548,14 +549,22 @@ function useManualProofRecovery(
         }
         return recover(replacement);
       }
-      recovering = recoverAndRefresh(replacement);
+      const recovery = recoverAndRefresh(replacement);
+      inFlightManualRecovery.set(key, recovery);
       try {
-        await recovering;
+        await recovery;
       } finally {
-        recovering = undefined;
+        inFlightManualRecovery.delete(key);
       }
     }
-    void recover();
+    const previousRecovery = inFlightManualRecovery.get(key);
+    if (previousRecovery) {
+      // Re-read storage once the previous view has recorded or released its proof.
+      const resume = () => recover();
+      void previousRecovery.then(resume, resume);
+    } else {
+      void recover();
+    }
     const timer = setInterval(() => {
       void recover();
     }, RECOVERY_INTERVAL);
