@@ -20,7 +20,6 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/entities/IDistribution";
 import { fetchAllPages } from "@/services/6529api";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import {
   type MemesMintingAirdropSummaryItem as ClaimPhaseSummaryItem,
