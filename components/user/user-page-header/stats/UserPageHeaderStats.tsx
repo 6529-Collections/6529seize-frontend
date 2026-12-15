@@ -17,7 +17,6 @@ import UserStatsRow, {
 } from "../../utils/stats/UserStatsRow";
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
 import UserPageFollowing from "../../following/UserPageFollowing";
-import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
@@ -128,8 +127,6 @@ export default function UserPageHeaderStats({
         handle={routeHandle}
         tdh={profile.tdh}
         tdh_rate={profile.tdh_rate}
-        xtdh={profile.xtdh}
-        xtdh_rate={profile.xtdh_rate}
         rep={profile.rep}
         cic={profile.cic}
         followersCount={followersCount}
@@ -137,7 +134,6 @@ export default function UserPageHeaderStats({
         onFollowersClick={() => setIsFollowersModalOpen(true)}
         size={UserStatsRowSize.MEDIUM}
         rateClassName="tw-text-meta tw-leading-4"
-        showXtdh={!isIdentityPageXtdhHidden()}
         raters={raters}
         tdhDay={tdhDay}
         tdhDayNames={tdhDayNames}
