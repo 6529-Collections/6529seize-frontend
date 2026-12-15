@@ -211,7 +211,7 @@ describe("XtdhRecordDownload", () => {
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Download my xTDH record" })
-      ).toBeEnabled()
+      ).toHaveAttribute("aria-disabled", "false")
     );
     expect(setToast).not.toHaveBeenCalled();
   });
@@ -267,6 +267,6 @@ describe("XtdhRecordDownload", () => {
     expect(downloads).toHaveLength(0);
     expect(
       screen.getByRole("button", { name: "Download my xTDH record" })
-    ).toBeEnabled();
+    ).toHaveAttribute("aria-disabled", "false");
   });
 });

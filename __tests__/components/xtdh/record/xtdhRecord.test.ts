@@ -436,6 +436,34 @@ describe("fetchXtdhRecord", () => {
     expect(mostInFlight).toBe(4);
   });
 
+  it("starts no more collection reads once one fails", async () => {
+    const contracts = ["0xb1", "0xb2", "0xb3", "0xb4", "0xb5", "0xb6", "0xb7"];
+    const started: string[] = [];
+    const { fetchJson } = api({
+      stats: () => stats,
+      "xtdh/grants": () => ({ data: [], count: 0, page: 1, next: false }),
+      "xtdh/collections": () => ({
+        data: contracts.map((contract) => collection(contract, contract, 1)),
+        page: 1,
+        next: false,
+      }),
+      "xtdh/tokens": async (call) => {
+        const contract = (call.params as { contract: string }).contract;
+        started.push(contract);
+        if (contract === "0xb1") {
+          throw new Error("down");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return { data: [token(contract, 1, 5)], page: 1, next: false };
+      },
+    });
+
+    await expect(fetchXtdhRecord("alice", fetchJson)).rejects.toThrow("down");
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    expect(started).toEqual(["0xb1", "0xb2", "0xb3", "0xb4"]);
+  });
+
   it("notes the tokens 6529.io counted but never listed", async () => {
     const { fetchJson } = api({
       stats: () => stats,
