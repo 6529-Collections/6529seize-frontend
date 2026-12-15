@@ -11,7 +11,12 @@ import {
   ChainOperationError,
 } from "@/lib/chain-identity/operation";
 import { readWalletBalance } from "@/lib/chain-identity/state";
-import { countHeldUntil, holdCount, releaseCount } from "./countHolds";
+import {
+  countHeldUntil,
+  holdCount,
+  releaseCount,
+  SETTLE_WINDOW_MS,
+} from "./countHolds";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { chainIdOf, LegacyObjectKind } from "./ids";
 import {
@@ -42,13 +47,6 @@ import {
  * (countHolds.ts). 6529 Desktop's wallet takes a forwarded one (its table
  * lists SettlementRequest), so it runs there too.
  */
-
-/**
- * How long a count's draft stays open. A count that lands after someone
- * else closed the result is refused with its fee taken, so the window is
- * short: 10 minutes, as 6529 Desktop's settle vectors sign.
- */
-export const SETTLE_WINDOW_MS = 600_000;
 
 const NOT_ON_CHAIN = "This decision isn't on the 6529 Network.";
 const NOT_COUNTED =

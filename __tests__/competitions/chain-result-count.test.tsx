@@ -344,6 +344,27 @@ it("holds the action when another page of this browser sent a count", async () =
   ).toHaveLength(1);
 });
 
+it("holds the action for a count another page signed after this one opened", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    show();
+    await screen.findByRole("button", { name: "Count the result" });
+    // Five minutes on, another page signs a count, open for its whole
+    // window.
+    jest.setSystemTime(NOW + 300_000);
+    act(() => {
+      holdCount(settlement(), NOW + 900_000);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("button", { name: "Count the result" })
+      ).toHaveLength(0)
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("stops its clock once a sent count's wait is over", async () => {
   jest.useFakeTimers({ now: NOW });
   const started = jest.spyOn(globalThis, "setInterval");

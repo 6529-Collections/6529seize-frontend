@@ -2,7 +2,7 @@
 
 import "@/i18n/namespaces/chain-identity";
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useState, useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
@@ -106,12 +106,18 @@ export function useChainResultCount({
   const [fee, setFee] = useState<bigint | null>(null);
   const [now, setNow] = useState(Date.now);
   // The counts this browser signed that no block has taken yet, from any
-  // page or tab (countHolds.ts): a remount or a reload keeps them.
-  const holds = useSyncExternalStore(
-    subscribeCountHolds,
-    countHoldsSnapshot,
-    () => null
+  // page or tab (countHolds.ts): a remount or a reload keeps them. Each
+  // change reads the clock again, so a count signed after this page opened
+  // is read against the time it was signed.
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      subscribeCountHolds(() => {
+        setNow(Date.now());
+        listener();
+      }),
+    []
   );
+  const holds = useSyncExternalStore(subscribe, countHoldsSnapshot, () => null);
   const head = settlement.data ?? null;
   const sentUntil = countHeldUntil(head, now, holds);
   // The clock matters only while a sent count waits for a block, and stops

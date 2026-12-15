@@ -12,6 +12,14 @@ import type { ChainSettlement } from "./settlement";
 
 const STORAGE_KEY = "6529.chainWaves.countHolds.v1";
 
+/**
+ * How long a count's draft stays open. A count that lands after someone
+ * else closed the result is refused with its fee taken, so the window is
+ * short: 10 minutes, as 6529 Desktop's settle vectors sign. No hold lasts
+ * longer than that from now.
+ */
+export const SETTLE_WINDOW_MS = 600_000;
+
 interface CountHold {
   /** The decision's chain id, lowercase. */
   readonly decisionId: string;
@@ -132,7 +140,9 @@ export function releaseCount(
  * result `head` reads; null with none. A hold stands while its time hasn't
  * passed and the head still reads the result where it stood at the
  * signature. Once the head has moved on, a block took a count: the result
- * is closed, or more of it is scored, and nothing is held.
+ * is closed, or more of it is scored, and nothing is held. A hold that
+ * expires further off than a count's window from now doesn't stand either:
+ * it was signed while this computer's clock was set wrong.
  */
 export function countHeldUntil(
   head: ChainSettlement | null,
@@ -144,7 +154,10 @@ export function countHeldUntil(
   }
   const hold = holdsOf(raw).find(
     (item) =>
-      isFor(item, head) && item.expiresAt > nowMs && head.scored <= item.scored
+      isFor(item, head) &&
+      item.expiresAt > nowMs &&
+      item.expiresAt <= nowMs + SETTLE_WINDOW_MS &&
+      head.scored <= item.scored
   );
   return hold?.expiresAt ?? null;
 }

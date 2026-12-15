@@ -7,16 +7,17 @@ import {
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { readWalletBalance } from "@/lib/chain-identity/state";
-import { countHeldUntil, holdCount } from "@/lib/chain-waves/countHolds";
+import {
+  countHeldUntil,
+  holdCount,
+  SETTLE_WINDOW_MS,
+} from "@/lib/chain-waves/countHolds";
 import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   readSettlement,
   type ChainSettlement,
 } from "@/lib/chain-waves/settlement";
-import {
-  countChainResult,
-  SETTLE_WINDOW_MS,
-} from "@/lib/chain-waves/settlementWriter";
+import { countChainResult } from "@/lib/chain-waves/settlementWriter";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),

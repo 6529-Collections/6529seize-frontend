@@ -5,6 +5,7 @@ import {
   countHoldsSnapshot,
   holdCount,
   releaseCount,
+  SETTLE_WINDOW_MS,
   subscribeCountHolds,
 } from "@/lib/chain-waves/countHolds";
 import type { ChainSettlement } from "@/lib/chain-waves/settlement";
@@ -39,6 +40,16 @@ describe("count holds", () => {
     expect(countHeldUntil(settlement(), NOW)).toBe(UNTIL);
     expect(countHeldUntil(settlement(), UNTIL - 1)).toBe(UNTIL);
     expect(countHeldUntil(settlement(), UNTIL)).toBeNull();
+  });
+
+  it("holds no longer than a count's window from now", () => {
+    // Signed while this computer's clock was a day ahead.
+    const signedAt = NOW + 86_400_000;
+    holdCount(settlement(), signedAt + SETTLE_WINDOW_MS, signedAt);
+    expect(countHeldUntil(settlement(), NOW)).toBeNull();
+    expect(countHeldUntil(settlement(), signedAt)).toBe(
+      signedAt + SETTLE_WINDOW_MS
+    );
   });
 
   it("holds only that decision's result", () => {
