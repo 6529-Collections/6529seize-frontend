@@ -168,9 +168,6 @@ const ABOUT_CONTENTS_NAV_GROUPS: readonly AboutContentsNavGroup[] = [
       "tdhVerification",
       { activePathPrefixes: ["/network/tdh/verification/"] }
     ),
-    aboutRouteItem("network-xtdh", "/network/xtdh", "xtdhOverview", {
-      descriptionId: "xtdh",
-    }),
     aboutRouteItem("network-proxy-tdh", "/network/proxy-tdh", "proxyTdh"),
     aboutRouteItem("network-wave-score", "/network/wave-score", "waveScore"),
     aboutRouteItem("rep-categories", "/rep/categories", "repCategories", {

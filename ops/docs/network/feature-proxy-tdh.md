@@ -12,7 +12,7 @@ short sections.
 ## Location in the Site
 
 - Route: `/network/proxy-tdh`
-- Menu: `Network -> Proxy TDH`, after the xTDH pages.
+- Menu: `Network -> Proxy TDH`, after `TDH`.
 
 ## What the Page Says
 

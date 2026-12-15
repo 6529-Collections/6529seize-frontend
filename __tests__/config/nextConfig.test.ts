@@ -77,10 +77,16 @@ describe("shared Next config", () => {
     });
   });
 
-  it("sends the removed xTDH allocations dashboard to the xTDH rules page", async () => {
-    expect(await sharedConfig(publicEnv, "").redirects?.()).toContainEqual({
+  it("sends the removed xTDH pages to the TDH page", async () => {
+    const redirects = await sharedConfig(publicEnv, "").redirects?.();
+    expect(redirects).toContainEqual({
       source: "/xtdh",
-      destination: "/network/xtdh",
+      destination: "/network/tdh",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/network/xtdh",
+      destination: "/network/tdh",
       permanent: true,
     });
   });

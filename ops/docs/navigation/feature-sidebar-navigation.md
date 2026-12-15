@@ -163,7 +163,6 @@ and links to `/transactions`. It is active on every `/transactions` page.
   menu without changing.
 - Open `About > Network & Reputation` routes:
   `/network`, `/network/activity`, `/network/tdh`,
-  `/network/xtdh` (`xTDH Overview`),
   `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,

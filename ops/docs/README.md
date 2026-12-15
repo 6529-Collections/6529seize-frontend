@@ -93,7 +93,7 @@ March 19, 2026.
 - [6529 Desktop Download Page](desktop-download-page.md): unlinked
   `/desktop`, `/desktop/guide`, `/desktop/known-issues`, `/desktop/releases`;
   public `/desktop/releases.json` and `/desktop/releases.json.sig`
-- [Network](network/README.md): `/network/*`, `/network/xtdh`
+- [Network](network/README.md): `/network/*`
 - [Safe Collecting](delegation/README.md): `/safe-collecting` and `/safe-collecting/{param+}`
 - [NextGen](nextgen/README.md): `/nextgen` and `/nextgen/{param*}`
 - [API Tool](api-tool/README.md): `/tools`, `/tools/api`, `/tools/block-finder`,
@@ -159,7 +159,7 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/network/definitions`,
   `/network/health`, `/network/health/network-tdh`, `/network/levels`,
   `/network/nerd/{param*}`, `/network/tdh`,
-  `/network/tdh/historic-boosts`, `/network/xtdh`
+  `/network/tdh/historic-boosts`
 - Safe Collecting:
   `/safe-collecting` and `/safe-collecting/{param+}`
 - NextGen:

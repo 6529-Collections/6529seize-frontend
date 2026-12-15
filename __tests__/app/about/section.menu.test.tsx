@@ -211,12 +211,7 @@ describe("About contents dropdown", () => {
     expect(
       screen.getByRole("menuitem", { name: "Go to page: TDH" })
     ).toHaveAttribute("href", "/network/tdh");
-    expect(
-      screen.getByRole("menuitem", { name: /go to page: xtdh overview/i })
-    ).toHaveAttribute("href", "/network/xtdh");
-    expect(
-      screen.queryByRole("menuitem", { name: /xtdh allocations dashboard/i })
-    ).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /xtdh/i })).toBeNull();
     expect(
       screen.getByRole("menuitem", { name: /go to page: network health/i })
     ).toHaveAttribute("href", "/network/health");

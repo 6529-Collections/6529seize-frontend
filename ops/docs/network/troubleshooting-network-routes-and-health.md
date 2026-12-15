@@ -12,19 +12,16 @@ metrics.
   `/network/activity`
 - Metrics and references: `/network/health`, `/network/health/network-tdh`,
   `/network/tdh`, `/network/tdh/historic-boosts`, `/network/definitions`,
-  `/network/levels`, `/network/xtdh`
+  `/network/levels`
 - Retired Prenodes link: `/network/prenodes` redirects to `/validator`
-- Retired xTDH allocations dashboard link: `/xtdh` redirects to
-  `/network/xtdh`
+- Retired xTDH links: `/xtdh` and `/network/xtdh` redirect to `/network/tdh`
 
 ## Entry Points
 
-- Sidebar: `Network -> Identities`, `Network -> Activity`, `Network -> TDH`,
-  `Network -> xTDH Overview` (`/network/xtdh`)
+- Sidebar: `Network -> Identities`, `Network -> Activity`, `Network -> TDH`
 - Sidebar metrics subsection: `Network -> Metrics -> Health`,
   `Network -> Metrics -> Definitions`, `Network -> Metrics -> Levels`,
   `Network -> Metrics -> Network Stats`
-- Direct reference route: `/network/xtdh`
 - `/network` header button: `Nerd view` opens `/network/nerd/*`
 
 ## Fast Recovery Flow
@@ -52,8 +49,9 @@ metrics.
   TDH history data is empty or unavailable. Refresh or retry later.
 - A saved `/network/prenodes` link opens `/validator`:
   this is expected. Prenodes were shut down; the 6529 validator replaces them.
-- A saved `/xtdh` link opens `/network/xtdh`:
-  this is expected. The xTDH allocations dashboard was removed.
+- A saved `/xtdh` or `/network/xtdh` link opens `/network/tdh`:
+  this is expected. The xTDH allocations dashboard and the xTDH Overview page
+  were removed.
 
 ## Edge Cases
 
@@ -63,8 +61,8 @@ metrics.
 - `group` in URL initializes Network scope on first route mount only.
   Later URL-only edits do not re-apply scope unless you reload or change scope
   in the UI.
-- `/network/levels`, `/network/definitions`, `/network/tdh`, and
-  `/network/xtdh` are reference pages, not live health dashboards.
+- `/network/levels`, `/network/definitions`, and `/network/tdh` are
+  reference pages, not live health dashboards.
 
 ## Limitations / Notes
 
@@ -79,4 +77,3 @@ metrics.
 - [Network Activity Feed](feature-network-activity-feed.md)
 - [Health Dashboard](feature-health-dashboard.md)
 - [Network Stats](feature-network-stats.md)
-- [xTDH Rules and Distribution Formula](feature-xtdh-formulas.md)
