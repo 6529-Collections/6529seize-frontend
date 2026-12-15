@@ -7,7 +7,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 - identity and profile metadata
 - profile actions (edit, follow, direct message, artwork alerts)
 - a **Website** link when a published profile website is available
-- quick stats links (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
+- a stats row (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
 - a `Following` count beside `Followers` on your own signed-in profile
 - artist activity entry when available
 
@@ -16,7 +16,6 @@ The profile header appears on profile routes under `/{user}` and shows:
 - `/{user}`
 - `/{user}/brain`
 - `/{user}/collected`
-- `/{user}/xtdh`
 - `/{user}/subscriptions`
 - `/{user}/proxy`
 
@@ -47,8 +46,8 @@ The profile header appears on profile routes under `/{user}` and shows:
    - stats row (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
 4. Use quick stats:
    - `TDH` -> `/{user}/collected`
-   - `xTDH` -> `/{user}/xtdh`
    - `NIC` and `Rep` -> `/{user}`
+   - `xTDH` is plain text and opens nothing
    - `Followers` -> opens the followers modal (no route change)
    - `Following` -> opens the identities you follow, on your own signed-in profile
 5. If artist activity exists, a badge appears:
