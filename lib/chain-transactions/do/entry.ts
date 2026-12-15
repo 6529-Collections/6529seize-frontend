@@ -71,8 +71,9 @@ export interface DoEntry<R = unknown> {
   /**
    * Where the chain decides the form and the person doesn't (an answer to
    * a proposal signs the form of the proposal picked): the form, by its
-   * `op`, once the body and what was found say it; null until then. The
-   * screen shows no choice of form for it.
+   * `op`, once the body (`DoBody`: no fixed field is in it) and what was
+   * found say it; null until then. The screen shows no choice of form for
+   * it.
    */
   readonly formOf?: (
     body: DoBody,
@@ -165,7 +166,15 @@ export interface DoEntry<R = unknown> {
   readonly signers?: readonly DoSigner<R>[];
 }
 
-/** The body as the form holds it, by field name. */
+/**
+ * The body as the form holds it, by field name, with what the items
+ * picked set (`DoPickItem.sets`) and without the fixed fields: the screen
+ * sets those only when it asks for the change, from the finished body of
+ * the form that signs. `formOf`, `guard`, `notes`, `check`, `actor`,
+ * `signers` and a field's `when` and `otherwise` are given this body, so
+ * none of them reads a fixed field. `lane`, `signsAs`, `confirm`'s text
+ * and `beforeSign` get the body asked for, with the fixed fields set.
+ */
 export type DoBody = Readonly<Record<string, unknown>>;
 
 /**
@@ -432,9 +441,10 @@ type DoFills = readonly string[];
  * - fixed: set by the screen, never typed, from what the person filled in
  *   and picked, just before the draft is asked for.
  *
- * Any field may be typed only when the body says so (`when`), and set
- * from the body otherwise (`otherwise`): a fixed-supply token's initial
- * supply is its cap, so no one types the cap twice.
+ * Any field may be typed only when the body (`DoBody`: no fixed field is
+ * in it) says so (`when`), and set from the body otherwise (`otherwise`):
+ * a fixed-supply token's initial supply is its cap, so no one types the
+ * cap twice.
  *
  * Into the body's bytes, as the 6529 validator's own vectors write them
  * (fieldBytes.test.ts holds both rules to them):
