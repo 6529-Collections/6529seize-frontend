@@ -29915,17 +29915,21 @@ paths:
       deprecated: true
       description: >-
         xTDH is disabled, so grants can no longer be created. Every request is
-        refused with 423 and code XTDH_DISABLED, before authentication. xTDH
-        reads keep serving the last figures and grants.
+        refused with 423 and code XTDH_DISABLED, before authentication or body
+        validation. xTDH reads keep serving the last figures and grants.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/ApiXTdhCreateGrant"
       responses:
         "423":
-          description: xTDH is disabled (code XTDH_DISABLED). The body is { error, code }.
+          description: xTDH is disabled (code XTDH_DISABLED).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grants/{id}:
     get:
       tags:
@@ -29956,7 +29960,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be changed or stopped. Every
         request is refused with 423 and code XTDH_DISABLED, before
-        authentication. xTDH reads keep serving the last figures and grants.
+        authentication or body validation. xTDH reads keep serving the last
+        figures and grants.
       parameters:
         - name: id
           in: path
@@ -29964,14 +29969,18 @@ paths:
           schema:
             type: string
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/ApiXTdhGrantUpdateRequest"
       responses:
         "423":
-          description: xTDH is disabled (code XTDH_DISABLED). The body is { error, code }.
+          description: xTDH is disabled (code XTDH_DISABLED).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grants/{id}/tokens:
     get:
       tags:
@@ -59382,6 +59391,20 @@ components:
         outgoing_tokens_count:
           type: number
           format: int64
+    ApiXTdhDisabledError:
+      type: object
+      additionalProperties: false
+      description: The body of a refused xTDH grant write.
+      required:
+        - error
+        - code
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum:
+            - XTDH_DISABLED
     ApiXTdhGrant:
       type: object
       required:
