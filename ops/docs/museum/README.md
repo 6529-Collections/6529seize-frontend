@@ -33,6 +33,7 @@ header on wide screens, and a **Search** link at the end of the menu below
 | About                                | `/museum/network/about`                |
 | About text (founding note, standard) | `/museum/network/about/[slug]`         |
 | Standards                            | `/museum/network/about/standards`      |
+| Questions                            | `/museum/network/faq`                  |
 | Search                               | `/museum/network/search`               |
 
 **About** opens on the idea of the Museum, the museum of the network, in seven
@@ -50,25 +51,26 @@ The page's words come from the About statement in the records,
 from the Markdown. The quote that ends the idea becomes the pull quote, and
 the sections after the `---` rule form the practical layer.
 The live parts go where the draft in the site's messages has them. The signers
-follow the words of "Held for the network, forever", and the counts come first
-in the practical layer. "How the Museum works" carries the links to the
-Museum's texts. A line of links follows each of "Take part", "Using the images"
+follow the words of the section on custody, headed "Held for the network,
+forever" or "Held for the network", and the counts come first in the practical
+layer. "How the Museum works" carries the links to the Museum's texts. A line
+of links follows each of "Take part", "Using the images"
 and "Check it yourself", found by the heading's slug, and leaves out a link the
 section's own words already give. A line with no link left is not shown.
 Between the pull quote and the rule, a line names the statement, links to its
 own page and gives its date when the record has one.
-The statement needs a title, the rule,
-"Held for the network, forever" above the rule and "How the Museum works"
-below it, with no words between the rule and the next heading. Otherwise, or
+The statement needs a title, the rule, the section on custody above the rule
+(under either heading) and "How the Museum works" below it, with no words
+between the rule and the next heading. Otherwise, or
 when the registry cannot be read or has not filed the statement under About,
 the page shows that draft.
 
-Under "Held for the network, forever", the page shows the signers of the Safe
+Under the section on custody, the page shows the signers of the Safe
 that the Museum's records name, and how many must agree. The server reads them
 from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`, and
 the visitor's browser fetches its answer from
 `/museum/network/about/signers.json`. For each signer the server reads the
-primary ENS name, where there is one, and the identity on the 6529 chain through
+primary ENS name, where there is one, and the identity on the 6529 Network through
 `gateway.6529.io`: handle, display name and picture. A signer whose identity
 cannot be read shows its ENS name and address only. When no identity can be
 read, a line under the list says so. The server also looks back through the
@@ -106,9 +108,10 @@ browser's fetch fails or takes more than 20 seconds, when the registry cannot be
 read, and when the records name no single custody account on Ethereum mainnet.
 
 "How the Museum works" gives one line each to the founding note, the policies,
-the statements and the standards, each followed by its links; the standards
-are listed on a page of their own. The About statement is the page itself, so
-it is not linked there.
+the statements, the standards and the Questions page, each followed by its
+links; the standards are listed on a page of their own. The About statement is
+the page itself, so it is not linked there. A statement that names no
+Questions line still gets the page's own line after its lines.
 
 The Standards page lists its texts A to Z in three groups, each under its
 heading. **Adopted standards** holds the texts whose
@@ -117,6 +120,16 @@ Museum** those with `museum_standard` or no class the site knows, and
 **Reports** those with `report`, under a line on what a report measures. A group
 with no text is left out. While no text is an adopted standard or a report, the
 page lists every text as one list with no headings.
+
+**Questions** at `/museum/network/faq` answers common questions about the
+Museum and 6529 Provenance in plain words, in six sections, and ends with the
+registry's addresses, each linked to Etherscan or to an IPFS copy. A contents
+list under the title links the sections and the addresses. Its words are
+site copy in `i18n/messages/museumCatalogue.faq.en-US.json`, its facts are
+those of release 1, and it reads nothing from the registry. It names GitHub only
+in words, for the Correction issue, with no link. About links it under "How the
+Museum works", and the footer links it as "Questions about the Museum", beside
+the registry contract and "How 6529 Provenance works".
 
 A page shows only what the records establish. A policy text gets a page only
 when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its

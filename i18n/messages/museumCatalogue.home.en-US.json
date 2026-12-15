@@ -207,7 +207,7 @@
   "museum.catalogue.home.loop.proof.door4": "A terminal",
   "museum.catalogue.home.loop.proof.door4Text": "The 6529 Provenance toolkit's verify-release script reads a release of records from the registry on Ethereum, fetches each record's bytes from IPFS and checks them.",
   "museum.catalogue.home.loop.proof.sources": "Sources",
-  "museum.catalogue.home.loop.proof.sourcesText": "The facts about this work come from its records in the registry on Ethereum and their bytes on IPFS. The Museum's Safe, also on Ethereum, lists its signers, and their names come from the Ethereum Name Service (ENS) and the 6529 chain.",
+  "museum.catalogue.home.loop.proof.sourcesText": "The facts about this work come from its records in the registry on Ethereum and their bytes on IPFS. The Museum's Safe, also on Ethereum, lists its signers, and their names come from the Ethereum Name Service (ENS) and the 6529 Network.",
   "museum.catalogue.home.loop.check.run": "Check the record",
   "museum.catalogue.home.loop.check.running": "Checking",
   "museum.catalogue.home.loop.check.verified": "The bytes from {host} match the digest that 6529.io's server read for the record from the registry on Ethereum. This browser checked them and did not read the registry itself.",

@@ -6,11 +6,9 @@
  * `typedDataForSigning`, serialized as viem sends `eth_signTypedData_v4`.
  * The website test describes every vector; 6529 Desktop dumps the same list
  * (`buildNetworkVectors()`) and runs each request through its own parsing,
- * so both sides accept and refuse the same requests. This repo has no
- * SETTLEMENT_REQUEST builder yet, so its requests follow the chain's
- * settlement request body and a settle header (principal zero, the
- * decision's settle lane, a 10-minute window); `NETWORK_SETTLE_LANE_VECTORS`
- * pins the settle lane.
+ * so both sides accept and refuse the same requests. A SETTLEMENT_REQUEST
+ * has a settle header (principal zero, the decision's settle nonce series,
+ * a 10-minute window); `NETWORK_SETTLE_LANE_VECTORS` pins that series.
  *
  * The wallet is a public development account (Hardhat/Anvil account 1).
  */
@@ -55,6 +53,7 @@ import {
   voteSet,
   waveRatingSet,
 } from "@/lib/chain-waves/ops";
+import { settlementRequest } from "@/lib/chain-waves/settlementOps";
 
 /** Public development account (Hardhat/Anvil account 1), the signer. */
 export const NETWORK_VECTOR_WALLET =
@@ -701,17 +700,22 @@ function bodyRefusals(): NetworkVector[] {
 }
 
 /**
- * SETTLEMENT_REQUEST (0x0609), as the chain's settlement request rules
- * have it: body (decisionId, occurrence, maxEntries), principal zero, the
- * wallet's own key, the decision's settle lane and a 10-minute window.
+ * SETTLEMENT_REQUEST (0x0609), as the website writes it
+ * (`settlementOps.ts` `settlementRequest`) and the chain's settlement
+ * request rules have it: body (decisionId, occurrence, maxEntries),
+ * principal zero, the wallet's own key, the decision's settle nonce series
+ * and a 10-minute window. The header's series comes from `settleLaneOf`
+ * here, not from the builder.
  */
 const settle = (decisionId: Hex, occurrence: number, maxEntries: number) =>
-  chainOperation(
-    "SETTLEMENT_REQUEST",
-    "SettlementRequest",
-    ZERO_WORD,
+  settlementRequest(
     { kind: "wallet", address: wallet },
-    { decisionId, occurrence, maxEntries }
+    {
+      decisionId,
+      occurrence,
+      maxEntries,
+      expiresAt: Number(SETTLE_EXPIRES_AT),
+    }
   );
 
 const settleHeader = (decisionId: Hex): HeaderOptions => ({

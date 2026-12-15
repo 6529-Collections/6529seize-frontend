@@ -1725,6 +1725,47 @@ describe("an operation the chain opens at a later rule version", () => {
     ]);
   });
 
+  it("is refused at Sign before the node is asked for a draft, until it opens", async () => {
+    /** What draftChecked asks of the node at `rule`, and what it comes to. */
+    const atSign = async (rule: number) => {
+      const asked: ChainDraftRequest[] = [];
+      const outcome: unknown = await withExampleFamily((loaded) => {
+        const draft = nodeDraft(ask, {
+          header: { ruleVersion: rule },
+          signed: loaded.SIGNED_OPS["EXAMPLE_PAYMENT"] as Signed,
+          types: loaded.pinnedTypes("ExamplePayment"),
+        });
+        const chain = {
+          ...ctx,
+          ruleVersion: rule,
+          schemas: opSchemasOf([...listed, EXAMPLE_PAYMENT_ROW]),
+        };
+        return loaded
+          .draftChecked(ask, chain, undefined, async (request) => {
+            asked.push(request);
+            return draft;
+          })
+          .then(
+            () => null,
+            (error: unknown) => error
+          );
+      }, family);
+      return { asked, outcome };
+    };
+    const early = await atSign(OPENS - 1);
+    expect(early.asked).toHaveLength(0);
+    expect(early.outcome).toMatchObject({
+      reason: "draft_mismatch",
+      resultName: "NOT_YET",
+      message:
+        "The 6529 Network doesn't take this kind of change yet. Nothing was signed.",
+      values: { detail: NOT_YET_PROBLEM },
+    });
+    const open = await atSign(OPENS);
+    expect(open.asked).toHaveLength(1);
+    expect(open.outcome).toBeNull();
+  });
+
   it("passes from the rule version it opens at, where the chain lists it", () => {
     expect(problemsAt(OPENS, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([]);
     expect(problemsAt(OPENS + 1, [...listed, EXAMPLE_PAYMENT_ROW])).toEqual([]);
