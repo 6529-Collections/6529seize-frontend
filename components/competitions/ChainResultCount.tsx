@@ -147,7 +147,9 @@ export default function ChainResultCount({
             onClick={state.reread}
             // Once a read again succeeds, this goes: focus moves to the
             // count, or, when none is offered, to the first line.
-            {...keepFocus([countButton, firstLine])}
+            onFocus={(event) => {
+              keepFocus(event.currentTarget, [countButton, firstLine]);
+            }}
           >
             {t(locale, "chainIdentity.retry")}
           </button>
@@ -176,7 +178,9 @@ export default function ChainResultCount({
           onClick={begin}
           // When this goes while it has focus, as a hold takes it away,
           // focus moves to the wait line, or, with none, to the first line.
-          {...keepFocus([waitLine, firstLine])}
+          onFocus={(event) => {
+            keepFocus(event.currentTarget, [waitLine, firstLine]);
+          }}
         >
           {action}
         </button>

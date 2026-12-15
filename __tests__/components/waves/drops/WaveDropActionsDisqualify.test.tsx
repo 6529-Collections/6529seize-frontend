@@ -582,6 +582,45 @@ describe("the disqualify confirmation", () => {
     });
   });
 
+  it("moves focus to the line that says to disqualify now when a count takes away the focused count button", async () => {
+    jest.mocked(readSettlement).mockResolvedValue(waiting);
+    jest.mocked(countChainResult).mockResolvedValue({
+      decisionId: DECISION,
+      txId: `0x${"c3".repeat(32)}`,
+      occurrence: 4,
+      maxEntries: 40,
+    });
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    const action = await screen.findByRole("button", {
+      name: "Count the result",
+    });
+    // Once counted, the next result isn't due, so the count button goes,
+    // and no count waits for a block, so there is no wait line.
+    jest
+      .mocked(readSettlement)
+      .mockResolvedValue({ ...waiting, due: false, occurrence: 5 });
+    // A click in a test doesn't move focus as a keyboard press does.
+    action.focus();
+    fireEvent.click(action);
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("button", { name: "Count the result" })
+      ).toHaveLength(0)
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryAllByText(
+          "The result is counted. Disqualify the entry now."
+        )[0]
+      ).toHaveFocus()
+    );
+  });
+
   it("closes and says so when the write was sent but no block held it in time", async () => {
     const pending =
       "The disqualification was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";

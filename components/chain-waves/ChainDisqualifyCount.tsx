@@ -67,7 +67,9 @@ export default function ChainDisqualifyCount({
           onClick={state.reread}
           // Once a read again succeeds, this goes: focus moves to the count,
           // or, when none is offered, to the lead line, in the dialog.
-          {...keepFocus([countButton, leadLine])}
+          onFocus={(event) => {
+            keepFocus(event.currentTarget, [countButton, leadLine]);
+          }}
         >
           {t(locale, "chainIdentity.retry")}
         </button>
@@ -108,7 +110,9 @@ export default function ChainDisqualifyCount({
           }}
           // When this goes while it has focus, as a hold takes it away,
           // focus moves to the wait line, or, with none, to the lead line.
-          {...keepFocus([waitLine, leadLine])}
+          onFocus={(event) => {
+            keepFocus(event.currentTarget, [waitLine, leadLine]);
+          }}
         >
           {t(locale, "chainIdentity.waves.settle.action")}
         </button>
