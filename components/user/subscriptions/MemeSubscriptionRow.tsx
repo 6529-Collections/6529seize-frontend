@@ -49,7 +49,7 @@ function isOverEligibility(error: unknown): boolean {
   if (getStructuredApiErrorCode(error) === "OVER_ELIGIBILITY") return true;
   if (getStructuredApiErrorStatus(error) !== 400) return false;
 
-  // An API rolled back to the legacy release sends the same error without a code.
+  // Keep the message fallback while rollback can restore an API without the code.
   const message = getStructuredApiErrorBody(error)?.["error"];
   return (
     typeof message === "string" &&
@@ -143,6 +143,7 @@ export default function MemeSubscriptionRow(
     title: string;
     subscription: NFTSubscription;
     eligibilityCount: number;
+    eligibilityBlocked?: boolean | undefined;
     controlsLoading?: boolean | undefined;
     controlsUnavailable?: boolean | undefined;
     readonly: boolean;
@@ -183,6 +184,7 @@ export default function MemeSubscriptionRow(
   const allocationDetailsId = useId();
   const dateTooltipId = useId();
   const [showAllocationDetails, setShowAllocationDetails] = useState(false);
+  const [countFocused, setCountFocused] = useState(false);
 
   const queryClient = useQueryClient();
   const { requestAuth, setToast } = useContext(AuthContext);
@@ -236,9 +238,10 @@ export default function MemeSubscriptionRow(
 
   const [isToggling, setIsToggling] = useState(false);
   const isSubmitting = isToggling || pendingCount !== null;
+  const isEditingBlocked = isSubmitting || props.eligibilityBlocked === true;
   const isToggleDisabled =
     props.readonly ||
-    isSubmitting ||
+    isEditingBlocked ||
     props.minting_today ||
     (!subscribed && requestLimit < 1);
   const finalWithMetadata = useMemo(() => {
@@ -262,7 +265,7 @@ export default function MemeSubscriptionRow(
   }, [final, props.first, subscribed]);
 
   const submit = async (): Promise<void> => {
-    if (isSubmitting || props.minting_today) {
+    if (isToggleDisabled) {
       return;
     }
     interface SubscribeBody {
@@ -321,7 +324,7 @@ export default function MemeSubscriptionRow(
   const handleUpdateSubscriptionCount = async (
     value: number
   ): Promise<void> => {
-    if (isSubmitting || props.minting_today) {
+    if (isEditingBlocked || props.minting_today) {
       return;
     }
     interface UpdateSubscriptionCountBody {
@@ -370,7 +373,7 @@ export default function MemeSubscriptionRow(
         type: "error",
         title: "Couldn't update subscription count.",
         description: eligibilityChanged
-          ? "Eligibility changed. Check the refreshed options before trying again."
+          ? t(locale, "subscriptions.upcoming.eligibilityChanged")
           : "Please try again.",
         details: getToastErrorDetails(
           e,
@@ -424,16 +427,20 @@ export default function MemeSubscriptionRow(
       );
     }
 
-    const isCountSelectDisabled =
+    const hasNoQuantityChoice =
       requestLimit < 1 ||
-      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1) ||
+      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1);
+    const isCountSelectDisabled =
       props.readonly ||
-      isSubmitting ||
-      props.minting_today;
+      props.minting_today === true ||
+      (hasNoQuantityChoice && !countFocused);
+    // Keep an upcoming selector focusable while saving or refreshing eligibility.
+    const isCountSelectBlocked = isEditingBlocked || hasNoQuantityChoice;
+    const isCountUnavailable = isCountSelectDisabled || isCountSelectBlocked;
 
     return (
       <span
-        className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountSelectDisabled ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
+        className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountUnavailable ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
       >
         {showRequestedQuantity && (
           <span className="tw-pl-2 tw-text-meta tw-text-iron-400">
@@ -445,11 +452,15 @@ export default function MemeSubscriptionRow(
             className={
               isCompact
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
-                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
+                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-40 disabled:tw-opacity-40`
             }
             value={displayedCount}
             disabled={isCountSelectDisabled}
+            aria-disabled={isCountSelectBlocked || undefined}
+            onFocus={() => setCountFocused(true)}
+            onBlur={() => setCountFocused(false)}
             onChange={(e) => {
+              if (isCountUnavailable) return;
               handleCountChange(e.target.value).catch(() => undefined);
             }}
             aria-label={
@@ -466,7 +477,7 @@ export default function MemeSubscriptionRow(
             {(requestLimit < 1 || displayedCount === 0) && (
               <option
                 value={0}
-                disabled={requestLimit > 0}
+                disabled={isCountSelectBlocked || requestLimit > 0}
                 className="tw-bg-iron-900 tw-text-iron-100"
               >
                 {formatInteger(locale, 0)}
@@ -476,6 +487,7 @@ export default function MemeSubscriptionRow(
               <option
                 key={num}
                 value={num}
+                disabled={isCountSelectBlocked}
                 className="tw-bg-iron-900 tw-text-iron-100"
               >
                 {formatInteger(locale, num)}
@@ -489,7 +501,7 @@ export default function MemeSubscriptionRow(
           </select>
           <ChevronDownIcon
             className={`tw-pointer-events-none tw-absolute tw-right-0.5 tw-size-4 ${
-              isCountSelectDisabled ? "tw-text-iron-600" : "tw-text-iron-500"
+              isCountUnavailable ? "tw-text-iron-600" : "tw-text-iron-500"
             }`}
             aria-hidden="true"
           />

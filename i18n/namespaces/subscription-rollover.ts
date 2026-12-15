@@ -3,6 +3,8 @@ import { registerSourceMessages } from "@/i18n/messageRegistry";
 export const SUBSCRIPTION_ROLLOVER_MESSAGES = registerSourceMessages({
   "subscriptions.upcoming.estimatedEligibility": "Estimated x{count}",
   "subscriptions.upcoming.eligibilityPending": "Eligibility pending",
+  "subscriptions.upcoming.eligibilityChanged":
+    "Eligibility changed. Check the refreshed options before trying again.",
   "subscriptions.upcoming.requestedQuantity": "Requested",
   "subscriptions.upcoming.requestedQuantityForCard":
     "Requested quantity for {title} #{token}",

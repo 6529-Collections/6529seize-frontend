@@ -44,6 +44,7 @@ export default function UserPageSubscriptionsUpcoming(
     readonly: boolean;
     refresh: (scope?: "eligibility") => void;
     loading?: boolean | undefined;
+    eligibilityBlocked?: boolean | undefined;
     error?: boolean | undefined;
     detailsError?: boolean | undefined;
     referenceDate?: Date | undefined;
@@ -54,12 +55,17 @@ export default function UserPageSubscriptionsUpcoming(
     props.details?.automatic === true
       ? "subscriptions.mode.automaticDescription"
       : "subscriptions.mode.manualDescription";
-  const missingDetailsKey = props.detailsError
+  const eligibilityUnavailable =
+    props.detailsError === true ||
+    (props.eligibilityBlocked === true && props.error === true);
+  const missingDetailsKey = eligibilityUnavailable
     ? "subscriptions.details.unavailable"
     : "subscriptions.settings.loading";
   const description = t(
     locale,
-    props.details ? modeDescription : missingDetailsKey
+    props.details && !eligibilityUnavailable
+      ? modeDescription
+      : missingDetailsKey
   );
   useScrollToHashOnMount("profile-subscriptions-upcoming", {
     focusId: "profile-subscriptions-upcoming-title",
@@ -150,6 +156,7 @@ export default function UserPageSubscriptionsUpcoming(
                 eligibilityCount={
                   props.details?.subscription_eligibility_count ?? 1
                 }
+                eligibilityBlocked={props.eligibilityBlocked}
                 readonly={props.readonly}
                 refresh={props.refresh}
                 minting_today={mintingToday}

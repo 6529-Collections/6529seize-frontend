@@ -7,7 +7,13 @@ import {
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import MemeSubscriptionRow from "@/components/user/subscriptions/MemeSubscriptionRow";
 import { useQuery } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 jest.mock("@tanstack/react-query", () => ({
   useQuery: jest.fn(),
@@ -791,7 +797,8 @@ describe("Upcoming quantity eligibility changes", () => {
     eligibilityCount: number,
     subscribedCount = 11,
     variant: "default" | "compact" = "default",
-    readOnly = false
+    readOnly = false,
+    eligibilityBlocked = false
   ) => (
     <AuthContext.Provider value={auth}>
       <MemeSubscriptionRow
@@ -799,6 +806,7 @@ describe("Upcoming quantity eligibility changes", () => {
         title="The Memes"
         subscription={{ ...subscription, subscribed_count: subscribedCount }}
         eligibilityCount={eligibilityCount}
+        eligibilityBlocked={eligibilityBlocked}
         readonly={readOnly}
         refresh={jest.fn()}
         minting_today={false}
@@ -876,6 +884,26 @@ describe("Upcoming quantity eligibility changes", () => {
       expect(commonApiPost).not.toHaveBeenCalled();
     }
   );
+
+  it("keeps a focused quantity selector mounted and blocks edits while eligibility is refreshed", () => {
+    const { rerender } = render(row(10, 7));
+    const selector = screen.getByRole("combobox");
+    act(() => selector.focus());
+
+    rerender(row(10, 7, "default", false, true));
+    expect(selector).toHaveFocus();
+    expect(selector).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("option", { name: "9" })).toBeDisabled();
+    fireEvent.change(selector, { target: { value: "9" } });
+    expect(selector).toHaveValue("7");
+
+    rerender(row(1, 7));
+    expect(selector).toHaveFocus();
+    expect(selector).toHaveAttribute("aria-disabled", "true");
+    act(() => selector.blur());
+    expect(selector).toBeDisabled();
+    expect(commonApiPost).not.toHaveBeenCalled();
+  });
 
   it("posts a real manual selection after the automatic quantity increases", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ count: 11 });

@@ -526,12 +526,15 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(
       quantity.getByRole("option", { name: "10", exact: true })
     ).toBeEnabled();
+    await quantity.focus();
+    await expect(quantity).toBeFocused();
     await quantity.selectOption("9");
 
     await expect(
       upcoming.getByText("Eligibility x5", { exact: true })
     ).toBeVisible();
     await expect(quantity).toHaveValue("7");
+    await expect(quantity).toBeFocused();
     await expect(
       upcoming.getByText("Requested", { exact: true })
     ).toBeVisible();

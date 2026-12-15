@@ -88,6 +88,9 @@ export default function UserPageSubscriptions(
   );
   const [fetchingMemeSubscriptions, setFetchingMemeSubscriptions] =
     useState<boolean>(true);
+  const [eligibilityRefreshProfile, setEligibilityRefreshProfile] =
+    useState<string>();
+  const isEligibilityRefresh = eligibilityRefreshProfile === profileKey;
 
   const startDetailsRequest = useLatestRequestSignal();
   const startAirdropRequest = useLatestRequestSignal();
@@ -115,7 +118,7 @@ export default function UserPageSubscriptions(
       .catch(() => {
         if (signal.aborted) return;
         setFetchError("details", true);
-        setDetails(undefined);
+        if (!refreshId) setDetails(undefined);
       })
       .finally(() => {
         if (signal.aborted) return;
@@ -176,7 +179,7 @@ export default function UserPageSubscriptions(
       .catch(() => {
         if (signal.aborted) return;
         setFetchError("upcoming", true);
-        setMemeSubscriptions([]);
+        if (!refreshId) setMemeSubscriptions([]);
       })
       .finally(() => {
         if (signal.aborted) return;
@@ -185,6 +188,7 @@ export default function UserPageSubscriptions(
   }
 
   const fetchSubscriptionData = (): void => {
+    setEligibilityRefreshProfile(undefined);
     fetchDetails();
     fetchAirdropAddress();
     fetchMemeSubscriptions();
@@ -197,6 +201,7 @@ export default function UserPageSubscriptions(
     if (scope === "eligibility") {
       // Both API releases key their Redis responses by URL, including the query.
       const refreshId = crypto.randomUUID();
+      setEligibilityRefreshProfile(profileKey);
       fetchDetails(refreshId);
       fetchMemeSubscriptions(refreshId);
       return;
@@ -323,7 +328,14 @@ export default function UserPageSubscriptions(
               memes_subscriptions={memeSubscriptions}
               readonly={!isConnectedAccount}
               refresh={refresh}
-              loading={fetchingMemeSubscriptions || fetchingDetails}
+              loading={fetchingMemeSubscriptions && !isEligibilityRefresh}
+              eligibilityBlocked={
+                isEligibilityRefresh &&
+                (fetchingMemeSubscriptions ||
+                  fetchingDetails ||
+                  !!fetchErrors["upcoming"] ||
+                  !!fetchErrors["details"])
+              }
               error={fetchErrors["upcoming"]}
               detailsError={fetchErrors["details"]}
               coverage={coverageQuery.isError ? undefined : coverageQuery.data}
