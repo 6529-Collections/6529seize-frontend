@@ -15434,6 +15434,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleSearchIdentities
       parameters:
         - name: handle
           description: Text the handle contains, at least 3 characters, in any letter case.
@@ -15503,10 +15509,24 @@ paths:
           description: >-
             A handle shorter than 3 characters, a limit outside 1 to 100, or an
             invalid classification or subclassification.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "403":
           description: You don't belong to the group that `group_id` names.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: The wave that `wave_id` names doesn't exist or you can't read it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /identities/{identity_key}:
     get:
       tags:
@@ -15543,6 +15563,13 @@ paths:
         - Identities
       summary: Get identity by wallet
       operationId: getIdentityByWallet
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleGetIdentityByWallet
       parameters:
         - name: wallet
           in: path
@@ -15556,6 +15583,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentity"
+        "400":
+          description: "`wallet` is not a wallet address (0x and 40 hex digits)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: The wallet lookup found no identity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identities/{id}/subscriptions:
     get:
       tags:
@@ -15566,6 +15605,12 @@ paths:
         Returns the authenticated viewer's subscription actions for the
         requested identity and whether that identity follows the viewer. POST
         and DELETE responses return the updated actions only.
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleGetIdentitySubscriptions
       parameters:
         - name: id
           in: path
@@ -15580,6 +15625,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentitySubscriptionActions"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet ("Please create a profile first"), or
+            signed in as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
     post:
@@ -15752,6 +15807,12 @@ paths:
         - Identities
       summary: Get authenticated user's mute state for an identity.
       operationId: getIdentityMuteState
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleGetIdentityMuteState
       parameters:
         - name: id
           in: path
@@ -15766,12 +15827,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentityMuteState"
+        "400":
+          description: The identity is the caller's own.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized
         "403":
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Identities
@@ -15836,6 +15911,14 @@ paths:
         response can be up to 15 minutes old.
       operationId: getIdentityActivity
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache:
+          ttlSeconds: 900
+        handler:
+          import: "@/api/identities/identities.handlers"
+          name: handleGetIdentityActivity
       parameters:
         - name: id
           in: path
@@ -15854,6 +15937,10 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityActivity"
         "404":
           description: No profile matches the key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/orders:
     get:
       tags:
@@ -18846,6 +18933,12 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/notifications instead.
       operationId: getNotifications
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleGetNotifications
       parameters:
         - name: limit
           in: query
@@ -18888,6 +18981,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiNotificationsResponse"
+        "400":
+          description: >-
+            The route refuses the query: `limit` outside 1 to 100, a
+            non-integer `limit` or `id_less_than`, an unknown cause in `cause`
+            or `cause_exclude`, or an unknown query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet, or signed in as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /notifications/read:
     post:
       tags:
@@ -18945,6 +19058,12 @@ paths:
         - Notifications
       summary: Get wave subscription
       operationId: getWaveSubscription
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/notifications/notifications.handlers"
+          name: handleGetWaveSubscription
       parameters:
         - name: wave_id
           in: path
@@ -18959,6 +19078,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveNotificationPreferences"
+        "401":
+          description: Authentication required
+        "403":
+          description: >-
+            The caller has no profile yet, or signed in as a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Notifications
