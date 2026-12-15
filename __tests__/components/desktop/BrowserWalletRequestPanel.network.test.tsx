@@ -1275,6 +1275,11 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
         false,
         "6529 Network decision #1,077 in the wave “Main Stage”",
       ],
+      [
+        "by its title when its wave's name can't be read",
+        "no wave name",
+        "Decision “Spring Open”",
+      ],
     ])("names the decision %s", async (_case, titled, line) => {
       jest
         .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
@@ -1285,11 +1290,13 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
           data: { waveId: `0x${"05".repeat(32)}`, number: 1077 },
         },
         [`/v1/waves/0x${"05".repeat(32)}`]: { data: { legacyId: UUID } },
-        [`/api/waves/${UUID}`]: { name: "Main Stage" },
         "/v1/ops": FEE_TOKEN_ANSWER,
         "/browser-connector/signer": { signer: shell.address },
       };
-      if (titled) {
+      if (titled !== "no wave name") {
+        answers[`/api/waves/${UUID}`] = { name: "Main Stage" };
+      }
+      if (titled !== false) {
         // Free text from the decision's creator, with a hidden override.
         answers[`/api/v3/waves/${UUID}/competitions/${DECISION}`] = {
           wave_id: UUID,

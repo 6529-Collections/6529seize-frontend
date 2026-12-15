@@ -254,6 +254,7 @@ const nameNode = (name: string, key = "name") => <bdi key={key}>{name}</bdi>;
 /**
  * The decision a signature names, with its wave: by its title on 6529.io,
  * else by its 6529 Network number, so two decisions of one wave read apart.
+ * A title read without its wave's name is still shown.
  */
 function decisionLine(
   locale: Locale,
@@ -264,6 +265,11 @@ function decisionLine(
       ? null
       : formatDecimalString(locale, decision.number);
   if (decision.wave === null) {
+    if (decision.title !== null) {
+      return tRich(locale, "browserConnector.network.names.decisionTitle", {
+        title: nameNode(decision.title, "title"),
+      });
+    }
     return number === null
       ? null
       : t(locale, "browserConnector.network.names.decisionNumber", { number });

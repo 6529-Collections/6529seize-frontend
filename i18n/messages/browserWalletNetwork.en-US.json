@@ -56,6 +56,7 @@
   "browserConnector.network.names.entryBy": "6529 Network entry #{number} by {author}",
   "browserConnector.network.names.decision": "Decision in the wave “{name}”",
   "browserConnector.network.names.decisionTitled": "Decision “{title}” in the wave “{name}”",
+  "browserConnector.network.names.decisionTitle": "Decision “{title}”",
   "browserConnector.network.names.decisionNumbered": "6529 Network decision #{number} in the wave “{name}”",
   "browserConnector.network.names.decisionNumber": "6529 Network decision #{number}",
   "browserConnector.network.returned": "Signed: {title} 6529 Desktop now sends it to the 6529 Network and shows the result there. You can close this tab.",
