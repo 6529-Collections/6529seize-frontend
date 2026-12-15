@@ -25,13 +25,13 @@ const locale = DEFAULT_LOCALE;
 const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
 export const MUSEUM_WAVE_URL = getWavePathRoute(MUSEUM_WAVE_ID);
 /** The home page's 6529 Provenance section, which holds the Verify button. */
-const HOME_VERIFY = `${museumRoutes.home}#museum-home-provenance`;
+export const HOME_VERIFY = `${museumRoutes.home}#museum-home-provenance`;
 /** The Policies section of the Decisions page, which lists every policy. */
 const DECISIONS_POLICIES = `${museumRoutes.decisions}#policies`;
 /** The Collection with its "Only works coming to the Collection" filter on. */
 const COLLECTION_COMING = `${museumRoutes.collection}?coming=1`;
 /** The Guides heading of the Essays page, where the rights guides are listed. */
-const RIGHTS_GUIDES = `${museumRoutes.essays}#essays-guides`;
+export const RIGHTS_GUIDES = `${museumRoutes.essays}#essays-guides`;
 
 /** The practical layer's text. */
 export const SMALL_PROSE = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";

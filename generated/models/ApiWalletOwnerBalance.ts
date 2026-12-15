@@ -42,10 +42,22 @@ export class ApiWalletOwnerBalance {
     'nextgen_balance_rank': number;
     'memelab_balance_rank': number;
     'unique_memelab_rank': number;
-    'boosted_tdh_rank': number;
-    'boosted_memes_tdh_rank': number;
-    'boosted_gradients_tdh_rank': number;
-    'boosted_nextgen_tdh_rank': number;
+    /**
+    * Null when the holder has no TDH record.
+    */
+    'boosted_tdh_rank': number | null;
+    /**
+    * Null when the holder has no TDH record.
+    */
+    'boosted_memes_tdh_rank': number | null;
+    /**
+    * Null when the holder has no TDH record.
+    */
+    'boosted_gradients_tdh_rank': number | null;
+    /**
+    * Null when the holder has no TDH record.
+    */
+    'boosted_nextgen_tdh_rank': number | null;
 
     static readonly discriminator: string | undefined = undefined;
 

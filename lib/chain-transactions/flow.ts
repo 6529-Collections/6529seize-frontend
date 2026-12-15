@@ -14,11 +14,15 @@ import {
 import { walletSigner } from "@/lib/chain-identity/signers";
 
 import { refuseBeforeDraft } from "./askRefusal";
-import { checkedDraft, type CheckedDraft } from "./checkedDraft";
-import { assertChecked } from "./checkedRegistry";
+import {
+  checkedDraft,
+  NOT_YET_PROBLEM,
+  type CheckedDraft,
+} from "./checkedDraft";
+import { assertChecked, notYet } from "./checkedRegistry";
 import type { DraftAsk, DraftCheckContext } from "./draftAsk";
 import type { Cover } from "./reads";
-import { SIGNED_OPS } from "./signedOps";
+import { notOpenYet, SIGNED_OPS } from "./signedOps";
 
 /**
  * The path a transfer or a claim takes, as the 6529 validator app's takes
@@ -149,7 +153,9 @@ export async function quote(
  * Drafts `ask` again at Sign and checks it whole. Unless the ask keeps a
  * nonce, the draft asks for the one after this browser's last write from the
  * wallet, as the site's other writes do (`draftAskingNonce`). An ask the
- * page won't sign is refused before it is drafted.
+ * page won't sign is refused before it is drafted, and so is an operation
+ * the chain opens at a later rule version than `ctx` has, in words that say
+ * the 6529 Network doesn't take it yet (`notYet`).
  */
 export async function draftChecked(
   ask: DraftAsk,
@@ -158,6 +164,9 @@ export async function draftChecked(
   draft: Drafter = chainGateway.draft
 ): Promise<CheckedDraft> {
   refuseBeforeDraft(ask);
+  if (notOpenYet(ask.opType, ctx.ruleVersion)) {
+    throw notYet(NOT_YET_PROBLEM);
+  }
   const { draft: made, asked } = await draftAskingNonce(
     draftRequest(ask),
     draft,
