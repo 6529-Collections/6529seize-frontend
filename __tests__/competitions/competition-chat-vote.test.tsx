@@ -122,7 +122,8 @@ const knownContext = {
   dropId: "drop",
   data: context,
 };
-const voteButtonName = /^Vote (?:[+-][\d,]+|0) TDH \+ XTDH$/;
+// xTDH is retired: a TDH_PLUS_XTDH competition counts and shows TDH.
+const voteButtonName = /^Vote (?:[+-][\d,]+|0) TDH$/;
 const initialBudget = {
   competition_id: "competition",
   profile_id: "viewer",
@@ -268,9 +269,9 @@ it("uses the entry budget and competition vote endpoint despite the parent wave'
   mount();
   const input = await screen.findByRole("spinbutton", { name: "Your vote" });
   expect(input).toHaveAttribute("max", "1500");
-  expect(screen.getByText("TDH + XTDH")).toBeInTheDocument();
+  expect(screen.getByText("TDH")).toBeInTheDocument();
   fireEvent.change(input, { target: { value: "25" } });
-  fireEvent.click(screen.getByRole("button", { name: "Vote +25 TDH + XTDH" }));
+  fireEvent.click(screen.getByRole("button", { name: "Vote +25 TDH" }));
   await waitFor(() =>
     expect(setCompetitionVote).toHaveBeenCalledWith(
       { waveId: "wave", competitionId: "competition" },
@@ -305,7 +306,7 @@ it.each([SingleWaveDropVoteSize.NORMAL, SingleWaveDropVoteSize.MINI])(
     expect(screen.getByRole("button", { name: voteButtonName })).toBeDisabled();
     fireEvent.change(input, { target: { value: "0" } });
     expect(
-      screen.getByRole("button", { name: "Vote 0 TDH + XTDH" })
+      screen.getByRole("button", { name: "Vote 0 TDH" })
     ).toBeEnabled();
     expect(setCompetitionVote).not.toHaveBeenCalled();
   }

@@ -21,8 +21,9 @@ interface UserStatsRowProps {
   readonly handle: string;
   readonly tdh: number;
   readonly tdh_rate: number;
-  readonly xtdh: number;
-  readonly xtdh_rate: number;
+  /** The xTDH figure; left out of the row when not given. */
+  readonly xtdh?: number | undefined;
+  readonly xtdh_rate?: number | undefined;
   readonly rep: number;
   readonly cic: number;
   readonly followersCount: number | null;
@@ -32,8 +33,6 @@ interface UserStatsRowProps {
   readonly rateClassName?: string | undefined;
   readonly onFollowersClick?: (() => void) | undefined;
   readonly locale?: SupportedLocale | undefined;
-  /** False leaves the xTDH figure out. */
-  readonly showXtdh?: boolean | undefined;
   /** How many identities rate NIC and Rep, shown under each figure. */
   readonly raters?: StatRaters | undefined;
   /**
@@ -144,7 +143,6 @@ export default function UserStatsRow({
   rateClassName,
   onFollowersClick,
   locale = DEFAULT_LOCALE,
-  showXtdh = true,
   raters,
   tdhDay,
   tdhDayNames,
@@ -177,13 +175,12 @@ export default function UserStatsRow({
   const stats = [
     { id: "tdh", path: "/collected", amount: tdh, rate: tdh_rate },
     // The identity page has no xTDH section, so the figure opens nothing.
-    { id: "xtdh", path: null, amount: xtdh, rate: xtdh_rate },
+    { id: "xtdh", path: null, amount: xtdh ?? 0, rate: xtdh_rate ?? 0 },
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
-  const shownStats = showXtdh
-    ? stats
-    : stats.filter((stat) => stat.id !== "xtdh");
+  const shownStats =
+    xtdh === undefined ? stats.filter((stat) => stat.id !== "xtdh") : stats;
 
   return (
     <div className={`@container ${className}`}>

@@ -1349,7 +1349,7 @@
         "The About index page lives at /about.",
         "It groups About pages into About 6529, Collections & Minting, Network & Reputation, Safe Collecting, Data & Developer Tools, and Legal link cards with right-arrow affordances.",
         "Collections & Minting includes About The Memes, Subscription Minting, Meme Lab, 6529 Gradient, Minting and GDRC, with GDRC last. Safe Collecting contains Safe Collecting, TAP Guide, FAQ, Consolidation Use Cases, Wallet Checker, App Wallets when supported, and Primary Address last.",
-        "Network & Reputation includes TDH, xTDH Overview, xTDH Allocations Dashboard, Network Health, Network Definitions, Levels, Network TDH Stats, Network Nerd, and TDH Historic Boosts links.",
+        "Network & Reputation includes TDH, xTDH Overview, Network Health, Network Definitions, Levels, Network TDH Stats, Network Nerd, and TDH Historic Boosts links.",
         "Data & Developer Tools includes API, EMMA, Block Finder, Open Data, ReMemes Data, Team Data, royalties, network metrics, and subscription-gated data links.",
         "Use the About index when users want to browse all About pages or find the right policy, collection, minting, delegation, wallet, network, open-data, or technical page."
       ],
@@ -1362,7 +1362,6 @@
         "/about/terms-of-service",
         "/network/tdh",
         "/network/xtdh",
-        "/xtdh",
         "/network/health",
         "/network/definitions",
         "/network/levels",
@@ -2604,6 +2603,35 @@
       ]
     },
     {
+      "id": "profiles.xtdh-record",
+      "kind": "business_rule",
+      "title": "Download your xTDH record",
+      "aliases": [
+        "download my xTDH",
+        "xTDH CSV",
+        "xTDH export",
+        "xTDH retired",
+        "keep my xTDH grants",
+        "xTDH record"
+      ],
+      "keywords": ["xTDH", "grant", "CSV", "download", "export", "identity"],
+      "facts": [
+        "xTDH is being retired. On your own identity page, a notice above the tabs says so and has a Download my xTDH record button.",
+        "The notice shows only when you are signed in on your own identity page, not acting as another identity's proxy, and your identity has some xTDH: a balance, or xTDH generated, given or received.",
+        "The button saves a CSV named xtdh-record-{handle or wallet}-{date}.csv. It has your xTDH totals (balance, generated, given, received), every grant you made with its status, rate, token count and dates, and each token you hold that has xTDH or an xTDH rate.",
+        "Grants you received are not listed one by one. They count in the received total and in each token's xTDH.",
+        "On the web the browser saves the file; in the 6529 app the share sheet opens. If the file can't be made, a message says so and nothing is saved."
+      ],
+      "canonical_path": "/{user}",
+      "related_paths": ["/{user}"],
+      "tags": ["profiles", "xtdh"],
+      "source_refs": [
+        "ops/docs/profiles/feature-xtdh-record-download.md",
+        "components/xtdh/record/XtdhRecordNotice.tsx",
+        "components/xtdh/record/xtdhRecord.ts"
+      ]
+    },
+    {
       "id": "profiles.brain-tab",
       "kind": "route",
       "title": "Profile Brain tab",
@@ -3288,21 +3316,19 @@
         "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
         "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
         "No produced xTDH is intended to disappear; it is allocated to someone.",
-        "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
-        "No page on the site creates, stops or revokes xTDH grants, and the identity page has no xTDH tab."
+        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
       ],
       "canonical_path": "/network/xtdh",
-      "related_paths": ["/xtdh", "/network"],
+      "related_paths": ["/network"],
       "tags": ["network", "xtdh", "glossary"],
       "source_refs": [
-        "ops/docs/network/feature-xtdh-formulas.md",
-        "ops/docs/network/feature-xtdh-network-overview.md"
+        "ops/docs/network/feature-xtdh-formulas.md"
       ]
     },
     {
       "id": "network.xtdh-allocations",
       "kind": "route",
-      "title": "xTDH Allocations Dashboard",
+      "title": "xTDH Allocations Dashboard (removed)",
       "aliases": [
         "xtdh allocations",
         "xtdh allocations dashboard",
@@ -3318,22 +3344,18 @@
         "collections",
         "tokens",
         "contributors",
-        "network"
+        "network",
+        "removed"
       ],
       "facts": [
-        "The live xTDH Allocations Dashboard lives at /xtdh.",
-        "The /xtdh dashboard shows network-wide stats and lets users drill down through Collections, Tokens, Contributors, and Grant details.",
-        "Use /network/xtdh for the static xTDH Overview and formulas page.",
-        "While collections first load, full-width placeholder rows appear and the search and sort controls remain visible but disabled.",
-        "A grant with an end shows Last grant: the final daily xTDH run that can add xTDH for it, at 00:00 UTC on the UTC date of the grant's end. It is shown in UTC, so every viewer sees the same run."
+        "The xTDH Allocations Dashboard at /xtdh was removed. No page on the site shows live network-wide xTDH allocations.",
+        "Old /xtdh links redirect permanently to /network/xtdh, the static xTDH Overview and formulas page."
       ],
-      "canonical_path": "/xtdh",
-      "related_paths": ["/network/xtdh", "/network"],
+      "canonical_path": "/network/xtdh",
+      "related_paths": ["/network"],
       "tags": ["network", "xtdh"],
       "source_refs": [
-        "app/xtdh/page.tsx",
-        "components/xtdh/XtdhPage.tsx",
-        "ops/docs/network/feature-xtdh-network-overview.md"
+        "config/nextConfig.ts"
       ]
     },
     {

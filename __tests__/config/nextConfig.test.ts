@@ -77,6 +77,14 @@ describe("shared Next config", () => {
     });
   });
 
+  it("sends the removed xTDH allocations dashboard to the xTDH rules page", async () => {
+    expect(await sharedConfig(publicEnv, "").redirects?.()).toContainEqual({
+      source: "/xtdh",
+      destination: "/network/xtdh",
+      permanent: true,
+    });
+  });
+
   it("sets no trace exclusions", () => {
     expect(
       sharedConfig(publicEnv, "").outputFileTracingExcludes

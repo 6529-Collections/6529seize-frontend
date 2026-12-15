@@ -1328,7 +1328,7 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
     ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
     await nextStepButton(page).click();
 
-    // Voting step keeps its defaults (TDH + XTDH); Next goes straight to the
+    // Voting step keeps its defaults (TDH); Next goes straight to the
     // description step, skipping outcomes.
     await nextStepButton(page).click();
 

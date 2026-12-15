@@ -26,9 +26,10 @@ Transfer mode is part of the Native collected view (not a separate route).
   - `subcollection=<contract-address>`: Network-only collection filter.
   - `seized=<seized|not_seized>`: Memes-only filter.
   - `szn=<season-id>`: Memes-only season filter.
-  - `sort-by=<token_id|tdh|rank|xtdh|xtdh_day>`
-  - `sort-direction=<asc|desc>`: shared links can omit the default active sort
-    (`token_id desc` in Native, `xtdh desc` in Network).
+  - `sort-by=<token_id|tdh|rank>`: Native only.
+  - `sort-direction=<asc|desc>`: Native only. Shared links can omit the default
+    sort, `token_id desc`. Network has no sort, so its links drop both sort
+    parameters.
   - `activity=wallet-activity|distributions|tdh-history`: Details-panel lower
     section. A non-empty value opens `Details` unless `details=closed`. Missing
     or unknown values default to `wallet-activity`.
@@ -144,6 +145,7 @@ Transfer mode is part of the Native collected view (not a separate route).
    - Native collection: `All`, `The Memes`, `Gradients`, `NextGen`, `Meme Lab`.
    - Network collection: contract list from current xTDH collections.
    - Memes-only filters: `Seized` and `Season`.
+   - Sort is available in Native view only.
    - Address filter (`All Addresses` or one wallet) is available in native view.
    - View, collection, sort, seized, and filter-scroll control names are
      message-backed from the source locale.
@@ -176,7 +178,9 @@ Transfer mode is part of the Native collected view (not a separate route).
      Desktop browser Back also restores focus and scroll to that activity row.
      The row stays visible while Details settles on return; interacting with the
      page ends the brief scroll restoration so you can browse freely.
-9. In network view, review xTDH token holdings:
+9. In network view, review network token holdings:
+   - Network cards show the token image, collection name, token ID and token
+     name. They show no xTDH values.
    - Network card results render as a labelled `Collected network cards` list
      with one list item per token for assistive technologies.
    - Network card copy and image alternatives are message-backed from the
@@ -203,7 +207,8 @@ Transfer mode is part of the Native collected view (not a separate route).
 - Preview season progress from the stats strip, then click a season tile to
   switch into `The Memes` with that season selected.
 - Filter Memes by season and clear back to `All Seasons`.
-- Switch to `Network` to inspect per-token `xTDH` and `xTDH/day`.
+- Switch to `Network` to browse token holdings, optionally filtered to one
+  collection.
 - Keep a transfer selection while changing pages or filters.
 - In the native app, open a native collection token, review its detail sections,
   then use the app-header Back chevron to return to the same profile Collected
@@ -258,8 +263,8 @@ Transfer mode is part of the Native collected view (not a separate route).
 - Initial load shows skeleton placeholders.
 - Empty filtered results show `No artwork matches these filters` and a
   `Clear filters` button. Clearing returns to page 1 with all addresses and
-  collections in the current Native or Network view, preserving sorting and
-  Details selections. The existing full-set congratulations remain when the
+  collections in the current Native or Network view, preserving Native sorting
+  and Details selections. The existing full-set congratulations remain when the
   Unseized filter finds no missing cards; `Clear filters` is available there too.
 - Recovery controls are shown only for a successful response for the current
   page, and disabled while it refreshes. An unfiltered empty collection has
