@@ -44,8 +44,8 @@ reposition to stay visible in the viewport.
 ## Common Scenarios
 
 - Profile hover cards show avatar, handle/display name, CIC/level, profile
-  descriptor, bio snippet (when present), summary stats, and for other profiles
-  a follow/unfollow action row.
+  descriptor, bio snippet (when present), summary stats (`TDH`, `NIC`, `Rep`,
+  `Followers`), and for other profiles a follow/unfollow action row.
 - When the viewer is signed in directly and the hovered profile has a primary
   wallet, the profile hover card also shows a direct-message action that opens
   the DM thread.
