@@ -267,10 +267,12 @@ for (const width of WIDTHS) {
         )
       ).toBe(true);
 
-      const quantity = main.locator('[data-field="quantity"] input');
+      const quantity = page
+        .getByRole("main")
+        .locator('[data-field="quantity"] input');
       await lantern2.check();
       await quantity.fill("2");
-      const fee = main.locator("[data-fee]").first();
+      const fee = page.getByRole("main").locator("[data-fee]").first();
       await expect(fee).toBeVisible({ timeout: UI_TIMEOUT });
       const go = main.getByRole("button", { name: "Continue" });
       await expect(go).toBeEnabled({ timeout: UI_TIMEOUT });
@@ -308,7 +310,7 @@ for (const width of WIDTHS) {
       await quantity.fill("2");
       await expect(go).toBeEnabled({ timeout: UI_TIMEOUT });
       await go.click();
-      const review = main.locator("[data-do-review]");
+      const review = page.getByRole("main").locator("[data-do-review]");
       await expect(review).toBeVisible({ timeout: UI_TIMEOUT });
       const { draft, body } = lastDraft(setup.state);
       expect(draft["opType"]).toBe("NFT_BURN");
@@ -373,10 +375,12 @@ for (const width of WIDTHS) {
         )
       ).toBeVisible();
 
-      const amount = main.locator('[data-field="amount"] input');
+      const amount = page
+        .getByRole("main")
+        .locator('[data-field="amount"] input');
       await moss.check();
       await amount.fill("25");
-      const fee = main.locator("[data-fee]").first();
+      const fee = page.getByRole("main").locator("[data-fee]").first();
       await expect(fee).toBeVisible({ timeout: UI_TIMEOUT });
       const go = main.getByRole("button", { name: "Continue" });
       await expect(go).toBeEnabled({ timeout: UI_TIMEOUT });
@@ -411,7 +415,7 @@ for (const width of WIDTHS) {
       await amount.fill("25");
       await expect(go).toBeEnabled({ timeout: UI_TIMEOUT });
       await go.click();
-      const review = main.locator("[data-do-review]");
+      const review = page.getByRole("main").locator("[data-do-review]");
       await expect(review).toBeVisible({ timeout: UI_TIMEOUT });
       const { draft, body } = lastDraft(setup.state);
       expect(draft["opType"]).toBe("ASSET_BURN");
