@@ -274,6 +274,13 @@ export function sharedConfig(
           destination: "/validator",
           permanent: true,
         },
+        // The xTDH allocations dashboard was removed; its old links go to the
+        // xTDH rules page.
+        {
+          source: "/xtdh",
+          destination: "/network/xtdh",
+          permanent: true,
+        },
       ]);
     },
     logging: {

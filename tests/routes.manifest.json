@@ -2248,10 +2248,6 @@
     "/waves/create": {
       "classification": "auth"
     },
-    "/xtdh": {
-      "classification": "crawlable",
-      "family": "info"
-    },
     "/transactions": {
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
