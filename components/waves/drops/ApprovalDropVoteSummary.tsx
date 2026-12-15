@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  ChainHeadStageDetail,
+  useHeadStageDetail,
+} from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { formatLargeNumber, formatNumberWithCommas } from "@/helpers/Helpers";
@@ -131,6 +135,8 @@ export default function ApprovalDropVoteSummary({
     winningThresholdMinDurationMs,
   });
   const current = approvalStatus.current;
+  // Where the total sits in markup hidden from assistive tech: a title.
+  const headStage = useHeadStageDetail(drop.id) ?? undefined;
   const statusLabel = getApprovalStatusLabel(locale, approvalStatus);
   const statusClass = getApprovalStatusClass({
     kind: approvalStatus.kind,
@@ -165,7 +171,11 @@ export default function ApprovalDropVoteSummary({
     return (
       <div
         role="group"
-        aria-label={voteSummaryLabel}
+        aria-label={
+          headStage === undefined
+            ? voteSummaryLabel
+            : `${voteSummaryLabel} ${headStage}`
+        }
         className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-2"
       >
         <div
@@ -180,6 +190,7 @@ export default function ApprovalDropVoteSummary({
                   subtle,
                 }
               )}`}
+              title={headStage}
             >
               {formatInteger(locale, current)}
             </span>
@@ -239,10 +250,14 @@ export default function ApprovalDropVoteSummary({
           title={scoreLabel}
         >
           <span className="tw-sr-only">{scoreLabel}</span>
+          {headStage !== undefined && (
+            <span className="tw-sr-only">{headStage}</span>
+          )}
           <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1">
             <span
               aria-hidden="true"
               className={`tw-font-mono tw-font-medium ${totalVoteClass}`}
+              title={headStage}
             >
               {formatLargeNumber(current)}
             </span>
@@ -320,10 +335,14 @@ export default function ApprovalDropVoteSummary({
       <div className="tw-flex tw-items-center tw-gap-x-2 tw-text-sm tw-leading-5">
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-mono tw-font-medium ${totalVoteClass}`}>
-            {current < 0 && "-"}
-            {formatNumberWithCommas(Math.abs(current))}
+            <ChainHeadStageDetail dropId={drop.id}>
+              {current < 0 && "-"}
+              {formatNumberWithCommas(Math.abs(current))}
+            </ChainHeadStageDetail>
           </span>
-          <span className="tw-font-mono tw-font-medium tw-text-iron-500">/</span>
+          <span className="tw-font-mono tw-font-medium tw-text-iron-500">
+            /
+          </span>
           <span className="tw-font-mono tw-font-medium tw-text-iron-50">
             {formatNumberWithCommas(winningThreshold)}
           </span>

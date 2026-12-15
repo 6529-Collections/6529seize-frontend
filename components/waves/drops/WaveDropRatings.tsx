@@ -1,4 +1,7 @@
-import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import {
+  ChainHeadStageDetail,
+  ChainVoteStageDetail,
+} from "@/components/chain-waves/ChainStageDetail";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -58,7 +61,9 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
       <div className="tw-flex tw-items-center tw-gap-x-2">
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-medium ${totalVoteClass}`}>
-            {formatNumberWithCommas(totalVote)}
+            <ChainHeadStageDetail dropId={drop.id}>
+              {formatNumberWithCommas(totalVote)}
+            </ChainHeadStageDetail>
           </span>
           <DropVoteProgressing
             current={drop.rating}

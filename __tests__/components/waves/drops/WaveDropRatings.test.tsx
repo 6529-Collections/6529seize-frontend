@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import WaveDropRatings from "@/components/waves/drops/WaveDropRatings";
 import type { ReactNode } from "react";
 
@@ -115,5 +116,12 @@ describe("WaveDropRatings", () => {
 
     expect(screen.getByText("25")).toBeInTheDocument();
     expect(screen.getByText("Votes given now: 25")).toBeInTheDocument();
+  });
+
+  it("says the total's last rise is in a block, not final yet", () => {
+    act(() => setHeadInBlock(new Set(["drop-1"])));
+    render(<WaveDropRatings drop={drop} />);
+    expect(screen.getByText("12")).toHaveAttribute("tabindex", "0");
+    act(() => setHeadInBlock(new Set()));
   });
 });

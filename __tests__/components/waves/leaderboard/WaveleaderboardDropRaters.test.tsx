@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import { WaveLeaderboardDropRaters } from "@/components/waves/leaderboard/drops/header/WaveleaderboardDropRaters";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -172,5 +173,13 @@ describe("WaveLeaderboardDropRaters", () => {
     const progress = screen.getByTestId("progress");
     expect(progress).toHaveAttribute("data-current", "100");
     expect(progress).toHaveAttribute("data-projected", "80");
+  });
+
+  it("says the total's last rise is in a block, not final yet", () => {
+    act(() => setHeadInBlock(new Set(["1"])));
+    render(<WaveLeaderboardDropRaters drop={drop} />);
+    expect(screen.getByText("10")).toHaveAttribute("tabindex", "0");
+    act(() => setHeadInBlock(new Set()));
+    expect(screen.getByText("10")).not.toHaveAttribute("tabindex");
   });
 });

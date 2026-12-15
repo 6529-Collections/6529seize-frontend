@@ -1,3 +1,4 @@
+import { useHeadStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -24,6 +25,9 @@ export default function WaveLeaderboardGalleryItemVotes({
   emphasizeCurrent = false,
 }: WaveLeaderboardGalleryItemVotesProps) {
   const locale = useBrowserLocale();
+  // The total sits in markup hidden from assistive tech: a title, not a
+  // focusable detail.
+  const headStage = useHeadStageDetail(drop.id);
   const displayWinningThreshold =
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold) &&
@@ -50,6 +54,15 @@ export default function WaveLeaderboardGalleryItemVotes({
   const isPositive = current >= 0;
   const projected = drop.rating_prediction;
   const votingLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
+  const summaryLabel = t(
+    locale,
+    "waves.leaderboard.grid.voteSummary.standard",
+    {
+      current: formatInteger(locale, current),
+      projected: formatInteger(locale, projected),
+      unit: votingLabel,
+    }
+  );
 
   const getColorClass = () => {
     if (!isPositive) {
@@ -65,11 +78,11 @@ export default function WaveLeaderboardGalleryItemVotes({
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
       <div
         role="group"
-        aria-label={t(locale, "waves.leaderboard.grid.voteSummary.standard", {
-          current: formatInteger(locale, current),
-          projected: formatInteger(locale, projected),
-          unit: votingLabel,
-        })}
+        // The stage is said with the summary: the total is hidden from
+        // assistive tech, so its title isn't read.
+        aria-label={
+          headStage === null ? summaryLabel : `${summaryLabel} ${headStage}`
+        }
         className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2"
       >
         <div
@@ -79,6 +92,7 @@ export default function WaveLeaderboardGalleryItemVotes({
         >
           <span
             className={`tw-text-xs tw-font-semibold tw-tabular-nums sm:tw-text-sm ${getColorClass()}`}
+            title={headStage ?? undefined}
           >
             {formatInteger(locale, current)}
           </span>

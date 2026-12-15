@@ -2,6 +2,7 @@
 
 import React, { Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useChainHeadBoard } from "@/components/chain-waves/useChainHeadBoard";
 import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import { isCompetitionPathname } from "@/helpers/competition.helpers";
 import { getWaveHomeRoute } from "@/helpers/navigation.helpers";
@@ -45,6 +46,7 @@ const MyStreamWave: React.FC<MyStreamWaveProps> = (props) => {
         },
   });
   const wave = waveQuery.data;
+  useChainHeadBoard(wave);
   return (
     <MyStreamWaveQueryContext.Provider value={waveQuery}>
       <WavesMoveScope wave={wave} waveId={wave?.id}>
