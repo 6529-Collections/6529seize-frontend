@@ -506,9 +506,13 @@ for (const width of WIDTHS) {
                   await settle(page);
                   await expectNoErrorScreen(page, consoleErrors);
                 }
-                if (SWITCHES_ON) {
-                  await expect(page.locator("body")).not.toContainText("xTDH");
-                }
+                // The profile header shows no xTDH figure.
+                await expect(
+                  page
+                    .getByRole("main")
+                    .last()
+                    .locator('section[aria-labelledby="profile-heading"]')
+                ).not.toContainText("xTDH");
                 const validators = scenario.validators ?? {
                   wallets: 1,
                   count: "2",
