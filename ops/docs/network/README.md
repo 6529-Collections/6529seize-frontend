@@ -14,7 +14,7 @@ routes, and the 6529 Approvals page.
   Prenodes were shut down; the 6529 validator replaces them.
 - Retired routes: `/xtdh`, the xTDH allocations dashboard, and
   `/network/xtdh`, the xTDH Overview page, redirect permanently to
-  `/network/tdh`, whose FAQ says where xTDH fits.
+  `/network/tdh`.
 - Group scope behavior: `/network` owns scope controls; `/network/activity`
   has no scope controls but can consume active group scope.
 - Saved groups can be searched, created, and applied inline from `/network`

@@ -275,8 +275,7 @@ export function sharedConfig(
           permanent: true,
         },
         // The xTDH allocations dashboard and the xTDH Overview page were
-        // removed; their old links go to the TDH page, which says where xTDH
-        // fits.
+        // removed; their old links go to the TDH page.
         {
           source: "/xtdh",
           destination: "/network/tdh",
