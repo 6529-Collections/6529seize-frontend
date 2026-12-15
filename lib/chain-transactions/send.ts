@@ -5,7 +5,7 @@ import { addressWord } from "@/lib/chain-identity/state";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
-import type { DraftAsk } from "./checkedDraft";
+import type { DraftAsk } from "./draftAsk";
 import type { Cover, HeldFacts, WalletRulesFacts } from "./reads";
 import type { TxState } from "./status";
 
