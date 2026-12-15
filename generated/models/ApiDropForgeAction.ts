@@ -22,6 +22,14 @@ export class ApiDropForgeAction {
     */
     'waiting_for_finalized_supply'?: boolean;
     'manual_transaction'?: ApiDropForgeManualProgress;
+    /**
+    * Confirmations observed for the current automated transaction
+    */
+    'confirmations'?: number;
+    /**
+    * Confirmations required to settle the automated transaction
+    */
+    'required_confirmations'?: number;
     'supply_evidence'?: ApiDropForgeSupplyEvidence;
     'payment_recipient'?: string | null;
     'payment_amount_wei'?: string | null;
@@ -79,6 +87,18 @@ export class ApiDropForgeAction {
             "name": "manual_transaction",
             "baseName": "manual_transaction",
             "type": "ApiDropForgeManualProgress",
+            "format": ""
+        },
+        {
+            "name": "confirmations",
+            "baseName": "confirmations",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "required_confirmations",
+            "baseName": "required_confirmations",
+            "type": "number",
             "format": ""
         },
         {

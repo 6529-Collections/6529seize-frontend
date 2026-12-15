@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
@@ -157,9 +158,12 @@ function DropForgePhaseRootInfoSection({
   rootsLoading: boolean;
   selectedPhaseConfig: LaunchPhaseConfigView | null;
 }>) {
+  const locale = useBrowserLocale();
   if (isPublicPhaseSelected) {
     return null;
   }
+  const addresses = getRootAddressesCount(selectedPhaseConfig?.root);
+  const spots = getRootTotalSpots(selectedPhaseConfig?.root);
 
   return (
     <div className="tw-grid tw-grid-cols-1 tw-gap-4 tw-pt-3 lg:tw-grid-cols-2 lg:tw-gap-x-5">
@@ -189,13 +193,17 @@ function DropForgePhaseRootInfoSection({
         ) : (
           <span className="tw-inline-flex tw-items-center">
             <span>
-              {getRootAddressesCount(selectedPhaseConfig?.root) ?? (
+              {addresses !== null ? (
+                formatInteger(locale, addresses)
+              ) : (
                 <span className="tw-text-rose-300">missing</span>
               )}
             </span>
             <span className="tw-px-1">/</span>
             <span>
-              {getRootTotalSpots(selectedPhaseConfig?.root) ?? (
+              {spots !== null ? (
+                formatInteger(locale, spots)
+              ) : (
                 <span className="tw-text-rose-300">missing</span>
               )}
             </span>
@@ -287,14 +295,14 @@ function DropForgePhaseConfigurationSection({
         status={inlineStatuses?.setup}
         isInitialization={selectedPhase === "phase0"}
         heading={
-          <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-white">
+          <h3 className="tw-m-0 tw-text-base tw-font-medium tw-text-white">
             {t(locale, "dropForge.phaseConfiguration")}
           </h3>
         }
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-2 lg:tw-gap-x-5">
         <DropForgeFieldBox label="Remaining Editions">
-          {manifoldClaim?.remaining ?? "—"}
+          {manifoldClaim ? formatInteger(locale, manifoldClaim.remaining) : "—"}
         </DropForgeFieldBox>
         <DropForgeFieldBox
           label="Cost (ETH)"

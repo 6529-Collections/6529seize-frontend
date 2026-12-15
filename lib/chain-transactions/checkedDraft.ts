@@ -73,6 +73,9 @@ export interface CheckedDraft {
  */
 export const NOT_YET_PROBLEM = "the chain doesn't take this kind of change yet";
 
+/** The most the draft check lets the node's time and this clock differ. */
+export { CLOCK_ROOM_MS } from "./draftHeader";
+
 /** The EIP-712 primary type of the operation `ask` asks for. */
 const primaryOf = (ask: DraftAsk): string =>
   SIGNED_OPS[ask.opType].codec.primaryType;

@@ -3,11 +3,13 @@
 import "@/i18n/namespaces/chain-identity";
 import { useQueryClient } from "@tanstack/react-query";
 import { useContext, useId, useState, type ReactNode } from "react";
+import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { stageWords } from "@/components/competitions/chainDecisionSteps";
 import { COMPETITION_INPUT } from "@/components/competitions/CompetitionState";
+import { useChainResultCount } from "@/components/competitions/useChainResultCount";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
@@ -17,9 +19,11 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import {
+  ChainResultPendingError,
   disqualifyChainEntry,
   MAX_REASON_LENGTH,
 } from "@/lib/chain-waves/moderationWriters";
+import ChainDisqualifyCount from "./ChainDisqualifyCount";
 import { chainIdentityPointer } from "./chainIdentityPointer";
 import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
 import { invalidateChainEntryQueries } from "./useChainEntryWriters";
@@ -31,7 +35,9 @@ import { invalidateChainEntryQueries } from "./useChainEntryWriters";
  * prompt with a fee. A refusal before anything was signed, or the chain's
  * refusal, shows in the dialog, which stays open; a declined prompt shows
  * nothing. Once a block holds it, or it was sent and no block holds it
- * yet, the dialog closes with a toast.
+ * yet, the dialog closes with a toast. While the entry's decision has a
+ * result waiting to be counted, the chain refuses it: the dialog then
+ * offers to count that result first (ChainDisqualifyCount.tsx).
  */
 export default function ChainEntryDisqualifyDialog({
   drop,
@@ -55,7 +61,15 @@ export default function ChainEntryDisqualifyDialog({
   const [reason, setReason] = useState("");
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
   const [error, setError] = useState<ReactNode>(null);
-  const busy = stage !== null;
+  // The entry's decision, once the chain would refuse the disqualification
+  // until its waiting result is counted.
+  const [pending, setPending] = useState<Hex | null>(null);
+  const count = useChainResultCount({
+    decisionId: pending,
+    scope: drop.wave.id,
+    queryScope: { wave_id: drop.wave.id },
+  });
+  const busy = stage !== null || count.stage !== null;
 
   const run = async () => {
     if (busy || config === undefined) {
@@ -63,6 +77,7 @@ export default function ChainEntryDisqualifyDialog({
     }
     setStage("preparing");
     setError(null);
+    setPending(null);
     try {
       const wallet = signer(config);
       await disqualifyChainEntry(config, wallet, {
@@ -90,6 +105,11 @@ export default function ChainEntryDisqualifyDialog({
         // It was sent and may still land: no second one from this dialog.
         setToast({ message: caught.message, type: "warning" });
         onClose();
+        return;
+      }
+      if (caught instanceof ChainResultPendingError) {
+        // The count goes first: the dialog offers it in place of the line.
+        setPending(caught.decisionId);
         return;
       }
       // Null when the wallet declined it: the dialog stays, with no line.
@@ -160,6 +180,7 @@ export default function ChainEntryDisqualifyDialog({
           {error}
         </p>
       )}
+      {pending !== null && <ChainDisqualifyCount state={count} />}
     </MobileWrapperConfirmationDialog>
   );
 }

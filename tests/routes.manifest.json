@@ -1624,6 +1624,10 @@
       },
       "family": "museum-publication"
     },
+    "/museum/network/faq": {
+      "classification": "crawlable",
+      "family": "museum-publication"
+    },
     "/museum/network/organizations/[slug]": {
       "classification": "fixture",
       "fixture": {
