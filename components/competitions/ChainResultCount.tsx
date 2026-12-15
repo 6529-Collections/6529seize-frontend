@@ -1,7 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/chain-identity";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { useCompetition } from "@/contexts/CompetitionContext";
@@ -19,6 +19,7 @@ import { competitionScope } from "@/services/api/competitions-api";
 import { stageWords } from "./chainDecisionSteps";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 import { useChainResultCount } from "./useChainResultCount";
+import { FOCUS_TARGET_CLASS, useFocusFallback } from "./useFocusFallback";
 
 /**
  * A decision's result that is waiting to be counted on the 6529 Network,
@@ -103,6 +104,9 @@ export default function ChainResultCount({
   const action = t(locale, "chainIdentity.waves.settle.action");
   const progress = countProgress(locale, head);
   const more = countsNeeded(locale, head);
+  const firstLine = useRef<HTMLParagraphElement>(null);
+  const countButton = useRef<HTMLButtonElement>(null);
+  const keepFocus = useFocusFallback();
 
   const begin = () => {
     state.clear();
@@ -119,7 +123,11 @@ export default function ChainResultCount({
 
   return (
     <div className="tw-flex tw-max-w-xs tw-flex-col tw-items-start tw-gap-2">
-      <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
+      <p
+        ref={firstLine}
+        tabIndex={-1}
+        className={`tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 ${FOCUS_TARGET_CLASS}`}
+      >
         {t(locale, "chainIdentity.waves.decisionAdmin.waitCounting")}
         {progress !== null && ` ${progress}`}
       </p>
@@ -136,6 +144,9 @@ export default function ChainResultCount({
             className={COMPETITION_BUTTON}
             disabled={busy}
             onClick={state.reread}
+            // Once a read again succeeds, this goes: focus moves to the
+            // count, or, when none is offered, to the first line.
+            {...keepFocus([countButton, firstLine])}
           >
             {t(locale, "chainIdentity.retry")}
           </button>
@@ -148,6 +159,7 @@ export default function ChainResultCount({
       )}
       {state.canCount && (
         <button
+          ref={countButton}
           type="button"
           className={COMPETITION_BUTTON}
           disabled={busy}

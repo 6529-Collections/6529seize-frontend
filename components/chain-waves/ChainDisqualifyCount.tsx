@@ -1,6 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/chain-identity";
+import { useRef } from "react";
 import {
   countProgress,
   countSentLine,
@@ -9,6 +10,10 @@ import {
 import { stageWords } from "@/components/competitions/chainDecisionSteps";
 import { COMPETITION_BUTTON } from "@/components/competitions/CompetitionState";
 import type { ChainResultCountState } from "@/components/competitions/useChainResultCount";
+import {
+  FOCUS_TARGET_CLASS,
+  useFocusFallback,
+} from "@/components/competitions/useFocusFallback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
@@ -31,6 +36,9 @@ export default function ChainDisqualifyCount({
   const more = countsNeeded(locale, head);
   const busy = stage !== null;
   const counted = head !== null && !head.due;
+  const leadLine = useRef<HTMLParagraphElement>(null);
+  const countButton = useRef<HTMLButtonElement>(null);
+  const keepFocus = useFocusFallback();
   let lead = t(locale, "chainIdentity.waves.settle.disqualifyFirst");
   if (progress !== null) {
     lead = `${lead} ${progress}`;
@@ -43,8 +51,10 @@ export default function ChainDisqualifyCount({
   return (
     <div className="tw-mt-4 tw-space-y-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-3">
       <p
+        ref={leadLine}
         role={state.readFailed ? "alert" : undefined}
-        className="tw-m-0 tw-text-sm tw-text-iron-200"
+        tabIndex={-1}
+        className={`tw-m-0 tw-text-sm tw-text-iron-200 ${FOCUS_TARGET_CLASS}`}
       >
         {lead}
       </p>
@@ -54,6 +64,9 @@ export default function ChainDisqualifyCount({
           className={COMPETITION_BUTTON}
           disabled={busy}
           onClick={state.reread}
+          // Once a read again succeeds, this goes: focus moves to the count,
+          // or, when none is offered, to the lead line, in the dialog.
+          {...keepFocus([countButton, leadLine])}
         >
           {t(locale, "chainIdentity.retry")}
         </button>
@@ -75,6 +88,7 @@ export default function ChainDisqualifyCount({
       )}
       {state.canCount && (
         <button
+          ref={countButton}
           type="button"
           className={COMPETITION_BUTTON}
           disabled={busy}

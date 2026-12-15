@@ -427,6 +427,99 @@ describe("the disqualify confirmation", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  describe("focus once a read again succeeds", () => {
+    const waiting = {
+      decisionId: DECISION,
+      counted: true,
+      due: true,
+      occurrence: 4,
+      resultTime: 0,
+      activeEntries: 40,
+      scored: 0,
+      perRequest: 50,
+    };
+
+    /** Opens the count with a failed read, then reads again from "Try again". */
+    const retryFailedRead = async () => {
+      jest
+        .mocked(disqualifyChainEntry)
+        .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+      renderDialog();
+      typeReason("Not the artist's own work.");
+      fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      // A click in a test doesn't move focus as a keyboard press does.
+      retry.focus();
+      fireEvent.click(retry);
+    };
+
+    it("moves focus to Count the result", async () => {
+      jest
+        .mocked(readSettlement)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockResolvedValue(waiting);
+      await retryFailedRead();
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(1)
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Count the result" })
+        ).toHaveFocus()
+      );
+    });
+
+    it("moves focus to the line that says to disqualify now, once the result is counted", async () => {
+      jest
+        .mocked(readSettlement)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockResolvedValue({ ...waiting, due: false, occurrence: 5 });
+      await retryFailedRead();
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Try again" })
+        ).toHaveLength(0)
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryAllByText(
+            "The result is counted. Disqualify the entry now."
+          )[0]
+        ).toHaveFocus()
+      );
+    });
+
+    it("leaves focus in the reason when the person moved it there while the read was out", async () => {
+      let answer: (head: typeof waiting) => void = () => undefined;
+      jest
+        .mocked(readSettlement)
+        .mockResolvedValue(waiting)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockReturnValueOnce(
+          new Promise<typeof waiting>((resolve) => {
+            answer = resolve;
+          })
+        );
+      await retryFailedRead();
+      await waitFor(() => expect(readSettlement).toHaveBeenCalledTimes(2));
+      const reason = screen.getByRole("textbox", { name: "Reason" });
+      reason.focus();
+      // The read answers, and the dialog draws the count and settles.
+      await act(async () => {
+        answer(waiting);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(1)
+      );
+      expect(reason).toHaveFocus();
+    });
+  });
+
   it("closes and says so when the write was sent but no block held it in time", async () => {
     const pending =
       "The disqualification was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";

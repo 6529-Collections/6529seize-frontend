@@ -155,6 +155,75 @@ it("says when where the result stands can't be read, and reads it again", async 
   );
 });
 
+it("moves focus to Count the result once a read again succeeds", async () => {
+  read.mockRejectedValueOnce(new Error("The gateway didn't answer."));
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // A click in a test doesn't move focus as a keyboard press does.
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Count the result" })
+    ).toHaveFocus()
+  );
+});
+
+it("moves focus to the block's first line when a read again finds no result due", async () => {
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockResolvedValue(settlement({ due: false, occurrence: 3 }));
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() =>
+    expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(
+      0
+    )
+  );
+  await waitFor(() => expect(screen.queryAllByText(WAITING)[0]).toHaveFocus());
+});
+
+it("leaves focus where the person moved it while the read was out", async () => {
+  let answer: (head: ChainSettlement) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((resolve) => {
+        answer = resolve;
+      })
+    );
+  render(
+    <>
+      <ChainResultCount decisionId={DECISION} onCounted={onCounted} />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  // The read answers, and the page draws the count and settles.
+  await act(async () => {
+    answer(settlement());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  expect(elsewhere).toHaveFocus();
+});
+
 it("says how far a count under way has got", async () => {
   read.mockResolvedValue(settlement({ scored: 12 }));
   show();
