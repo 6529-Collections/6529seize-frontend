@@ -19,7 +19,7 @@ section includes `Show all brain activity`, which opens `/{user}/brain`.
 ## Location in the Site
 
 - Profile headers on `/{user}` routes that reuse the shared profile header:
-  `/{user}`, `/{user}/brain`, `/{user}/collected`, `/{user}/xtdh`,
+  `/{user}`, `/{user}/brain`, `/{user}/collected`,
   `/{user}/subscriptions`, and `/{user}/proxy`.
 - Wave and direct-message drop headers:
   `/waves/{waveId}` and `/messages/{waveId}`.
