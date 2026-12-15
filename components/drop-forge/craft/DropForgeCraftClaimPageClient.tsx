@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
@@ -44,6 +46,7 @@ export default function DropForgeCraftClaimPageClient({
   const { seizeSettings } = useSeizeSettings();
   const { hasWallet, permissionsLoading, canAccessCraft } =
     useDropForgePermissions();
+  const locale = useBrowserLocale();
   const pageTitle = `Craft Claim #${claimId}`;
 
   const [claim, setClaim] = useState<MintingClaim | null>(null);
@@ -146,7 +149,10 @@ export default function DropForgeCraftClaimPageClient({
         SZN {getClaimSeason(claim) || "—"}
       </span>
       <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-sm tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40">
-        Edition Size {claim.edition_size ?? "—"}
+        Edition Size{" "}
+        {typeof claim.edition_size === "number"
+          ? formatInteger(locale, claim.edition_size)
+          : "—"}
       </span>
     </span>
   );
