@@ -316,14 +316,6 @@ describe("pauseChainDecision", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("refuses in 6529 Desktop before anything is read or signed", async () => {
-    await expect(
-      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
-    ).rejects.toThrow("don't work in 6529 Desktop yet");
-    expect(identityByWallet).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
-  });
-
   it("reads a pause signed that no block held in time as pending", async () => {
     run.mockImplementationOnce(
       async (

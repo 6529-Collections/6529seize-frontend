@@ -64,9 +64,6 @@ jest.mock("@/components/competitions/useChainDecisionAdmin", () => ({
 jest.mock("@/components/chain-identity/useChainSigner", () => ({
   useChainSigner: () => () => MOCK_WALLET,
 }));
-jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
-  useIsDesktopBrowserWallet: () => false,
-}));
 jest.mock("@/lib/chain-waves/decisionAdminWriters", () => ({
   pauseChainDecision: jest.fn(),
   resumeChainDecision: jest.fn(),
@@ -225,7 +222,6 @@ it("pauses with one wallet signature, asking for no written reason", async () =>
       expect.objectContaining({
         decisionId: DECISION,
         scope: "wave",
-        inDesktop: false,
         locale: "en-US",
       })
     )

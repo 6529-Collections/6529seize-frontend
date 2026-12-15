@@ -265,14 +265,19 @@ OTHER. It starts exactly when its signature stops being valid, so no block can
 include it after it starts. A resume removes one pause by its id and version.
 An archive has disposition ARCHIVE.
 
-Ship order for these three: this change merges, then the 6529 Desktop change
-that forwards them. That change builds on the 6529 Desktop entry edit change,
-since this table also holds `SubmissionEdit`. Next comes the website change that
-lets the decision page send them to 6529 Desktop. Until then, the decision page
-in 6529 Desktop says to do it on 6529.io in a web browser. Then 0.1.0-rc.7 is built with the website
-pinned at a commit that has all three. 6529.io can deploy at any time. If
-0.1.0-rc.7 ships without them, the lines here and in the help that say they go
-to the browser page from 0.1.0-rc.7 come out.
+The decision page sends these three in 6529 Desktop as it does on the web. If
+6529 Desktop doesn't sign this website's table of 6529 Network signatures, the
+request isn't sent and nothing is signed: 6529 Desktop says the browser page
+would not sign it and to continue on 6529.io in your browser.
+
+Ship order for these three: this change merges together with the 6529 Desktop
+change that forwards them. That change builds on the 6529 Desktop entry edit
+change, since this table also holds `SubmissionEdit`. Then 0.1.0-rc.7 is built
+with the website pinned at a commit that has both. Released 6529 Desktop builds
+keep their own pinned website and don't send these: use 6529.io in a web
+browser. 6529.io can deploy at any time. If 0.1.0-rc.7 ships without them, the
+lines here and in the help that say they go to the browser page from 0.1.0-rc.7
+come out.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and group or decision settings are not sent this way: they show

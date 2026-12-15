@@ -31,7 +31,11 @@ import {
  * decision that isn't a DRAFT by the wave's controller's. Each checks what
  * the chain would refuse before anything is signed, since a refusal in a
  * block still takes its fee, and returns once a block holds it; its block
- * is then followed until final (inBlockWatch.ts).
+ * is then followed until final (inBlockWatch.ts). In 6529 Desktop the
+ * wallet signs through browser forwarding, as for the other 6529 Network
+ * changes the website's table lists; a 6529 Desktop that doesn't sign them
+ * refuses the request before anything is signed
+ * (walletForwardingPrecheck.ts).
  */
 
 export { PAUSE_LEAD_MS } from "./decisionPauses";
@@ -43,8 +47,6 @@ const NOT_CONTROLLER =
 const NO_WAVE = "This wave isn't on the 6529 Network.";
 const COUNTING =
   "This decision is counting its result. Try again in a few minutes.";
-const IN_DESKTOP =
-  "Pausing, resuming and archiving a decision don't work in 6529 Desktop yet. Nothing was signed. Open this decision on 6529.io in your web browser to do it.";
 const NOT_PAUSABLE =
   "Only a published rank decision with result times can be paused.";
 const ALREADY_PAUSED =
@@ -87,8 +89,6 @@ interface ChainDecisionAdminInput {
   readonly decisionId: string;
   /** 6529.io's id for the wave, which the pages hold the write under. */
   readonly scope: string;
-  /** The wallet signs through 6529 Desktop's browser forwarding. */
-  readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   /** Once the wallet has signed: the write's id and its expiry (ms). */
   readonly onSigned?:
@@ -159,9 +159,6 @@ async function managerContext(
   signal: AbortSignal | undefined
 ): Promise<ManagerContext> {
   input.onStage?.("preparing");
-  if (input.inDesktop === true) {
-    refuse(IN_DESKTOP);
-  }
   await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const decision = await getCheckedDecision(input.decisionId, signal);
