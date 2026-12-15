@@ -778,3 +778,91 @@ it("stops its clock once a sent count's wait is over", async () => {
     jest.useRealTimers();
   }
 });
+
+const STILL =
+  "It still couldn't be read from the 6529 Network. Try again in a moment.";
+
+it("doesn't say it is trying again while a read the page makes on its own is out", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    read
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+      .mockReturnValueOnce(new Promise<ChainSettlement>(() => undefined));
+    show();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    // The page reads again by itself every 30 seconds.
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(retry).toHaveAccessibleName("Try again");
+    expect(retry).not.toHaveAttribute("aria-busy");
+    expect(retry).not.toHaveAttribute("aria-disabled");
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("takes a press while a read the page makes on its own is out, and says so when that read fails", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    let failRead: (error: Error) => void = () => undefined;
+    read
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+      .mockReturnValueOnce(
+        new Promise<ChainSettlement>((_resolve, reject) => {
+          failRead = reject;
+        })
+      );
+    show();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+    // The press waits on the read that is already out.
+    expect(read).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      failRead(new Error("The gateway didn't answer."));
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("status").map((node) => node.textContent)
+      ).toContain(STILL)
+    );
+    expect(retry).toHaveFocus();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("says a failure after a read that answered as a first failure", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    read
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    // The read again finds nothing to read, so the failure goes.
+    await waitFor(() =>
+      expect(screen.queryAllByRole("alert")).toHaveLength(0)
+    );
+    // The page's own read 30 seconds on fails.
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    await waitFor(() =>
+      expect(screen.queryAllByRole("alert")).toHaveLength(1)
+    );
+    expect(
+      screen.queryAllByRole("status").map((node) => node.textContent)
+    ).not.toContain(STILL);
+  } finally {
+    jest.useRealTimers();
+  }
+});

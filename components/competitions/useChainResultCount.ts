@@ -39,11 +39,11 @@ export interface ChainResultCountState {
    * opened, and nothing was read since, also while a read again is out.
    */
   readonly readFailed: boolean;
-  /** After a failed read, a read again is out. */
+  /** "Try again" was pressed after a failed read, and that read is out. */
   readonly rereading: boolean;
   /** "Try again" was pressed, and that read failed too. */
   readonly readFailedAgain: boolean;
-  /** Reads where the result stands again, unless a read again is out. */
+  /** Reads again, unless the read the last press started is out. */
   readonly reread: () => void;
   readonly stage: StepStage | null;
   /** Why the last count didn't go in; null when the wallet declined it. */
@@ -124,11 +124,13 @@ export function useChainResultCount({
   const [note, setNote] = useState<string | null>(null);
   const [fee, setFee] = useState<bigint | null>(null);
   const [now, setNow] = useState(Date.now);
-  // The failures counted when "Try again" was last pressed, and for which
-  // decision, so a failure after the press is said once more.
+  // The failures counted when "Try again" was last pressed, for which
+  // decision, and when a read had last answered. Until a read answers
+  // again, the next failure is the press's own, and is said once more.
   const [retried, setRetried] = useState<{
     readonly decisionId: Hex | null;
     readonly failures: number;
+    readonly answeredAt: number;
   } | null>(null);
   const failuresAtMount = useFailuresAtMount(
     decisionId,
@@ -223,12 +225,22 @@ export function useChainResultCount({
     head === null &&
     settlement.errorUpdatedAt > settlement.dataUpdatedAt &&
     settlement.errorUpdateCount > failuresAtMount;
-  const rereading = readFailed && settlement.isFetching;
-  const readFailedAgain =
-    readFailed &&
+  // The failures at the press, while nothing has been read since it. The
+  // read the page makes every 30 seconds is no press.
+  const pressedAt =
     retried !== null &&
     retried.decisionId === decisionId &&
-    settlement.errorUpdateCount > retried.failures;
+    retried.answeredAt === settlement.dataUpdatedAt
+      ? retried.failures
+      : null;
+  const rereading =
+    readFailed &&
+    settlement.isFetching &&
+    settlement.errorUpdateCount === pressedAt;
+  const readFailedAgain =
+    readFailed &&
+    pressedAt !== null &&
+    settlement.errorUpdateCount > pressedAt;
 
   return {
     head,
@@ -237,7 +249,11 @@ export function useChainResultCount({
     readFailedAgain,
     reread: () => {
       if (!rereading) {
-        setRetried({ decisionId, failures: settlement.errorUpdateCount });
+        setRetried({
+          decisionId,
+          failures: settlement.errorUpdateCount,
+          answeredAt: settlement.dataUpdatedAt,
+        });
         void settlement.refetch();
       }
     },
