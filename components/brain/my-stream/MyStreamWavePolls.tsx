@@ -14,6 +14,7 @@ import useLocalPreference from "@/hooks/useLocalPreference";
 import { useWavePollDrops } from "@/hooks/useWavePollDrops";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveMovedToChain } from "@/hooks/useWavesMovePhase";
+import { isChainPollsEnabled } from "@/lib/chain-waves/config";
 import { t } from "@/i18n/messages";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import type {
@@ -139,7 +140,9 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
   const { leaderboardViewStyle } = useLayout();
   const isPhone = useIsMobileLayoutViewport();
   const locale = useBrowserLocale();
-  const movedToChain = useWaveMovedToChain(wave);
+  // Until new polls open on the 6529 Network, the tab says those made
+  // there don't show here.
+  const chainPollsHidden = useWaveMovedToChain(wave) && !isChainPollsEnabled();
   const [stateFilter, setStateFilter] =
     useLocalPreference<WavePollsStateFilter>(
       `wavePollState_${wave.id}`,
@@ -285,7 +288,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
         </div>
       </div>
 
-      {movedToChain && (
+      {chainPollsHidden && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">
           {t(locale, "wavesMove.chainPolls")}
         </p>
