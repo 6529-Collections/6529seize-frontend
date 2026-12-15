@@ -134,5 +134,11 @@
   "browserConnector.network.cancelChecking": "Checking that this change is still waiting on the 6529 Network…",
   "browserConnector.network.cancelNotWaiting": "Your identity has no such change waiting now: it applied, didn't apply or was cancelled. The 6529 Network would refuse this cancel and still charge its fee, so this page offers nothing to sign. Nothing was signed.",
   "browserConnector.network.cancelLate": "This cancel stays valid too close to when its change applies, on {date} from 00:00 UTC. If a block from then includes it, the 6529 Network applies the change first, then refuses the cancel and still charges its fee, so this page offers nothing to sign. Start the cancel again on your identity page. Nothing was signed.",
-  "browserConnector.network.cancelUnavailable": "This page couldn't read your identity's waiting changes on the 6529 Network, so it can't say which change this cancel stops and offers nothing to sign yet. Nothing was signed."
+  "browserConnector.network.cancelUnavailable": "This page couldn't read your identity's waiting changes on the 6529 Network, so it can't say which change this cancel stops and offers nothing to sign yet. Nothing was signed.",
+  "browserConnector.network.title.GroupCreate": "Make a new group on the 6529 Network, controlled by your identity.",
+  "browserConnector.network.after.GroupCreate": "The 6529 Network shows everyone the group's limits and the wallets it lists or leaves out. Only your identity, its controller, can change the group later.",
+  "browserConnector.network.title.GroupReplace": "Replace the definition of the group {group} on the 6529 Network.",
+  "browserConnector.network.after.GroupReplace": "Waves that follow this group, including waves other people run, use the new definition from then on. The group keeps its controller.",
+  "browserConnector.network.title.ModerationDecide": "Disqualify the entry {entry} in the wave {wave}.",
+  "browserConnector.network.after.ModerationDecide": "A disqualified entry can't win, and this can't be undone. Its voters get those votes back the next time they vote in its decision. The signature holds only a fingerprint of your reason, not the reason itself."
 }

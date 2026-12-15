@@ -114,6 +114,9 @@ const AFTER_KEYS = {
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
   WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
   PolicyCancel: "browserConnector.network.after.PolicyCancel",
+  GroupCreate: "browserConnector.network.after.GroupCreate",
+  GroupReplace: "browserConnector.network.after.GroupReplace",
+  ModerationDecide: "browserConnector.network.after.ModerationDecide",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */

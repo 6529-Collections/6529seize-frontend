@@ -85,6 +85,9 @@ your browser wallet too:
 - Cancelling one of your identity's waiting changes (**Cancel** under
   **Waiting changes** on your identity page), in 6529 Desktop 0.1.0-rc.6 and
   later. See below.
+- Making a group, changing a group in place, and disqualifying an entry, on
+  waves that moved to the 6529 Network, from the 6529 Desktop release whose
+  host forwards them. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change, the browser page shows:
@@ -225,8 +228,56 @@ WavePauseRemove and DecisionArchive to the same table. The two land in either
 order: whichever lands second regenerates the fixtures and the table hash, and
 the 6529 Desktop host changes follow the same order.
 
+A new group (`GroupCreate`) names no ID: the page says that it makes a new
+group on the 6529 Network that your identity controls, that the 6529 Network
+shows everyone its limits and the wallets it lists or leaves out, and that
+only your identity can change it later. A change to a group in place
+(`GroupReplace`) names the group and says that waves that follow it,
+including waves other people run, use the new definition from then on, and
+that the group keeps its controller. Either one's definition is in the
+signed fields. The page signs a group only as the group editor writes it:
+
+- public, with a description (its name and form) that the signature commits
+  to;
+- either the wallets listed alone, at least one, or one to three limits (TDH,
+  REP received and NIC, at most one of each, each from a minimum to a maximum
+  that the form can write), so the group never lets everyone in;
+- at most 16 wallets listed and 16 left out, each a wallet address, in order,
+  with none in both lists;
+- for a change, a named group at its current version, with no new
+  controller.
+
+A disqualification (`ModerationDecide`) names the entry and its wave, with the
+entry's 6529 Network number, its author and the wave's name where 6529 Network
+data has them. The page says that a disqualified entry can't win, that this
+can't be undone, that its voters get those votes back the next time they vote
+in its decision, and that the signature holds only a fingerprint of the
+reason, not the reason itself. It signs only the disqualification of one
+entry, with a reason, that doesn't end.
+
+All three are signed for your identity, by this wallet's own key, on nonce
+lane 0. The 6529 Network checks that your identity controls the group, or
+manages or moderates the wave, when it includes the change.
+
+Ship order for groups and disqualifying (`GroupCreate`, `GroupReplace`,
+`ModerationDecide`):
+
+1. This change merges.
+2. The 6529 Desktop change adds the three operations to its host's table, with
+   the same body checks and this website's fixtures.
+3. The next 6529 Desktop release is built with the website pinned at a commit
+   that has both.
+
+Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
+change first. Making or changing a group and disqualifying an entry still stop
+in 6529 Desktop before anything is signed, with a sentence that says to use
+6529.io in a web browser, until a later website change lifts those stops.
+Setting a new group on a wave changes the wave's groups, which 6529 Desktop
+doesn't send. Whichever of this change and the decision change above lands
+second regenerates the fixtures and the table hash.
+
 Other transfers, the added wallet's own signature, a wave's groups or
-controller, and group or decision settings are not sent this way: they show
+controller, and decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
 browser** for all of them.

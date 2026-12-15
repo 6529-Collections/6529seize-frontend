@@ -1,7 +1,7 @@
 /**
  * Body rules of the operations on waves and decisions: votes, poll
- * answers, entries, settling a decision's due result, and a moved wave's
- * settings.
+ * answers, entries, settling a decision's due result, a moved wave's
+ * settings and disqualifying an entry.
  */
 
 import { networkSettleLane as settleLane } from "./rules";
@@ -236,4 +236,38 @@ export function wavePolicyReplace(body: Json): BodyResult {
     summary: { wave: waveId, document: metadataCid },
     wave,
   };
+}
+
+/** MODERATION_DECIDE's action 1, DISQUALIFY; 2 to 4 are reserved. */
+const DISQUALIFY = 1n;
+
+/**
+ * MODERATION_DECIDE (0x0504) as an entry's Disqualify writes it
+ * (`moderationDisqualify`, `disqualifyChainEntry`): action 1 on one entry,
+ * named with its version, in a named wave at the wave's policy version
+ * (each version 1 or more), with a non-zero commitment to the reason
+ * document and no end (`until` 0). The 6529 Network checks that the
+ * signer's identity manages or moderates the wave, that the entry is in
+ * the running and that its decision isn't counting a result.
+ */
+export function moderationDecide(body: Json): BodyResult {
+  const wave = word(body["waveId"]);
+  const policyVersion = uint(body["policyVersion"], 32);
+  const action = uint(body["action"], 8);
+  const subjects = list(body["subjects"]);
+  const reasonHash = word(body["reasonHash"]);
+  const until = uint(body["until"], 64);
+  if (subjects.length !== 1) return fail();
+  const subject = struct(subjects[0], ["subjectId", "version"]);
+  const entry = word(subject["subjectId"]);
+  const ok =
+    !isZeroWord(wave) &&
+    policyVersion >= 1n &&
+    action === DISQUALIFY &&
+    !isZeroWord(entry) &&
+    uint(subject["version"], 32) >= 1n &&
+    !isZeroWord(reasonHash) &&
+    until === 0n;
+  if (!ok) return fail();
+  return { title: "ModerationDecide", summary: { entry, wave } };
 }
