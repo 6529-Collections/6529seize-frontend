@@ -6,6 +6,7 @@ import { BaseError, getAbiItem, numberToHex, TransactionNotFoundError, type Hex 
 import { historyUnavailableSeen, HistoryUnavailableError, isPrunedHistory, unlessHistory } from "@/lib/stream/history";
 import { readStartItem, scanLogs } from "@/lib/stream/reads";
 import { contentStoreAbi } from "@/lib/stream/abis";
+import { startBlock as r13StartBlock } from "@/lib/stream/generated/r13/addresses";
 
 const mockGetBlockNumber = jest.fn();
 const mockGetLogs = jest.fn();
@@ -49,7 +50,7 @@ beforeEach(() => {
   mockClient.getLogs.mockReset();
   mockClient.getTransaction.mockReset();
   // A head 127 blocks past the r13 start block, so one 45,000-block scan window covers the range.
-  mockClient.getBlockNumber.mockResolvedValue(12_339_900n);
+  mockClient.getBlockNumber.mockResolvedValue(r13StartBlock + 127n);
 });
 
 describe("isPrunedHistory", () => {

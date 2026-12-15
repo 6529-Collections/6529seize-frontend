@@ -74,6 +74,11 @@ interface StreamInstance {
   /** The pages offer collaborators on Independent Stream works (each signs a consent). */
   readonly independentCollaborators: boolean;
   /**
+   * StreamDirectory6529.setUnclaimedPeriod refuses a period under 30 days
+   * (MIN_UNCLAIMED_PERIOD, r13 on). Earlier instances have no minimum.
+   */
+  readonly unclaimedPeriodFloor: boolean;
+  /**
    * The shared test collection's ID once it exists on this instance, so the
    * create flow need not read every collection (anyone can add collections
    * through the gate). Checked by name before use.
@@ -256,6 +261,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: true,
     sdk: SEPOLIA_R13,
     addresses: addressesOf(SEPOLIA_R13),
   },
@@ -271,6 +277,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: false,
     sdk: SEPOLIA_R12,
     addresses: addressesOf(SEPOLIA_R12),
   },
@@ -286,6 +293,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: false,
     sdk: SEPOLIA_R11,
     addresses: addressesOf(SEPOLIA_R11),
   },
@@ -299,6 +307,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: false,
     sharedCollectionId: 2n,
     sdk: sepoliaR10,
     addresses: addressesOf(sepoliaR10),
@@ -313,6 +322,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: false,
     signedReleases: false,
     independentCollaborators: false,
+    unclaimedPeriodFloor: false,
     sharedCollectionId: 4n,
     sdk: SEPOLIA_R9,
     addresses: addressesOf(SEPOLIA_R9),

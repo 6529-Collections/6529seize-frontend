@@ -5,6 +5,17 @@ import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/stream-sepolia";
 
+/**
+ * The edition auction's rule for how many editions a sale sells, for the sale's breadth
+ * margin (out of 100,000). A margin of zero leaves only ties to break. A margin under 1%
+ * keeps its decimals, so it never reads as "within 0%".
+ */
+export function editionCountRule(marginShare: number, locale: SupportedLocale): string {
+  if (marginShare === 0) return t(locale, "streamSepolia.ed.whyRuleTie");
+  const margin = formatNumber(locale, marginShare / 1000, { maximumFractionDigits: 3 });
+  return t(locale, "streamSepolia.ed.whyRule", { margin });
+}
+
 /** An ETH amount with up to six decimals (eight below 0.001), in the viewer's number format. */
 export function formatEth(wei: bigint, locale: SupportedLocale): string {
   const value = Number(formatEther(wei));

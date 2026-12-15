@@ -38,6 +38,15 @@ describe("the r13 instance", () => {
   });
 });
 
+describe("the unclaimed period's 30-day minimum", () => {
+  it("is stated for r13 only: earlier directories have no minimum", () => {
+    const stated = allStreamInstances()
+      .filter((instance) => instance.unclaimedPeriodFloor)
+      .map((instance) => instance.name);
+    expect(stated).toEqual(["r13"]);
+  });
+});
+
 describe("olderInstanceOfToken", () => {
   const instances = allStreamInstances();
   const tokensOf = (name: string) => {
