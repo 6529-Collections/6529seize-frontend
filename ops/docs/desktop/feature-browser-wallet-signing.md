@@ -88,6 +88,8 @@ your browser wallet too:
 - Making a group, changing a group in place, and disqualifying an entry, on
   waves that moved to the 6529 Network, from the 6529 Desktop release whose
   host forwards them. See below.
+- Making a wave or a subwave on the 6529 Network, from the 6529 Desktop release
+  whose host forwards it. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change, the browser page shows:
@@ -255,23 +257,35 @@ in its decision, and that the signature holds only a fingerprint of the
 reason, not the reason itself. It signs only the disqualification of one
 entry, with a reason, that doesn't end.
 
-All three are signed for your identity, by this wallet's own key, on nonce
+A new wave (`WaveCreate`) names no ID: the page says that it makes a new wave
+on the 6529 Network that your identity controls and manages, that the wave's
+name, description and settings are in its document, which the signature names
+by its content ID, and that 6529.io shows the wave once it has copied it from
+the 6529 Network. The page signs a new wave only as **Create Wave** and **New
+subwave** write it: a chat wave with no other controller named, each of its
+three groups (view, chat, admin) a group that follows its latest version, or
+none, and a document under a raw content ID. A subwave's parent is named in
+its document.
+
+All four are signed for your identity, by this wallet's own key, on nonce
 lane 0. The 6529 Network checks that your identity controls the group, or
 manages or moderates the wave, when it includes the change.
 
-Ship order for groups and disqualifying (`GroupCreate`, `GroupReplace`,
-`ModerationDecide`):
+Ship order for groups, disqualifying and new waves (`GroupCreate`,
+`GroupReplace`, `ModerationDecide`, `WaveCreate`):
 
-1. This change merges.
-2. The 6529 Desktop change adds the three operations to its host's table, with
+1. This change merges, and for `WaveCreate` the website change that makes new
+   waves on the 6529 Network too.
+2. The 6529 Desktop change adds the four operations to its host's table, with
    the same body checks and this website's fixtures.
 3. The next 6529 Desktop release is built with the website pinned at a commit
    that has both.
 
 Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
-change first. Making or changing a group and disqualifying an entry still stop
-in 6529 Desktop before anything is signed, with a sentence that says to use
-6529.io in a web browser, until a later website change lifts those stops.
+change first. Making or changing a group, disqualifying an entry and making a
+wave still stop in 6529 Desktop before anything is signed, with a sentence that
+says to use 6529.io in a web browser, until a later website change lifts those
+stops.
 Setting a new group on a wave changes the wave's groups, which 6529 Desktop
 doesn't send. Whichever of this change and the decision change above lands
 second regenerates the fixtures and the table hash.

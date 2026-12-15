@@ -505,6 +505,31 @@ describe("6529 Network signatures", () => {
     }
   });
 
+  it("describes a new wave: for the identity, its groups following their latest version, on lane 0", () => {
+    const described = describeVector(vector("wave-create"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "WaveCreate",
+      title: "WaveCreate",
+      summary: {},
+      principal: `0x${"11".repeat(32)}`,
+      wave: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ WaveCreate: 0 });
+    for (const name of [
+      "wave-create-controller",
+      "wave-create-pinned-group",
+      "wave-create-dag-pb-document",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
   it("has the page's sentence for every accepted vector", () => {
     const messages: Readonly<Record<string, string>> = networkMessages;
     for (const item of vectors) {
@@ -686,7 +711,7 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, and as before without the group and disqualify operations", () => {
+  it("hashes as 6529 Desktop's table, and as before without the group, disqualify and new wave operations", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
       "TABLE_SHA256_FROM_THE_FIXTURE_RUN"
@@ -701,6 +726,7 @@ describe("6529 Network table", () => {
       "GroupCreate",
       "GroupReplace",
       "ModerationDecide",
+      "WaveCreate",
     ]) {
       expect(Object.keys(table.operations)).toContain(operation);
       // Each signs on lane 0 only, as a wave's settings change does.

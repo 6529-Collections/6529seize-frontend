@@ -1,7 +1,7 @@
 /**
  * Body rules of the operations on waves and decisions: votes, poll
  * answers, entries, settling a decision's due result, a moved wave's
- * settings and disqualifying an entry.
+ * settings, disqualifying an entry and making a wave.
  */
 
 import { networkSettleLane as settleLane } from "./rules";
@@ -270,4 +270,33 @@ export function moderationDecide(body: Json): BodyResult {
     until === 0n;
   if (!ok) return fail();
   return { title: "ModerationDecide", summary: { entry, wave } };
+}
+
+/** WAVE_CREATE's waveType 1, CHAT: the only type the chain takes. */
+const WAVE_TYPE_CHAT = 1n;
+
+/**
+ * WAVE_CREATE (0x0501) as Create Wave and New subwave write it
+ * (`waveCreate`): a chat wave with no controller named, which the chain
+ * reads as the signer's identity; three groups, each a group following
+ * its latest version or none (version 0 either way); and the new wave's
+ * document under a raw sha2-256 CIDv1. A subwave's parent is named in its
+ * document, not in the signed fields.
+ */
+export function waveCreate(body: Json): BodyResult {
+  const waveType = uint(body["waveType"], 8);
+  const controller = word(body["controller"]);
+  const groups = [
+    groupRef(body["readGroup"]),
+    groupRef(body["postGroup"]),
+    groupRef(body["adminGroup"]),
+  ];
+  const metadataCid = cid(body["metadataCid"]);
+  const ok =
+    waveType === WAVE_TYPE_CHAT &&
+    isZeroWord(controller) &&
+    groups.every((group) => group.version === 0) &&
+    RAW_SHA256_CID.test(metadataCid);
+  if (!ok) return fail();
+  return { title: "WaveCreate", summary: {} };
 }

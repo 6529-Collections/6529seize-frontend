@@ -12,7 +12,8 @@
  * PolicyCancel, the cancel of one of the identity's waiting changes; then
  * SubmissionEdit, the author's edit of an entry in its first 15 minutes,
  * from rule version 17; then GroupCreate and GroupReplace, making a group
- * and changing it in place, and ModerationDecide, disqualifying an entry);
+ * and changing it in place, ModerationDecide, disqualifying an entry, and
+ * WaveCreate, making a wave or a subwave);
  * everything else (other transfers, the joining wallet's own signature,
  * other cancels, a wave's groups or controller, decision settings)
  * continues in the browser. 6529 Desktop keeps the same
@@ -60,6 +61,7 @@ export const NETWORK_OPERATIONS = [
   "GroupCreate",
   "GroupReplace",
   "ModerationDecide",
+  "WaveCreate",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -71,10 +73,11 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
  * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). A join takes lane 1,
  * where the website holds it (`joins.ts`) while the other wallet signs. The
  * cancel of a waiting change takes lane 0, where the identity page drafts
- * it (`controlChanges.ts`). Making or changing a group and disqualifying
- * an entry take lane 0, where the waves pages draft them (`groupWriters.ts`,
- * `moderationWriters.ts`), as a wave's settings do. Part of the canonical
- * table, so the table hash covers it.
+ * it (`controlChanges.ts`). Making or changing a group, disqualifying an
+ * entry and making a wave take lane 0, where the waves pages draft them
+ * (`groupWriters.ts`, `moderationWriters.ts`, `waveCreateWriters.ts`), as a
+ * wave's settings do. Part of the canonical table, so the table hash covers
+ * it.
  */
 export const NETWORK_OPERATION_LANES: Readonly<
   Partial<Record<NetworkOperation, number>>
@@ -89,6 +92,7 @@ export const NETWORK_OPERATION_LANES: Readonly<
   GroupCreate: 0,
   GroupReplace: 0,
   ModerationDecide: 0,
+  WaveCreate: 0,
 };
 
 /**

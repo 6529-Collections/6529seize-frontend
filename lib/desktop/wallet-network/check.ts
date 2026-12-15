@@ -10,7 +10,8 @@
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
  * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
- * polls, entries, settles, wave settings, disqualifying an entry),
+ * polls, entries, settles, wave settings, disqualifying an entry, making a
+ * wave),
  * `checkGroups.ts` (making and changing a group), `checkTransfer.ts` and
  * `checkDelegation.ts`. `checkValues.ts` holds the value readers and types
  * they share.
@@ -56,6 +57,7 @@ import {
   submissionEdit,
   submissionWithdraw,
   voteSet,
+  waveCreate,
   wavePolicyReplace,
 } from "./checkWaves";
 import {
@@ -237,6 +239,8 @@ function readBody(
       return groupReplace(body);
     case "ModerationDecide":
       return moderationDecide(body);
+    case "WaveCreate":
+      return waveCreate(body);
   }
 }
 

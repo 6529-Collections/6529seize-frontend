@@ -117,6 +117,7 @@ const AFTER_KEYS = {
   GroupCreate: "browserConnector.network.after.GroupCreate",
   GroupReplace: "browserConnector.network.after.GroupReplace",
   ModerationDecide: "browserConnector.network.after.ModerationDecide",
+  WaveCreate: "browserConnector.network.after.WaveCreate",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */

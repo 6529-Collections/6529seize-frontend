@@ -140,5 +140,7 @@
   "browserConnector.network.title.GroupReplace": "Replace the definition of the group {group} on the 6529 Network.",
   "browserConnector.network.after.GroupReplace": "Waves that follow this group, including waves other people run, use the new definition from then on. The group keeps its controller.",
   "browserConnector.network.title.ModerationDecide": "Disqualify the entry {entry} in the wave {wave}.",
-  "browserConnector.network.after.ModerationDecide": "A disqualified entry can't win, and this can't be undone. Its voters get those votes back the next time they vote in its decision. The signature holds only a fingerprint of your reason, not the reason itself."
+  "browserConnector.network.after.ModerationDecide": "A disqualified entry can't win, and this can't be undone. Its voters get those votes back the next time they vote in its decision. The signature holds only a fingerprint of your reason, not the reason itself.",
+  "browserConnector.network.title.WaveCreate": "Make a new wave on the 6529 Network, controlled by your identity.",
+  "browserConnector.network.after.WaveCreate": "Your identity controls the new wave and manages it. Its name, description and settings are in the wave's document, which the signature names by its content ID. 6529.io shows the wave once it has copied it from the 6529 Network."
 }

@@ -1838,6 +1838,86 @@ function moderationRefusals(): NetworkVector[] {
   ];
 }
 
+/**
+ * WAVE_CREATE as Create Wave and New subwave write it (`waveCreate` in
+ * `waveCreateOps.ts`, from the website change that makes new waves on the
+ * 6529 Network): a chat wave with no controller named, each group following
+ * its latest version or none, and the wave's document under a raw CID, on
+ * lane 0. Built with `chainOperation`, field for field as that builder
+ * sends it.
+ */
+const newWave = (patch: Body = {}) =>
+  chainOperation("WAVE_CREATE", "WaveCreate", PRINCIPAL, WALLET_ACTOR, {
+    waveType: 1,
+    controller: null,
+    readGroup: NO_GROUP,
+    postGroup: NO_GROUP,
+    adminGroup: NO_GROUP,
+    metadataCid: WAVE_DOC_CID,
+    ...patch,
+  });
+
+/** New waves both sides accept. */
+function waveCreateAccepted(): NetworkVector[] {
+  return [
+    typedVector("wave-create", signed(newWave()), ok("WaveCreate")),
+    // Chat off: the post group is the admin group.
+    typedVector(
+      "wave-create-groups",
+      signed(
+        newWave({
+          readGroup: { groupId: GROUP, version: 0 },
+          postGroup: { groupId: WAVE_ADMIN_GROUP, version: 0 },
+          adminGroup: { groupId: WAVE_ADMIN_GROUP, version: 0 },
+        })
+      ),
+      ok("WaveCreate")
+    ),
+  ];
+}
+
+/** New waves each rule refuses. */
+function waveCreateRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(newWave(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    refusedBody("wave-create-type-2", { waveType: "2" }),
+    refusedBody("wave-create-controller", { controller: TARGET }),
+    // The website's groups follow their latest version.
+    refusedBody("wave-create-pinned-group", {
+      readGroup: { groupId: GROUP, version: "3" },
+    }),
+    refusedBody("wave-create-version-of-no-group", {
+      adminGroup: { groupId: ZERO_WORD, version: "1" },
+    }),
+    refusedBody("wave-create-empty-document", { metadataCid: "0x" }),
+    // A CID with another codec (dag-pb): the website writes raw documents.
+    refusedBody("wave-create-dag-pb-document", {
+      metadataCid: `0x01701220${"e5".repeat(32)}`,
+    }),
+    typedVector(
+      "wave-create-no-identity",
+      signed(newWave(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "wave-create-join-lane-1",
+      signed(newWave(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "wave-create-session-key",
+      signed(newWave(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -2065,6 +2145,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...cancelAccepted(),
     ...groupAccepted(),
     ...moderationAccepted(),
+    ...waveCreateAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -2301,6 +2382,9 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...groupRefusals(),
     // Disqualify rules (one entry, action 1, a reason, no end, lane 0).
     ...moderationRefusals(),
+    // New wave rules (chat, no controller, latest-version groups, a raw
+    // document CID, lane 0).
+    ...waveCreateRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",
