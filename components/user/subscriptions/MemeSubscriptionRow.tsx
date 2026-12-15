@@ -191,7 +191,10 @@ export default function MemeSubscriptionRow(
     !!props.subscription.subscribed
   );
 
-  const subscribedCount = props.subscription.subscribed_count ?? 1;
+  const subscribedCount = useMemo<number>(
+    () => props.subscription.subscribed_count ?? 1,
+    [props.subscription.subscribed_count]
+  );
   const [savedEdit, setSavedEdit] = useState<{
     previousCount: number;
     count: number;
