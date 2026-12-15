@@ -13,10 +13,11 @@ reference routes, and the 6529 Approvals page.
   `/network/tdh/historic-boosts`, `/network/tdh/consolidation`,
   `/network/definitions`,
   `/network/levels`, and `/network/approvals`.
-- Adjacent xTDH routes owned here: `/network/xtdh` (rules reference) and
-  `/xtdh` (live allocations dashboard).
+- Adjacent xTDH route owned here: `/network/xtdh` (rules reference).
 - Retired route: `/network/prenodes` redirects permanently to `/validator`.
   Prenodes were shut down; the 6529 validator replaces them.
+- Retired route: `/xtdh`, the xTDH allocations dashboard, redirects
+  permanently to `/network/xtdh`.
 - Group scope behavior: `/network` owns scope controls; `/network/activity`
   has no scope controls but can consume active group scope.
 - Saved groups can be searched, created, and applied inline from `/network`
@@ -39,7 +40,6 @@ reference routes, and the 6529 Approvals page.
 
 ### TDH and xTDH
 
-- [xTDH Network Overview](feature-xtdh-network-overview.md)
 - [xTDH Rules and Distribution Formula](feature-xtdh-formulas.md)
 - [Proxy TDH](feature-proxy-tdh.md)
 - [TDH Boost Rules](feature-tdh-boost-rules.md)

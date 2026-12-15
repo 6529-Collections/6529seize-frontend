@@ -231,7 +231,6 @@ const defaultSidebarSections: SidebarSection[] = [
       {
         name: "Network & Reputation",
         items: [
-          { name: "xTDH Allocations Dashboard", href: "/xtdh" },
           { name: "Wave Score", href: "/network/wave-score" },
           { name: "Network Nerd", href: "/network/nerd" },
         ],

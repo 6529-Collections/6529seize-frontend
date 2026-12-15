@@ -999,12 +999,10 @@
         "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
         "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
         "No produced xTDH is intended to disappear; it is allocated to someone.",
-        "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
-        "No page on the site creates, stops or revokes xTDH grants, and the identity page has no xTDH tab."
+        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
       ],
       "canonical_path": "/network/xtdh",
       "related_paths": [
-        "/xtdh",
         "/network"
       ],
       "tags": [
