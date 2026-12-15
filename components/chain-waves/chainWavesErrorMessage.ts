@@ -69,7 +69,9 @@ export type ChainWavesWrite =
   | "group"
   | "decision"
   | "decisionAdmin"
-  | "settings";
+  | "settings"
+  | "poll"
+  | "settle";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -136,6 +138,8 @@ const BY_WRITE: Readonly<
   // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
   // none of the votes' sentences applies to them.
   settings: {},
+  // A count of a result words its own refusals (settleRefusalWords.ts).
+  settle: {},
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
@@ -172,6 +176,19 @@ const BY_WRITE: Readonly<
       "Your identity on the 6529 Network isn't active, so it can't control a group.",
     CATEGORY_NOT_FOUND:
       "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
+  },
+  // POLL_CREATE's checks in a block: 0x1002 for a wave not on the chain,
+  // 0x2501 for a closed wave, 0x1004 for a signer who doesn't manage it,
+  // 0x1001 field 8 for a TDH day that changed after the draft, and 0x261A
+  // POLL_LIMIT for a wave with 16 open polls.
+  poll: {
+    NOT_FOUND: "This wave isn't on the 6529 Network.",
+    WAVE_CLOSED: "This wave is closed, so it can't take new polls.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only the wave's creator and admins can make polls here.",
+    STALE_VERSION:
+      "The daily TDH update ran while you were signing, so the poll wasn't made. Send it again.",
+    POLL_LIMIT: "This wave already has 16 open polls. Wait for one to close.",
   },
   // SUBMISSION_EDIT (rule version 17): its handler's checks, and the
   // refusals before it that an edit can meet.

@@ -160,13 +160,22 @@ describe("About texts", () => {
       ],
       ["statements", ["/museum/network/about/open-museum"]],
       ["standards", ["/museum/network/about/standards"]],
+      ["questions", ["/museum/network/faq"]],
     ]);
     const groups = standardsGroups(aboutTexts);
     expect(
       groups.map((group) => [group.key, group.links.map((link) => link.label)])
     ).toEqual([["museumStandard", ["BagIt", "CAIP-19"]]]);
     expect(standardsAreGrouped(groups)).toBe(false);
-    expect(howTheMuseumWorks({ aboutTexts: [], policies: [] })).toEqual([]);
+  });
+
+  it("keeps the Questions line when the records hold no text", () => {
+    expect(
+      howTheMuseumWorks({ aboutTexts: [], policies: [] }).map((group) => [
+        group.key,
+        group.links.map((link) => [link.label, link.href]),
+      ])
+    ).toEqual([["questions", [["All questions", "/museum/network/faq"]]]]);
   });
 
   it("keeps one Standards line when the records hold only a report", () => {
@@ -175,7 +184,10 @@ describe("About texts", () => {
         aboutTexts: [aboutText("gift-report", "A gift report", "report")],
         policies: [],
       }).map((group) => [group.key, group.links.map((link) => link.href)])
-    ).toEqual([["standards", ["/museum/network/about/standards"]]]);
+    ).toEqual([
+      ["standards", ["/museum/network/about/standards"]],
+      ["questions", ["/museum/network/faq"]],
+    ]);
   });
 
   it("describes a text from its opening, in at most 160 characters", () => {
@@ -463,9 +475,13 @@ describe("About page", () => {
       "/museum/network/about/founding-and-operating-principles",
       "/museum/network/about/open-museum",
       "/museum/network/about/standards",
+      "/museum/network/faq",
     ]);
     expect(section).toHaveTextContent("Founding note.");
     expect(section).toHaveTextContent("Standards.");
+    expect(section).toHaveTextContent(
+      "Questions. How works come in, and how the records are kept on Ethereum and IPFS, where anyone can check them. All questions"
+    );
   });
 
   it("says the signers could not be read when the records name no Safe", async () => {
@@ -479,15 +495,38 @@ describe("About page", () => {
     );
   });
 
-  it("leaves the section out when the records file no text under About", async () => {
+  it("keeps only the Questions line when the records file no text under About", async () => {
     ready([]);
     render(await MuseumAboutPage());
+    const section = screen
+      .getByRole("heading", { level: 2, name: "How the Museum works" })
+      .closest("section") as HTMLElement;
     expect(
-      screen.queryByRole("heading", { name: "How the Museum works" })
-    ).toBeNull();
+      within(section)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.replaceAll(/\s+/gu, " ").trim())
+    ).toEqual([
+      "Questions. How works come in, and how the records are kept on Ethereum and IPFS, where anyone can check them. All questions",
+    ]);
+    expect(
+      within(section).getByRole("link", { name: "All questions" })
+    ).toHaveAttribute("href", "/museum/network/faq");
     expect(
       screen.getByRole("heading", { level: 2, name: "Corrections and contact" })
     ).toBeInTheDocument();
+  });
+
+  it("keeps the Questions line when the registry could not be read", async () => {
+    jest
+      .mocked(getCatalogue)
+      .mockResolvedValue({ status: "unavailable", errorCode: "rpc" });
+    render(await MuseumAboutPage());
+    const section = screen
+      .getByRole("heading", { level: 2, name: "How the Museum works" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(section).getByRole("link", { name: "All questions" })
+    ).toHaveAttribute("href", "/museum/network/faq");
   });
 });
 
@@ -689,6 +728,8 @@ describe("About page from the About statement", () => {
       "Founding note. Statement words on the founding note. Founding and Operating Principles",
       "Statements. Statement words on statements. The Open Museum",
       "Standards. Statement words on standards. All standards",
+      // The statement names no Questions line, so the page adds its own.
+      "Questions. How works come in, and how the records are kept on Ethereum and IPFS, where anyone can check them. All questions",
     ]);
     expect(
       within(section)
@@ -698,8 +739,38 @@ describe("About page from the About statement", () => {
       "/museum/network/about/founding-and-operating-principles",
       "/museum/network/about/open-museum",
       "/museum/network/about/standards",
+      "/museum/network/faq",
     ]);
   });
+
+  // The section on custody under either heading the statement has used:
+  // "Held for the network, forever", then "Held for the network".
+  it.each(["Held for the network, forever", "Held for the network"])(
+    "puts the signers box after the words of the section on custody headed %s",
+    async (heading) => {
+      ready([
+        ...aboutTexts,
+        statement(
+          STATEMENT.replace("## Held for the network, forever", `## ${heading}`)
+        ),
+      ]);
+      render(await MuseumAboutPage());
+      expect(
+        screen.queryByRole("heading", {
+          level: 2,
+          name: "Paid for by the network",
+        })
+      ).toBeNull();
+      const held = sectionOf(heading);
+      const words = within(held).getByText("Statement words on custody.");
+      const box = within(held).getByText(
+        "The signers could not be read from Ethereum."
+      );
+      expect(
+        words.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  );
 
   it("keeps the draft when the statement lacks the section on custody", async () => {
     ready([

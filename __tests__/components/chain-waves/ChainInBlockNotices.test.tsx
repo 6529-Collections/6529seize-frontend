@@ -222,6 +222,75 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names a new poll, and gives its refusals in a poll's own words", async () => {
+    const poll = { primaryType: "PollCreate" } as const;
+    expect(
+      await inBlockNotice("en-US", record("final", poll), "waiting", BEFORE)
+    ).toEqual({ type: "success", title: "Your poll: Done" });
+    for (const [resultName, sentence] of [
+      [
+        "POLL_LIMIT",
+        "This wave already has 16 open polls. Wait for one to close.",
+      ],
+      ["NOT_FOUND", "This wave isn't on the 6529 Network."],
+      ["WAVE_CLOSED", "This wave is closed, so it can't take new polls."],
+      [
+        "NOT_AUTHORIZED_FOR_OBJECT",
+        "Only the wave's creator and admins can make polls here.",
+      ],
+      [
+        "STALE_VERSION",
+        "The daily TDH update ran while you were signing, so the poll wasn't made. Send it again.",
+      ],
+    ] as const) {
+      const notice = await inBlockNotice(
+        "en-US",
+        record("failed", { ...poll, resultName }),
+        "in_block",
+        AFTER
+      );
+      expect(notice).toMatchObject({
+        type: "error",
+        title: "Your poll: Failed",
+      });
+      expect(String(notice?.description)).toContain(sentence);
+    }
+  });
+
+  it("names a count of a result, and gives its refusals in the count's words", async () => {
+    const count = { primaryType: "SettlementRequest" } as const;
+    expect(
+      await inBlockNotice("en-US", record("waiting", count), "in_block", AFTER)
+    ).toMatchObject({ title: "Your result count: Waiting for a block" });
+    const late = await inBlockNotice(
+      "en-US",
+      record("failed", { ...count, resultName: "RESULT_NOT_DUE" }),
+      "in_block",
+      AFTER
+    );
+    expect(late).toMatchObject({
+      type: "error",
+      title: "Your result count: Failed",
+    });
+    expect(String(late?.description)).toContain(
+      "Someone else counted this result first."
+    );
+    const closed = await inBlockNotice(
+      "en-US",
+      record("failed", { ...count, resultName: "DECISION_NOT_OPEN" }),
+      "in_block",
+      AFTER
+    );
+    // An archived decision whose waiting result someone else closed is
+    // refused this way too.
+    expect(String(closed?.description)).toContain(
+      "This decision has no result waiting any more. It was counted or closed before your count arrived."
+    );
+    expect(
+      await inBlockNotice("en-US", record("final", count), "waiting", BEFORE)
+    ).toEqual({ type: "success", title: "Your result count: Done" });
+  });
+
   it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {
     // A REP or NIC rating shares RatingSet with wave REP; it names itself.
     const named = { primaryType: "RatingSet", write: null } as const;

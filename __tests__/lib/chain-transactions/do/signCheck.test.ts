@@ -77,7 +77,10 @@ describe("an entry's look at the draft before it is signed", () => {
         minutes: 7,
         text: "made-up",
         fee: { kind: "amount", units: 25n },
+        fee18: { kind: "amount", units: 25n, decimals: 18 },
         held: { kind: "amount", units: 1234n, asset: ASSET, decimals: 2 },
+        whole: { kind: "amount", units: 7n, asset: ASSET, decimals: 0 },
+        most: { kind: "amount", units: 7n, asset: ASSET, decimals: 18 },
         until: { kind: "date", ms: 1_900_000_000_000 },
       },
     };
@@ -127,6 +130,21 @@ describe("an entry's look at the draft before it is signed", () => {
         throw new Error("the read behind it failed");
       })
     ).toEqual(UNCHECKED);
+  });
+
+  it("fails closed: an answer that throws when it is read signs nothing", () => {
+    const unreadable = {
+      get words(): string {
+        throw new Error("no words to read");
+      },
+    };
+    let outcome: unknown;
+    try {
+      outcome = check(() => unreadable as unknown as DoSay);
+    } catch (error) {
+      outcome = { threw: String(error) };
+    }
+    expect(outcome).toEqual(UNCHECKED);
   });
 
   it.each([
