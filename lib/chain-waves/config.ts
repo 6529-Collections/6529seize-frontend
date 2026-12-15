@@ -53,8 +53,8 @@ export type WavesChainWrite =
 
 /**
  * Whether a write is closed in `phase`: paused for the move, with no chain
- * path for it. Without `kind` (a write not yet sent to the 6529 Network,
- * such as new waves) every paused phase closes it.
+ * path for it. Without `kind` (a write not yet sent to the 6529 Network)
+ * every paused phase closes it.
  */
 export function isWavesWriteClosed(
   phase: WavesMovePhase,
