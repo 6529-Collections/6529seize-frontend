@@ -286,12 +286,16 @@ function WhyThisMany({ detail }: { readonly detail: EditionDetail }) {
     [detail]
   );
   if (candidates.length < 2 || bestRevenue === 0n) return null;
-  const margin = Math.round(detail.sale.terms.marginShare / 1000);
+  // A margin of zero (the launch value from r13) leaves only ties to break.
+  const marginShare = detail.sale.terms.marginShare;
+  const margin = Math.round(marginShare / 1000);
   return (
     <section aria-labelledby="stream-ed-why" className={CARD}>
       <h3 id="stream-ed-why" className={LABEL}>{t(locale, "streamSepolia.ed.why")}</h3>
       <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
-        {t(locale, "streamSepolia.ed.whyRule", { margin })}
+        {marginShare === 0
+          ? t(locale, "streamSepolia.ed.whyRuleTie")
+          : t(locale, "streamSepolia.ed.whyRule", { margin })}
       </p>
       <ul className="tw-m-0 tw-mt-4 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0">
         {candidates.map((candidate, index) => {

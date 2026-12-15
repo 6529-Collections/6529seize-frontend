@@ -113,6 +113,8 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.error.notFound": "This work is not on 6529 Stream.",
   "stream.instance.other": "This browser is set to Stream instance {chosen}. Switch to {current} to bid on this page.",
   "stream.instance.switch": "Switch to {current}",
+  "stream.instance.olderWork": "This work was made on {name}, an earlier Sepolia test instance. Its sales are not in the current list.",
+  "stream.instance.olderWorkOpen": "See it on {name}",
   "stream.facts.title": "About this work",
   "stream.facts.artist": "Artist",
   "stream.facts.editions": "Editions",
