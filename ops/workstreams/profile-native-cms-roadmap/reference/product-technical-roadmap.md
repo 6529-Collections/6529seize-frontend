@@ -2900,7 +2900,7 @@ Backend table/API should support:
 Long-term decentralization:
 
 - Export pointer registry as content-addressed snapshots.
-- Replicate pointer state to the special-purpose 6529 chain.
+- Replicate pointer state to the 6529 Network.
 - Let alternative clients resolve profile site pointers without the 6529 API.
 
 ### Indexing

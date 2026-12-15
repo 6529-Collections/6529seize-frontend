@@ -65,7 +65,7 @@ const STEPS: readonly {
   {
     icon: DAILY,
     title: "It runs by itself",
-    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 chain.",
+    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 Network.",
   },
 ];
 

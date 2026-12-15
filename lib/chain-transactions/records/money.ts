@@ -202,9 +202,42 @@ export const MONEY_RECORDS: Readonly<Record<string, OpWords>> = {
     },
   },
   FEE_SPONSOR_REVOKE: { group: "money" },
-  CHANNEL_OPEN: { group: "money" },
-  CHANNEL_CLAIM: { group: "money" },
-  CHANNEL_CLOSE_COOP: { group: "money" },
+  CHANNEL_OPEN: {
+    group: "money",
+    refused: [
+      "FIELD_RULE",
+      "FIELD_BOUND",
+      "BAD_EXPIRY",
+      "NOT_FOUND",
+      "TARGET_INACTIVE",
+      "OFFER_NOT_MADE",
+      "SERVING_KEY",
+      "PAY_KEY_OF_PROVIDER",
+    ],
+  },
+  CHANNEL_CLAIM: {
+    group: "money",
+    refused: [
+      "NOT_FOUND",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "CHANNEL_STATE",
+      "VOUCHER_EARLY",
+      "OVER_DEPOSIT",
+      "BAD_VOUCHER_SIG",
+      "NO_CHANGE",
+    ],
+  },
+  CHANNEL_CLOSE_COOP: {
+    group: "money",
+    refused: [
+      "NOT_FOUND",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "CHANNEL_STATE",
+      "EXPIRED_AT_EXECUTION",
+      "OVER_DEPOSIT",
+      "BAD_VOUCHER_SIG",
+    ],
+  },
   // Not on the Transactions page's list; a block can still hold them.
   PAYMENT_HOLD: { group: "money" },
   PAYOUT_SET: {

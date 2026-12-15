@@ -17,6 +17,7 @@ const MUSEUM_SITEMAP_INDEX_PATHS = [
   museumRoutes.decisions,
   museumRoutes.essays,
   museumRoutes.about,
+  museumRoutes.faq,
 ] as const;
 
 type SitemapCatalogue = Pick<
