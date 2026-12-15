@@ -88,7 +88,11 @@ export interface DoEntry<R = unknown> {
    * and nothing is read with it (linkParams.ts).
    */
   readonly query?: Readonly<Record<string, (value: string) => boolean>>;
-  /** The chain state the screen reads before the form shows. */
+  /**
+   * The chain state the screen reads before the form shows. Plain data
+   * (JSON values and bigints): the check is keyed on it, and a change
+   * inside a Map or Set would not run it again.
+   */
   readonly reads?: (ctx: DoContext) => Promise<R>;
   /** The values the form starts with, by body field. */
   readonly prefill?: (reads: R, ctx: DoContext) => DoBody;
@@ -122,13 +126,14 @@ export interface DoEntry<R = unknown> {
   ) => DoSay | null;
   /**
    * A refusal only a read can find (whether a work still takes offers):
-   * run once at review, after the reads, the link's params and each pick's
-   * own read, and before the draft is asked for; null when it finds
-   * nothing, else its refusal in words. Nothing is signed until it gives
-   * null: a read that fails means the change couldn't be checked, and the
-   * screen says so and doesn't sign. A change to the body stops it
-   * (`ctx.signal`) and runs it again, so no answer about an older body
-   * shows (reviewCheck.ts).
+   * run when the form is filled in and the guard says nothing, after the
+   * reads, the link's params and each pick's own read, and before the
+   * draft is asked for; null when it finds nothing, else its refusal in
+   * words. Nothing is signed until it gives null: a read that fails means
+   * the change couldn't be checked, and the screen says so and doesn't
+   * sign. A change to the body, to what the picks found or to what the
+   * screen read stops it (`ctx.signal`) and runs it again, so no answer
+   * about an older one shows (useDoCheck.ts).
    */
   readonly check?: (
     body: DoBody,
@@ -624,7 +629,8 @@ export interface DoForm<R = unknown> {
 
 /**
  * A step before signing a change that can't be undone: a tick, or the
- * person types `text` (a handle being given up, say) to go on.
+ * person types `text` (a handle being given up, say) to go on. A `text`
+ * that reads empty keeps Sign off.
  */
 export type DoConfirm<R = unknown> =
   | { readonly kind: "tick"; readonly words: MessageKey }

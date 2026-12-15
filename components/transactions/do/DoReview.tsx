@@ -121,12 +121,12 @@ export function DoReview({
   const busy = phase.kind !== "review";
   const text = confirm?.kind === "type" ? confirm.text(body, reads) : null;
   // Worked out at each render, so text that reads refresh to something new
-  // must be typed again.
+  // must be typed again. An empty text is never met, so Sign stays off.
   let confirmed = true;
   if (confirm?.kind === "tick") {
     confirmed = ticked;
   } else if (confirm?.kind === "type") {
-    confirmed = text !== null && typed === text;
+    confirmed = text !== null && text !== "" && typed === text;
   }
   return (
     <section

@@ -21,10 +21,10 @@ import { entryWith } from "./doScreenTestUtils";
 
 /**
  * The review on a /transactions/do screen stands only for the change it
- * shows: Sign stays off once a read that refreshes makes the entry refuse,
- * a typed confirmation counts only for the text asked for now, the wallet
- * the change was asked for is the one that signs it, and who else signs
- * can't change under it.
+ * shows: Sign stays off once a read that refreshes makes the entry's guard
+ * or its check refuse, a typed confirmation counts only for the text asked
+ * for now and never for an empty one, the wallet the change was asked for
+ * is the one that signs it, and who else signs can't change under it.
  */
 
 let mockConnected: Hex = DO_WALLET;
@@ -120,7 +120,7 @@ const CHECKED = {
   txId: `0x${"aa".repeat(32)}`,
 } as unknown as CheckedDraft;
 
-/** The entry's own words when its guard refuses. */
+/** The entry's own words when its guard or its check refuses. */
 const NO: DoSay = {
   words: "transactions.doScreen.problem.handle" as MessageKey,
 };
@@ -193,6 +193,23 @@ describe("DoScreen: the review stands only for the change it shows", () => {
     expect(mockSign).not.toHaveBeenCalled();
   });
 
+  it("keeps Sign off, and signs nothing, once a read that refreshes makes the entry's check refuse", async () => {
+    const { client } = renderScreen(
+      reading({
+        check: (_body, reads) =>
+          Promise.resolve((reads as Reads).taken ? NO : null),
+      })
+    );
+    const sign = await toReview();
+    expect(sign).toBeEnabled();
+    latest = { ...latest, taken: true };
+    await refresh(client);
+    await waitFor(() => expect(screen.queryByText(NO_TEXT)).not.toBeNull());
+    expect(sign).toBeDisabled();
+    fireEvent.click(sign);
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
   it("signs with the wallet the change was asked for, after another wallet connects", async () => {
     const { rerender } = renderScreen(reading({}));
     const sign = await toReview();
@@ -224,6 +241,21 @@ describe("DoScreen: the review stands only for the change it shows", () => {
     expect(sign).toBeDisabled();
     fireEvent.change(typed, { target: { value: "beta" } });
     expect(sign).toBeEnabled();
+  });
+
+  it("keeps Sign off for a typed confirmation whose text reads empty", async () => {
+    latest = { ...latest, name: "" };
+    renderScreen(
+      reading({
+        confirm: {
+          kind: "type",
+          words: "transactions.doScreen.confirmType" as MessageKey,
+          text: (_body, reads) => (reads as Reads).name,
+        },
+      })
+    );
+    const sign = await toReview();
+    expect(sign).toBeDisabled();
   });
 
   it("takes no change to who else signs while the review is shown", async () => {
