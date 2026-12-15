@@ -213,6 +213,12 @@ it("keeps save off until a field differs from the saved profile: it would still 
   // Typed back to what is saved: nothing to save again.
   fireEvent.change(website, { target: { value: "https://a.test" } });
   expect(save).toBeDisabled();
+  // The save trims each edit, so spaces alone are no change either. These
+  // fail as a value, not as a bare "not disabled".
+  fireEvent.change(website, { target: { value: " https://a.test " } });
+  expect(save).toHaveProperty("disabled", true);
+  fireEvent.change(screen.getByLabelText("About"), { target: { value: "  " } });
+  expect(save).toHaveProperty("disabled", true);
 });
 
 it("says the wallet signs when the fee is above what this browser's key signs on its own", async () => {

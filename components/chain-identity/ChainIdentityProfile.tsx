@@ -21,6 +21,7 @@ import {
   type ProfileDoc,
 } from "@/lib/chain-identity/profileDoc";
 import {
+  changesProfileField,
   nextProfileFields,
   prepareProfileReplace,
   readCurrentProfile,
@@ -138,10 +139,11 @@ export default function ChainIdentityProfile({
     { onMove: onChanged, wallet }
   );
 
-  // Saving with nothing changed would still cost a fee.
+  // Saving with nothing changed would still cost a fee. An edit counts as a
+  // change the way the save counts it.
   const saved = draftOf(current.data?.doc ?? null);
-  const edited = Object.entries(edits).some(
-    ([key, value]) => saved[key as EditedKey] !== value
+  const edited = Object.entries(edits).some(([key, value]) =>
+    changesProfileField(value, saved[key as EditedKey])
   );
 
   const set = (key: EditedKey, value: string) =>

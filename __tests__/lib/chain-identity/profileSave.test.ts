@@ -304,6 +304,26 @@ describe("saving the profile", () => {
     ).toEqual({});
   });
 
+  it("adds no key for spaces alone, and leaves a value the edit trims to", () => {
+    const current = {
+      principal: PRINCIPAL,
+      version: 3,
+      prev: "0x" as const,
+      fields: new Map([["website", "https://a.test"]]),
+    };
+    expect(
+      Object.fromEntries(
+        nextProfileFields(current, {
+          website: " https://a.test ",
+          bio: "  ",
+        })
+      )
+    ).toEqual({ website: "https://a.test" });
+    expect(
+      Object.fromEntries(nextProfileFields(current, { website: "  " }))
+    ).toEqual({ website: "" });
+  });
+
   it("signs, stores, then drafts the next version with prev the current CID", async () => {
     const order: string[] = [];
     const onWalletPrompt = jest.fn(() => order.push("prompt"));
