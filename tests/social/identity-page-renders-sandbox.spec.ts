@@ -73,9 +73,8 @@ const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 
 /**
- * The page's two switches as the server was started: off as they ship
- * (xTDH shown, no Transactions shortcuts), or both on. The same variable
- * the server reads.
+ * The page's switch as the server was started: off as it ships (no
+ * Transactions shortcuts), or on. The same variable the server reads.
  */
 const SWITCHES_ON = process.env["PLAYWRIGHT_IDENTITY_PAGE_SWITCHES"] === "on";
 /** Only these tabs, when set (a comma list, "identity" for the first). */
@@ -489,10 +488,8 @@ for (const width of WIDTHS) {
         );
         // Validators shows on every identity's page, for every visitor.
         expect(hrefs.some((href) => href.endsWith("/validators"))).toBe(true);
-        if (SWITCHES_ON) {
-          // The xTDH switch on: no xTDH tab or figure.
-          expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
-        }
+        // The identity page has no xTDH tab.
+        expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
         const tabsShown = scenario.tabs ?? (ONLY_TABS ? [...ONLY_TABS] : null);
 
         try {
