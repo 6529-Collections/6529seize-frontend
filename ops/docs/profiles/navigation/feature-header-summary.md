@@ -7,7 +7,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 - identity and profile metadata
 - profile actions (edit, follow, direct message, artwork alerts)
 - a **Website** link when a published profile website is available
-- a stats row (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
+- a stats row (`TDH`, `NIC`, `Rep`, `Followers`)
 - a `Following` count beside `Followers` on your own signed-in profile
 - artist activity entry when available
 
@@ -43,11 +43,10 @@ The profile header appears on profile routes under `/{user}` and shows:
      exists, then `Validator since <Month Day, Year>` for a 6529 Network
      validator)
    - About panel (when an About statement exists)
-   - stats row (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
+   - stats row (`TDH`, `NIC`, `Rep`, `Followers`)
 4. Use quick stats:
    - `TDH` -> `/{user}/collected`
    - `NIC` and `Rep` -> `/{user}`
-   - `xTDH` is plain text and opens nothing
    - `Followers` -> opens the followers modal (no route change)
    - `Following` -> opens the identities you follow, on your own signed-in profile
 5. If artist activity exists, a badge appears:
