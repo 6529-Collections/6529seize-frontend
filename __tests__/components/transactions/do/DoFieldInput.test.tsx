@@ -69,7 +69,8 @@ describe("a field of the change screen", () => {
     expect(input.type).toBe("datetime-local");
     // Without a step of one second the browser refuses a time with seconds.
     expect(input.step).toBe("1");
-    expect(input.value).toBe("2027-01-01T00:00:05");
+    // A browser writes 00:00:05; jsdom adds .000 once a time has seconds.
+    expect(input.value).toMatch(/^2027-01-01T00:00:05(\.000)?$/);
   });
 
   it("says an amount of $fake6529 is in $fake6529 with up to 18 places, and says nothing so of another asset's", () => {
