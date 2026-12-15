@@ -11,6 +11,15 @@ import { parseAmount } from "../send";
 /** The network currency's places, and the most an amount may have. */
 export const CURRENCY_DECIMALS = 18;
 
+/** Digits without their trailing zeros, read once from the end. */
+function withoutTrailingZeros(digits: string): string {
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === "0") {
+    end -= 1;
+  }
+  return digits.slice(0, end);
+}
+
 /** An amount in base units, written exactly: "1,234.5" for 1234.5. */
 export function exactAmount(
   units: bigint,
@@ -23,7 +32,7 @@ export function exactAmount(
   const fraction =
     decimals === 0
       ? ""
-      : (size % scale).toString().padStart(decimals, "0").replace(/0+$/, "");
+      : withoutTrailingZeros((size % scale).toString().padStart(decimals, "0"));
   return [sign, whole, fraction === "" ? "" : ".", fraction].join("");
 }
 

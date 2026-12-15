@@ -103,7 +103,7 @@ export function wholeNumber(
   if (digits.includes(",") && !groupsOk(digits)) {
     return say(`${P}.whole`);
   }
-  const plain = text.replace(/,/g, "");
+  const plain = text.replaceAll(",", "");
   if (!/^-?\d{1,78}$/.test(plain)) {
     return say(`${P}.whole`);
   }
@@ -380,9 +380,7 @@ export function opsOf(typed: Typed, type: CeType): Parsed {
     ? (typed as readonly Typed[]).map(textOf)
     : [textOf(typed)];
   const codes = [
-    ...new Set(
-      texts.filter((t) => /^0x[0-9a-f]{4}$/i.test(t)).map((t) => Number(t))
-    ),
+    ...new Set(texts.filter((t) => /^0x[0-9a-f]{4}$/i.test(t)).map(Number)),
   ].sort((a, b) => a - b);
   if (codes.length === 0) {
     return EMPTY;

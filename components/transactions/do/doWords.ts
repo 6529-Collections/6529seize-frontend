@@ -70,7 +70,7 @@ export function helpText(
 
 /** A field's help key part, from its path. */
 export const fieldHelpPart = (path: string): string =>
-  `fields.${path.replace(/\[\]/g, "")}.help`;
+  `fields.${path.replaceAll("[]", "")}.help`;
 
 /**
  * The words for a choice or a flag: the entry's help block's
@@ -87,7 +87,7 @@ export function choiceText(
     helpText(
       locale,
       row,
-      `fields.${path.replace(/\[\]/g, "")}.choices.${choice.value}`
+      `fields.${path.replaceAll("[]", "")}.choices.${choice.value}`
     ) ?? t(locale, choice.words)
   );
 }

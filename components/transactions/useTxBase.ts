@@ -81,7 +81,13 @@ const accountQuery = (account: string | null) => ({
 export function useAccountLookups(
   typed: readonly string[]
 ): ReadonlyMap<string, AccountAnswer> {
-  const now = [...new Set(typed.map((text) => text.trim()))].sort();
+  // Code-unit order, as .sort() gave, with the comparison written out.
+  const now = [...new Set(typed.map((text) => text.trim()))].sort((a, b) => {
+    if (a === b) {
+      return 0;
+    }
+    return a < b ? -1 : 1;
+  });
   const settled = new Set(useDebouncedValue(now.join("\n"), 300).split("\n"));
   const asked = now.filter((text) => settled.has(text));
   const handles = asked.map(handleTyped);
