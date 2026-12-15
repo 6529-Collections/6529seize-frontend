@@ -475,6 +475,20 @@ describe("countChainResult", () => {
     expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
   });
 
+  it("keeps another page's hold when the gateway refuses a count before its signature", async () => {
+    run.mockImplementationOnce(async () => {
+      // Another page signs its count while this one is drafted, and the
+      // gateway refuses this one's draft.
+      holdCount(settlement(), EXPIRES);
+      throw new ChainGatewayError(400, "BAD_REQUEST", "draft refused");
+    });
+    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
+      "draft refused"
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+    expect(countHeldUntil(settlement(), NOW)).toBe(EXPIRES);
+  });
+
   it("asks no wallet when another page's count was signed during this one's draft", async () => {
     const theirs = NOW + 300_000;
     run.mockImplementationOnce(
