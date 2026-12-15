@@ -1907,7 +1907,7 @@ function isExpectedCreateWaveVotingConfig(
       "signature_required",
     ]) &&
     hasKnownSandboxGroupScope(voting) &&
-    voting.credit_type === "TDH_PLUS_XTDH" &&
+    voting.credit_type === "TDH" &&
     voting.credit_scope === "WAVE" &&
     voting.credit_category === null &&
     voting.creditor_id === null &&
