@@ -64,6 +64,11 @@ export interface CuratedWorkContext {
   /** The wallet the run was started with. Every step refuses another account. */
   readonly artist: Address;
   readonly media: StoredFile;
+  /**
+   * The art's address on IPFS, when it is stored there. Its file is then registered without its
+   * bytes, and the artist links this address once the sale has started.
+   */
+  readonly artUri?: string | undefined;
   readonly record: StoredFile;
   /** The instance's shared test collection, or null until it is created (once, by the first run). */
   collectionId: bigint | null;
@@ -665,7 +670,11 @@ function readFacts(tokenId: bigint) {
   });
 }
 
-/** The starter opened the record; this marks the media complete on chain so wallets show the art. */
+/**
+ * The starter opened the record; this marks the media complete on chain so wallets show the art.
+ * Art stored on IPFS is only registered on chain and can never be marked complete, so the mark is
+ * sent only when the contract would take it.
+ */
 export async function completeCuratedRecord(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
   const { item, mediaList, tokenId } = await ensureCuratedStarted(context, io.account);
   const instance = getStreamInstance();
@@ -682,7 +691,19 @@ export async function completeCuratedRecord(context: CuratedWorkContext, io: Cre
     sent = true;
   }
   // Read again: someone may have completed it in between.
-  if (!(await readFacts(tokenId)).onChainComplete) {
+  const completable =
+    !(await readFacts(tokenId)).onChainComplete &&
+    (await getStreamClient()
+      .simulateContract({
+        address: instance.addresses.workFacts,
+        abi: workFactsAbi,
+        functionName: "markOnChainComplete",
+        args: [instance.addresses.stream, tokenId],
+        account: io.account,
+      })
+      .then(() => true)
+      .catch(() => false));
+  if (completable) {
     await io.send(
       streamTx({
         address: instance.addresses.workFacts,

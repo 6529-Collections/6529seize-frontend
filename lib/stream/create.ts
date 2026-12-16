@@ -57,6 +57,11 @@ export interface IndependentWorkContext {
   readonly token: Address;
   readonly editionsToken: Address | null;
   readonly media: StoredFile;
+  /**
+   * The art's address on IPFS, when it is stored there. Its file is then registered without its
+   * bytes, and the artist links this address once the sale has started.
+   */
+  readonly artUri?: string | undefined;
   readonly record: StoredFile;
   /** Royalty on later sales, out of 100,000. */
   readonly royaltyRate: number;

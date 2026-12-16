@@ -13,6 +13,7 @@ import { getStreamClient } from "@/lib/stream/client";
 import { estimateCreateGas, makePreview, recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
 import type { WorkExtras } from "@/lib/stream/create";
 import { collaboratorsOf, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import type { ArtPins, PinnedArt } from "@/lib/stream/ipfsArt";
 import { getStreamInstance } from "@/lib/stream/instances";
 
 import { formatEth, shortAddress } from "./format";
@@ -21,7 +22,13 @@ export const FIELD_LABEL = "tw-mb-1.5 tw-block tw-text-sm tw-font-semibold tw-te
 export const HINT = "tw-m-0 tw-mt-1.5 tw-text-xs tw-text-iron-500";
 export const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
-export type StoredFiles = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
+export type StoredFiles = {
+  readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly extras: WorkExtras;
+  /** The art's address on IPFS when it is stored there; `media` is then the pinned file, registered without its bytes. */
+  readonly artUri: string | null;
+};
 
 /** One work of a draft: the main one, or one of the more works in its package. */
 type DraftWork = { readonly media: NonNullable<Draft["media"]>; readonly title: string; readonly description: string };
@@ -37,10 +44,14 @@ async function extraFiles(draft: Draft, media: DraftWork["media"]): Promise<Work
   return { license, preview, previewSkipped: draft.preview && !small };
 }
 
-/** A work's art, JSON record and extra files; the license and preview choice are the draft's. */
-async function workFiles(draft: Draft, work: DraftWork, viewer: Address): Promise<StoredFiles> {
+/**
+ * A work's art, JSON record and extra files; the license and preview choice are the draft's.
+ * Art pinned on IPFS is the pinned bytes, so the work records the hash of what its address serves.
+ */
+async function workFiles(draft: Draft, work: DraftWork, viewer: Address, pin: PinnedArt | null): Promise<StoredFiles> {
+  const art = pin ?? work.media;
   const [media, record, extras] = await Promise.all([
-    toStoredFile(work.media.bytes, work.media.mimeType),
+    toStoredFile(art.bytes, art.mimeType),
     toStoredFile(
       recordBytes({
         name: work.title.trim(),
@@ -53,7 +64,7 @@ async function workFiles(draft: Draft, work: DraftWork, viewer: Address): Promis
     ),
     extraFiles(draft, work.media),
   ]);
-  return { media, record, extras };
+  return { media, record, extras, artUri: pin?.uri ?? null };
 }
 
 /** Every work of a draft in package order: the main work first, then the more works. */
@@ -71,16 +82,18 @@ function draftWorks(draft: Draft): DraftWork[] | null {
  */
 export function useStoredFiles(
   draft: Draft,
-  viewer: Address
+  viewer: Address,
+  pins?: ArtPins | null
 ): { files: StoredFiles | null; failed: boolean; retry: () => void } {
-  const { works, failed, retry } = useWorkFiles(draft, viewer);
+  const { works, failed, retry } = useWorkFiles(draft, viewer, pins);
   return { files: works?.[0] ?? null, failed, retry };
 }
 
-/** Every work's files (the main work first), prepared once per run. */
+/** Every work's files (the main work first), prepared once per run. `pins` holds the art already pinned on IPFS, by work. */
 export function useWorkFiles(
   draft: Draft,
-  viewer: Address
+  viewer: Address,
+  pins?: ArtPins | null
 ): { works: StoredFiles[] | null; failed: boolean; retry: () => void } {
   const [files, setFiles] = useState<StoredFiles[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -89,7 +102,7 @@ export function useWorkFiles(
     const works = draftWorks(draft);
     if (!works) return undefined;
     let active = true;
-    Promise.all(works.map((work) => workFiles(draft, work, viewer)))
+    Promise.all(works.map((work, index) => workFiles(draft, work, viewer, pins?.[index] ?? null)))
       .then((prepared) => {
         // A run keeps its first files, so a re-render never swaps them mid-run.
         if (active) setFiles((current) => current ?? prepared);
@@ -100,7 +113,7 @@ export function useWorkFiles(
     return () => {
       active = false;
     };
-  }, [draft, viewer, attempt]);
+  }, [draft, viewer, pins, attempt]);
   return {
     works: files,
     failed: failed && !files,
@@ -195,6 +208,7 @@ export function RunHeader({
               curated,
               newCollection: newCollection && index === 0,
               editions,
+              artOnIpfs: work.artUri !== null,
             }),
           0n
         ) * gasPrice.data;

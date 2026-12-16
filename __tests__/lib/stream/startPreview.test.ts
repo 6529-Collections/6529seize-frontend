@@ -1,9 +1,10 @@
 /**
  * @jest-environment node
  */
-import { FILE_ROLE } from "@6529-collections/stream-sdk";
+import * as sdk from "@6529-collections/stream-sdk";
 import { sha256, toHex, type Hex } from "viem";
 
+import { singleBlockIpfsUri } from "@/lib/stream/ipfs";
 import { buildItem, mediaListOf } from "@/lib/stream/item";
 import { readStartPreview } from "@/lib/stream/startFile";
 
@@ -14,6 +15,11 @@ jest.mock("@/lib/stream/clientSource", () => ({
   STREAM_CHAIN: { id: 11_155_111 },
 }));
 jest.mock("@/lib/stream/reads", () => ({ scanLogs: jest.fn() }));
+// The SDK's own tests cover how `fetchFile` checks a gateway's bytes against a file's manifest.
+jest.mock("@6529-collections/stream-sdk", () => ({ ...jest.requireActual("@6529-collections/stream-sdk"), fetchFile: jest.fn() }));
+
+const mockFetchFile = jest.mocked(sdk.fetchFile);
+const { FILE_ROLE, FileVerificationError, LOCATOR_KIND } = sdk;
 
 const ART = new Uint8Array([1, 2, 3, 4]);
 const SMALL = new Uint8Array([9, 8, 7]);
@@ -37,6 +43,10 @@ interface Stored {
   readonly bytes: Uint8Array;
   readonly mimeType: string;
   readonly complete: boolean;
+  /** Pieces of an incomplete file that are not on chain (all of them, for a file that was only registered). */
+  readonly missing?: readonly bigint[];
+  /** How many pieces the file has (one, unless a test says so). */
+  readonly pieces?: bigint;
 }
 
 /** The content store as the pages read it: a file's facts, whether all of it is stored, and its bytes. */
@@ -45,8 +55,15 @@ function store(files: Record<Hex, Stored>) {
     const file = files[args[0]];
     if (!file) return Promise.reject(new Error("unknown file"));
     if (functionName === "fileInfo") {
-      return Promise.resolve({ length: BigInt(file.bytes.length), encoding: 0, sha256Hash: sha256(file.bytes), mimeType: file.mimeType });
+      return Promise.resolve({
+        length: BigInt(file.bytes.length),
+        chunkCount: file.pieces ?? 1n,
+        encoding: 0,
+        sha256Hash: sha256(file.bytes),
+        mimeType: file.mimeType,
+      });
     }
+    if (functionName === "missingChunks") return Promise.resolve(file.complete ? [] : (file.missing ?? [0n]));
     if (functionName === "isComplete") return Promise.resolve(file.complete);
     // The contract's read reverts while a piece is missing.
     if (functionName === "read") return file.complete ? Promise.resolve(toHex(file.bytes)) : Promise.reject(new Error("ChunkMissing"));
@@ -56,7 +73,12 @@ function store(files: Record<Hex, Stored>) {
 
 const dataUrl = (bytes: Uint8Array, mimeType: string) => `data:${mimeType};base64,${Buffer.from(bytes).toString("base64")}`;
 
-beforeEach(() => mockClient.readContract.mockReset());
+beforeEach(() => {
+  mockClient.readContract.mockReset();
+  mockFetchFile.mockReset();
+  // No gateway has the file, unless a test says so.
+  mockFetchFile.mockRejectedValue(new FileVerificationError("no source passed", ["ipfs: HTTP 404"]));
+});
 
 describe("readStartPreview", () => {
   it("lists a preview file after the art", () => {
@@ -74,7 +96,10 @@ describe("readStartPreview", () => {
       description: "The last one home.",
       image: dataUrl(ART, "image/png"),
       artStored: true,
+      artOffChain: false,
+      artFromIpfs: false,
     });
+    expect(mockFetchFile).not.toHaveBeenCalled();
   });
 
   it("shows the work's preview, and says the art is not all stored, when a piece of the art is missing", async () => {
@@ -115,7 +140,51 @@ describe("readStartPreview", () => {
       description: null,
       image: null,
       artStored: false,
+      artOffChain: true,
+      artFromIpfs: false,
     });
+  });
+
+  it("shows art kept on IPFS, read at the address its hash gives and checked", async () => {
+    const plain = { ...draft, preview: undefined };
+    store({
+      [ART_ID]: { bytes: ART, mimeType: "image/png", complete: false },
+      [RECORD_ID]: { bytes: RECORD, mimeType: "application/json", complete: true },
+    });
+    mockFetchFile.mockResolvedValue({ bytes: ART, mimeType: "image/png", sha256: sha256(ART), source: "ipfs" } as never);
+    await expect(readStartPreview({ item: buildItem(plain), media: mediaListOf(plain) })).resolves.toMatchObject({
+      image: dataUrl(ART, "image/png"),
+      artStored: false,
+      artOffChain: true,
+      artFromIpfs: true,
+    });
+    // A work that waits has no linked address yet: a one-block file is asked for by the address its hash names.
+    const [, , fileId, options] = mockFetchFile.mock.calls[0]!;
+    expect(fileId).toBe(ART_ID);
+    expect(options).toMatchObject({ sources: ["ipfs"], locators: [{ kind: LOCATOR_KIND.IPFS, uri: singleBlockIpfsUri(sha256(ART)) }] });
+  });
+
+  it("does not show IPFS bytes that are not the art the start names", async () => {
+    const plain = { ...draft, preview: undefined };
+    store({
+      [ART_ID]: { bytes: ART, mimeType: "image/png", complete: false },
+      [RECORD_ID]: { bytes: RECORD, mimeType: "application/json", complete: true },
+    });
+    mockFetchFile.mockResolvedValue({ bytes: SMALL, mimeType: "image/png", sha256: sha256(SMALL), source: "ipfs" } as never);
+    await expect(readStartPreview({ item: buildItem(plain), media: mediaListOf(plain) })).resolves.toMatchObject({
+      image: null,
+      artFromIpfs: false,
+    });
+  });
+
+  it("tells art that is half stored from art that was registered to be kept off chain", async () => {
+    store({
+      [ART_ID]: { bytes: ART, mimeType: "image/png", complete: false, pieces: 2n, missing: [1n] },
+      [SMALL_ID]: { bytes: SMALL, mimeType: "image/webp", complete: true },
+      [RECORD_ID]: { bytes: RECORD, mimeType: "application/json", complete: true },
+    });
+    // One of its two pieces is on chain: a create run that stopped, not art kept off chain.
+    await expect(readStartPreview(start)).resolves.toMatchObject({ image: dataUrl(SMALL, "image/webp"), artStored: false, artOffChain: false });
   });
 
   it("does not call the art missing when the read itself fails", async () => {

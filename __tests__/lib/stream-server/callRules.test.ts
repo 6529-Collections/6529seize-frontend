@@ -48,7 +48,7 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   ],
   assetAllowlistAbi: ["incrementFloor", "isActive", "openingBid"],
   consolidationAdapterAbi: ["isConsolidated"],
-  contentStoreAbi: ["chunkHash", "chunkPointer", "fileInfo", "isComplete", "read", "readChunk"],
+  contentStoreAbi: ["chunkHash", "chunkPointer", "fileInfo", "isComplete", "missingChunks", "read", "readChunk"],
   economicsResolverAbi: ["economics", "museum", "networkFeeRecipient"],
   englishAuctionAbi: [
     "RESTART_DELAY", "allowlist", "auction", "auctionClock", "claimable", "config", "minimumBid", "paused",
@@ -109,6 +109,8 @@ const PAGE_WRITES: Readonly<Record<string, readonly string[]>> = {
   splitLedgerAbi: ["release", "releaseWithAuthorization", "revokeNonce"],
   streamWorkFacts6529Abi: ["markOnChainComplete", "open"],
   uniformEditionAuctionAbi: ["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"],
+  // Linking art stored on IPFS: sent by the artist's wallet itself, never inside a multicall.
+  workDeliveryAbi: ["addLocator"],
   workRulesAbi: ["finalize", "setRecord"],
 };
 
@@ -143,7 +145,6 @@ const SDK_ONLY: Readonly<Record<string, string>> = {
   "revenueEscrowAbi.flush": "flushEscrow",
   "splitLedgerAbi.releaseTo": "releaseFromVaultTo",
   "uniformEditionAuctionAbi.claimBidFor": "claimEditionBidFor",
-  "workDeliveryAbi.addLocator": "addLocator",
   "workRulesAbi.renounce": "renouncePowers",
 };
 

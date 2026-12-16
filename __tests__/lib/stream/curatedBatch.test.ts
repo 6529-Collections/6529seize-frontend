@@ -7,7 +7,7 @@ import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 import { contentStoreAbi, packageRegistryAbi, saleStarterAbi, workFactsAbi } from "@/lib/stream/abis";
 import { MULTICALL3 } from "@/lib/stream/batch";
 import { toStoredFile } from "@/lib/stream/content";
-import { curatedPrompts, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
+import { curatedPrompts, linkCuratedArt, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
 import * as curatedCreate from "@/lib/stream/curatedCreate";
 import type { CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { prepareCuratedPackage } from "@/lib/stream/curatedPackage";
@@ -46,10 +46,12 @@ interface Chain {
   /** Item hash of each minted work, with its token. */
   readonly minted: Map<Hex, bigint>;
   readonly complete: Set<bigint>;
+  /** The IPFS addresses linked to each token's art. */
+  readonly links: Map<bigint, string[]>;
 }
 
 function newChain(): Chain {
-  return { pieces: new Set(), files: new Set(), registered: false, accepted: false, minted: new Map(), complete: new Set() };
+  return { pieces: new Set(), files: new Set(), registered: false, accepted: false, minted: new Map(), complete: new Set(), links: new Map() };
 }
 
 function serve(chain: Chain) {
@@ -75,6 +77,8 @@ function serve(chain: Chain) {
         return Promise.resolve([CC0, "0x"]);
       case "factsOf":
         return Promise.resolve({ opened: true, onChainComplete: chain.complete.has(args![1] as bigint) });
+      case "locators":
+        return Promise.resolve((chain.links.get(args![1] as bigint) ?? []).map((uri) => ({ kind: 2, uri })));
       default:
         return Promise.reject(new Error(`unexpected read ${functionName}`));
     }
@@ -145,11 +149,16 @@ function apply(chain: Chain, runs: readonly CuratedWorkContext[], call: { name: 
     chain.minted.set(next.itemHash!, TOTAL_MINTED + BigInt(chain.minted.size) + 1n);
   }
   if (call.name === "markOnChainComplete") chain.complete.add(call.args[1] as bigint);
+  if (call.name === "addLocator") {
+    const [, tokenId, , locator] = call.args as [Hex, bigint, Hex, { uri: string }];
+    chain.links.set(tokenId, [...(chain.links.get(tokenId) ?? []), locator.uri]);
+  }
 }
 
-async function work(seed: number, artBytes: number): Promise<CuratedWorkContext> {
+async function work(seed: number, artBytes: number, artUri?: string): Promise<CuratedWorkContext> {
   return {
     artist: ARTIST,
+    artUri,
     // No two pieces of a file alike: the content store keeps a repeated piece once.
     media: await toStoredFile(Uint8Array.from({ length: artBytes }, (_unused, index) => (seed + index) % 251), "image/png"),
     record: await toStoredFile(new Uint8Array([seed, 4, 5]), "application/json"),
@@ -159,8 +168,8 @@ async function work(seed: number, artBytes: number): Promise<CuratedWorkContext>
 }
 
 /** A run whose item and root are built, as the page's first step leaves it. */
-async function prepared(seeds: readonly [number, number][]): Promise<CuratedWorkContext[]> {
-  const runs = await Promise.all(seeds.map(([seed, bytes]) => work(seed, bytes)));
+async function prepared(seeds: readonly [number, number, string?][]): Promise<CuratedWorkContext[]> {
+  const runs = await Promise.all(seeds.map(([seed, bytes, artUri]) => work(seed, bytes, artUri)));
   serve(newChain());
   await prepareCuratedPackage(runs, ARTIST);
   return runs;
@@ -309,6 +318,97 @@ describe("a curated run that stops before the start", () => {
     await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
     expect(io.signTypedData).toHaveBeenCalledTimes(2);
     expect(sent[1]!.map((call) => call.name)).toEqual(["start", "markOnChainComplete"]);
+  });
+});
+
+describe("a curated run with art on IPFS", () => {
+  const URI = "ipfs://bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku";
+  // Twelve pieces: on chain this art would take eleven transactions of its own.
+  const ART_BYTES = 12 * FULL_PIECE;
+
+  it("registers the art without its bytes, never marks it complete, and links it in one more transaction", async () => {
+    const runs = await prepared([[10, ART_BYTES, URI]]);
+    const chain = newChain();
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+
+    // Two signatures and two transactions, counted before the first prompt: the run, then the link.
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 2, artTransactions: 0 });
+    // None of the art's pieces goes on chain.
+    await expect(storeCuratedArt(runs, io, { start: true })).resolves.toBe(false);
+    await signCurated(runs, io, { start: true });
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
+    expect(sent).toHaveLength(1);
+    // One piece (the record's), both files registered, and no completion mark: the art is not on chain.
+    expect(sent[0]!.map((call) => call.name)).toEqual([
+      "writeChunk",
+      "registerManifest",
+      "registerManifest",
+      "registerPackage",
+      "acceptPackage",
+      "start",
+    ]);
+    // The art is registered by its fingerprint: every piece's hash, the pinned bytes' length and SHA-256.
+    const registered = sent[0]!.filter((call) => call.name === "registerManifest").map((call) => call.args);
+    const art = registered.find((args) => args[4] === runs[0]!.media.sha256)!;
+    expect(art[0]).toHaveLength(12);
+    expect(art[1]).toBe(BigInt(ART_BYTES));
+    expect(chain.pieces.size).toBe(1);
+
+    // One transaction is left, and it is the link, sent by the artist's wallet itself.
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 0, transactions: 1, artTransactions: 0 });
+    await expect(linkCuratedArt(runs, io)).resolves.toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual([
+      {
+        name: "addLocator",
+        args: [getStreamInstance().addresses.stream, TOTAL_MINTED + 1n, runs[0]!.media.fileId, { kind: 2, uri: URI }],
+      },
+    ]);
+    expect(io.send.mock.calls[1]![0].address).toBe(getStreamInstance().addresses.workDelivery);
+
+    // Run again: nothing is sent, and nothing is left to count.
+    await expect(linkCuratedArt(runs, io)).resolves.toBe(false);
+    await expect(sendCurated(runs, io, { start: true })).resolves.toBe(false);
+    expect(io.send).toHaveBeenCalledTimes(2);
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 0, transactions: 0, artTransactions: 0 });
+    expect(chain.complete.size).toBe(0);
+  });
+
+  it("counts no link, and refuses to send one, while the sale has not started", async () => {
+    const runs = await prepared([[11, ART_BYTES, URI]]);
+    const chain = newChain();
+    serve(chain);
+    const { io } = wallet(chain, runs);
+    // A start left for anyone to send: the art is linked later, from the work's page.
+    const shelved = await curatedPrompts(runs, ARTIST, { shelve: true });
+    const started = await curatedPrompts(runs, ARTIST, {});
+    expect(started.transactions - shelved.transactions).toBe(1);
+    await expect(linkCuratedArt(runs, io)).rejects.toMatchObject({ errorName: "notStarted" });
+    expect(io.send).not.toHaveBeenCalled();
+  });
+
+  it("links each work of a package whose art is on IPFS, and only those", async () => {
+    const second = URI.replace("bafkrei", "bafybei");
+    const runs = await prepared([
+      [12, 400],
+      [13, ART_BYTES, URI],
+      [14, ART_BYTES, second],
+    ]);
+    const chain = newChain();
+    serve(chain);
+    const { io, sent } = wallet(chain, runs);
+    // One transaction for the package, and one link for each of the two works on IPFS.
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 4, transactions: 3, artTransactions: 0 });
+    await signCurated(runs, io, { start: true });
+    await sendCurated(runs, io, { start: true });
+    // Only the work stored on chain is marked complete.
+    expect(sent[0]!.filter((call) => call.name === "markOnChainComplete").map((call) => call.args[1])).toEqual([TOTAL_MINTED + 1n]);
+    await expect(linkCuratedArt(runs, io)).resolves.toBe(true);
+    expect(sent.slice(1).map((calls) => [calls[0]!.name, calls[0]!.args[1], (calls[0]!.args[3] as { uri: string }).uri])).toEqual([
+      ["addLocator", TOTAL_MINTED + 2n, URI],
+      ["addLocator", TOTAL_MINTED + 3n, second],
+    ]);
   });
 });
 

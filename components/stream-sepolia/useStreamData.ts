@@ -8,6 +8,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getStreamClient } from "@/lib/stream/client";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { artKeptOffChain, MAX_SHOWN_IPFS_ART_BYTES, offChainArtOf } from "@/lib/stream/ipfsArtRead";
 import {
   listSales,
   readClaimable,
@@ -51,10 +52,12 @@ export function useWorkArt(args: {
   readonly tokenId: bigint;
   readonly firstStartTx: Hex | null;
   readonly curated: boolean;
+  /** The art itself, for a page that shows it large (a card takes the small picture the renderer inlines). */
+  readonly full?: boolean | undefined;
 }) {
   const meta = useWorkMeta(args.token, args.tokenId);
   const art = useQuery({
-    queryKey: [...KEY, "art", args.token.toLowerCase(), args.tokenId.toString()],
+    queryKey: [...KEY, args.full ? "artFull" : "art", args.token.toLowerCase(), args.tokenId.toString()],
     queryFn: () =>
       readWorkArt({
         token: args.token,
@@ -62,6 +65,8 @@ export function useWorkArt(args: {
         meta: meta.data!,
         firstStartTx: args.firstStartTx,
         curated: args.curated,
+        ipfsMaxBytes: MAX_SHOWN_IPFS_ART_BYTES,
+        full: args.full,
       }),
     enabled: !!meta.data,
     staleTime: Infinity,
@@ -234,11 +239,27 @@ export function useShowcase(sales: readonly SaleSummary[]): {
       return {
         queryKey: [...KEY, "art", sale.token.toLowerCase(), sale.tokenId.toString()],
         queryFn: () =>
-          readWorkArt({ token: sale.token, tokenId: sale.tokenId, meta: meta!, firstStartTx: sale.firstStartTx, curated: sale.curated }),
+          readWorkArt({
+            token: sale.token,
+            tokenId: sale.tokenId,
+            meta: meta!,
+            firstStartTx: sale.firstStartTx,
+            curated: sale.curated,
+            ipfsMaxBytes: MAX_SHOWN_IPFS_ART_BYTES,
+          }),
         enabled: !!meta,
         staleTime: Infinity,
       };
     }),
+  });
+  // Asked only of a work with no picture to show: whether its art is kept off chain.
+  const offChain = useQueries({
+    queries: sales.map((sale, index) => ({
+      queryKey: [...KEY, "artOffChain", sale.token.toLowerCase(), sale.tokenId.toString()],
+      queryFn: () => offChainArtOf(sale.token, sale.tokenId),
+      enabled: arts[index]?.data === null,
+      staleTime: 60_000,
+    })),
   });
   const shown: SaleSummary[] = [];
   const tests: SaleSummary[] = [];
@@ -247,7 +268,10 @@ export function useShowcase(sales: readonly SaleSummary[]): {
     const art = arts[index];
     if (!meta || !art || art.isPending) return;
     // A failed art read is not "no art": the work stays in the grids, and the read is retried.
-    const hasArt = art.isError ? null : !!art.data;
+    // Art kept off chain that cannot be shown yet (it waits for its artist's link) is not "no art" either.
+    const off = offChain[index];
+    if (art.data === null && off?.isPending) return;
+    const hasArt = art.isError || off?.isError ? null : !!art.data || artKeptOffChain(off?.data);
     (isTestWork({ name: meta.name, hasArt, artist: meta.artistWallet }) ? tests : shown).push(sale);
   });
   return { shown, tests };

@@ -9,18 +9,18 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
-import type { StoredFile } from "@/lib/stream/content";
-import type { WorkExtras } from "@/lib/stream/create";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 import { collaboratorsOf, parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
-import { curatedPrompts, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
+import { curatedPrompts, linkCuratedArt, sendCurated, signCurated, storeCuratedArt } from "@/lib/stream/curatedBatch";
 import { curatedPreflight, ensureCollection, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { packageFileOf, waitForCollaborators } from "@/lib/stream/curatedPackage";
 import { SHELF_FILE_GAS, shelveCuratedStart, storeShelvedArt } from "@/lib/stream/curatedShelf";
 import { getStreamInstance } from "@/lib/stream/instances";
+import type { ArtPins } from "@/lib/stream/ipfsArt";
 
 import { CuratedPackageRun } from "./CuratedPackageRun";
-import { FilesFailed, RunHeader, usePromptCount, useStoredFiles } from "./createShared";
+import { FilesFailed, RunHeader, usePromptCount, useStoredFiles, type StoredFiles } from "./createShared";
 import { errorNameOf } from "./sendStreamTx";
 import { StepRunner, type Step } from "./StepRunner";
 import { KNOWN_ERRORS } from "./TxStatus";
@@ -44,32 +44,37 @@ const PREFLIGHT_MESSAGES: Record<string, MessageKey> = {
   invalidSplit: "streamSepolia.tx.error.invalidSplit",
 };
 
-type Files = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
+type Files = StoredFiles;
 
 /** "Create an NFT on 6529 Stream": files, package, acceptance, start, edition sale, record. */
 export function CuratedRun({
   draft,
   viewer,
+  pins,
   onDone,
 }: {
   readonly draft: Draft;
   readonly viewer: Address;
+  /** The art already pinned on IPFS, by work; null when all art goes on chain. */
+  readonly pins?: ArtPins | null | undefined;
   readonly onDone: (work: CreatedWork) => void;
 }) {
-  if (draft.moreWorks.length > 0) return <CuratedPackageRun draft={draft} viewer={viewer} onDone={onDone} />;
-  return <CuratedSingleRun draft={draft} viewer={viewer} onDone={onDone} />;
+  if (draft.moreWorks.length > 0) return <CuratedPackageRun draft={draft} viewer={viewer} pins={pins} onDone={onDone} />;
+  return <CuratedSingleRun draft={draft} viewer={viewer} pins={pins} onDone={onDone} />;
 }
 
 function CuratedSingleRun({
   draft,
   viewer,
+  pins,
   onDone,
 }: {
   readonly draft: Draft;
   readonly viewer: Address;
+  readonly pins?: ArtPins | null | undefined;
   readonly onDone: (work: CreatedWork) => void;
 }) {
-  const { files, failed, retry } = useStoredFiles(draft, viewer);
+  const { files, failed, retry } = useStoredFiles(draft, viewer, pins);
   if (failed) return <FilesFailed onRetry={retry} />;
   if (!files) return <StreamLoading />;
   return <CuratedPreflight draft={draft} files={files} viewer={viewer} onDone={onDone} />;
@@ -147,6 +152,7 @@ function CuratedSteps({
   const [run] = useState<CuratedWorkContext>(() => ({
     artist: viewer,
     media: files.media,
+    artUri: files.artUri ?? undefined,
     record: files.record,
     collectionId: sharedCollectionId,
     editionCap: draft.editions ? (parseCap(draft.cap) ?? 0) : null,
@@ -241,6 +247,15 @@ function CuratedSteps({
       }
     );
   }
+  // Art on IPFS is linked once the sale has started. A start left to anyone has none yet: the artist links it from the work's page.
+  if (run.artUri && !draft.shelve) {
+    steps.push({
+      id: "link",
+      label: t(locale, "streamSepolia.create.step.link"),
+      help: t(locale, "streamSepolia.create.step.linkHelp"),
+      run: (ctx, io) => linkCuratedArt([ctx], io),
+    });
+  }
   // Checked again when the run starts: the gate may have closed since the review screen opened.
   const first = steps[0]!;
   steps[0] = {
@@ -260,7 +275,7 @@ function CuratedSteps({
   if (shelved) {
     return (
       <p role="status" className="tw-m-0 tw-text-sm tw-font-semibold tw-text-emerald-400">
-        {t(locale, "streamSepolia.create.shelvedDone")}
+        {t(locale, run.artUri ? "streamSepolia.create.shelvedDoneIpfs" : "streamSepolia.create.shelvedDone")}
       </p>
     );
   }
