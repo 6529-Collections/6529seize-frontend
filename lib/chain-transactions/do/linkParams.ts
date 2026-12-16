@@ -9,6 +9,7 @@ import type {
   DoSay,
 } from "./entry";
 import { flagsTicked } from "./pickRules";
+import { opsTyped } from "./typedOf";
 
 /**
  * A link's values as a /transactions/do screen takes them: the names its
@@ -82,38 +83,44 @@ type EntryStart =
 type Fields = Readonly<Record<string, DoField>>;
 
 /**
- * The first field, at any depth of `fields`, whose value in `values` is a
- * flags value that ticks a bit the field doesn't offer, or isn't a whole
- * number (pickRules.ts `flagsTicked`); null where every one is good.
+ * Find the first invalid flag or transaction code in the preset.
+ * Report its path even if it sits inside a struct or list.
  */
-function badFlags(fields: Fields, values: unknown): string | null {
+function badPreset(fields: Fields, values: unknown): string | null {
   if (typeof values !== "object" || values === null) {
     return null;
   }
   for (const [name, field] of Object.entries(fields)) {
     if (Object.hasOwn(values, name)) {
-      const bad = badFlag(field, (values as DoBody)[name]);
+      const bad = badValue(field, (values as DoBody)[name], name);
       if (bad !== null) {
-        return bad === "" ? name : `${name}.${bad}`;
+        return bad;
       }
     }
   }
   return null;
 }
 
-/** As badFlags, for one field's value: "" where the field itself is bad. */
-function badFlag(field: DoField, value: unknown): string | null {
+function badValue(field: DoField, value: unknown, name: string): string | null {
+  if (field.kind === "ops") {
+    return opsTyped(value) === null
+      ? `${name} an invalid transaction code`
+      : null;
+  }
   if (field.kind === "flags") {
-    return flagsTicked(field.bits, value) === null ? "" : null;
+    return flagsTicked(field.bits, value) === null
+      ? `${name} a flag it doesn't offer, or no whole number`
+      : null;
   }
   if (field.kind === "struct") {
-    return badFlags(field.fields, value);
+    const bad = badPreset(field.fields, value);
+    return bad === null ? null : `${name}.${bad}`;
   }
   if (field.kind === "list" && Array.isArray(value)) {
     const { item } = field;
     return (
       value
-        .map((one: unknown) => badFlag(item, one))
+        .map((one: unknown) => badValue(item, one, name))
         .find((bad) => bad !== null) ?? null
     );
   }
@@ -122,8 +129,8 @@ function badFlag(field: DoField, value: unknown): string | null {
 
 /**
  * The start of `entry`'s screen at an address whose query is `query`.
- * `preset` reads only the link's params, so it runs before the reads: a
- * flags value it gives that ticks a bit the field doesn't offer refuses
+ * `preset` reads only the link's params, so it runs before the reads: an
+ * invalid transaction code or a flag the field doesn't offer refuses
  * the link, as a value its check refuses does, and nothing is read. With
  * no params, the value came from the entry alone, so it is the entry's
  * mistake, never the link's.
@@ -139,14 +146,12 @@ export async function entryStart(
   }
   const preset = entry.preset?.(link.params) ?? {};
   const start = entry.forms?.find((form) => form.op === entry.op);
-  const bad = badFlags({ ...entry.fields, ...start?.fields }, preset);
+  const bad = badPreset({ ...entry.fields, ...start?.fields }, preset);
   if (bad !== null) {
     return Object.keys(link.params).length > 0
       ? REFUSED
       : {
-          problems: [
-            `preset gives ${bad} a flag it doesn't offer, or no whole number`,
-          ],
+          problems: [`preset gives ${bad}`],
         };
   }
   const ctx: DoContext = { ...base, params: link.params };

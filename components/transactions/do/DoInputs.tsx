@@ -33,6 +33,7 @@ import { sayLine, sayText } from "./doWords";
 
 /** What every input gets: its id, its words' locale, and whether the form is busy. */
 interface InputBase {
+  readonly required?: boolean;
   readonly locale: SupportedLocale;
   readonly id: string;
   readonly busy: boolean;
@@ -75,6 +76,7 @@ const SHAPES: Readonly<
 
 /** A text-like field: an address, a figure, a date, a handle or words. */
 export function DoTextInput({
+  required = false,
   id,
   busy,
   describedBy,
@@ -89,6 +91,7 @@ export function DoTextInput({
   const shape = SHAPES[kind] ?? SHAPES["text"];
   return (
     <input
+      required={required}
       id={id}
       type={shape?.type ?? "text"}
       // A time to the second: one a link or an item gives keeps its
@@ -112,6 +115,7 @@ export function DoTextInput({
  * found shows under it.
  */
 export function DoAccountInput({
+  required = false,
   locale,
   id,
   busy,
@@ -132,6 +136,7 @@ export function DoAccountInput({
   return (
     <>
       <DoTextInput
+        required={required}
         id={id}
         busy={busy}
         describedBy={describedBy}
@@ -191,6 +196,7 @@ export function DoTickInput({
 
 /** One of a field's choices, by their words. */
 export function DoChoiceInput({
+  required = false,
   locale,
   id,
   busy,
@@ -208,6 +214,7 @@ export function DoChoiceInput({
 }) {
   return (
     <select
+      required={required}
       id={id}
       className={CHAIN_INPUT_CLASS}
       value={textOf(typed)}
@@ -277,6 +284,7 @@ function PickWords({
  * group takes that label's name.
  */
 export function DoPickInput({
+  required = false,
   locale,
   id,
   busy,
@@ -309,6 +317,7 @@ export function DoPickInput({
     <div
       id={id}
       role={many === undefined ? "radiogroup" : "group"}
+      aria-required={many === undefined ? required : undefined}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       className="tw-flex tw-flex-col tw-gap-2"
@@ -361,6 +370,7 @@ export interface OpChoice {
  * label (`labelledBy`), or one choice for a single one.
  */
 export function DoOpsInput({
+  required = false,
   locale,
   id,
   busy,
@@ -380,6 +390,7 @@ export function DoOpsInput({
   if (!many) {
     return (
       <select
+        required={required}
         id={id}
         className={CHAIN_INPUT_CLASS}
         value={textOf(typed)}

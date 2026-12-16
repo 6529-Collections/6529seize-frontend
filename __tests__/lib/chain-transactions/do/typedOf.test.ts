@@ -65,6 +65,14 @@ const FIELDS: readonly FormField[] = [
 ];
 
 describe("typedOf", () => {
+  it.each([-1, 65536, "invalid", 1.5])(
+    "never keeps a partial list if a code is %p",
+    (invalid) => {
+      const typed = typedFrom(FIELDS, { ops: [1, invalid] }, back());
+      expect(typed["ops"]).toBeNull();
+    }
+  );
+
   it("reads back every value it types, unchanged", () => {
     const values = {
       amount: "2500000000000000000",

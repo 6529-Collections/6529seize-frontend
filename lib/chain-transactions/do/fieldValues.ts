@@ -269,7 +269,7 @@ function ceOf(type: CeType, value: unknown): unknown {
  * writes the same way are one row, as an optional left empty and one set
  * to its type's zero are.
  */
-function setOrder(type: CeType, items: readonly unknown[]): unknown[] {
+export function setOrder(type: CeType, items: readonly unknown[]): unknown[] {
   if (type.kind !== "set") {
     return [...items];
   }
@@ -293,7 +293,16 @@ function setOrder(type: CeType, items: readonly unknown[]): unknown[] {
   });
 }
 
-/** A list's rows, each read as its item, in the order the codec takes. */
+/** Sets with fixed fields need the final values before the codec can sort them. */
+export function hasFixed(field: FormField): boolean {
+  return (
+    field.how.kind === "fixed" ||
+    field.fields?.some(hasFixed) === true ||
+    (field.item !== undefined && hasFixed(field.item))
+  );
+}
+
+/** Read each row in the order the codec takes when all values are available. */
 function rowsOf(
   field: FormField & { readonly item: FormField },
   typed: Typed,
@@ -317,7 +326,9 @@ function rowsOf(
   );
   // Rows not all read (one empty, waiting or with a problem) have no order
   // the codec takes yet; nothing is sent until they are.
-  return unread() === before ? setOrder(field.type, values) : values;
+  return unread() === before && !hasFixed(item)
+    ? setOrder(field.type, values)
+    : values;
 }
 
 /**
