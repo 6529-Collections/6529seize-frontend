@@ -10978,7 +10978,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request or rejected device signature.
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
           content:
             application/json:
               schema:
