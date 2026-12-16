@@ -211,9 +211,9 @@ describe("UserStatsRow", () => {
         name: "View bob's collected TDH: 1,234, +794",
       })
     ).toHaveAttribute("href", "/bob/collected");
-    expect(
-      screen.getByRole("link", { name: "View bob's xTDH: 56" })
-    ).toHaveAttribute("href", "/bob/xtdh");
+    // xTDH has no section on the identity page, so its figure is text.
+    expect(screen.getByText("xTDH").closest("a")).toBeNull();
+    expect(screen.queryByRole("link", { name: /xTDH/ })).toBeNull();
     expect(
       screen.getByRole("link", { name: "View bob's NIC: 7" })
     ).toHaveAttribute("href", "/bob");
@@ -249,9 +249,8 @@ describe("UserStatsRow", () => {
         name: "View bob's collected TDH: 1,234, +5",
       })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "View bob's xTDH: 56, +2" })
-    ).toBeInTheDocument();
+    expect(screen.getByText("+2")).toHaveClass("rate");
+    expect(screen.getByText("+2").closest("a")).toBeNull();
     expect(screen.getByText("Follower")).toHaveClass("label");
     expect(
       screen.getByRole("button", {

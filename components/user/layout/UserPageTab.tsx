@@ -38,9 +38,6 @@ export default function UserPageTab({ tab, activeTabId }: UserPageTabProps) {
   if (localeParam) {
     tabQuery["locale"] = localeParam;
   }
-  if (tab.route === "xtdh") {
-    tabQuery["tab"] = "granted";
-  }
 
   useEffect(() => {
     const activeLink = ref.current;

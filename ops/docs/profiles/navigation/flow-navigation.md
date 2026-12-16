@@ -23,7 +23,6 @@ valid across tabs and contexts.
   - `/{user}`
   - `/{user}/brain`
   - `/{user}/collected`
-  - `/{user}/xtdh`
   - `/{user}/subscriptions`
   - `/{user}/proxy`
 - Legacy aliases:
@@ -61,7 +60,6 @@ valid across tabs and contexts.
 
 - Profile stat shortcuts:
   - `TDH` -> `/{user}/collected`
-  - `xTDH` -> `/{user}/xtdh`
   - `NIC` and `Rep` -> `/{user}`
   - `Followers` opens a modal and does not change route
 - Renaming your handle keeps you on the same tab path under the new handle URL.

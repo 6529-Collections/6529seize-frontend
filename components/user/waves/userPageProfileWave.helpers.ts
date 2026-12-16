@@ -104,7 +104,7 @@ export const getProfileCurationSourceWaveRequest = ({
       adminCanDeleteDrops: true,
     },
     voting: {
-      type: ApiWaveCreditType.TdhPlusXtdh,
+      type: ApiWaveCreditType.Tdh,
       creditScope: ApiWaveCreditScope.Wave,
       category: null,
       profileId: null,

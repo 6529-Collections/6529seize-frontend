@@ -73,9 +73,8 @@ const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 
 /**
- * The page's two switches as the server was started: off as they ship
- * (xTDH shown, no Transactions shortcuts), or both on. The same variable
- * the server reads.
+ * The page's switch as the server was started: off as it ships (no
+ * Transactions shortcuts), or on. The same variable the server reads.
  */
 const SWITCHES_ON = process.env["PLAYWRIGHT_IDENTITY_PAGE_SWITCHES"] === "on";
 /** Only these tabs, when set (a comma list, "identity" for the first). */
@@ -489,10 +488,8 @@ for (const width of WIDTHS) {
         );
         // Validators shows on every identity's page, for every visitor.
         expect(hrefs.some((href) => href.endsWith("/validators"))).toBe(true);
-        if (SWITCHES_ON) {
-          // The xTDH switch on: no xTDH tab or figure.
-          expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
-        }
+        // The identity page has no xTDH tab.
+        expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
         const tabsShown = scenario.tabs ?? (ONLY_TABS ? [...ONLY_TABS] : null);
 
         try {
@@ -509,9 +506,14 @@ for (const width of WIDTHS) {
                   await settle(page);
                   await expectNoErrorScreen(page, consoleErrors);
                 }
-                if (SWITCHES_ON) {
-                  await expect(page.locator("body")).not.toContainText("xTDH");
-                }
+                // The profile header shows no xTDH figure. It is there
+                // first, so a missing header can't pass the check.
+                const header = page
+                  .getByRole("main")
+                  .last()
+                  .locator('section[aria-labelledby="profile-heading"]');
+                await expect(header).toHaveCount(1);
+                await expect(header).not.toContainText("xTDH");
                 const validators = scenario.validators ?? {
                   wallets: 1,
                   count: "2",

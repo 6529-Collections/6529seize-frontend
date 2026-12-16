@@ -21,7 +21,6 @@ jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
 jest.mock("@/lib/identity-page/switches", () => ({
   isTransactionsPageOn: jest.fn(() => false),
-  isIdentityPageXtdhHidden: jest.fn(() => false),
 }));
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   ...jest.requireActual("@/components/user/identity-page/useIdentityChain"),
