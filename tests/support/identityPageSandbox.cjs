@@ -41,6 +41,7 @@ function identity(fields) {
 // The signed document's two banner colors, the same as the validator page's.
 const northlight = identity({
   id: north.profileId,
+  chain_id: north.principalId,
   handle: north.handle,
   banner1: "#1f3a8a",
   banner2: "#0f766e",
@@ -62,6 +63,7 @@ const northlight = identity({
 
 const quietharbor = identity({
   id: quiet.profileId,
+  chain_id: quiet.principalId,
   handle: quiet.handle,
   banner1: "#7c2d12",
   banner2: "#a16207",
