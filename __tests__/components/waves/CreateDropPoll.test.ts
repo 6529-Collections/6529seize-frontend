@@ -136,6 +136,9 @@ describe("CreateDropPoll helpers", () => {
 
     expect(screen.getByRole("button", { name: "Add option" })).toBeDisabled();
     expect(
+      screen.getByText(/wallet signature and a 6529 Network fee/)
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(
         "Answers are public on the 6529 Network. This hides who answered on 6529.io only."
       )
@@ -169,6 +172,9 @@ describe("CreateDropPoll helpers", () => {
     );
 
     expect(screen.getByRole("button", { name: "Add option" })).toBeEnabled();
+    expect(
+      screen.queryByText(/wallet signature and a 6529 Network fee/)
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Answers are public on the 6529 Network/)
     ).not.toBeInTheDocument();
