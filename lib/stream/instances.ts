@@ -26,6 +26,12 @@ import {
   sourceCommit as r12SourceCommit,
   startBlock as r12StartBlock,
 } from "./generated/r12/addresses";
+import {
+  addresses as r13AddressesWithGate,
+  record as r13Record,
+  sourceCommit as r13SourceCommit,
+  startBlock as r13StartBlock,
+} from "./generated/r13/addresses";
 
 /**
  * 6529 Stream contract instances on Sepolia, keyed by the short name the pages
@@ -67,6 +73,11 @@ interface StreamInstance {
   readonly signedReleases: boolean;
   /** The pages offer collaborators on Independent Stream works (each signs a consent). */
   readonly independentCollaborators: boolean;
+  /**
+   * StreamDirectory6529.setUnclaimedPeriod refuses a period under 30 days
+   * (MIN_UNCLAIMED_PERIOD, r13 on). Earlier instances have no minimum.
+   */
+  readonly unclaimedPeriodFloor: boolean;
   /**
    * The shared test collection's ID once it exists on this instance, so the
    * create flow need not read every collection (anyone can add collections
@@ -195,13 +206,65 @@ const SEPOLIA_R12 = defineInstance(sepoliaR10, {
   governance: governanceAt("r12", r12Addresses),
 });
 
+const { openGate: r13OpenGate, ...r13Addresses } = r13AddressesWithGate;
+
+/**
+ * r13 was deployed from 6529-stream at 83b9ac91, the code of v1.0.0-rc.5.
+ * Against the SDK 0.2.0 ABIs (r10's) three shapes change, each by one field
+ * added at the end: editionOf on the editions contracts returns
+ * royaltyRateLocked, IndependentStreamRegistry.itemOf returns approver, and
+ * the ItemApproval event gains an indexed wallet. The earlier shapes still
+ * decode r13's answers to editionOf and itemOf, because both structs hold
+ * only fixed-size fields and the new field comes last; the pages read no
+ * ItemApproval event. r13 also adds four functions the pages do not call
+ * (lockRoyaltyRate, StreamTerms.lockEditionRoyaltyRate,
+ * pendingModuleAnnouncer and MIN_UNCLAIMED_PERIOD), the RoyaltyRateLocked
+ * event and five errors (UnclaimedPeriodTooShort, AnnouncerNotArtist,
+ * CollectionNameTooLong, NoEdition and RoyaltyRateNotLocked), which the pages
+ * show with the generic error text. No signing domain changes (each
+ * contract's eip712Domain reads r10's names and versions on chain), and its
+ * vault init code hash is r10's (SplitLedger.walletInitCodeHash read on
+ * chain). Its network, delegation contract and deployer are r12's, and its
+ * genesis file is r12's with only the description changed, so like r12 it is
+ * r10's SDK instance and governance table at its own addresses. Two things
+ * the pages state differ from r12: the edition auctions' breadth margin
+ * launches at zero (read from the chain like every other setting), and the
+ * directory refuses an unclaimed period under 30 days.
+ */
+const SEPOLIA_R13 = defineInstance(sepoliaR10, {
+  name: "sepolia-r13",
+  chainId: sepoliaR10.chainId,
+  startBlock: r13StartBlock,
+  network: sepoliaR10.network,
+  addresses: r13Addresses,
+  openGate: r13OpenGate,
+  sourceCommit: r13SourceCommit,
+  governance: governanceAt("r13", r13Addresses),
+});
+
 function addressesOf(sdk: SdkStreamInstance): StreamInstance["addresses"] {
   return { ...sdk.addresses, openGate: sdk.openGate ?? undefined };
 }
 
-type StreamInstanceName = "r12" | "r11" | "r10" | "r9";
+type StreamInstanceName = "r13" | "r12" | "r11" | "r10" | "r9";
 
 const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
+  r13: {
+    name: "r13",
+    record: r13Record,
+    // The 6529-stream main commit that added the record (PR 199).
+    recordCommit: "3fe85abc60f6c0b018bfa3bc3804d8770d2b15ed",
+    startBlock: r13StartBlock,
+    sourceCommit: r13SourceCommit,
+    curatedCreationOpen: true,
+    rescuedToMuseum: true,
+    itemPreview: true,
+    signedReleases: true,
+    independentCollaborators: true,
+    unclaimedPeriodFloor: true,
+    sdk: SEPOLIA_R13,
+    addresses: addressesOf(SEPOLIA_R13),
+  },
   r12: {
     name: "r12",
     record: r12Record,
@@ -214,6 +277,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: false,
     sdk: SEPOLIA_R12,
     addresses: addressesOf(SEPOLIA_R12),
   },
@@ -229,6 +293,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: false,
     sdk: SEPOLIA_R11,
     addresses: addressesOf(SEPOLIA_R11),
   },
@@ -242,6 +307,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: true,
     signedReleases: true,
     independentCollaborators: true,
+    unclaimedPeriodFloor: false,
     sharedCollectionId: 2n,
     sdk: sepoliaR10,
     addresses: addressesOf(sepoliaR10),
@@ -256,6 +322,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     itemPreview: false,
     signedReleases: false,
     independentCollaborators: false,
+    unclaimedPeriodFloor: false,
     sharedCollectionId: 4n,
     sdk: SEPOLIA_R9,
     addresses: addressesOf(SEPOLIA_R9),
@@ -263,18 +330,18 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
 };
 
 /** The current instance. Older ones stay readable so works made there can still be seen. */
-export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r12";
+export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r13";
 
 /** Every instance this site can read, current and older. */
 export function allStreamInstances(): readonly StreamInstance[] {
   return Object.values(STREAM_INSTANCES);
 }
-export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r11", "r10", "r9"];
+export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r12", "r11", "r10", "r9"];
 
 const STORAGE_KEY = "stream-sepolia-instance";
 
 export function isInstanceName(value: unknown): value is StreamInstanceName {
-  return value === "r12" || value === "r11" || value === "r10" || value === "r9";
+  return value === "r13" || value === "r12" || value === "r11" || value === "r10" || value === "r9";
 }
 
 /** The visitor's choice, kept per browser; anything unreadable means the default. */
@@ -305,13 +372,31 @@ export function streamSigningDomains(): ReturnType<typeof signingDomains> {
   return signingDomains(getStreamInstance().sdk);
 }
 
-/** Switches instance and reloads, so no read of the other instance stays cached. */
-export function switchStreamInstance(name: StreamInstanceName): void {
+/**
+ * Switches instance and loads the page again (or the page at `to`), so no read of the
+ * other instance stays cached.
+ */
+export function switchStreamInstance(name: StreamInstanceName, to?: string): void {
   try {
     if (name === DEFAULT_STREAM_INSTANCE) window.localStorage.removeItem(STORAGE_KEY);
     else window.localStorage.setItem(STORAGE_KEY, name);
   } catch {
     // Without storage the site stays on the default instance.
   }
-  window.location.reload();
+  if (to === undefined) window.location.reload();
+  else window.location.assign(to);
+}
+
+/**
+ * The older instance whose 6529 Stream token or editions token `token` is, or null.
+ * Only the network's own two tokens of each instance are known here. An artist's own
+ * contract from an older instance is in no list this site holds, so it answers null.
+ */
+export function olderInstanceOfToken(token: string): StreamInstanceName | null {
+  const wanted = token.toLowerCase();
+  const found = OLDER_STREAM_INSTANCES.find((name) => {
+    const { stream, streamEditions } = STREAM_INSTANCES[name].addresses;
+    return stream.toLowerCase() === wanted || streamEditions.toLowerCase() === wanted;
+  });
+  return found ?? null;
 }
