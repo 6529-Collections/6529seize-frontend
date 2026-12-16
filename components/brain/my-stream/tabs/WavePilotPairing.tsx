@@ -60,7 +60,7 @@ export function PilotField({
         />
       </label>
       {error && (
-        <p role="alert" id={id} className="tw-m-0 tw-text-rose-300">
+        <p id={id} className="tw-m-0 tw-text-rose-300">
           {error}
         </p>
       )}
@@ -352,6 +352,8 @@ export function PilotPairing(props: PilotView) {
   }
 }
 
+// Match Desktop's LAN-only relay policy. Documentation ranges support
+// isolated network tests. The native bridge enforces the same restrictions.
 function contactError(cards: string[]) {
   if (cards.length > 5) return "wavePilot.manyCards";
   const endpoints = new Set<string>();

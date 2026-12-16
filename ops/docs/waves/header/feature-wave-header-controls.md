@@ -64,6 +64,13 @@ The paired devices stay fixed. Joining or leaving the wave does not change
 which devices can read the test chat. Relays can observe connection details
 and timing even though the devices encrypt messages.
 
+Use relays on the same device or a reachable private IPv4 network. Public
+addresses, hostnames and IPv6 addresses are unavailable. Under `Device and
+relay contacts`, share your public pin with a trusted operator, paste up
+to five contact cards, then choose `Save contacts`. Use `Sync now` to
+retry queued messages and check for replies. If Desktop cannot confirm a
+send, choose `Refresh` and check the history before trying again.
+
 This action is unavailable on 6529.io, in ordinary Desktop builds, in proxy
 sessions and in [direct messages and group chats](../../encrypted-messages.md).
 

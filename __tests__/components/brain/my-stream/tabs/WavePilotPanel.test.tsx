@@ -193,6 +193,9 @@ it("blocks sending with unsaved relay contacts and saves only distinct cards", a
   expect(
     screen.getByLabelText("Relay contact cards")
   ).toHaveAccessibleDescription(/different address/);
+  change("Relay contact cards", "8.8.8.8:443#1234");
+  expect(screen.getByRole("button", { name: "Save contacts" })).toBeDisabled();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   change("Relay contact cards", "127.0.0.1:65536#1234");
   expect(
     screen.getByLabelText("Relay contact cards")

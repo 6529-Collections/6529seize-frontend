@@ -33,7 +33,7 @@
   "wavePilot.mismatch": "The details don’t match. Stop and check the fingerprint, roles and device count with everyone.",
   "wavePilot.contacts": "Device and relay contacts",
   "wavePilot.pin": "Public device pin",
-  "wavePilot.operator": "Send this public pin to a trusted relay operator. Paste up to five contact cards below, one per line. Relays can see when you connect.",
+  "wavePilot.operator": "Use a relay on this device or a private IPv4 network. Share your public pin with a trusted operator. Paste up to five cards, one per line. Relays can see when you connect.",
   "wavePilot.cards": "Relay contact cards",
   "wavePilot.save": "Save contacts",
   "wavePilot.unsaved": "Save or undo your relay edits before sending or syncing.",
