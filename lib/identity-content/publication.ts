@@ -11,7 +11,11 @@ import {
 } from "@/generated/models/ApiIdentityContentUploadResult";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
+import {
+  commonApiFetch,
+  commonApiPost,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
 import { getWalletAddress, getWalletRole } from "@/services/auth/auth.utils";
 import { contentCidOf } from "./contentCid";
 import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
@@ -35,6 +39,7 @@ export interface PublicationContext {
   readonly identity: ChainIdentity;
   readonly wallet: Hex;
   readonly locale: SupportedLocale;
+  readonly onStoreEnd?: () => void;
 }
 
 export async function checkCurrentProfile({
@@ -84,7 +89,23 @@ async function store(
   const result = await commonApiPost<
     typeof body,
     ApiIdentityContentUploadResult
-  >({ endpoint: endpoint + "/" + kind, body }).catch(() => null);
+  >({ endpoint: endpoint + "/" + kind, body, errorMode: "structured" })
+    .catch((error) => {
+      const status = getStructuredApiErrorStatus(error);
+      if (status === 503 || status === 429)
+        throw new ChainOperationError(
+          "stated",
+          t(
+            locale,
+            kind === "images"
+              ? "chainIdentity.profile.retryImage"
+              : "chainIdentity.profile.retryPin"
+          ),
+          "STORE_UNAVAILABLE"
+        );
+      return null;
+    })
+    .finally(ctx.onStoreEnd);
   if (result?.status === Status.Held)
     throw new ChainOperationError(
       "stated",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
@@ -21,6 +21,7 @@ import {
   type ProfileDoc,
 } from "@/lib/chain-identity/profileDoc";
 import {
+  type PendingProfilePin,
   changesProfileField,
   nextProfileFields,
   prepareProfileReplace,
@@ -150,7 +151,19 @@ function ProfileEditor({
   onChanged,
 }: EditorProps) {
   const locale = useBrowserLocale();
-  const context = { wallet, identity, locale };
+  const retry = useRef<PendingProfilePin | null>(null);
+  const [cooling, setCooling] = useState(false);
+  useEffect(() => {
+    if (!cooling) return;
+    const timer = window.setTimeout(() => setCooling(false), 10000);
+    return () => window.clearTimeout(timer);
+  }, [cooling]);
+  const context = {
+    wallet,
+    identity,
+    locale,
+    onStoreEnd: () => setCooling(true),
+  };
   const capability = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "content-capabilities"],
     queryFn: ({ signal }) => profileCapabilities(signal),
@@ -210,7 +223,8 @@ function ProfileEditor({
     unreadable;
   const validWebsite =
     !edits["website"]?.trim() || isWebsite(draft.website.trim());
-  const disabled = locked || !edited || !validWebsite || (pin && !canPin);
+  const disabled =
+    locked || !edited || !validWebsite || (pin && (!canPin || cooling));
 
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
@@ -232,6 +246,7 @@ function ProfileEditor({
           config,
           wallet,
           sessionKey,
+          retry,
           checkCurrent: () => checkCurrentProfile(context),
           ...(pin
             ? {
@@ -405,7 +420,10 @@ function ProfileEditor({
               )}
             </p>
             {canUpload && (
-              <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
+              <fieldset
+                disabled={cooling}
+                className="tw-grid tw-min-w-0 tw-gap-3 tw-border-0 tw-p-0 sm:tw-grid-cols-2"
+              >
                 <ProfileImagePicker
                   field="avatar"
                   context={context}
@@ -418,7 +436,12 @@ function ProfileEditor({
                   onBusy={setUploading}
                   onStored={(cid) => edit({ banner1: cid, banner2: "" })}
                 />
-              </div>
+              </fieldset>
+            )}
+            {cooling && (
+              <p role="status" className={CHAIN_HINT_CLASS}>
+                {t(locale, "chainIdentity.profile.pause")}
+              </p>
             )}
             {draft.avatar && (
               <Button

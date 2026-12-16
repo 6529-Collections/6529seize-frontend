@@ -81,7 +81,11 @@ Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
 The local preview is a still WebP. **Upload picture to IPFS** or **Upload
 banner to IPFS** sends that preview for screening and public storage.
 The banner image replaces both colors. Held uploads wait for review.
-Uploading alone does not change the network profile.
+Uploading alone does not change the network profile. Wait 10 seconds
+between uploads. If storage is temporarily unavailable, choose **Save
+details** again in the same editor. An unchanged document can reuse the
+signature for that upload. A network transaction is never retried by the
+editor automatically.
 
 **Save details** signs and stores the full public document, including
 contact statements. You can also choose to pin it to IPFS when available.

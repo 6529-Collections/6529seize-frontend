@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -30,6 +30,8 @@ export default function ProfileImagePicker({
   const { locale } = context;
   const [preview, setPreview] = useState<Blob | null>(null);
   const src = useObjectUrl(preview);
+  const selection = useRef(0);
+  const storing = useRef(false);
   const [message, setMessage] = useState("");
   const picture = field === "avatar";
   const label = t(
@@ -37,20 +39,26 @@ export default function ProfileImagePicker({
     picture ? "chainIdentity.profile.picture" : "chainIdentity.profile.banner"
   );
   const select = async (file: File) => {
+    if (storing.current) return;
+    const generation = ++selection.current;
     setPreview(null);
     setMessage(t(locale, "chainIdentity.profile.processing"));
     onBusy(true);
     try {
-      setPreview(await prepareImage(file));
+      const next = await prepareImage(file);
+      if (generation !== selection.current) return;
+      setPreview(next);
       setMessage("");
     } catch {
-      setMessage(t(locale, "chainIdentity.profile.imageError"));
+      if (generation === selection.current)
+        setMessage(t(locale, "chainIdentity.profile.imageError"));
     } finally {
-      onBusy(false);
+      if (generation === selection.current) onBusy(false);
     }
   };
   const upload = async () => {
-    if (!preview) return;
+    if (!preview || storing.current) return;
+    storing.current = true;
     onBusy(true);
     setMessage(t(locale, "chainIdentity.profile.uploading"));
     try {
@@ -68,6 +76,7 @@ export default function ProfileImagePicker({
           : t(locale, "chainIdentity.profile.uploadError")
       );
     } finally {
+      storing.current = false;
       onBusy(false);
     }
   };
@@ -107,7 +116,14 @@ export default function ProfileImagePicker({
                 : "chainIdentity.profile.uploadBanner"
             )}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setPreview(null)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setPreview(null);
+              setMessage("");
+            }}
+          >
             {t(locale, "chainIdentity.profile.discard")}
           </Button>
         </>

@@ -12,6 +12,7 @@ import { contentCidOf } from "@/lib/identity-content/contentCid";
 jest.mock("@/services/api/common-api", () => ({
   commonApiFetch: jest.fn(),
   commonApiPost: jest.fn(),
+  getStructuredApiErrorStatus: (error: { status: number }) => error.status,
 }));
 jest.mock("@/services/auth/auth.utils", () => ({
   getWalletAddress: jest.fn(),
@@ -58,6 +59,7 @@ it("only enables images for an affirmative response on both services", async () 
 it("stores the explicit preview bytes and verifies the response", async () => {
   await expect(pinImage(context, bytes)).resolves.toBe(cid.text);
   expect(post).toHaveBeenCalledWith({
+    errorMode: "structured",
     endpoint: "identity-content/images",
     body: {
       content_type: "image/webp",
@@ -65,6 +67,19 @@ it("stores the explicit preview bytes and verifies the response", async () => {
     },
   });
 });
+it.each([429, 503])(
+  "reports a manual retry and starts the upload cooldown on %s",
+  async (status) => {
+    const onStoreEnd = jest.fn();
+    post.mockRejectedValueOnce({ status });
+    await expect(
+      pinProfile({ ...context, onStoreEnd }, bytes, cid.hex)
+    ).rejects.toMatchObject({ resultName: "STORE_UNAVAILABLE" });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(onStoreEnd).toHaveBeenCalledTimes(1);
+  }
+);
+
 it("requires both CID forms on the same signed document", async () => {
   await expect(pinProfile(context, bytes, cid.hex)).rejects.toThrow(/verify/);
   post.mockResolvedValueOnce({
@@ -75,6 +90,7 @@ it("requires both CID forms on the same signed document", async () => {
   });
   await expect(pinProfile(context, bytes, cid.hex)).resolves.toBeUndefined();
   expect(post).toHaveBeenLastCalledWith({
+    errorMode: "structured",
     endpoint: "identity-content/documents",
     body: { data: Buffer.from(bytes).toString("base64") },
   });
