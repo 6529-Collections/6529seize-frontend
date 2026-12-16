@@ -164,7 +164,9 @@ test.describe("Waves writes in a block @auth @local-only", () => {
         route.fulfill({ status: 404, headers: CORS, json: {} })
       );
       await page.route(/\/api\/groups(?:\?.*)?$/, async (route) => {
-        const response = await route.fetch();
+        const url = new URL(route.request().url());
+        url.search = "";
+        const response = await route.fetch({ url: url.href });
         const [fixture] = await response.json();
         const id = `0x${"4a".repeat(32)}`;
         const members = {
@@ -178,6 +180,19 @@ test.describe("Waves writes in a block @auth @local-only", () => {
           response,
           json: [
             { ...members, name: "Private group", is_private: true },
+            {
+              ...members,
+              id: `0x${"4b".repeat(32)}`,
+              chain_id: `0x${"4b".repeat(32)}`,
+              name: "Network holders",
+              group: {
+                ...members.group,
+                owns_nfts: [
+                  { name: "MEMES", tokens: ["7"], match_mode: "ALL_TOKENS" },
+                ],
+                identity_group_identities_count: 1,
+              },
+            },
             members,
           ],
         });
@@ -197,6 +212,11 @@ test.describe("Waves writes in a block @auth @local-only", () => {
       await access.getByRole("button", { name: "Choose group" }).click();
       const search = access.getByRole("combobox");
       await search.focus();
+      await search.fill("Network");
+      await expect(
+        access.getByText(/can’t verify current holders/)
+      ).toBeVisible();
+      await expect(access.getByRole("option")).toHaveCount(1);
       await expect(access.getByRole("option")).toContainText(
         "Network collectors"
       );

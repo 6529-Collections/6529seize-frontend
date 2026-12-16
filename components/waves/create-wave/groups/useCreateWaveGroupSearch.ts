@@ -1,4 +1,8 @@
-import { useNetworkWavePicker, isNetworkWaveGroup } from "./networkWaveGroups";
+import {
+  useNetworkWavePicker,
+  isNetworkWaveGroup,
+  holderIssue,
+} from "./networkWaveGroups";
 import {
   type Dispatch,
   useCallback,
@@ -109,13 +113,24 @@ function useCreateWaveGroupSuggestions({
   });
 
   const groups = data ?? [];
+  const skipped =
+    savedOnly && isOpen && !isFetching && debouncedValue
+      ? groups.find(
+          (group) =>
+            group.visible &&
+            !group.is_private &&
+            !group.is_direct_message &&
+            group.group?.owns_nfts?.length
+        )
+      : undefined;
   return {
     isFetching,
+    skippedReason: skipped ? holderIssue(skipped) : null,
     suggestions: (savedOnly ? groups.filter(isNetworkWaveGroup) : groups).slice(
       0,
       MAX_RESULTS
     ),
-  };
+  } as const;
 }
 
 function useCreateWaveGroupKeyboardNavigation({
@@ -286,11 +301,12 @@ export function useCreateWaveGroupSearch({
     selectedGroupName,
   });
 
-  const { isFetching, suggestions } = useCreateWaveGroupSuggestions({
-    debouncedValue,
-    disabled,
-    isOpen,
-  });
+  const { isFetching, suggestions, skippedReason } =
+    useCreateWaveGroupSuggestions({
+      debouncedValue,
+      disabled,
+      isOpen,
+    });
 
   const closeSearch = useCallback(() => {
     setIsOpen(false);
@@ -400,6 +416,7 @@ export function useCreateWaveGroupSearch({
     handleKeyDown,
     hasValue,
     helperText,
+    skippedReason: skippedReason ? t(locale, skippedReason) : null,
     inputId,
     inputValue,
     isFetching,

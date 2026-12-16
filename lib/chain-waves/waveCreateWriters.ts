@@ -102,7 +102,7 @@ const ROLE_WORDS: Readonly<Record<WaveGroupRole, string>> = {
  */
 const nextStep = (role: WaveGroupRole, subwave: boolean): string => {
   if (role !== "admin") {
-    return "Choose another group or leave it empty.";
+    return "Choose a Network group that matches your access rules.";
   }
   return subwave
     ? "Choose another group."

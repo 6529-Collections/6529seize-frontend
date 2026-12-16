@@ -1,5 +1,6 @@
 "use client";
 
+import { holderIssue, useNetworkWavePicker } from "./networkWaveGroups";
 import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { WaveGroupsConfig } from "@/types/waves.types";
@@ -84,6 +85,7 @@ export default function CreateWaveGroup({
   readonly errorMessage: string | null;
 }) {
   const locale = useBrowserLocale();
+  const networkPicker = useNetworkWavePicker();
   const { connectedProfile } = useAuth();
   const defaultIncludedIdentity =
     getInlineGroupIdentityFromProfile(connectedProfile);
@@ -131,7 +133,7 @@ export default function CreateWaveGroup({
       reportResolution(true);
       try {
         const restoredGroup = await fetchGroupById(savedGroupId, { signal });
-        reportResolution(false);
+        reportResolution(networkPicker && holderIssue(restoredGroup) !== null);
         return restoredGroup;
       } catch (error) {
         reportResolution(true);
@@ -142,6 +144,8 @@ export default function CreateWaveGroup({
     staleTime: 60_000,
   });
   const selectedGroup = cachedSelectedGroup ?? restoredSelectedGroup ?? null;
+  const blocked =
+    networkPicker && selectedGroup ? holderIssue(selectedGroup) : null;
   const selectedGroupIdentityGroupId =
     selectedGroup?.group.identity_group_id ?? null;
   const selectedGroupExcludedIdentityGroupId =
@@ -252,9 +256,10 @@ export default function CreateWaveGroup({
   const labelId = `wave-group-${groupType.toLowerCase()}-label`;
   const errorId = `wave-group-${groupType.toLowerCase()}-error`;
   const restoreErrorId = `wave-group-${groupType.toLowerCase()}-restore-error`;
-  const hasError = Boolean(errorMessage) || hasRestoreError;
+  const message = blocked ? t(locale, blocked) : errorMessage;
+  const hasError = Boolean(message) || hasRestoreError;
   const describedBy = [
-    errorMessage ? errorId : null,
+    message ? errorId : null,
     hasRestoreError ? restoreErrorId : null,
   ]
     .filter((value): value is string => value !== null)
@@ -298,6 +303,7 @@ export default function CreateWaveGroup({
         defaultLabel={defaultLabel}
         disabled={inputDisabled}
         selectedGroup={selectedGroup}
+        allowGroupClear={!blocked}
         selectedGroupIncludedWallets={selectedGroupIncludedWallets}
         selectedGroupExcludedWallets={selectedGroupExcludedWallets}
         membersRoleLabel={groupLabel}
@@ -305,14 +311,15 @@ export default function CreateWaveGroup({
         defaultIncludedIdentity={defaultIncludedIdentity}
         showMakeWavePublic={
           groupType === CreateWaveGroupConfigType.CAN_VIEW &&
-          selectedGroupId !== null
+          selectedGroupId !== null &&
+          !blocked
         }
         onMakeWavePublic={() => {
           onCriteriaReplacementChange(false);
           onGroupResolutionChange(false);
           onMakeWavePublic?.();
         }}
-        showMatchWaveAccess={showMatchWaveAccess}
+        showMatchWaveAccess={showMatchWaveAccess && !blocked}
         onMatchWaveAccess={() => {
           onCriteriaReplacementChange(false);
           onGroupResolutionChange(false);
@@ -355,13 +362,13 @@ export default function CreateWaveGroup({
           </Button>
         </div>
       ) : null}
-      {errorMessage && (
+      {message && (
         <p
           id={errorId}
           className="tw-m-0 tw-text-sm tw-text-error"
           role="alert"
         >
-          {errorMessage}
+          {message}
         </p>
       )}
     </fieldset>

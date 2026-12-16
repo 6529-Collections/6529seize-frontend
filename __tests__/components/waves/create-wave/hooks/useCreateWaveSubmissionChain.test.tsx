@@ -164,10 +164,42 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
       expect(result.current.submitting).toBe(false);
     }
   );
+  it.each(["canView", "canChat", "admin"])(
+    "does not submit a saved %s matching 134 identities from NFT ownership and one inclusion",
+    async (role) => {
+      const group = {
+        id: WAVE,
+        chain_id: WAVE,
+        visible: true,
+        stays_on_site: false,
+        is_private: false,
+        group: {
+          owns_nfts: [
+            { name: "MEMES", tokens: ["7"], match_mode: "ALL_TOKENS" },
+          ],
+          identity_group_identities_count: 1,
+        },
+      };
+      (fetchGroupById as jest.Mock).mockResolvedValueOnce(group);
+      const draft = { ...config, groups: { ...config.groups, [role]: WAVE } };
+      const { result } = render({ config: draft });
+      await act(() => result.current.onComplete());
+      expect(setToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining("can’t verify current holders"),
+        })
+      );
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockSubmitGroup).not.toHaveBeenCalled();
+      expect(commonApiPost).not.toHaveBeenCalled();
+      expect(draft.groups[role as keyof typeof draft.groups]).toBe(WAVE);
+    }
+  );
   it("checks matching view and chat groups once and preserves both IDs", async () => {
     (fetchGroupById as jest.Mock).mockResolvedValueOnce({
       id: WAVE,
       chain_id: WAVE,
+      group: { owns_nfts: [] },
       visible: true,
       is_private: false,
       stays_on_site: false,
@@ -439,7 +471,7 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
       message:
-        "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.",
+        "Choose an existing Network group that matches your access rules. You can’t create a new group here yet.",
     });
   });
 

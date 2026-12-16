@@ -1177,7 +1177,9 @@ confers neither editing rights nor payment/airdrop arrangements.
 Network Wave creation offers Choose group for saved public Network groups.
 The help record separates access from posting, notes that a subwave requires
 parent access too, and explains that joining is a subscription. Restricted
-access does not make the wave document confidential.
+access does not make the wave document confidential. The record names The Memes,
+Gradients, Meme Lab and NextGen as the only collections in scope and explains
+that current ownership cannot be inferred from a preview or saved membership list.
 
 Where inline group creation is available, access editing uses a vertical category list on smaller screens and
 touch devices. Selecting a category opens its fields; the shared Back control

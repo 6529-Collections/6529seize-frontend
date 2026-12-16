@@ -10,7 +10,27 @@ import type { CreateWaveConfig } from "@/types/waves.types";
 export const NetworkWavePicker = createContext(false);
 export const useNetworkWavePicker = () => useContext(NetworkWavePicker);
 
-export function isNetworkWaveGroup(group: ApiGroupDetails): boolean {
+// A group copied at the move can still describe its original site NFT
+// criteria while the Network holds only a list. No current response proves
+// a live transfer-aware check, even for the four in-scope collections.
+const holderCollections = new Set<string>([
+  "MEMES",
+  "GRADIENTS",
+  "MEMELAB",
+  "NEXTGEN",
+]);
+const unavailable = "waves.create.groups.networkUnavailable";
+
+export function holderIssue(group: ApiGroupDetails) {
+  const requirements = group.group?.owns_nfts;
+  if (!Array.isArray(requirements)) return unavailable;
+  if (!requirements.length) return null;
+  return requirements.every((item) => holderCollections.has(item?.name))
+    ? "waves.create.groups.holderUnavailable"
+    : "waves.create.groups.holderUnsupported";
+}
+
+function matchesNetworkGroup(group: ApiGroupDetails): boolean {
   const { id, chain_id: chainId } = group;
   if (
     typeof id !== "string" ||
@@ -33,12 +53,13 @@ export function isNetworkWaveGroup(group: ApiGroupDetails): boolean {
   );
 }
 
+export function isNetworkWaveGroup(group: ApiGroupDetails): boolean {
+  return matchesNetworkGroup(group) && holderIssue(group) === null;
+}
+
 // Drafts and inherited subwave permissions can bypass the picker. Check
 // their current site scope before giving any ID to the public gateway.
-export async function networkGroupsAvailable({
-  groups,
-  chat,
-}: CreateWaveConfig): Promise<boolean> {
+export async function networkGroupIssue({ groups, chat }: CreateWaveConfig) {
   const ids = new Set([
     groups.canView,
     chat.enabled ? groups.canChat : null,
@@ -47,10 +68,13 @@ export async function networkGroupsAvailable({
   ids.delete(null);
   const checks = await Promise.all(
     Array.from(ids, async (id) => {
-      if (!id) return false;
+      if (!id) return unavailable;
       const group = await fetchGroupById(id, { cache: "no-store" });
-      return group.id === id && isNetworkWaveGroup(group);
+      if (group.id !== id) return unavailable;
+      return (
+        holderIssue(group) ?? (matchesNetworkGroup(group) ? null : unavailable)
+      );
     })
   );
-  return checks.every(Boolean);
+  return checks.find((issue) => issue !== null) ?? null;
 }

@@ -80,6 +80,12 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 - Joining adds the wave to your Joined list. It grants no group permissions.
   Leaving does not remove group eligibility. Access follows the group's current
   rules and can change when membership changes.
+- Holder-only access is unavailable for new Network waves. The four
+  collections in scope are The Memes, Gradients, Meme Lab and NextGen.
+  Other collections are unsupported. A preview can include current holders
+  and extra identities. A saved list cannot track a transfer. Keep the draft
+  restricted until the Network can verify ownership. Choosing Everyone or
+  limiting only chat would let other people read a top-level wave.
 - The Network publishes the name, description, media and group rules.
   Group restrictions do not encrypt messages. Keep confidential material out.
 - Creation uses saved Network groups. You cannot select a hidden, private,

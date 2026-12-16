@@ -58,14 +58,17 @@ jest.mock("react-use", () => {
   };
 });
 
+const emptyCriteria = { owns_nfts: [] } as unknown as ApiGroupFull["group"];
 const groups: [ApiGroupFull, ApiGroupFull] = [
   {
     id: "group-1",
+    group: emptyCriteria,
     name: "Alpha Group",
     created_by: { handle: "alice" },
   } as ApiGroupFull,
   {
     id: "group-2",
+    group: emptyCriteria,
     name: "Beta Group",
     created_by: { handle: "builder" },
   } as ApiGroupFull,
@@ -167,6 +170,41 @@ function renderStatefulSearchField({
 }
 
 describe("CreateWaveGroupSearchField", () => {
+  it.each(["MEMES", "GRADIENTS", "MEMELAB", "NEXTGEN", "OTHER"])(
+    "explains why a %s holder group and a manual inclusion cannot be used for Network creation",
+    async (name) => {
+      const holder = {
+        ...groups[0],
+        visible: true,
+        is_private: false,
+        stays_on_site: false,
+        chain_id: chainGroupIdOf("group-1"),
+        group: {
+          owns_nfts: [{ name, tokens: ["7"], match_mode: "ALL_TOKENS" }],
+          identity_group_identities_count: 1,
+        },
+      };
+      const user = userEvent.setup();
+      mockCommonApiFetch.mockResolvedValue([holder]);
+      const { onSelect } = renderSearchField({ network: true });
+      await user.type(screen.getByRole("combobox"), "Alpha");
+      expect(
+        await screen.findByText(
+          name === "OTHER"
+            ? /This collection can’t be used/
+            : /can’t verify current holders/
+        )
+      ).toBeVisible();
+      expect(screen.getByRole("option")).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
+      expect(screen.queryByRole("option", { name: /Alpha Group/ })).toBeNull();
+      await user.keyboard("{ArrowDown}{Enter}");
+      expect(onSelect).not.toHaveBeenCalled();
+    }
+  );
+
   it("matches imported groups by derived id and permits old native mirror flags only for exact public groups", () => {
     const imported = {
       ...groups[0],

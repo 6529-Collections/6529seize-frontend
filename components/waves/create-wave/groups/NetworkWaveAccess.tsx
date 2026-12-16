@@ -26,6 +26,11 @@ export default function NetworkWaveAccess({
   return (
     <output className="tw-mb-4 tw-block tw-space-y-1 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-300">
       {audience && <span className="tw-block">{audience}</span>}
+      {selecting && (
+        <span className="tw-block">
+          {t(locale, "waves.create.groups.holderNotice")}
+        </span>
+      )}
       {subwave && (
         <span className="tw-block">
           {t(locale, "waves.create.groups.networkParent")}

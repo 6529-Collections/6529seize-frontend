@@ -1794,6 +1794,12 @@ const WAVE_ACCESS_MESSAGES = objectMessages("waves.access", {
 } as const);
 
 const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
+  holderNotice:
+    "NFT holder access isn’t available for new Network waves yet. A member preview won’t track transfers. Keep your draft if the wave must stay holder-only.",
+  holderUnavailable:
+    "This group requires NFT ownership. The Network can’t verify current holders yet. A saved list or an included identity can’t replace this rule. Keep your access restriction in place.",
+  holderUnsupported:
+    "This collection can’t be used for Wave access. Only The Memes, Gradients, Meme Lab and NextGen are in scope. Live holder checks aren’t available yet.",
   networkUnavailable:
     "One of these groups isn’t available on the 6529 Network. Choose an existing Network group for each restricted permission.",
   networkPicker:

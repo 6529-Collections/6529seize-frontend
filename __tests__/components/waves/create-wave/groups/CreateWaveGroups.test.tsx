@@ -303,7 +303,7 @@ describe("CreateWaveGroups", () => {
 
 describe("CreateWaveGroups when groups can't be made in the form", () => {
   const OFF =
-    "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.";
+    "Choose an existing Network group that matches your access rules. You can’t create a new group here yet.";
   const renderGroups = (
     onInlineGroupCreate: jest.Mock,
     inlineCreateOff: string | null
