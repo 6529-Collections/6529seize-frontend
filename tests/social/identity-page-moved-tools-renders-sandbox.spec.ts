@@ -1541,7 +1541,11 @@ for (const width of WIDTHS) {
         const inView = await expectSectionInView(page, redirect.section);
         if (redirect.section === "chain-identity-fees") {
           await expect(
-            page.locator("#chain-identity-fees-heading")
+            page.getByRole("heading", {
+              name: "$fake6529 for fees",
+              level: 2,
+              exact: true,
+            })
           ).toBeFocused();
         }
         await expectHeaderLinks(page);
