@@ -1023,6 +1023,12 @@ function gatewayReply(
       error: { code: notFoundCode(path), message: "nothing at this path" },
     });
   }
+  if (path.startsWith("/v1/state/0x0c")) {
+    return jsonReply(200, {
+      read: { ...READ, network: fixture.networkId },
+      data,
+    });
+  }
   return jsonReply(
     200,
     LIST_ROUTES.test(path)

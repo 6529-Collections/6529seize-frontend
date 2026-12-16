@@ -64,6 +64,20 @@ describe("the gateway's configuration", () => {
 });
 
 describe("gateway requests", () => {
+  it("retains the completed head stamp for a validator state join", async () => {
+    const response = {
+      read: { at: "head", height: 700, finalizedHeight: 698 },
+      data: { key: "0x0c12", value: null, valueFields: null },
+    };
+    fetchMock.mockResolvedValue(answer(200, response));
+    await expect(chainGateway.getStateAtHead("0x0C12")).resolves.toEqual(
+      response
+    );
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(BASE + "/v1/state/0x0c12?at=head");
+    expect(init).toMatchObject({ method: "GET", credentials: "omit" });
+  });
+
   it("reads an identity at the head, without cookies", async () => {
     fetchMock.mockResolvedValue(
       answer(200, { read: {}, data: { principalId: "0x01" } })

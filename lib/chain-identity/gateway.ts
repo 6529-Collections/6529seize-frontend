@@ -712,6 +712,17 @@ export const chainGateway = {
       query: { at: "head", limit: 1000 },
     }),
 
+  /** Keep the stamp when joining several state records at the current head. */
+  getStateAtHead: (key: Hex, signal?: AbortSignal) =>
+    request<{
+      readonly read: unknown;
+      readonly data: ChainStateRecord;
+    }>("GET", `/v1/state/${lower(key)}`, {
+      signal,
+      bare: true,
+      query: { at: "head" },
+    }),
+
   getState: (key: Hex, signal?: AbortSignal) =>
     request<ChainStateRecord>("GET", `/v1/state/${lower(key)}`, {
       signal,
