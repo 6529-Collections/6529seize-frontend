@@ -66,10 +66,31 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 - Members need access to both the subwave and its parent. Making a subwave
   public does not bypass a restricted parent.
 
+## Access on the 6529 Network
+
+- In Optional settings or Access, select `Choose group` under `Who can access this wave`.
+  Search for a public Network group. This limits who can open the wave on
+  6529.io. A subwave also requires access to its parent. If the parent has
+  restricted access, choose an access group for the subwave itself. The
+  Network stores the parent link as metadata. If the site cannot attach
+  the subwave to its parent, the subwave's own group controls access.
+- To let everyone read a top-level wave but limit who can start posts,
+  leave access at `Everyone` and select a group under `Customize other permissions`
+  → `Who can chat`. Readers still need to meet the chat rules to start posts.
+- Joining adds the wave to your Joined list. It grants no group permissions.
+  Leaving does not remove group eligibility. Access follows the group's current
+  rules and can change when membership changes.
+- The Network publishes the name, description, media and group rules.
+  Group restrictions do not encrypt messages. Keep confidential material out.
+- Creation uses saved Network groups. You cannot select a hidden, private,
+  direct-message or site-only group here. If a saved group can no longer be
+  verified, choose another or try again later. Existing site-only waves stay
+  on 6529.io.
+
 ## Editing Criteria
 
-- Every wave access row offers one `Edit` action with a pencil icon. Wave access
-  editors do not offer `Choose group`.
+- When the form supports creating groups inline, each access row offers one
+  `Edit` action with a pencil icon.
 - On desktop, `Edit` opens the full criteria builder on `Identities`, with
   `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`, and `Collection Access` in a left-side list beside the fields.
 - On smaller screens and touch devices, `Edit` opens a vertical category list.

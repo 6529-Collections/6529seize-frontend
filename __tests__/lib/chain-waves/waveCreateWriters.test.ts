@@ -157,6 +157,7 @@ const groupsAre = (
 const parentWave = (overrides: Record<string, unknown> = {}) =>
   ({
     waveId: PARENT_CHAIN,
+    readGroup: NO_GROUP,
     legacyId: null,
     version: 2,
     controller: VOTER,
@@ -691,6 +692,20 @@ describe("createChainWave", () => {
       "isn't on the 6529 Network",
       () => gateway.getWave.mockResolvedValue(null),
       "This wave isn't on the 6529 Network, so a subwave can't be made in it here.",
+    ],
+    [
+      "has restricted reads",
+      () =>
+        gateway.getWave.mockResolvedValue(
+          parentWave({ readGroup: { groupId: OTHER, version: 0 } })
+        ),
+      "Choose an access group for this subwave.",
+    ],
+    [
+      "has unknown read permissions",
+      () =>
+        gateway.getWave.mockResolvedValue(parentWave({ readGroup: undefined })),
+      "Choose an access group for this subwave.",
     ],
     [
       "is closed",

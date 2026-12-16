@@ -5,7 +5,7 @@
   "waves.chainSettings.saveFailed": "Couldn't save this setting on the 6529 Network.",
   "waves.chainSettings.notManager": "On the 6529 Network, this wave's managers can change its settings: its controller, anyone holding its admin role, and the members of its admin group unless that group admits everyone. This site opens the editors for the controller and the admin group's members.",
   "waves.chainSettings.unknown": "The 6529 Network couldn't confirm who can change this wave's settings. Try again later.",
-  "waves.chainSettings.accessNotYet": "This wave's groups and chat status can't be changed on 6529.io yet.",
+  "waves.chainSettings.groupChanges": "Managers can change the access and chat groups. Only the wave controller can change the admin group. Changing a group requires a wallet signature and a Network fee.",
   "waves.chainSettings.unsupported": "This setting can't be changed on 6529.io yet for a wave on the 6529 Network.",
   "waves.chainSettings.pending": "Your change was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you change it again.",
   "waves.chainSettings.groupPending": "Your group was sent to the 6529 Network but isn't in a block yet. It can take a few minutes. Don't send it again until it shows.",

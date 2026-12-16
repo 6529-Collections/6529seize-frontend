@@ -1,5 +1,6 @@
+import { NetworkWavePicker } from "@/components/waves/create-wave/groups/networkWaveGroups";
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
@@ -399,6 +400,26 @@ function renderInlinePanelWithDisabledControls({
 }
 
 describe("CreateWaveGroupInlinePanel", () => {
+  it("offers saved groups instead of an unavailable editor in Network creation", () => {
+    const onChange = jest.fn();
+    render(
+      <NetworkWavePicker.Provider value={true}>
+        <CreateWaveGroupInlinePanel
+          suggestedName="Access"
+          defaultLabel="Everyone"
+          selectedGroup={null}
+          onChange={onChange}
+          onCreateGroup={jest.fn()}
+        />
+      </NetworkWavePicker.Provider>
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Choose group" }));
+    fireEvent.click(screen.getByRole("button", { name: "select group" }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "group-2" })
+    );
+  });
   beforeEach(() => {
     useMediaQueryMock.mockImplementation(
       (query) => query === "(min-width: 1024px)"

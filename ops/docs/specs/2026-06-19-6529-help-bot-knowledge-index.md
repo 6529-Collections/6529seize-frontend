@@ -1174,7 +1174,12 @@ confers neither editing rights nor payment/airdrop arrangements.
 
 ## Create Wave criteria navigation
 
-Create Wave access editing uses a vertical category list on smaller screens and
+Network Wave creation offers Choose group for saved public Network groups.
+The help record separates access from posting, notes that a subwave requires
+parent access too, and explains that joining is a subscription. Restricted
+access does not make the wave document confidential.
+
+Where inline group creation is available, access editing uses a vertical category list on smaller screens and
 touch devices. Selecting a category opens its fields; the shared Back control
 returns to the list and preserves the pending criteria. Desktop keeps its
 left-side criteria list. The help corpus distinguishes this from Configuration

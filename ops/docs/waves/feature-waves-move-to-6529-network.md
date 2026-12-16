@@ -266,9 +266,10 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   holds it, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror
   copies the wave from the network.
-- The wave's groups (view, chat, admin), chat on or off and picture can't be
-  changed here yet. A manager sees, under Access: This wave's
-  groups and chat status can't be changed on 6529.io yet.
+- Under Access, the controller and members of the admin group can change
+  who can view and who can chat. Only the controller can change the admin
+  group. Acting as a proxy does not grant signing rights. Turning chat on
+  or off and changing the picture remain unavailable here.
 
 A decision's pauses and its archive, signed by the connected wallet (never
 by the browser key), from the decision's Settings:
@@ -384,9 +385,10 @@ browser key), from Create Wave and from New subwave:
   shared group for nobody yet, and the form can't make one. Create then
   says: To turn chat off, choose an admin group. Or keep chat on. Nothing
   is uploaded or signed.
-  The form makes no group: the groups step, and a group's create button,
-  say: New groups can't be made here for a wave on the 6529 Network yet.
-  Pick an existing group, or leave it empty. A group the network doesn't
+  Use `Choose group` to search existing public Network groups. The form
+  checks each saved selection again before signing. Restricting access on
+  6529.io does not encrypt posts or hide the public wave document.
+  A group the network doesn't
   have yet, or an admin group that lets everyone in, gets a line saying
   so, and nothing is uploaded or signed. In a subwave, an empty admin group
   takes the parent's, so there the line says to choose another group.
@@ -509,9 +511,8 @@ explains the signature and fee before posting.
   nothing was sent.
 
 The notice then gives the switch-on day as the day the move happened. It
-goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
-settings, admin post deletion and new waves go there from this site. Other
-wave settings can't be changed here yet. Chat keeps working. Waves and
+goes on: Your votes, poll ballots, wave REP, entries, wave names, access groups,
+chat settings, admin post deletion and new waves go there from this site. Chat keeps working. Waves and
 decisions made outside 6529.io show here once their documents reach the
 6529 Network.
 

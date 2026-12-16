@@ -123,6 +123,21 @@ describe("WaveJoinCta", () => {
     jest.useRealTimers();
   });
 
+  it("explains that joining a restricted Network wave cannot grant permissions", () => {
+    const wave = {
+      ...createWave(),
+      chain_id: "0x" + "1".repeat(64),
+      stays_on_site: false,
+    };
+    render(<WaveJoinCta wave={wave} tooltipId="header-actions" />);
+    expect(getJoinButton()).toHaveAccessibleDescription(
+      /Joining doesn’t change who can read or post/
+    );
+    expect(getJoinButton()).toHaveAttribute(
+      "data-tooltip-content",
+      getJoinButton().getAttribute("aria-description")
+    );
+  });
   it("offers a labelled primary Join to signed-in non-members", () => {
     render(<WaveJoinCta wave={createWave()} tooltipId="header-actions" />);
 

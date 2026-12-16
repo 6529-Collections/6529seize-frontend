@@ -1,3 +1,8 @@
+import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
+import {
+  NetworkWavePicker,
+  isNetworkWaveGroup,
+} from "@/components/waves/create-wave/groups/networkWaveGroups";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -53,7 +58,7 @@ jest.mock("react-use", () => {
   };
 });
 
-const groups: ApiGroupFull[] = [
+const groups: [ApiGroupFull, ApiGroupFull] = [
   {
     id: "group-1",
     name: "Alpha Group",
@@ -69,6 +74,7 @@ const groups: ApiGroupFull[] = [
 const mockCommonApiFetch = commonApiFetch as jest.Mock;
 
 function renderSearchField({
+  network = false,
   defaultLabel = "Public",
   disabled = false,
   selectedGroup = null,
@@ -76,6 +82,7 @@ function renderSearchField({
   resultsLayout = "popover",
   onSelect = jest.fn(),
 }: {
+  readonly network?: boolean;
   readonly defaultLabel?: string;
   readonly disabled?: boolean;
   readonly selectedGroup?: ApiGroupFull | null;
@@ -93,15 +100,17 @@ function renderSearchField({
 
   render(
     <QueryClientProvider client={queryClient}>
-      <CreateWaveGroupSearchField
-        label="Search groups..."
-        defaultLabel={defaultLabel}
-        disabled={disabled}
-        selectedGroup={selectedGroup}
-        allowClear={allowClear}
-        resultsLayout={resultsLayout}
-        onSelect={onSelect}
-      />
+      <NetworkWavePicker.Provider value={network}>
+        <CreateWaveGroupSearchField
+          label="Search groups..."
+          defaultLabel={defaultLabel}
+          disabled={disabled}
+          selectedGroup={selectedGroup}
+          allowClear={allowClear}
+          resultsLayout={resultsLayout}
+          onSelect={onSelect}
+        />
+      </NetworkWavePicker.Provider>
     </QueryClientProvider>
   );
 
@@ -158,6 +167,63 @@ function renderStatefulSearchField({
 }
 
 describe("CreateWaveGroupSearchField", () => {
+  it("matches imported groups by derived id and permits old native mirror flags only for exact public groups", () => {
+    const imported = {
+      ...groups[0],
+      chain_id: chainGroupIdOf("group-1"),
+      visible: true,
+      is_private: false,
+      stays_on_site: false,
+    };
+    expect(isNetworkWaveGroup(imported)).toBe(true);
+    expect(isNetworkWaveGroup({ ...imported, stays_on_site: true })).toBe(
+      false
+    );
+    const native = { ...imported, id: imported.chain_id, stays_on_site: true };
+    expect(isNetworkWaveGroup(native)).toBe(true);
+    expect(isNetworkWaveGroup({ ...native, is_private: true })).toBe(false);
+    expect(isNetworkWaveGroup({ ...native, visible: false })).toBe(false);
+    expect(isNetworkWaveGroup({ ...native, is_direct_message: true })).toBe(
+      false
+    );
+    expect(isNetworkWaveGroup({ ...imported, chain_id: null })).toBe(false);
+    expect(
+      isNetworkWaveGroup({
+        ...native,
+        id: "0x" + "00".repeat(32),
+        chain_id: "0x" + "00".repeat(32),
+      })
+    ).toBe(false);
+  });
+  it("keeps hidden, private, direct, unknown and site-only groups out of Network keyboard selection", async () => {
+    const user = userEvent.setup();
+    const allowed = {
+      ...groups[1],
+      id: "0x" + "5a".repeat(32),
+      chain_id: "0x" + "5a".repeat(32),
+      visible: true,
+      is_private: false,
+      stays_on_site: false,
+    };
+    const blocked = [
+      { visible: false },
+      { is_private: true },
+      { is_direct_message: true },
+      { stays_on_site: true },
+      { stays_on_site: undefined },
+    ].map((flags, index) => ({
+      ...allowed,
+      id: "blocked-" + index,
+      name: "Blocked",
+      ...flags,
+    }));
+    mockCommonApiFetch.mockResolvedValueOnce([...blocked, ...blocked, allowed]);
+    const { onSelect } = renderSearchField({ network: true });
+    await user.click(screen.getByRole("combobox"));
+    expect(await screen.findByRole("option")).toHaveTextContent("Beta Group");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onSelect).toHaveBeenCalledWith(allowed);
+  });
   beforeEach(() => {
     mockCommonApiFetch.mockResolvedValue(groups);
   });

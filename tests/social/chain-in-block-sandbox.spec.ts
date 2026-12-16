@@ -153,6 +153,72 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     expect(reads).toBeGreaterThanOrEqual(6);
   });
 
+  test.describe("Network creation", () => {
+    test.use({ devRoutes: ["/waves/create"] });
+    test("selects a Network access group by keyboard on a narrow create page", async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.route(`${GATEWAY}/**`, (route) =>
+        route.fulfill({ status: 404, headers: CORS, json: {} })
+      );
+      await page.route(/\/api\/groups(?:\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        const [fixture] = await response.json();
+        const id = `0x${"4a".repeat(32)}`;
+        const members = {
+          ...fixture,
+          id,
+          chain_id: id,
+          stays_on_site: false,
+          name: "Network collectors",
+        };
+        await route.fulfill({
+          response,
+          json: [
+            { ...members, name: "Private group", is_private: true },
+            members,
+          ],
+        });
+      });
+      await page.goto("/waves/create", {
+        waitUntil: "domcontentloaded",
+        timeout: 180_000,
+      });
+      const settings = page.getByRole("button", { name: /^Optional settings/ });
+      await expect(settings).toBeVisible({ timeout: 90_000 });
+      if ((await settings.getAttribute("aria-expanded")) === "false")
+        await settings.click();
+      const access = page.getByRole("group", {
+        name: "Who can access this wave",
+        exact: true,
+      });
+      await access.getByRole("button", { name: "Choose group" }).click();
+      const search = access.getByRole("combobox");
+      await search.focus();
+      await expect(access.getByRole("option")).toContainText(
+        "Network collectors"
+      );
+      await search.press("ArrowDown");
+      await search.press("Enter");
+      await expect(
+        access.getByRole("button", { name: "Make wave public" })
+      ).toBeVisible();
+      await expect(
+        page.getByText(/Only members of the access group can open/)
+      ).toBeVisible();
+      await expect(
+        page.getByText(/Keep confidential information out/)
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+    });
+  });
+
   test("opens a Network poll draft with fee and public ballot notices", async ({
     page,
   }) => {

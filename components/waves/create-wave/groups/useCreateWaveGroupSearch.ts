@@ -1,3 +1,4 @@
+import { useNetworkWavePicker, isNetworkWaveGroup } from "./networkWaveGroups";
 import {
   type Dispatch,
   useCallback,
@@ -86,6 +87,7 @@ function useCreateWaveGroupSuggestions({
   readonly disabled: boolean;
   readonly isOpen: boolean;
 }) {
+  const savedOnly = useNetworkWavePicker();
   const { data, isFetching } = useQuery<ApiGroupFull[]>({
     queryKey: [QueryKey.GROUPS, { group_name: debouncedValue || null }],
     queryFn: async () => {
@@ -106,9 +108,13 @@ function useCreateWaveGroupSuggestions({
     placeholderData: keepPreviousData,
   });
 
+  const groups = data ?? [];
   return {
     isFetching,
-    suggestions: (data ?? []).slice(0, MAX_RESULTS),
+    suggestions: (savedOnly ? groups.filter(isNetworkWaveGroup) : groups).slice(
+      0,
+      MAX_RESULTS
+    ),
   };
 }
 

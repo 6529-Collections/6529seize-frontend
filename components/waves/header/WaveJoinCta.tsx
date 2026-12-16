@@ -196,10 +196,18 @@ export default function WaveJoinCta({
     }
 
     const isSignIn = state === "sign-in";
-    const tooltip = t(
-      locale,
-      isSignIn ? "waves.join.signInTooltip" : "waves.join.actionTooltip"
-    );
+    const restricted =
+      wave.stays_on_site === false &&
+      !!wave.chain_id &&
+      !!(
+        wave.visibility?.scope?.group ||
+        wave.chat?.scope?.group ||
+        wave.parent_wave
+      );
+    const joinHint = restricted
+      ? "waves.join.restrictedTooltip"
+      : "waves.join.actionTooltip";
+    const tooltip = t(locale, isSignIn ? "waves.join.signInTooltip" : joinHint);
 
     return (
       <Button
@@ -210,6 +218,7 @@ export default function WaveJoinCta({
         disabled={isSignIn && seizeConnectOpen}
         aria-busy={isSignIn && seizeConnectOpen ? true : undefined}
         aria-label={t(locale, "waves.join.actionAriaLabel", { waveName })}
+        aria-description={restricted && !isSignIn ? tooltip : undefined}
         {...(tooltipId
           ? {
               "data-tooltip-id": tooltipId,

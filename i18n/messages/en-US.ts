@@ -1676,6 +1676,8 @@ const WAVE_JOIN_MESSAGES = objectMessages("waves.join", {
   action: "Join",
   actionAriaLabel: "Join {waveName}",
   actionTooltip: "Add this wave to your Joined list",
+  restrictedTooltip:
+    "Add this wave to your Joined list. Joining doesn’t change who can read or post.",
   joined: "Joined",
   joinedAnnouncement: "You joined {waveName}.",
   listFollow: "Follow",
@@ -1792,6 +1794,18 @@ const WAVE_ACCESS_MESSAGES = objectMessages("waves.access", {
 } as const);
 
 const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
+  networkUnavailable:
+    "One of these groups isn’t available on the 6529 Network. Choose an existing Network group for each restricted permission.",
+  networkPicker:
+    "Choose an existing public Network group to limit who can open this wave on 6529.io. You can limit chat separately.",
+  networkRead:
+    "Only members of the access group can open this wave on 6529.io. Joining the wave doesn’t grant access.",
+  networkPost:
+    "Anyone can read this wave. Only members of the chat group can start a post.",
+  networkParent:
+    "Readers also need access to the parent wave. If the parent is restricted, choose an access group for this subwave. Its own group controls access if the site cannot attach it to the parent.",
+  networkPublic:
+    "The Network publishes the wave name, description, attachments and group rules. Keep confidential information out of this wave.",
   title: "Access",
   description: "Choose who can access, participate in, and manage this wave.",
   viewGroupName: "Who can access this wave",

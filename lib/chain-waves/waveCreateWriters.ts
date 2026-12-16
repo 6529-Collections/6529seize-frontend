@@ -321,6 +321,7 @@ async function chainGroupFor(
 async function checkParent(
   parentWaveId: string,
   principalId: Hex,
+  childAccess: ChainGroupRef,
   signal?: AbortSignal
 ): Promise<void> {
   const parent = await resolveWave(parentWaveId, signal).catch(
@@ -333,6 +334,17 @@ async function checkParent(
   );
   if (parent.status !== "open") {
     refuse(PARENT_CLOSED);
+  }
+  // A parent link is metadata. If the mirror cannot attach it, the child
+  // has only its own read policy. Never rely on the link for protection.
+  if (
+    childAccess.groupId === NO_GROUP.groupId &&
+    (parent.readGroup?.groupId !== NO_GROUP.groupId ||
+      parent.readGroup.version !== 0)
+  ) {
+    refuse(
+      "Choose an access group for this subwave. The Network could not confirm that its parent is public."
+    );
   }
   const rights = await wavesGateway.getWaveRights(
     parent.waveId,
@@ -394,7 +406,12 @@ async function createChainWaveOnce(
   // Chat off with no admin group was refused above.
   const postGroup = chatGroup ?? adminGroup;
   if (input.parentWaveId !== null) {
-    await checkParent(input.parentWaveId, creator.principalId, signal);
+    await checkParent(
+      input.parentWaveId,
+      creator.principalId,
+      readGroup,
+      signal
+    );
   }
   // Every check has passed: only now are the picture and media uploaded.
   const content = await input.content();

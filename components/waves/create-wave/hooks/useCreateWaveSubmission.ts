@@ -32,6 +32,7 @@ import {
   WaveAdminGroupError,
 } from "../services/waveGroupService";
 import { getWaveGroupValidationRequest } from "@/helpers/waves/wave-group-validation.helpers";
+import { networkGroupsAvailable } from "../groups/networkWaveGroups";
 import { validateWaveGroups } from "@/services/api/wave-group-validation-api";
 import { useSubwaveAccessConfirmation } from "@/components/waves/hooks/useSubwaveAccessConfirmation";
 import {
@@ -253,9 +254,17 @@ export function useCreateWaveSubmission({
   const validateRestrictedAccess = async (
     configuredAdminGroupId: string | null
   ): Promise<boolean> => {
-    if (config.groups.canView === null) return true;
     let groupValidation;
     try {
+      if (onChain && !(await networkGroupsAvailable(config))) {
+        setToast({
+          type: "error",
+          title: t(locale, "competitions.waveCreationFailure"),
+          description: t(locale, "waves.create.groups.networkUnavailable"),
+        });
+        return false;
+      }
+      if (config.groups.canView === null) return true;
       groupValidation = await validateWaveGroups(
         getWaveGroupValidationRequest({
           groups: {
