@@ -60,6 +60,22 @@ function asChatOnlyConfig(config: CreateWaveConfig): CreateWaveConfig {
   };
 }
 
+// xTDH is retired: a draft saved with TDH + XTDH or XTDH votes reopens on
+// TDH, the mode the picker still offers and those waves now count.
+function withoutRetiredCreditType(config: CreateWaveConfig): CreateWaveConfig {
+  const { type } = config.voting;
+  if (
+    type !== ApiWaveCreditType.TdhPlusXtdh &&
+    type !== ApiWaveCreditType.Xtdh
+  ) {
+    return config;
+  }
+  return {
+    ...config,
+    voting: { ...config.voting, type: ApiWaveCreditType.Tdh },
+  };
+}
+
 export function useWaveConfig({
   initialViewGroupId = null,
   initialWaveType = ApiWaveType.Chat,
@@ -119,7 +135,7 @@ export function useWaveConfig({
         adminCanDeleteDrops: true,
       },
       voting: {
-        type: ApiWaveCreditType.TdhPlusXtdh,
+        type: ApiWaveCreditType.Tdh,
         creditScope: ApiWaveCreditScope.Wave,
         category: null,
         profileId: null,
@@ -186,9 +202,9 @@ export function useWaveConfig({
   const [groupValidationErrorVisible, setGroupValidationErrorVisible] =
     useState(false);
 
-  const [groupsCache, setGroupsCache] = useState<Record<string, ApiGroupDetails>>(
-    {}
-  );
+  const [groupsCache, setGroupsCache] = useState<
+    Record<string, ApiGroupDetails>
+  >({});
   // Manual privilege choices stay sticky while editing the current Wave type,
   // including an explicit "Public" selection represented by null.
   const manuallySelectedPrivilegeGroups = useRef<Set<PrivilegeGroupKey>>(
@@ -223,7 +239,8 @@ export function useWaveConfig({
   const groupValidationQuery = useWaveGroupValidation(effectiveConfig);
 
   const replaceConfig = (replacement: CreateWaveConfig) => {
-    const nextConfig = chatOnly ? asChatOnlyConfig(replacement) : replacement;
+    const restored = withoutRetiredCreditType(replacement);
+    const nextConfig = chatOnly ? asChatOnlyConfig(restored) : restored;
     manuallySelectedPrivilegeGroups.current.clear();
     const { canView } = nextConfig.groups;
     const privilegeGroups: readonly [

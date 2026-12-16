@@ -104,8 +104,8 @@ describe("UserPageCollectedNetworkCards", () => {
     ).toHaveAttribute("src", "https://example.com/first.png");
     expect(screen.getByText("Cool Collection")).toBeInTheDocument();
     expect(screen.getByText("Token #202")).toBeInTheDocument();
-    expect(screen.getAllByText("xTDH")).toHaveLength(2);
-    expect(screen.getAllByText("xTDH/day")).toHaveLength(2);
+    expect(screen.queryByText(/xTDH/)).not.toBeInTheDocument();
+    expect(cardsList).not.toHaveTextContent(/42|1\.5/);
     expect(screen.getByTestId("pagination")).toHaveTextContent("Page 2 of 3");
     expect(paginationProps.setCurrentPage).toBe(setPage);
     expect(paginationProps.haveNextPage).toBe(true);

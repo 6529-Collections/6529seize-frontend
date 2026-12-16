@@ -1339,7 +1339,6 @@
         "open data",
         "legal",
         "tdh",
-        "xtdh",
         "network",
         "health",
         "definitions",
@@ -1349,7 +1348,7 @@
         "The About index page lives at /about.",
         "It groups About pages into About 6529, Collections & Minting, Network & Reputation, Safe Collecting, Data & Developer Tools, and Legal link cards with right-arrow affordances.",
         "Collections & Minting includes About The Memes, Subscription Minting, Meme Lab, 6529 Gradient, Minting and GDRC, with GDRC last. Safe Collecting contains Safe Collecting, TAP Guide, FAQ, Consolidation Use Cases, Wallet Checker, App Wallets when supported, and Primary Address last.",
-        "Network & Reputation includes TDH, xTDH Overview, xTDH Allocations Dashboard, Network Health, Network Definitions, Levels, Network TDH Stats, Network Nerd, and TDH Historic Boosts links.",
+        "Network & Reputation includes TDH, Network Health, Network Definitions, Levels, Network TDH Stats, Network Nerd, and TDH Historic Boosts links.",
         "Data & Developer Tools includes API, EMMA, Block Finder, Open Data, ReMemes Data, Team Data, royalties, network metrics, and subscription-gated data links.",
         "Use the About index when users want to browse all About pages or find the right policy, collection, minting, delegation, wallet, network, open-data, or technical page."
       ],
@@ -1361,8 +1360,6 @@
         "/about/tech",
         "/about/terms-of-service",
         "/network/tdh",
-        "/network/xtdh",
-        "/xtdh",
         "/network/health",
         "/network/definitions",
         "/network/levels",
@@ -2548,6 +2545,35 @@
       ]
     },
     {
+      "id": "profiles.xtdh-record",
+      "kind": "business_rule",
+      "title": "Download your xTDH record",
+      "aliases": [
+        "download my xTDH",
+        "xTDH CSV",
+        "xTDH export",
+        "xTDH retired",
+        "keep my xTDH grants",
+        "xTDH record"
+      ],
+      "keywords": ["xTDH", "grant", "CSV", "download", "export", "identity"],
+      "facts": [
+        "xTDH is being retired. On your own identity page, a notice above the tabs says so and has a Download my xTDH record button.",
+        "The notice shows only when you are signed in on your own identity page, not acting as another identity's proxy, and your identity has some xTDH: a balance, or xTDH generated, given or received.",
+        "The button saves a CSV named xtdh-record-{handle or wallet}-{date}.csv. It has your xTDH totals (balance, generated, given, received), every grant you made with its status, rate, token count and dates, and each token you hold that has xTDH or an xTDH rate.",
+        "Grants you received are not listed one by one. They count in the received total and in each token's xTDH.",
+        "On the web the browser saves the file; in the 6529 app the share sheet opens. If the file can't be made, a message says so and nothing is saved."
+      ],
+      "canonical_path": "/{user}",
+      "related_paths": ["/{user}"],
+      "tags": ["profiles", "xtdh"],
+      "source_refs": [
+        "ops/docs/profiles/feature-xtdh-record-download.md",
+        "components/xtdh/record/XtdhRecordNotice.tsx",
+        "components/xtdh/record/xtdhRecord.ts"
+      ]
+    },
+    {
       "id": "profiles.brain-tab",
       "kind": "route",
       "title": "Profile Brain tab",
@@ -3185,7 +3211,7 @@
     {
       "id": "network.xtdh",
       "kind": "glossary",
-      "title": "xTDH Overview",
+      "title": "xTDH",
       "aliases": [
         "xtdh",
         "x tdh",
@@ -3214,39 +3240,23 @@
         "tokens",
         "collections",
         "network",
-        "profile"
+        "profile",
+        "removed"
       ],
       "facts": [
         "xTDH is an extension of TDH that lets TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
-        "xTDH can be earned by holding eligible cards outside The Memes ecosystem.",
-        "The frontend /network/xtdh page is labeled xTDH Overview and describes xTDH as an extension of TDH that helps include other NFT holders in the 6529 ecosystem and offer them the benefits of TDH.",
-        "xTDH tracks how much xTDH your Memes produce, how much xTDH you receive from grants on tokens you own, and how much xTDH you have granted away.",
-        "Produced xTDH comes from TDH production: produced_xTDH_today = TDH gained today * xTDH_coefficient.",
-        "The current backend coefficient is 0.1.",
-        "Daily xTDH rate is xtdh_rate = produced_today - granted_out_today + received_today.",
-        "Total xTDH accumulates as xtdh_total = xtdh_total_previous + xtdh_rate.",
-        "The key idea is grants: a profile that produces xTDH can grant future xTDH flow to all tokens in an external ERC-721 collection or to a selected subset of tokens.",
-        "If you own a token with an active grant, you receive your share of that grant while you own the token.",
-        "Per-token grant flow is grant_amount_per_token = rate / denominator, where the denominator is either the collection total supply for full-collection grants or the number of selected tokens for partial grants.",
-        "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
-        "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
-        "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
-        "No produced xTDH is intended to disappear; it is allocated to someone.",
-        "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
-        "No page on the site creates, stops or revokes xTDH grants, and the identity page has no xTDH tab."
+        "The xTDH Overview page at /network/xtdh, which explained the xTDH formulas, was removed. Old /network/xtdh links redirect permanently to /network/tdh.",
+        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
       ],
-      "canonical_path": "/network/xtdh",
-      "related_paths": ["/xtdh", "/network"],
+      "canonical_path": "/network/tdh",
+      "related_paths": ["/network"],
       "tags": ["network", "xtdh", "glossary"],
-      "source_refs": [
-        "ops/docs/network/feature-xtdh-formulas.md",
-        "ops/docs/network/feature-xtdh-network-overview.md"
-      ]
+      "source_refs": ["config/nextConfig.ts"]
     },
     {
       "id": "network.xtdh-allocations",
       "kind": "route",
-      "title": "xTDH Allocations Dashboard",
+      "title": "xTDH Allocations Dashboard (removed)",
       "aliases": [
         "xtdh allocations",
         "xtdh allocations dashboard",
@@ -3262,23 +3272,17 @@
         "collections",
         "tokens",
         "contributors",
-        "network"
+        "network",
+        "removed"
       ],
       "facts": [
-        "The live xTDH Allocations Dashboard lives at /xtdh.",
-        "The /xtdh dashboard shows network-wide stats and lets users drill down through Collections, Tokens, Contributors, and Grant details.",
-        "Use /network/xtdh for the static xTDH Overview and formulas page.",
-        "While collections first load, full-width placeholder rows appear and the search and sort controls remain visible but disabled.",
-        "A grant with an end shows Last grant: the final daily xTDH run that can add xTDH for it, at 00:00 UTC on the UTC date of the grant's end. It is shown in UTC, so every viewer sees the same run."
+        "The xTDH Allocations Dashboard at /xtdh was removed. No page on the site shows live network-wide xTDH allocations.",
+        "Old /xtdh links redirect permanently to /network/tdh, the TDH page."
       ],
-      "canonical_path": "/xtdh",
-      "related_paths": ["/network/xtdh", "/network"],
+      "canonical_path": "/network/tdh",
+      "related_paths": ["/network"],
       "tags": ["network", "xtdh"],
-      "source_refs": [
-        "app/xtdh/page.tsx",
-        "components/xtdh/XtdhPage.tsx",
-        "ops/docs/network/feature-xtdh-network-overview.md"
-      ]
+      "source_refs": ["config/nextConfig.ts"]
     },
     {
       "id": "network.health",
@@ -6329,12 +6333,13 @@
         "The creator owner and approved on-chain admins have Drop Forge landing and Launch access alongside configured claims admins. Craft remains restricted to distribution admins.",
         "The Contract Admins card lists the creator owner first and all approved on-chain admins for every wallet with landing access. Expand Contract Admins on the hub to see the list and controls. It starts collapsed and opens independently of Launch Automation. The creator contract links to Etherscan for the active chain. Each row puts its Owner/Admin badge above the available mainnet ENS name and full wallet address, wrapping on narrow screens. The header's Add Admin button expands an inline wallet or ENS input above the list; Cancel closes and clears it. Refresh shows a spinner while reloading. Add and Revoke controls are shown only to the owner and configured claims admins. The contract itself only permits the owner to approve or revoke admins; configured non-owner calls still fail. These transactions do not change environment admin lists or transfer ownership.",
         "Launch Automation is on the Drop Forge hub. Automatic launch and Automatic artist payment start Off. The creator owner and configured claims administrators can change launch and payout settings. Other authorized Drop Forge users can view the settings.",
+        "Open the Launch Automation info button on the Drop Forge hub for the mint-day timeline, wallet retry rules and post-mint timing. Local Time uses the device time zone. UTC shows the same schedule in UTC. The dialog remembers the choice on the device. Select the info button beside Mint Watch to learn what it checks and where it reports problems.",
         "Distribution administrators choose Prepare manually or Process and Finalize in EMMA Review after confirming the token ID. Automatic launch can use a finalized distribution from either mode.",
         "In Launch Automation, saving a positive Maximum ETH per payout enables Automatic artist payment. Disable keeps the saved limit for Enable. Submitted transactions continue to be tracked when Automatic launch is Off.",
         "Launch claim pages can include mint stats and subscription airdrop sections when configured.",
         "Automatic launch progress starts collapsed. While automation is armed or running, it shows Phase 0 setup progress or the upcoming mint time. If automation is paused or blocked, or a manual transaction is pending, the pill shows that status instead. Expand the panel to see the next scheduled action and blockers. The Phase 0 setup row starts collapsed and opens to show the checklist and transaction links.",
         "Launches with a saved automation plan show manual initialization, phase updates, and airdrop progress on their own rows. Without a saved plan, use the transaction dialog. Submitted means the wallet returned a hash. On-chain · verifying means Drop Forge is checking a transaction already included on-chain. The transaction link stays with the action.",
-        "On-chain · 8 of 12 confirmations means Ethereum has included the manual transaction and Drop Forge is waiting for the remaining confirmations.",
+        "On-chain · 4 of 6 confirmations means Ethereum has included the transaction and Drop Forge is waiting for the remaining confirmations. Initialization and airdrops normally require six confirmations.",
         "Waiting for finalized supply means Drop Forge verified the manual Research airdrop receipt and is waiting to verify the indexed mint total at or after the receipt block.",
         "If a manual airdrop needs review because of its category, expand Automatic launch progress and record the same transaction hash with the correct airdrop category.",
         "The Drop Forge Ops wave posts a setup summary with actual airdrop counts after a phase is verified. Blockers that require attention are reported separately."
@@ -9817,7 +9822,10 @@
         "drop forge launch",
         "claim launch",
         "launch detail",
-        "mint watch"
+        "mint watch",
+        "clear wallet hold",
+        "retry recording",
+        "manual transaction hash"
       ],
       "keywords": ["drop", "forge", "launch", "claims", "detail", "mint"],
       "facts": [
@@ -9825,7 +9833,9 @@
         "Launch claim detail pages use /drop-forge/launch/{id}.",
         "Configured claims admins, creator owner, and approved on-chain admins can use Launch completion tracking on the configured contract. The API verifies creator permissions on the relevant chain.",
         "The Auto Launch pill identifies a saved automation plan on Craft and Launch lists and detail pages. On both lists, it appears below the primary claim status.",
-        "Automatic launch progress starts collapsed below On-Chain Claim each time you visit or refresh the Launch detail page. The status pill stays visible. Open the panel to see blockers and automation controls above the phase rows. Phase 0 setup starts collapsed and shows progress. Open its row for the checklist and transaction links. Use the panel to record an already-sent manual transaction when Drop Forge is still waiting for its hash. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls remain available separately and show inline prerequisite and completion statuses.",
+        "Automatic launch progress starts collapsed below On-Chain Claim. Expand it to see blockers, automation controls, and phase statuses. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls show their own prerequisite and completion statuses.",
+        "If you sent a manual transaction and Drop Forge is waiting for its hash, choose I sent the transaction, paste the hash, and select Record transaction. Choose Clear wallet hold if you closed or rejected the wallet prompt before sending.",
+        "If Drop Forge captured the hash and recording failed, choose Retry recording. Choose Use a different transaction hash to correct the captured hash. If a transaction needs a category correction, open its Review transaction entry and record the same hash with the correct airdrop category.",
         "Phase 2 and Public subscriber airdrops run in separate transactions during the Phase 2 transition. New Auto Launch plans use manual Launch subscription rank and give Phase 2 the first allocation. The last eligible wallet can receive a partial allocation. Each row is marked Completed when the full group is delivered.",
         "Drop Forge Ops reports partial subscriber airdrops and sold-out skips. Mint Watch posts readiness results at 17:20, 18:28, 18:58, and 19:22 Athens time. These checks also cover manual launches and verify sellouts on-chain. Ready and verified sellout posts are untagged. Reports with issues list the findings and tag @dropforgeops.",
         "The signing wallet pays operation gas. Admin approval does not redirect mint revenue. Pay Artist is a direct ETH transfer from the signing wallet's balance plus gas, not a withdrawal from the mint-income wallet or contract.",

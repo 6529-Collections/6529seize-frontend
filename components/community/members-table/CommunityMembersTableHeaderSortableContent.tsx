@@ -12,7 +12,6 @@ const TITLE: Record<string, string> = {
   [ApiCommunityMembersSortOption.Display]: "Profile",
   [ApiCommunityMembersSortOption.Level]: "Level",
   [ApiCommunityMembersSortOption.Tdh]: "TDH",
-  [ApiCommunityMembersSortOption.Xtdh]: "xTDH",
   [ApiCommunityMembersSortOption.Rep]: "REP",
   [ApiCommunityMembersSortOption.Cic]: "NIC",
 };

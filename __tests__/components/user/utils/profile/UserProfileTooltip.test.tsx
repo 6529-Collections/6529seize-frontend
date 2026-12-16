@@ -88,14 +88,17 @@ jest.mock("@/components/user/utils/stats/UserStatsRow", () => ({
   default: ({
     handle,
     followersCount,
+    xtdh,
   }: {
     readonly handle: string;
     readonly followersCount: number;
+    readonly xtdh?: number;
   }) => (
     <div
       data-testid="stats-row"
       data-handle={handle}
       data-followers-count={followersCount}
+      data-xtdh={xtdh}
     />
   ),
   UserStatsRowSize: {
@@ -269,6 +272,8 @@ describe("UserProfileTooltip", () => {
       "data-handle",
       "bob"
     );
+    // The card shows no xTDH, though the profile has it.
+    expect(screen.getByTestId("stats-row")).not.toHaveAttribute("data-xtdh");
     await waitFor(() => {
       expect(screen.getByTestId("stats-row")).toHaveAttribute(
         "data-followers-count",

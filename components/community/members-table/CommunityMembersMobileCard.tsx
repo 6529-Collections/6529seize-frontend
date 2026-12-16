@@ -83,14 +83,6 @@ export default function CommunityMembersMobileCard({
         </div>
         <div className="tw-flex tw-items-baseline tw-gap-x-1">
           <span className="tw-text-xs tw-font-semibold tw-text-iron-50">
-            {member.xtdh === 0
-              ? "-"
-              : formatLargeNumber(Math.round(member.xtdh))}
-          </span>
-          <span className="tw-text-xxs tw-text-iron-400">xTDH</span>
-        </div>
-        <div className="tw-flex tw-items-baseline tw-gap-x-1">
-          <span className="tw-text-xs tw-font-semibold tw-text-iron-50">
             {formatNumberWithCommasOrDash(member.rep)}
           </span>
           <span className="tw-text-xxs tw-text-iron-400">REP</span>
