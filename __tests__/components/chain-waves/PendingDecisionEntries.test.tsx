@@ -226,3 +226,27 @@ it("withdraws the preview when only site visibility changes", async () => {
     jest.useRealTimers();
   }
 });
+
+it("does not keep polling a denied pending list", async () => {
+  jest.useFakeTimers();
+  mockRead.mockResolvedValueOnce(block).mockRejectedValue({ status: 403 });
+  const view = setup();
+  const stop = followCanonicalDisplay(view.client, async () => ({
+    ready: true,
+    head: { network: id("aa"), height: block.height, root: block.root },
+    finalized: { height: 80 },
+  }));
+  try {
+    expect(await screen.findByText("Blue")).toBeVisible();
+    await act(() => jest.advanceTimersByTimeAsync(32_100));
+    expect(screen.queryByText("Blue")).toBeNull();
+    expect(mockRead).toHaveBeenCalledTimes(2);
+    expect(mockRead).toHaveBeenCalledWith(
+      expect.objectContaining({ errorMode: "structured" })
+    );
+  } finally {
+    stop?.();
+    view.dispose();
+    jest.useRealTimers();
+  }
+});

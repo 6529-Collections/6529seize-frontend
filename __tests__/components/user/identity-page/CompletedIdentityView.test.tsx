@@ -12,7 +12,10 @@ import CompletedIdentityView from "@/components/user/identity-page/CompletedIden
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { readCompletedIdentity } from "@/lib/identity-page/completedIdentity";
 import { commonApiFetch } from "@/services/api/common-api";
-import { isNetworkDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
+import {
+  followCanonicalDisplay,
+  isNetworkDisplay,
+} from "@/components/react-query-wrapper/canonicalDisplay";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 
 const mockRefresh = jest.fn();
@@ -207,3 +210,52 @@ it("withdraws the preview when only site visibility changes", async () => {
     jest.useRealTimers();
   }
 });
+
+it.each([
+  { code: 404, id: "mapped", principal: first.chain_id, refreshes: 1 },
+  { code: 404, id: "other", principal: word("de"), refreshes: 0 },
+  { code: 404, id: null, principal: first.chain_id, refreshes: 0 },
+  { code: 403, id: "denied", principal: first.chain_id, refreshes: 0 },
+])(
+  "hands off a withdrawn identity only after verifying the site binding %#",
+  async ({ code, id, principal, refreshes }) => {
+    jest.useFakeTimers();
+    fetchPublic
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce({ status: code })
+      .mockResolvedValue({ id, chain_id: principal });
+    const client = new QueryClient();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <CompletedIdentityView user="alice" snapshot={first} history={false} />
+      </QueryClientProvider>
+    );
+    const stop = followCanonicalDisplay(client, async () => ({
+      ready: true,
+      head: first,
+      finalized: { height: 100 },
+    }));
+    try {
+      await act(() => jest.advanceTimersByTimeAsync(2_100));
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(screen.queryByText(first.chain_id)).toBeNull();
+      expect(screen.queryByText(principal)).toBeNull();
+      expect(fetchPublic).toHaveBeenCalledTimes(code === 404 ? 3 : 2);
+      if (code === 404) {
+        expect(fetchPublic).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            endpoint: "identities/alice",
+            includeWalletAuth: false,
+            cache: "no-store",
+          })
+        );
+      }
+      expect(mockRefresh).toHaveBeenCalledTimes(refreshes);
+    } finally {
+      stop?.();
+      view.unmount();
+      client.clear();
+      jest.useRealTimers();
+    }
+  }
+);

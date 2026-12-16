@@ -244,3 +244,56 @@ it("withdraws the preview when only site visibility changes", async () => {
     jest.useRealTimers();
   }
 });
+
+it.each([401, 403, 404])(
+  "stops rechecking status %i until the head changes",
+  async (code) => {
+    jest.useFakeTimers();
+    let branch = root;
+    mockRead
+      .mockResolvedValueOnce(snapshot)
+      .mockRejectedValue({ status: code });
+    const view = setup();
+    const stop = followCanonicalDisplay(view.client, async () =>
+      status(branch)
+    );
+    try {
+      expect(await screen.findByRole("status")).toBeVisible();
+      await act(() => jest.advanceTimersByTimeAsync(32_100));
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(mockRead).toHaveBeenCalledTimes(2);
+      expect(mockRead).toHaveBeenCalledWith(
+        expect.objectContaining({ errorMode: "structured" })
+      );
+      branch = key("ad");
+      mockStatus.mockResolvedValue(status(branch));
+      mockRead.mockResolvedValue({ ...snapshot, root: branch });
+      await act(() => jest.advanceTimersByTimeAsync(2100));
+      expect(screen.getByRole("status")).toBeVisible();
+      expect(mockRead).toHaveBeenCalledTimes(3);
+    } finally {
+      stop?.();
+      view.close();
+      jest.useRealTimers();
+    }
+  }
+);
+
+it("recovers a transient failure at the same head", async () => {
+  jest.useFakeTimers();
+  mockRead
+    .mockResolvedValueOnce(snapshot)
+    .mockRejectedValueOnce({ status: 503 })
+    .mockResolvedValue(snapshot);
+  const view = setup();
+  const stop = followCanonicalDisplay(view.client, async () => status(root));
+  try {
+    await act(() => jest.advanceTimersByTimeAsync(4_100));
+    expect(mockRead).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("status")).toBeVisible();
+  } finally {
+    stop?.();
+    view.close();
+    jest.useRealTimers();
+  }
+});

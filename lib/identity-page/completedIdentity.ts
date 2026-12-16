@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Hex } from "viem";
 import type { ApiCompletedIdentity } from "@/generated/models/ApiCompletedIdentity";
 import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
@@ -55,4 +56,27 @@ export async function readCompletedIdentity(
   )
     throw new Error("Inconsistent identity read");
   return read;
+}
+
+// A missing preview can mean withdrawal, a conflicting alias or a new site
+// binding. Only the last case should trigger a fresh server profile lookup.
+export async function matchesPublishedIdentity(
+  user: string,
+  principal: Hex,
+  signal: AbortSignal
+): Promise<boolean> {
+  const segment = toProfileIdentitySegment(user);
+  if (!segment) return false;
+  try {
+    const site = await commonApiFetch<ApiIdentity>({
+      endpoint: `identities/${segment}`,
+      includeWalletAuth: false,
+      cache: "no-store",
+      errorMode: "structured",
+      signal,
+    });
+    return Boolean(site.id) && site.chain_id?.toLowerCase() === principal;
+  } catch {
+    return false;
+  }
 }

@@ -167,14 +167,16 @@ export default function PendingDecisionEntries({
         endpoint: `v2/waves/${encodeURIComponent(waveId)}/pending-entries`,
         signal,
         cache: "no-store",
+        errorMode: "structured",
       }),
     enabled: active,
     retry: false,
     staleTime: 0,
     gcTime: 0,
+    meta: { sitePreview: true },
     // Moderation can remove a preview even when the head does not move.
     refetchInterval: ({ state }) => {
-      const entries = state.data?.data;
+      const entries = state.status === "success" ? state.data?.data : undefined;
       return Array.isArray(entries) && entries.length > 0 ? 10_000 : false;
     },
     refetchIntervalInBackground: false,

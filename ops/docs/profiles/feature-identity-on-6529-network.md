@@ -59,8 +59,10 @@ Network ID directly. A profile and an unverified ID are never combined.
 
 Creation and scores can change until the Network confirms their blocks.
 If a block is replaced, the view checks again and removes outdated records.
-Choose **Refresh profile** if the identity can no longer be verified. This
-view has no Activity Log, editing or wallet controls, even for the owner.
+When a site profile appears with the same Network ID, the page refreshes
+automatically. If verification fails, choose **Refresh profile** to try again.
+The read-only view has no Activity Log, editing or wallet controls, even for
+the owner.
 
 ## What You Can Do
 

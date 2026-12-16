@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -10,6 +11,7 @@ import "@/i18n/namespaces/identity-page";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import {
   readCompletedIdentity,
+  matchesPublishedIdentity,
   type CompletedIdentity,
 } from "@/lib/identity-page/completedIdentity";
 import { HistoryList } from "./IdentityHistory";
@@ -60,16 +62,44 @@ export default function CompletedIdentityView({
       "identity",
       "completed",
       snapshot.network,
+      snapshot.chain_id,
       user,
     ],
     queryFn: ({ signal }) => readCompletedIdentity(user, signal),
     initialData: snapshot,
     gcTime: 0,
+    meta: { sitePreview: true },
     // The site can withdraw an alias independently of the current block.
-    refetchInterval: 10_000,
+    refetchInterval: ({ state }) =>
+      state.status === "success" ? 10_000 : false,
     refetchIntervalInBackground: false,
     retry: false,
   });
+  const refreshRoute = useEffectEvent(() => router.refresh());
+  const redirected = useRef<string | null>(null);
+  useEffect(() => {
+    const error = query.error;
+    if (
+      typeof error !== "object" ||
+      error === null ||
+      !("status" in error) ||
+      error.status !== 404
+    )
+      return;
+    const binding = JSON.stringify([user, snapshot.network, snapshot.chain_id]);
+    if (redirected.current === binding) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void matchesPublishedIdentity(user, snapshot.chain_id, signal).then(
+      (matches) => {
+        if (!signal.aborted && matches) {
+          redirected.current = binding;
+          refreshRoute();
+        }
+      }
+    );
+    return () => controller.abort();
+  }, [query.error, snapshot.chain_id, snapshot.network, user]);
   // A route alias may be reassigned. Discard the old display instead of
   // silently attaching a new principal to the page being viewed.
   const read = query.data;

@@ -141,6 +141,21 @@ function headKey(status: Status) {
   ].join(":");
 }
 
+// A denied preview stays hidden. Only a changed stamp, viewer or explicit
+// refresh should retry it. Transient failures still use the normal recovery.
+function retryDisplay(query: Query) {
+  const { error, status } = query.state;
+  if (status !== "error") return false;
+  if (
+    query.meta?.["sitePreview"] !== true ||
+    typeof error !== "object" ||
+    error === null ||
+    !("status" in error)
+  )
+    return true;
+  return error.status !== 401 && error.status !== 403 && error.status !== 404;
+}
+
 async function readHead(signal: AbortSignal) {
   const { chainGateway } = await import("@/lib/chain-identity/gateway");
   return chainGateway.getStatus(signal);
@@ -184,7 +199,7 @@ export function followCanonicalDisplay(
       });
       const refresh = new Set<Query>();
       for (const q of targets) {
-        if (!changed && !dirty.has(q) && q.state.status !== "error") continue;
+        if (!changed && !dirty.has(q) && !retryDisplay(q)) continue;
         if (q.state.fetchStatus !== "idle") {
           dirty.add(q);
           continue;

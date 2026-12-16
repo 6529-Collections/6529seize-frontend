@@ -42,6 +42,7 @@ export async function readWaveRevision(
     endpoint: `v2/waves/${encodeURIComponent(waveId)}/completed`,
     signal,
     cache: "no-store",
+    errorMode: "structured",
   });
   if (
     revision?.wave_id !== waveId ||
