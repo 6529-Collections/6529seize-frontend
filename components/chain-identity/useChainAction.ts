@@ -28,6 +28,11 @@ export type ChainActionState =
       /** Who the draft says pays, when the gateway says. */
       readonly draftPayer: ChainDraftPayer | null;
       readonly keyType: 1 | 2;
+      /**
+       * The draft the person confirms: what the check before signing shows
+       * of it (what it does, the fee, what the wallet will show).
+       */
+      readonly draft: ChainDraft;
     }
   | { readonly kind: "signingDocument" }
   | { readonly kind: "signing" }
@@ -404,6 +409,7 @@ export function useChainAction(
           payer: action.payer,
           draftPayer: draftFeePayer(action.draft),
           keyType: action.signer.keyType,
+          draft: action.draft,
         });
       } catch (error) {
         update({ kind: "failed", error });
