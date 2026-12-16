@@ -176,6 +176,14 @@ function activity(profile) {
       rating("NIC", "", 100, 400),
       other
     ),
+    log(
+      profile,
+      5,
+      "RATING_EDIT",
+      "2026-11-30T12:00:00.000Z",
+      rating("REP", "GenerativeArtCommunityContributions", 1250000, 1249999),
+      { ...other, handle: "generative_art_collector_6529" }
+    ),
     log(profile, 3, "BANNER_1_EDIT", "2026-11-21T09:02:00.000Z", {
       old_value: "#1f2937",
       new_value: "#0f766e",

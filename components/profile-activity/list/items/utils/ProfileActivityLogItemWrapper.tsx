@@ -54,7 +54,7 @@ export default function ProfileActivityLogItemWrapper({
     !avatarSrc ||
     isGifImageUrl(avatarSrc) ||
     failedAvatarSrc === avatarSrc;
-  const timestampIndent = isArchived ? "" : "tw-pl-9";
+  const avatarIndent = isArchived ? "" : "tw-pl-9";
 
   return (
     <div
@@ -69,10 +69,12 @@ export default function ProfileActivityLogItemWrapper({
       >
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-start tw-gap-x-3">
           <div
-            className={`tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 ${isArchived ? "" : "tw-pl-9"}`}
+            className={`tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 ${compact ? "[overflow-wrap:anywhere] [&_a]:tw-min-w-0 [&_a]:tw-whitespace-normal [&_a_span]:tw-whitespace-normal" : ""} ${avatarIndent}`}
           >
             {!isArchived && (
-              <span className="-tw-ml-9 tw-inline-flex tw-shrink-0 tw-items-center tw-gap-x-3">
+              <span
+                className={`-tw-ml-9 tw-inline-flex tw-items-center tw-gap-x-3 ${compact ? "tw-min-w-0" : "tw-shrink-0"}`}
+              >
                 {avatarSrc ? (
                   <Image
                     // Avoid Safari reselecting a large srcset candidate on fallback.
@@ -108,7 +110,7 @@ export default function ProfileActivityLogItemWrapper({
         <div
           className={
             compact
-              ? `${timestampIndent} @2xl:tw-shrink-0 @2xl:tw-pl-0`
+              ? `${avatarIndent} @2xl:tw-shrink-0 @2xl:tw-pl-0`
               : "tw-flex-shrink-0 tw-pl-3"
           }
         >

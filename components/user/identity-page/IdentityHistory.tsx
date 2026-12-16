@@ -139,6 +139,20 @@ function HistoryList({
     refetchOnWindowFocus: false,
     retry: false,
   });
+  const focusAfterRetry = useRef(false);
+  const retryRead = () => {
+    const active = document.activeElement;
+    focusAfterRetry.current =
+      active instanceof HTMLButtonElement && active.matches(":focus-visible");
+    void query.refetch();
+  };
+  useEffect(() => {
+    if (!focusAfterRetry.current || query.isFetching) return;
+    focusAfterRetry.current = false;
+    if (query.isSuccess && document.activeElement === document.body) {
+      document.getElementById("identity-history-scope")?.focus();
+    }
+  }, [query.isFetching, query.isSuccess]);
   if (!query.data) {
     if (
       query.error instanceof ChainGatewayError &&
@@ -152,7 +166,7 @@ function HistoryList({
     return (
       <ChainReadState
         state={query.isError ? "error" : "reading"}
-        onRetry={() => void query.refetch()}
+        onRetry={retryRead}
       />
     );
   }
@@ -163,7 +177,13 @@ function HistoryList({
     <div
       className={`${IDENTITY_CARD_CLASS} tw-min-w-0 tw-space-y-3 tw-break-words`}
     >
-      <p className={TEXT}>{t(locale, "identityPage.history.scope")}</p>
+      <p
+        id="identity-history-scope"
+        tabIndex={-1}
+        className={`${TEXT} tw-scroll-mt-24 tw-rounded focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
+      >
+        {t(locale, "identityPage.history.scope")}
+      </p>
       {partial ? (
         <p className={TEXT}>{t(locale, "identityPage.history.partial")}</p>
       ) : null}
@@ -186,7 +206,7 @@ function HistoryList({
         error={query.isError}
         nextError={query.isFetchNextPageError}
         next={() => void query.fetchNextPage()}
-        refresh={() => void query.refetch()}
+        refresh={retryRead}
       />
     </div>
   );

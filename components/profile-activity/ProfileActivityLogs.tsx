@@ -199,9 +199,9 @@ export default function ProfileActivityLogs({
           </div>
         )}
         {withMatterFilter && (
-          <div className="tw-flex tw-w-full tw-items-center tw-gap-3">
-            <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-3">
-              <div className="tw-max-w-[12rem]">
+          <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-3">
+            <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-gap-3">
+              <div className="tw-min-w-0 tw-max-w-[12rem]">
                 <CommonTabs
                   items={MATTER_TAB_ITEMS}
                   activeItem={matter}
@@ -212,7 +212,7 @@ export default function ProfileActivityLogs({
                 />
               </div>
               {initialParams.handleOrWallet && (
-                <div className="tw-max-w-[16rem]">
+                <div className="tw-min-w-0 tw-max-w-[16rem]">
                   <CommonTabs
                     items={DIRECTION_TAB_ITEMS}
                     activeItem={targetType}
@@ -225,7 +225,7 @@ export default function ProfileActivityLogs({
               )}
             </div>
             {withFilters && matter === RateMatter.NIC && (
-              <div className="tw-ml-auto tw-w-[17.5rem] min-[1200px]:tw-w-[18rem] min-[1400px]:tw-w-[20rem]">
+              <div className="tw-ml-auto tw-w-[17.5rem] tw-max-w-full min-[1200px]:tw-w-[18rem] min-[1400px]:tw-w-[20rem]">
                 <ProfileActivityLogsFilter
                   user={initialParams.handleOrWallet}
                   options={initialParams.logTypes}
