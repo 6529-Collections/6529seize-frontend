@@ -2787,6 +2787,27 @@
       ]
     },
     {
+      "id": "network.transactions.burn",
+      "kind": "workflow",
+      "title": "Burn a token or an NFT",
+      "aliases": ["burn tokens", "burn NFTs", "destroy an NFT"],
+      "keywords": ["transactions", "burn", "token", "NFT", "class"],
+      "facts": [
+        "In Transactions, choose Burn a token or Burn an NFT under NFTs, tokens and the market. Pick the token or the work and class held by the selected wallet and enter the quantity.",
+        "The website supports tokens without decimal places and NFT units without individual numbers. Cancel a listing before burning any units it covers.",
+        "Check the full ID, quantity and fee before signing. A burn permanently destroys the selected units."
+      ],
+      "canonical_path": "/transactions",
+      "related_paths": [
+        "/transactions/do/burn-tokens",
+        "/transactions/do/burn-nfts"
+      ],
+      "source_refs": [
+        "ops/docs/network/feature-transactions.md",
+        "lib/chain-transactions/do/entries/assets.ts"
+      ]
+    },
+    {
       "id": "network.tdh-consolidation",
       "kind": "route",
       "title": "Combine Your Wallets",

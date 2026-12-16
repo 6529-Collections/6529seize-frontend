@@ -91,6 +91,19 @@ it.
   order the wallet shows them, and the draft's `maxFee`.
 - Nothing waiting is one sentence.
 
+## Burn a token or an NFT
+
+Open `Transactions` and find `NFTs, tokens and the market`. Choose `Burn a token`
+or `Burn an NFT`. The selected wallet must hold the units you want to burn.
+
+- Tokens must have no decimal places. Pick a token and enter a whole amount.
+- For NFTs, choose the work and class, then enter how many units to burn.
+  You cannot burn individually numbered NFTs here. Cancel a listing before
+  burning any units it covers.
+- Review the full token ID or the work ID and class, the quantity and the fee.
+  A burn permanently destroys the selected units. Confirm that you understand
+  this before signing.
+
 ## Ask for $fake6529
 
 - An amount and a note of up to 80 characters. The wallet approves the

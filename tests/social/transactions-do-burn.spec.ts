@@ -167,6 +167,7 @@ for (const width of WIDTHS) {
         .getByRole("main")
         .locator('[data-field="quantity"] input');
       await lantern2.check();
+      await expect(quantity).toHaveJSProperty("required", true);
       await quantity.fill("2");
       const fee = page.getByRole("main").locator("[data-fee]").first();
       await expect(fee).toBeVisible({ timeout: UI_TIMEOUT });
@@ -263,6 +264,7 @@ for (const width of WIDTHS) {
         .getByRole("main")
         .locator('[data-field="amount"] input');
       await moss.check();
+      await expect(amount).toHaveJSProperty("required", true);
       await amount.fill("25");
       const fee = page.getByRole("main").locator("[data-fee]").first();
       await expect(fee).toBeVisible({ timeout: UI_TIMEOUT });
