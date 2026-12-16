@@ -64,6 +64,7 @@ for (const width of WIDTHS) {
         "/transactions/send",
         "/transactions/claim",
         "/transactions/ask",
+        "/transactions/do/lock-wallet",
       ],
     });
 
@@ -167,6 +168,40 @@ for (const width of WIDTHS) {
       await expect(
         main.getByRole("link", { name: /^Claim transfers/ })
       ).toHaveCount(0);
+    });
+
+    test("Lock a wallet refuses a wallet without signing rules before requesting a draft", async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(300_000);
+      const setup = await setUp(page, context);
+      await page.goto("/transactions", { timeout: 240_000 });
+      const main = page.getByRole("main");
+      const lock = main.getByRole("link", { name: /^Lock a wallet/ });
+      await expect(lock).toHaveAttribute(
+        "href",
+        "/transactions/do/lock-wallet",
+        {
+          timeout: UI_TIMEOUT,
+        }
+      );
+      await lock.click();
+      await expect(
+        main.getByRole("heading", { name: "Lock a wallet", level: 1 })
+      ).toBeVisible({ timeout: UI_TIMEOUT });
+      await connect(page);
+      await expect(
+        main.getByText(
+          "This wallet has no signing rules of its own, so it can't be locked."
+        )
+      ).toBeVisible({ timeout: UI_TIMEOUT });
+      await expect(
+        main.getByRole("button", { name: "Continue" })
+      ).toBeDisabled();
+      await checkPage(page, setup, width.viewport.width);
+      expect(setup.state.drafts).toEqual([]);
+      expect(setup.state.submits).toEqual([]);
     });
 
     test("Send: checks the recipient, the hold and the amount before the wallet opens", async ({

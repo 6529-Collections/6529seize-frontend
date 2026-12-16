@@ -143,17 +143,62 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("tdh", "rate", "PTDH_RATE", APP),
   ]),
   group("wallet", [
-    row("wallet", "lock", "WALLET_LOCK", APP),
-    row("wallet", "rules", "POLICY_SET", APP),
-    row("wallet", "stop", "POLICY_CANCEL", APP),
-    row("wallet", "recovery", "RECOVERY_START", APP),
-    row("wallet", "shared", "SHARED_CREATE", APP),
+    row(
+      "wallet",
+      "lock",
+      "WALLET_LOCK",
+      screen("/transactions/do/lock-wallet")
+    ),
+    row(
+      "wallet",
+      "rules",
+      "POLICY_SET",
+      screen("/transactions/do/set-signing-rules")
+    ),
+    row(
+      "wallet",
+      "stop",
+      "POLICY_CANCEL",
+      screen("/transactions/do/cancel-waiting-change")
+    ),
+    row(
+      "wallet",
+      "recovery",
+      "RECOVERY_START",
+      screen("/transactions/do/start-recovery")
+    ),
+    row(
+      "wallet",
+      "shared",
+      "SHARED_CREATE",
+      screen("/transactions/do/create-shared-wallet")
+    ),
     row("wallet", "propose", "PROPOSAL_CREATE", APP),
     row("wallet", "approve", "PROPOSAL_APPROVE", APP),
-    row("wallet", "execute", "PROPOSAL_EXECUTE", APP),
-    row("wallet", "permit", "CAPABILITY_GRANT", NOT_YET),
-    row("wallet", "permitAccept", "CAPABILITY_ACCEPT", NOT_YET),
-    row("wallet", "permitEnd", "CAPABILITY_REVOKE", NOT_YET),
+    row(
+      "wallet",
+      "execute",
+      "PROPOSAL_EXECUTE",
+      screen("/transactions/do/carry-out-proposal")
+    ),
+    row(
+      "wallet",
+      "permit",
+      "CAPABILITY_GRANT",
+      screen("/transactions/do/give-permission")
+    ),
+    row(
+      "wallet",
+      "permitAccept",
+      "CAPABILITY_ACCEPT",
+      screen("/transactions/do/accept-permission")
+    ),
+    row(
+      "wallet",
+      "permitEnd",
+      "CAPABILITY_REVOKE",
+      screen("/transactions/do/end-permission")
+    ),
   ]),
   group("assets", [
     row("assets", "nftSend", "NFT_TRANSFER", APP),

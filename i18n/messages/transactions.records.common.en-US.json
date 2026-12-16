@@ -45,6 +45,8 @@
   "transactions.records.words.kinds.one": "one kind of transaction",
   "transactions.records.refused.IDENTITY_HELD": "The identity is on hold, so it can't do this now.",
   "transactions.records.refused.WALLET_LOCKED": "This wallet is locked, so it can't do this now.",
+  "transactions.records.refused.SIGNER_THRESHOLD": "The wallets that signed don't meet the signing rules for this.",
+  "transactions.records.refused.KEY_NOT_BOUND": "A wallet that signed isn't one of the wallets that can sign this.",
   "transactions.records.refused.FEE_UNCOVERED": "The wallet didn't hold enough for the fee.",
   "transactions.records.refused.INSUFFICIENT_BALANCE": "There wasn't enough $fake6529 for it.",
   "transactions.records.refused.STALE_VERSION": "Something it changes was changed by another transaction first. Open it again and sign once more.",

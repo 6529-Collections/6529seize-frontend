@@ -17,9 +17,18 @@ import {
   SUB_DELEGATION_USE_CASE,
   SUPPORTED_COLLECTIONS,
 } from "@/components/delegation/delegation-constants";
+import {
+  domainSeparator,
+  type Eip712Domain,
+  hashStruct,
+  typedDataDigest,
+} from "@/lib/chain/codec/eip712";
+import { primaryStruct } from "@/lib/chain/codec/envelope";
+import type { CeType } from "@/lib/chain/codec/schema";
 import { controlCancel } from "@/lib/chain-identity/identityOps";
 import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
 import { walletBridgeSignsNetwork } from "@/lib/desktop/wallet-network/capability";
 import {
@@ -140,6 +149,67 @@ describe("6529 Network vectors", () => {
       JSON.parse(JSON.stringify(shared))
     );
   });
+});
+
+/** A value of signed typed data as the codec reads it: integers as bigints. */
+function codecValue(type: CeType, value: unknown): unknown {
+  switch (type.kind) {
+    case "uint":
+    case "int":
+      return BigInt(value as string);
+    case "list":
+    case "set":
+      return (value as readonly unknown[]).map((item) =>
+        codecValue(type.item, item)
+      );
+    case "optional":
+      return codecValue(type.inner, value);
+    case "struct": {
+      const object = value as Readonly<Record<string, unknown>>;
+      return Object.fromEntries(
+        type.fields.map(([name, field]) => [
+          name,
+          codecValue(field, object[name]),
+        ])
+      );
+    }
+    default:
+      return value;
+  }
+}
+
+describe("the Transactions page's signatures of the same operations", () => {
+  // The Transactions page signs a permission given or ended, and a waiting
+  // change stopped, with its own encodings (SIGNED_OPS): each must write
+  // the digest of every shared vector 6529 Desktop accepts for it.
+  it.each(["CAPABILITY_GRANT", "CAPABILITY_REVOKE", "POLICY_CANCEL"] as const)(
+    "%s writes the shared vectors' digests",
+    (name) => {
+      const { codec } = SIGNED_OPS[name];
+      const primary = primaryStruct(codec);
+      const shared = vectors.flatMap((vector) => {
+        if (!vector.expect.ok || vector.method !== "eth_signTypedData_v4") {
+          return [];
+        }
+        const typed = JSON.parse(vector.params[1]) as {
+          readonly primaryType: string;
+          readonly domain: Eip712Domain;
+          readonly message: unknown;
+        };
+        return typed.primaryType === codec.primaryType
+          ? [{ name: vector.name, digest: vector.digest, typed }]
+          : [];
+      });
+      expect(shared.length).toBeGreaterThan(0);
+      for (const { name: vectorName, digest, typed } of shared) {
+        const written = typedDataDigest(
+          domainSeparator(typed.domain),
+          hashStruct(primary, codecValue(primary, typed.message))
+        );
+        expect([vectorName, written]).toEqual([vectorName, digest]);
+      }
+    }
+  );
 });
 
 describe("6529 Network signatures", () => {

@@ -289,7 +289,8 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
   ],
   IdentityJoin: [["wallet", "address"]],
   IdentityRemove: [["wallet", "address"]],
-  // Signed only as kind 4, a waiting change's cancel (rule version 11).
+  // Signed as kind 4 for an identity's waiting change of control, and as
+  // kinds 1 and 2 for a wallet's own waiting change.
   PolicyCancel: [
     ["kind", "uint8"],
     ["proposalId", "bytes32"],
