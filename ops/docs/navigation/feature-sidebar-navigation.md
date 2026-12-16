@@ -149,6 +149,11 @@ and links to `/transactions`. It is active on every `/transactions` page.
   every host. It opens `/stream`, the 6529 Stream auctions on the Sepolia test
   network. Where Stream is off, `/stream` shows a short notice that it is being
   rebuilt, with a link to the 6529-works repository.
+  From Stream, open `/stream/developers/tools` to find **Approved works
+  waiting for a sale**. Open a work to check the terms. Anyone can start
+  the sale once the art is ready. If part of the art is missing on chain,
+  the artist can finish storing it at `/stream/developers/tools/create`
+  with the same file and details.
 - Open `Waves` routes:
   use the primary `Waves` row for `/waves`; use `Discover Waves` in the Waves
   panel header or search for `/discover`.

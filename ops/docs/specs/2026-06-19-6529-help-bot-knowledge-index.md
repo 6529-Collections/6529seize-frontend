@@ -17,6 +17,9 @@ sort controls, with Filters at the right on Curation waves.
 It also describes the QUORUM proposal sheet, pinned steps and navigation,
 proposal card preview, and discard confirmation.
 
+The `stream.collection` record describes how to find works waiting for a sale,
+finish storing the art and check a pending transaction before trying again.
+
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record
 includes pin button states, the pin limit, eligibility for top-level wave pins,
