@@ -96,7 +96,10 @@ export default function UserPageProfileWavePicker({
       submittingWaveId={submittingWaveId}
       onCreateProfileCuration={onCreateProfileCuration}
       onSelectWave={(id) => {
-        if (!onNetworkWave) return onSelectWave(id);
+        if (!onNetworkWave) {
+          onSelectWave(id);
+          return;
+        }
         const wave = state.waves.find((item) => item.id === id);
         if (wave) onNetworkWave(wave);
       }}

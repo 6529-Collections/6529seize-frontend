@@ -239,8 +239,11 @@ export default function MyStreamWaveCurationTabMenu({
   const { connectedProfile, requestAuth, setToast } = useAuth();
   const locale = useBrowserLocale();
   const onChain = useWaveCreationOnChain();
-  const { updateProfileWave, isPending: isProfileWavePending } =
-    useProfileWaveMutation(connectedProfile);
+  const {
+    updateProfileWave,
+    replacementDialog,
+    isPending: isProfileWavePending,
+  } = useProfileWaveMutation(connectedProfile);
   const editPanel = useWaveInformationPanel(
     t(locale, "profileCuration.editor.editTitle"),
     undefined,
@@ -543,6 +546,9 @@ export default function MyStreamWaveCurationTabMenu({
         />
       )}
 
+      {replacementDialog && (
+        <MobileWrapperConfirmationDialog {...replacementDialog} />
+      )}
       <MobileWrapperConfirmationDialog
         titleClassName={dialogTypography?.title}
         messageClassName={dialogTypography?.message}

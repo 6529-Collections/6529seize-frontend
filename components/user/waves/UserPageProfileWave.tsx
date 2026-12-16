@@ -320,6 +320,7 @@ export default function UserPageProfileWave({
 
   const {
     updateProfileWave,
+    replacementDialog,
     clearSelectedProfileWave,
     isPending,
     pendingAction,
@@ -447,7 +448,7 @@ export default function UserPageProfileWave({
         waveName={wave?.id === profileWaveId ? wave.name : undefined}
         curationName={
           profileCuration?.id === profileCurationId
-            ? profileCuration?.name
+            ? profileCuration.name
             : undefined
         }
         profile={resolvedProfile}
@@ -468,6 +469,9 @@ export default function UserPageProfileWave({
     waveId: candidate?.id ?? "",
     enabled: !!candidate,
   });
+  const replacement = replacementDialog && (
+    <MobileWrapperConfirmationDialog {...replacementDialog} />
+  );
   const candidateDialog =
     candidate &&
     creationOnChain &&
@@ -520,6 +524,7 @@ export default function UserPageProfileWave({
         />
         {setupDialog}
         {candidateDialog}
+        {replacement}
       </>
     );
   }
@@ -713,6 +718,7 @@ export default function UserPageProfileWave({
 
       {setupDialog}
       {candidateDialog}
+      {replacement}
       <MobileWrapperConfirmationDialog
         titleClassName="!tw-text-lg tw-font-semibold !tw-text-iron-100 md:!tw-text-xl"
         messageClassName="tw-text-md tw-font-normal tw-leading-6 tw-text-iron-300"

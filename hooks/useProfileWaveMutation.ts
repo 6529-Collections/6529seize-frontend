@@ -11,7 +11,7 @@ import {
   setProfileWave,
 } from "@/services/api/profile-wave-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useContext } from "react";
+import { useContext, useState, useLayoutEffect, useRef } from "react";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -37,7 +37,27 @@ type ProfileWaveAction =
 export function useProfileWaveMutation(profile: ApiIdentity | null) {
   const queryClient = useQueryClient();
   const locale = useBrowserLocale();
-  const { requestAuth, setToast } = useAuth();
+  const { requestAuth, setToast, connectedProfile, activeProfileProxy } =
+    useAuth();
+  const [replacement, setReplacement] = useState<{
+    message: string;
+    resolve: (confirmed: boolean) => void;
+  } | null>(null);
+  const owner = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    owner.current = activeProfileProxy ? null : (connectedProfile?.id ?? null);
+    return () => {
+      owner.current = null;
+    };
+  }, [connectedProfile?.id, activeProfileProxy]);
+  const askReplacement = (message: string) =>
+    new Promise<boolean>((resolve) => {
+      setReplacement({ message, resolve });
+    });
+  const answerReplacement = (answer: boolean) => {
+    replacement?.resolve(answer);
+    setReplacement(null);
+  };
   const { onProfileEdit } = useContext(ReactQueryWrapperContext);
 
   const mutation = useMutation({
@@ -133,14 +153,22 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
         if (
           wave &&
           wave !== action.waveId &&
-          !window.confirm(
+          !(await askReplacement(
             curation
               ? t(locale, "profileCuration.setup.replace", { wave, curation })
               : t(locale, "profileCuration.setup.replaceWave", { wave })
-          )
+          ))
         )
           return null;
-        return await mutation.mutateAsync({ ...action, expected });
+        const assertCurrent = () => {
+          if (!profile?.id || owner.current !== profile.id)
+            throw new Error("Profile changed");
+        };
+        return await mutation.mutateAsync({
+          ...action,
+          expected,
+          assertCurrent,
+        });
       }
       return await mutation.mutateAsync(action);
     } catch {
@@ -192,6 +220,19 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
     });
 
   return {
+    replacementDialog: replacement
+      ? {
+          isOpen: true,
+          title: t(locale, "profileCuration.manage.showOnProfile"),
+          message: replacement.message,
+          messageClassName:
+            "tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300",
+          confirmText: t(locale, "profileCuration.manage.showOnProfile"),
+          cancelText: t(locale, "profileCuration.setup.cancel"),
+          onClose: () => answerReplacement(false),
+          onConfirm: () => answerReplacement(true),
+        }
+      : null,
     updateProfileWave,
     updateProfileWaveOrThrow,
     clearSelectedProfileWave,
