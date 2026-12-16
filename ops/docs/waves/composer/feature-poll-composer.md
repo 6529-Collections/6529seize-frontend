@@ -6,6 +6,13 @@ Eligible wave administrators can attach a poll to a chat post. A poll requires
 a question, at least two unique options, and a future closing time before it
 can be posted.
 
+For a Wave that moved to the 6529 Network, use 6529.io to create a poll.
+The connected wallet signs and pays a network fee, which can still apply
+if the network rejects the poll. Choose 2–32 options and a closing time
+10 minutes to 30 days ahead. Hiding voters on 6529.io leaves ballots public
+on the network. The Desktop app cannot create these polls yet.
+Chat polls are separate from Decisions and do not settle competition results.
+
 ## Location in the Site
 
 - Wave thread composer: `/waves/{waveId}`
