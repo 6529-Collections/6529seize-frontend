@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
@@ -252,4 +258,54 @@ it("shows the received rating before finality and distinguishes a refused edit",
   expect(await screen.findByText("In a block")).toBeInTheDocument();
   expect(screen.getByText("Received")).toBeInTheDocument();
   expect(screen.getByText("Failed in this block")).toBeInTheDocument();
+});
+
+it.each(["not_found", "no_identity"])(
+  "retracts cached transactions on a first-page %s",
+  async (code) => {
+    get
+      .mockResolvedValueOnce(page({ transactions: [rating] }))
+      .mockRejectedValueOnce(new ChainGatewayError(404, code, "missing"));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <IdentityHistory
+          profile={{ handle: "north", chain_id: principal } as ApiIdentity}
+        />
+      </QueryClientProvider>
+    );
+    expect(await screen.findByText("Received")).toBeVisible();
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(await screen.findByText(/isn't available/)).toBeVisible();
+    get.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(screen.queryByText("Received")).toBeNull();
+    expect(
+      JSON.stringify(
+        client
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data)
+      )
+    ).not.toContain(tx);
+  }
+);
+it("retains the first page when an older cursor goes missing", async () => {
+  get
+    .mockResolvedValueOnce(page({ transactions: [rating] }, tx))
+    .mockRejectedValueOnce(new ChainGatewayError(404, "not_found", "missing"));
+  show();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Show older transactions" })
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Couldn't load older transactions."
+  );
+  expect(screen.getByText("Received")).toBeVisible();
 });

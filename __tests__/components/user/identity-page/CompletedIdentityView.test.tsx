@@ -1,0 +1,186 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Hex } from "viem";
+import { useAuth } from "@/components/auth/Auth";
+import CompletedIdentityView from "@/components/user/identity-page/CompletedIdentityView";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import { readCompletedIdentity } from "@/lib/identity-page/completedIdentity";
+import { commonApiFetch } from "@/services/api/common-api";
+import { isNetworkDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+
+const mockRefresh = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}));
+jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
+jest.mock("@/services/api/common-api", () => ({ commonApiFetch: jest.fn() }));
+jest.mock("@/lib/chain-identity/config", () => ({
+  getChainGatewayUrl: () => "https://gateway.example.test",
+}));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  expectedNetworkId: () => null,
+}));
+jest.mock("@/lib/identity-page/switches", () => ({
+  isTransactionsPageOn: () => true,
+}));
+jest.mock("@/config/env", () => ({
+  publicEnv: { NEXT_PUBLIC_CHAIN_NETWORK_ID: "0x" + "cc".repeat(32) },
+}));
+const word = (x: string): Hex => `0x${x.repeat(32)}`;
+const first = {
+  network: word("cc"),
+  height: 101,
+  root: word("ad"),
+  chain_id: word("ab"),
+  created_height: 101,
+  finalized_height: 100,
+  rep: 112,
+  cic: 31,
+  level: null,
+};
+const wallet = "0x" + "ae".repeat(20);
+const fetchPublic = jest.mocked(commonApiFetch);
+const history = jest.spyOn(chainGateway, "getIdentityHistory");
+beforeEach(() => {
+  fetchPublic.mockReset();
+  history.mockReset();
+  mockRefresh.mockClear();
+});
+afterAll(() => history.mockRestore());
+function show() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <CompletedIdentityView snapshot={first} user={first.chain_id} history />
+    </QueryClientProvider>
+  );
+  return client;
+}
+function response(snapshot: typeof first, includes: boolean) {
+  return {
+    read: snapshot,
+    next: null,
+    data: {
+      principalId: first.chain_id,
+      wallets: [wallet],
+      asOf: { height: snapshot.height, root: snapshot.root },
+      transactions: includes
+        ? [
+            {
+              id: word("11"),
+              name: "IDENTITY_CREATE",
+              via: [wallet],
+              op: {},
+              state: snapshot.finalized_height === 101 ? "final" : "in_block",
+              result: { ok: true },
+              block: {
+                height: 101,
+                final: snapshot.finalized_height === 101,
+                time: 1796202000000,
+              },
+            },
+          ]
+        : [],
+      more: false,
+      complete: true,
+    },
+  };
+}
+it.each(["owner", "visitor"])(
+  "keeps %s read only across replacement, finality and disappearance",
+  async (viewer) => {
+    (useAuth as jest.Mock).mockReturnValue({
+      connectedProfile:
+        viewer === "owner" ? { chain_id: first.chain_id } : null,
+    });
+    let current = first;
+    fetchPublic.mockImplementation(async () => current);
+    history.mockImplementation(async () =>
+      response(current, current.root === first.root)
+    );
+    const client = show();
+    const refresh = async () =>
+      act(async () => {
+        await client.refetchQueries({ predicate: isNetworkDisplay });
+      });
+    expect(await screen.findByText("In a block")).toBeVisible();
+    expect(screen.getByText(/creation is not final/)).toBeVisible();
+    expect(fetchPublic).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: `identities/${first.chain_id}/completed`,
+        includeWalletAuth: false,
+        cache: "no-store",
+      })
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(client.getQueriesData({ queryKey: [QueryKey.PROFILE] })).toEqual([]);
+    expect(useAuth).not.toHaveBeenCalled();
+    current = { ...first, root: word("ae"), rep: 315 };
+    await refresh();
+    expect(await screen.findByText("315")).toBeVisible();
+    expect(await screen.findByText("No transactions yet.")).toBeVisible();
+    expect(screen.queryByText("In a block")).toBeNull();
+    current = { ...first, finalized_height: 101 };
+    await refresh();
+    expect(await screen.findByText("Final")).toBeVisible();
+    expect(screen.getByText(/Creation confirmed/)).toBeVisible();
+    fetchPublic.mockRejectedValue({ status: 404 });
+    await refresh();
+    expect(await screen.findByText(/could not be verified/)).toBeVisible();
+    expect(screen.queryByText(first.chain_id)).toBeNull();
+    expect(screen.queryByText("Final")).toBeNull();
+    fetchPublic.mockResolvedValue(current);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh profile" }));
+    expect(await screen.findByText(/Creation confirmed/)).toBeVisible();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  }
+);
+it("does not reassign a handle on a replacement block", async () => {
+  fetchPublic.mockResolvedValue({ ...first, chain_id: word("de") });
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <CompletedIdentityView user="alice" snapshot={first} history={false} />
+    </QueryClientProvider>
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/could not be verified/)).toBeVisible()
+  );
+  expect(screen.queryByText(first.chain_id)).toBeNull();
+  expect(history).not.toHaveBeenCalled();
+});
+it.each([
+  { chain_id: word("fa") },
+  { network: word("ab") },
+  { root: word("00") },
+  { created_height: 102 },
+  { finalized_height: 102 },
+  { height: 0 },
+  { rep: 0.1 },
+])("rejects an inconsistent read %#", async (fields) => {
+  fetchPublic.mockResolvedValue({ ...first, ...fields });
+  await expect(readCompletedIdentity(first.chain_id)).rejects.toThrow();
+});
+it("keeps only public fields in the server snapshot", async () => {
+  fetchPublic.mockResolvedValue({
+    ...first,
+    wallets: [wallet],
+    media: "hidden",
+    id: "local",
+    handle: "private",
+  });
+  await expect(readCompletedIdentity("Alice")).resolves.toEqual(first);
+});

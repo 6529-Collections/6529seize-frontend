@@ -48,6 +48,20 @@ that, the page says when changes open.
 - The Delegation Center landing page (`/safe-collecting`) shows
   `Delegations on the 6529 Network`.
 
+## Before the Site Profile Appears
+
+A new identity can appear on the Network before 6529.io has a profile for it.
+Open the identity by its Network ID, handle or wallet. When the Network can
+verify it, the read-only view shows the ID, public scores and creation block.
+**Transactions on the 6529 Network** opens its history by Network ID.
+If a handle already has a site profile but no linked Network history, use the
+Network ID directly. A profile and an unverified ID are never combined.
+
+Creation and scores can change until the Network confirms their blocks.
+If a block is replaced, the view checks again and removes outdated records.
+Choose **Refresh profile** if the identity can no longer be verified. This
+view has no Activity Log, editing or wallet controls, even for the owner.
+
 ## What You Can Do
 
 | Section                     | What happens                                                                                                                                               | Who pays the fee                        |

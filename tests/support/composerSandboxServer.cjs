@@ -3375,6 +3375,28 @@ function handleMockApiRead(method, pathname, url, res) {
     });
   }
 
+  if (isTransactionsSandbox) {
+    const principal = "0x" + "d7".repeat(32);
+    const path = `/api/identities/${principal}`;
+    if (pathname === path) {
+      writeJson(res, 404, { error: "No site mapping" });
+      return true;
+    }
+    if (pathname === path + "/completed") {
+      return writeJsonResponse(res, {
+        chain_id: principal,
+        network: identityPageFixture.networkId,
+        height: 101,
+        root: "0x" + "ae".repeat(32),
+        created_height: 101,
+        finalized_height: 100,
+        rep: 112,
+        cic: 31,
+        level: null,
+      });
+    }
+  }
+
   if (
     identityPageSandbox?.handleIdentityPageRead(
       pathname,
