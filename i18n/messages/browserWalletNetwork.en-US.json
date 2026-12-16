@@ -140,7 +140,7 @@
   "browserConnector.network.cancelLate": "This cancel stays valid too close to when its change applies, on {date} from 00:00 UTC. If a block from then includes it, the 6529 Network applies the change first, then refuses the cancel and still charges its fee, so this page offers nothing to sign. Start the cancel again on your identity page. Nothing was signed.",
   "browserConnector.network.cancelUnavailable": "This page couldn't read your identity's waiting changes on the 6529 Network, so it can't say which change this cancel stops and offers nothing to sign yet. Nothing was signed.",
   "browserConnector.network.title.WavePauseSet": "Pause the results of decision {decision} from {start} until a wave manager resumes them.",
-  "browserConnector.network.after.WavePauseSet": "Entries and voting continue while results are paused. A result time the pause covers is skipped, not moved. A wave manager can resume results at any time.",
+  "browserConnector.network.after.WavePauseSet": "Entries and voting continue while results are paused. A result time the pause covers is skipped, not moved. A wave manager can resume results unless a result is being counted or is due too soon.",
   "browserConnector.network.title.WavePauseRemove": "Resume the results of decision {decision} by removing its pause {pause}.",
   "browserConnector.network.after.WavePauseRemove": "If this pause holds results now, they count again from the block that includes this change. A result time it already covered stays skipped.",
   "browserConnector.network.title.DecisionArchive": "Archive decision {decision}.",

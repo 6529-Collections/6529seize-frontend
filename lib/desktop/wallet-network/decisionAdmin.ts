@@ -381,19 +381,20 @@ function checkArchive(
 
 /**
  * Checks a pause, resume or archive signed for `principal`, valid until
- * `expiresAtMs`, against 6529 Network data at `nowMs`. The signer must
+ * `expiresAtMs`, against 6529 Network data. The signer must
  * manage the decision's wave first, as the website checks first.
  */
 export async function readDecisionAdminCheck(
   admin: NetworkDecisionAdmin,
   principal: Hex,
   expiresAtMs: bigint,
-  nowMs: number,
   signal: AbortSignal
 ): Promise<DecisionAdminCheck> {
   const state = await readState(admin, principal, signal);
   if (state === null) return { kind: "unavailable" };
   if (!state.isManager) return refusal("notManager");
+  // The gateway reads can take us across the minimum window for a resume.
+  const nowMs = Date.now();
   switch (admin.action) {
     case "pause":
       return checkPause(admin, state, nowMs);

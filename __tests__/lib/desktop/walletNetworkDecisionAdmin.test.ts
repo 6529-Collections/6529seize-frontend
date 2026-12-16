@@ -147,14 +147,17 @@ const check = (
     admin,
     principal,
     BigInt(expiresAt),
-    NOW,
     new AbortController().signal
   );
 
 beforeEach(() => {
+  jest.spyOn(Date, "now").mockReturnValue(NOW);
   setTestPublicEnv({
     NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example",
   });
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 afterAll(() => setTestPublicEnv({}));
 
@@ -354,6 +357,21 @@ describe("a decision's pause, resume or archive on the browser wallet page", () 
     await expect(check(resumeAdmin(), latest + 1)).resolves.toMatchObject({
       kind: "ok",
       action: "resume",
+    });
+  });
+
+  it("counts time spent reading the gateway against the remaining resume window", async () => {
+    const latest = NOW + DECISION_RESUME_MIN_WINDOW_MS;
+    const nextResultTime = latest + DECISION_RESULT_MARGIN_MS;
+    gateway({
+      pauses: [chainPause()],
+      decision: chainDecision({ nextResultTime }),
+    });
+    const pending = check(resumeAdmin(), latest);
+    jest.spyOn(Date, "now").mockReturnValue(NOW + 1);
+    await expect(pending).resolves.toEqual({
+      kind: "resumeSoon",
+      resultAt: nextResultTime,
     });
   });
 
