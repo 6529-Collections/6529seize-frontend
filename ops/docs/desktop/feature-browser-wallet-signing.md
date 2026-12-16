@@ -26,8 +26,9 @@ with **Scan with a phone wallet** instead.
 
 ## 6529 Network changes signed in the browser
 
-In 6529 Desktop builds that support it, these 6529 Network signatures go to
-your browser wallet too:
+The 0.1.0-rc.8 release candidate includes the requests below. If you use
+0.1.0-rc.4, open 6529.io in your browser to sign these requests. Updating
+the website alone does not change what an installed app can sign.
 
 - Creating your identity, claiming or changing its handle, and saving your
   identity details.
@@ -39,18 +40,12 @@ your browser wallet too:
   6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
-- Editing an entry in its first 15 minutes on such a wave, from the 6529
-  Desktop release whose host forwards entry edits. The ship order is below.
-- Settling a decision's result once it is due (counting its votes), in 6529
-  Desktop 0.1.0-rc.6 and later, whenever the website asks your wallet to sign
-  one. Your wallet sends the settle on its own behalf, not for your identity,
-  and pays the fee from its own $fake6529.
-- Moving $fake6529 from your wallet to your identity, in 6529 Desktop
-  0.1.0-rc.6 and later (up to 10,000 $fake6529 at a time).
-- Taking the signed-in wallet out of its identity (**Leave this identity**), in
-  6529 Desktop 0.1.0-rc.6 and later. Only the wallet that leaves signs this; the
-  page refuses a request that names any other wallet.
-- Adding a wallet to your identity, in 6529 Desktop 0.1.0-rc.6 and later. This
+- Editing an entry in its first 15 minutes on such a wave.
+- Settling a decision once its result is due. Your wallet submits the
+  request to count votes and pays the fee from its own $fake6529.
+- Taking the signed-in wallet out of its identity (**Leave this identity**). Only
+  the wallet that leaves can sign this request.
+- Adding a wallet to your identity. This
   is the first of two signatures, and your identity's signed-in wallet makes it.
   The page shows the wallet you add in full, in groups of four characters. It
   says that once the wallet joins, it can sign for your identity as your other
@@ -61,7 +56,7 @@ your browser wallet too:
   its own browser wallet, as before. That second signature is not sent through
   6529 Desktop.
 - Delegations on the 6529 Network (**Delegations on the 6529 Network** in the
-  Delegation Center), in 6529 Desktop 0.1.0-rc.6 and later: registering one for
+  Delegation Center). This includes registering one for
   your identity or for this wallet only, and revoking one. The page shows the
   delegate in full, the collection, the use case, every token or the token ID,
   and when the delegation ends. It adds a warning for a high-impact use case:
@@ -78,22 +73,18 @@ your browser wallet too:
   imported ones. A delegation to this wallet itself, such as a primary address
   naming this wallet, shows **Continue in your browser**.
 
-- A moved wave's settings that live in its document (its name, chat links, slow
-  mode, replies and **Admins can delete posts**), in 6529 Desktop 0.1.0-rc.6 and
-  later, by the wave's controller or a member of its admin group on the 6529
-  Network (the people 6529.io opens these settings for). See below.
+- Changing a moved wave's name, chat links, slow mode, replies or
+  **Admins can delete posts**. The wave's controller or a member of its
+  admin group can sign these changes.
 - Cancelling one of your identity's waiting changes (**Cancel** under
-  **Waiting changes** on your identity page), in 6529 Desktop 0.1.0-rc.6 and
-  later. See below.
+  **Waiting changes** on your identity page).
 - Pausing a decision's results, resuming them (which also cancels a pause that
   hasn't started) and archiving a decision, by a manager of the decision's
-  wave on the 6529 Network, in 6529 Desktop 0.1.0-rc.8 and later. See below.
+  wave on the 6529 Network.
 - Making a group, changing a group in place, and disqualifying an entry, on
-  waves that moved to the 6529 Network, from the 6529 Desktop release whose
-  host forwards them. See below.
-- Making a wave or a subwave on the 6529 Network, from the 6529 Desktop release
-  whose host forwards it. See below.
-- With a compatible Desktop release, granting proxy TDH, ending grants,
+  waves that moved to the 6529 Network.
+- Making a wave or a subwave on the 6529 Network.
+- Granting proxy TDH, ending grants,
   changing the end date and rating with a grant. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
@@ -148,17 +139,12 @@ offers nothing to sign. It then offers **Continue on 6529.io**, and after a fail
 check also **Check again**. For a settle it offers no **Continue on 6529.io**, and
 says to start the settle again in 6529 Desktop.
 
-A move of $fake6529 to your identity shows the exact amount and that it comes
-from this wallet's own $fake6529. It shows the identity it goes to in full, with
-its handle where 6529 Network data has one, and says a transfer can't be taken
-back. Before it offers to sign, the page checks in 6529 Network data that this
-wallet belongs to that identity. While it checks, Sign is not offered. If the
-wallet belongs to another identity or to none, or the check fails, the page says
-so and offers nothing to sign. It then offers **Continue on 6529.io**, and after
-a failed check also **Check again**. The page signs only a move of $fake6529 from the
-wallet's own account to an identity, on nonce lane 0, with no memo. It refuses a
-transfer of another token, to an address, from your identity's account, above
-10,000 $fake6529, or on another nonce lane.
+Since rule version 7, the 6529 Network refuses transfers of $fake6529 to your
+identity. If an older app still shows **Move to identity**, don't use it. A
+failed transfer can still cost a fee. Keep $fake6529 in your wallet. For REP
+and NIC, your identity pays if its remaining balance covers the whole fee.
+Otherwise the signing wallet pays, or the identity's first wallet if you use
+a session key.
 
 A moved wave's settings change names the wave (with its name where 6529 Network
 data has one). Before it offers to sign, the page reads the wave on the 6529
@@ -208,31 +194,6 @@ recoveries and shared-account proposals), one for no identity or in another
 nonce sequence, and one signed by a session key or any key other than the
 wallet's.
 
-Ship order for the cancel: each 6529 Desktop release bundles a pinned copy of
-this website, and its release check refuses a bundle whose table of 6529
-Network signatures differs from the app's own. Released 6529 Desktop builds
-keep their own table whatever 6529.io serves, so 6529.io can ship this table
-before 6529 Desktop 0.1.0-rc.6. The order: this change merges; then the 6529
-Desktop change that forwards the cancel and a moved wave's settings change;
-then 0.1.0-rc.6 is built with the website pinned at a commit that has both;
-then 6529.io deploys at any time. If 0.1.0-rc.6 ships without the cancel, the
-lines here and in the help that say the cancel goes to the browser page from
-0.1.0-rc.6 come out.
-
-Ship order for the entry edit (`SubmissionEdit`):
-
-1. This change merges.
-2. The 6529 Desktop change adds `SubmissionEdit` to its host's table, with the
-   same body check and this website's fixtures.
-3. The next 6529 Desktop release is built with the website pinned at a commit
-   that has both.
-
-Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
-change first. The release check refuses a website copy that has this table
-without the host change, so the next 6529 Desktop release bundles this change
-only together with it. Until that release, 6529 Desktop shows **Continue in
-your browser** for an entry edit.
-
 A decision's pause, resume or archive names the decision, with its wave's name
 where 6529 Network data has one. The decision is named by its title on 6529.io,
 or else by its 6529 Network number, so two decisions of one wave read apart. A
@@ -279,19 +240,16 @@ signed. 6529 Desktop says the browser page would not sign it, and the decision
 page says this version of 6529 Desktop can't sign the request: update 6529
 Desktop, or open the decision on 6529.io in a web browser.
 
-The combined 0.1.0-rc.8 release candidate needs both the website and 6529
-Desktop to list the same signatures. Older builds keep their own website
-copy and cannot send these requests. Open 6529.io in a web browser to sign
-them instead.
+When you create a group (`GroupCreate`), it has no ID yet. Only your
+identity can change it later. Everyone can see its limits and the wallets
+it includes or excludes.
 
-A new group (`GroupCreate`) names no ID: the page says that it makes a new
-group on the 6529 Network that your identity controls, that the 6529 Network
-shows everyone its limits and the wallets it lists or leaves out, and that
-only your identity can change it later. A change to a group in place
-(`GroupReplace`) names the group and says that waves that follow it,
-including waves other people run, use the new definition from then on, and
-that the group keeps its controller. Either one's definition is in the
-signed fields. The page signs a group only as the group editor writes it:
+When you update a group (`GroupReplace`), check the group ID. The controller
+stays the same. Every wave that follows the group uses the new rules,
+including waves other people run. The signed fields include the group
+definition for both requests.
+
+The page signs a group only as the group editor writes it:
 
 - public, with a description (its name and form) that the signature commits
   to;
@@ -383,7 +341,7 @@ The page shows the grant ID, the identity or wave you are rating, the value
 and the category if one applies. A rating of zero removes the rating you
 made through that grant. The network checks that the grant covers the rating.
 
-Other transfers, the added wallet's own signature, a wave's groups or
+Transfers, the added wallet's own signature, a wave's groups or
 controller, and decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
