@@ -170,8 +170,8 @@ const TX_GROUPS: readonly TxGroup[] = [
   group("tdh", [
     row("tdh", "grant", "PTDH_GRANT", link(PROXY_TDH)),
     row("tdh", "revoke", "PTDH_REVOKE", link(PROXY_TDH)),
-    row("tdh", "endDate", "PTDH_END_SET", APP),
-    row("tdh", "rate", "PTDH_RATE", APP),
+    row("tdh", "endDate", "PTDH_END_SET", link(PROXY_TDH)),
+    row("tdh", "rate", "PTDH_RATE", link(PROXY_TDH)),
   ]),
   group("wallet", [
     row(
@@ -237,7 +237,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("assets", "sell", "ORDER_CREATE", APP),
     row("assets", "buy", "ORDER_FILL", APP),
     row("assets", "sellCancel", "ORDER_CANCEL", APP),
-    row("assets", "nftBurn", "NFT_BURN", APP),
+    row("assets", "nftBurn", "NFT_BURN", screen("/transactions/do/burn-nfts")),
     row("assets", "collection", "COLLECTION_CREATE", APP),
     row("assets", "work", "WORK_CREATE", APP),
     row("assets", "accept", "CREATOR_ACCEPT", APP),
@@ -245,7 +245,12 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("assets", "mint", "NFT_MINT", APP),
     row("assets", "token", "ASSET_CREATE", APP),
     row("assets", "tokenMint", "ASSET_MINT", APP),
-    row("assets", "tokenBurn", "ASSET_BURN", NOT_YET),
+    row(
+      "assets",
+      "tokenBurn",
+      "ASSET_BURN",
+      screen("/transactions/do/burn-tokens")
+    ),
   ]),
   group("ai", [
     row("ai", "pay", "CHANNEL_OPEN", COMING),
