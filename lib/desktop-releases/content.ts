@@ -7,6 +7,7 @@ import {
   getDesktopInstallers,
   hasDesktopInstaller,
   hasUniversalMacInstaller,
+  requiresManualMacUpgrade,
   type DesktopInstallerKind,
 } from "./releaseFiles";
 import type { DesktopRelease } from "./releases";
@@ -183,9 +184,16 @@ export function getDesktopGuideSections(
   return [
     {
       id: "before",
-      markdown: t(LOCALE, "desktopPage.guide.before", {
-        runsOn: getDesktopRunsOnText(release),
-      }),
+      markdown: [
+        t(LOCALE, "desktopPage.guide.before", {
+          runsOn: getDesktopRunsOnText(release),
+        }),
+        requiresManualMacUpgrade(release)
+          ? t(LOCALE, "desktopPage.download.manualMac")
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     },
     {
       id: "windows",
@@ -261,7 +269,12 @@ export function getDesktopKnownIssuesMarkdown(
         ? "desktopPage.knownIssues.mac.universal"
         : "desktopPage.knownIssues.mac.appleSilicon"
     ),
-    t(LOCALE, "desktopPage.knownIssues.mac.olderMacos"),
+    t(
+      LOCALE,
+      requiresManualMacUpgrade(release)
+        ? "desktopPage.download.manualMac"
+        : "desktopPage.knownIssues.mac.olderMacos"
+    ),
     t(LOCALE, "desktopPage.knownIssues.classic"),
   ].join("\n\n");
 }
