@@ -7,6 +7,8 @@ import {
   getGasPrice,
   getLogs,
   getTransaction,
+  getTransactionCount,
+  getTransactionReceipt,
   readContract,
   simulateContract,
 } from "viem/actions";
@@ -43,6 +45,9 @@ function streamActions(client: Client) {
     getGasPrice: () => getGasPrice(client),
     getLogs: (args?: Parameters<typeof getLogs>[1]) => getLogs(client, args),
     getTransaction: (args: Parameters<typeof getTransaction>[1]) => getTransaction(client, args),
+    // The wait for a sent transaction reads these two to tell a late transaction from a replaced one.
+    getTransactionCount: (args: Parameters<typeof getTransactionCount>[1]) => getTransactionCount(client, args),
+    getTransactionReceipt: (args: Parameters<typeof getTransactionReceipt>[1]) => getTransactionReceipt(client, args),
     readContract: (args: Parameters<typeof readContract>[1]) => readContract(client, args),
     simulateContract: (args: Parameters<typeof simulateContract>[1]) => simulateContract(client, args),
     // Only after a transaction is sent, so it loads then (it brings block watching with it).

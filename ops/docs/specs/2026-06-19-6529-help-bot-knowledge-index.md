@@ -7,12 +7,18 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `stream.collection` record covers creating a Sepolia work, choosing
+storage, checking a pinned image and linking its address after the sale starts.
+
 The `waves.leaderboard` record covers phone action placement. Approval rules sits
 beside the first status row, and the footer holds the available create and My
 submissions actions. Rank and Curation group these actions above the view and
 sort controls, with Filters at the right on Curation waves.
 It also describes the QUORUM proposal sheet, pinned steps and navigation,
 proposal card preview, and discard confirmation.
+
+The `stream.collection` record describes how to find works waiting for a sale,
+finish storing the art and check a pending transaction before trying again.
 
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record

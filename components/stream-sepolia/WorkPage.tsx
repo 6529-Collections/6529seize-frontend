@@ -15,6 +15,7 @@ import { ITEM_KIND } from "@6529-collections/stream-sdk";
 import { AUCTION_STATE, sameAddress } from "@/lib/stream/state";
 
 import { EditionPanel, OpenEdition } from "./EditionPanel";
+import { LinkArt } from "./LinkArt";
 import { PublishRecord } from "./PublishRecord";
 import { RecordEditor } from "./RecordEditor";
 import { WorkFacts } from "./WorkFacts";
@@ -142,6 +143,7 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
           {openable && edition.data ? (
             <OpenEdition
               detail={edition.data}
+              token={token}
               tokenId={tokenId}
               firstStartTx={oneOfOne.data.firstStartTx}
               curated={curated}
@@ -149,6 +151,7 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
           ) : null}
           <OneOfOnePanel detail={oneOfOne.data} independent={!curated} owner={meta.data.owner} />
           <PublishRecord token={token} tokenId={tokenId} firstStartTx={oneOfOne.data.firstStartTx} curated={curated} />
+          <LinkArt token={token} tokenId={tokenId} />
           <RecordEditor token={token} tokenId={tokenId} />
         </div>
       </div>

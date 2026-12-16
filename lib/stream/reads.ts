@@ -29,7 +29,9 @@ import { HistoryUnavailableError, isHistoryUnavailable, isPrunedHistory, noteHis
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
-import { itemFromStartCalldata, type StartedWork } from "./item";
+import { IPFS_BLOCK_BYTES } from "./ipfs";
+import { readIpfsWorkArt } from "./ipfsArtRead";
+import { itemHashOf, startsFromCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
 /** PublicNode can serve this many recent blocks in one request. */
@@ -339,10 +341,16 @@ async function readArtistWallet(artistId: bigint): Promise<Address> {
   return root && !isZeroAddress(root) ? root : fallback;
 }
 
-/** The item and media a work was minted from, read from its first start transaction. */
+/**
+ * The item and media a work was minted from, read from its first start
+ * transaction. A transaction that started several sales at once (a package of
+ * several works sent as one batch) holds several items: `work` picks the one
+ * whose hash the token stores.
+ */
 export async function readStartItem(
   startTx: Hex,
-  curated: boolean
+  curated: boolean,
+  work?: { readonly token: Address; readonly tokenId: bigint }
 ): Promise<StartedWork | null> {
   // The hash comes from a log, so the transaction exists: a provider that answers "not found" (or
   // EIP-4444 error code 4444) has pruned it. Asked up to three more times, after 0.4 s, 0.8 s and
@@ -350,7 +358,10 @@ export async function readStartItem(
   for (let attempt = 0; ; attempt++) {
     try {
       const tx = await getStreamClient().getTransaction({ hash: startTx });
-      return itemFromStartCalldata(tx.input, curated);
+      const starts = startsFromCalldata(tx.input, curated);
+      if (starts.length <= 1 || !work) return starts[0] ?? null;
+      const stored = await getStreamClient().readContract({ address: work.token, abi: streamAbi, functionName: "itemHashOf", args: [work.tokenId] });
+      return starts.find((start) => itemHashOf(start.item) === stored) ?? null;
     } catch (error) {
       const pruned = error instanceof TransactionNotFoundError || isPrunedHistory(error);
       if (!pruned) throw error;
@@ -747,7 +758,9 @@ export async function readClaimable(viewer: Address) {
 
 /**
  * A work's picture as a data URL: the metadata's image when the renderer
- * inlines it, else the primary file read straight from the content store.
+ * inlines it, else the primary file read straight from the content store,
+ * else, for art kept on IPFS, the file read through 6529's gateways and
+ * checked against the work's recorded hash.
  */
 export async function readWorkArt(args: {
   readonly token: Address;
@@ -755,8 +768,19 @@ export async function readWorkArt(args: {
   readonly meta: WorkMeta;
   readonly firstStartTx: Hex | null;
   readonly curated: boolean;
+  /**
+   * The largest art read from IPFS. Left out: one IPFS block (262,144 bytes), the bound of art
+   * read from the chain, which is what a server reads and serves. A browser passes more.
+   */
+  readonly ipfsMaxBytes?: number | undefined;
+  /**
+   * For a page that shows the art large: read the art itself even when the renderer inlines a
+   * picture, which for art kept off chain is the work's small preview.
+   */
+  readonly full?: boolean | undefined;
 }): Promise<string | null> {
-  if (args.meta.image) return args.meta.image;
+  const inlined = args.meta.image;
+  if (inlined && !args.full) return inlined;
   const instance = getStreamInstance();
   const client = getStreamClient();
   // The work record holds the media list once it is open; before that, the start transaction does.
@@ -770,20 +794,25 @@ export async function readWorkArt(args: {
   });
   let primary = facts.opened ? facts.media[0] : undefined;
   if (!primary && args.firstStartTx) {
-    const started = await readStartItem(args.firstStartTx, args.curated);
+    const started = await readStartItem(args.firstStartTx, args.curated, { token: args.token, tokenId: args.tokenId });
     primary = started?.media[0];
   }
-  if (!primary) return null;
+  // Once a work is marked complete on chain, the picture the renderer inlines is the art itself.
+  if (!primary || (inlined && facts.onChainComplete)) return inlined;
   // Shown only if the bytes hash to what the store recorded, and that hash is this token's
   // content on its own contract (a content hash mints once), so no other file can stand in.
   const file = await readVerifiedFile({ fileId: primary.fileId, maxBytes: 262_144n, throwOnReadError: true });
-  if (!file?.mimeType.startsWith("image/")) return null;
-  const ownToken = await client.readContract({
-    address: args.token,
-    abi: streamAbi,
-    functionName: "tokenOfContent",
-    args: [sha256(file.bytes)],
-  });
-  if (ownToken !== args.tokenId) return null;
-  return mediaDataUrl(file.bytes, file.mimeType);
+  if (file) {
+    if (!file.mimeType.startsWith("image/")) return inlined;
+    const ownToken = await client.readContract({
+      address: args.token,
+      abi: streamAbi,
+      functionName: "tokenOfContent",
+      args: [sha256(file.bytes)],
+    });
+    return ownToken === args.tokenId ? mediaDataUrl(file.bytes, file.mimeType) : inlined;
+  }
+  // Not all on chain: the copy on IPFS, if the work has one. Failing that, the inlined preview.
+  const onIpfs = await readIpfsWorkArt(args.token, args.tokenId, args.ipfsMaxBytes ?? IPFS_BLOCK_BYTES, primary.fileId);
+  return onIpfs ?? inlined;
 }

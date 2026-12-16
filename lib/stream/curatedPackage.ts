@@ -1,7 +1,7 @@
 import { packageRegistryAbi } from "./abis";
 import { getStreamClient } from "./clientSource";
 import { toStoredFile, type StoredFile } from "./content";
-import { storeFile, type CreateIo } from "./create";
+import type { CreateIo } from "./create";
 import { CreateRunError } from "./createErrors";
 import { artistIdFor } from "./accounts";
 import { curatedDraftOf, ensurePrepared, type CuratedWorkContext } from "./curatedCreate";
@@ -18,15 +18,12 @@ import { itemProblems, packageTree } from "@6529-collections/stream-sdk";
  */
 
 /**
- * For a work with collaborators: stores the item and its media list as a
- * public package file, so each collaborator's page can find and check it.
- * Skipped for a work by one artist, and when the same file is stored already.
+ * The public package file of a work with collaborators: its item, media list
+ * and root, so each collaborator's page can find and check it.
  */
-export async function publishPackageFile(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
-  if (!context.collaborators || context.collaborators.length === 0) return false;
-  const { item, mediaList, packageRoot } = await ensurePrepared(context, io.account);
-  const file = await toStoredFile(encodePackageFile(packageRoot, item, mediaList), PACKAGE_FILE_MIME);
-  return (await storeFile(file, io)).sent;
+export async function packageFileOf(context: CuratedWorkContext, account: Address): Promise<StoredFile> {
+  const { item, mediaList, packageRoot } = await ensurePrepared(context, account);
+  return toStoredFile(encodePackageFile(packageRoot, item, mediaList), PACKAGE_FILE_MIME);
 }
 
 /**

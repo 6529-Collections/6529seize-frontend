@@ -1,23 +1,58 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import type { Address } from "viem";
+
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+
+/** A work whose art the page reads from IPFS (`artOnIpfs` on the wire). */
+interface IpfsArtWork {
+  readonly token: string;
+  readonly tokenId: string;
+  readonly artOnIpfs?: boolean | undefined;
+}
+
+/**
+ * Art kept on IPFS that is too large for the site's art route: read through
+ * 6529's gateways and shown only once its bytes match the hash the chain
+ * holds for the work. The reading code loads only for such a work. A card
+ * reads it only when it has no smaller picture to show.
+ */
+function useIpfsArt(work: IpfsArtWork | undefined, wanted: boolean): string | null {
+  const art = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, "ipfsArt", work?.token.toLowerCase(), work?.tokenId],
+    queryFn: async () => {
+      const { MAX_SHOWN_IPFS_ART_BYTES, readIpfsWorkArt } = await import("@/lib/stream/ipfsArtRead");
+      return readIpfsWorkArt(work!.token as Address, BigInt(work!.tokenId), MAX_SHOWN_IPFS_ART_BYTES);
+    },
+    enabled: wanted && work?.artOnIpfs === true,
+    staleTime: Infinity,
+  });
+  return art.data ?? null;
+}
 
 /**
  * A Stream work's picture from the site's art route (the chain's bytes, cached
- * on the server). Without art, or if the image fails, a plain tile keeps the
- * space; the title is printed beside it.
+ * on the server), or, for art kept on IPFS, read from there and checked.
+ * Without art, or if the image fails, a plain tile keeps the space; the title
+ * is printed beside it.
  */
 export function StreamArt({
-  src,
+  src: served,
   title,
   size = "card",
+  work,
 }: {
   readonly src: string | null;
   readonly title: string;
   readonly size?: "card" | "large";
+  /** The work, when its art may be kept on IPFS. */
+  readonly work?: IpfsArtWork | undefined;
 }) {
   const [broken, setBroken] = useState<string | null>(null);
   const large = size === "large";
+  const src = useIpfsArt(work, large || !served) ?? served;
   if (!src || broken === src) {
     return (
       <div
@@ -34,8 +69,8 @@ export function StreamArt({
           : "tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950"
       }
     >
-      {/* On-chain art in its own format (often SVG), served by the site's art route. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- on-chain bytes from our art route; next/image cannot optimize SVG data. */}
+      {/* Art in its own format (often SVG), from the site's art route or as a data URL of checked bytes. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- checked bytes, from our art route or a data URL; next/image cannot optimize SVG data. */}
       <img
         src={src}
         alt={title}

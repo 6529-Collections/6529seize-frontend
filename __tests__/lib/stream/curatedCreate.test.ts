@@ -8,7 +8,7 @@ import { packageRegistryAbi } from "@/lib/stream/abis";
 import { CreateRunError } from "@/lib/stream/createErrors";
 import { toStoredFile } from "@/lib/stream/content";
 import { fileIdOf } from "@/lib/stream/create";
-import { curatedPreflight, nextMoveNonce, registerCuratedPackage, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
+import { curatedPreflight, nextMoveNonce, packageApproved } from "@/lib/stream/curatedCreate";
 import { buildItem, itemHashOf } from "@/lib/stream/item";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 
@@ -26,25 +26,6 @@ function revert(errorName: "PackageExists" | "MoveNonceUsed", args: readonly unk
   const data = encodeErrorResult({ abi: packageRegistryAbi, errorName, args } as never);
   const cause = new ContractFunctionRevertedError({ abi: packageRegistryAbi, data, functionName: "registerPackage" });
   return new BaseError("simulation reverted", { cause });
-}
-
-/** A run whose item and root are already built, so no file or gate read is needed. */
-function preparedContext(): CuratedWorkContext {
-  return {
-    artist: ARTIST,
-    media: {} as never,
-    record: {} as never,
-    collectionId: 1n,
-    editionCap: null,
-    item: {} as never,
-    mediaList: [],
-    itemHash: `0x${"22".repeat(32)}`,
-    packageRoot: ROOT,
-  };
-}
-
-function io() {
-  return { account: ARTIST, send: jest.fn().mockResolvedValue({ logs: [] }) };
 }
 
 beforeEach(() => {
@@ -76,46 +57,32 @@ describe("nextMoveNonce", () => {
   });
 });
 
-describe("registerCuratedPackage", () => {
-  function packageStatus(...statuses: number[]) {
-    const queue = [...statuses];
+describe("nextMoveNonce with moves signed and not sent yet", () => {
+  it("skips a nonce another work of the run already signed for", async () => {
+    mockClient.readContract.mockImplementation(({ args }: { args: [bigint, bigint] }) => Promise.resolve(args[1] < 3n));
+    await expect(nextMoveNonce(7n, new Set([3n, 4n]))).resolves.toBe(5n);
+  });
+});
+
+describe("packageApproved", () => {
+  function packageStatus(status: number) {
     mockClient.readContract.mockImplementation(({ functionName }: { functionName: string }) => {
-      if (functionName === "packageOf") return Promise.resolve([queue.shift() ?? 0, ROOT, ARTIST]);
-      if (functionName === "attestationOf") return Promise.resolve([`0x${"44".repeat(32)}`, "0x"]);
+      if (functionName === "packageOf") return Promise.resolve([status, ROOT, ARTIST]);
       return Promise.reject(new Error(`unexpected read ${functionName}`));
     });
   }
 
-  it("skips an approved package", async () => {
-    packageStatus(1);
-    const run = io();
-    await expect(registerCuratedPackage(preparedContext(), run)).resolves.toBe(false);
-    expect(run.send).not.toHaveBeenCalled();
-  });
-
-  it("reports a revoked package instead of skipping it", async () => {
-    packageStatus(2);
-    await expect(registerCuratedPackage(preparedContext(), io())).rejects.toMatchObject({ errorName: "packageRevoked" });
-  });
-
-  it("registers a new package", async () => {
+  it("is false for a package nobody registered, and true for an approved one", async () => {
     packageStatus(0);
-    const run = io();
-    await expect(registerCuratedPackage(preparedContext(), run)).resolves.toBe(true);
-    expect(run.send).toHaveBeenCalledTimes(1);
-  });
-
-  it("treats a race lost to an approved registration as done", async () => {
-    packageStatus(0, 1);
-    const run = io();
-    run.send.mockRejectedValue(revert("PackageExists", [ROOT]));
-    await expect(registerCuratedPackage(preparedContext(), run)).resolves.toBe(false);
-  });
-
-  it("refuses another wallet", async () => {
+    await expect(packageApproved(ROOT)).resolves.toBe(false);
     packageStatus(1);
-    const other = { account: "0x625a35f75aB095D331b189B0DF59C46717fA1EA2" as const, send: jest.fn() };
-    await expect(registerCuratedPackage(preparedContext(), other)).rejects.toBeInstanceOf(CreateRunError);
+    await expect(packageApproved(ROOT)).resolves.toBe(true);
+  });
+
+  it("reports a revoked package instead of registering it again", async () => {
+    packageStatus(2);
+    await expect(packageApproved(ROOT)).rejects.toMatchObject({ errorName: "packageRevoked" });
+    await expect(packageApproved(ROOT)).rejects.toBeInstanceOf(CreateRunError);
   });
 });
 

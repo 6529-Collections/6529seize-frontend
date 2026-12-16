@@ -8,6 +8,7 @@ import { isAddress, type Address, type Hex } from "viem";
 import { getStreamClient } from "@/lib/stream/clientSource";
 import { isListedIndependent } from "@/lib/stream/independent";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { artKeptOffChain, IpfsArtUnreadableError, offChainArtOf, type OffChainArt } from "@/lib/stream/ipfsArtRead";
 import {
   listSales,
   readEdition,
@@ -50,6 +51,7 @@ const ART_SECONDS = 3600;
 const salesMemo = memo<SalesSnapshot>(10_000, 1);
 const metaMemo = memo<WorkMeta>(60_000);
 const artMemo = memo<string | null>(3_600_000, 200);
+const offChainArtMemo = memo<OffChainArt | null>(300_000);
 const listingMemo = memo<boolean>(300_000);
 const blockTimeMemo = memo<number>(Number.POSITIVE_INFINITY, 5_000);
 
@@ -148,12 +150,29 @@ async function mapLimited<T, R>(items: readonly T[], limit: number, task: (item:
   return results;
 }
 
-/** A work's picture as a data URL (null when it has none on chain). A failed read throws. */
-function readArt(token: Address, tokenId: bigint, firstStartTx: Hex | null, curated: boolean): Promise<string | null> {
-  return artMemo(workKey(token, tokenId), async () => {
-    const meta = await readRawMeta(token, tokenId);
-    return readWorkArt({ token, tokenId, meta, firstStartTx, curated });
-  });
+/**
+ * Works whose art on IPFS no gateway served, and when. A gateway that does not answer takes
+ * seconds to give up on, so such a work is not asked for again by every request.
+ */
+const ipfsArtFailedAt = new Map<string, number>();
+const IPFS_ART_RETRY_MS = 60_000;
+
+/** A work's picture as a data URL (null when it has none to show). A failed read throws. */
+async function readArt(token: Address, tokenId: bigint, firstStartTx: Hex | null, curated: boolean): Promise<string | null> {
+  const key = workKey(token, tokenId);
+  if (Date.now() - (ipfsArtFailedAt.get(key) ?? 0) < IPFS_ART_RETRY_MS) throw new IpfsArtUnreadableError();
+  try {
+    return await artMemo(key, async () => {
+      const meta = await readRawMeta(token, tokenId);
+      return readWorkArt({ token, tokenId, meta, firstStartTx, curated });
+    });
+  } catch (error) {
+    if (error instanceof IpfsArtUnreadableError) {
+      if (ipfsArtFailedAt.size >= 500) ipfsArtFailedAt.clear();
+      ipfsArtFailedAt.set(key, Date.now());
+    }
+    throw error;
+  }
 }
 
 /** Whether a work has on-chain art: null while unknown (the read failed), as isTestWork expects. */
@@ -163,6 +182,15 @@ async function hasArt(token: Address, tokenId: bigint, firstStartTx: Hex | null,
   } catch {
     return null;
   }
+}
+
+/**
+ * What the chain says of a work's art that is not all on chain (null when it is, and when the
+ * read fails). The art route serves such art up to one IPFS block; a page reads a larger file
+ * through the gateway itself and checks it.
+ */
+function offChainArt(token: Address, tokenId: bigint): Promise<OffChainArt | null> {
+  return offChainArtMemo(workKey(token, tokenId), () => offChainArtOf(token, tokenId)).catch(() => null);
 }
 
 function artUrl(token: string, tokenId: bigint | string, art: boolean | null): string | null {
@@ -185,6 +213,8 @@ interface ShownSale {
   readonly sale: SaleSummary;
   readonly meta: WorkMetaJson;
   readonly art: boolean | null;
+  /** The art when it is kept off chain; read only for a work with no picture our art route serves. */
+  readonly offChain: OffChainArt | null;
 }
 
 function phaseOf(sale: SaleSummary, now: number): StreamSaleCard["phase"] {
@@ -204,6 +234,7 @@ function cardOf(entry: ShownSale, now: number): StreamSaleCard {
     artist: meta.artist,
     artistName: meta.artistName,
     art: artUrl(sale.token, sale.tokenId, entry.art),
+    artOnIpfs: entry.offChain?.pageReads === true,
     phase: phaseOf(sale, now),
     endTime: sale.endTime.toString(),
     bid: hasBid ? sale.bid.toString() : null,
@@ -229,9 +260,19 @@ async function readShownSales(): Promise<{ readonly snapshot: SalesSnapshot; rea
       readMeta(sale.token, sale.tokenId),
       hasArt(sale.token, sale.tokenId, sale.firstStartTx, sale.curated),
     ]);
-    return { sale, meta, art };
+    const offChain = art === false ? await offChainArt(sale.token, sale.tokenId) : null;
+    return { sale, meta, art, offChain };
   });
-  const shown = entries.filter((entry) => !isTestWork({ name: entry.meta.name, hasArt: entry.art, artist: entry.meta.artist }));
+  // A work with no picture on chain is not a test work when its art is kept off chain: linked
+  // on IPFS, or registered for it and waiting for its artist's link.
+  const shown = entries.filter(
+    (entry) =>
+      !isTestWork({
+        name: entry.meta.name,
+        hasArt: artKeptOffChain(entry.offChain) ? true : entry.art,
+        artist: entry.meta.artist,
+      })
+  );
   return { snapshot, shown };
 }
 
@@ -348,11 +389,12 @@ async function buildWork(token: Address, tokenIdText: string): Promise<WorkBody 
   const [oneOfOne, clock] = await Promise.all([readOneOfOne(token, tokenId), latestChainTime()]);
   // No sale was ever started for this token: there is no work to show.
   if (oneOfOne.auction.state === AUCTION_STATE.NONE && oneOfOne.firstStartTx === null) return null;
-  const [meta, opened, art, bidTimes] = await Promise.all([
+  const [meta, opened, art, bidTimes, offChain] = await Promise.all([
     readMeta(token, tokenId, String(oneOfOne.auction.state)),
     readEdition(token, tokenId),
     hasArt(token, tokenId, oneOfOne.firstStartTx, curated),
     readBidTimes(oneOfOne.bids.map((bid) => bid.blockNumber)),
+    offChainArt(token, tokenId),
   ]);
   const edition = opened && opened.sale.status !== EDITION_STATUS.NONE ? opened : null;
   const { state, endTime, bidder } = oneOfOne.auction;
@@ -376,6 +418,7 @@ async function buildWork(token: Address, tokenIdText: string): Promise<WorkBody 
       owner: meta.owner,
       kind: meta.kind,
       art: artUrl(token, tokenId, art),
+      artOnIpfs: offChain?.pageReads === true,
     },
     oneOfOne: toJson(oneOfOne),
     bidTimes: Object.fromEntries(oneOfOne.bids.map((bid) => [bid.transactionHash, bidTimes.get(bid.blockNumber)!])),
