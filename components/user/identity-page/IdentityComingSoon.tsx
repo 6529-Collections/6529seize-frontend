@@ -13,7 +13,7 @@ type ComingItem = {
 };
 
 /** Tabs that list their own coming items, as rows in the tab. */
-const TABS_WITH_ROWS = new Set(["validators", "history"]);
+const TABS_WITH_ROWS = new Set(["validators"]);
 
 /**
  * What the identity page will show next, each with the tab it lands in.
@@ -38,10 +38,6 @@ export function comingItems(
     {
       key: "identityPage.coming.validatingToday",
       tab: "user.profile.tabs.validators",
-    },
-    {
-      key: "identityPage.coming.chainHistory",
-      tab: "user.profile.tabs.history",
     },
   ];
   return shownTab === null || !TABS_WITH_ROWS.has(shownTab)

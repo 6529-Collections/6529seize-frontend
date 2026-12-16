@@ -83,7 +83,9 @@ describe("the identity page's words", () => {
       "identityPage.coming.validatingToday"
     );
     expect(keys("history")).not.toContain("identityPage.coming.chainHistory");
-    expect(keys("validators")).toContain("identityPage.coming.chainHistory");
+    expect(keys("validators")).not.toContain(
+      "identityPage.coming.chainHistory"
+    );
     // Tabs without their own rows keep every item in the end list.
     expect(keys("wallets")).toEqual(comingItems(false).map((item) => item.key));
   });
