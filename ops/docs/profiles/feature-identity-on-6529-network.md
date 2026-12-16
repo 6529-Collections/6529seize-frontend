@@ -31,6 +31,10 @@ that, the page says when changes open.
   add a wallet, review join requests or leave the identity.
 - **Control** (`/{handle}/control`). Manage this browser's key and follow
   the link to delegations.
+- **History** (`/{handle}/history`). See transactions for the identity and
+  its linked wallets above the Activity Log. Select **Show older transactions**
+  to read the next page. Where transaction records are enabled, **Record**
+  opens the individual transaction.
 - **Create or join** (`/network/identity`). Connect a wallet that has
   no identity yet. If the connected wallet belongs to the same
   identity on 6529.io and the 6529 Network and you have a handle, the site
@@ -78,6 +82,20 @@ fee before the wallet asks. If someone saved the profile in the meantime,
 the network refuses the save and still takes its fee; the builder then tries
 once more on the newer document. It never saves over a profile document it
 can't read.
+
+## Read the History tab
+
+Read network transactions from newest to oldest. Each final rating shows the
+value set at that time. For example, changing 40,000 REP to 50,000 REP
+leaves two transactions. The current rating is 50,000 REP. On the Identity
+tab, use **REP**, then **Received** or **Given**, for current ratings.
+
+Check the result before treating a rating as final. Failed changes did not
+apply. A transaction waiting for a final result can still change.
+If the list warns about missing transactions or received
+ratings, the network has only part of the history. If the network cannot
+answer, the separate Activity Log remains available below. Its filters
+apply only to that log.
 
 ## Rules to Know
 

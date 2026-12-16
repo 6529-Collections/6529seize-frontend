@@ -87,6 +87,8 @@ notification filters remain effective.
 The `profiles.network-identity` record maps owner actions to the Identity,
 Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
+It separates the public History tab's network transactions from the Activity
+Log and explains that past rating changes can differ from current REP.
 
 The `profiles.identity-tab` record covers the existing-category Rep editor,
 its desktop inline panel and mobile sheet, pinned You contribution, owner Given

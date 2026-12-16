@@ -1517,6 +1517,111 @@ for (const width of WIDTHS) {
       deviceScaleFactor: 1,
     });
 
+    test("History keeps both REP edits beside the Activity Log", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT * 3);
+      const watched = await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+      const headers = { "access-control-allow-origin": "*" };
+      const read = { ...OPS_READ, network: fixture.networkId };
+      const rating = (byte: string, value: string, received = false) => ({
+        id: `0x${byte.repeat(32)}`,
+        name: "RATING_SET",
+        opType: 1793,
+        opVersion: 1,
+        principal: received ? quiet.principalId : north.principalId,
+        via: [north.principalId, north.primary],
+        op: {
+          matter: "1",
+          targetKind: "1",
+          categoryName: "Photography",
+          value,
+          target: received ? north.principalId : quiet.principalId,
+        },
+        block: { height: 2400, final: true, time: 1797000000000 },
+        state: "final",
+        result: { ok: true },
+      });
+      const newer = rating("cb", "50000");
+      const older = rating("ab", "40000");
+      await page.route(
+        (url) =>
+          url.origin === fixture.gateway &&
+          url.pathname === `/v1/identities/${north.principalId}`,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          await route.fulfill({
+            headers,
+            json: {
+              read,
+              data: gatewayAnswer(`/v1/identities/by-handle/${north.handle}`),
+            },
+          });
+        }
+      );
+      await page.route(
+        (url) =>
+          url.origin === fixture.gateway &&
+          url.pathname === `/v1/identities/${north.principalId}/txs`,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const params = new URL(route.request().url()).searchParams;
+          const more = !params.has("after");
+          if (!more) {
+            expect(params.get("after")).toBe(newer.id);
+            expect(params.get("height")).toBe(String(read.height));
+          }
+          await route.fulfill({
+            headers,
+            json: {
+              read,
+              next: more ? newer.id : null,
+              data: {
+                principalId: north.principalId,
+                wallets: [north.primary],
+                complete: false,
+                more,
+                ratingsReceivedFrom: null,
+                transactions: more
+                  ? [rating("dd", "33000", true), newer]
+                  : [newer, older],
+              },
+            },
+          });
+        }
+      );
+      await page.goto(`/${north.handle}/history`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      const history = page.getByRole("region", {
+        name: "Transactions on the 6529 Network",
+      });
+      await expect(
+        history.getByText("Received", { exact: true })
+      ).toBeVisible();
+      await expect(history.getByText("Given", { exact: true })).toBeVisible();
+      await expect(history).toContainText("Photography");
+      await expect(history).toContainText("50,000");
+      await history
+        .getByRole("button", { name: "Show older transactions" })
+        .click();
+      await expect(history).toContainText("40,000");
+      await expect(history.getByRole("listitem")).toHaveCount(3);
+      await expect(
+        history.getByText("Some transactions may be missing from this list.")
+      ).toBeVisible();
+      await expect(
+        history.getByRole("link", { name: /Record for/ }).last()
+      ).toHaveAttribute("href", `/transactions/${older.id}`);
+      await expect(
+        page.getByRole("heading", { name: "Activity Log", exact: true })
+      ).toBeVisible();
+      await shoot(page, `history-${width.name}`, [], watched);
+    });
+
     for (const redirect of REDIRECTS) {
       const fragment = redirect.section.replace("chain-identity-", "");
       test(`/network/identity#${redirect.section} opens the identity page at its tab`, async ({
