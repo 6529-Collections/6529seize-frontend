@@ -236,6 +236,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.ed.why": "Why this many",
   "streamSepolia.ed.whyRule":
     "The count that raises the most ETH wins. If a larger count raises within {margin}% of that amount, the larger count wins.",
+  "streamSepolia.ed.whyRuleTie":
+    "The count that raises the most ETH wins. If several counts raise the same amount, the largest of them wins.",
   "streamSepolia.ed.candidate": "{count} × {price}",
   "streamSepolia.ed.candidateEth": "{revenue} ETH",
   "streamSepolia.ed.placeBid": "Place a bid",
@@ -621,6 +623,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.promise.fixedLine": "Its maker and the hashes of its files are recorded on chain when it is minted, and they never change.",
   "streamSepolia.promise.paidTitle": "Sale proceeds",
   "streamSepolia.promise.paidLine": "A contract nobody owns pays each payee its share. If someone marks a share as unclaimed and its payee has not taken it when the unclaimed period ends, it can go to the network. The period is 180 days at launch, a setting the network can change.",
+  "streamSepolia.promise.paidLineFloor": "A contract nobody owns pays each payee its share. If someone marks a share as unclaimed and its payee has not taken it when the unclaimed period ends, it can go to the network. The period is 180 days at launch. The network can change it, but never to less than 30 days.",
   "streamSepolia.featured.liveLabel": "On sale now",
   "streamSepolia.featured.soldLabel": "Recently sold",
   "streamSepolia.featured.latestLabel": "Latest sale",
