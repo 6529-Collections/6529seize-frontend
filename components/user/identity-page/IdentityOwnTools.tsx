@@ -74,7 +74,7 @@ export default function IdentityOwnTools({
         <OwnToolsConnectLine
           text={t(locale, "identityPage.own.connectToChange", {
             name: identityName(profile),
-            wallets: walletList(connectTo),
+            wallets: walletList(locale, connectTo),
           })}
         />
       );

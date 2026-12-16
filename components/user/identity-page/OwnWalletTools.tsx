@@ -71,6 +71,101 @@ function policyGateOf(read: {
   return { status: "reading" };
 }
 
+interface ManageWalletsProps {
+  readonly chainOn: boolean;
+  readonly name: string;
+  readonly wallets: readonly string[];
+  readonly identity: ChainIdentityRead | null;
+  /** The wallet signed in, when the 6529 chain's wallet changes show. */
+  readonly managed: Hex | null;
+  /** The wallet signed in, once the chain's changes are switched on. */
+  readonly signedIn: Hex | null;
+  /** The wallet signed in, when the chain has it in no identity yet. */
+  readonly joiner: Hex | null;
+  /** The chain's identity for the wallet signed in, once read. */
+  readonly signedInIdentity: {
+    readonly principalId: Hex;
+    readonly wallets: readonly string[];
+  } | null;
+  readonly readState: OwnToolsState;
+  readonly onRetry: () => void;
+  /** A join handed off from this tab can still go in. */
+  readonly held: boolean;
+  /** The wallets the "Each wallet" list shows, with their tags. */
+  readonly listedElsewhere: readonly string[];
+  /** The chain's wait before a wallet that left can join again; null: unknown. */
+  readonly rejoinWaitMs: number | null;
+  readonly onChanged: () => void;
+  /** Hears a leave or a join once a block holds it: the tab shows where it stands. */
+  readonly onIncluded: (txId: Hex, final: boolean) => void;
+}
+
+function WalletInstructions({
+  identity,
+  joiner,
+  signedIn,
+  signedInIdentity,
+  wallets,
+  name,
+  stays,
+}: Pick<
+  ManageWalletsProps,
+  "identity" | "joiner" | "signedIn" | "signedInIdentity" | "wallets" | "name"
+> & { readonly stays: boolean }) {
+  const locale = useBrowserLocale();
+  // The identity isn't on the chain yet, and neither is this wallet.
+  const notOnChain = identity === null && joiner !== null;
+  const otherIdentity =
+    joiner === null &&
+    signedInIdentity !== null &&
+    signedInIdentity.principalId.toLowerCase() !==
+      identity?.principalId.toLowerCase();
+  // Never this wallet, nor one the chain has in its other identity: reads
+  // at two heights can both list a wallet that moved between them.
+  const toConnect = walletsToConnect(wallets, [
+    ...(signedIn ? [signedIn] : []),
+    ...(otherIdentity ? signedInIdentity.wallets : []),
+  ]);
+  // After "This wallet is in another identity on the 6529 chain.", the
+  // line doesn't name the chain a second time.
+  const switchToKey = otherIdentity
+    ? "identityPage.wallets.otherIdentitySwitchTo"
+    : "identityPage.wallets.switchTo";
+  const switchTo =
+    toConnect.length > 0
+      ? t(locale, switchToKey, { name, wallets: walletList(locale, toConnect) })
+      : "";
+  let line = switchTo;
+  let link: { readonly href: string; readonly label: string } | null = null;
+  if (notOnChain) {
+    line = t(locale, "identityPage.wallets.notOnChain", { name });
+    link = {
+      href: CREATE_HREF,
+      label: t(locale, "identityPage.wallets.createLink"),
+    };
+  } else if (otherIdentity) {
+    line = switchTo || t(locale, "identityPage.wallets.otherIdentity");
+    link = {
+      href: OTHER_IDENTITY_HREF,
+      label: t(locale, "identityPage.wallets.otherIdentityLink"),
+    };
+  }
+  if (!line) return null;
+  return (
+    <div
+      className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
+      data-manage-wallets-line=""
+    >
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">{line}</p>
+      {link && stays ? (
+        <Link href={link.href} className={LINK_CLASS}>
+          {link.label}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Add a wallet and Leave this identity: /network/identity's own flows.
  * Signed in with one of the identity's wallets on the chain, they are
@@ -105,34 +200,7 @@ function ManageWallets({
   rejoinWaitMs,
   onChanged,
   onIncluded,
-}: {
-  readonly chainOn: boolean;
-  readonly name: string;
-  readonly wallets: readonly string[];
-  readonly identity: ChainIdentityRead | null;
-  /** The wallet signed in, when the 6529 chain's wallet changes show. */
-  readonly managed: Hex | null;
-  /** The wallet signed in, once the chain's changes are switched on. */
-  readonly signedIn: Hex | null;
-  /** The wallet signed in, when the chain has it in no identity yet. */
-  readonly joiner: Hex | null;
-  /** The chain's identity for the wallet signed in, once read. */
-  readonly signedInIdentity: {
-    readonly principalId: Hex;
-    readonly wallets: readonly string[];
-  } | null;
-  readonly readState: OwnToolsState;
-  readonly onRetry: () => void;
-  /** A join handed off from this tab can still go in. */
-  readonly held: boolean;
-  /** The wallets the "Each wallet" list shows, with their tags. */
-  readonly listedElsewhere: readonly string[];
-  /** The chain's wait before a wallet that left can join again; null: unknown. */
-  readonly rejoinWaitMs: number | null;
-  readonly onChanged: () => void;
-  /** Hears a leave or a join once a block holds it: the tab shows where it stands. */
-  readonly onIncluded: (txId: Hex, final: boolean) => void;
-}) {
+}: ManageWalletsProps) {
   const locale = useBrowserLocale();
   const config = useConfig();
   const hydrated = useHasHydrated();
@@ -180,60 +248,17 @@ function ManageWallets({
       </div>
     );
   }
-  // The identity isn't on the chain yet, and neither is this wallet.
-  const notOnChain = identity === null && joiner !== null;
-  const otherIdentity =
-    joiner === null &&
-    signedInIdentity !== null &&
-    signedInIdentity.principalId.toLowerCase() !==
-      identity?.principalId.toLowerCase();
-  // Never this wallet, nor one the chain has in its other identity: reads
-  // at two heights can both list a wallet that moved between them.
-  const toConnect = walletsToConnect(wallets, [
-    ...(signedIn ? [signedIn] : []),
-    ...(otherIdentity ? signedInIdentity.wallets : []),
-  ]);
-  // After "This wallet is in another identity on the 6529 chain.", the
-  // line doesn't name the chain a second time.
-  const switchToKey = otherIdentity
-    ? "identityPage.wallets.otherIdentitySwitchTo"
-    : "identityPage.wallets.switchTo";
-  const switchTo =
-    toConnect.length > 0
-      ? t(locale, switchToKey, { name, wallets: walletList(toConnect) })
-      : "";
-  let line = switchTo;
-  let link: { readonly href: string; readonly label: string } | null = null;
-  if (notOnChain) {
-    line = t(locale, "identityPage.wallets.notOnChain", { name });
-    link = {
-      href: CREATE_HREF,
-      label: t(locale, "identityPage.wallets.createLink"),
-    };
-  } else if (otherIdentity) {
-    line = [t(locale, "identityPage.wallets.otherIdentity", { name }), switchTo]
-      .filter(Boolean)
-      .join(" ");
-    link = {
-      href: OTHER_IDENTITY_HREF,
-      label: t(locale, "identityPage.wallets.otherIdentityLink"),
-    };
-  }
   return (
     <>
-      {line ? (
-        <div
-          className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-          data-manage-wallets-line=""
-        >
-          <p className="tw-m-0 tw-text-sm tw-text-iron-300">{line}</p>
-          {link && stays ? (
-            <Link href={link.href} className={LINK_CLASS}>
-              {link.label}
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <WalletInstructions
+        identity={identity}
+        joiner={joiner}
+        signedIn={signedIn}
+        signedInIdentity={signedInIdentity}
+        wallets={wallets}
+        name={name}
+        stays={stays}
+      />
       {joiner && held ? (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300" data-join-held="">
           {t(locale, "chainIdentity.action.createJoinAfterFinal")}

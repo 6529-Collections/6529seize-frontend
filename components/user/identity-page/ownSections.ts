@@ -177,6 +177,9 @@ export function useBringIntoView(
       return;
     }
     stopKeeping.current?.();
+    globalThis.document
+      .getElementById(`${requested}-heading`)
+      ?.focus({ preventScroll: true });
     stopKeeping.current = keepInView(element);
     update({ ...state, scrollTo: null });
   }, [ready, requested, key]);

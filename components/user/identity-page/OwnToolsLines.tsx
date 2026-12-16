@@ -2,6 +2,8 @@
 
 import type { Hex } from "viem";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatList } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { shortWallet } from "@/lib/chain-identity/signers";
@@ -98,8 +100,14 @@ export function walletsToConnect(
 }
 
 /** The wallets to connect, as a line names them: "0x5eed…a1b2, 0xa1c4…9f02". */
-export const walletList = (wallets: readonly string[]): string =>
-  wallets.map(shortWallet).join(", ");
+export const walletList = (
+  locale: SupportedLocale,
+  wallets: readonly string[]
+): string =>
+  formatList(locale, wallets.map(shortWallet), {
+    type: "unit",
+    style: "short",
+  });
 
 /**
  * Where a tab's changes sit when the wallet signed in can't make them: one

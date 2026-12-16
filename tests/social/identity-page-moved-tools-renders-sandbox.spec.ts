@@ -1539,6 +1539,11 @@ for (const width of WIDTHS) {
         );
         await settleIdentityPage(page);
         const inView = await expectSectionInView(page, redirect.section);
+        if (redirect.section === "chain-identity-fees") {
+          await expect(
+            page.locator("#chain-identity-fees-heading")
+          ).toBeFocused();
+        }
         await expectHeaderLinks(page);
         const extra: string[] = await expectMoveNoticeLink(page, false);
         if (redirect.section === "chain-identity-handle") {

@@ -1,4 +1,5 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { ChainSection } from "@/components/chain-identity/chainIdentityUi";
 import {
   closeOwnSections,
   KEEP_IN_VIEW_MS,
@@ -9,7 +10,11 @@ const SECTION = "chain-identity-fees";
 
 function Tab() {
   useBringIntoView(true, [SECTION]);
-  return <section id={SECTION} />;
+  return (
+    <ChainSection id={SECTION} heading="Balances for fees">
+      <button type="button">Get funds</button>
+    </ChainSection>
+  );
 }
 
 /** The page's size changing, as a part above the section finishes reading. */
@@ -47,6 +52,15 @@ describe("useBringIntoView", () => {
     jest.useRealTimers();
     globalThis.ResizeObserver = RealResizeObserver;
     globalThis.history.replaceState(null, "", "/");
+  });
+
+  it("focuses a linked heading once and lets the user move on", () => {
+    render(<Tab />);
+    expect(screen.getByRole("heading")).toHaveFocus();
+    const button = screen.getByRole("button");
+    button.focus();
+    act(() => jest.advanceTimersByTime(20));
+    expect(button).toHaveFocus();
   });
 
   it("keeps the section a link names in view while the page above it settles", () => {

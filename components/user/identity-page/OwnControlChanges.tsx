@@ -51,7 +51,7 @@ export default function OwnControlChanges({
         <OwnToolsConnectLine
           text={t(locale, "identityPage.own.connectForKey", {
             name: identityName(profile),
-            wallets: walletList(connectTo),
+            wallets: walletList(locale, connectTo),
           })}
         />
       );
