@@ -134,6 +134,19 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("keeps the fee notice without calling a refused identity transfer a rating", () => {
+    const transfer = new ChainOperationError(
+      "failed",
+      "refused",
+      "TARGET_INACTIVE",
+      {},
+      { status: { status: "failed", final: true, height: 3 } }
+    );
+    expect(chainFailureText(L, transfer)).toBe(
+      "The change didn't go through, and its fee was still charged. The 6529 Network can't apply this change to that identity."
+    );
+  });
+
   it("says the fee was paid only when the chain ran the change and it failed", () => {
     const ran = new ChainOperationError("failed", "refused", "STALE_VERSION");
     expect(chainFailureText(L, ran)).toBe(
