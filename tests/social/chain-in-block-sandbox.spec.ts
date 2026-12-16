@@ -36,6 +36,36 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     "The in-block checks need the sandbox built with waves on the 6529 Network."
   );
 
+  test("opens a Network poll draft with fee and public ballot notices", async ({
+    page,
+  }) => {
+    await page.route("**/api/open-graph**", (route) =>
+      route.fulfill({ json: {} })
+    );
+    await page.route(`${GATEWAY}/**`, (route) =>
+      route.fulfill({ status: 404, headers: CORS, json: {} })
+    );
+    await page.goto(`/waves/${WAVE}`, { waitUntil: "domcontentloaded" });
+    const showActions = page.getByRole("button", {
+      name: /^Show (composer|drop) actions$/,
+    });
+    const addPoll = page.getByRole("button", { name: "Add poll", exact: true });
+    await expect(showActions.or(addPoll).first()).toBeVisible({
+      timeout: 90_000,
+    });
+    if (await showActions.isVisible()) await showActions.click();
+    await addPoll.click();
+    const draft = page.getByTestId("create-drop-poll");
+    await expect(
+      draft.getByText(/wallet signature and a 6529 Network fee/)
+    ).toBeVisible();
+    await expect(
+      draft.getByText(/Answers are public on the 6529 Network/)
+    ).toBeVisible();
+    await draft.getByRole("button", { name: "Remove poll" }).click();
+    await expect(draft).toBeHidden();
+  });
+
   /** The gateway reads the test answered, and the page's console errors. */
   let reads = 0;
   let consoleErrors: string[] = [];

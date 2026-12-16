@@ -305,12 +305,13 @@ export const wavesGateway = {
    * How many of the wave's polls are open, counting up to `limit`: the
    * chain takes a new poll only while fewer than 16 are. The wave's polls
    * page by poll id, a hundred at a time, open and closed alike.
+   * A full last page at the read cap leaves the count unknown.
    */
   countOpenWavePolls: async (
     waveId: Hex,
     limit: number,
     signal?: AbortSignal
-  ): Promise<number> => {
+  ): Promise<number | null> => {
     let open = 0;
     let after: string | undefined;
     for (let page = 0; page < WAVE_POLL_PAGES; page++) {
@@ -325,7 +326,7 @@ export const wavesGateway = {
       }
       after = lower(last.pollId);
     }
-    return open;
+    return null;
   },
 
   /**

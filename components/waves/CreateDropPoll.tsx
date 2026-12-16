@@ -301,6 +301,11 @@ export default function CreateDropPoll({
               : "waves.poll.composer.mode.singleDescription"
           )}
         </p>
+        {chainPoll && (
+          <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-200">
+            {t(locale, "wavesMove.pollFee")}
+          </p>
+        )}
         <PollComposerOptions
           options={optionRows}
           multi={draft.multichoice}
