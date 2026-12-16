@@ -187,6 +187,61 @@ test.describe("Profile Curation on the network @auth @local-only", () => {
     "Requires the local post-switch network sandbox."
   );
   test.use({ devRoutes: ["/playwright/curations"] });
+  test("choosing an existing Network Wave opens its Curation picker before any assignment", async ({
+    page,
+  }) => {
+    const candidate = `0x${"ab".repeat(32)}`;
+    const writes: string[] = [];
+    await page.route("**/api/profiles/*/wave", (route) => {
+      if (route.request().method() !== "GET")
+        writes.push(route.request().method());
+      return route.fulfill({
+        json: { profile_wave_id: null, profile_curation_id: null },
+      });
+    });
+    const source = {
+      id: candidate,
+      name: "My Network Wave",
+      picture: null,
+      visibility: { scope: { group: null } },
+      chat: { scope: { group: null } },
+      metrics: { drops_count: 2, subscribers_count: 1 },
+    };
+    await page.route("**/api/waves?**", (route) =>
+      route.fulfill({
+        json: [source, { ...source, id: WAVE, name: "Older Wave" }],
+      })
+    );
+    await page.route(`**/api/waves/${candidate}/curations`, (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "network-picks",
+            name: "My Network picks",
+            wave_id: candidate,
+            priority_order: 1,
+          },
+        ],
+      })
+    );
+    await page.goto("/playwright/curations");
+    await page
+      .getByRole("button", { name: "Use an existing Wave instead" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "My Network Wave" })
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Older Wave" })).toHaveCount(
+      0
+    );
+    await page.getByRole("button", { name: "Set active", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose a Curation" });
+    await expect(
+      dialog.getByRole("button", { name: "My Network picks" })
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+
   test("opens the profile Curation setup and restores the same signed request after a reload", async ({
     page,
   }) => {

@@ -1,5 +1,9 @@
 "use client";
 
+import type { ApiWave } from "@/generated/models/ApiWave";
+import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
+import { getWaveQueryKey } from "@/services/api/wave-query";
+import { getWaveCurationsQueryKey } from "@/hooks/waves/useWaveCurations";
 import { isChainId } from "@/lib/chain-waves/ids";
 import { useAuth } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -39,15 +43,17 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
   const locale = useBrowserLocale();
   const { requestAuth, setToast, connectedProfile, activeProfileProxy } =
     useAuth();
-  const [replacement, setReplacement] = useState<{
-    message: string;
-    resolve: (confirmed: boolean) => void;
-  } | null>(null);
+  const [replacement, setReplacement] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const checking = useRef(false);
+  const answer = useRef<((confirmed: boolean) => void) | null>(null);
   const owner = useRef<string | null>(null);
   useLayoutEffect(() => {
     owner.current = activeProfileProxy ? null : (connectedProfile?.id ?? null);
     return () => {
       owner.current = null;
+      answer.current?.(false);
+      answer.current = null;
     };
   }, [connectedProfile?.id, activeProfileProxy]);
   const unavailableName = (id: string) =>
@@ -56,11 +62,11 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
     });
   const askReplacement = (message: string) =>
     new Promise<boolean>((resolve) => {
-      setReplacement({ message, resolve });
+      answer.current = resolve;
+      setReplacement(message);
     });
-  const answerReplacement = (answer: boolean) => {
-    replacement?.resolve(answer);
-    setReplacement(null);
+  const answerReplacement = (confirmed: boolean) => {
+    answer.current?.(confirmed);
   };
   const { onProfileEdit } = useContext(ReactQueryWrapperContext);
 
@@ -133,6 +139,50 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
     return success;
   };
 
+  const prepareProfileWave = async (
+    target: string
+  ): Promise<ApiProfileWaveResponse | null> => {
+    if (checking.current || !profile?.id || owner.current !== profile.id)
+      return null;
+    checking.current = true;
+    setPreparing(true);
+    try {
+      const expected = await getProfileWave({
+        identity: getProfileWaveIdentity(profile),
+      });
+      if (owner.current !== profile.id) return null;
+      const { profile_wave_id: wave, profile_curation_id: curation } = expected;
+      if (!wave || wave === target) return expected;
+      const name =
+        queryClient.getQueryData<ApiWave>(getWaveQueryKey(wave))?.name ??
+        unavailableName(wave);
+      const previous = queryClient
+        .getQueryData<ApiWaveCuration[]>(getWaveCurationsQueryKey(wave))
+        ?.find((item) => item.id === curation);
+      const message = curation
+        ? t(locale, "profileCuration.replaceDialog.message", {
+            wave: name,
+            curation: previous?.name ?? unavailableName(curation),
+          })
+        : t(locale, "profileCuration.replaceDialog.messageWave", {
+            wave: name,
+          });
+      const confirmed = await askReplacement(message);
+      return confirmed && owner.current === profile.id ? expected : null;
+    } catch {
+      setToast({
+        type: "error",
+        message: t(locale, "profileCuration.toast.updateFailed"),
+      });
+      return null;
+    } finally {
+      answer.current = null;
+      checking.current = false;
+      setPreparing(false);
+      setReplacement(null);
+    }
+  };
+
   const runProfileWaveMutation = async (
     action: ProfileWaveAction
   ): Promise<ApiIdentity | null> => {
@@ -142,33 +192,9 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
 
     try {
       if (action.type === "set" && isChainId(action.waveId)) {
-        const expected = await getProfileWave({
-          identity: getProfileWaveIdentity(profile),
-        }).catch(() => null);
-        if (!expected) {
-          setToast({
-            type: "error",
-            message: t(locale, "profileCuration.toast.updateFailed"),
-          });
-          return null;
-        }
-        const { profile_wave_id: wave, profile_curation_id: curation } =
-          expected;
-        if (
-          wave &&
-          wave !== action.waveId &&
-          !(await askReplacement(
-            curation
-              ? t(locale, "profileCuration.setup.replace", {
-                  wave: unavailableName(wave),
-                  curation: unavailableName(curation),
-                })
-              : t(locale, "profileCuration.setup.replaceWave", {
-                  wave: unavailableName(wave),
-                })
-          ))
-        )
-          return null;
+        const expected =
+          action.expected ?? (await prepareProfileWave(action.waveId));
+        if (!expected) return null;
         const assertCurrent = () => {
           if (!profile?.id || owner.current !== profile.id)
             throw new Error("Profile changed");
@@ -188,10 +214,14 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
   const updateProfileWave = async (
     waveId: string,
     profileCurationId?: string | null,
-    options?: { readonly suppressSuccessToast?: boolean | undefined }
+    options?: {
+      readonly expected?: ApiProfileWaveResponse | undefined;
+      readonly suppressSuccessToast?: boolean | undefined;
+    }
   ) =>
     await runProfileWaveMutation({
       type: "set",
+      expected: options?.expected,
       waveId,
       profileCurationId,
       suppressSuccessToast: options?.suppressSuccessToast,
@@ -232,20 +262,21 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
     replacementDialog: replacement
       ? {
           isOpen: true,
-          title: t(locale, "profileCuration.manage.showOnProfile"),
-          message: replacement.message,
+          title: t(locale, "profileCuration.replaceDialog.title"),
+          message: replacement,
           messageClassName:
             "tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300",
-          confirmText: t(locale, "profileCuration.manage.showOnProfile"),
-          cancelText: t(locale, "profileCuration.setup.cancel"),
+          confirmText: t(locale, "profileCuration.replaceDialog.confirm"),
+          cancelText: t(locale, "profileCuration.replaceDialog.cancel"),
           onClose: () => answerReplacement(false),
           onConfirm: () => answerReplacement(true),
         }
       : null,
+    prepareProfileWave,
     updateProfileWave,
     updateProfileWaveOrThrow,
     clearSelectedProfileWave,
-    isPending: mutation.isPending,
+    isPending: mutation.isPending || preparing,
     pendingAction: mutation.variables?.type ?? null,
   };
 }

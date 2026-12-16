@@ -19,6 +19,7 @@ jest.mock("@/components/auth/Auth", () => ({
   }),
 }));
 jest.mock("@/components/react-query-wrapper/ReactQueryWrapper", () => ({
+  QueryKey: { WAVE_CURATIONS: "wave-curations" },
   ReactQueryWrapperContext: jest
     .requireActual("react")
     .createContext({ onProfileEdit: jest.fn() }),
@@ -51,6 +52,62 @@ beforeEach(() => {
   jest.mocked(getProfileWave).mockResolvedValue(expected);
   jest.mocked(setProfileWave).mockResolvedValue(profile);
 });
+it("fails closed if the prior profile choice cannot be read", async () => {
+  const { result } = mount();
+  jest.mocked(getProfileWave).mockRejectedValueOnce(new Error("missing"));
+  await act(async () => {
+    await expect(
+      result.current.updateProfileWave(waveId, "picks")
+    ).resolves.toBeNull();
+  });
+  expect(setProfileWave).not.toHaveBeenCalled();
+  expect(result.current.isPending).toBe(false);
+});
+
+it("declines overlapping prompts and releases the original when the picker closes", async () => {
+  const { result, unmount } = mount();
+  let first!: Promise<ApiIdentity | null>;
+  act(() => {
+    first = result.current.updateProfileWave(waveId, "one");
+  });
+  await waitFor(() => expect(result.current.replacementDialog).toBeTruthy());
+  await expect(
+    result.current.updateProfileWave(waveId, "two")
+  ).resolves.toBeNull();
+  unmount();
+  await expect(first).resolves.toBeNull();
+  expect(getProfileWave).toHaveBeenCalledTimes(1);
+  expect(setProfileWave).not.toHaveBeenCalled();
+});
+
+it("confirms the candidate source before creating a Curation and uses that exact snapshot", async () => {
+  const { result } = mount();
+  let check!: ReturnType<typeof result.current.prepareProfileWave>;
+  act(() => {
+    check = result.current.prepareProfileWave(waveId);
+  });
+  await waitFor(() => expect(result.current.replacementDialog).toBeTruthy());
+  await act(async () => {
+    result.current.replacementDialog?.onConfirm();
+    await check;
+  });
+  const snapshot = await check;
+  expect(snapshot).toEqual(expected);
+  if (!snapshot) throw new Error("Confirmation missing");
+  await act(async () => {
+    await result.current.updateProfileWave(waveId, "new-curation", {
+      expected: snapshot,
+    });
+  });
+  expect(getProfileWave).toHaveBeenCalledTimes(1);
+  expect(setProfileWave).toHaveBeenCalledWith(
+    expect.objectContaining({
+      waveId,
+      expected,
+      profileCurationId: "new-curation",
+    })
+  );
+});
 it.each(["confirm", "cancel", "switch"])(
   "checks the prior choice and active profile on %s",
   async (mode) => {
@@ -60,6 +117,7 @@ it.each(["confirm", "cancel", "switch"])(
       pending = result.current.updateProfileWave(waveId, "picks");
     });
     await waitFor(() => expect(result.current.replacementDialog).toBeTruthy());
+    expect(result.current.isPending).toBe(true);
     expect(result.current.replacementDialog?.message).toMatch(
       /ending in abc123.*ending in def456/
     );

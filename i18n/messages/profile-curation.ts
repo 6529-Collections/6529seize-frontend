@@ -27,6 +27,22 @@ export const PROFILE_CURATION_MESSAGES = {
   "profileCuration.editor.criteriaRequired": "No criteria set",
   "profileCuration.editor.criteriaUnavailable": "Current criteria unavailable",
   "profileCuration.setup.title": "Create a Curation",
+  "profileCuration.replaceDialog.title": "Replace your profile selection?",
+  "profileCuration.replaceDialog.message":
+    "Replace Wave “{wave}” and Curation “{curation}” on your profile? Your old Wave and posts will remain. You cannot select a pre-move Wave again.",
+  "profileCuration.replaceDialog.messageWave":
+    "Replace Wave “{wave}” on your profile? Your old Wave and posts will remain. You cannot select a pre-move Wave again.",
+  "profileCuration.replaceDialog.confirm": "Continue",
+  "profileCuration.replaceDialog.cancel": "Cancel",
+  "profileCuration.picker.choose": "Choose a Curation",
+  "profileCuration.picker.loading": "Loading Curations…",
+  "profileCuration.picker.error": "Unable to load Curations.",
+  "profileCuration.picker.empty": "This Wave has no Curations yet.",
+  "profileCuration.picker.heading": "Profile Curation",
+  "profileCuration.wave.loading": "Loading featured Wave…",
+  "profileCuration.wave.error": "Unable to load featured Wave",
+  "profileCuration.wave.retry":
+    "There was a temporary problem loading this profile Curation.",
   "profileCuration.setup.unavailableName":
     "Name unavailable, ID ending in {ending}",
   "profileCuration.setup.replace":
