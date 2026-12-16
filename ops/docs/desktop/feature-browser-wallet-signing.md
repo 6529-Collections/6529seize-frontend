@@ -45,8 +45,6 @@ your browser wallet too:
   Desktop 0.1.0-rc.6 and later, whenever the website asks your wallet to sign
   one. Your wallet sends the settle on its own behalf, not for your identity,
   and pays the fee from its own $fake6529.
-- Moving $fake6529 from your wallet to your identity, in 6529 Desktop
-  0.1.0-rc.6 and later (up to 10,000 $fake6529 at a time).
 - Taking the signed-in wallet out of its identity (**Leave this identity**), in
   6529 Desktop 0.1.0-rc.6 and later. Only the wallet that leaves signs this; the
   page refuses a request that names any other wallet.
@@ -137,17 +135,12 @@ offers nothing to sign. It then offers **Continue on 6529.io**, and after a fail
 check also **Check again**. For a settle it offers no **Continue on 6529.io**, and
 says to start the settle again in 6529 Desktop.
 
-A move of $fake6529 to your identity shows the exact amount and that it comes
-from this wallet's own $fake6529. It shows the identity it goes to in full, with
-its handle where 6529 Network data has one, and says a transfer can't be taken
-back. Before it offers to sign, the page checks in 6529 Network data that this
-wallet belongs to that identity. While it checks, Sign is not offered. If the
-wallet belongs to another identity or to none, or the check fails, the page says
-so and offers nothing to sign. It then offers **Continue on 6529.io**, and after
-a failed check also **Check again**. The page signs only a move of $fake6529 from the
-wallet's own account to an identity, on nonce lane 0, with no memo. It refuses a
-transfer of another token, to an address, from your identity's account, above
-10,000 $fake6529, or on another nonce lane.
+Since rule version 7, the 6529 Network refuses transfers of $fake6529 to your
+identity. If an older app still shows **Move to identity**, don't use it. A
+failed transfer can still cost a fee. Keep $fake6529 in your wallet. For REP
+and NIC, your identity pays if its remaining balance covers the whole fee.
+Otherwise the signing wallet pays, or the identity's first wallet if you use
+a session key.
 
 A moved wave's settings change names the wave (with its name where 6529 Network
 data has one). Before it offers to sign, the page reads the wave on the 6529
