@@ -5,7 +5,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-tdh";
 import TDHSection, { TDH_FOCUS, TDH_TEXT } from "./TDHSection";
 
-const FAQ_KEYS = ["sale", "transfer", "new", "set", "rate", "xtdh"] as const;
+const FAQ_KEYS = ["sale", "transfer", "new", "set", "rate"] as const;
 const DETAIL_KEYS = ["days", "weights", "rounding", "boost"] as const;
 const DISCLOSURE =
   "tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 last:tw-border-b-0";

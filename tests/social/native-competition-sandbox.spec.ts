@@ -12996,7 +12996,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toHaveValue("25");
     await expect(rationale).toHaveValue("My competition rationale");
     const save = dialog.getByRole("button", {
-      name: "Vote +25 TDH + XTDH",
+      name: "Vote +25 TDH",
       exact: true,
     });
     await expect(save).toBeEnabled();

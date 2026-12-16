@@ -17,6 +17,8 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/entities/IDistribution";
 import { fetchAllPages } from "@/services/6529api";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import {
   type MemesMintingAirdropSummaryItem as ClaimPhaseSummaryItem,
   getMemesMintingAirdrops as getClaimAirdropSummaries,
@@ -30,6 +32,7 @@ export default function DistributionSection({
   claimId: number;
   summariesRefreshNonce: number;
 }>) {
+  const locale = useBrowserLocale();
   const [photos, setPhotos] = useState<DistributionPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,7 +211,7 @@ export default function DistributionSection({
       >
         {airdropSummariesLoading
           ? "loading / loading"
-          : `${addresses.toLocaleString()} / ${total.toLocaleString()}`}
+          : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
       </DropForgeFieldBox>
     );
   }
@@ -269,7 +272,7 @@ export default function DistributionSection({
       >
         {airdropSummariesLoading
           ? "loading / loading"
-          : `${addresses.toLocaleString()} / ${total.toLocaleString()}`}
+          : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
       </DropForgeFieldBox>
     );
   }
@@ -288,7 +291,7 @@ export default function DistributionSection({
       >
         {allowlistSummariesLoading
           ? "loading / loading"
-          : `${addresses.toLocaleString()} / ${total.toLocaleString()}`}
+          : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
       </DropForgeFieldBox>
     );
   }
@@ -311,7 +314,7 @@ export default function DistributionSection({
       >
         {airdropSummariesLoading
           ? "loading / loading"
-          : `${summary.addresses.toLocaleString()} / ${summary.total.toLocaleString()}`}
+          : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.total)}`}
       </DropForgeFieldBox>
     );
   }
@@ -339,7 +342,7 @@ export default function DistributionSection({
       >
         {airdropSummariesLoading || allowlistSummariesLoading
           ? "loading / loading"
-          : `${summary.addresses.toLocaleString()} / ${summary.total.toLocaleString()}`}
+          : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.total)}`}
       </DropForgeFieldBox>
     );
   }

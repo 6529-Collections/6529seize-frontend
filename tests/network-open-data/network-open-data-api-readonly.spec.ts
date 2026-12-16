@@ -81,7 +81,6 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
     ).toBeVisible();
     for (const card of [
       "Network TDH",
-      "xTDH Granted",
       "Active Identities",
       "Consolidations Formed",
     ]) {
@@ -89,6 +88,9 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
         timeout: RESPONSE_TIMEOUT_MS,
       });
     }
+    await expect(page.getByText("xTDH Granted", { exact: true })).toHaveCount(
+      0
+    );
   });
 
   test("Open Data index exposes public download categories", async ({

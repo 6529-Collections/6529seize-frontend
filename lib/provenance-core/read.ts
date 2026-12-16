@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/read.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/read.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -17,6 +17,16 @@ import { readBlockNumber } from "./client";
 
 /** Calls per eth_call through Multicall3. The public Sepolia endpoint caps a call at 50M gas. */
 export const MULTICALL_CHUNK = 100;
+
+/**
+ * Versions one eth_call reads at most by default, across the `getVersions` calls Multicall3 batches
+ * into it, so that a read stays under a 50M gas cap per call whatever the versions hold. Measured
+ * with eth_estimateGas on Anvil 1.7.1 with the beta.3 code on 6 December 2026: versions of the
+ * largest shape (64-byte CID, Arweave ID, 256-byte label) cost 39,938 gas each in one
+ * `getVersions` call, and Multicall3 calls of 10 and 20 pages of 50 cost 22,841,771 and 48,739,549
+ * gas. Versions with a 36-byte CID and no label cost 10,637,480 and 22,823,527.
+ */
+export const MAX_VERSIONS_PER_CALL = 500;
 
 /** Calls in flight at once on a chain with no Multicall3 the client knows of. */
 const SINGLE_CALLS_IN_FLIGHT = 8;

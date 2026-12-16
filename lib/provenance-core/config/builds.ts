@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/config/builds.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/config/builds.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -92,8 +92,11 @@ export const knownBuilds: readonly KnownBuild[] = [
   },
   {
     // The same ABI as beta.2. A freeze in a block whose time cuts to 0 as a uint40 records 1.
-    // The Sepolia Museum registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C runs it.
-    name: "v1.0.0-beta.3",
+    // Tags v1.0.0-beta.3 and v1.0.0 have the same bytes; this package named the build
+    // "v1.0.0-beta.3" up to 0.7.4. The Museum's mainnet registry
+    // 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707 and the Sepolia Museum registry
+    // 0xD21b24aE64D82685B0752db11Fe6af473999A55C run it.
+    name: "v1.0.0",
     runtimeCodeHash: "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958",
     runtimeCodeBytes: 23573,
     interfaceId: "0xbaf53c64",

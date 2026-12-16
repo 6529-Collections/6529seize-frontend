@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/pack.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/pack.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -163,6 +163,9 @@ export async function planRelease(given: ReleasePlanInput, measure: Measure): Pr
     let fitGas = 0n;
     let fitActions: Action[] = [];
     let over = remaining + 1;
+    // Why the smallest count that did not fit failed: a revert's error, or undefined for a count
+    // that ran but needed more gas than the budget.
+    let overError: string | undefined;
     let count = clamp(Number(budget / (perRecord > 0n ? perRecord : 1n)), 1, remaining);
     for (let tries = 0; tries < MAX_TRIES_PER_TX; tries++) {
       input.onProgress?.(`Transaction ${out.length + 1}: measuring ${count} records`);
@@ -177,7 +180,10 @@ export async function planRelease(given: ReleasePlanInput, measure: Measure): Pr
         if (!r.ok && count === 1) {
           throw new PlanError(`Record ${i + 1} fails in simulation: ${r.error ?? "reverted"}`);
         }
-        over = Math.min(over, count);
+        if (count < over) {
+          over = count;
+          overError = r.ok ? undefined : (r.error ?? "reverted");
+        }
         if (r.ok && count >= 2) perRecord = r.gasUsed / BigInt(count);
       }
       if (fit === remaining || over - fit <= 1 || (fit > 0 && fitGas * 10n >= budget * 9n)) break;
@@ -188,7 +194,13 @@ export async function planRelease(given: ReleasePlanInput, measure: Measure): Pr
       if (!r.ok) count = clamp(Math.floor((fit + over) / 2), fit + 1, over - 1);
       count = clamp(count, fit + 1, over - 1);
     }
-    if (fit === 0) throw new PlanError(`Record ${i + 1} alone does not fit in ${budget} gas.`);
+    // Record i + 1 alone was measured only when `over` is 1; otherwise the search ran out of tries.
+    if (fit === 0)
+      throw new PlanError(
+        over === 1
+          ? `Record ${i + 1} alone does not fit in ${budget} gas.`
+          : `No transaction from record ${i + 1} fit in ${budget} gas in ${MAX_TRIES_PER_TX} measurements; the smallest measured, ${over} records, ${overError === undefined ? "needed more gas" : `failed: ${overError}`}.`,
+      );
     out.push({ actions: fitActions, gasUsed: fitGas, records: fit });
     i += fit;
   }

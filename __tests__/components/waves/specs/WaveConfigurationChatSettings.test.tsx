@@ -44,6 +44,7 @@ describe("Configuration chat settings", () => {
   beforeEach(() => {
     useWaveSettingUpdaterMock.mockReturnValue({
       canEdit: true,
+      canEditChatStatus: true,
       mutating: false,
       saveChatUpdate: jest.fn(),
       setToast: jest.fn(),
@@ -75,6 +76,7 @@ describe("Configuration chat settings", () => {
   it("does not expose gear controls to a read-only viewer", () => {
     useWaveSettingUpdaterMock.mockReturnValue({
       canEdit: false,
+      canEditChatStatus: false,
       mutating: false,
       saveChatUpdate: jest.fn(),
       setToast: jest.fn(),
@@ -106,6 +108,7 @@ it("saves both phone reply switches independently without replacing the other op
   const saveChatUpdate = jest.fn();
   useWaveSettingUpdaterMock.mockReturnValue({
     canEdit: true,
+    canEditChatStatus: true,
     mutating: false,
     saveChatUpdate,
     setToast: jest.fn(),

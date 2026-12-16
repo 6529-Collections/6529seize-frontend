@@ -597,17 +597,13 @@ it("stops reading the list again once no listed change is past due, and when the
   }
 });
 
-it("in 6529 Desktop's browser wallet, says a cancel needs a browser", () => {
+it("in 6529 Desktop's browser wallet, offers Cancel as in a browser", () => {
   mockDesktopWallet = true;
   renderList(controlRead({ pending: [waitingChange()] }));
   expect(
-    screen.queryByRole("button", { name: "Cancel change" })
-  ).not.toBeInTheDocument();
-  expect(
-    screen.getByText(
-      /6529 Desktop's wallet can't sign a cancel yet\. To cancel one, open 6529\.io in a browser with this wallet\.$/
-    )
+    screen.getByRole("button", { name: "Cancel change" })
   ).toBeInTheDocument();
+  expect(screen.queryByText(/open 6529\.io in a browser/)).toBeNull();
 });
 
 it("cancels with POLICY_CANCEL kind 4 of that change, signed by this wallet alone", async () => {

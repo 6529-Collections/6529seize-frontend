@@ -288,6 +288,16 @@ jest.mock("@/components/brain/my-stream/MyStreamWaveChat", () => ({
   default: () => <div data-testid="chat" />,
 }));
 
+// Where the wave's notices go; their own tests cover what they say.
+jest.mock("@/components/chain-waves/ChainCatchingUpNotice", () => ({
+  __esModule: true,
+  default: () => <div data-testid="chain-catching-up-slot" />,
+}));
+jest.mock("@/components/waves-move/WavesMoveNotice", () => ({
+  __esModule: true,
+  default: () => <div data-testid="waves-move-slot" />,
+}));
+
 jest.mock(
   "@/components/brain/my-stream/curations/MyStreamWaveCurationContent",
   () => ({
@@ -544,6 +554,24 @@ describe("MyStreamWave registration", () => {
     expect(
       mockWaveTabs.mock.calls.at(-1)?.[0].chatSubmitDropAction.canOpen
     ).toBe(false);
+  });
+
+  it("puts the catching-up notice above the move notice in a wave, and neither in a DM", () => {
+    const inWave = renderWave();
+    const catchingUp = screen.getByTestId("chain-catching-up-slot");
+    expect(
+      catchingUp.compareDocumentPosition(
+        screen.getByTestId("waves-move-slot")
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    inWave.unmount();
+
+    mockWaveInfo = { ...getDefaultMockWaveInfo(), isDm: true };
+    renderWave();
+    expect(
+      screen.queryByTestId("chain-catching-up-slot")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("waves-move-slot")).not.toBeInTheDocument();
   });
 
   it("keeps native rules navigation when Configuration is not registered", () => {

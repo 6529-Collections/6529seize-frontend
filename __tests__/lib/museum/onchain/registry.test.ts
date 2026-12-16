@@ -303,7 +303,8 @@ describe("readRegistrySnapshot", () => {
   });
 
   it("keeps the wrong-chain error a read failure", async () => {
-    const { error } = await failureOf({ chainId: 1 });
+    // Sepolia: any chain but the one the Museum's registry is on.
+    const { error } = await failureOf({ chainId: 11155111 });
     expect(error).not.toBeInstanceOf(RegistryTrustError);
     expect((error as Error).message).toBe("registry_wrong_chain");
   });

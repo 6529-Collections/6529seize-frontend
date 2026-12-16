@@ -101,6 +101,7 @@ describe("RepCategoryPill", () => {
               {
                 profile: {
                   id: "alice",
+                  chain_id: null,
                   handle: "alice",
                   primary_address: "0x123",
                   pfp: null,

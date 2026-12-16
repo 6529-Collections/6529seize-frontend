@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -9,7 +9,7 @@
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
 import { pinMatchesDigest } from "./pin";
 import { edgeHoldsAt } from "./recordCatalog";
-import { subjectDerives } from "./subjectId";
+import { profileSubjectProblem, subjectDerives, subjectHashMatches } from "./subjectId";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "./payloadShape";
 import { EXPORT_PROFILES, isProfileV13 } from "./profileVersions";
 
@@ -315,8 +315,16 @@ function mediaOf(body: Rec): Media[] {
   return out;
 }
 
+// A subject's preimage lowercases the record type's ASCII letters, so `PRV_Rights` names the same
+// subject as `PRV_RIGHTS`. The key folds them the same way, so a record or reference that writes
+// the type in another case still lands on that subject. The key is a JSON array, so no part can
+// run into the next: a record type that ends in NUL never shares a key with a local ID that
+// starts with one, and a malformed record never displaces another.
+const asciiUpper = (text: string): string => text.replace(/[a-z]+/g, (run) => run.toUpperCase());
 const keyOf = (ns: string, recordType: string, localId: string): string =>
-  `${ns}\u0000${recordType}\u0000${localId}`;
+  JSON.stringify([ns, asciiUpper(recordType), localId]);
+/** The namespace, folded record type and local ID a key holds. */
+const keyParts = (key: string): [string, string, string] => JSON.parse(key) as [string, string, string];
 
 function refKey(ref: unknown, ns: string): string | undefined {
   if (!isRec(ref)) return undefined;
@@ -336,12 +344,16 @@ interface Entry {
  * The latest version of each subject, whatever its visibility or profile, by the profile key of its
  * payload. The newest version of each registry subject ID is chosen first, whatever its payload,
  * so an older version never stands in for a newer one that is broken. A subject whose newest
- * payload is not an object, or does not derive to the subject ID it was published under, has no
- * latest version: such a payload never answers for the subject it claims. A newest version whose
- * payload lacks the profile's types is kept here. Only the rules that need every rights statement
- * about an entity, or every entity a record documents, read it, and they copy nothing from it.
+ * payload is not an object, or does not pass `matches`, has no latest version: such a payload never
+ * answers for the subject it claims. A mapping passes `subjectDerives`. The rules that need every
+ * rights statement about an entity, or every entity a record documents, pass `subjectHashMatches`,
+ * so a record whose subject breaks the profile's rules still counts there; they keep a newest
+ * version whose payload lacks the profile's types too, and copy nothing from either.
  */
-function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
+function latestVersions(
+  records: readonly IiifSourceRecord[],
+  matches: (subject: unknown, recordType: unknown, subjectId: string) => boolean,
+): Map<string, IiifSourceRecord> {
   const newest = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
     const id = rec.subjectId.toLowerCase();
@@ -351,7 +363,7 @@ function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifS
   const out = new Map<string, IiifSourceRecord>();
   for (const rec of newest.values()) {
     const p = rec.payload;
-    if (!isRec(p) || !subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
+    if (!isRec(p) || !matches(p.subject, p.record_type, rec.subjectId)) continue;
     out.set(keyOf(p.subject.ns, p.record_type, p.subject.local_id), rec);
   }
   return out;
@@ -365,7 +377,7 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
   // profile's types. An older public version of a subject whose latest version is sealed is
   // superseded, so it has no say here.
   const out = new Map<string, Entry>();
-  for (const [key, rec] of latestVersions(records))
+  for (const [key, rec] of latestVersions(records, subjectDerives))
     if (shapeProblem(rec) === undefined && readable(rec.payload))
       out.set(key, { rec, key, body: rec.payload.body });
   return out;
@@ -383,9 +395,16 @@ const active = (e: Entry): boolean => stated(e.rec.payload);
  * (`mayBeStated`): a status the build cannot read rules nothing out.
  */
 const mayBeInForce = (rec: IiifSourceRecord): boolean =>
-  shapeProblem(rec) === undefined ? stated(rec.payload) : mayBeStated(rec.payload);
+  shapeProblem(rec) === undefined &&
+  subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId)
+    ? stated(rec.payload)
+    : mayBeStated(rec.payload);
 /** Whether the build reads a record's body: the payload has the profile's types and is `readable`. */
-const bodyRead = (rec: IiifSourceRecord): boolean => shapeProblem(rec) === undefined && readable(rec.payload);
+// A statement whose subject breaks the profile's rules is not read either: it still stops `rights`.
+const bodyRead = (rec: IiifSourceRecord): boolean =>
+  shapeProblem(rec) === undefined &&
+  readable(rec.payload) &&
+  subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId);
 
 /** Turns a profile reference into the key of the subject it names, or undefined. */
 type KeyOfRef = (ref: unknown, ns: string) => string | undefined;
@@ -565,11 +584,20 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // subject reference. One pinned to a version speaks for the entity only when it pins the latest
   // version, with that version's digest.
   const registry = options.registry.toLowerCase();
-  // The latest version of every subject, whatever its payload: the references, the rights
-  // statements and the unread relations below all read it.
-  const latest = latestVersions(records);
+  // The latest version of every subject, whatever its payload or the form of its subject: the
+  // references, the rights statements and the unread relations below all read it.
+  const latest = latestVersions(records, subjectHashMatches);
+  // A reference by subject ID resolves to the latest version whatever its subject's form, so a
+  // `documents` relation to a record whose subject breaks the profile's rules still names a second
+  // entity, as one by local ID does.
   const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
   for (const [key, rec] of latest) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+  // The subject ID of each such record, by its key. No label comes from one: a reference to it
+  // writes the registry and the subject ID (`keyLabel`).
+  const outside = new Map<string, string>();
+  for (const [key, rec] of latest)
+    if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+      outside.set(key, rec.subjectId);
   const keyOfRef: KeyOfRef = (ref, ns) => {
     const local = refKey(ref, ns);
     if (local !== undefined || !isRec(ref)) return local;
@@ -592,10 +620,20 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const label = e ? langMap(e.body["label"]) : undefined;
     return label ? toIiif(label) : undefined;
   };
+  /**
+   * The label of the entry a key names, or else the key's local ID. A subject outside the profile's
+   * rules is named by the registry and its subject ID instead, so no text comes from its record.
+   */
+  const keyLabel = (key: string): LanguageMap => {
+    const label = labelOf(key);
+    if (label) return label;
+    const id = outside.get(key);
+    return plain(id === undefined ? keyParts(key)[2] : `${options.registry} ${id}`);
+  };
   const refLabel = (ref: unknown, ns: string): LanguageMap | undefined => {
     if (typeof ref === "string") return plain(ref);
     const key = keyOfRef(ref, ns);
-    if (key) return labelOf(key) ?? plain(key.split("\u0000")[2] ?? "");
+    if (key) return keyLabel(key);
     if (isRec(ref) && str(ref["registry"]) && str(ref["subject"]))
       return plain(`${String(ref["registry"])} ${String(ref["subject"])}`);
     return undefined;
@@ -656,7 +694,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         if (lb === undefined) return -1;
         return cmp(la, lb);
       }
-      return cmp(a, b);
+      // The parts in 0.7.2's order, which compared keys joined with NUL: JSON quoting would put
+      // `A!B` before `A`.
+      return cmp(keyParts(a).join("\u0000"), keyParts(b).join("\u0000"));
     });
   // Every rights statement about an entity that may be in force, by the entity's key, readable or
   // not. A sealed stub, a record under another profile, or a payload that lacks the profile's types
@@ -666,7 +706,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const rightsFor = new Map<string, IiifSourceRecord[]>();
   for (const rec of latest.values()) {
     const p = rec.payload;
-    if (p.record_type !== "PRV_RIGHTS" || !mayBeInForce(rec)) continue;
+    if (asciiUpper(p.record_type) !== "PRV_RIGHTS" || !mayBeInForce(rec)) continue;
     for (const key of primaryAbout(p, keyOfRef)) {
       const list = rightsFor.get(key);
       if (list) list.push(rec);
@@ -682,7 +722,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const unreadDocuments = new Map<string, (string | undefined)[]>();
   for (const rec of latest.values()) {
     const p = rec.payload;
-    if (shapeProblem(rec) === undefined || p.record_type !== "PRV_RELATION") continue;
+    if (
+      (shapeProblem(rec) === undefined && subjectDerives(p.subject, p.record_type, rec.subjectId)) ||
+      asciiUpper(p.record_type) !== "PRV_RELATION"
+    )
+      continue;
     const kind: unknown = p.kind;
     if ((typeof kind === "string" && kind !== "documents") || !mayBeStated(p) || !mayBePublic(p, PROFILES))
       continue;
@@ -706,10 +750,15 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const shape = shapeProblem(rec);
     if (shape !== undefined)
       skipped.push({ localId, reason: `version ${rec.version} under subject ID ${rec.subjectId}: ${shape}` });
-    else if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+    else if (!subjectHashMatches(rec.payload.subject, rec.payload.record_type, rec.subjectId))
       skipped.push({
         localId,
         reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
+      });
+    else if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+      skipped.push({
+        localId,
+        reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject breaks the profile's rules: ${profileSubjectProblem(rec.payload.subject.ns, rec.payload.record_type, rec.payload.subject.local_id)}`,
       });
   }
   const provider: IiifAgent[] | undefined =
@@ -752,7 +801,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // relation whose payload lacks the profile's types never names that entity, but it can rule it
   // out: unless its target reads as the same entity or as a record that is not an entity, it may
   // document a second one, and the Manifest reads none.
-  const isEntityKey = (k: string): boolean => k.split("\u0000")[1] === "PRV_ENTITY";
+  const isEntityKey = (k: string): boolean => keyParts(k)[1] === "PRV_ENTITY";
   const manifestStatements = (e: Entry): readonly IiifSourceRecord[] => {
     const own = rightsFor.get(e.key) ?? [];
     if (own.length > 0) return own;
@@ -786,6 +835,8 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const kind: unknown = p.kind;
     const parts = [`kind ${typeof kind === "string" ? kind : "not read"}`];
     if (shapeProblem(rec) !== undefined) parts.push("payload without the profile's types", "body not read");
+    else if (!subjectDerives(p.subject, p.record_type, rec.subjectId))
+      parts.push("subject outside the profile's rules", "body not read");
     else if (readable(p)) {
       const b = p.body;
       const licence = isRec(b["licence"]) ? b["licence"] : undefined;
@@ -905,8 +956,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       if (uris.length > 0) md.push({ label: field(name), value: { none: uris } });
     }
     const documented: LanguageMap = {};
-    for (const t of documents.get(e.key) ?? [])
-      addTo(documented, labelOf(t) ?? plain(t.split("\u0000")[2] ?? ""));
+    for (const t of documents.get(e.key) ?? []) addTo(documented, keyLabel(t));
     if (Object.keys(documented).length > 0) md.push({ label: field("Documents"), value: documented });
     for (const r of inLocalIdOrder(statements))
       md.push({ label: field("Rights statement"), value: field(statementText(r)) });

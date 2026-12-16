@@ -15,7 +15,7 @@ import { freshDocNonce, storeDoc } from "./docs";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
 import { wavesGateway, type ChainDecision, type ChainWave } from "./gateway";
 import { chainIdOf, LegacyObjectKind, resolveGroup, resolveWave } from "./ids";
-import { identityOfWallet, walletSigning } from "./signing";
+import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
 
 /** For the page that finds a step 1 a reload left: the decision it made. */
 export { createdDecisionId } from "./decisionOps";
@@ -280,6 +280,7 @@ export async function writeChainDecision(
 ): Promise<ChainDecisionReceipt & { readonly openTxId: Hex | null }> {
   const report: Report = (step, stage) => input.onProgress?.(step, stage);
   report(1, "preparing");
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const wave = await resolveWave(input.waveId, signal);
   await assertManager(wave, author.principalId, signal);
@@ -395,6 +396,7 @@ export async function openChainDecision(
 ): Promise<Hex | null> {
   const report: Report = (step, stage) => input.onProgress?.(step, stage);
   report(2, "preparing");
+  await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const openTxId = await openDecision({
     config,

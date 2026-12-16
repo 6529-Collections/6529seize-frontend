@@ -104,6 +104,23 @@ jest.mock("@/contexts/EmojiContext", () => ({
 jest.mock("@/config/env", () => ({
   publicEnv: { BASE_ENDPOINT: "https://base" },
 }));
+let mockChainActive = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useChainWavesActive: () => mockChainActive,
+}));
+jest.mock("@/components/chain-waves/useChainModerator", () => ({
+  useChainModerator: () => true,
+}));
+jest.mock(
+  "@/components/chain-waves/ChainEntryDisqualifyDialog",
+  () =>
+    ({ drop }: { drop: { id: string } }) => (
+      <div role="dialog" aria-label="Disqualify this entry">
+        {`Disqualify ${drop.id}`}
+      </div>
+    )
+);
 
 beforeAll(() => {
   Object.assign(navigator, {
@@ -140,11 +157,13 @@ const authenticatedAuth = {
 
 const dropFixture = {
   id: "1",
+  chain_id: null,
   serial_no: 1,
   drop_type: ApiDropType.Chat,
   rank: null,
   wave: {
     id: "w",
+    chain_id: null,
     name: "Test wave",
     picture: null,
     description_drop_id: "description-drop",
@@ -172,6 +191,7 @@ const dropFixture = {
   },
   author: {
     id: "author-1",
+    chain_id: null,
     handle: "alice",
     pfp: null,
     banner1_color: null,
@@ -219,6 +239,7 @@ const dropFixture = {
 } satisfies ApiDrop;
 
 beforeEach(() => {
+  mockChainActive = false;
   writeText.mockClear();
   addReactionMock.mockClear();
   mobileWrapperMock.mockClear();
@@ -324,6 +345,59 @@ test("shows the confirmed curation removal immediately without unrelated mobile 
   expect(screen.queryByText("Copy link")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Flag Content" })
+  ).not.toBeInTheDocument();
+});
+
+test("offers Disqualify to a moderator on an entry in a moved wave, and opens its confirmation", async () => {
+  mockChainActive = true;
+  const setOpen = jest.fn();
+  render(
+    <AuthContext.Provider value={authenticatedAuth}>
+      <WaveDropMobileMenu
+        drop={{
+          ...dropFixture,
+          drop_type: ApiDropType.Participatory,
+          author: { ...dropFixture.author, id: "author-2", handle: "artist" },
+        }}
+        isOpen
+        showReplyAndQuote={false}
+        longPressTriggered={false}
+        setOpen={setOpen}
+        onReply={jest.fn()}
+        onAddReaction={jest.fn()}
+      />
+    </AuthContext.Provider>
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+
+  expect(setOpen).toHaveBeenCalledWith(false);
+  expect(
+    screen.getByRole("dialog", { name: "Disqualify this entry" })
+  ).toHaveTextContent("Disqualify 1");
+});
+
+test("doesn't offer Disqualify before the wave's writes go to the 6529 Network", () => {
+  render(
+    <AuthContext.Provider value={authenticatedAuth}>
+      <WaveDropMobileMenu
+        drop={{
+          ...dropFixture,
+          drop_type: ApiDropType.Participatory,
+          author: { ...dropFixture.author, id: "author-2", handle: "artist" },
+        }}
+        isOpen
+        showReplyAndQuote={false}
+        longPressTriggered={false}
+        setOpen={jest.fn()}
+        onReply={jest.fn()}
+        onAddReaction={jest.fn()}
+      />
+    </AuthContext.Provider>
+  );
+
+  expect(
+    screen.queryByRole("button", { name: "Disqualify" })
   ).not.toBeInTheDocument();
 });
 

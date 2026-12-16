@@ -9,8 +9,10 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
+import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import {
   useCallback,
+  useContext,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -139,6 +141,9 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     sourceDrop,
     editing
   );
+  // The panel of a moved wave's entry opens its edit with the version it was
+  // filled from: that edit goes to the 6529 Network and pays a fee.
+  const editOnNetwork = useContext(ChainEntryEditOpenedOn) !== null;
   const [hasAcknowledgedResubmission, setHasAcknowledgedResubmission] =
     useState(!isResubmission);
 
@@ -603,6 +608,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     succeeded: submissionPhase === "success",
     isCheckingEdit: entryEdit.isChecking,
     closed: editOutcome.closed,
+    onNetwork: editOnNetwork,
   });
   const shellDescription =
     isResubmission && hasAcknowledgedResubmission && !replacementDrop
@@ -677,6 +683,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
       confirmation={entryEdit.confirmation}
       error={editOutcome.error}
       notice={editOutcome.notice}
+      onNetwork={editOnNetwork}
       onConfirm={entryEdit.confirm}
       onCancel={entryEdit.cancel}
     >

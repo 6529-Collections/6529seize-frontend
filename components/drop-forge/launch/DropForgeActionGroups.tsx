@@ -2,7 +2,7 @@
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import { formatDropForgeActionTime } from "./drop-forge-retry-time";
 import type { SupportedLocale } from "@/i18n/locales";
-import { formatInteger } from "@/i18n/format";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { formatEther } from "viem";
 import { getAddressEtherscanLink } from "@/helpers/Helpers";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
@@ -18,8 +18,10 @@ import "@/i18n/namespaces/drop-forge";
 import DropForgeTransactionRecovery from "./DropForgeTransactionRecovery";
 import DropForgeSupplyEvidence from "./DropForgeSupplyEvidence";
 import {
+  getAutomatedConfirmationStatus,
   getInlineStatusLabel,
   getManualInlineStatus,
+  getVerifiedInitializationHash,
 } from "./DropForgeInlineStatus";
 import {
   getDropForgeActionGroup,
@@ -63,22 +65,27 @@ function groupStatus(
 }
 
 function wasCompletedManually(action: ApiDropForgeAction): boolean {
+  if (action.kind === Kind.Initialize)
+    return !!getVerifiedInitializationHash(action);
   const proof = action.manual_transaction;
+  if (proof?.state !== ManualState.Confirmed) return false;
   return (
-    proof?.state === ManualState.Confirmed &&
-    (action.observed === true ||
-      !action.hash ||
-      proof.hash === action.hash ||
-      action.kind === Kind.Update ||
-      action.kind === Kind.Initialize)
+    action.observed === true ||
+    !action.hash ||
+    proof.hash === action.hash ||
+    action.kind === Kind.Update
   );
 }
 
 function completedActionStatus(action: ApiDropForgeAction) {
   if ((action.unfilled_tokens ?? 0) > 0)
     return "dropForge.actionPartiallyFulfilled";
-  if (action.kind === Kind.Initialize) return "dropForge.inline.initialized";
-  if (wasCompletedManually(action)) return "dropForge.inline.completedManually";
+  const manual = wasCompletedManually(action);
+  if (action.kind === Kind.Initialize)
+    return manual
+      ? "dropForge.inline.initializedManually"
+      : "dropForge.inline.initialized";
+  if (manual) return "dropForge.inline.completedManually";
   return action.observed ? "dropForge.actionSkipped" : "dropForge.actionDone";
 }
 
@@ -151,6 +158,7 @@ function ActionRow({
       ? (action.label ?? launch.phases[action.phase]?.name)
       : t(locale, labelKey);
   const manual = getManualInlineStatus(action, launch.chain_id);
+  const automated = getAutomatedConfirmationStatus(action, launch.chain_id);
   const stateLabel = actionStatus(
     action,
     now,
@@ -190,6 +198,7 @@ function ActionRow({
               rel="noopener noreferrer"
               className="tw-text-primary-300"
               href={`${explorer}/tx/${hash}`}
+              aria-label={t(locale, "dropForge.transactionLink", { hash })}
             >
               {t(locale, "dropForge.transaction")}
             </a>
@@ -202,20 +211,26 @@ function ActionRow({
               : "tw-text-iron-400"
           }`}
         >
-          {manualLabel ?? t(locale, stateLabel)}
+          {manualLabel ??
+            (automated
+              ? getInlineStatusLabel(locale, automated)
+              : t(locale, stateLabel))}
         </span>
       </div>
       {unfilledCards > 0 && (
         <p className="tw-my-1 tw-text-iron-400">
           {t(locale, "dropForge.actionUnfilledCards", {
-            count: unfilledCards,
+            count: formatInteger(locale, unfilledCards),
           })}
         </p>
       )}
       {action.payment_amount_wei && action.payment_recipient && (
         <p className="tw-my-1 tw-break-all tw-text-iron-300">
           {t(locale, "dropForge.settings.paymentDetails", {
-            amount: formatEther(BigInt(action.payment_amount_wei)),
+            amount: formatDecimalString(
+              locale,
+              formatEther(BigInt(action.payment_amount_wei))
+            ),
           })}
           {" · "}
           <a

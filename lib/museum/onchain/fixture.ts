@@ -27,7 +27,10 @@ export interface ProfileFixtureRecord {
 }
 
 export interface ProfileFixture {
-  /** CAIP-10 ID of the registry the payloads were built for. */
+  /**
+   * CAIP-10 ID of the registry the payloads were built for. The snapshot
+   * takes its chain and address from it, since the payloads name it.
+   */
   readonly registry: string;
   readonly rootCidHex?: Hex | null | undefined;
   readonly records: readonly ProfileFixtureRecord[];
@@ -37,20 +40,22 @@ function idOf(literal: string): Hex {
   return keccak256(toBytes(literal));
 }
 
-/** The address in a CAIP-10 account ID such as `eip155:11155111:0x…`. */
-function addressOf(caip10: string): Address {
-  const address = caip10.split(":").at(-1) ?? "";
-  if (!/^0x[0-9a-fA-F]{40}$/u.test(address)) {
-    throw new Error("fixture_registry_invalid");
-  }
-  return address as Address;
+/** The chain ID and address in a CAIP-10 account ID such as `eip155:11155111:0x…`. */
+function accountOf(caip10: string): {
+  readonly chainId: number;
+  readonly address: Address;
+} {
+  const match = /^eip155:(\d+):(0x[0-9a-fA-F]{40})$/u.exec(caip10);
+  if (match === null) throw new Error("fixture_registry_invalid");
+  return { chainId: Number(match[1]), address: match[2] as Address };
 }
 
 /** One sealed release holding every fixture record, in list order. */
 export function fixtureRegistrySnapshot(
   fixture: ProfileFixture
 ): RegistrySnapshot {
-  const { owner, build, chainId } = ONCHAIN_MUSEUM_SOURCE;
+  const { owner, build } = ONCHAIN_MUSEUM_SOURCE;
+  const { chainId, address } = accountOf(fixture.registry);
   const publishedAt = Math.max(
     ...fixture.records.map((record) => record.effectiveAt)
   );
@@ -122,7 +127,7 @@ export function fixtureRegistrySnapshot(
     label: "",
   };
   return {
-    registry: addressOf(fixture.registry),
+    registry: address,
     blockNumber: 0,
     blockHash: null,
     blockTimestamp: publishedAt,

@@ -151,6 +151,10 @@ export const publicEnvSchema = z.object({
   // the 6529 Network, through this site (lib/chain-identity). On only when
   // exactly "true" and NEXT_PUBLIC_CHAIN_GATEWAY_URL is set.
   NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: z.string().optional(),
+  // The 6529.io Transactions page. On only when exactly "true": the
+  // identity page's Wallets tab then offers Send, Claim and "Ask for
+  // $fake6529" as shortcuts into it. Off, those shortcuts don't render.
+  NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: z.string().optional(),
   // The public chain gateway's base URL (drafts, submits, reads, the
   // profile document store and the drip).
   // The 6529 Network's NETWORK_ID (the EIP-712 domain salt). When set, a
@@ -176,6 +180,10 @@ export const publicEnvSchema = z.object({
   // chain gateway after the waves switch-on (lib/chain-waves/config.ts). On
   // only when exactly "true" and NEXT_PUBLIC_CHAIN_GATEWAY_URL is set.
   NEXT_PUBLIC_FEATURE_CHAIN_WAVES: z.string().optional(),
+  // New polls in a wave that moved go to the 6529 Network
+  // (lib/chain-waves/config.ts). On only when exactly "true" and the waves
+  // flows are on, after the API takes messages naming such polls.
+  NEXT_PUBLIC_FEATURE_CHAIN_POLLS: z.string().optional(),
   NEXT_PUBLIC_PROFILE_CMS_BUILDER_API_ENABLED: z.string().optional(),
   NEXT_PUBLIC_PROFILE_CMS_BUILDER_ENABLED: z.string().optional(),
   NEXT_PUBLIC_CLOUDFRONT_DOMAIN: z.string().optional(),

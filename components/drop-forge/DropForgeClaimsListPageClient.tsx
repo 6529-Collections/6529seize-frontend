@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -276,10 +278,15 @@ function ClaimCardContent({
   claim: MintingClaim;
   showLaunchFields?: boolean;
 }>) {
+  const locale = useBrowserLocale();
   const mediaTypeLabel = getDropForgeMediaTypeLabel(claim);
   const imageMissing = !claim.image_url && !!claim.animation_url;
+  const editionSize =
+    typeof claim.edition_size === "number"
+      ? formatInteger(locale, claim.edition_size)
+      : "—";
   const metadataLabel = showLaunchFields
-    ? `#${claim.claim_id} | SZN ${getClaimSeason(claim) || "—"} | EDITION SIZE ${claim.edition_size ?? "—"}`
+    ? `#${claim.claim_id} | SZN ${getClaimSeason(claim) || "—"} | EDITION SIZE ${editionSize}`
     : `#${claim.claim_id}`;
   return (
     <div className="tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-items-stretch tw-gap-2 tw-self-stretch sm:tw-gap-5">

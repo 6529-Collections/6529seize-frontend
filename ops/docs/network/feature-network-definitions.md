@@ -87,5 +87,4 @@ related concepts together before comparing Network data.
 - [TDH Boost Rules](feature-tdh-boost-rules.md)
 - [TDH Historic Boosts](feature-tdh-historic-boosts.md)
 - [Network Levels](feature-network-levels.md)
-- [xTDH Rules and Distribution Formula](feature-xtdh-formulas.md)
 - [Collected Tab, Stats Summary, and Transfer Mode](../profiles/tabs/feature-collected-tab.md)

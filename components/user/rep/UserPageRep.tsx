@@ -31,11 +31,13 @@ import {
 } from "react";
 import IdentityGettingStartedCard from "../identity/getting-started/IdentityGettingStartedCard";
 import UserPageIdentityHeader from "../identity/header/UserPageIdentityHeader";
-import UserPageIdentityHeaderCICRate from "../identity/header/cic-rate/UserPageIdentityHeaderCICRate";
+import UserPageIdentityHeaderCICRate, {
+  useCICRateFormEarlyPreload,
+} from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
+import IdentityOwnToolsLazy from "../identity-page/IdentityOwnToolsLazy";
 
-import UserPageCombinedActivityLog from "./UserPageCombinedActivityLog";
 import type { RepDirection } from "./UserPageRep.helpers";
 import { getCanEditNic } from "./UserPageRep.helpers";
 import UserPageRepHeader from "./header/UserPageRepHeader";
@@ -90,6 +92,8 @@ export default function UserPageRep({
       }),
     [connectedProfile, profile, activeProfileProxy, address]
   );
+  // Whoever can rate NIC finds the form loaded by the first open.
+  useCICRateFormEarlyPreload(canEditNic);
 
   const viewer = useProfileQueryViewer();
   const canLoadRatings =
@@ -224,6 +228,7 @@ export default function UserPageRep({
         profile={profile}
         className="tw-mb-4 lg:tw-mb-8"
       />
+      <IdentityOwnToolsLazy profile={profile} />
       <div className="lg:tw-hidden">
         <UserPageRepMobile
           profile={profile}
@@ -265,11 +270,6 @@ export default function UserPageRep({
                 isFetchingNextPage={activeIsFetchingNextPage}
               />
             </section>
-            <div className="tw-mt-6 lg:tw-mt-8">
-              <UserPageCombinedActivityLog
-                initialActivityLogParams={initialActivityLogParams}
-              />
-            </div>
           </div>
 
           <div className="tw-min-w-0 tw-self-start">

@@ -4,7 +4,7 @@ import UserPageRep from "@/components/user/rep/UserPageRep";
 import { useNicRatingsOverview } from "@/components/user/rep/useNicRatingsOverview";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { act, render, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 
 jest.mock("@tanstack/react-query", () => ({
   useInfiniteQuery: jest.fn(),
@@ -24,6 +24,15 @@ jest.mock(
   "@/components/user/identity/getting-started/IdentityGettingStartedCard",
   () => () => <div data-testid="getting-started" />
 );
+// Your identity's changes have their own tests; here they mark where
+// they sit.
+jest.mock(
+  "@/components/user/identity-page/IdentityOwnToolsLazy",
+  () =>
+    ({ profile }: { readonly profile: { readonly handle: string } }) => (
+      <div data-testid="own-tools" data-handle={profile.handle} />
+    )
+);
 jest.mock("@/components/user/identity/header/UserPageIdentityHeader", () => {
   return function MockUserPageIdentityHeader() {
     return <div data-testid="identity-header" />;
@@ -36,6 +45,7 @@ jest.mock(
 
 let headerProps: any;
 let activityProps: any;
+let mobileProps: any;
 
 jest.mock(
   "@/components/user/rep/header/UserPageRepHeader",
@@ -51,12 +61,10 @@ jest.mock(
     return <div data-testid="activity" />;
   }
 );
-jest.mock(
-  "@/components/user/rep/UserPageRepMobile",
-  () => (props: any) => {
-    return <div data-testid="mobile" />;
-  }
-);
+jest.mock("@/components/user/rep/UserPageRepMobile", () => (props: any) => {
+  mobileProps = props;
+  return <div data-testid="mobile" />;
+});
 jest.mock(
   "@/components/user/utils/rate/UserPageRateWrapper",
   () => (props: any) => {
@@ -69,7 +77,7 @@ describe("UserPageRep", () => {
   const infiniteQueryMock = useInfiniteQuery as jest.Mock;
 
   beforeEach(() => {
-    headerProps = activityProps = undefined;
+    headerProps = activityProps = mobileProps = undefined;
     queryMock.mockClear();
     infiniteQueryMock.mockClear();
     queryMock
@@ -84,21 +92,43 @@ describe("UserPageRep", () => {
     });
   });
 
-  it("passes repRates and params to children", () => {
+  it("passes repRates and params to children; the wide Activity Log is on History", () => {
     const profile = { id: "profile-id", handle: "alice" } as ApiIdentity;
     const params = { p: 1 } as any;
     render(
       <AuthContext.Provider
-        value={{ connectedProfile: { handle: "charlie" } } as any}>
-        <UserPageRep
-          profile={profile}
-          initialActivityLogParams={params}
-        />
+        value={{ connectedProfile: { handle: "charlie" } } as any}
+      >
+        <UserPageRep profile={profile} initialActivityLogParams={params} />
       </AuthContext.Provider>
     );
     expect(headerProps.overview).toEqual({ score: 1 });
     expect(headerProps.profile).toBe(profile);
-    expect(activityProps.initialActivityLogParams).toBe(params);
+    expect(mobileProps.initialActivityLogParams).toBe(params);
+    expect(activityProps).toBeUndefined();
+  });
+
+  it("puts your identity's changes after getting started, before REP and NIC", () => {
+    const profile = { id: "profile-id", handle: "alice" } as ApiIdentity;
+    render(
+      <UserPageRep
+        profile={profile}
+        initialActivityLogParams={{ p: 1 } as any}
+      />
+    );
+    const tools = screen.getByTestId("own-tools");
+    expect(tools).toHaveAttribute("data-handle", "alice");
+    expect(screen.getByTestId("getting-started").nextElementSibling).toBe(
+      tools
+    );
+    for (const later of [
+      screen.getByTestId("mobile"),
+      screen.getByTestId("header"),
+    ]) {
+      expect(
+        tools.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
   });
 
   it("disables wallet-only REP and NIC queries in both directions", () => {
@@ -114,9 +144,14 @@ describe("UserPageRep", () => {
 
     act(() => headerProps.onRepDirectionChange("given"));
 
-    expect(queryMock.mock.calls.map(([options]) => options.enabled)).toEqual(
-      [false, false, false, false, false, false]
-    );
+    expect(queryMock.mock.calls.map(([options]) => options.enabled)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(
       infiniteQueryMock.mock.calls.map(([options]) => options.enabled)
     ).toEqual([false, false, false, false]);

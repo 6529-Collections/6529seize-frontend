@@ -23,6 +23,7 @@ const createCriteria = ({
 }): WaveGroupCriteria => ({
   group: {
     id,
+    chain_id: null,
     name: id,
     group: {
       tdh: {

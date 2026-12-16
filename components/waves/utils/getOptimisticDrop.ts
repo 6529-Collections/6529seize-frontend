@@ -15,6 +15,7 @@ import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import { ActiveDropAction } from "@/types/dropInteractionTypes";
 import { getWaveReplyEligibility } from "@/helpers/waves/wave-chat-replies.helpers";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 const getOptimisticPoll = (
   dropRequest: ApiCreateDropRequest
@@ -81,6 +82,7 @@ export const getOptimisticDrop = (
 
   return {
     id: getOptimisticDropId(),
+    chain_id: null,
     // The server copy echoes it, which settles this pending send exactly.
     ...(dropRequest.client_drop_id
       ? { client_drop_id: dropRequest.client_drop_id }
@@ -92,6 +94,7 @@ export const getOptimisticDrop = (
       : {}),
     wave: {
       id: wave.id,
+      chain_id: wave.chain_id ?? null,
       name: wave.name,
       pinned: wave.pinned,
       picture: wave.picture ?? "",
@@ -126,6 +129,7 @@ export const getOptimisticDrop = (
     } as ApiWaveMinWithChatLinkSettings,
     author: {
       id: connectedProfile.id,
+      chain_id: connectedProfile.chain_id ?? null,
       handle: connectedProfile.handle,
       active_main_stage_submission_ids:
         connectedProfile.active_main_stage_submission_ids,
@@ -146,6 +150,7 @@ export const getOptimisticDrop = (
       profile_wave_id: connectedProfile.profile_wave_id,
       is_wave_creator: connectedProfile.is_wave_creator,
       artist_of_prevote_cards: connectedProfile.artist_of_prevote_cards,
+      ...pickValidatorSince(connectedProfile),
       classification: connectedProfile.classification,
       sub_classification: connectedProfile.sub_classification,
     },

@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import "@/i18n/namespaces/museum-onchain";
+import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { CatalogueSource } from "@/lib/museum/catalogue/types";
 import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { registryAddressUrl, registryBlockUrl, shortenValue } from "./explorer";
@@ -150,6 +151,13 @@ export function MuseumFooter({
               )}
               <Link href="/provenance" prefetch={false} className={TEXT_LINK}>
                 {t(locale, "museum.catalogue.shell.footer.provenanceLink")}
+              </Link>
+              <Link
+                href={museumRoutes.faq}
+                prefetch={false}
+                className={TEXT_LINK}
+              >
+                {t(locale, "museum.catalogue.shell.footer.faqLink")}
               </Link>
             </p>
           </>

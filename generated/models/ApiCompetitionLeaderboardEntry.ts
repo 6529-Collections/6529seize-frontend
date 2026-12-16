@@ -18,6 +18,10 @@ export class ApiCompetitionLeaderboardEntry {
     'entry_id': string;
     'drop_id': string;
     /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
+    /**
     * The entry\'s `real_time_rating` averaged over the competition\'s `decisions.time_lock_ms`. Winners are picked by it.
     */
     'rating': number;
@@ -51,6 +55,12 @@ export class ApiCompetitionLeaderboardEntry {
         {
             "name": "drop_id",
             "baseName": "drop_id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

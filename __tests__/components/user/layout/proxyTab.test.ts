@@ -24,13 +24,13 @@ const OWNER: UserPageVisibilityContext = { ...VISITOR, isOwnProfile: true };
 describe("the Proxy tab", () => {
   const tab = USER_PAGE_TAB_MAP[USER_PAGE_TAB_IDS.PROXY];
 
-  it("is the one proxy tab, labeled Proxy at /{user}/proxy, after xTDH", () => {
+  it("is the one proxy tab, labeled Proxy at /{user}/proxy, after Subscriptions", () => {
     expect(tab.title).toBe("Proxy");
     expect(tab.route).toBe("proxy");
     expect(getUserPageTabByRoute("proxy")).toBe(tab);
     expect(getUserPageTabByRoute("proxy-tdh")).toBeUndefined();
     const ids = USER_PAGE_TABS.map((entry) => entry.id);
-    expect(ids.indexOf("proxy")).toBe(ids.indexOf("xtdh") + 1);
+    expect(ids.indexOf("proxy")).toBe(ids.indexOf("subscriptions") + 1);
   });
 
   it("shows for every visitor where the build has a chain gateway", () => {

@@ -4,11 +4,9 @@ import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-site";
-import {
-  REGISTRY_RELEASE,
-  RELEASE_LINKS,
-  TOOLKIT_URL,
-} from "@/lib/provenance-deploy/build";
+import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
+import { RELEASE_LINKS, TOOLKIT_URL } from "@/lib/provenance-deploy/build";
+import { explorerQuery } from "@/lib/provenance-site/explorerParams";
 import ProvenanceNav from "./_components/ProvenanceNav";
 import { ExternalLink, LINK_ROW as ROW, Section } from "./_components/Section";
 import {
@@ -33,6 +31,10 @@ export const metadata: Metadata = getAppMetadata({
 });
 
 const USES = ["museum", "collection", "artist", "archive"] as const;
+/** The explorer, opened on the registry the Museum's pages read. */
+const MUSEUM_REGISTRY_HREF = `/provenance/explore${explorerQuery(
+  ONCHAIN_MUSEUM_SOURCE
+)}`;
 const HOW = ["hash", "versions", "releases", "standards", "check"] as const;
 
 export default function ProvenanceOverviewPage() {
@@ -44,7 +46,7 @@ export default function ProvenanceOverviewPage() {
         <p className={LEAD}>{tr("provenance.site.overview.lead")}</p>
         <p className={PROSE}>{tr("provenance.site.overview.audience")}</p>
         <p className="tw-m-0 tw-flex tw-flex-wrap tw-gap-3">
-          <Link href="/provenance/explore" className={PRIMARY}>
+          <Link href={MUSEUM_REGISTRY_HREF} className={PRIMARY}>
             {tr("provenance.site.overview.read")}
           </Link>
           <Link href="/provenance/deploy" className={BUTTON}>
@@ -130,7 +132,7 @@ export default function ProvenanceOverviewPage() {
           <Link href="/museum/network" className={LINK}>
             {tr("provenance.site.overview.museum.visit")}
           </Link>
-          <Link href="/provenance/explore" className={LINK}>
+          <Link href={MUSEUM_REGISTRY_HREF} className={LINK}>
             {tr("provenance.site.overview.museum.registry")}
           </Link>
         </p>
@@ -141,9 +143,7 @@ export default function ProvenanceOverviewPage() {
         heading={tr("provenance.site.overview.status.heading")}
       >
         <p className={PROSE}>
-          {tr("provenance.site.overview.status.body", {
-            tag: REGISTRY_RELEASE.tag,
-          })}
+          {tr("provenance.site.overview.status.body")}
         </p>
         <p className={PROSE}>{tr("provenance.site.overview.status.mainnet")}</p>
         <p className={ROW}>

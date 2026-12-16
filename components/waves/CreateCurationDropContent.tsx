@@ -4,13 +4,13 @@ import { presentationCompetition } from "@/helpers/competition-presentation.help
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
-import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { useEditingDrop } from "@/contexts/EditingDropContext";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import { ActiveDropAction } from "@/types/dropInteractionTypes";
@@ -32,6 +32,7 @@ import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUp
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { DropMutationBody } from "./create-drop-content/drop-submission.types";
 import CreateDropReplyingWrapper from "./CreateDropReplyingWrapper";
+import { useEntryRequestSigner } from "./create-drop-content/signEntryRequest";
 import { CreateDropSubmit } from "./CreateDropSubmit";
 import CreateCurationDropUrlInput from "./CreateCurationDropUrlInput";
 import Button from "../utils/button/Button";
@@ -110,6 +111,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   const { addOptimisticDrop } = useContext(ReactQueryWrapperContext);
   const { processIncomingDrop } = useMyStreamActions();
   const { signDrop } = useDropSignature();
+  const chainWaves = useChainWavesActive();
 
   const [urlInput, setUrlInput] = useState(() => ({
     initialUrl,
@@ -152,73 +154,14 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
     curationValidation?.helperText ?? DEFAULT_HELPER_TEXT;
   const helperText = isInvalid ? invalidHelperText : DEFAULT_HELPER_TEXT;
 
-  const getUpdatedDropRequest = useCallback(
-    async (
-      requestBody: ApiCreateDropRequest
-    ): Promise<ApiCreateDropRequest | null> => {
-      if (requestBody.drop_type === ApiDropType.Chat) {
-        return requestBody;
-      }
-      if (nativeCompetition || !wave.participation.signature_required) {
-        return requestBody;
-      }
-
-      // Use direct signature if there are no terms to display
-      if (!wave.participation.terms) {
-        const { success, signature, signatureMessage } = await signDrop({
-          drop: requestBody,
-          termsOfService: null,
-        });
-
-        if (!success || !signature) {
-          return null;
-        }
-
-        return {
-          ...requestBody,
-          signature,
-          ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-        };
-      }
-
-      // For terms that need to be displayed, use the terms flow
-      return new Promise<ApiCreateDropRequest | null>((resolve) => {
-        const handleSigningComplete = (result: {
-          success: boolean;
-          signature?: string | undefined;
-          signatureMessage?: string | undefined;
-        }) => {
-          if (!result.success || !result.signature) {
-            resolve(null);
-            return;
-          }
-
-          resolve({
-            ...requestBody,
-            signature: result.signature,
-            ...(result.signatureMessage
-              ? { signature_message: result.signatureMessage }
-              : {}),
-          });
-        };
-
-        const event = new CustomEvent("showTermsModal", {
-          detail: {
-            drop: requestBody,
-            termsOfService: wave.participation.terms,
-            onComplete: handleSigningComplete,
-          },
-        });
-        document.dispatchEvent(event);
-      });
-    },
-    [
-      nativeCompetition,
-      wave.participation.signature_required,
-      wave.participation.terms,
-      signDrop,
-    ]
-  );
+  const getUpdatedDropRequest = useEntryRequestSigner({
+    participation: wave.participation,
+    unsigned: nativeCompetition !== null,
+    signDrop,
+    toChain: chainWaves,
+    locale,
+    setToast,
+  });
 
   const submitCurationDrop = useCallback(async () => {
     if (submitting) {

@@ -25,6 +25,11 @@ let mockModeratorAccess = {
   data: { moderator: false, has_open_reports: false, needs_review_count: 0 },
 };
 
+let mockTransactionsOn = false;
+jest.mock("@/lib/identity-page/switches", () => ({
+  isTransactionsPageOn: () => mockTransactionsOn,
+}));
+
 type AppSidebarMenuItemsProps = Parameters<typeof AppSidebarMenuItems>[0];
 type SidebarMenu = AppSidebarMenuItemsProps["menu"];
 type SidebarMenuItem = SidebarMenu[number];
@@ -150,7 +155,27 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
         },
       };
       mockIsIos = false;
+      mockTransactionsOn = false;
       setCookieCountry("US");
+    });
+
+    it("puts Transactions after 6529 AI only where the build has the page", () => {
+      render(<AppSidebar open onClose={jest.fn()} />);
+      expect(getMenu().map((item) => item.label)).not.toContain("Transactions");
+    });
+
+    it("links Transactions after 6529 AI where the build has the page", () => {
+      mockTransactionsOn = true;
+      mockPathname = "/transactions/claim";
+      render(<AppSidebar open onClose={jest.fn()} />);
+      const labels = getMenu().map((item) => item.label);
+      expect(labels.indexOf("Transactions")).toBe(
+        labels.indexOf("6529 AI") + 1
+      );
+      expect(getMenuItem("Transactions")).toMatchObject({
+        path: "/transactions",
+        active: true,
+      });
     });
 
     it.each([false, true])(
@@ -283,8 +308,6 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       ).toEqual(
         expect.arrayContaining([
           { label: "Identities", path: "/network" },
-          { label: "xTDH Overview", path: "/network/xtdh" },
-          { label: "xTDH Allocations Dashboard", path: "/xtdh" },
           { label: "Wave Score", path: "/network/wave-score" },
           { label: "Network Nerd", path: "/network/nerd" },
           {
@@ -296,6 +319,11 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       expect(
         flattenMenuChildren(aboutChildren).some(
           (item) => item.path === "/network/prenodes"
+        )
+      ).toBe(false);
+      expect(
+        flattenMenuChildren(aboutChildren).some(
+          (item) => item.path === "/xtdh" || item.path === "/network/xtdh"
         )
       ).toBe(false);
       expect(getChildGroup(aboutChildren, "Safe Collecting").children).toEqual(

@@ -79,6 +79,7 @@ test.each([9, -9])(
       vote,
       voter: {
         id: "native-voter",
+        chain_id: null,
         handle: "native-voter",
         primary_address: "0x1111111111111111111111111111111111111111",
         level: 0,
@@ -112,6 +113,7 @@ test("uses the wallet address when a native voter has no handle", () => {
     vote: 9,
     voter: {
       id: "native-id",
+      chain_id: null,
       primary_address: address,
       level: 0,
       classification: ApiProfileClassification.Pseudonym,

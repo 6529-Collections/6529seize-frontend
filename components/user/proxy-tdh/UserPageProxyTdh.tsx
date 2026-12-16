@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -10,9 +10,15 @@ import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
+import { PtdhTooManyError } from "@/lib/chain-ptdh/gateway";
 import { readProxyTdh } from "@/lib/chain-ptdh/reads";
 import { shortOf } from "@/lib/chain-ptdh/words";
 import ProxyTdhList from "./ProxyTdhList";
+import { proxyTdhRetry } from "./proxyTdhRetry";
+import ProxyTdhOwnWrites, {
+  type ProxyTdhRowActionsFor,
+} from "./ProxyTdhOwnWrites";
+import { useProxyTdhSigner } from "./useProxyTdhSigner";
 
 const lower = (value: string | null | undefined): string | null =>
   value ? value.toLowerCase() : null;
@@ -28,12 +34,19 @@ export default function UserPageProxyTdh({
 }) {
   const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
-  const wallets = useMemo(
-    () => (profile.wallets ?? []).map((wallet) => wallet.wallet),
-    [profile.wallets]
-  );
+  // The profile's wallets, and its primary wallet when the list lacks it: a
+  // profile without a wallet list can still have an identity by its primary.
+  const wallets = useMemo(() => {
+    const listed = (profile.wallets ?? []).map((wallet) => wallet.wallet);
+    const primary = profile.primary_wallet;
+    const hasPrimary =
+      !primary ||
+      listed.some((wallet) => wallet.toLowerCase() === primary.toLowerCase());
+    return hasPrimary ? listed : [...listed, primary];
+  }, [profile.wallets, profile.primary_wallet]);
   const name = profile.handle ?? shortOf(profile.primary_wallet);
   const isOwn = isOwnIdentity(connectedProfile, profile);
+  const client = useQueryClient();
 
   const lists = useQuery({
     queryKey: [
@@ -43,9 +56,58 @@ export default function UserPageProxyTdh({
     ],
     queryFn: ({ signal }) =>
       readProxyTdh({ handle: profile.handle, wallets }, signal),
+    retry: proxyTdhRetry(client),
   });
   // The lists, once read, of an identity; a wallet alone has none.
   const listed = lists.data?.principalId === null ? undefined : lists.data;
+  // Changes are offered only on the signed-in identity's own page, to one
+  // of its own connected wallets.
+  const { wallet: signer } = useProxyTdhSigner();
+  const principalId = listed?.principalId ?? null;
+  const ownWrites =
+    isOwn && signer !== null && principalId !== null ? principalId : null;
+
+  const renderLists = (actionsFor: ProxyTdhRowActionsFor | null) =>
+    listed && (
+      <>
+        <ProxyTdhList
+          locale={locale}
+          side="gave"
+          heading={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youGave")
+              : t(locale, "proxyTdh.tab.theyGave", { name })
+          }
+          empty={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youGaveNone")
+              : t(locale, "proxyTdh.tab.theyGaveNone", { name })
+          }
+          grants={listed.gave}
+          handles={listed.handles}
+          viewerIsGiver={isOwn}
+          actions={actionsFor?.("granted")}
+        />
+        <ProxyTdhList
+          locale={locale}
+          side="holds"
+          heading={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youHold")
+              : t(locale, "proxyTdh.tab.theyHold", { name })
+          }
+          empty={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youHoldNone")
+              : t(locale, "proxyTdh.tab.theyHoldNone", { name })
+          }
+          grants={listed.holds}
+          handles={listed.handles}
+          viewerIsGiver={false}
+          actions={actionsFor?.("held")}
+        />
+      </>
+    );
 
   return (
     <div className="tw-space-y-6" data-testid="proxy-tdh-tab">
@@ -65,7 +127,12 @@ export default function UserPageProxyTdh({
           {t(locale, "proxyTdh.tab.loading")}
         </p>
       )}
-      {lists.isError && (
+      {lists.isError && lists.error instanceof PtdhTooManyError && (
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
+          {t(locale, "proxyTdh.tab.tooMany")}
+        </p>
+      )}
+      {lists.isError && !(lists.error instanceof PtdhTooManyError) && (
         <div>
           <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
             {t(locale, "proxyTdh.tab.readError")}
@@ -88,44 +155,20 @@ export default function UserPageProxyTdh({
             : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
         </p>
       )}
-      {listed && (
-        <>
-          <ProxyTdhList
+      {listed &&
+        (ownWrites !== null && signer !== null ? (
+          <ProxyTdhOwnWrites
+            key={`${ownWrites}:${signer}`}
             locale={locale}
-            side="gave"
-            heading={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youGave")
-                : t(locale, "proxyTdh.tab.theyGave", { name })
-            }
-            empty={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youGaveNone")
-                : t(locale, "proxyTdh.tab.theyGaveNone", { name })
-            }
-            grants={listed.gave}
-            handles={listed.handles}
-            viewerIsGiver={isOwn}
-          />
-          <ProxyTdhList
-            locale={locale}
-            side="holds"
-            heading={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youHold")
-                : t(locale, "proxyTdh.tab.theyHold", { name })
-            }
-            empty={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youHoldNone")
-                : t(locale, "proxyTdh.tab.theyHoldNone", { name })
-            }
-            grants={listed.holds}
-            handles={listed.handles}
-            viewerIsGiver={false}
-          />
-        </>
-      )}
+            principalId={ownWrites}
+            wallet={signer}
+            lists={listed}
+          >
+            {renderLists}
+          </ProxyTdhOwnWrites>
+        ) : (
+          renderLists(null)
+        ))}
     </div>
   );
 }

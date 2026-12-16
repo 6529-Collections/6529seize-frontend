@@ -8,6 +8,7 @@ import VerifiedEnsAddressInput from "@/components/utils/input/ens-address/Verifi
 import type { ApiMemesMintStat } from "@/generated/models/ApiMemesMintStat";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
@@ -15,15 +16,21 @@ import "@/i18n/namespaces/drop-forge";
 const PAY_ARTIST_INPUT_CLASS_NAME =
   "tw-block tw-h-auto tw-w-full !tw-rounded-none !tw-border-0 !tw-bg-transparent !tw-p-0 !tw-text-base !tw-font-normal !tw-leading-6 !tw-text-white !tw-shadow-none [color-scheme:dark] placeholder:!tw-text-iron-500 focus:!tw-border-0 focus:!tw-bg-transparent focus:!tw-text-white focus:!tw-shadow-none focus:!tw-outline-none focus:!tw-ring-0 focus-visible:!tw-rounded-sm focus-visible:!tw-ring-2 focus-visible:!tw-ring-primary-400";
 
-function getPayArtistSalesLabel(mintStat: ApiMemesMintStat | null): string {
+function getPayArtistSalesLabel(
+  locale: SupportedLocale,
+  mintStat: ApiMemesMintStat | null
+): string {
   if (!mintStat) {
     return "—";
   }
 
-  return `${mintStat.total_count.toLocaleString()} (${mintStat.subscriptions_count.toLocaleString()} / ${mintStat.mint_count.toLocaleString()})`;
+  return `${formatInteger(locale, mintStat.total_count)} (${formatInteger(locale, mintStat.subscriptions_count)} / ${formatInteger(locale, mintStat.mint_count)})`;
 }
 
-function formatMintStatEth(value: number | null | undefined): string {
+function formatMintStatEth(
+  locale: SupportedLocale,
+  value: number | null | undefined
+): string {
   if (value == null) {
     return "—";
   }
@@ -31,7 +38,7 @@ function formatMintStatEth(value: number | null | undefined): string {
   if (!Number.isFinite(normalized)) {
     return "—";
   }
-  return normalized.toLocaleString(undefined, {
+  return formatNumber(locale, normalized, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 6,
   });
@@ -132,6 +139,7 @@ function DropForgePayArtistSalesRow({
   loadingLabel: string;
   mintStatLoadingClassName: string;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-3 lg:tw-gap-x-5">
       <DropForgePayArtistSalesField
@@ -140,7 +148,7 @@ function DropForgePayArtistSalesRow({
         loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
-        {getPayArtistSalesLabel(mintStat)}
+        {getPayArtistSalesLabel(locale, mintStat)}
       </DropForgePayArtistSalesField>
       <DropForgePayArtistSalesField
         label="Proceeds (ETH)"
@@ -148,7 +156,7 @@ function DropForgePayArtistSalesRow({
         loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
-        {formatMintStatEth(mintStat?.proceeds_eth)}
+        {formatMintStatEth(locale, mintStat?.proceeds_eth)}
       </DropForgePayArtistSalesField>
       <DropForgePayArtistSalesField
         label="Artist Split (ETH)"
@@ -156,7 +164,7 @@ function DropForgePayArtistSalesRow({
         loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
-        {formatMintStatEth(mintStat?.artist_split_eth)}
+        {formatMintStatEth(locale, mintStat?.artist_split_eth)}
       </DropForgePayArtistSalesField>
     </div>
   );

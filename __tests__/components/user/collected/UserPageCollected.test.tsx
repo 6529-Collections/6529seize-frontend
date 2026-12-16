@@ -310,7 +310,8 @@ describe("UserPageCollected", () => {
       expect(query.get("collection")).toBe(network ? "network" : null);
       for (const key of ["address", "subcollection", "szn", "seized", "page"])
         expect(query.has(key)).toBe(false);
-      expect(query.get("sort-direction")).toBe("asc");
+      // Network has no sort options, so its canonical URL drops sort params.
+      expect(query.get("sort-direction")).toBe(network ? null : "asc");
       expect(query.get("details")).toBe("open");
       expect(query.get("activity")).toBe("distributions");
       expect(query.get("distribution-page")).toBe("2");
@@ -784,7 +785,7 @@ describe("UserPageCollected", () => {
     });
   });
 
-  it("uses network as a standalone canonical url without explicit default sort params", () => {
+  it("loads network tokens without a sort", () => {
     mockSearchParams.get.mockImplementation((key: string) => {
       if (key === "collection") return "network";
       return null;
@@ -795,16 +796,28 @@ describe("UserPageCollected", () => {
 
     expect(useQueryMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        queryKey: expect.arrayContaining([
-          "XTDH_TOKENS",
-          "testuser",
-          1,
-          24,
-          "XTDH",
-          "DESC",
-        ]),
+        queryKey: ["XTDH_TOKENS", "testuser", 1, 24, null],
       })
     );
+  });
+
+  it("drops legacy xTDH sort params from network urls", async () => {
+    const user = userEvent.setup();
+    useSearchParamsMock.mockReturnValue(
+      new URLSearchParams(
+        "collection=network&sort-by=xtdh_day&sort-direction=asc&page=2"
+      )
+    );
+
+    renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
+    routerPush.mockClear();
+
+    await user.click(screen.getByTestId("filters-set-szn"));
+
+    const params = getLastPushParams();
+    expect(params.get("collection")).toBe("network");
+    expect(params.get("sort-by")).toBeNull();
+    expect(params.get("sort-direction")).toBeNull();
   });
 
   it("passes normalized locale search params to network cards", () => {

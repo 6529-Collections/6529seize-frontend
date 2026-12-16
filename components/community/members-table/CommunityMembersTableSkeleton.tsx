@@ -28,7 +28,6 @@ export default function CommunityMembersTableSkeleton({
               <div className="tw-h-7 tw-w-7 tw-rounded-full tw-bg-iron-800" />
               <div className="tw-flex-1" />
               <div className="tw-h-4 tw-w-14 tw-rounded tw-bg-iron-800" />
-              <div className="tw-h-4 tw-w-14 tw-rounded tw-bg-iron-800" />
               <div className="tw-h-4 tw-w-12 tw-rounded tw-bg-iron-800" />
               <div className="tw-h-4 tw-w-12 tw-rounded tw-bg-iron-800" />
               <div className="tw-h-4 tw-w-16 tw-rounded tw-bg-iron-800" />
@@ -58,7 +57,6 @@ export default function CommunityMembersTableSkeleton({
               </div>
             </div>
             <div className="tw-flex tw-items-center tw-justify-between tw-gap-x-3">
-              <div className="tw-h-4 tw-w-14 tw-rounded tw-bg-iron-800" />
               <div className="tw-h-4 tw-w-14 tw-rounded tw-bg-iron-800" />
               <div className="tw-h-4 tw-w-12 tw-rounded tw-bg-iron-800" />
               <div className="tw-h-4 tw-w-12 tw-rounded tw-bg-iron-800" />

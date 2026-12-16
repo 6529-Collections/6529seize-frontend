@@ -62,7 +62,6 @@ import {
   editPrompt,
 } from "@/components/chain-waves/chainEntryEditWords";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
   editorStartWordsOf,
   keptEntryParts,
@@ -149,7 +148,6 @@ export default function CompetitionEntryForm({
   const entriesPaused = useWavesWritesPaused("entries");
   const submitChainEntry = useChainEntrySubmit(competition);
   const editChainEntry = useChainEntryEdit(competition);
-  const inDesktop = useIsDesktopBrowserWallet();
   // The form follows 6529.io's permissions, a decision made on the 6529
   // Network too. The chain's writer checks the chain's own rules (submit
   // group, entries per author) before any prompt. An edit counts no entry
@@ -384,7 +382,6 @@ export default function CompetitionEntryForm({
           openedOn: edit.openedOn,
           request: withKeptMedia(built, keptNow),
           terms: null,
-          inDesktop,
           onStage: setChainStage,
         });
         // A block holds it. The new version shows on this same drop once

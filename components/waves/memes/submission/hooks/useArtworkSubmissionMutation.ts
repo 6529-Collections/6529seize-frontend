@@ -52,7 +52,6 @@ import {
   useChainEntryEdit,
   useChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { EDIT_PENDING } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import {
@@ -231,7 +230,6 @@ function useArtworkSubmissionPost(
   const submitChainEntry = useChainEntrySubmit(competition);
   const editChainEntry = useChainEntryEdit(competition);
   const chainEditCheck = useChainEditCheck(competition);
-  const inDesktop = useIsDesktopBrowserWallet();
   const queryClient = useQueryClient();
   return useMutation<
     SubmittedArtwork, // Response type
@@ -271,7 +269,6 @@ function useArtworkSubmissionPost(
           openedOn: filledFrom,
           data,
           signerAddress,
-          inDesktop,
           callbacks,
           locale,
           updatePhase,

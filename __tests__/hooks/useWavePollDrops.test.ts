@@ -160,4 +160,33 @@ describe("useWavePollDrops", () => {
       only_droppers_can_respond: true,
     });
   });
+
+  it.each([
+    ["a chain id", `0x${"e".repeat(64)}`, `0x${"e".repeat(64)}`],
+    ["no chain id", undefined, null],
+  ])("maps an embedded poll drop with %s", async (_, chainId, expected) => {
+    fetchWavePollsV2Mock.mockResolvedValue({
+      open_unanswered: 0,
+      data: [{ ...embeddedPollRow, chain_id: chainId }],
+      count: 1,
+      page: 1,
+      next: false,
+    });
+
+    renderHook(() =>
+      useWavePollDrops({
+        wave,
+        sortDirection: "DESC" as any,
+        sort: "created_at",
+      })
+    );
+
+    const options = useInfiniteQueryMock.mock.calls[0][0];
+    const page = await options.queryFn({
+      pageParam: 1,
+      signal: new AbortController().signal,
+    });
+
+    expect(page.drops[0].chain_id).toBe(expected);
+  });
 });

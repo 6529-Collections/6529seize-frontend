@@ -91,7 +91,7 @@ const WHILE_IT_STARTS =
 
 const LEAVE_IT_RUNNING: Step = {
   title: "Leave it running",
-  text: "Leave it on all day. It signs each day's TDH and votes on the 6529 chain by itself.",
+  text: "Leave it on all day. It signs each day's TDH and votes on the 6529 Network by itself.",
   picture: TODAY,
 };
 

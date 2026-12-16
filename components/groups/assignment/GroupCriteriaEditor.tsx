@@ -11,6 +11,10 @@ import {
 import { AnimatePresence } from "framer-motion";
 import clsx from "clsx";
 import { scrollCriteriaWithinParent } from "./scrollCriteriaWithinParent";
+import {
+  NETWORK_GROUP_HIDDEN_RULES,
+  useNetworkGroup,
+} from "./networkGroupContext";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import Button from "@/components/utils/button/Button";
@@ -21,6 +25,7 @@ import {
   CREATE_WAVE_INLINE_GROUP_MORE_RULES,
   CreateWaveInlineGroupRuleType,
   getInlineGroupConfiguredRules,
+  hasRetiredGroupRule,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -98,6 +103,21 @@ export default function GroupCriteriaEditor({
   readonly renderMobilePage?: GroupCriteriaPageRenderer | undefined;
   readonly children: ReactNode;
 }) {
+  const networkGroup = useNetworkGroup();
+  const configuredRules = new Set(getInlineGroupConfiguredRules(draft));
+  const views = FILTER_VIEWS.filter(
+    (rule) =>
+      rule === "identities" ||
+      configuredRules.has(rule) ||
+      (rule !== CreateWaveInlineGroupRuleType.XTDH_GRANT &&
+        !(networkGroup && NETWORK_GROUP_HIDDEN_RULES.has(rule)))
+  );
+  const cantHold =
+    networkGroup &&
+    view !== null &&
+    view !== "identities" &&
+    NETWORK_GROUP_HIDDEN_RULES.has(view) &&
+    configuredRules.has(view);
   const desktopWaveAccess = variant === "wave-access" && !mobileNavigation;
   // Desktop Network controls are unboxed; Create Wave and mobile sections
   // place their controls inside lighter panels.
@@ -133,9 +153,14 @@ export default function GroupCriteriaEditor({
         ? "[data-criterion]"
         : `[data-criterion="${lastView.current}"]`
     );
-    choice?.focus({ preventScroll: true });
+    const target =
+      choice ??
+      navigationRef.current?.querySelector<HTMLButtonElement>(
+        "[data-criterion]"
+      );
+    target?.focus({ preventScroll: true });
     scrollCriteriaWithinParent(
-      choice ?? null,
+      target ?? null,
       lastView.current === null ? "start" : "nearest"
     );
   }, []);
@@ -150,7 +175,6 @@ export default function GroupCriteriaEditor({
     focusCategory();
   }, [focusCategory, layered, mobileNavigation, scrollWithin, view]);
   useKeyboardFocusScroll(editorRef, scrollWithin ? "nearest" : "center");
-  const configuredRules = new Set(getInlineGroupConfiguredRules(draft));
   const identitiesConfigured =
     (draft.group.identity_addresses?.length ?? 0) > 0 ||
     (draft.group.excluded_identity_addresses?.length ?? 0) > 0;
@@ -197,6 +221,11 @@ export default function GroupCriteriaEditor({
           {mobileActions}
         </div>
       )}
+      {cantHold && (
+        <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
+          {t(locale, "waves.create.groups.rules.networkCantHold")}
+        </p>
+      )}
       {mobileNavigation && Boolean(mobileSummary) ? (
         <div className="tw-flex tw-min-h-full tw-flex-col">
           <div>{children}</div>
@@ -227,6 +256,14 @@ export default function GroupCriteriaEditor({
         Boolean(mobileActions) && (
           <div className="tw-mb-3 tw-flex tw-justify-end">{mobileActions}</div>
         )}
+      {hasRetiredGroupRule(draft) && (
+        <p
+          role="status"
+          className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
+        >
+          {t(locale, "network.groupFilter.retiredRules")}
+        </p>
+      )}
       <fieldset disabled={disabled} className={fieldsClassName}>
         <fieldset
           ref={navigationRef}
@@ -255,7 +292,7 @@ export default function GroupCriteriaEditor({
               mobileNavigation && scrollWithin && "tw-mx-4 tw-mt-4 sm:tw-mx-6"
             )}
           >
-            {FILTER_VIEWS.map((rule) => (
+            {views.map((rule) => (
               <button
                 key={rule}
                 data-criterion={rule}

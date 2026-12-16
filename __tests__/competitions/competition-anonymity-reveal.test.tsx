@@ -31,6 +31,7 @@ import { invalidateCompetitionAuthors } from "@/services/api/competitions-api";
 let mockListener: (event: unknown) => void;
 const mockCompetition: ApiCompetition = {
   id: "competition",
+  chain_id: null,
   wave_id: "wave",
   title: "Anonymous art",
   description: null,
@@ -124,6 +125,7 @@ jest.mock("@/components/waves/drops/DropAuthorBadges", () => ({
 
 const author = (entryId: string, revealed = false): ApiProfileMin => ({
   id: revealed ? "real-author" : `anonymous-${entryId}`,
+  chain_id: null,
   handle: revealed ? "Alice" : "Anonymous",
   ...(revealed ? {} : { is_anonymous: true }),
   primary_address: "",
@@ -149,12 +151,14 @@ const author = (entryId: string, revealed = false): ApiProfileMin => ({
 });
 const drop = (entryId: string, revealed = false, waveId = "wave"): ApiDrop => ({
   id: `drop-${entryId}`,
+  chain_id: null,
   serial_no: 1,
   drop_type: revealed ? ApiDropType.Winner : ApiDropType.Participatory,
   rank: revealed ? 1 : null,
   author: author(entryId, revealed),
   wave: {
     id: waveId,
+    chain_id: null,
     name: "Anonymous art",
     picture: null,
     description_drop_id: "description",
@@ -209,6 +213,7 @@ const context = (
 ): ApiCompetitionEntryContext => ({
   entry: {
     id: entryId,
+    chain_id: null,
     wave_id: "wave",
     competition_id: "competition",
     drop_id: `drop-${entryId}`,

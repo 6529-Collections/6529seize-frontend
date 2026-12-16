@@ -2,7 +2,7 @@
 
 ## Overview
 
-Profiles, handles, ratings, consolidations and delegations move from 6529.io's
+Identities, handles, ratings, consolidations and delegations move from 6529.io's
 database to the 6529 Network. 6529.io stops taking changes at the freeze, and
 the 6529 Network takes them at the switch-on. From then on you change them on
 the 6529 Network, through this site.
@@ -23,9 +23,9 @@ The switch-on is the freeze plus 24 hours, unless the build setting
 
 | When | What it says |
 | --- | --- |
-| Before the freeze | Profiles, handles, ratings, consolidations and delegations move to the 6529 Network. From [the freeze's day and time] UTC you can't change them for about [the hours to the switch-on] hours. From [the switch-on's weekday] you change them on the 6529 Network, through this site. |
-| From the freeze to the switch-on | Profiles, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until [the switch-on's day and time] UTC. From then you change them on the 6529 Network, through this site. |
-| After the switch-on | They are on the 6529 Network. Change yours there, through this site. A link goes to your identity on the 6529 Network (`/network/identity`). Without the 6529 Network flows on (they need `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set to `true` and a valid `NEXT_PUBLIC_CHAIN_GATEWAY_URL`), it says instead that they moved on the switch-on day and you can't change them on this site yet. |
+| Before the freeze | Identities, handles, ratings, consolidations and delegations move to the 6529 Network. From [the freeze's day and time] UTC you can't change them for about [the hours to the switch-on] hours. From [the switch-on's weekday] you change them on the 6529 Network, through this site. |
+| From the freeze to the switch-on | Identities, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until [the switch-on's day and time] UTC. From then you change them on the 6529 Network, through this site. |
+| After the switch-on | You can make changes on your own identity page or at `/network/identity`. If this build lacks the network tools, the notice gives the switch-on date and says that you cannot make changes here yet. |
 
 Bracketed words stand for what the notice fills in from the build settings,
 in UTC. The notice changes at the freeze and at the switch-on while the page
@@ -48,6 +48,10 @@ stays open.
   `profiles` routes (profile wave included), `ratings`, `bulk-rep`, and new
   Allocate Rep or Allocate NIC proxy actions. The 6529.io API refuses the same
   set (`423 IDENTITY_FROZEN`).
+
+After both profiles and Waves have moved, you can connect a Curation on
+your own public Network Wave to your profile. This display preference
+stays on 6529.io. See [Profile Curation](tabs/feature-curation-tab.md).
 
 Wave and drop ratings, follows, artwork alerts, profile preferences and the
 profile website studio are not affected.
@@ -89,9 +93,10 @@ Network.`
 
 ## After the Switch-On
 
-In builds with the 6529 Network flows on, REP and NIC go to the 6529 Network
-from the switch-on, the notice links to `/network/identity`, and the
-Delegation Center lists and changes delegations there. See
+When `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` is `true` and
+`NEXT_PUBLIC_CHAIN_GATEWAY_URL` names a valid gateway, REP and NIC go to the
+6529 Network from the switch-on. The Delegation Center lists and changes
+delegations there. See
 [Your Identity on the 6529 Network](feature-identity-on-6529-network.md).
 
 ## Changing the Date

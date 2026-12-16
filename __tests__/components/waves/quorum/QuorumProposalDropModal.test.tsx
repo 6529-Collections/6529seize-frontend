@@ -44,6 +44,25 @@ jest.mock("@/components/waves/CreateDropReplyingWrapper", () => ({
   default: () => null,
 }));
 
+let mockChainWaves = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useChainWavesActive: () => mockChainWaves,
+}));
+
+jest.mock("@/lib/chain-identity/gateway", () => {
+  const actual = jest.requireActual("@/lib/chain-identity/gateway");
+  return {
+    ...actual,
+    chainGateway: { ...actual.chainGateway, getReadiness: jest.fn() },
+  };
+});
+const mockGetReadiness = jest.requireMock("@/lib/chain-identity/gateway")
+  .chainGateway.getReadiness as jest.Mock;
+const mockSetToast = jest.fn();
+const CATCHING_UP =
+  "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.";
+
 jest.mock(
   "@/components/drops/view/part/DropPartMarkdownWithPropLogger",
   () => ({
@@ -85,7 +104,7 @@ const renderModal = (
       value={
         {
           requestAuth: async () => ({ success: true }),
-          setToast: jest.fn(),
+          setToast: mockSetToast,
           connectedProfile: null,
         } as any
       }
@@ -261,5 +280,86 @@ describe("QuorumProposalDropModal", () => {
     expect(
       screen.getByRole("button", { name: "Submit Proposal" })
     ).toBeDisabled();
+  });
+
+  describe("in a wave on the 6529 Network that asks for signed drops", () => {
+    beforeEach(() => {
+      mockSignDrop.mockClear();
+      mockGetReadiness.mockReset();
+      mockSetToast.mockClear();
+    });
+    afterEach(() => {
+      mockChainWaves = false;
+    });
+
+    const signedWave = (terms: string | null) => ({
+      ...wave,
+      participation: {
+        ...wave.participation,
+        signature_required: true,
+        terms,
+      },
+    });
+    const submit = async (submitDrop: jest.Mock, terms: string | null) => {
+      const user = userEvent.setup();
+      renderModal(submitDrop, signedWave(terms));
+      await user.type(screen.getByLabelText("Summary"), "Held proposal.");
+      for (let i = 0; i < 4; i += 1) {
+        await user.click(screen.getByRole("button", { name: "Next" }));
+      }
+      await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
+    };
+
+    it.each([
+      ["without terms", null],
+      ["with terms", "Sign these terms."],
+    ])(
+      "asks the wallet for nothing %s while the gateway catches up",
+      async (_label, terms) => {
+        mockChainWaves = true;
+        mockGetReadiness.mockResolvedValue({
+          ready: false,
+          notReady: "behind",
+        });
+        const showTerms = jest.fn();
+        document.addEventListener("showTermsModal", showTerms);
+        const submitDrop = jest.fn();
+        await submit(submitDrop, terms);
+
+        await waitFor(() =>
+          expect(mockSetToast).toHaveBeenCalledWith({
+            type: "error",
+            message: CATCHING_UP,
+          })
+        );
+        document.removeEventListener("showTermsModal", showTerms);
+        expect(mockSignDrop).not.toHaveBeenCalled();
+        expect(showTerms).not.toHaveBeenCalled();
+        expect(submitDrop).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the gateway before the wallet signs, then signs and sends", async () => {
+      mockChainWaves = true;
+      mockGetReadiness.mockResolvedValue({ ready: true });
+      const submitDrop = jest.fn();
+      await submit(submitDrop, null);
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      expect(mockSignDrop).toHaveBeenCalledTimes(1);
+      expect(mockGetReadiness.mock.invocationCallOrder[0]).toBeLessThan(
+        mockSignDrop.mock.invocationCallOrder[0]!
+      );
+      expect(mockSetToast).not.toHaveBeenCalled();
+    });
+
+    it("reads nothing in a wave whose writes stay on 6529.io", async () => {
+      const submitDrop = jest.fn();
+      await submit(submitDrop, null);
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      expect(mockGetReadiness).not.toHaveBeenCalled();
+      expect(mockSignDrop).toHaveBeenCalledTimes(1);
+    });
   });
 });

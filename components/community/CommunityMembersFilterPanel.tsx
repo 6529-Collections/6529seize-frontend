@@ -163,7 +163,6 @@ export default function CommunityMembersFilterPanel(
           ) : (
             <GroupCriteriaRulePanel mobilePresentation={mobileNavigation}>
               <CreateWaveInlineGroupRuleEditor
-                scrollResultsWithEditor={mobileNavigation}
                 networkPresentation
                 draft={displayedBuilder.draft}
                 activeRule={view}

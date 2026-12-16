@@ -10,16 +10,15 @@ import {
 import { usableSessionKey } from "@/lib/chain-identity/session";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
 import { createdEntryId } from "@/lib/chain-waves/entryOps";
-import {
-  EDIT_IN_DESKTOP,
-  writeChainEntryEdit,
-} from "@/lib/chain-waves/entryWriters";
+import { writeChainEntryEdit } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { VOTER, WALLET } from "./wavesDraftFixture";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     uploadDoc: jest.fn(),
     getState: jest.fn(),
@@ -126,10 +125,7 @@ const request = (): ApiCreateDropRequest => ({
 });
 
 /** An edit from a form filled from `openedOn`, by default the drop's first version. */
-const edit = (
-  dropId: Hex = E,
-  extra: { inDesktop?: boolean; openedOn?: Hex } = {}
-) =>
+const edit = (dropId: Hex = E, extra: { openedOn?: Hex } = {}) =>
   writeChainEntryEdit(config, WALLET, {
     dropId,
     openedOn: dropId,
@@ -435,14 +431,6 @@ describe("writeChainEntryEdit", () => {
     expect(inner).not.toHaveBeenCalled();
     await signer.sign(draft(WINDOW_END));
     expect(inner).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops in 6529 Desktop before anything is read or signed", async () => {
-    const refusal = await refusalOf(edit(E, { inDesktop: true }));
-    expect(refusal.message).toBe(EDIT_IN_DESKTOP);
-    expect(identityByWallet).not.toHaveBeenCalled();
-    expect(gateway.getEntry).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
   });
 
   it("refuses what the chain refuses, named as it names them, before any prompt", async () => {

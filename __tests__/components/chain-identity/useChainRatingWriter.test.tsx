@@ -6,7 +6,7 @@ import { fetchChainRuleVersion } from "@/components/chain-identity/chainRuleVers
 import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { writeChainRating } from "@/lib/chain-identity/ratings";
+import { writeChainRating } from "@/lib/chain-identity/ratingWriter";
 
 const mockSetToast = jest.fn();
 const OWN_WALLET = "0x00000000000000000000000000000000000000aa";
@@ -37,7 +37,7 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
 jest.mock("wagmi/actions", () => ({
   getAccount: () => ({ address: mockWallet }),
 }));
-jest.mock("@/lib/chain-identity/ratings", () => ({
+jest.mock("@/lib/chain-identity/ratingWriter", () => ({
   writeChainRating: jest.fn(),
 }));
 

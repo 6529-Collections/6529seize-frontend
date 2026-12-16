@@ -1,0 +1,31 @@
+{
+  "format": "6529-ai chain draft 1",
+  "op": "SERVING_GRANT",
+  "network": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+  "account": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+  "postBefore": 1797416400999,
+  "draft": {
+    "opType": "0x1009",
+    "variantCase": 1,
+    "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "keyType": 1,
+    "signer": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+    "body": {
+      "account": "0xcd2a3d9f938e13cd947ec05abc7fe734df8dd826",
+      "authVersion": "1",
+      "keys": [
+        "0x9d947eab6d88e75aeba5d3dadf53bd7b40a56ea0e2986cdd35b1cac650eee41d",
+        "0x07d6b38d7bfe900325f93b2ecb9c4da60eaeadf82d1be66ed7778c54dcc19d1f"
+      ],
+      "keyProofs": [
+        "0x902d4b821e90e40b1ea45dc6d9f33ab8a8d0a6eebae845b94ad072f3f7b3cfb3001f023186070ca8ddc39a5c10eda7428f3777b4d0239b85aaa76ba8dfca3704",
+        "0x106019d6a9db6ba5117aeb50d2b4aa130a64c541e8550793b1f9f2f863a5db41f53b75f32ecf2a5a012e0e5470f885e1e200147ab11e52e620cc18b9c72bb904"
+      ],
+      "keyCount": 2,
+      "postBefore": "1797416400999",
+      "anchorEpoch": "1373",
+      "anchorMix": "0x53651d0153624b8bd96ca5812d1f1aa2b91fd2807a3bfaa970549d0c4bd01f9d",
+      "signature": "0x10279eed08f2e08e77bfcea3a9468ab93994534173af0b6ce0e24387104c5666767024685e7601f14aef461318cf2c116828a64cef1463ae1063ad66dba8d6421c"
+    }
+  }
+}

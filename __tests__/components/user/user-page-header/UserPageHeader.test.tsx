@@ -13,6 +13,7 @@ import { renderToString } from "react-dom/server";
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
 import UserPageHeaderClient from "@/components/user/user-page-header/UserPageHeaderClient";
+import { WEBSITE_LABEL_MAX } from "@/components/user/user-page-header/HeaderWebsite";
 import {
   PROFILE_MESSAGE_PREFILL_PARAM,
   useE2eeComposePrefill,
@@ -54,6 +55,14 @@ jest.mock(
   () =>
     ({ titleAccessory }: { readonly titleAccessory?: React.ReactNode }) => (
       <div data-testid="name">{titleAccessory}</div>
+    )
+);
+// The handle links have their own tests; here they mark where they sit.
+jest.mock(
+  "@/components/user/identity-page/IdentityHandleLinksLazy",
+  () =>
+    ({ profile }: { readonly profile: { readonly handle: string } }) => (
+      <div data-testid="handle-links" data-handle={profile.handle} />
     )
 );
 jest.mock(
@@ -384,6 +393,31 @@ describe("UserPageHeader", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("puts no validator mark on the picture of an identity that validates", () => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={{ ...profile, validator_since: Date.UTC(2026, 10, 13) }}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            {
+              statement_type: "BIO",
+              statement_group: "GENERAL",
+            } as any,
+          ]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+        />
+      </AuthContext.Provider>
+    );
+    expect(screen.getByTestId("follow")).toBeInTheDocument();
+    expect(document.querySelector("[data-validator-mark]")).toBeNull();
+  });
+
   it("renders follow button and about section", () => {
     render(
       <AuthContext.Provider value={auth}>
@@ -408,6 +442,40 @@ describe("UserPageHeader", () => {
     expect(screen.getByTestId("follow")).toBeInTheDocument();
     expect(screen.getByTestId("about")).toBeInTheDocument();
     expect(screen.queryByTestId("subscription-status")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a document the holder signed clears it", false, false],
+    ["the import's own document has none", true, true],
+  ])("shows 6529.io's About, or none, where %s", (_, imported, shown) => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            { statement_type: "BIO", statement_group: "GENERAL" } as any,
+          ]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+          initialDocument={{
+            about: null,
+            picture: null,
+            bannerImage: null,
+            bannerColors: null,
+            website: null,
+            sitePicture: false,
+            siteBanner: false,
+            imported,
+          }}
+        />
+      </AuthContext.Provider>
+    );
+    expect(screen.queryByTestId("about") !== null).toBe(shown);
   });
 
   it.each([
@@ -621,6 +689,31 @@ describe("UserPageHeader", () => {
       within(dialog).getByRole("button", { name: "Block profile" })
     );
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
+  });
+
+  it("puts the handle links right under the name", () => {
+    render(
+      <AuthContext.Provider value={ownProfileAuth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+        />
+      </AuthContext.Provider>
+    );
+    const names = screen.getAllByTestId("name");
+    const links = screen.getAllByTestId("handle-links");
+    expect(links).toHaveLength(names.length);
+    names.forEach((name, index) => {
+      expect(name.nextElementSibling).toBe(links[index]);
+      expect(links[index]).toHaveAttribute("data-handle", "bob");
+    });
   });
 
   it("does not render follow or DM actions on your own profile", () => {
@@ -972,6 +1065,109 @@ describe("UserPageHeader", () => {
     expect(within(container).getByTestId("about")).toBeInTheDocument();
     act(() => root?.unmount());
     container.remove();
+  });
+
+  it("shows the identity's website in the phone header too", () => {
+    (useQuery as jest.Mock).mockImplementation(() => ({
+      isFetched: true,
+      data: undefined,
+    }));
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            {
+              statement_type: STATEMENT_TYPE.WEBSITE,
+              statement_group: STATEMENT_GROUP.SOCIAL_MEDIA_ACCOUNT,
+              statement_value: "https://example.org/bob",
+            } as CicStatement,
+          ]}
+          profileEnabledAt={null}
+          followersCount={null}
+          cmsWebsiteHref={null}
+        />
+      </AuthContext.Provider>
+    );
+    const phone = container.querySelector("[data-header-website-phone]");
+    expect(phone).not.toBeNull();
+    // Shown below the wide layout, where the details column is hidden.
+    expect(phone).toHaveClass("lg:tw-hidden");
+    expect(phone).not.toHaveClass("tw-hidden");
+    const link = phone!.querySelector("a[data-header-website]");
+    expect(link).toHaveAttribute("href", "https://example.org/bob");
+    expect(link).toHaveTextContent("example.org/bob");
+    // A long address wraps inside the header: the link keeps to its width,
+    // and the address, not the icon, gives way.
+    expect(link).toHaveClass("tw-max-w-full");
+    const label = link!.lastElementChild;
+    expect(label).toHaveTextContent("example.org/bob");
+    expect(label).toHaveClass("tw-min-w-0", "tw-break-all");
+    expect(link!.firstElementChild).toHaveClass("tw-shrink-0");
+  });
+
+  it.each([
+    [
+      "the holder's document's website, its label cut short",
+      `https://northlight.example/${"skies/".repeat(20)}`,
+    ],
+    ["no website where the holder's document has none", null],
+  ])("shows %s, never 6529.io's in its place", (_, website) => {
+    (useQuery as jest.Mock).mockImplementation(() => ({
+      isFetched: true,
+      data: undefined,
+    }));
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            {
+              statement_type: STATEMENT_TYPE.WEBSITE,
+              statement_group: STATEMENT_GROUP.SOCIAL_MEDIA_ACCOUNT,
+              statement_value: "https://example.org/bob",
+            } as CicStatement,
+          ]}
+          profileEnabledAt={null}
+          followersCount={null}
+          cmsWebsiteHref={null}
+          initialDocument={{
+            about: null,
+            picture: null,
+            bannerImage: null,
+            bannerColors: null,
+            website,
+            sitePicture: false,
+            siteBanner: false,
+            imported: false,
+          }}
+        />
+      </AuthContext.Provider>
+    );
+    const links = container.querySelectorAll("a[data-header-website]");
+    if (website === null) {
+      expect(links).toHaveLength(0);
+      return;
+    }
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", website);
+      expect(link).toHaveAttribute("title", website);
+      const label = link.lastElementChild!.textContent!;
+      expect(Array.from(label)).toHaveLength(WEBSITE_LABEL_MAX);
+      expect(label.startsWith("northlight.example/skies/")).toBe(true);
+      expect(label.endsWith("…")).toBe(true);
+    }
   });
 
   it("server-renders the snapshot bio while the shared statements query is still empty", () => {

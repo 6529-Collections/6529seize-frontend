@@ -11,6 +11,9 @@ import {
 
 const APP_DIR = path.join(process.cwd(), "app");
 const WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
+// A wave's id on the 6529 chain: `0x` and 64 hex digits.
+const CHAIN_WAVE_ID =
+  "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
 
 function malformed(pathname: string, search = ""): boolean {
   return hasMalformedWaveId(pathname, new URLSearchParams(search));
@@ -39,6 +42,12 @@ describe("hasMalformedWaveId", () => {
       `/waves/${WAVE_ID}%20`,
       `/waves/${WAVE_ID}%0A`,
       "/waves/%E0%A4%A",
+      `/waves/${CHAIN_WAVE_ID.slice(0, -1)}`,
+      `/waves/${CHAIN_WAVE_ID}0`,
+      `/waves/${CHAIN_WAVE_ID.slice(0, -1)}g`,
+      `/waves/${CHAIN_WAVE_ID.slice(2)}`,
+      // A wallet address is `0x` and 40 hex digits, never a wave id.
+      "/waves/0x0000000000000000000000000000000000000001",
       "/messages/not-a-real-id",
       "/messages/123",
       `/messages/${WAVE_ID}%2F`,
@@ -55,6 +64,10 @@ describe("hasMalformedWaveId", () => {
       "/waves/%35f207393-5418-4a75-8738-e40edb44a94d",
       `/messages/${WAVE_ID}`,
       `/messages/${WAVE_ID.toUpperCase()}`,
+      // Chain ids name native waves and redirect imported ones in the page.
+      `/waves/${CHAIN_WAVE_ID}`,
+      `/waves/0X${CHAIN_WAVE_ID.slice(2).toUpperCase()}`,
+      `/messages/${CHAIN_WAVE_ID}`,
     ])("leaves %s to the app", (pathname) => {
       expect(malformed(pathname)).toBe(false);
     });
@@ -98,6 +111,8 @@ describe("hasMalformedWaveId", () => {
       `/waves/${WAVE_ID}/${segment}`,
       `/waves/${WAVE_ID}/${segment}/new`,
       `/waves/${WAVE_ID}/${segment}/${WAVE_ID}`,
+      `/waves/${CHAIN_WAVE_ID}/${segment}`,
+      `/waves/${CHAIN_WAVE_ID}/${segment}/${CHAIN_WAVE_ID}`,
       // Decision ids are resolved client-side and opaque to proxy: the
       // E2E sandbox serves ids such as `alpha`.
       `/waves/${WAVE_ID}/${segment}/alpha`,
@@ -129,6 +144,7 @@ describe("hasMalformedWaveId", () => {
       ["/waves", "drop=not-a-uuid"],
       ["/messages", ""],
       ["/messages", `wave=${WAVE_ID}`],
+      ["/waves", `wave=${CHAIN_WAVE_ID}`],
       ["/messages", "create=dm"],
     ])("leaves %s?%s to the app", (pathname, search) => {
       expect(malformed(pathname, search)).toBe(false);

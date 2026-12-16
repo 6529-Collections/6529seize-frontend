@@ -4,7 +4,6 @@ import "@/i18n/namespaces/provenance-governance";
 import { useState } from "react";
 import type { PublicClient } from "viem";
 import type { Action } from "@/lib/provenance-core/actions";
-import { publicRpc } from "@/lib/provenance-core/config/chains";
 import {
   registryPins,
   type RegistryPin,
@@ -14,14 +13,17 @@ import {
   readRegistrations,
 } from "@/lib/provenance-core/registry";
 import { errorText } from "@/lib/provenance-governance/checks";
-import { makeClient } from "@/lib/provenance-governance/browserClient";
+import {
+  makeClient,
+  pinnedRpcUrl,
+} from "@/lib/provenance-governance/browserClient";
 import {
   registrationPlan,
   type RegistrationPlan,
 } from "@/lib/provenance-site/registrations";
 import { BUTTON, CARD, ERROR_TEXT, tr } from "./ui";
 
-/** The Museum's current Sepolia registry, the first pin, whose registrations a new registry copies. */
+/** The Museum's registry on Ethereum mainnet, the first pin, whose registrations a new registry copies. */
 const SOURCE = registryPins[0]!;
 
 async function registrationsOf(client: PublicClient, pin: RegistryPin) {
@@ -56,7 +58,10 @@ export default function ProfileRegistrations({
   const add = async () => {
     setState({ status: "busy" });
     try {
-      const sourceClient = makeClient(SOURCE.chainId, publicRpc[11155111]);
+      const sourceClient = makeClient(
+        SOURCE.chainId,
+        pinnedRpcUrl(SOURCE.chainId)
+      );
       const [source, target] = await Promise.all([
         registrationsOf(sourceClient, SOURCE),
         registrationsOf(client, pin),

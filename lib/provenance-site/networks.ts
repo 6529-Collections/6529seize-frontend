@@ -18,7 +18,11 @@ export interface NetworkPreset {
   /** The symbol of the coin that pays for gas. */
   readonly currency: string;
   readonly testnet: boolean;
-  /** Safe Transaction Service base URL, where signers collect signatures; none for Hoodi. */
+  /**
+   * Safe Transaction Service base URL, where signers collect signatures; none for Hoodi. The
+   * earlier `safe-transaction-<network>.safe.global` hosts answer with a 308 redirect to these, and
+   * the toolkit's `proposeToTxService` refuses a redirect.
+   */
   readonly safeTxService: string | null;
 }
 
@@ -31,7 +35,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     explorerUrl: "https://sepolia.etherscan.io",
     explorerName: "Sepolia Etherscan",
     currency: "ETH",
-    safeTxService: "https://safe-transaction-sepolia.safe.global",
+    safeTxService: "https://api.safe.global/tx-service/sep",
     testnet: true,
   },
   {
@@ -53,7 +57,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     explorerUrl: "https://arbiscan.io",
     explorerName: "Arbiscan",
     currency: "ETH",
-    safeTxService: "https://safe-transaction-arbitrum.safe.global",
+    safeTxService: "https://api.safe.global/tx-service/arb1",
     testnet: false,
   },
   {
@@ -64,7 +68,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     explorerUrl: "https://basescan.org",
     explorerName: "Basescan",
     currency: "ETH",
-    safeTxService: "https://safe-transaction-base.safe.global",
+    safeTxService: "https://api.safe.global/tx-service/base",
     testnet: false,
   },
   {
@@ -75,7 +79,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     explorerUrl: "https://etherscan.io",
     explorerName: "Etherscan",
     currency: "ETH",
-    safeTxService: "https://safe-transaction-mainnet.safe.global",
+    safeTxService: "https://api.safe.global/tx-service/eth",
     testnet: false,
   },
   {
@@ -86,7 +90,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     explorerUrl: "https://optimistic.etherscan.io",
     explorerName: "Optimism Etherscan",
     currency: "ETH",
-    safeTxService: "https://safe-transaction-optimism.safe.global",
+    safeTxService: "https://api.safe.global/tx-service/oeth",
     testnet: false,
   },
   {
@@ -97,7 +101,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     explorerUrl: "https://polygonscan.com",
     explorerName: "Polygonscan",
     currency: "POL",
-    safeTxService: "https://safe-transaction-polygon.safe.global",
+    safeTxService: "https://api.safe.global/tx-service/pol",
     testnet: false,
   },
 ];

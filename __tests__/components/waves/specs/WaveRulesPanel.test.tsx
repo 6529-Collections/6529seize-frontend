@@ -37,6 +37,7 @@ const rules: WaveRules = {
           scope: {
             group: {
               id: "artists & curators",
+              chain_id: null,
               name: "Artists",
               is_hidden: false,
             },

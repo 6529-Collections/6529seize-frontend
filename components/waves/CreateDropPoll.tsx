@@ -4,8 +4,14 @@ import IconButton from "@/components/utils/button/IconButton";
 
 import type { ApiCreateDropPollRequest } from "@/generated/models/ApiCreateDropPollRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useChainPollsActive } from "@/hooks/useWavesMovePhase";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import {
+  MAX_POLL_DURATION_MS,
+  MAX_POLL_OPTIONS as CHAIN_MAX_POLL_OPTIONS,
+} from "@/lib/chain-waves/pollOps";
+import { MIN_POLL_OPEN_MS } from "@/lib/chain-waves/pollWriters";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, useRef, useState } from "react";
 import CreateDropPollModeSelector from "./CreateDropPollModeSelector";
@@ -128,7 +134,11 @@ export default function CreateDropPoll({
 }: CreateDropPollProps) {
   const locale = useBrowserLocale();
   const isSheet = presentation === "sheet";
-  const canAddOption = draft.options.length < MAX_POLL_OPTIONS;
+  // A poll made on the 6529 Network has at most 32 choices, and closes 10
+  // minutes to 30 days ahead.
+  const chainPoll = useChainPollsActive();
+  const maxOptions = chainPoll ? CHAIN_MAX_POLL_OPTIONS : MAX_POLL_OPTIONS;
+  const canAddOption = draft.options.length < maxOptions;
   const canRemoveOption = draft.options.length > MIN_POLL_OPTIONS;
   const closingTimeInputId = useId();
   const modeDescriptionId = useId();
@@ -146,8 +156,17 @@ export default function CreateDropPoll({
     nextOptionKeyIndexRef.current += 1;
     return key;
   };
+  // The picker is to the minute and rounds down: a minute more keeps its
+  // earliest choice at least 10 minutes away on the 6529 Network.
   const [minClosingTime] = useState(() =>
-    toDateTimeLocalValue(Date.now() + 60_000)
+    toDateTimeLocalValue(
+      Date.now() + (chainPoll ? MIN_POLL_OPEN_MS : 0) + 60_000
+    )
+  );
+  const [maxClosingTime] = useState(() =>
+    chainPoll
+      ? toDateTimeLocalValue(Date.now() + MAX_POLL_DURATION_MS)
+      : undefined
   );
 
   const updateOption = (index: number, value: string) => {
@@ -282,11 +301,16 @@ export default function CreateDropPoll({
               : "waves.poll.composer.mode.singleDescription"
           )}
         </p>
+        {chainPoll && (
+          <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-200">
+            {t(locale, "wavesMove.pollFee")}
+          </p>
+        )}
         <PollComposerOptions
           options={optionRows}
           multi={draft.multichoice}
           disabled={disabled}
-          maxOptions={MAX_POLL_OPTIONS}
+          maxOptions={maxOptions}
           maxOptionLength={MAX_POLL_OPTION_LENGTH}
           validationError={validationError}
           validationErrorId={validationErrorId}
@@ -302,6 +326,12 @@ export default function CreateDropPoll({
           locale={locale}
           closingTimeInputId={closingTimeInputId}
           minClosingTime={minClosingTime}
+          maxClosingTime={maxClosingTime}
+          anonymousNote={
+            chainPoll
+              ? t(locale, "wavesMove.chainPollAnswersPublic")
+              : undefined
+          }
           closingTimeInputRef={closingTimeInputRef}
           responderScopeInputId={responderScopeInputId}
           anonymousInputId={anonymousInputId}

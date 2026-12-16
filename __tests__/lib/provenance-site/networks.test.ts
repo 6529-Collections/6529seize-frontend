@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { defaultTxServices } from "@/lib/provenance-core/config/chains";
 import {
   explorerLink,
   isTestChain,
@@ -32,6 +33,39 @@ describe("network presets", () => {
   it("marks only test chains as testnets", () => {
     for (const preset of NETWORK_PRESETS)
       expect(preset.testnet).toBe(isTestChain(preset.chainId));
+  });
+
+  it("names Safe's current Transaction Service host for each network that has one", () => {
+    expect(
+      Object.fromEntries(
+        NETWORK_PRESETS.map((p) => [p.chainId, p.safeTxService])
+      )
+    ).toEqual({
+      11155111: "https://api.safe.global/tx-service/sep",
+      560048: null,
+      42161: "https://api.safe.global/tx-service/arb1",
+      8453: "https://api.safe.global/tx-service/base",
+      1: "https://api.safe.global/tx-service/eth",
+      10: "https://api.safe.global/tx-service/oeth",
+      137: "https://api.safe.global/tx-service/pol",
+    });
+    // The earlier hosts answer with a redirect, which the toolkit's proposeToTxService refuses.
+    expect(
+      NETWORK_PRESETS.filter((p) =>
+        p.safeTxService?.includes("safe-transaction-")
+      )
+    ).toEqual([]);
+  });
+
+  it("names the same service as the toolkit on each chain the toolkit names one for", () => {
+    const toolkit: Partial<Record<number, string>> = defaultTxServices;
+    const shared = NETWORK_PRESETS.filter(
+      (p) => toolkit[p.chainId] !== undefined
+    );
+    expect(shared.map((p) => p.chainId)).toEqual([11155111, 1]);
+    expect(shared.map((p) => p.safeTxService)).toEqual(
+      shared.map((p) => toolkit[p.chainId])
+    );
   });
 
   it("builds explorer links for named networks only", () => {

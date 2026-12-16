@@ -7,18 +7,26 @@ Parent: [Network Index](README.md)
 `/network/proxy-tdh` explains proxy TDH on the 6529 Network. An identity lets
 other identities use its TDH for votes or ratings until an end date, and
 either side can end it sooner. The page opens with one picture, then five
-short sections.
+short sections. When network signing is enabled, connect a wallet of your
+own identity to use `Grant proxy TDH` here or follow the link to manage
+grants and ratings in your Proxy tab.
 
-## Location in the Site
+## Location in the site
 
 - Route: `/network/proxy-tdh`
-- Menu: `Network -> Proxy TDH`, after the xTDH pages.
+- Menu: `Network -> Proxy TDH`, after `TDH`.
+- Every build has `/network/proxy-tdh`. The Proxy tab lists proxy TDH only
+  where the site has a chain gateway (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`).
 
-## What the Page Says
+## What the page says
 
 - The picture: you grant another identity proxy TDH, an amount of your TDH
   until an end date, that it votes with for you. Either of you can end it at
   any time.
+  - From the `sm` breakpoint (640px) up, it's a drawing with the two
+    identities side by side. On a narrower screen, the same boxes stack in
+    page-sized text, so no label shrinks.
+  - Screen readers hear the picture once, by its one name, on any screen.
 - Lead: "Proxy TDH lets other identities use your TDH for you. It lasts until
   its end date, and either side can end it sooner."
 - What it is: you choose who holds proxy TDH, how much, what it covers and
@@ -32,8 +40,5 @@ short sections.
 - When it ends: on its end date, a UTC day from 2 to 366 days ahead, or
   sooner if either side ends it. When a proxy for votes you granted ends,
   your votes count again after the next daily TDH update.
-- Where to see it: first in the Proxy tab on each identity page.
-
-## Related
-
-- [Proxy TDH in the Proxy Tab](../profiles/tabs/feature-proxy-tdh-tab.md)
+- Where to see it: open an identity page and select the
+  [Proxy tab](../profiles/tabs/feature-proxy-tdh-tab.md). Proxy TDH comes first.

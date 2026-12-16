@@ -28,7 +28,7 @@ function fixture() {
     hash: original,
     recipients: 1,
     recovery: {
-      nonce: 12,
+      nonce: 1234,
       cancel_requested: false,
       attempts: [
         {
@@ -58,7 +58,9 @@ beforeEach(() => jest.clearAllMocks());
 it("shows the exact nonce, wallet, original hash and amounts before requiring an explicit cancellation request", async () => {
   const f = fixture();
   render(<DropForgeTransactionRecovery {...f} />);
-  expect(screen.getByText(/operational-wallet.*Nonce: 12/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/operational-wallet.*Nonce: 1234/)
+  ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: original })).toHaveAttribute(
     "href",
     `https://etherscan.io/tx/${original}`
@@ -100,7 +102,8 @@ it("reuses the exact request ID after an uncertain API result", async () => {
   );
   await screen.findByRole("alert");
   const [firstCall] = jest.mocked(requestForgeRecovery).mock.calls;
-  if (!firstCall) throw new Error("The first recovery request must be recorded");
+  if (!firstCall)
+    throw new Error("The first recovery request must be recorded");
   const first = firstCall[2];
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm recovery request" })

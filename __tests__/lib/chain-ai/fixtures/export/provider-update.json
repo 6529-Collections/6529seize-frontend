@@ -1,0 +1,23 @@
+{
+  "format": "6529-ai chain draft 1",
+  "op": "PROVIDER_UPDATE",
+  "network": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+  "account": "0xcd2a3d9f938e13cd947ec05abc7fe734df8dd826",
+  "draft": {
+    "opType": "0x1005",
+    "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "keyType": 1,
+    "signer": "0xcd2a3d9f938e13cd947ec05abc7fe734df8dd826",
+    "body": {
+      "expectedVersion": 1,
+      "offers": 3,
+      "classes": 1,
+      "docCid": "0x0155122076961c62254b873b9608c7845303182fb0a76c9a2b5d6bed2519b62e2dcc8f8b",
+      "docHash": "0x76961c62254b873b9608c7845303182fb0a76c9a2b5d6bed2519b62e2dcc8f8b",
+      "pause": 1,
+      "contact": [
+        "0xbd033ba23217d564f65e288b6ad9c9bbc5d25a20985dbb2bfee2a9b5577189b6c39497660311b1"
+      ]
+    }
+  }
+}

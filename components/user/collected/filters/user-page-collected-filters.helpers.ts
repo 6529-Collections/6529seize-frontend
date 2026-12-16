@@ -79,7 +79,7 @@ export const COLLECTED_COLLECTIONS_META: Record<
     filters: {
       seized: false,
       szn: false,
-      sort: [CollectionSort.XTDH, CollectionSort.XTDH_DAY],
+      sort: [],
     },
     cardPath: "/network",
   },

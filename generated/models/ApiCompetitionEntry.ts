@@ -21,6 +21,10 @@ export class ApiCompetitionEntry {
     */
     'meme_card_id'?: number | null;
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'wave_id': string;
     'competition_id': string;
     'drop_id': string;
@@ -60,6 +64,12 @@ export class ApiCompetitionEntry {
             "baseName": "id",
             "type": "string",
             "format": "uuid"
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
+            "type": "string",
+            "format": ""
         },
         {
             "name": "wave_id",

@@ -24,6 +24,8 @@ import {
   loadProfileStatements,
   loadUserProfile,
 } from "@/helpers/user-page.server";
+import { drawnContentOf } from "@/lib/identity-content/headerContent";
+import { readPageIdentityContent } from "@/lib/identity-content/serverContent";
 import JsonLdScript from "@/lib/structured-data/json-ld";
 import { buildProfilePageJsonLd } from "@/lib/structured-data/profile";
 import type { Metadata } from "next";
@@ -77,16 +79,6 @@ const normalizeSearchParams = (
     }
     return acc;
   }, {} as UserSearchParams);
-};
-
-const serializeSearchParams = (query: UserSearchParams): string => {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    for (const entry of Array.isArray(value) ? value : [value]) {
-      if (entry !== undefined) params.append(key, entry);
-    }
-  }
-  return params.toString();
 };
 
 const isNotFoundError = (error: unknown): boolean => {
@@ -195,11 +187,6 @@ export function createUserTabPage<
       getUserPageProfile(user),
     ]);
     const query: UserSearchParams = normalizeSearchParams(resolvedSearchParams);
-    const needsXtdhDefault = subroute === "xtdh" && query["tab"] === undefined;
-    if (needsXtdhDefault) {
-      query["tab"] = "granted";
-    }
-
     const needsRedirect = userPageNeedsRedirect({
       profile,
       req: { query: { ...query, user } },
@@ -208,11 +195,6 @@ export function createUserTabPage<
 
     if (needsRedirect) {
       return redirect(needsRedirect.redirect.destination);
-    }
-    if (needsXtdhDefault) {
-      return redirect(
-        `/${encodeURIComponent(user)}/xtdh?${serializeSearchParams(query)}`
-      );
     }
 
     const headerStatePromise = getUserPageHeaderState(
@@ -304,7 +286,13 @@ export function createUserTabPage<
       );
     }
     const profile = profileResult.profile;
-    const publicBio = await publicBioPromise;
+    // The description and card follow what the page shows: the identity's
+    // profile document where it has one, read once with the header's read.
+    const [publicBio, content] = await Promise.all([
+      publicBioPromise,
+      readPageIdentityContent(profile),
+    ]);
+    const shown = drawnContentOf(profile, publicBio, content);
     const canonicalUser = profile.handle ?? profile.primary_wallet;
     const canonicalUserPath = canonicalUser
       ? `/${encodeURIComponent(canonicalUser)}`
@@ -314,7 +302,9 @@ export function createUserTabPage<
         ? `${canonicalUserPath}/${subroute}`
         : canonicalUserPath;
     return getAppMetadata(
-      getMetadataForUserPage(profile, subroute, publicBio),
+      getMetadataForUserPage(profile, subroute, shown.about, {
+        sitePicture: shown.sitePicture,
+      }),
       {
         canonicalPath,
         robots: {

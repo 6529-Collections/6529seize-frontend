@@ -37,15 +37,27 @@ const TAB_DEFINITIONS = [
     route: "curations",
   },
   {
+    id: "wallets",
+    titleKey: "user.profile.tabs.wallets",
+    route: "wallets",
+  },
+  {
+    // On every identity's page, for every visitor.
+    id: "validators",
+    titleKey: "user.profile.tabs.validators",
+    route: "validators",
+  },
+  {
     id: "collected",
     titleKey: "user.profile.tabs.collected",
     route: "collected",
   },
   {
-    id: "xtdh",
-    titleKey: "user.profile.tabs.xtdh",
-    route: "xtdh",
-    badgeKey: "user.profile.tabs.badges.beta",
+    id: "subscriptions",
+    titleKey: "user.profile.tabs.subscriptions",
+    route: "subscriptions",
+    isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
+      !hideSubscriptions,
   },
   {
     id: "proxy",
@@ -57,11 +69,14 @@ const TAB_DEFINITIONS = [
       isOwnProfile || getChainGatewayUrl() !== null,
   },
   {
-    id: "subscriptions",
-    titleKey: "user.profile.tabs.subscriptions",
-    route: "subscriptions",
-    isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
-      !hideSubscriptions,
+    id: "control",
+    titleKey: "user.profile.tabs.control",
+    route: "control",
+  },
+  {
+    id: "history",
+    titleKey: "user.profile.tabs.history",
+    route: "history",
   },
 ] as const satisfies readonly UserPageTabDefinition[];
 

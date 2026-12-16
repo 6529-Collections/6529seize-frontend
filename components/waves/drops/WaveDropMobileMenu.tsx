@@ -43,6 +43,8 @@ import WaveDropBookmarkAction from "./WaveDropBookmarkAction";
 import WaveDropMobileMenuCopyText from "./WaveDropMobileMenuCopyText";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
+import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
+import WaveDropActionsDisqualify from "./WaveDropActionsDisqualify";
 import WaveDropMobileMenuReactionPicker from "./WaveDropMobileMenuReactionPicker";
 import WaveDropDocumentationAction from "./WaveDropDocumentationAction";
 import DropSignatureDialog from "./signature/DropSignatureDialog";
@@ -125,6 +127,7 @@ function WaveDropMobileMenuAuthenticatedActions({
   closeMenu,
   showVoting,
   onReport,
+  onDisqualify,
   onShowSignature,
   showOnlyQuickRemove,
 }: {
@@ -152,6 +155,7 @@ function WaveDropMobileMenuAuthenticatedActions({
   readonly closeMenu: () => void;
   readonly showVoting: boolean;
   readonly onReport: () => void;
+  readonly onDisqualify: () => void;
   readonly onShowSignature: () => void;
   readonly showOnlyQuickRemove: boolean;
 }) {
@@ -334,6 +338,7 @@ function WaveDropMobileMenuAuthenticatedActions({
       {canDelete && (
         <WaveDropMobileMenuDelete drop={drop} onDropDeleted={closeMenu} />
       )}
+      <WaveDropActionsDisqualify drop={drop} mobile onSelect={onDisqualify} />
       <ContentModerationDropActions drop={drop} mobile onReport={onReport} />
     </>
   );
@@ -385,6 +390,7 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
   const reactionButtonRef = useRef<HTMLButtonElement>(null);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isSignatureOpen, setIsSignatureOpen] = useState(false);
+  const [isDisqualifyOpen, setIsDisqualifyOpen] = useState(false);
   const [replyHandoff, setReplyHandoff] = useState(false);
   const curationsDialogTimeoutRef = useRef<ReturnType<
     typeof setTimeout
@@ -621,6 +627,10 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
                       closeMenu();
                       setIsReportOpen(true);
                     }}
+                    onDisqualify={() => {
+                      closeMenu();
+                      setIsDisqualifyOpen(true);
+                    }}
                     onShowSignature={() => {
                       closeMenu();
                       setIsSignatureOpen(true);
@@ -658,6 +668,12 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
         isOpen={isSignatureOpen}
         onClose={() => setIsSignatureOpen(false)}
       />
+      {isDisqualifyOpen && (
+        <ChainEntryDisqualifyDialog
+          drop={drop}
+          onClose={() => setIsDisqualifyOpen(false)}
+        />
+      )}
     </>
   );
 };

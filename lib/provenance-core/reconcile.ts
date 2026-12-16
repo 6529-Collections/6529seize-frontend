@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/reconcile.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/reconcile.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -7,7 +7,7 @@ import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
 import { legacyGetReleaseAbi } from "./abi/legacy";
 import { parseCidV1 } from "./cid";
 import { decodeUtf8Strict, parseStrictJson, type JsonValue } from "./jcs";
-import { blockFor, multi, multiSettled } from "./read";
+import { blockFor, checkCount, MAX_VERSIONS_PER_CALL, multi, MULTICALL_CHUNK, multiSettled } from "./read";
 import { readBuild, releaseHasSealedBy, revertErrorName, type Version } from "./registry";
 import { canonicalizationAliasesFor } from "./config/registries";
 import {
@@ -75,6 +75,14 @@ export interface ReconcileOptions {
    * `canonicalizationAliasesFor` for the client's chain and the registry.
    */
   aliases?: CanonicalizationAliases | undefined;
+  /**
+   * The most versions one eth_call reads when the rows' versions are read, across the `getVersions`
+   * calls Multicall3 batches into it; 500 by default. Each `getVersions` call reads at most 50
+   * versions, or this many when it is fewer. Below 50, a subject with more versions than this is read
+   * outside the batch, by a search of sequential `getVersion` calls and paged reads, which takes many
+   * more round trips on a release with many such subjects.
+   */
+  maxVersionsPerCall?: number | undefined;
 }
 
 export interface Reconciliation {
@@ -172,6 +180,8 @@ export async function reconcileRelease(
     typeof blockOrOptions === "bigint" ? { blockNumber: blockOrOptions } : (blockOrOptions ?? {});
   if (o.diagnosticRows !== undefined && (!Number.isSafeInteger(o.diagnosticRows) || o.diagnosticRows < 0))
     throw new RangeError(`diagnosticRows must be a whole number of rows; it is ${o.diagnosticRows}.`);
+  const perCall = checkCount("maxVersionsPerCall", o.maxVersionsPerCall ?? MAX_VERSIONS_PER_CALL, 1);
+  const pageSize = Math.min(50, perCall);
   const block = await blockFor(client, o.blockNumber);
   const aliases = o.aliases ?? canonicalizationAliasesFor(await client.getChainId(), registry);
   const withSealedBy = releaseHasSealedBy(await readBuild(client, registry, block));
@@ -269,13 +279,34 @@ export async function reconcileRelease(
       if (v.sequence >= release.firstSequence && v.sequence <= lastSequence)
         bySequence.set(v.sequence, { subjectId, v });
   };
-  const small = ids.filter((_, k) => counts[k] !== undefined && counts[k] <= 50);
-  const pages = await multi<readonly Version[]>(
-    client,
-    small.map((id) => ({ address: registry, abi, functionName: "getVersions", args: [id, 1, 50] })),
-    block,
+  // A subject with at most one page of versions is read whole, in groups of calls that together
+  // read at most `perCall` versions.
+  const small = ids.flatMap((id, k) =>
+    counts[k] !== undefined && counts[k] <= pageSize ? [{ id, count: counts[k] }] : [],
   );
-  small.forEach((id, k) => keep(id, pages[k]!));
+  for (let i = 0; i < small.length;) {
+    let end = i;
+    let versions = 0;
+    while (
+      end < small.length &&
+      end - i < MULTICALL_CHUNK &&
+      (end === i || versions + small[end]!.count <= perCall)
+    )
+      versions += small[end++]!.count;
+    const group = small.slice(i, end);
+    const pages = await multi<readonly Version[]>(
+      client,
+      group.map(({ id }) => ({
+        address: registry,
+        abi,
+        functionName: "getVersions",
+        args: [id, 1, pageSize],
+      })),
+      block,
+    );
+    group.forEach(({ id }, k) => keep(id, pages[k]!));
+    i = end;
+  }
   const getVersion = async (id: Hex, n: number) =>
     (await client.readContract({
       address: registry,
@@ -286,7 +317,7 @@ export async function reconcileRelease(
     })) as Version;
   for (const [k, id] of ids.entries()) {
     const count = counts[k];
-    if (count === undefined || count <= 50) continue;
+    if (count === undefined || count <= pageSize) continue;
     let lo = 1;
     let hi = count + 1;
     while (lo < hi) {
@@ -294,12 +325,12 @@ export async function reconcileRelease(
       if ((await getVersion(id, mid)).sequence < release.firstSequence) lo = mid + 1;
       else hi = mid;
     }
-    for (let from = lo; from <= count; from += 50) {
+    for (let from = lo; from <= count; from += pageSize) {
       const page = (await client.readContract({
         address: registry,
         abi,
         functionName: "getVersions",
-        args: [id, from, 50],
+        args: [id, from, pageSize],
         blockNumber: block,
       })) as readonly Version[];
       keep(id, page);

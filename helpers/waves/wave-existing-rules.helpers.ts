@@ -69,7 +69,7 @@ const getWaveScopeRow = ({
 
 const getWaveCreditLabel = (
   creditType: ApiWaveCreditType | null | undefined
-): string => WAVE_VOTING_LABELS[creditType ?? ApiWaveCreditType.TdhPlusXtdh];
+): string => WAVE_VOTING_LABELS[creditType ?? ApiWaveCreditType.Tdh];
 
 const getWaveOverviewSection = ({
   wave,

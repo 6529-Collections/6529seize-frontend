@@ -21,10 +21,13 @@ import useIsMobileScreen from "@/hooks/isMobileScreen";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useAuth } from "@/components/auth/Auth";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
+  useChainPollsActive,
   useWaveMovedToChain,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
+import { CHAIN_POLL_NOT_IN_DESKTOP } from "@/lib/chain-waves/pollWriters";
 import { createDropGifPickerLoader } from "./CreateDropGifPickerLoader";
 import LazyCreateDropGifPicker from "./LazyCreateDropGifPicker";
 import StormButton from "./StormButton";
@@ -102,12 +105,20 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
     const actionTrayId = useId();
     const pollsNotOpenReasonId = useId();
     const tooltipScopeId = useId();
-    // New polls move to the 6529 Network. A poll already in the draft stays,
-    // so it can be removed, and sending refuses it instead of dropping it.
-    const pollsPausedForMove = useWavesWritesPaused();
-    // In a wave that moved, the poll button stays and says why new polls
-    // can't be made here yet, instead of disappearing.
-    const pollsNotOpenHere = useWaveMovedToChain() && pollsPausedForMove;
+    // New polls move to the 6529 Network, and open there with their own
+    // flag. Until then a poll already in the draft stays, so it can be
+    // removed, and sending refuses it instead of dropping it.
+    const pollsPausedForMove = useWavesWritesPaused("newPolls");
+    const movedToChain = useWaveMovedToChain();
+    // Polls made on the 6529 Network aren't signed in 6529 Desktop yet.
+    const chainPolls = useChainPollsActive();
+    const inDesktop = useIsDesktopBrowserWallet();
+    const pollsNotInDesktop = chainPolls && inDesktop;
+    const pollsOpen = !pollsPausedForMove && !pollsNotInDesktop;
+    // In a wave that moved, and in 6529 Desktop, the poll button stays and
+    // says why new polls can't be made here yet, instead of disappearing.
+    const pollsNotOpenHere =
+      (movedToChain && pollsPausedForMove) || pollsNotInDesktop;
     const { setToast } = useAuth();
     const addGifLabel = t(locale, "waves.gifPicker.open");
     const showActionsLabel = t(locale, "waves.composer.actions.show");
@@ -232,10 +243,12 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
     const isCompactToggleRequired =
       (isDropMode && isRequiredMetadataMissing) || isRequiredMediaMissing;
 
-    const pollsNotOpenReason = `${t(locale, "wavesMove.pollsNotOpen")} ${t(
-      locale,
-      "wavesMove.chainPolls"
-    )}`;
+    const pollsNotOpenReason = pollsNotInDesktop
+      ? CHAIN_POLL_NOT_IN_DESKTOP
+      : `${t(locale, "wavesMove.pollsNotOpen")} ${t(
+          locale,
+          "wavesMove.chainPolls"
+        )}`;
     const showPollsNotOpen = () =>
       setToast({ message: pollsNotOpenReason, type: "warning" });
     const notOpenPollAction =
@@ -265,7 +278,7 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
         </>
       ) : null;
     const pollAction =
-      canCreatePoll && !isPollActive && !pollsPausedForMove ? (
+      canCreatePoll && !isPollActive && pollsOpen ? (
         <>
           <button
             type="button"
@@ -356,7 +369,7 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
                           </span>
                         }
                       />
-                      {canCreatePoll && !pollsPausedForMove && (
+                      {canCreatePoll && pollsOpen && (
                         <CompactComposerActionButton
                           label={pollLabel}
                           disabled={isStormMode}

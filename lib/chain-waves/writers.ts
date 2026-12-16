@@ -7,7 +7,10 @@ import {
   OP_VOTE_SET,
   type ChainActor,
 } from "@/lib/chain-identity/identityOps";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  withNonceRedraft,
+} from "@/lib/chain-identity/operation";
 import type { InBlockAbout } from "./inBlock";
 import {
   wavesGateway,
@@ -26,6 +29,7 @@ import {
   type ChainOperationRequest,
 } from "./ops";
 import {
+  assertGatewayReady,
   identityOfWallet,
   runChainWrite,
   sessionOrWalletSigning,
@@ -230,7 +234,9 @@ function assertVoteTakeable(
     refuse("This decision isn't open.");
   }
   if (decision.due) {
-    refuse("This decision is counting its result. Try again in a few minutes.");
+    refuse(
+      "This decision's result hasn't been counted yet, so this can't change until it is."
+    );
   }
   const start = asNumber(decision.config["votingStart"]) ?? 0;
   const end = asNumber(decision.config["votingEnd"]) ?? 0;
@@ -268,7 +274,8 @@ function assertVoteTakeable(
  * vote sent. Resolves "sent" once a block holds it, or "unchanged" when
  * `amount` already is the vote.
  */
-export async function writeChainVote(
+async function writeChainVoteOnce(
+  again: boolean,
   config: Config,
   wallet: Hex,
   input: {
@@ -278,6 +285,7 @@ export async function writeChainVote(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
+  await assertGatewayReady(signal, { signed: again });
   const voter = await identityOfWallet(wallet, signal);
   const versions = await readEntryVersions(input.dropId, signal);
   const entry = versions.latest;
@@ -474,7 +482,8 @@ function assertBallotTakeable(
  * option numbers, from 1). The ballot belongs to the TDH cluster; the last
  * one set stands.
  */
-export async function writeChainPollBallot(
+async function writeChainPollBallotOnce(
+  again: boolean,
   config: Config,
   wallet: Hex,
   input: {
@@ -483,6 +492,7 @@ export async function writeChainPollBallot(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<void> {
+  await assertGatewayReady(signal, { signed: again });
   const voter = await identityOfWallet(wallet, signal);
   const poll = await resolvePoll(input.pollId, signal);
   const selection = pollSelection(input.optionNumbers);
@@ -530,7 +540,8 @@ export async function writeChainPollBallot(
 }
 
 /** Sets the identity's wave REP for a wave and category to `value`. */
-export async function writeChainWaveRating(
+async function writeChainWaveRatingOnce(
+  again: boolean,
   config: Config,
   wallet: Hex,
   input: {
@@ -540,6 +551,7 @@ export async function writeChainWaveRating(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<void> {
+  await assertGatewayReady(signal, { signed: again });
   const rater = await identityOfWallet(wallet, signal);
   const wave = await resolveWave(input.waveId, signal);
   // The chain refuses a wave's controller rating it (SELF_RATING) only in a
@@ -575,4 +587,40 @@ export async function writeChainWaveRating(
     signal,
     input.onWalletFee
   );
+}
+
+/*
+ * Each writer reads what it changes (the vote, the ballot or the rating it
+ * replaces) before it signs. When the chain refuses the nonce this browser
+ * asked for because another device or tab went first, the whole write runs
+ * once more: it reads again, then drafts and signs.
+ */
+
+/**
+ * A writer's arguments after `again`, which is true on the second run: a
+ * hold then says nothing was sent, since the first run's draft was signed.
+ */
+type AfterAgain<F> = F extends (again: boolean, ...rest: infer R) => unknown
+  ? R
+  : never;
+
+/** `writeChainVoteOnce`, run once more after a nonce another write took. */
+export function writeChainVote(
+  ...args: AfterAgain<typeof writeChainVoteOnce>
+): Promise<ChainVoteResult> {
+  return withNonceRedraft((again) => writeChainVoteOnce(again, ...args));
+}
+
+/** `writeChainPollBallotOnce`, run again after a nonce another write took. */
+export function writeChainPollBallot(
+  ...args: AfterAgain<typeof writeChainPollBallotOnce>
+): Promise<void> {
+  return withNonceRedraft((again) => writeChainPollBallotOnce(again, ...args));
+}
+
+/** `writeChainWaveRatingOnce`, run again after a nonce another write took. */
+export function writeChainWaveRating(
+  ...args: AfterAgain<typeof writeChainWaveRatingOnce>
+): Promise<void> {
+  return withNonceRedraft((again) => writeChainWaveRatingOnce(again, ...args));
 }

@@ -1,22 +1,13 @@
-import { SortDirection } from "@/entities/ISort";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 
-import type {
-  GrantedActiveFilter,
-  GrantedFilterStatus,
-  GrantedFilterStatuses,
-  GrantedSortField,
-  GrantedTab,
-} from "./types";
+import type { GrantedFilterStatus, GrantedFilterStatuses } from "./types";
 
 // DEFAULT_STATUSES represents the canonical "all statuses" sentinel ("ALL" only).
 // It is distinct from DEFAULT_FILTER_STATUSES, which reflects the actual UI default.
 export const DEFAULT_STATUS: GrantedFilterStatus = "ALL";
 const DEFAULT_STATUSES: GrantedFilterStatuses = [DEFAULT_STATUS];
-export const DEFAULT_SORT_FIELD: GrantedSortField = "created_at";
-export const DEFAULT_DIRECTION = SortDirection.DESC;
 
-export const STATUS_LABELS: Record<GrantedFilterStatus, string> = {
+const STATUS_LABELS: Record<GrantedFilterStatus, string> = {
   ALL: "All statuses",
   PENDING: "Pending",
   FAILED: "Failed",
@@ -32,27 +23,7 @@ const BASE_STATUS_ITEMS = [
   { key: "GRANTED", label: STATUS_LABELS.GRANTED, value: "GRANTED" },
 ] as const satisfies ReadonlyArray<CommonSelectItem<GrantedFilterStatus>>;
 
-export const GRANTED_TABS = [
-  { key: "ACTIVE", label: "Active", value: "ACTIVE" },
-  { key: "PENDING", label: "Pending", value: "PENDING" },
-  { key: "REVOKED", label: "Revoked", value: "REVOKED" },
-  { key: "FAILED", label: "Failed", value: "FAILED" },
-] as const satisfies ReadonlyArray<CommonSelectItem<GrantedTab>>;
-
-export const GRANTED_ACTIVE_FILTERS = [
-  { key: "ALL", label: "All", value: "ALL" },
-  { key: "ENDED", label: "Ended", value: "ENDED" },
-  { key: "ACTIVE", label: "Active", value: "ACTIVE" },
-  { key: "NOT_STARTED", label: "Not Started", value: "NOT_STARTED" },
-] as const satisfies ReadonlyArray<CommonSelectItem<GrantedActiveFilter>>;
-
 const STATUS_ORDER = BASE_STATUS_ITEMS.map((item) => item.value);
-const SORT_ITEMS = [
-  { key: "created_at", label: "Created At", value: "created_at" },
-  { key: "valid_from", label: "Valid From", value: "valid_from" },
-  { key: "valid_to", label: "Valid To", value: "valid_to" },
-  { key: "tdh_rate", label: "TDH Rate", value: "tdh_rate" },
-] as const satisfies ReadonlyArray<CommonSelectItem<GrantedSortField>>;
 
 /**
  * Normalizes user-provided statuses.
@@ -106,100 +77,10 @@ export function serializeNormalizedUserPageXtdhGrantedListStatuses(
   return normalizedStatuses.join(",");
 }
 
-export function areAllGrantedStatuses(
-  statuses: GrantedFilterStatuses
-): boolean {
-  return areAllGrantedStatusesNormalized(normalizeGrantedStatuses(statuses));
-}
-
 export function areAllGrantedStatusesNormalized(
   normalizedStatuses: GrantedFilterStatuses
 ): boolean {
   return (
     normalizedStatuses.length === 1 && normalizedStatuses[0] === DEFAULT_STATUS
   );
-}
-
-export function parseUserPageXtdhGrantedListSortField(
-  value: string | null
-): GrantedSortField {
-  if (!value) return DEFAULT_SORT_FIELD;
-  const normalized = value.trim().toLowerCase();
-  return (
-    SORT_ITEMS.find((item) => item.value === normalized)?.value ??
-    DEFAULT_SORT_FIELD
-  );
-}
-
-export function parseUserPageXtdhGrantedListSortDirection(
-  value: string | null
-): SortDirection {
-  if (!value) return DEFAULT_DIRECTION;
-  const normalized = value.trim().toUpperCase();
-  return normalized === SortDirection.ASC
-    ? SortDirection.ASC
-    : SortDirection.DESC;
-}
-
-export function normalizeUserPageXtdhGrantedListSortDirection(
-  value: SortDirection | string
-): SortDirection {
-  const normalized =
-    typeof value === "string" ? value.trim().toUpperCase() : value;
-  return normalized === SortDirection.ASC
-    ? SortDirection.ASC
-    : SortDirection.DESC;
-}
-
-type GrantedApiParams = {
-  readonly statuses: GrantedFilterStatuses;
-  readonly validFromGt?: number | undefined;
-  readonly validFromLt?: number | undefined;
-  readonly validToGt?: number | undefined;
-  readonly validToLt?: number | undefined;
-};
-
-const getActiveTabApiParams = (
-  subFilter: GrantedActiveFilter,
-  now: number
-): GrantedApiParams => {
-  switch (subFilter) {
-    case "ENDED":
-      return { statuses: ["GRANTED"], validToLt: now };
-    case "ACTIVE":
-      // Active: Started (validFrom < now) AND (Not ended (validTo > now) OR validTo is null)
-      // API supports validToGt including nulls.
-      return {
-        statuses: ["GRANTED"],
-        validFromLt: now,
-        validToGt: now,
-      };
-    case "NOT_STARTED":
-      return { statuses: ["GRANTED"], validFromGt: now };
-    case "ALL":
-    default:
-      return { statuses: ["GRANTED"] };
-  }
-};
-
-export function getApiParamsFromFilters(
-  tab: GrantedTab,
-  subFilter: GrantedActiveFilter
-): GrantedApiParams {
-  const now = Date.now();
-
-  if (tab === "ACTIVE") {
-    return getActiveTabApiParams(subFilter, now);
-  }
-
-  switch (tab) {
-    case "PENDING":
-      return { statuses: ["PENDING"] };
-    case "REVOKED":
-      return { statuses: ["DISABLED"] };
-    case "FAILED":
-      return { statuses: ["FAILED"] };
-    default:
-      return { statuses: ["GRANTED"] };
-  }
 }

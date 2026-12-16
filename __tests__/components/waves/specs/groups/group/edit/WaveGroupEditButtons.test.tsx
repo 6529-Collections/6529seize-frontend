@@ -1,5 +1,11 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import WaveGroupEditButtons from "@/components/waves/specs/groups/group/edit/WaveGroupEditButtons";
 import { WaveGroupType } from "@/components/waves/specs/groups/group/WaveGroup.types";
@@ -12,6 +18,19 @@ import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 
 const mockSubmitInlineGroup = jest.fn();
+// The 6529 Network's side of a moved wave: off unless a test turns it on.
+const mockChain = {
+  onChain: false,
+  canSign: false,
+  controller: false,
+  saveGroup: jest.fn(),
+  createGroup: jest.fn(),
+  replaceGroup: jest.fn(),
+};
+const onGroupChanged = jest.fn();
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => mockChain,
+}));
 const mockValidateWaveGroups = jest.fn();
 const mockHideUnattachedClone = jest.fn();
 const mockUseWaveGroupCriteria = jest.fn();
@@ -76,6 +95,10 @@ jest.mock(
   () =>
     function MockGroupAssignmentDialog(props: any) {
       mockInlinePanelProps = props;
+      const { useNetworkGroup } = jest.requireActual(
+        "@/components/groups/assignment/networkGroupContext"
+      );
+      const networkGroup: boolean = useNetworkGroup();
       const selectedGroup = createFullGroup("selected-group", { level: 10 });
       const payload = {
         name: "Draft Group",
@@ -84,7 +107,21 @@ jest.mock(
       };
 
       return (
-        <div data-testid="inline-panel" data-start-mode={props.startMode}>
+        <div
+          data-testid="inline-panel"
+          data-start-mode={props.startMode}
+          data-network-group={String(networkGroup)}
+        >
+          {props.onReplaceGroup && (
+            <button
+              type="button"
+              onClick={() => {
+                void props.onReplaceGroup(payload);
+              }}
+            >
+              change group everywhere
+            </button>
+          )}
           {props.beforePanel}
           <span>{props.selectedGroup?.name ?? props.defaultLabel}</span>
           <button
@@ -146,6 +183,7 @@ function createFullGroup(
 ): ApiGroupFull {
   return {
     id,
+    chain_id: null,
     name: id,
     group: {
       tdh: {
@@ -257,7 +295,7 @@ const onWaveCreated = jest.fn();
 const wrapper = ({ children }: { readonly children: React.ReactNode }) => (
   <AuthContext.Provider value={auth}>
     <ReactQueryWrapperContext.Provider
-      value={{ onWaveCreated, onGroupCreate: jest.fn() } as any}
+      value={{ onWaveCreated, onGroupCreate: jest.fn(), onGroupChanged } as any}
     >
       {children}
     </ReactQueryWrapperContext.Provider>
@@ -269,6 +307,7 @@ describe("WaveGroupEditButtons", () => {
     jest.clearAllMocks();
     mockInlinePanelProps = null;
     auth.requestAuth.mockResolvedValue({ success: true });
+    mockChain.onChain = false;
     mutateAsync.mockResolvedValue({});
     mockConvertWaveToUpdateWave.mockReturnValue({
       name: "Wave 1",
@@ -563,6 +602,235 @@ describe("WaveGroupEditButtons", () => {
     );
   });
 
+  describe("changing the group in place", () => {
+    const criteriaOf = (group: ApiGroupFull) => ({
+      criteria: {
+        group,
+        includedWallets: ["0xincluded"],
+        excludedWallets: ["0xexcluded"],
+      },
+      isLoading: false,
+      isError: false,
+      retry: jest.fn(),
+    });
+
+    it("offers it for a group the connected identity made, with the 6529.io editor's options", () => {
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+
+      expect(mockInlinePanelProps.onReplaceGroup).toEqual(expect.any(Function));
+      expect(screen.getByTestId("inline-panel")).toHaveAttribute(
+        "data-network-group",
+        "false"
+      );
+    });
+
+    it("doesn't offer it for someone else's group", () => {
+      mockUseWaveGroupCriteria.mockReturnValue(
+        criteriaOf({
+          ...createFullGroup("chat-group"),
+          created_by: { id: "profile-2", handle: "bob" } as any,
+        })
+      );
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+
+      expect(mockInlinePanelProps.onReplaceGroup).toBeUndefined();
+    });
+
+    it("changes the group on 6529.io under its own id and name, so the wave isn't updated", async () => {
+      mockSubmitInlineGroup.mockResolvedValue({
+        ok: true,
+        group: createFullGroup("chat-group", { level: 5 }),
+        published: true,
+      });
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("change group everywhere"));
+
+      await waitFor(() => expect(onWaveCreated).toHaveBeenCalled());
+      expect(mockSubmitInlineGroup).toHaveBeenCalledWith({
+        payload: expect.objectContaining({
+          name: "chat-group",
+          is_private: true,
+        }),
+        previousGroup: expect.objectContaining({ id: "chat-group" }),
+        currentHandle: "alice",
+      });
+      expect(onGroupChanged).toHaveBeenCalledWith({ groupId: "chat-group" });
+      expect(mutateAsync).not.toHaveBeenCalled();
+      expect(mockValidateWaveGroups).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument();
+    });
+
+    it("keeps the editor open and says so when 6529.io refuses the change", async () => {
+      mockSubmitInlineGroup.mockResolvedValue({
+        ok: false,
+        reason: "api",
+        error: "You are not allowed to change group chat-group.",
+      });
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("change group everywhere"));
+
+      await waitFor(() =>
+        expect(auth.setToast).toHaveBeenCalledWith({
+          type: "error",
+          title: "Couldn't change this group.",
+          description: "Nothing changed. Check the group setup and try again.",
+          details: "You are not allowed to change group chat-group.",
+        })
+      );
+      expect(onWaveCreated).not.toHaveBeenCalled();
+      expect(onGroupChanged).not.toHaveBeenCalled();
+      expect(screen.getByTestId("inline-panel")).toBeInTheDocument();
+    });
+
+    it("says nothing when the person cancels signing in", async () => {
+      mockSubmitInlineGroup.mockResolvedValue({
+        ok: false,
+        reason: "auth",
+        error: "Authentication was cancelled.",
+      });
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("change group everywhere"));
+
+      await waitFor(() => expect(mockSubmitInlineGroup).toHaveBeenCalled());
+      expect(auth.setToast).not.toHaveBeenCalled();
+      expect(screen.getByTestId("inline-panel")).toBeInTheDocument();
+    });
+
+    describe("in a wave on the 6529 Network", () => {
+      beforeEach(() => {
+        mockChain.onChain = true;
+        mockChain.replaceGroup.mockResolvedValue({
+          groupId: `0x${"9a".repeat(32)}`,
+          txId: `0x${"79".repeat(32)}`,
+          docCid: `0x${"01".repeat(36)}`,
+        });
+      });
+
+      it("shows the editor only the options a group there can hold", () => {
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+
+        expect(screen.getByTestId("inline-panel")).toHaveAttribute(
+          "data-network-group",
+          "true"
+        );
+      });
+
+      it("signs GROUP_REPLACE with the wallet and sets nothing on the wave", async () => {
+        mockUseWaveGroupCriteria.mockReturnValue(
+          criteriaOf({
+            ...createFullGroup("chat-group"),
+            chain_id: "0xchain-group",
+          })
+        );
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        fireEvent.click(screen.getByText("change group everywhere"));
+
+        await waitFor(() => expect(onWaveCreated).toHaveBeenCalled());
+        expect(mockChain.replaceGroup).toHaveBeenCalledWith(
+          "0xchain-group",
+          expect.objectContaining({ name: "chat-group", is_private: true })
+        );
+        expect(onGroupChanged).toHaveBeenCalledWith({ groupId: "chat-group" });
+        expect(auth.setToast).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "success" })
+        );
+        expect(mockChain.saveGroup).not.toHaveBeenCalled();
+        expect(mockChain.createGroup).not.toHaveBeenCalled();
+        expect(mockSubmitInlineGroup).not.toHaveBeenCalled();
+        expect(auth.requestAuth).not.toHaveBeenCalled();
+        expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument();
+      });
+
+      it("says a change that changes nothing as news, not a failure, and closes", async () => {
+        mockChain.replaceGroup.mockResolvedValue(null);
+        mockUseWaveGroupCriteria.mockReturnValue(
+          criteriaOf({
+            ...createFullGroup("chat-group"),
+            chain_id: "0xchain-group",
+          })
+        );
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        fireEvent.click(screen.getByText("change group everywhere"));
+
+        await waitFor(() =>
+          expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument()
+        );
+        expect(auth.setToast).toHaveBeenCalledTimes(1);
+        expect(auth.setToast).toHaveBeenCalledWith({
+          type: "info",
+          message:
+            "This group already is what you set on the 6529 Network, so there was nothing to sign.",
+        });
+        expect(mockChain.saveGroup).not.toHaveBeenCalled();
+        expect(mockChain.createGroup).not.toHaveBeenCalled();
+      });
+
+      it("keeps the editor open when the chain refuses the change", async () => {
+        mockChain.replaceGroup.mockRejectedValue(new Error("boom"));
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        fireEvent.click(screen.getByText("change group everywhere"));
+
+        await waitFor(() =>
+          expect(auth.setToast).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "error" })
+          )
+        );
+        expect(onWaveCreated).not.toHaveBeenCalled();
+        expect(onGroupChanged).not.toHaveBeenCalled();
+        expect(screen.getByTestId("inline-panel")).toBeInTheDocument();
+      });
+
+      it("doesn't offer it for a group that stays on 6529.io", () => {
+        mockUseWaveGroupCriteria.mockReturnValue(
+          criteriaOf({ ...createFullGroup("chat-group"), stays_on_site: true })
+        );
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+
+        expect(mockInlinePanelProps.onReplaceGroup).toBeUndefined();
+      });
+    });
+  });
+
   it("does not offer the Visibility shortcut to Admins", () => {
     render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.ADMIN} />, {
       wrapper,
@@ -575,5 +843,152 @@ describe("WaveGroupEditButtons", () => {
     expect(
       screen.queryByRole("button", { name: "Make wave public" })
     ).not.toBeInTheDocument();
+  });
+
+  describe("in a wave on the 6529 Network", () => {
+    const CHAIN_GROUP = `0x${"9a".repeat(32)}`;
+
+    beforeEach(() => {
+      mockChain.onChain = true;
+      mockChain.saveGroup.mockResolvedValue({
+        changed: true,
+        txId: `0x${"77".repeat(32)}`,
+        metadataCid: null,
+      });
+      mockChain.createGroup.mockResolvedValue({
+        groupId: CHAIN_GROUP,
+        txId: `0x${"78".repeat(32)}`,
+        docCid: `0x${"01".repeat(36)}`,
+      });
+    });
+
+    it("sets a chosen group with the wallet, not 6529.io's API", async () => {
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("select existing group"));
+
+      await waitFor(() =>
+        expect(mockChain.saveGroup).toHaveBeenCalledWith(
+          ["post"],
+          "selected-group"
+        )
+      );
+      await waitFor(() => expect(onWaveCreated).toHaveBeenCalled());
+      expect(auth.requestAuth).not.toHaveBeenCalled();
+      expect(mockValidateWaveGroups).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("makes a new group on the 6529 Network, then sets it", async () => {
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() =>
+        expect(mockChain.saveGroup).toHaveBeenCalledWith(["post"], CHAIN_GROUP)
+      );
+      expect(mockChain.createGroup).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Draft Group" })
+      );
+      expect(mockChain.createGroup.mock.invocationCallOrder[0]).toBeLessThan(
+        mockChain.saveGroup.mock.invocationCallOrder[0]!
+      );
+      // One toast, the wave's change saying how both went.
+      await waitFor(() => expect(auth.setToast).toHaveBeenCalledTimes(1));
+      expect(auth.setToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "success" })
+      );
+      expect(mockSubmitInlineGroup).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("sets nothing on the wave when the new group isn't made", async () => {
+      mockChain.createGroup.mockRejectedValue(new Error("boom"));
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() => expect(auth.setToast).toHaveBeenCalled());
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+    });
+
+    it("says a new group that isn't in a block yet is on its way, closes, and sets nothing", async () => {
+      const pending = new Error(
+        "Your group was sent to the 6529 Network but isn't in a block yet."
+      );
+      pending.name = "ChainEntryPendingError";
+      mockChain.createGroup.mockRejectedValue(pending);
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() =>
+        expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument()
+      );
+      expect(auth.setToast).toHaveBeenCalledTimes(1);
+      expect(auth.setToast).toHaveBeenCalledWith({
+        type: "info",
+        message:
+          "Your new group was sent to the 6529 Network but isn't in a block yet, so this wave doesn't use it. Saving it here again makes another group and costs another fee.",
+      });
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+      expect(onWaveCreated).not.toHaveBeenCalled();
+    });
+
+    it("sets the group it already made when setting it failed, without making another", async () => {
+      const declined = new Error("User rejected the request.");
+      declined.name = "UserRejectedRequestError";
+      mockChain.saveGroup.mockRejectedValueOnce(declined);
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(1));
+      // The declined prompt says nothing, and the editor stays open.
+      expect(screen.getByTestId("inline-panel")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(2));
+      expect(mockChain.createGroup).toHaveBeenCalledTimes(1);
+      expect(mockChain.saveGroup).toHaveBeenLastCalledWith(
+        ["post"],
+        CHAIN_GROUP
+      );
+      await waitFor(() => expect(onWaveCreated).toHaveBeenCalled());
+    });
+
+    it("makes the group again once the editor was closed", async () => {
+      const declined = new Error("User rejected the request.");
+      declined.name = "UserRejectedRequestError";
+      mockChain.saveGroup.mockRejectedValueOnce(declined);
+      render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+        wrapper,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(1));
+
+      act(() => {
+        mockInlinePanelProps.onClose();
+      });
+      await waitFor(() =>
+        expect(screen.queryByTestId("inline-panel")).not.toBeInTheDocument()
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByText("save edited criteria"));
+
+      await waitFor(() => expect(mockChain.saveGroup).toHaveBeenCalledTimes(2));
+      expect(mockChain.createGroup).toHaveBeenCalledTimes(2);
+    });
   });
 });

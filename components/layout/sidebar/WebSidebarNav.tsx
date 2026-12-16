@@ -16,6 +16,11 @@ import {
 } from "@/components/navigation/aiNavigation";
 import WatchTowerIcon from "@/components/common/icons/WatchTowerIcon";
 import {
+  isTransactionsNavigationActive,
+  showTransactionsNavigation,
+  TRANSACTIONS_NAVIGATION,
+} from "@/components/navigation/transactionsNavigation";
+import {
   DROP_FORGE_PATH,
   DROP_FORGE_TITLE,
 } from "@/components/drop-forge/drop-forge.constants";
@@ -481,6 +486,17 @@ const WebSidebarNav = React.forwardRef<
             label={AI_NAVIGATION.label}
           />
         </li>
+        {showTransactionsNavigation() && (
+          <li>
+            <WebSidebarNavItem
+              href={TRANSACTIONS_NAVIGATION.href}
+              icon={TRANSACTIONS_NAVIGATION.icon}
+              active={isTransactionsNavigationActive(safePathname)}
+              collapsed={isCollapsed}
+              label={TRANSACTIONS_NAVIGATION.label}
+            />
+          </li>
+        )}
 
         {aboutSection && renderExpandableSection(aboutSection)}
 

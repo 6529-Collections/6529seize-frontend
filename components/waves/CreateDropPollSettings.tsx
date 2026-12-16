@@ -10,6 +10,9 @@ interface CreateDropPollSettingsProps {
   readonly locale: SupportedLocale;
   readonly closingTimeInputId: string;
   readonly minClosingTime: string;
+  readonly maxClosingTime?: string | undefined;
+  /** A line under the anonymous choice, for a poll on the 6529 Network. */
+  readonly anonymousNote?: string | undefined;
   readonly closingTimeInputRef: RefObject<HTMLInputElement | null>;
   readonly responderScopeInputId: string;
   readonly anonymousInputId: string;
@@ -76,6 +79,8 @@ export default function CreateDropPollSettings({
   locale,
   closingTimeInputId,
   minClosingTime,
+  maxClosingTime,
+  anonymousNote,
   closingTimeInputRef,
   responderScopeInputId,
   anonymousInputId,
@@ -100,6 +105,7 @@ export default function CreateDropPollSettings({
             ref={closingTimeInputRef}
             type="datetime-local"
             min={minClosingTime}
+            max={maxClosingTime}
             value={draft.closingTime}
             disabled={disabled}
             onClick={onOpenClosingTimePicker}
@@ -131,6 +137,11 @@ export default function CreateDropPollSettings({
           label={t(locale, "waves.poll.composer.anonymous")}
           onChange={(checked) => onChange({ ...draft, anonymous: checked })}
         />
+        {anonymousNote !== undefined && (
+          <p className="tw-mb-0 tw-text-xs tw-leading-5 tw-text-iron-400">
+            {anonymousNote}
+          </p>
+        )}
       </div>
     </div>
   );

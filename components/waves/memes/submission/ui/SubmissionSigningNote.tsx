@@ -7,6 +7,8 @@ import { InformationCircleIcon } from "@heroicons/react/24/outline";
 
 /** What an edit's signature request shows, in place of the submission copy. */
 export interface SigningNoteCopy {
+  /** The note's first line; the submission's "No gas fee" line when unset. */
+  readonly notice?: string | undefined;
   readonly review: string;
   readonly wallets: string;
   readonly mismatch: string;
@@ -21,7 +23,9 @@ export function SubmissionSigningNote({
 
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-xs tw-leading-5 tw-text-iron-400">
-      <p className="tw-m-0">{t(locale, "memes.submission.signing.notice")}</p>
+      <p className="tw-m-0">
+        {copy?.notice ?? t(locale, "memes.submission.signing.notice")}
+      </p>
       <Popover>
         <PopoverButton
           type="button"

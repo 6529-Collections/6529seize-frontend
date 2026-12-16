@@ -62,10 +62,14 @@ const CHAIN_ENTRY_STAGE_LABEL: Record<
   sending: "Sending to the 6529 Network.",
 };
 
-/** What the composer shows while an entry is on its way, or held. */
+/**
+ * What the composer shows while an entry is on its way, or held. A poll
+ * says its own words while it is made (`preparing`).
+ */
 export function chainEntryStageLabel(
   locale: SupportedLocale,
-  stage: ChainEntryStage
+  stage: ChainEntryStage,
+  preparing: string = CHAIN_ENTRY_STAGE_LABEL.preparing
 ): string {
   if (stage === "in_block") {
     return inBlockWords(locale).stageDone;
@@ -73,7 +77,7 @@ export function chainEntryStageLabel(
   if (stage === "waiting") {
     return inBlockWords(locale).stageWaiting;
   }
-  return CHAIN_ENTRY_STAGE_LABEL[stage];
+  return stage === "preparing" ? preparing : CHAIN_ENTRY_STAGE_LABEL[stage];
 }
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;

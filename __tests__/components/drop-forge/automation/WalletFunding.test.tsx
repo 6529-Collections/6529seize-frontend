@@ -1,8 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import WalletFunding from "@/components/drop-forge/automation/WalletFunding";
 import type { ApiDropForgeSettings } from "@/generated/models/ApiDropForgeSettings";
+import type { SupportedLocale } from "@/i18n/locales";
 
 const mockPrepare = jest.fn();
+let mockLocale: SupportedLocale = "en-US";
+let mockReview: { fee: string } | null = null;
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
 jest.mock("wagmi", () => ({
   useChainId: () => 1,
   useSwitchChain: () => ({ switchChain: jest.fn(), isPending: false }),
@@ -11,7 +17,7 @@ jest.mock("@/components/drop-forge/automation/useWalletFunding", () => ({
   useWalletFunding: () => ({
     chain: { name: "Ethereum" },
     busy: false,
-    review: null,
+    review: mockReview,
     prepare: mockPrepare,
   }),
 }));
@@ -41,7 +47,25 @@ function show() {
   };
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockLocale = "en-US";
+  mockReview = null;
+});
+
+it("uses the same locale for the top-up amount and fee in the review", () => {
+  mockLocale = "de-DE";
+  const funding = <WalletFunding settings={settings} onConfirmed={jest.fn()} />;
+  const view = render(funding);
+  fireEvent.click(screen.getByRole("button", { name: "Top Up ETH" }));
+  const input = screen.getByRole("textbox", { name: "Amount (ETH)" });
+  fireEvent.change(input, { target: { value: "0.5" } });
+  mockReview = { fee: "0.0001" };
+  view.rerender(<WalletFunding settings={settings} onConfirmed={jest.fn()} />);
+  expect(screen.getByText("0,5 ETH")).toBeVisible();
+  expect(screen.getByText(/0,0001 ETH/)).toBeVisible();
+  expect(input).toHaveValue("0.5");
+});
 
 it("rejects letters, signs and extra decimal places without changing the amount", () => {
   const { input } = show();

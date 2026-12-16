@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -198,6 +198,9 @@ function withDeadline<T>(
   });
 }
 
+/** How long the sender waits for the wallet's eth_chainId after a receipt, in ms. */
+const CHAIN_READ_MS = 30_000;
+
 /**
  * Sends through any EIP-1193 provider: an injected browser wallet, WalletConnect, or 6529
  * Desktop's forwarding. When the wallet takes gas fields, gas comes from eth_estimateGas just
@@ -205,11 +208,16 @@ function withDeadline<T>(
  * Each send waits for its receipt, resolves with the hash and the receipt's logs, and throws on a
  * reverted transaction. An answer to eth_sendTransaction that is not 32 bytes of hex throws before
  * any wait, and a receipt counts only when its `transactionHash` is the hash sent and its `to` the
- * plan's registry. Every failure after the wallet returned the hash throws a ReceiptError that
- * carries it: no receipt within the timeout, an aborted signal, a provider that rejects the receipt
- * request, or a receipt for another transaction. The transaction may still be mined, dropped or
- * replaced, so read the subjects' version counts before sending again; a repeated publish reverts
- * on `expectedVersion`.
+ * plan's registry. The wallet answers the receipt request on the chain it is on, so after the
+ * receipt the sender reads the wallet's chain again, waiting up to 30 s and stopping on the signal:
+ * a chain other than the plan's, or a chainChanged event that names another chain at any time from
+ * the first chain check to that read, fails the send, and such an event during the receipt wait
+ * stops it at the next poll. An event that names the plan's chain fails nothing. Every
+ * failure after the wallet returned the hash throws a ReceiptError that carries it: no receipt
+ * within the timeout, an aborted signal, a provider that rejects the receipt request, a receipt for
+ * another transaction, or a chain change. The transaction may still be mined, dropped or replaced,
+ * or mined on another chain, so read the subjects' version counts before sending again; a repeated
+ * publish reverts on `expectedVersion`.
  */
 export function eip1193Sender(
   provider: Eip1193Provider,
@@ -220,7 +228,14 @@ export function eip1193Sender(
   const pollMs = w.pollMs ?? 2000;
   const timeoutMs = w.timeoutMs ?? 600_000;
 
-  async function waitForReceipt(hash: Hex, txIndex: number, to: Address): Promise<SentTx> {
+  // `moved` returns an error once the wallet has announced a chain change, and the wait stops
+  // with it at the next poll instead of polling a chain that is not the plan's.
+  async function waitForReceipt(
+    hash: Hex,
+    txIndex: number,
+    to: Address,
+    moved: () => ReceiptError | undefined,
+  ): Promise<SentTx> {
     const deadline = Date.now() + timeoutMs;
     const late = () =>
       w.signal?.aborted
@@ -236,12 +251,16 @@ export function eip1193Sender(
           );
     for (;;) {
       if (w.signal?.aborted || Date.now() > deadline) throw late();
+      const before = moved();
+      if (before) throw before;
       const receipt = (await withDeadline(
         provider.request({ method: "eth_getTransactionReceipt", params: [hash] }),
         deadline,
         w.signal,
         late,
       )) as { status: Hex; logs?: Log[]; transactionHash?: unknown; to?: unknown } | null;
+      const after = moved();
+      if (after) throw after;
       if (receipt) {
         // A wallet's receipt is believed only for the transaction it was asked about, so the logs
         // read from it, such as the opener's ReleaseOpened, are that transaction's.
@@ -286,15 +305,19 @@ export function eip1193Sender(
     capability,
     returnsLogs: true,
     async send(tx, plan) {
-      // The chain is checked before gas estimation and again just before the send, and a
-      // chainChanged event in between cancels the send. Where the wallet takes it, the transaction
-      // also names the plan's chain, so the wallet refuses it on any other chain.
+      // The chain is checked before gas estimation, again just before the send and once more after
+      // the receipt, and a chainChanged event that names another chain in between fails the send.
+      // Where the wallet takes it, the transaction also names the plan's chain, so the wallet
+      // refuses it on any other chain. Through Desktop forwarding it names none, so a chain change
+      // during the wallet's prompt is caught only by the listener and the check after the receipt.
+      // An event that names the plan's chain, such as one a provider sends again when its session
+      // refreshes, moves nothing. A change away and back sends one that names another chain first.
       const moved: { to?: unknown } = {};
       const onChainChanged = (id: unknown) => {
-        moved.to = id;
+        const n = typeof id === "number" ? id : typeof id === "string" ? Number(id) : Number.NaN;
+        if (n !== plan.chainId) moved.to = id;
       };
       provider.on?.("chainChanged", onChainChanged);
-      let answer: unknown;
       try {
         await checkChain(plan.chainId, moved, "");
         const base = { from: plan.from, to: tx.to, data: tx.data, value: "0x0" };
@@ -307,52 +330,95 @@ export function eip1193Sender(
           ...(gas ? { gas } : {}),
           ...(capability.setsChainId === false ? {} : { chainId: numberToHex(plan.chainId) }),
         };
-        answer = await provider.request({ method: "eth_sendTransaction", params: [request] });
+        const answer: unknown = await provider.request({ method: "eth_sendTransaction", params: [request] });
+        if (typeof answer !== "string" || !TX_HASH.test(answer))
+          throw new Error(
+            `The wallet answered eth_sendTransaction with ${shown(answer)}, which is not a transaction hash. It can have sent transaction ${tx.index + 1} all the same: check the wallet's activity before sending again.`,
+          );
+        const hash = answer as Hex;
+        // The hash exists from here on: an onSubmitted that throws does not lose it. The send waits
+        // for the receipt as usual and returns the callback's error with the hash, and sendPlan
+        // stops with a PublishError that carries both.
+        let observerFailed = false;
+        let observerError: unknown;
+        try {
+          w.onSubmitted?.(hash, tx);
+        } catch (e) {
+          observerFailed = true;
+          observerError = e;
+        }
+        // The receipt came from the chain the wallet is on. A wallet that changed chain, even one
+        // that changed back, may have sent the transaction on another chain, where the registry's
+        // address can hold no code and a call to it succeeds without running anything.
+        const changed = (where: string) =>
+          new ReceiptError(
+            `The wallet ${where} while transaction ${tx.index + 1} (${hash}) was pending, so its receipt need not be from chain ${plan.chainId}. Nothing was recorded as mined: check the transaction on chain ${plan.chainId} and read the subjects' version counts before sending again.`,
+            hash,
+            tx.index,
+          );
+        const announced = () => ("to" in moved ? changed(`changed chain to ${String(moved.to)}`) : undefined);
+        let sent: SentTx;
+        try {
+          sent = await waitForReceipt(hash, tx.index, plan.registry, announced);
+        } catch (e) {
+          if (e instanceof ReceiptError) throw e;
+          throw new ReceiptError(
+            `Transaction ${tx.index + 1} (${hash}) was submitted, but reading its receipt failed: ${(e as Error).message}`,
+            hash,
+            tx.index,
+            { cause: e },
+          );
+        }
+        // The chain read has its own bound and stops on the signal, so a wallet that answers the
+        // receipt and then nothing cannot hold the send after the transaction is mined.
+        const chainLate = () =>
+          new ReceiptError(
+            `Transaction ${tx.index + 1} (${hash}) has a receipt, but ${w.signal?.aborted ? "the wait was stopped" : `the wallet did not answer eth_chainId within ${CHAIN_READ_MS / 1000} s`} before its chain was read. Nothing was recorded as mined: check the transaction on chain ${plan.chainId} before sending again.`,
+            hash,
+            tx.index,
+          );
+        let chain: number;
+        try {
+          if (w.signal?.aborted) throw chainLate();
+          chain = Number(
+            await withDeadline(
+              provider.request({ method: "eth_chainId" }),
+              Date.now() + CHAIN_READ_MS,
+              w.signal,
+              chainLate,
+            ),
+          );
+        } catch (e) {
+          if (e instanceof ReceiptError) throw e;
+          throw new ReceiptError(
+            `Transaction ${tx.index + 1} (${hash}) has a receipt, but reading the wallet's chain after it failed: ${(e as Error).message}. Nothing was recorded as mined: check the transaction on chain ${plan.chainId} before sending again.`,
+            hash,
+            tx.index,
+            { cause: e },
+          );
+        }
+        const after = announced();
+        if (after) throw after;
+        if (chain !== plan.chainId) throw changed(`is on chain ${chain}`);
+        return observerFailed ? { ...sent, observerFailed, observerError } : sent;
       } finally {
-        // In its own try: a wallet whose removeListener throws after the send must not lose the
-        // hash, nor replace the error of a send that failed.
+        // In its own try: a wallet whose removeListener throws must not lose the hash, nor replace
+        // the error of a send that failed.
         try {
           provider.removeListener?.("chainChanged", onChainChanged);
         } catch {
           // The listener stays registered; it only records a chain change, and nothing reads it now.
         }
       }
-      if (typeof answer !== "string" || !TX_HASH.test(answer))
-        throw new Error(
-          `The wallet answered eth_sendTransaction with ${shown(answer)}, which is not a transaction hash. It can have sent transaction ${tx.index + 1} all the same: check the wallet's activity before sending again.`,
-        );
-      const hash = answer as Hex;
-      // The hash exists from here on: an onSubmitted that throws does not lose it. The send waits
-      // for the receipt as usual and returns the callback's error with the hash, and sendPlan
-      // stops with a PublishError that carries both.
-      let observerFailed = false;
-      let observerError: unknown;
-      try {
-        w.onSubmitted?.(hash, tx);
-      } catch (e) {
-        observerFailed = true;
-        observerError = e;
-      }
-      let sent: SentTx;
-      try {
-        sent = await waitForReceipt(hash, tx.index, plan.registry);
-      } catch (e) {
-        if (e instanceof ReceiptError) throw e;
-        throw new ReceiptError(
-          `Transaction ${tx.index + 1} (${hash}) was submitted, but reading its receipt failed: ${(e as Error).message}`,
-          hash,
-          tx.index,
-          { cause: e },
-        );
-      }
-      return observerFailed ? { ...sent, observerFailed, observerError } : sent;
     },
   };
 }
 
 /**
  * A sender built from a function, for a UI layer that already has one, such as wagmi's
- * sendTransaction plus waitForTransactionReceipt.
+ * sendTransaction plus waitForTransactionReceipt. The function resolves only once the transaction is
+ * mined and throws when it reverted: `sendPlan` records whatever it returns as mined, and
+ * waitForTransactionReceipt returns a reverted receipt without throwing.
  */
 export function callbackSender(
   capability: SenderCapability,

@@ -108,6 +108,8 @@ export default function WaveGroupChangeDialog({
   onClose,
   onGroupChange,
   onCreateGroup,
+  canReplaceGroup,
+  onReplaceGroup,
 }: {
   readonly wave: ApiWave;
   readonly type: WaveGroupType;
@@ -123,6 +125,15 @@ export default function WaveGroupChangeDialog({
   readonly onCreateGroup: (
     payload: ApiCreateGroup
   ) => Promise<ApiGroupDetails | null>;
+  /** Whether the connected identity can change `group` in place. */
+  readonly canReplaceGroup?: ((group: ApiGroupDetails) => boolean) | undefined;
+  /**
+   * Changes `group` itself, so every wave that uses it follows. True once
+   * it went through.
+   */
+  readonly onReplaceGroup?:
+    | ((group: ApiGroupDetails, payload: ApiCreateGroup) => Promise<boolean>)
+    | undefined;
 }) {
   const locale = useBrowserLocale();
   const mobilePage = useContext(MobilePageContext);
@@ -206,6 +217,19 @@ export default function WaveGroupChangeDialog({
       setConfirmationAction(null);
     }
   };
+  // The group keeps its name when it changes in place: only its criteria
+  // and members change.
+  const replaceableGroup = currentCriteria.criteria?.group ?? null;
+  const replaceGroup =
+    replaceableGroup !== null &&
+    onReplaceGroup !== undefined &&
+    canReplaceGroup?.(replaceableGroup) === true
+      ? (payload: ApiCreateGroup) =>
+          onReplaceGroup(replaceableGroup, {
+            ...payload,
+            name: replaceableGroup.name,
+          })
+      : undefined;
   const confirmationIsPublic =
     confirmationAction === MAKE_PUBLIC_ACTION || visibilityIsPublic;
   const confirmationTitleKey =
@@ -254,6 +278,7 @@ export default function WaveGroupChangeDialog({
         onClose={onClose}
         onChange={onGroupChange}
         onCreateGroup={onCreateGroup}
+        onReplaceGroup={replaceGroup}
       />
       <MobileWrapperConfirmationDialog
         zIndexClassName={

@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/profileVersions.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/profileVersions.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -64,37 +64,4 @@ export function isProfileV13(payload: unknown): boolean {
     typeof payload === "object" &&
     (payload as { profile?: unknown }).profile === PROFILE_V1_3
   );
-}
-
-/**
- * The key the exports join records by for a token identifier: its scheme, a space and its value, so
- * two schemes never share a key. A `caip19` identifier whose value is `counterparty:RAREPEPE` names
- * no Counterparty asset: the token index reads a `caip19` value only when it is a CAIP-19 ID
- * (profile/docs/token-index.md).
- */
-export function tokenMatchKey(scheme: "caip19" | "counterparty", value: string): string {
-  return `${scheme} ${value}`;
-}
-
-/**
- * The tokens an entity names in `body.identifiers`, as the exports join records by them
- * (`tokenMatchKey`): each `caip19` value as written, and under V1.3 each `counterparty` asset's
- * name. A V1.2 or earlier record gives `counterparty` no meaning, so its value names no token here.
- */
-export function entityTokens(payload: unknown): string[] {
-  if (payload === null || typeof payload !== "object") return [];
-  const body = (payload as { body?: unknown }).body;
-  if (body === null || typeof body !== "object") return [];
-  const list = (body as { identifiers?: unknown }).identifiers;
-  if (!Array.isArray(list)) return [];
-  const v13 = isProfileV13(payload);
-  const out: string[] = [];
-  for (const id of list as unknown[]) {
-    if (id === null || typeof id !== "object") continue;
-    const { scheme, value } = id as { scheme?: unknown; value?: unknown };
-    if (typeof value !== "string") continue;
-    if (scheme === "caip19") out.push(tokenMatchKey("caip19", value));
-    else if (scheme === "counterparty" && v13) out.push(tokenMatchKey("counterparty", value));
-  }
-  return out;
 }

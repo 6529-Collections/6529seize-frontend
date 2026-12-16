@@ -17,7 +17,7 @@ import { keccakUtf8 } from "./verify";
  * signature schemes for attestations. An observation that ended before 1970
  * takes `effective_at` as the time of the institution's statement, which this
  * reader does not compare with `observed_to`. The nine `PRV_*_V1.3` schemas
- * are registered on the Museum's Sepolia registry.
+ * are registered on the Museum's registry.
  */
 const SCHEMA_SUFFIX_BY_PROFILE: Readonly<Record<string, string>> = {
   "PRV_PROFILE_V1.1": "_V1.1",

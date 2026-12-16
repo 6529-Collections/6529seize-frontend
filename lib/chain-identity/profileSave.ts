@@ -6,6 +6,7 @@ import {
   type ChainDraft,
   type ChainIdentity,
 } from "./gateway";
+import { isImportedVersionOne } from "./importedDocument";
 import { profileReplace, type ChainActor } from "./identityOps";
 import { chainNetworkId } from "./network";
 import {
@@ -71,16 +72,9 @@ export async function readCurrentProfile(
         "The 6529 Network is still importing identities. Try again once that is done, usually within an hour."
       );
     }
-    // The imported document itself (version 1, written by the import) is
-    // never replaced on a 404: it holds fields only the import sets. A
-    // missing height counts as the import's, the safe side.
-    const doneHeight = imported.doneHeight;
-    const updatedHeight: unknown = identity.profile?.updatedHeight;
-    const writtenAfterImport =
-      typeof doneHeight === "number" &&
-      typeof updatedHeight === "number" &&
-      updatedHeight > doneHeight;
-    if (identity.profile?.version === 1 && !writtenAfterImport) {
+    // The imported document itself is never replaced on a 404: it holds
+    // fields only the import sets.
+    if (isImportedVersionOne(identity, imported.doneHeight)) {
       throw new ChainGatewayError(
         503,
         "imported_doc_missing",
@@ -101,8 +95,22 @@ export async function readCurrentProfile(
 }
 
 /**
+ * Whether an edit changes a field. An edit typed back to the current value
+ * doesn't, nor does one that the save trims to it, so spaces alone are no
+ * change. A field the document doesn't have reads as empty.
+ */
+export function changesProfileField(
+  value: string,
+  current: string | undefined
+): boolean {
+  const now = current ?? "";
+  return value !== now && value.trim() !== now;
+}
+
+/**
  * The next version's fields: every current field exactly as it is, with the
- * edited ones over them, trimmed. An edit to an empty value removes the key.
+ * edited ones over them, trimmed. An edit to an empty value sets it empty,
+ * and the document leaves it out.
  */
 export function nextProfileFields(
   current: ProfileDoc | null,
@@ -110,16 +118,86 @@ export function nextProfileFields(
 ): Map<string, string> {
   const fields = new Map(current?.fields ?? []);
   for (const [key, value] of Object.entries(edits)) {
-    // An edit typed back to the current value leaves that value untouched.
-    if (value !== undefined && value !== fields.get(key)) {
+    // An edit that is no change leaves the current value untouched.
+    if (value !== undefined && changesProfileField(value, fields.get(key))) {
       fields.set(key, value.trim());
     }
   }
   return fields;
 }
 
+/** Retained only in this mounted editor when the storage service is busy.
+ * Never cache a transaction, its signature or a fee confirmation. */
+export interface PendingProfilePin {
+  readonly key: string;
+  readonly document: ReturnType<typeof signedProfileDoc>;
+}
+
+async function signDocument(
+  doc: ProfileDoc,
+  networkId: Hex,
+  signing: ProfileSaveSigning
+) {
+  const { config, wallet, sessionKey } = signing;
+  const { unsigned, docHash } = prepareProfileDoc(doc);
+  if (sessionKey === null) {
+    signing.onWalletPrompt?.();
+  }
+  const signature = await signProfileDocument(
+    config,
+    sessionKey === null
+      ? { kind: "wallet", address: wallet }
+      : { kind: "session", record: sessionKey },
+    profileDocumentTypedData(networkId, doc.principal, doc.version, docHash)
+  );
+  signing.onDocumentSigned?.();
+  return signedProfileDoc(unsigned, signature);
+}
+
+async function preparePublication(
+  doc: ProfileDoc,
+  networkId: Hex,
+  signing: ProfileSaveSigning
+) {
+  const { retry, pin, sessionKey, wallet } = signing;
+  const prior = retry?.current;
+  if (retry) retry.current = null;
+  if (!pin) return signDocument(doc, networkId, signing);
+  const key = JSON.stringify([
+    networkId,
+    wallet,
+    sessionKey?.keyId,
+    sessionKey?.grantId,
+    doc.principal,
+    doc.prev,
+    doc.version,
+    [...doc.fields],
+  ]);
+  const document =
+    prior?.key === key
+      ? prior.document
+      : await signDocument(doc, networkId, signing);
+  try {
+    await pin(document.bytes, document.cid);
+  } catch (error) {
+    if (
+      retry &&
+      error instanceof ChainOperationError &&
+      error.resultName === "STORE_UNAVAILABLE"
+    ) {
+      retry.current = { key, document };
+    }
+    throw error;
+  }
+  return document;
+}
+
 interface ProfileSaveSigning {
   readonly config: Config;
+  /** Opt-in pin of the exact signed document, never the site builder's implicit save. */
+  readonly retry?: { current: PendingProfilePin | null };
+  readonly pin?: (bytes: Uint8Array, cid: Hex) => Promise<void>;
+  readonly checkCurrent?: () => Promise<void>;
   readonly wallet: Hex;
   readonly sessionKey: StoredSessionKey | null;
   /** Called just before the wallet is asked to sign the document. */
@@ -151,25 +229,16 @@ export async function prepareProfileReplace(
   // prev is the CID the identity points at now.
   const currentVersion = identity.profile?.version ?? 0;
   const version = currentVersion + 1;
+  await signing.checkCurrent?.();
   const networkId = await chainNetworkId(signal);
-  const { unsigned, docHash } = prepareProfileDoc({
+  const doc = {
     principal: identity.principalId,
     version,
-    prev: identity.profile?.docCid ?? "0x",
+    prev: identity.profile?.docCid ?? ("0x" as const),
     fields,
-  });
-  if (sessionKey === null) {
-    signing.onWalletPrompt?.();
-  }
-  const signature = await signProfileDocument(
-    config,
-    sessionKey === null
-      ? { kind: "wallet", address: wallet }
-      : { kind: "session", record: sessionKey },
-    profileDocumentTypedData(networkId, identity.principalId, version, docHash)
-  );
-  signing.onDocumentSigned?.();
-  const { bytes, cid } = signedProfileDoc(unsigned, signature);
+  };
+  const { bytes, cid } = await preparePublication(doc, networkId, signing);
+  await signing.checkCurrent?.();
   await chainGateway.uploadDoc(bytes, cid, signal);
   const draftFor = async (actor: ChainActor): Promise<ChainDraft> => {
     const operation = profileReplace(

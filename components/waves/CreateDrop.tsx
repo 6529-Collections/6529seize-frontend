@@ -653,7 +653,7 @@ export default function CreateDrop({
     ]
   );
 
-  const enqueueDrop = useDropEnqueue({
+  const { enqueueDrop, chainPollStage } = useDropEnqueue({
     refusePausedDrop,
     sendChainEntry,
     queueDrop,
@@ -790,7 +790,7 @@ export default function CreateDrop({
   return (
     <>
       {dropComposerContent}
-      <ChainEntryStageLine stage={chainEntryStage} />
+      <ChainEntryStageLine stage={chainEntryStage} pollStage={chainPollStage} />
       <CreateDropSubmissionDialogs
         allMention={allMention}
         guidelinesAgreement={guidelinesAgreement}

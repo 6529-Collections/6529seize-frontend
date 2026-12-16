@@ -27,6 +27,7 @@ const OWN = "0x5555555555555555555555555555555555555555";
 const OUTSIDE = "0x6666666666666666666666666666666666666666";
 const profile: ApiIdentity = {
   id: "profile",
+  chain_id: null,
   handle: null,
   normalised_handle: null,
   pfp: null,

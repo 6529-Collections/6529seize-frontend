@@ -28,11 +28,11 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // The owner's wording for the notice, word for word.
 const NOTICE =
-  "Profiles, handles, ratings, consolidations and delegations move to the 6529 Network. From Tuesday 24 November 00:00 UTC you can't change them for about 24 hours. From Wednesday you change them on the 6529 Network, through this site.";
+  "Identities, handles, ratings, consolidations and delegations move to the 6529 Network. From Tuesday 24 November 00:00 UTC you can't change them for about 24 hours. From Wednesday you change them on the 6529 Network, through this site.";
 const FROZEN =
-  "Profiles, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until Wednesday 25 November 00:00 UTC. From then you change them on the 6529 Network, through this site.";
+  "Identities, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until Wednesday 25 November 00:00 UTC. From then you change them on the 6529 Network, through this site.";
 const MOVED =
-  "Profiles, handles, ratings, consolidations and delegations moved to the 6529 Network on Wednesday 25 November. You can't change them on this site yet.";
+  "Identities, handles, ratings, consolidations and delegations moved to the 6529 Network on Wednesday 25 November. You can't change them on this site yet.";
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -101,7 +101,7 @@ describe("with a later switch-on", () => {
     jest.setSystemTime(WED - DAY);
     render(<IdentityMoveNotice />);
     expect(screen.getByTestId("identity-move-notice")).toHaveTextContent(
-      "Profiles, handles, ratings, consolidations and delegations move to the 6529 Network. From Wednesday 25 November 00:00 UTC you can't change them for about 48 hours. From Friday you change them on the 6529 Network, through this site."
+      "Identities, handles, ratings, consolidations and delegations move to the 6529 Network. From Wednesday 25 November 00:00 UTC you can't change them for about 48 hours. From Friday you change them on the 6529 Network, through this site."
     );
   });
 
@@ -109,7 +109,7 @@ describe("with a later switch-on", () => {
     jest.setSystemTime(WED + DAY + 12 * 60 * 60 * 1000);
     render(<IdentityMoveNotice />);
     expect(screen.getByTestId("identity-move-notice")).toHaveTextContent(
-      "Profiles, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until Friday 27 November 00:00 UTC. From then you change them on the 6529 Network, through this site."
+      "Identities, handles, ratings, consolidations and delegations are moving to the 6529 Network. You can't change them until Friday 27 November 00:00 UTC. From then you change them on the 6529 Network, through this site."
     );
   });
 
@@ -117,7 +117,7 @@ describe("with a later switch-on", () => {
     jest.setSystemTime(FRI);
     render(<IdentityMoveNotice />);
     expect(screen.getByTestId("identity-move-notice")).toHaveTextContent(
-      "Profiles, handles, ratings, consolidations and delegations moved to the 6529 Network on Friday 27 November. You can't change them on this site yet."
+      "Identities, handles, ratings, consolidations and delegations moved to the 6529 Network on Friday 27 November. You can't change them on this site yet."
     );
   });
 });

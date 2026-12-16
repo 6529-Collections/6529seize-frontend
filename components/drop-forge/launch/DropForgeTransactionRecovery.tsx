@@ -12,6 +12,7 @@ import {
 import { requestForgeRecovery } from "@/services/api/drop-forge-api";
 import { useAuth } from "@/components/auth/Auth";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -124,7 +125,7 @@ export default function DropForgeTransactionRecovery({
               : "dropForge.recoveryOutstanding"
           )}
           {recovery.supply !== undefined &&
-            ` ${t(locale, "dropForge.totalMinted")}: ${recovery.supply}.`}
+            ` ${t(locale, "dropForge.totalMinted")}: ${formatInteger(locale, recovery.supply)}.`}
         </output>
       ) : (
         recovery.attempts.length > 1 && (
@@ -139,7 +140,7 @@ export default function DropForgeTransactionRecovery({
           <ul>
             {recovery.allocations.map((row) => (
               <li key={row.address} className="tw-break-all tw-text-sm">
-                {row.address}: {row.amount}
+                {row.address}: {formatInteger(locale, row.amount)}
               </li>
             ))}
           </ul>

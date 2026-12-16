@@ -4,7 +4,6 @@ import {
   CREATED_COMPETITION_WAVE_ID,
 } from "../support/nativeCompetitionCreationApi";
 import type { Locator, Page } from "@playwright/test";
-import { installGroupGrantFixtures } from "../support/groupGrantFixtures";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 
 import {
@@ -439,7 +438,7 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
   });
 
   for (const surface of ["modal", "native"] as const) {
-    test(`keeps a selected xTDH grant in view after a long list (${surface})`, async ({
+    test(`offers only TDH for new access limits (${surface})`, async ({
       page,
       baseURL,
       isMobile,
@@ -449,7 +448,6 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
         "Native layout uses the mobile project."
       );
       if (isMobile) await page.setViewportSize({ width: 390, height: 640 });
-      await installGroupGrantFixtures(page);
       if (surface === "native") {
         await installSurfaceSimulation(
           page.context(),
@@ -468,73 +466,27 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
         ).toBeVisible();
         await dismissNextDevTools(page);
       }
-      const flow = page
-        .getByLabel(/Wave Name/)
-        .locator("xpath=ancestor::*[@data-flow-title]/div[1]");
       await openOptionalSettings(page);
       const access = page.getByRole("group", {
         name: "Who can access this wave",
         exact: true,
       });
       await access.getByRole("button", { name: "Edit", exact: true }).click();
-      await openGroupCriterion(access, "xTDH Grant");
-      const selection = access.getByRole("group", {
-        name: "xTDH Grant Beneficiary",
-        exact: true,
-      });
-      const statusTabs = selection.getByRole("tablist", {
-        name: "Filter by status",
-        exact: true,
-      });
-      await expect(statusTabs.getByRole("tab")).toHaveCount(4);
-      for (const tab of await statusTabs.getByRole("tab").all()) {
-        await expect(tab).toHaveCSS("font-size", "12px");
-        await expect(tab).toHaveCSS("height", "32px");
-        await expect(tab).toHaveCSS("padding-left", isMobile ? "4px" : "11px");
-      }
-      const cards = selection.getByRole("button", {
-        name: /Scroll collection /,
-      });
-      await expect(cards).toHaveCount(20);
-      await selection
-        .getByRole("button", { name: "Load more", exact: true })
-        .click();
-      await expect(cards).toHaveCount(22);
-      const lastCard = cards
-        .last()
-        .getByText("Scroll collection 22", { exact: true });
-      await lastCard.scrollIntoViewIfNeeded();
       await expect(
-        selection.getByText("xTDH Grant Beneficiary", { exact: true })
-      ).not.toBeInViewport();
-      const beforeSelectionBounds = await flow.boundingBox();
-      await lastCard.click();
-      await expect(selection).toBeFocused();
-      await expect(
-        selection.getByText("Scroll collection 22", { exact: true })
-      ).toBeInViewport({ ratio: 1 });
-      await expect(
-        selection.getByRole("textbox", { name: "Collection name" })
+        access.getByRole("button", { name: /xTDH Grant/i })
       ).toHaveCount(0);
-      expect((await flow.boundingBox())!.y).toBeCloseTo(
-        beforeSelectionBounds!.y,
-        0
-      );
-
-      await selection
-        .getByRole("button", { name: "Change grant", exact: true })
-        .click();
-      await cards.last().scrollIntoViewIfNeeded();
-      // Keyboard activation of the same grant must also restore a stable focus target.
-      await cards.last().press("Enter");
-      await expect(selection).toBeFocused();
-      await expect(
-        selection.getByText("Scroll collection 22", { exact: true })
-      ).toBeInViewport({ ratio: 1 });
-      await selection
-        .getByRole("button", { name: "Remove grant", exact: true })
-        .click();
-      await expect(cards).toHaveCount(22);
+      await openGroupCriterion(access, "TDH");
+      const minimum = access.getByRole("spinbutton", {
+        name: "TDH at least",
+        exact: true,
+      });
+      await expect(access.getByRole("tab", { name: /xTDH/ })).toHaveCount(0);
+      await minimum.fill("50");
+      await expect(minimum).toHaveValue("50");
+      await openGroupCriterion(access, "Level");
+      await openGroupCriterion(access, "TDH");
+      await expect(minimum).toHaveValue("50");
+      await expect(minimum).toBeInViewport();
       await expectNoHorizontalOverflow(page);
       await expectNoUnsafeSandboxMutations(baseURL);
     });
@@ -1328,7 +1280,7 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
     ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
     await nextStepButton(page).click();
 
-    // Voting step keeps its defaults (TDH + XTDH); Next goes straight to the
+    // Voting step keeps its defaults (TDH); Next goes straight to the
     // description step, skipping outcomes.
     await nextStepButton(page).click();
 

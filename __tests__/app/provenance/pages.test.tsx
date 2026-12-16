@@ -30,6 +30,24 @@ describe("/provenance", () => {
     expect(
       screen.getByRole("link", { name: "Visit the 6529 Network Museum" })
     ).toHaveAttribute("href", "/museum/network");
+    // The Museum's registry is on Ethereum mainnet, and the link opens it there.
+    expect(
+      screen.getByText(/keeps its catalog in a registry on Ethereum mainnet\./u)
+    ).toBeInTheDocument();
+    const registryLinks = screen.getAllByRole("link", {
+      name: "Read the Museum's registry",
+    });
+    expect(registryLinks).toHaveLength(2);
+    for (const link of registryLinks) {
+      expect(link).toHaveAttribute(
+        "href",
+        "/provenance/explore?chain=1&registry=0x03412407fB9B9c38fFBA1046712a6d8cd9D52707"
+      );
+    }
+    expect(
+      screen.getByText(/^The Museum's registry runs on Ethereum mainnet/u)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/plans to move/u)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Contract source" })
     ).toHaveAttribute(

@@ -1,8 +1,10 @@
 "use client";
 
-import { containsDisallowedLink } from "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
-import type { DropMutationBody } from "./drop-submission.types";
+import type {
+  DropErrorReport,
+  DropMutationBody,
+} from "./drop-submission.types";
 import type { CreateDropInputHandles } from "@/components/waves/CreateDropInput";
 import type { MissingRequirements } from "@/components/waves/utils/getMissingRequirements";
 import { getMissingRequirements } from "@/components/waves/utils/getMissingRequirements";
@@ -32,6 +34,18 @@ import {
   hasMetadataContent,
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
+import { signEntryRequest } from "./signEntryRequest";
+import {
+  CHAIN_POLL_FAILED,
+  isChatPollDrop,
+  useChainPollDraftRefusal,
+  withoutPoll,
+} from "./useChainPollSender";
+import { isBlockedChatDropRequest } from "./chat-drop-blocked";
+import {
+  useChainPollsActive,
+  useChainWavesActive,
+} from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
@@ -71,29 +85,6 @@ type ReplyTargetRecovery = {
     readonly mentionedWaves: NonNullable<CreateDropConfig["mentioned_waves"]>;
     readonly referencedNfts: CreateDropConfig["referenced_nfts"];
   }) => void;
-};
-
-const isBlockedChatDropRequest = ({
-  dropRequest,
-  isChatBlockedBySlowMode,
-  isChatLinksRestrictionActive,
-}: {
-  readonly dropRequest: CreateDropConfig;
-  readonly isChatBlockedBySlowMode: boolean;
-  readonly isChatLinksRestrictionActive: boolean;
-}): boolean => {
-  if (dropRequest.drop_type !== ApiDropType.Chat) {
-    return false;
-  }
-
-  if (isChatBlockedBySlowMode) {
-    return true;
-  }
-
-  return (
-    isChatLinksRestrictionActive &&
-    dropRequest.parts.some((part) => containsDisallowedLink(part.content))
-  );
 };
 
 const buildCreateDropRequest = ({
@@ -361,6 +352,11 @@ export const useCreateDropSubmission = ({
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
 }) => {
   const dismissMobileComposer = useDismissMobileComposer();
+  // Entries in this wave go to the 6529 Network.
+  const chainWaves = useChainWavesActive();
+  // So do chat messages' new polls.
+  const chainPolls = useChainPollsActive();
+  const chainPollRefusal = useChainPollDraftRefusal();
   const {
     locale,
     pollDraft,
@@ -387,6 +383,15 @@ export const useCreateDropSubmission = ({
       pollDraft,
     };
   }, [drop, files, getMarkdown, metadata, pollDraft]);
+
+  // A composer that has unmounted can't take a failed draft back.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const isComposerStillEmptyForRestore = (): boolean => {
     const latestDraftState = latestDraftStateRef.current;
@@ -416,7 +421,7 @@ export const useCreateDropSubmission = ({
     failedDropRequest: CreateDropConfig,
     submittedDraftState: DraftStateSnapshot
   ): boolean => {
-    if (!isComposerStillEmptyForRestore()) {
+    if (!mountedRef.current || !isComposerStillEmptyForRestore()) {
       return false;
     }
 
@@ -465,57 +470,11 @@ export const useCreateDropSubmission = ({
     if (!wave.participation.signature_required) {
       return requestBody;
     }
-
-    // Use direct signature if there are no terms to display
-    if (!wave.participation.terms) {
-      const { success, signature, signatureMessage } = await signDrop({
-        drop: requestBody,
-        termsOfService: null,
-      });
-
-      if (!success || !signature) {
-        return null;
-      }
-
-      return {
-        ...requestBody,
-        signature,
-        ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-      };
-    }
-
-    // For terms that need to be displayed, use the terms flow
-    return new Promise<ApiCreateDropRequest | null>((resolve) => {
-      // Define callback for when signing completes
-      const handleSigningComplete = (result: {
-        success: boolean;
-        signature?: string | undefined;
-        signatureMessage?: string | undefined;
-      }) => {
-        if (!result.success || !result.signature) {
-          resolve(null);
-          return;
-        }
-
-        const updatedDropRequest = {
-          ...requestBody,
-          signature: result.signature,
-          ...(result.signatureMessage
-            ? { signature_message: result.signatureMessage }
-            : {}),
-        };
-        resolve(updatedDropRequest);
-      };
-
-      // Show the terms modal through a global event
-      const event = new CustomEvent("showTermsModal", {
-        detail: {
-          drop: requestBody,
-          termsOfService: wave.participation.terms,
-          onComplete: handleSigningComplete,
-        },
-      });
-      document.dispatchEvent(event);
+    return signEntryRequest(requestBody, wave.participation.terms, {
+      signDrop,
+      toChain: chainWaves,
+      locale,
+      setToast,
     });
   };
 
@@ -532,6 +491,19 @@ export const useCreateDropSubmission = ({
         isChatLinksRestrictionActive,
       })
     ) {
+      return;
+    }
+
+    // A poll the 6529 Network's writer would refuse at once is refused
+    // here, before the message's media is uploaded. The wave is the one
+    // the message goes to, so a poll already made for this draft is known.
+    const pollRefusal = chainPollRefusal({ ...dropRequest, wave_id: wave.id });
+    if (pollRefusal !== null) {
+      setToast({
+        type: "error",
+        title: CHAIN_POLL_FAILED,
+        description: pollRefusal,
+      });
       return;
     }
 
@@ -575,7 +547,12 @@ export const useCreateDropSubmission = ({
         ? activeDrop
         : null;
       const optimisticDrop = getOptimisticDropForSubmission({
-        updatedDropRequest,
+        // A poll made on the 6529 Network shows on its message once 6529.io
+        // links it, not before: the message posts without one.
+        updatedDropRequest:
+          chainPolls && isChatPollDrop(updatedDropRequest)
+            ? withoutPoll(updatedDropRequest)
+            : updatedDropRequest,
         generatedParts,
         connectedProfile,
         wave,
@@ -583,7 +560,10 @@ export const useCreateDropSubmission = ({
         isDropMode,
       });
 
-      const handleReplyTargetUnavailableError = (error: unknown): boolean => {
+      const handleReplyTargetUnavailableError = (
+        error: unknown,
+        report?: DropErrorReport
+      ): boolean => {
         if (
           dropRequest.reply_to === undefined ||
           !isReplyTargetUnavailableError(error)
@@ -597,6 +577,9 @@ export const useCreateDropSubmission = ({
           dropWithoutReply,
           submittedDraftState
         );
+        if (wasDraftRestored) {
+          report?.draftRestored();
+        }
         setToast({
           type: "error",
           title: t(locale, "waves.chat.replyTargetUnavailableToast.title"),
@@ -642,8 +625,8 @@ export const useCreateDropSubmission = ({
         dropId: optimisticDrop?.id ?? null,
         keepsDraftWhenRefused: true,
         onSuccess: dropModeSubmitCallbacks.onSuccess,
-        onError: (error) => {
-          if (handleReplyTargetUnavailableError(error)) {
+        onError: (error, report) => {
+          if (handleReplyTargetUnavailableError(error, report)) {
             return true;
           }
           return dropModeSubmitCallbacks.onError?.(error);

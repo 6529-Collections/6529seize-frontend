@@ -12,6 +12,7 @@ import type { TraitsData } from "../types/TraitsData";
 import { buildSubmissionMetadata } from "./submissionMetadata";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { withStaysOnSite } from "@/lib/waves-move/scope";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 interface PreviewMediaSelection {
   readonly mediaSource: "upload" | "url";
@@ -110,12 +111,14 @@ export const buildPreviewDrop = ({
     stableKey: id,
     stableHash: id,
     id,
+    chain_id: null,
     serial_no: now,
     drop_type: ApiDropType.Participatory,
     rank: null,
     wave: withStaysOnSite(
       {
         id: wave.id,
+        chain_id: wave.chain_id ?? null,
         name: wave.name,
         picture: wave.picture,
         description_drop_id: wave.description_drop.id,
@@ -147,6 +150,7 @@ export const buildPreviewDrop = ({
     ) as ApiWaveMin,
     author: {
       id: connectedProfile?.id ?? "preview-user",
+      chain_id: connectedProfile?.chain_id ?? null,
       handle: connectedProfile?.handle ?? "preview-user",
       pfp: connectedProfile?.pfp ?? null,
       banner1_color: getBannerColorValue(connectedProfile?.banner1),
@@ -168,6 +172,7 @@ export const buildPreviewDrop = ({
         connectedProfile?.winner_main_stage_drop_ids ?? [],
       is_wave_creator: connectedProfile?.is_wave_creator ?? false,
       artist_of_prevote_cards: connectedProfile?.artist_of_prevote_cards ?? [],
+      ...pickValidatorSince(connectedProfile),
       classification:
         connectedProfile?.classification ?? ApiProfileClassification.Pseudonym,
       sub_classification: connectedProfile?.sub_classification ?? null,

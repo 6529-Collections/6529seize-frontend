@@ -50,6 +50,7 @@ export const mapIdentityOverviewToProfileMin = (
 
   return {
     id: identity.id,
+    chain_id: identity.chain_id ?? null,
     ...(identity.is_anonymous ? { is_anonymous: true } : {}),
     handle: identity.handle ?? null,
     pfp: identity.pfp ?? null,
@@ -93,6 +94,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
   withStaysOnSite(
     {
       id: wave.id,
+      chain_id: wave.chain_id ?? null,
       name: wave.name,
       picture: wave.pfp ?? null,
       description_drop_id: "",
@@ -133,6 +135,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
 export const createFallbackWaveMin = (waveId: string): ApiWaveMin =>
   ({
     id: waveId,
+    chain_id: null,
     name: waveId,
     picture: null,
     description_drop_id: "",
@@ -211,6 +214,8 @@ export const mapMentionedWaves = (
     wave: {
       ...fallbackWave,
       id: wave.id,
+      // The mention carries no chain id, and the spread one is the containing wave's.
+      chain_id: null,
       name: wave.name ?? wave.in_content,
       picture: wave.pfp ?? null,
     },
@@ -220,11 +225,13 @@ const mapReplyToDropPreview = (
   replyToDrop: ApiReplyToDropV2
 ): ApiDropWithoutWave => ({
   id: replyToDrop.id,
+  chain_id: replyToDrop.chain_id ?? null,
   serial_no: replyToDrop.serial_no ?? 0,
   drop_type: ApiDropType.Chat,
   rank: null,
   author: {
     id: replyToDrop.author?.handle ?? "",
+    chain_id: null,
     ...(replyToDrop.author?.is_anonymous ? { is_anonymous: true } : {}),
     handle: replyToDrop.author?.handle ?? null,
     pfp: replyToDrop.author?.pfp ?? null,

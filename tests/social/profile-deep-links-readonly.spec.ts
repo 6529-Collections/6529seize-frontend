@@ -169,37 +169,99 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     await expect(metrics.getByRole("button").first()).toBeVisible({
       timeout: RESPONSE_TIMEOUT_MS,
     });
+    // After a resize, the summary can keep moving for a moment while season
+    // tiles change size. Separate reads of Details and the summary then land on
+    // different frames. Read all boxes in one frame, and use them only once a
+    // second read 100ms later gives the same values.
+    const readSummaryLayout = async () => {
+      const handles = await Promise.all([
+        details.elementHandle(),
+        metrics.elementHandle(),
+        summary.elementHandle(),
+      ]);
+      try {
+        return await page.evaluate(
+          async ([detailsNode, metricsNode, summaryNode]) => {
+            const box = (node: Element) => {
+              const { x, y, width, height } = node.getBoundingClientRect();
+              return { x, y, width, height };
+            };
+            // boundingBox() returns null for an element with no box. Keep that
+            // check by reporting whether each element has one.
+            const hasBox = (node: Element) => node.getClientRects().length > 0;
+            const read = () => ({
+              details: box(detailsNode),
+              metrics: box(metricsNode),
+              summary: box(summaryNode),
+              metricsAvailable: metricsNode.clientWidth,
+              metricsContent: metricsNode.scrollWidth,
+              rendered: {
+                details: hasBox(detailsNode),
+                metrics: hasBox(metricsNode),
+                summary: hasBox(summaryNode),
+              },
+            });
+            const first = read();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            const layout = read();
+            // A node React replaced in the meantime is read again from fresh
+            // handles on the next poll.
+            const connected = [detailsNode, metricsNode, summaryNode].every(
+              (node) => node.isConnected
+            );
+            return {
+              layout,
+              settled:
+                connected && JSON.stringify(first) === JSON.stringify(layout),
+            };
+          },
+          handles
+        );
+      } finally {
+        await Promise.all(handles.map((handle) => handle.dispose()));
+      }
+    };
+    const readSettledSummaryLayout = async () => {
+      let layout: Awaited<ReturnType<typeof readSummaryLayout>>["layout"];
+      await expect
+        .poll(async () => {
+          const reading = await readSummaryLayout();
+          layout = reading.layout;
+          return reading.settled;
+        })
+        .toBe(true);
+      return layout!;
+    };
     for (const width of [430, 520, 640, 767, 390, 1280, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expect(metrics).toHaveCSS("flex-wrap", "wrap");
       await expect(summaryFade).toHaveCount(0);
-      const dimensions = await metrics.evaluate((node) => ({
-        available: node.clientWidth,
-        content: node.scrollWidth,
-      }));
-      expect(dimensions.content).toBeLessThanOrEqual(dimensions.available + 1);
-      const detailsBounds = await details.boundingBox();
-      const metricsBounds = await metrics.boundingBox();
-      const summaryBounds = await summary.boundingBox();
-      expect(detailsBounds).not.toBeNull();
-      expect(metricsBounds).not.toBeNull();
-      expect(summaryBounds).not.toBeNull();
-      expect(detailsBounds!.height).toBe(44);
-      expect(detailsBounds!.y).toBeGreaterThanOrEqual(
-        metricsBounds!.y + metricsBounds!.height
+      const {
+        details: detailsBounds,
+        metrics: metricsBounds,
+        summary: summaryBounds,
+        metricsAvailable,
+        metricsContent,
+        rendered,
+      } = await readSettledSummaryLayout();
+      expect(rendered).toEqual({ details: true, metrics: true, summary: true });
+      expect(metricsContent).toBeLessThanOrEqual(metricsAvailable + 1);
+      expect(detailsBounds.height).toBe(44);
+      expect(detailsBounds.y).toBeGreaterThanOrEqual(
+        metricsBounds.y + metricsBounds.height
       );
-      expect(Math.abs(detailsBounds!.x - summaryBounds!.x)).toBeLessThanOrEqual(
+      expect(Math.abs(detailsBounds.x - summaryBounds.x)).toBeLessThanOrEqual(
         1
       );
       expect(
-        Math.abs(detailsBounds!.width - summaryBounds!.width)
+        Math.abs(detailsBounds.width - summaryBounds.width)
       ).toBeLessThanOrEqual(2);
       expect(
         Math.abs(
-          detailsBounds!.y +
-            detailsBounds!.height -
-            summaryBounds!.y -
-            summaryBounds!.height
+          detailsBounds.y +
+            detailsBounds.height -
+            summaryBounds.y -
+            summaryBounds.height
         )
       ).toBeLessThanOrEqual(1);
     }
@@ -402,7 +464,7 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     );
   });
 
-  test("keeps Network card metrics readable and page counts below artwork", async ({
+  test("keeps Network cards free of xTDH and page counts below artwork", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -413,37 +475,12 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     const networkCount = page.getByText(/^Page 1 of \d+$/, { exact: true });
     await expect(networkCards).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(networkCount).toBeVisible();
+    await expect(networkCards.getByRole("listitem").first()).toBeVisible();
+    // The Collected tab no longer shows xTDH values on Network cards.
+    await expect(networkCards.getByText(/xTDH/)).toHaveCount(0);
 
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
-      for (const card of await networkCards.getByRole("listitem").all()) {
-        const metrics = card.getByText(/^xTDH(?:\/day)?$/, { exact: true });
-        await expect(metrics).toHaveCount(2);
-        const metricLayout = await metrics.evaluateAll((labels) => {
-          const cardBounds = labels[0]!.closest("li")!.getBoundingClientRect();
-          const bounds = labels.map((label) =>
-            label.parentElement!.getBoundingClientRect()
-          );
-          const [total, rate] = bounds;
-          return {
-            overlap:
-              Math.min(total!.right, rate!.right) >
-                Math.max(total!.left, rate!.left) + 1 &&
-              Math.min(total!.bottom, rate!.bottom) >
-                Math.max(total!.top, rate!.top) + 1,
-            textFits: labels.every((label) =>
-              Array.from(label.parentElement!.children).every((part) => {
-                const rect = part.getBoundingClientRect();
-                return (
-                  rect.left >= cardBounds.left && rect.right <= cardBounds.right
-                );
-              })
-            ),
-          };
-        });
-        expect(metricLayout.overlap).toBe(false);
-        expect(metricLayout.textFits).toBe(true);
-      }
       await expect(networkCount).toHaveCSS("white-space", "nowrap");
       const layout = await networkCount.evaluate((node) => {
         const count = node.getBoundingClientRect();
@@ -856,9 +893,10 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
       exact: true,
     });
     await expect(networkView).toHaveAttribute("aria-expanded", "false");
-    await expect(
-      page.getByRole("button", { name: "Sort By: xTDH", exact: true })
-    ).toBeVisible();
+    // The Network view has no sort since xTDH sorting was removed.
+    await expect(page.getByRole("button", { name: /^Sort By:/ })).toHaveCount(
+      0
+    );
     await expectNoHorizontalOverflow(page);
     await networkView.press("Enter");
     await page.getByRole("menuitem", { name: "Native", exact: true }).click();
@@ -903,9 +941,7 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
       page,
       (url) => url.searchParams.get("collection") === "network"
     );
-    await expect(
-      sortTabs.getByRole("tab", { name: "xTDH", exact: true })
-    ).toBeVisible();
+    await expect(sortTabs).toHaveCount(0);
     await viewTabs
       .getByRole("tab", { name: "Network", exact: true })
       .press("ArrowLeft");

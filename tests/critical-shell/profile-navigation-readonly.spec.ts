@@ -38,7 +38,7 @@ test.use({
       : [
           `/${PROFILE_HANDLE}`,
           `/${PROFILE_HANDLE}/collected`,
-          `/${PROFILE_HANDLE}/xtdh?tab=granted`,
+          `/${PROFILE_HANDLE}/history`,
         ],
 });
 
@@ -49,12 +49,12 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
   await gotoReady(page, `/${PROFILE_HANDLE}`);
   await expectProfileShell(page);
   const navigation = page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
   // The underline is positioned after hydration; SSR alone isn't interactive.
   await expect(
     page
-      .getByRole("navigation", { name: "Profile sections" })
+      .getByRole("navigation", { name: "Identity sections" })
       .locator('span[aria-hidden="true"]')
   ).toHaveCSS("opacity", "1");
   const main = await page.getByRole("main").last().elementHandle();
@@ -165,14 +165,15 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
         .last()
     ).toHaveCSS("opacity", "1");
 
-    const xtdh = navigation.getByRole("link", { name: /xTDH/ });
-    await xtdh.click();
-    await expect(xtdh).toHaveAttribute("aria-current", "page");
+    const history = navigation.getByRole("link", {
+      name: "History",
+      exact: true,
+    });
+    await history.click();
+    await expect(history).toHaveAttribute("aria-current", "page");
     await expectUrlState(
       page,
-      (url) =>
-        url.pathname === `/${PROFILE_HANDLE}/xtdh` &&
-        url.searchParams.get("tab") === "granted"
+      (url) => url.pathname === `/${PROFILE_HANDLE}/history`
     );
     await expect(content).toHaveAttribute("aria-busy", "false");
     const destination = page
@@ -210,7 +211,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
         )
       )
       .toBeLessThanOrEqual(2);
-    if (!isMobile) await expect(xtdh).toBeFocused();
+    if (!isMobile) await expect(history).toBeFocused();
   } finally {
     releaseCollected();
     await Promise.all(heldRequests);
@@ -273,7 +274,7 @@ test("Network profile Back restores page, sorting and reading position without h
   ).toHaveCount(0);
   await profileEntry.click();
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   // Clicking Back would scroll it into view and hide an incorrect entry offset.
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -307,7 +308,7 @@ test("Network profile Back restores page, sorting and reading position without h
   await expectUrlState(page, (url) => url.hash === "#network-reading-position");
   await profileEntry.click();
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expectUrlState(

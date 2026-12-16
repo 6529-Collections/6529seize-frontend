@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -245,6 +247,7 @@ export function DropForgeLaunchClaimDetailsSection({
   claim,
   safeClaimExternalUrl,
 }: Readonly<{ claim: MintingClaim; safeClaimExternalUrl: string | null }>) {
+  const locale = useBrowserLocale();
   return (
     <DropForgeAccordionSection
       title="Details"
@@ -257,7 +260,10 @@ export function DropForgeLaunchClaimDetailsSection({
             SZN {getClaimSeason(claim) || "—"}
           </span>
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
-            Edition Size {claim.edition_size ?? "—"}
+            Edition Size{" "}
+            {typeof claim.edition_size === "number"
+              ? formatInteger(locale, claim.edition_size)
+              : "—"}
           </span>
         </div>
       }
@@ -326,6 +332,7 @@ export function DropForgeOnChainClaimSection({
   onChainClaimSpinnerVisible: boolean;
   manifoldClaim: ManifoldClaim | null;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <DropForgeAccordionSection
       title={
@@ -347,10 +354,10 @@ export function DropForgeOnChainClaimSection({
       {manifoldClaim ? (
         <div className="tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-6 sm:tw-grid-cols-2">
           <DropForgeFieldBox label="Instance ID">
-            {manifoldClaim.instanceId.toLocaleString()}
+            {formatInteger(locale, manifoldClaim.instanceId)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Cost (ETH)">
-            {formatWeiToEth(manifoldClaim.costWei ?? 0n)}
+            {formatWeiToEth(manifoldClaim.costWei ?? 0n, 5, locale)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Claim Phase">
             {manifoldClaim.memePhase?.name ?? "—"}
@@ -359,13 +366,13 @@ export function DropForgeOnChainClaimSection({
             {capitalizeEveryWord(manifoldClaim.status)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Total Minted">
-            {manifoldClaim.total.toLocaleString()}
+            {formatInteger(locale, manifoldClaim.total)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Total Max">
-            {manifoldClaim.totalMax.toLocaleString()}
+            {formatInteger(locale, manifoldClaim.totalMax)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Remaining Editions">
-            {manifoldClaim.remaining.toLocaleString()}
+            {formatInteger(locale, manifoldClaim.remaining)}
           </DropForgeFieldBox>
           <DropForgeFieldBox
             label="Metadata Location"

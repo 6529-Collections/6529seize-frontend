@@ -197,6 +197,44 @@ describe("AdditionalInfoStep", () => {
     ).toBeEnabled();
   });
 
+  it.each([
+    [
+      "on the 6529 Network",
+      true,
+      "Wallet signature · Fee in $fake6529",
+      "Wallet signature · No gas fee",
+    ],
+    [
+      "on 6529.io",
+      false,
+      "Wallet signature · No gas fee",
+      "Wallet signature · Fee in $fake6529",
+    ],
+  ])(
+    "opens an edit's signing note with its own fee line %s",
+    (_where, onNetwork, shown, absent) => {
+      const { editCopy, submitLabel } = getSubmissionFormCopy({
+        locale: "en-US",
+        isEdit: true,
+        isResubmission: false,
+        minutesLeft: 12,
+        succeeded: false,
+        isCheckingEdit: false,
+        onNetwork,
+      });
+      render(
+        <AdditionalInfoStep
+          {...baseProps}
+          submitLabel={submitLabel}
+          editCopy={editCopy}
+        />
+      );
+
+      expect(screen.getByText(shown)).toBeInTheDocument();
+      expect(screen.queryByText(absent)).not.toBeInTheDocument();
+    }
+  );
+
   it("says calmly that nothing was submitted when signing was cancelled", () => {
     render(<AdditionalInfoStep {...baseProps} signingOutcome="cancelled" />);
 

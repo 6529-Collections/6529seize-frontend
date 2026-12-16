@@ -3,7 +3,9 @@ import {
   createFallbackWaveMin,
   mapApiWaveOverviewToApiWaveMin,
   mapIdentityOverviewToProfileMin,
+  mapMentionedWaves,
 } from "@/services/api/drop-v2-mappers";
+import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { waveMoveSignal } from "@/lib/waves-move/scope";
 
@@ -36,6 +38,38 @@ const createWaveOverview = (
 });
 
 describe("mapApiWaveOverviewToApiWaveMin", () => {
+  it("carries the overview's chain id, and none for fallback waves", () => {
+    const chainId = `0x${"ab".repeat(32)}`;
+    expect(
+      mapApiWaveOverviewToApiWaveMin(createWaveOverview({ chain_id: chainId }))
+        .chain_id
+    ).toBe(chainId);
+    expect(createFallbackWaveMin("wave-1").chain_id).toBeNull();
+  });
+
+  it("does not give a mentioned wave the containing wave's chain id", () => {
+    const containingWave = mapApiWaveOverviewToApiWaveMin(
+      createWaveOverview({ chain_id: `0x${"ab".repeat(32)}` })
+    );
+    const drop = {
+      mentioned_waves: [{ id: "wave-2", name: "Wave 2", in_content: "Wave 2" }],
+    } as unknown as ApiDropV2;
+
+    const [mentioned] = mapMentionedWaves(drop, containingWave);
+
+    expect(mentioned?.wave?.id).toBe("wave-2");
+    expect(mentioned?.wave?.chain_id).toBeNull();
+  });
+
+  it("gives an overview cached before chain ids a null chain id", () => {
+    const { chain_id: _chainId, ...overview } = createWaveOverview({
+      chain_id: `0x${"ab".repeat(32)}`,
+    });
+    expect(
+      mapApiWaveOverviewToApiWaveMin(overview as ApiWaveOverview).chain_id
+    ).toBeNull();
+  });
+
   it("preserves the API move signal and leaves it unspecified for fallback waves", () => {
     const overview = createWaveOverview();
     const movingWave = { ...overview, stays_on_site: false };
@@ -50,6 +84,7 @@ describe("mapApiWaveOverviewToApiWaveMin", () => {
   it("preserves the anonymous author marker when adapting V2 drop identities", () => {
     const profile = mapIdentityOverviewToProfileMin({
       id: "anonymous-entry-profile",
+      chain_id: null,
       handle: "Anonymous",
       primary_address: "",
       level: 0,
@@ -60,6 +95,35 @@ describe("mapApiWaveOverviewToApiWaveMin", () => {
     expect(profile.is_anonymous).toBe(true);
     expect(profile.primary_address).toBe("");
   });
+
+  it("keeps a V2 drop author's chain id", () => {
+    const chainId = `0x${"a".repeat(64)}`;
+    const identity = {
+      id: "author-profile",
+      chain_id: chainId,
+      handle: "author",
+      primary_address: "0xauthor",
+      level: 1,
+      classification: ApiProfileClassification.Pseudonym,
+      badges: { artist_of_main_stage_submissions: 0, artist_of_memes: 0 },
+    };
+
+    expect(mapIdentityOverviewToProfileMin(identity).chain_id).toBe(chainId);
+  });
+
+  it("gives a V2 drop author without a chain id a null chain id", () => {
+    const identity = {
+      id: "author-profile",
+      handle: "author",
+      primary_address: "0xauthor",
+      level: 1,
+      classification: ApiProfileClassification.Pseudonym,
+      badges: { artist_of_main_stage_submissions: 0, artist_of_memes: 0 },
+    } as Parameters<typeof mapIdentityOverviewToProfileMin>[0];
+
+    expect(mapIdentityOverviewToProfileMin(identity).chain_id).toBeNull();
+  });
+
   it("preserves no-negative vote waves from V2 overviews", () => {
     const result = mapApiWaveOverviewToApiWaveMin(
       createWaveOverview({ forbid_negative_votes: true })

@@ -1,3 +1,4 @@
+import { isChainId } from "@/helpers/chain-id.helpers";
 import { NEW_MESSAGE_ROUTE } from "@/helpers/navigation.helpers";
 
 /**
@@ -9,11 +10,12 @@ import { NEW_MESSAGE_ROUTE } from "@/helpers/navigation.helpers";
  * the API either: server fetches go out anonymously once the wallet-auth
  * cookie expires, which would turn private waves and DMs into false 404s.
  *
- * What proxy can decide is syntax. The API mints wave ids with `randomUUID()`
- * (and the client already treats `/waves/<uuid>` as the concrete wave route),
- * so a value that is not UUID-shaped can never name a wave, public or private.
- * UUID-shaped ids are never judged here: they keep streaming the shell and
- * resolve client-side, whether or not the wave exists.
+ * What proxy can decide is syntax. The API mints wave ids with `randomUUID()`,
+ * a wave made on the 6529 chain uses its chain id (`0x` and 64 hex digits) as
+ * its id, and the API also accepts an imported wave's chain id. A value of
+ * neither shape can never name a wave, public or private. Ids of either shape
+ * are never judged here: they keep streaming the shell and resolve in the
+ * page, whether or not the wave exists.
  */
 
 /**
@@ -59,12 +61,14 @@ const LEGACY_WAVE_QUERY_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 function isWaveId(segment: string): boolean {
+  let decoded: string;
   try {
-    return WAVE_ID_PATTERN.test(decodeURIComponent(segment));
+    decoded = decodeURIComponent(segment);
   } catch {
-    // Malformed percent-encoding cannot decode to a UUID either.
+    // Malformed percent-encoding cannot decode to a wave id either.
     return false;
   }
+  return WAVE_ID_PATTERN.test(decoded) || isChainId(decoded);
 }
 
 function waveSegmentOf(pathname: string): string | undefined {

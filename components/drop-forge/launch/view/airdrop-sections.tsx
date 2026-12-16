@@ -52,6 +52,7 @@ function DropForgeAirdropSummaryActionRow({
   onActionToggle: (action: string, completed: boolean) => Promise<void>;
   inlineStatus?: ComponentProps<typeof DropForgeInlineStatus>["status"];
 }>) {
+  const locale = useBrowserLocale();
   const isCompleted = action?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || actionPending !== null;
@@ -70,7 +71,7 @@ function DropForgeAirdropSummaryActionRow({
         <DropForgeFieldBox label="Address Count / Total Airdrops">
           {loading
             ? "loading / loading"
-            : `${summary.addresses.toLocaleString()} / ${summary.totalAirdrops.toLocaleString()}`}
+            : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
         </DropForgeFieldBox>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-end">
           <button
@@ -121,6 +122,7 @@ export function DropForgePhase0AirdropsSection({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   if (!visible) {
     return null;
   }
@@ -161,7 +163,7 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           artistAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Artist x${artistAirdropSummary.totalAirdrops.toLocaleString()}`}
+        buttonLabel={`Airdrop Artist x${formatInteger(locale, artistAirdropSummary.totalAirdrops)}`}
         onClick={() =>
           runAirdropWrite({
             entries: artistAirdrops,
@@ -187,7 +189,7 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           teamAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Team x${teamAirdropSummary.totalAirdrops.toLocaleString()}`}
+        buttonLabel={`Airdrop Team x${formatInteger(locale, teamAirdropSummary.totalAirdrops)}`}
         onClick={() =>
           runAirdropWrite({
             entries: teamAirdrops,
@@ -226,6 +228,7 @@ export function DropForgeSubscriptionAirdropSections({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   if (sections.length === 0) {
     return null;
   }
@@ -244,7 +247,7 @@ export function DropForgeSubscriptionAirdropSections({
           : null;
         const buttonLabel =
           section.airdropCount > 0
-            ? `Airdrop Subscriptions x${section.airdropCount.toLocaleString()}`
+            ? `Airdrop Subscriptions x${formatInteger(locale, section.airdropCount)}`
             : "Airdrop Subscriptions";
         return (
           <div key={section.phaseKey} className="tw-space-y-5">

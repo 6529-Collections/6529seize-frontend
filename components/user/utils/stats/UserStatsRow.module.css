@@ -15,7 +15,8 @@
   @apply tw-no-underline;
 }
 
-.compact .action {
+.compact .action,
+.compact .stat {
   @apply tw-max-w-full;
 }
 

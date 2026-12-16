@@ -5,7 +5,8 @@
  *
  *   SignedTx v1 = uint16 schemaId 0x4001 || uint16 schemaVersion 1
  *                 || bytes32 NETWORK_ID || TxHeader fields 1-15
- *                 || uint16 opType || uint16 opVersion || body
+ *                 || uint16 opType || uint16 opVersion
+ *                 || [uint16 variantCase, for a variant body] || body
  *                 || list<Signature> signatures   (1 or 2 entries)
  *   Signature   = (uint8 role, uint8 keyType, bytes sig, bytes proof)
  *
@@ -232,14 +233,16 @@ export interface SignedTx<B extends StructType = StructType> extends UnsignedTx<
 }
 
 function writeUnsigned<B extends StructType>(writer: CeWriter, tx: UnsignedTx<B>): CeWriter {
-  return writer
+  const head = writer
     .write(u16, SIGNED_TX_SCHEMA_ID)
     .write(u16, SIGNED_TX_SCHEMA_VERSION)
     .write(bytes32, tx.networkId)
     .write(TX_HEADER_CE, toCeHeader(tx.header), ["header"])
     .write(u16, tx.op.opType)
-    .write(u16, tx.op.opVersion)
-    .write(tx.op.body, tx.body, ["body"]);
+    .write(u16, tx.op.opVersion);
+  // A variant body's case goes before the case's struct (chain-tx envelope.rs).
+  const cased = tx.op.variantCase === undefined ? head : head.write(u16, tx.op.variantCase);
+  return cased.write(tx.op.body, tx.body, ["body"]);
 }
 
 /** The SignedTx bytes up to and including the body ("unsigned" in P40 §13). */

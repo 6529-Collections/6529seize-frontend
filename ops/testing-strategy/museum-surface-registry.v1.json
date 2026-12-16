@@ -137,6 +137,11 @@
       "surface_ids": ["museum.essay"]
     },
     {
+      "file": "app/museum/network/faq/page.tsx",
+      "path": "/museum/network/faq",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/organizations/[slug]/page.tsx",
       "path": "/museum/network/organizations/[slug]",
       "surface_ids": ["museum.organization"]
@@ -408,6 +413,10 @@
     {
       "file": "app/museum/network/essays/essayList.ts",
       "surface_ids": ["museum.essay"]
+    },
+    {
+      "file": "app/museum/network/faq/faqContent.ts",
+      "surface_ids": ["museum.about.proposition"]
     },
     {
       "file": "app/museum/network/layout.tsx",

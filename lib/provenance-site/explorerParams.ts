@@ -2,12 +2,12 @@ import type { Address } from "viem";
 import { parseAddress, parseChainId, parseRpcUrl, presetFor } from "./networks";
 
 /**
- * The registry the explorer opens when a link names none: the Sepolia registry that holds the
- * 6529 Network Museum's catalog, the first of the toolkit's `registryPins`.
+ * The registry the explorer opens when a link names none: the registry on Ethereum mainnet that
+ * holds the 6529 Network Museum's catalog, the first of the toolkit's `registryPins`.
  */
-export const DEFAULT_EXPLORER_CHAIN_ID = 11155111;
+export const DEFAULT_EXPLORER_CHAIN_ID = 1;
 export const DEFAULT_EXPLORER_REGISTRY: Address =
-  "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
+  "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707";
 
 /** The query parameters a link to the explorer can carry, such as the deploy wizard's. */
 export type ExplorerParam = "chain" | "registry" | "rpc";
@@ -44,8 +44,8 @@ function single(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Reads `?chain=<id>&registry=<address>&rpc=<url>`. A missing parameter takes its default: Sepolia
- * and the Museum's registry. A parameter that does not parse takes the default too, and is named in
+ * Reads `?chain=<id>&registry=<address>&rpc=<url>`. A missing parameter takes its default: Ethereum
+ * mainnet and the Museum's registry. A parameter that does not parse takes the default too, and is named in
  * `invalid`.
  *
  * A link's endpoint is never read through without the visitor's click, since every value the page

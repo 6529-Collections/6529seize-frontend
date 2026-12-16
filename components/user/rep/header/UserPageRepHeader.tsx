@@ -14,7 +14,9 @@ import RatingContributorsControl from "../RatingContributorsControl";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import GrantRepDialog from "../new-rep/GrantRepDialog";
+import GrantRepDialog, {
+  useGrantFormEarlyPreload,
+} from "../new-rep/GrantRepDialog";
 import AssignedRepSummary from "../AssignedRepSummary";
 import {
   canShowPersonalRepContribution,
@@ -63,6 +65,8 @@ export default function UserPageRepHeader({
       }),
     [connectedProfile, profile, activeProfileProxy]
   );
+  // Whoever can grant REP finds the form loaded by the first open.
+  useGrantFormEarlyPreload(canEditRep);
 
   const locale = useBrowserLocale();
   const [isGrantRepOpen, setIsGrantRepOpen] = useState(false);

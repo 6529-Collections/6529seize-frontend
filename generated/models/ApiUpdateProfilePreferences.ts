@@ -20,7 +20,7 @@ export class ApiUpdateProfilePreferences {
     */
     'direct_message_policy'?: ApiUpdateProfilePreferencesDirectMessagePolicyEnum;
     /**
-    * A visible, non-direct-message group the profile can see. Null clears the saved group and is rejected while the policy is GROUP_MEMBERS. 
+    * A visible, non-direct-message group the profile can see. Null clears the saved group and is rejected while the policy is GROUP_MEMBERS. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'direct_message_group_id'?: string | null;
     'direct_message_allow_people_i_follow'?: boolean;

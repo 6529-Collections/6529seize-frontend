@@ -18,6 +18,9 @@ import { HttpFile } from '../http/http';
 * BASE_TDH_TARGET requires only target_base_tdh_per_day_hundredths; ETH_BUDGET requires only budget_wei. Supplying neither, both, or the field belonging to the other mode is invalid.
 */
 export class ApiCollectDailyTdhRequest {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'profile_id': string;
     /**
     * Nonzero acquisition recipient. A recipient outside the requesting profile does not contribute personal TDH benefit to that profile.
