@@ -1,6 +1,12 @@
 "use client";
 
-import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims-api";
+import { rememberReplacement } from "./airdrop-reservation";
+import { useQuery } from "@tanstack/react-query";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
+import {
+  getNetworkMuseumAirdrop,
+  getMemesMintingClaimActions,
+} from "@/services/api/memes-minting-claims-api";
 import {
   AirdropReservations,
   useAirdropReservations,
@@ -66,6 +72,16 @@ export default function DropForgeLaunchClaimPageClient({
     confirmations: 1,
     hash: claimWrite.data,
     onReplaced: ({ reason, replacedTransaction, transactionReceipt }) => {
+      if (
+        claimWrite.variables?.functionName === "airdrop" &&
+        (reason === "repriced" || reason === "cancelled")
+      ) {
+        rememberReplacement(
+          replacedTransaction.hash,
+          transactionReceipt.transactionHash
+        );
+        reservations.refresh();
+      }
       repricedClaimTransaction.current =
         reason === "repriced"
           ? {
@@ -154,6 +170,25 @@ export default function DropForgeLaunchClaimPageClient({
     state: launchClaimState,
   });
 
+  const needsMuseum =
+    hasWallet &&
+    canAccessLaunchPage &&
+    selectedPhase === "phase0" &&
+    claim?.claim_id === claimId &&
+    claim.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum;
+  const museum = useQuery({
+    queryKey: [
+      "forge-museum-allocation",
+      forgeMintingChain.id,
+      forgeMintingContract,
+      claimId,
+    ],
+    enabled: needsMuseum,
+    queryFn: () => getNetworkMuseumAirdrop(forgeMintingContract, claimId),
+    retry: false,
+  });
+  const museumAirdrop =
+    needsMuseum && !museum.isError ? museum.data : undefined;
   const { data: automationSettings } = useDropForgeSettings();
   const automaticLaunchEnabled =
     automationSettings?.automation_enabled === true &&
@@ -231,6 +266,7 @@ export default function DropForgeLaunchClaimPageClient({
     selectedPhase,
     artistAirdrops,
     teamAirdrops,
+    museumAirdrop,
     launchClaimState.subscriptionAirdropsByPhase,
     researchAirdropCount,
     payArtistAmountEth,
@@ -464,7 +500,12 @@ export default function DropForgeLaunchClaimPageClient({
         onSelectedPhaseAction={handleSelectedPhaseAction}
         selectedPhaseActionLabel={selectedPhaseActionLabel}
         showPhase0AirdropSections={showPhase0AirdropSections}
-        phase0AirdropsError={phase0AirdropsError}
+        museumAirdrop={museumAirdrop}
+        museumLoading={needsMuseum && museum.isPending}
+        phase0AirdropsError={
+          phase0AirdropsError ??
+          (needsMuseum && museum.isError ? museum.error.message : null)
+        }
         phase0AirdropsLoading={phase0AirdropsLoading}
         artistAirdropSummary={artistAirdropSummary}
         teamAirdropSummary={teamAirdropSummary}

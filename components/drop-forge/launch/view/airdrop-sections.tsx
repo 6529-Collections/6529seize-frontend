@@ -165,6 +165,7 @@ export function DropForgePhase0AirdropsSection({
   visible,
   airdropPolicy,
   museumAirdrop,
+  museumLoading,
   museumReceipt,
   phase0AirdropsError,
   phase0AirdropsLoading,
@@ -182,7 +183,8 @@ export function DropForgePhase0AirdropsSection({
 }: Readonly<{
   visible: boolean;
   airdropPolicy: MintingClaim["airdrop_policy"];
-  museumAirdrop: MintingClaim["network_museum_airdrop"];
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
   museumReceipt?: LaunchMuseumReceipt | undefined;
   inlineStatuses?: ReturnType<typeof getLaunchInlineStatuses>;
   phase0AirdropsError: string | null;
@@ -296,7 +298,7 @@ export function DropForgePhase0AirdropsSection({
           title={t(locale, "dropForge.networkMuseum")}
           category="NETWORK_MUSEUM_AIRDROP"
           inlineStatus={museumStatus}
-          loading={false}
+          loading={!!museumLoading}
           summary={{
             addresses: museumAirdrop ? 1 : 0,
             totalAirdrops: museumAirdrop?.amount ?? 0,

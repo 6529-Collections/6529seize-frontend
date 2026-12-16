@@ -240,6 +240,7 @@ function DropForgePhaseConfigurationSection({
   museumReceipt,
   airdropPolicy,
   museumAirdrop,
+  museumLoading,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -275,7 +276,8 @@ function DropForgePhaseConfigurationSection({
   showPhase0AirdropSections: boolean;
   museumReceipt?: LaunchMuseumReceipt | undefined;
   airdropPolicy: MintingClaim["airdrop_policy"];
-  museumAirdrop: MintingClaim["network_museum_airdrop"];
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
   isInitialized: boolean;
@@ -376,6 +378,7 @@ function DropForgePhaseConfigurationSection({
         museumReceipt={museumReceipt}
         airdropPolicy={airdropPolicy}
         museumAirdrop={museumAirdrop}
+        museumLoading={museumLoading}
         phase0AirdropsError={phase0AirdropsError}
         phase0AirdropsLoading={phase0AirdropsLoading}
         isInitialized={isInitialized}

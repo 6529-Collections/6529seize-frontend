@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import type { ExecuteAirdrop } from "./airdrop-reservation";
 import { useLaunchAirdropWrites } from "./useLaunchAirdropWrites";
 import {
@@ -29,7 +32,7 @@ import {
   runSelectedPhaseClaimAction,
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import {
-  getMuseumReceiptHash,
+  getAirdropReceiptHash,
   getPhaseWriteConfig,
   type RepricedClaimTransaction,
 } from "@/components/drop-forge/launch/launchClaimHelpers";
@@ -118,6 +121,7 @@ export function useLaunchClaimWrites({
   executePayment,
   runConnectedAction,
 }: Readonly<UseLaunchClaimWritesParams>) {
+  const locale = useBrowserLocale();
   const submittedAction = useRef<{ hash: Hash; action: string } | null>(null);
   const claimReceipt = waitClaimWrite.data;
   const claimWriteReverted = claimReceipt?.status === "reverted";
@@ -595,16 +599,17 @@ export function useLaunchClaimWrites({
     submittedAction.current = null;
     const isMuseum =
       pendingMintingClaimAction === NETWORK_MUSEUM_AIRDROP_ACTION;
-    const confirmedHash = getMuseumReceiptHash(
+    const confirmedHash = getAirdropReceiptHash(
       txHash,
       claimReceipt?.transactionHash,
       repricedClaimTransaction.current
     );
-    if (isMuseum && !confirmedHash) {
+    const isAirdrop = claimWrite.variables?.functionName === "airdrop";
+    if (isAirdrop && !confirmedHash) {
       setClaimTxModal((prev) => ({
         ...prev,
         status: "error",
-        message: "The Museum transaction was cancelled or replaced.",
+        message: t(locale, "dropForge.airdrop.cancelled"),
       }));
       return;
     }
@@ -612,7 +617,7 @@ export function useLaunchClaimWrites({
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "success",
-      txHash: isMuseum ? confirmedHash : txHash,
+      txHash: isAirdrop ? confirmedHash : txHash,
       actionLabel: prev?.actionLabel,
     }));
     if (isMuseum && confirmedHash) rememberMuseumReceipt(confirmedHash);

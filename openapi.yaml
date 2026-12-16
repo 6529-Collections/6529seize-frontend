@@ -9911,6 +9911,43 @@ paths:
           description: Operation not found
         "409":
           description: Conflicting operation
+  /drop-forge/launches/{contract}/{claim_id}/network-museum-airdrop:
+    get:
+      tags:
+        - Drop Forge
+      summary: Get the single Network Museum recipient saved for this claim
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drop-forge/drop-forge-operations.handlers"
+          name: getDropForgeMuseumAirdrop
+      operationId: getDropForgeMuseumAirdrop
+      parameters:
+        - name: contract
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: claim_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The saved wallet and one copy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhaseAirdrop"
+        "400":
+          description: The claim has no valid Network Museum allocation
+        "403":
+          description: Launch access required
   /drop-forge/launches/{contract}/{claim_id}/manual:
     post:
       tags:
@@ -42484,6 +42521,11 @@ components:
             - CONFIRMED
         owned:
           type: boolean
+        replacement_hash:
+          type: string
+          description: >-
+            Replacement awaiting on-chain verification. The original remains
+            reserved.
         hash:
           type: string
         error:
@@ -42492,8 +42534,12 @@ components:
       type: object
       description: >-
         Only RESERVE_AIRDROP accepts batches and requires at least one.
-        RECORD_AIRDROP requires lease_id and hash. REJECT_AIRDROP requires
-        lease_id. SUBMIT requires hash.
+        RECORD_AIRDROP and RECOVER_AIRDROP require lease_id and hash. Use
+        RECOVER_AIRDROP for a wallet replacement or a recovered hash.
+        REJECT_AIRDROP requires lease_id after a definite wallet rejection.
+        ABANDON_AIRDROP requires lease_id and explicit confirmation by the
+        original operator that they dismissed the wallet without submitting.
+        SUBMIT requires hash.
       additionalProperties: false
       required:
         - operation
@@ -42519,6 +42565,8 @@ components:
             - RESERVE_AIRDROP
             - RECORD_AIRDROP
             - REJECT_AIRDROP
+            - RECOVER_AIRDROP
+            - ABANDON_AIRDROP
             - AIRDROP_STATUS
         batches:
           type: array
@@ -60710,11 +60758,11 @@ components:
           type: boolean
         airdrop_policy:
           $ref: "#/components/schemas/ApiMemesAirdropPolicy"
-        network_museum_airdrop:
-          $ref: "#/components/schemas/PhaseAirdrop"
         has_auto_launch_plan:
           type: boolean
-          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
+          description: >-
+            Whether this claim has a saved Drop Forge automatic launch plan.
+            Included on the claims list.
         edition_size:
           type: integer
           format: int32

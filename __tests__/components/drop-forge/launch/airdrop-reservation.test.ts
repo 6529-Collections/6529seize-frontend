@@ -4,6 +4,8 @@ import {
 } from "@/generated/models/ApiDropForgeManualRequest";
 import { ApiDropForgeAirdropReservationStateEnum as State } from "@/generated/models/ApiDropForgeAirdropReservation";
 import {
+  canDismissReservation,
+  rememberReplacement,
   findAirdropReservation,
   recoverAirdrops,
   sendReservedAirdrop,
@@ -88,6 +90,7 @@ it.each([
   request.write.mockRejectedValueOnce(error);
   await expect(sendReservedAirdrop(request)).rejects.toBe(error);
   expect(request.send).toHaveBeenCalledTimes(1);
+  expect(canDismissReservation(row.id)).toBe(false);
 });
 
 it("cancels before opening the wallet if the operator changed claims", async () => {
@@ -108,6 +111,7 @@ it("replays the saved hash on reload without opening a second wallet prompt", as
     .mockRejectedValueOnce(new Error("offline"));
   await sendReservedAirdrop(request);
   expect(request.onUnrecorded).toHaveBeenCalledWith(hash);
+  expect(canDismissReservation(row.id)).toBe(false);
   const reload = setup();
   await recoverAirdrops(reload.send, "retry");
   expect(reload.send).toHaveBeenLastCalledWith({
@@ -179,4 +183,46 @@ it("keeps the failed batch reserved and recovers independent hashes on reload", 
     done,
   ]);
   expect(localStorage.getItem("drop-forge:airdrop:first")).toBeNull();
+});
+
+it("keeps an open prompt reserved and releases after a definite rejection", async () => {
+  const request = setup();
+  const id = "open-prompt";
+  request.send.mockResolvedValueOnce({ lease_id: id, reservations: [] });
+  request.write.mockImplementationOnce(async () => {
+    expect(canDismissReservation(id)).toBe(false);
+    throw Object.assign(new Error("Rejected"), { code: 4001 });
+  });
+  await expect(sendReservedAirdrop(request)).rejects.toThrow("Rejected");
+  expect(canDismissReservation(id)).toBe(true);
+});
+
+it("recovers a wallet replacement after reload for the submitting operator alone", async () => {
+  const replacement = `0x${"56".repeat(32)}` as const;
+  const submitted = { ...row, hash, state: State.Submitted };
+  rememberReplacement(hash, replacement);
+  const send = jest
+    .fn()
+    .mockResolvedValueOnce({ reservations: [{ ...submitted, owned: false }] })
+    .mockResolvedValueOnce({ reservations: [submitted] })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ reservations: [submitted] })
+    .mockResolvedValue({
+      reservations: [{ ...submitted, replacement_hash: replacement }],
+    });
+  await recoverAirdrops(send, "retry");
+  expect(send).toHaveBeenCalledTimes(1);
+  await expect(recoverAirdrops(send, "retry")).resolves.toEqual([
+    { ...submitted, error: "retry" },
+  ]);
+  const rows = await recoverAirdrops(send, "retry");
+  expect(send).toHaveBeenLastCalledWith({
+    operation: Op.RecoverAirdrop,
+    lease_id: row.id,
+    hash: replacement,
+  });
+  expect(rows[0]?.replacement_hash).toBe(replacement);
+  expect(
+    localStorage.getItem("drop-forge:airdrop:replacement:" + hash)
+  ).toBeNull();
 });

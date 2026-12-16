@@ -1,5 +1,6 @@
 import { MEMES_CONTRACT } from "@/constants/constants";
 import {
+  getNetworkMuseumAirdrop,
   getDistributionAirdropsArtist,
   getDistributionAirdropsTeam,
   getMemesMintingClaimActions,
@@ -55,6 +56,22 @@ describe("memes-minting-claims-api", () => {
       await Promise.all(requests);
     }
     expect(await Promise.all(requests)).toEqual([roots, roots, roots, roots]);
+  });
+
+  it("requests only the saved Museum allocation for this launch contract and card", async () => {
+    const saved = {
+      wallet: "0x0000000000000000000000000000000000000529",
+      amount: 1,
+    };
+    fetchMock.mockResolvedValueOnce(mockFetchOk(saved));
+    await expect(getNetworkMuseumAirdrop(MEMES_CONTRACT, 595)).resolves.toEqual(
+      saved
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://api.test.6529.io/api/drop-forge/launches/${encodedContract}/595/network-museum-airdrop`,
+      expect.objectContaining({ method: "GET" })
+    );
   });
 
   it("fetches fresh roots after the previous request has finished", async () => {

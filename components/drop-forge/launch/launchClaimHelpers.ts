@@ -67,7 +67,7 @@ export function getAirdropWritePayload(
 
 export type RepricedClaimTransaction = { original: Hash; replacement: Hash };
 
-export function getMuseumReceiptHash(
+export function getAirdropReceiptHash(
   submittedHash: Hash,
   receiptHash: Hash | undefined,
   repriced: RepricedClaimTransaction | null

@@ -269,6 +269,45 @@ describe("airdrop transaction summaries", () => {
     }
   );
 
+  it.each([
+    { receiptHash: "0x123", repricedHash: undefined, expected: "0x123" },
+    { receiptHash: "0x456", repricedHash: "0x456", expected: "0x456" },
+    { receiptHash: "0x456", repricedHash: undefined, expected: undefined },
+  ] as const)(
+    "only completes Artist for the original or verified repricing ($expected)",
+    ({ receiptHash, repricedHash, expected }) => {
+      const { result, rerender } = renderHook(useTestWrites, {
+        initialProps: {},
+      });
+      act(() => {
+        result.current.actions.runAirdropWrite({
+          actionLabel: "Airdrop Artist",
+          mintingClaimAction: "ARTIST_AIRDROP",
+          entries: [{ wallet: WALLET_A, amount: 1 }],
+        });
+      });
+      rerender({
+        data: "0x123",
+        receiptHash,
+        repricedHash,
+        receiptSuccess: true,
+      });
+      if (expected) {
+        expect(result.current.state.claimTxModal).toMatchObject({
+          status: "success",
+          txHash: expected,
+        });
+        expect(updateMintingClaimAction).toHaveBeenCalledWith({
+          action: "ARTIST_AIRDROP",
+          completed: true,
+        });
+      } else {
+        expect(result.current.state.claimTxModal?.status).toBe("error");
+        expect(updateMintingClaimAction).not.toHaveBeenCalled();
+      }
+    }
+  );
+
   it("keeps Research's selected quantity fixed through submission and success", () => {
     const initialProps: HarnessOptions = {};
     const { result, rerender } = renderHook(useTestWrites, {
@@ -283,7 +322,12 @@ describe("airdrop transaction summaries", () => {
     for (const props of [
       { researchAirdropCount: 10 },
       { researchAirdropCount: 10, data: "0x123" as const },
-      { researchAirdropCount: 0, data: "0x123" as const, receiptSuccess: true },
+      {
+        researchAirdropCount: 0,
+        data: "0x123" as const,
+        receiptHash: "0x123" as const,
+        receiptSuccess: true,
+      },
     ]) {
       rerender(props);
       expect(result.current.state.claimTxModal?.airdrop).toEqual({

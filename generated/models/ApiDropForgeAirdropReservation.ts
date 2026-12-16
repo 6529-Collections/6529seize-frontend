@@ -18,6 +18,10 @@ export class ApiDropForgeAirdropReservation {
     'batches': Array<ApiDropForgeAirdropBatch>;
     'state': ApiDropForgeAirdropReservationStateEnum;
     'owned': boolean;
+    /**
+    * Replacement awaiting on-chain verification. The original remains reserved.
+    */
+    'replacement_hash'?: string;
     'hash'?: string;
     'error'?: string;
 
@@ -48,6 +52,12 @@ export class ApiDropForgeAirdropReservation {
             "name": "owned",
             "baseName": "owned",
             "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "replacement_hash",
+            "baseName": "replacement_hash",
+            "type": "string",
             "format": ""
         },
         {

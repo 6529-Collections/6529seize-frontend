@@ -195,6 +195,15 @@ plan; Launch exposes progress and transaction recovery controls.
     and the hash is missing, use **Register transaction** with the sending
     wallet. After a reload, Launch retries each locally saved hash. If one
     registration fails, that batch stays reserved and the others keep updating.
+  - If you closed the wallet without sending, dismiss any remaining wallet
+    prompts and check the wallet history. Only the sending operator can choose
+    **I didn’t submit** and **Confirm and release**. If the wallet activity
+    changed or you are unsure, keep the reservation and recover the hash.
+  - If you used Speed Up or Cancel, Launch tries to register the replacement.
+    You can also use **Register a replacement transaction** and paste the new
+    hash. Launch checks that it replaced the original transaction. A speed-up
+    must send the same airdrop. A cancellation must be verified on-chain before
+    anyone retries. If verification fails, the batch stays reserved.
   - **Submitted** means Launch is verifying the transaction. After confirmation,
     **Transaction verified** appears with an explorer link. The batch stays
     protected even if you change the **Completed** toggle.

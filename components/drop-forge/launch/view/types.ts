@@ -114,6 +114,8 @@ export type LaunchMuseumReceipt = Readonly<{
 }>;
 
 interface LaunchPhase0AirdropsProps {
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
   museumReceipt?: LaunchMuseumReceipt | undefined;
   showPhase0AirdropSections: boolean;
   phase0AirdropsError: string | null;
@@ -152,7 +154,8 @@ export type LaunchPhasePanelSharedProps = LaunchResearchPhaseProps &
 
 export type LaunchPhasePanelProps = LaunchPhasePanelSharedProps & {
   airdropPolicy: MintingClaim["airdrop_policy"];
-  museumAirdrop: MintingClaim["network_museum_airdrop"];
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
   claimWritePending: boolean;
   isInitialized: boolean;
   manifoldClaim: ManifoldClaim | null;

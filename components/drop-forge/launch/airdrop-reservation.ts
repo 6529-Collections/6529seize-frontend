@@ -77,7 +77,7 @@ function definitelyNotSent(error: unknown): boolean {
 
 // A separate key per reservation keeps concurrent operators and tabs independent.
 // Retain a volatile copy if browser storage is unavailable.
-const unsaved = new Map<string, Hash>();
+const unsaved = new Map<string, Hash | "uncertain">();
 function key(id: string) {
   return `drop-forge:airdrop:${id}`;
 }
@@ -89,44 +89,84 @@ function saved(id: string) {
   }
 }
 
-export async function registerAirdrop(send: Send, id: string, hash: Hash) {
+function remember(id: string, hash: Hash | "uncertain") {
   unsaved.set(id, hash);
   try {
     globalThis.localStorage.setItem(key(id), hash);
   } catch {
     /* keep in memory */
   }
-  const result = await send({
-    operation: Op.RecordAirdrop,
-    lease_id: id,
-    hash,
-  });
+}
+
+function forget(id: string) {
   unsaved.delete(id);
   try {
     globalThis.localStorage.removeItem(key(id));
   } catch {
     /* already registered */
   }
+}
+
+const openPrompts = new Set<string>();
+export function canDismissReservation(id: string) {
+  return !openPrompts.has(id) && !saved(id);
+}
+
+export async function registerAirdrop(send: Send, id: string, hash: Hash) {
+  remember(id, hash);
+  const result = await send({
+    operation: Op.RecordAirdrop,
+    lease_id: id,
+    hash,
+  });
+  forget(id);
   return result;
+}
+
+// The replacement can arrive before registration succeeds. Match it by
+// original hash, never by the currently selected phase or batch.
+export function rememberReplacement(original: Hash, replacement: Hash) {
+  remember("replacement:" + original.toLowerCase(), replacement);
+}
+
+async function recoverBatch(
+  send: Send,
+  row: Reservation,
+  original: Hash,
+  snapshot: Response
+) {
+  let response = snapshot;
+  if (!row.hash) response = await registerAirdrop(send, row.id, original);
+  else if (saved(row.id)) forget(row.id);
+  const replacementKey = "replacement:" + original.toLowerCase();
+  const replacement = saved(replacementKey);
+  if (!replacement || !isHash(replacement)) return response;
+  if (row.replacement_hash !== replacement) {
+    response = await send({
+      operation: Op.RecoverAirdrop,
+      lease_id: row.id,
+      hash: replacement,
+    });
+  }
+  forget(replacementKey);
+  return response;
 }
 
 export async function recoverAirdrops(send: Send, retryMessage: string) {
   const failed = new Set<string>();
   let response = await send({ operation: Op.AirdropStatus });
   for (const row of response.reservations ?? []) {
-    if (!row.owned || row.hash) continue;
-    const hash = saved(row.id);
-    if (!hash || !isHash(hash)) continue;
+    if (!row.owned || row.state === State.Confirmed) continue;
+    const original = row.hash ?? saved(row.id);
+    if (!original || !isHash(original)) continue;
     try {
-      response = await registerAirdrop(send, row.id, hash);
+      response = await recoverBatch(send, row, original, response);
     } catch {
       failed.add(row.id);
     }
   }
   return (response.reservations ?? []).map((row) =>
-    failed.has(row.id) && !row.hash && !row.error
-      ? { ...row, error: retryMessage }
-      : row
+    failed.has(row.id) && !row.error ? { ...row, error: retryMessage } : row
   );
 }
 
@@ -159,11 +199,15 @@ export async function sendReservedAirdrop({
     throw new Error(unavailable);
   }
   let hash: Hash;
+  openPrompts.add(id);
   try {
     hash = await write();
   } catch (error) {
     if (definitelyNotSent(error)) await reject();
+    else remember(id, "uncertain");
     throw error;
+  } finally {
+    openPrompts.delete(id);
   }
   try {
     await registerAirdrop(send, id, hash);

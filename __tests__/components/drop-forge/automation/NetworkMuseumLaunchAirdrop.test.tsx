@@ -76,9 +76,11 @@ function openPhase0(
     | "transactionVerified"
     | "reverted"
     | false = false,
-  rows: Reservation[] = []
+  rows: Reservation[] = [],
+  allocationMissing = false
 ) {
   const runAirdropWrite = jest.fn();
+  const recover = jest.fn();
   function Phase0() {
     const { handleMintingClaimActionToggle, state } = useTestCompletionAction();
     const recordedHash =
@@ -89,7 +91,7 @@ function openPhase0(
       <DropForgePhase0AirdropsSection
         visible
         airdropPolicy={policy}
-        museumAirdrop={allocation}
+        museumAirdrop={allocationMissing ? undefined : allocation}
         museumReceipt={
           receiptConfirmed ? { hash: transactionHash, chainId: 1 } : undefined
         }
@@ -136,13 +138,11 @@ function openPhase0(
     );
   }
   render(
-    <AirdropReservations.Provider
-      value={{ rows, chainId: 1, recover: jest.fn() }}
-    >
+    <AirdropReservations.Provider value={{ rows, chainId: 1, recover }}>
       <Phase0 />
     </AirdropReservations.Provider>
   );
-  return { runAirdropWrite };
+  return { runAirdropWrite, recover };
 }
 
 it("sends a single independent Museum copy with a named manual category", () => {
@@ -345,3 +345,75 @@ it.each([
     expect(runAirdropWrite).not.toHaveBeenCalled();
   }
 );
+
+it("keeps Artist independent when the saved Museum allocation cannot load", () => {
+  openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    false,
+    false,
+    [],
+    true
+  );
+  expect(
+    screen.getByRole("button", { name: /airdrop network museum/i })
+  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: /airdrop artist/i })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: /airdrop team/i })).toBeNull();
+});
+
+const reserved: Reservation = {
+  id: "owned",
+  owned: true,
+  batches: [{ action: "NETWORK_MUSEUM_AIRDROP", recipients: [allocation] }],
+  state: State.Reserved,
+};
+it("requires the owner to explicitly confirm releasing an unsent batch", async () => {
+  const { recover, runAirdropWrite } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    false,
+    false,
+    [reserved]
+  );
+  fireEvent.click(screen.getByRole("button", { name: "I didn’t submit" }));
+  expect(recover).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Keep reservation" }));
+  expect(
+    screen.queryByRole("button", { name: "Confirm and release" })
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "I didn’t submit" }));
+  recover.mockRejectedValueOnce(new Error("Wallet activity changed"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm and release" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Wallet activity changed"
+  );
+  expect(recover).toHaveBeenCalledWith(reserved.id, undefined);
+  expect(runAirdropWrite).not.toHaveBeenCalled();
+});
+it("offers recovery only to the operator who started the batch", () => {
+  openPhase0(ApiMemesAirdropPolicy.NetworkMuseum, false, false, false, [
+    { ...reserved, owned: false },
+  ]);
+  expect(screen.queryByText("I didn’t submit")).toBeNull();
+  expect(screen.queryByText("Register transaction")).toBeNull();
+});
+it("can register a replacement without releasing the submitted batch", async () => {
+  const { recover, runAirdropWrite } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    false,
+    false,
+    [{ ...reserved, state: State.Submitted, hash: transactionHash }]
+  );
+  fireEvent.click(screen.getByText("Register a replacement transaction"));
+  expect(screen.queryByText("I didn’t submit")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Transaction hash"), {
+    target: { value: recordedTransactionHash },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Register transaction" }));
+  await waitFor(() =>
+    expect(recover).toHaveBeenCalledWith(reserved.id, recordedTransactionHash)
+  );
+  expect(runAirdropWrite).not.toHaveBeenCalled();
+});

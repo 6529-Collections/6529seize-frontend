@@ -9968,7 +9968,9 @@
         "mint watch",
         "clear wallet hold",
         "retry recording",
-        "manual transaction hash"
+        "manual transaction hash",
+        "register a replacement transaction",
+        "airdrop reservation"
       ],
       "keywords": ["drop", "forge", "launch", "claims", "detail", "mint"],
       "facts": [
@@ -9977,6 +9979,8 @@
         "Configured claims admins, creator owner, and approved on-chain admins can use Launch completion tracking on the configured contract. The API verifies creator permissions on the relevant chain.",
         "The Auto Launch pill identifies a saved automation plan on Craft and Launch lists and detail pages. On both lists, it appears below the primary claim status.",
         "Automatic launch progress starts collapsed below On-Chain Claim. Expand it to see blockers, automation controls, and phase statuses. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls show their own prerequisite and completion statuses.",
+        "Launch reserves each manual airdrop before the wallet opens, even if automation is off. Other admins can still send independent batches. If the hash is missing, use Register transaction with the sending wallet. Only use I didn’t submit and Confirm and release after you close any wallet prompts and verify you never signed.",
+        "If you used Speed Up or Cancel and Launch missed the replacement, use Register a replacement transaction. The batch stays reserved until Launch verifies the result. A verified cancellation or revert allows a retry.",
         "If you sent a manual transaction and Drop Forge is waiting for its hash, choose I sent the transaction, paste the hash, and select Record transaction. Choose Clear wallet hold if you closed or rejected the wallet prompt before sending.",
         "If Drop Forge captured the hash and recording failed, choose Retry recording. Choose Use a different transaction hash to correct the captured hash. If a transaction needs a category correction, open its Review transaction entry and record the same hash with the correct airdrop category.",
         "Phase 2 and Public subscriber airdrops run in separate transactions during the Phase 2 transition. New Auto Launch plans use manual Launch subscription rank and give Phase 2 the first allocation. The last eligible wallet can receive a partial allocation. Each row is marked Completed when the full group is delivered.",
