@@ -2324,6 +2324,10 @@
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     },
+    "/transactions/do/[slug]": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
     "/transactions/send": {
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."

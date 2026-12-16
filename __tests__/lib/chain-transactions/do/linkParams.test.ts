@@ -141,6 +141,39 @@ describe("a link to a /transactions/do screen", () => {
     expect("params" in passed && Object.isFrozen(passed.params)).toBe(true);
   });
 
+  it("rejects a preset with a bad transaction code before any read", async () => {
+    const reads = jest.fn(() => Promise.resolve(null));
+    const entry = doEntry({
+      op: "PTDH_GRANT",
+      row: "grant",
+      slug: "grant",
+      actor: "identity",
+      query: { code: () => true },
+      fields: {
+        rules: {
+          kind: "list",
+          item: { kind: "struct", fields: { codes: { kind: "ops" } } },
+        },
+      },
+      reads,
+      preset: (params: DoParams) => ({
+        rules: [{ codes: [1, params["code"]] }],
+      }),
+    });
+    for (const query of ["code=bad", "code=65536", "code=-1"]) {
+      await expect(
+        entryStart(entry, new URLSearchParams(query), BASE)
+      ).resolves.toEqual({ refused: REFUSED });
+    }
+    expect(reads).not.toHaveBeenCalled();
+    await expect(
+      entryStart(entry, new URLSearchParams("code=65535"), BASE)
+    ).resolves.toMatchObject({
+      values: { rules: [{ codes: [1, "65535"] }] },
+    });
+    expect(reads).toHaveBeenCalledTimes(1);
+  });
+
   it("is refused, before anything is read, where its preset ticks a flag the field doesn't offer", async () => {
     const reads = jest.fn(() => Promise.resolve(null));
     const flags = {
