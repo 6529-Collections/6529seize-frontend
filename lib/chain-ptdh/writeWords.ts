@@ -11,6 +11,7 @@ import {
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import type { PtdhGrant, PtdhScope } from "./gateway";
+import { PtdhValidationError } from "./ops";
 import type { PtdhSignStop, PtdhWriteOp } from "./signRules";
 import { dayText, listWords, scopeWords, shortOf, tdhText } from "./words";
 
@@ -23,7 +24,8 @@ import { dayText, listWords, scopeWords, shortOf, tdhText } from "./words";
 
 /** The chain's proxy TDH refusals this page words itself. */
 const REFUSALS: ReadonlySet<string> = new Set([
-  "PTDH_INVALID",
+  "PTDH_IDENTITY_UNAVAILABLE",
+  "PTDH_BUDGET_UNAVAILABLE",
   "PTDH_RATE_INVALID",
   "PTDH_RATE_CATEGORY",
   "PTDH_RATE_TARGET",
@@ -62,6 +64,8 @@ export function ptdhFailureText(
   locale: SupportedLocale,
   error: unknown
 ): string {
+  if (error instanceof PtdhValidationError)
+    return t(locale, error.messageKey, error.params);
   const name = chainRefusalName(error);
   if (name === null || !REFUSALS.has(name)) {
     return chainFailureText(locale, error);

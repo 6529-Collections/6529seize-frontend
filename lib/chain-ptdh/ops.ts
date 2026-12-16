@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/proxy-tdh";
 import { keccak256, type Hex } from "viem";
 import { encodeCe } from "@/lib/chain/codec/ce";
 import { addressKeyId, taggedHash } from "@/lib/chain/codec/ids";
@@ -63,8 +66,6 @@ const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
 /** The domain tag of a scope's id (chain-tx `ptdh_ops.rs` SCOPE_TAG). */
 const SCOPE_TAG = "6529.PtdhScope.v1";
 
-const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
-
 /**
  * A wallet holder costs more work than an identity: 18 wallets fit under
  * maxTxWork's floor of 5,870,000 and 20 don't. So once any holder is a
@@ -126,11 +127,30 @@ export interface PtdhGrantInput {
   readonly grantorWallets: readonly string[];
 }
 
+type ValidationKey = Extract<MessageKey, `proxyTdh.validation.${string}`>;
+
+export class PtdhValidationError extends ChainOperationError {
+  readonly params: Readonly<Record<string, string | number>>;
+  constructor(
+    readonly messageKey: ValidationKey,
+    values: Readonly<Record<string, string>>
+  ) {
+    // Keep the absolute TDH days in values, and describe the relative limits.
+    const params = {
+      ...values,
+      grantDays: PTDH_END_DAYS.grantLeast,
+      endSetDays: PTDH_END_DAYS.endSetLeast,
+      maxDays: PTDH_END_DAYS.most,
+    };
+    super("rejected", t(DEFAULT_LOCALE, messageKey, params), null, values);
+    this.params = params;
+  }
+}
+
 const refused = (
-  message: string,
+  key: ValidationKey,
   values: Readonly<Record<string, string>> = {}
-): ChainOperationError =>
-  new ChainOperationError("rejected", message, "PTDH_INVALID", values);
+) => new PtdhValidationError(key, values);
 
 /** Code-unit order, which is byte order for lowercase hex of one length. */
 const byBytes = (a: string, b: string): number => {
@@ -195,8 +215,8 @@ function checkStep6(
   };
   throw refused(
     op === PTDH_GRANT && field === 1
-      ? SCOPE_REFUSED
-      : "The 6529 Network doesn't take this change.",
+      ? "proxyTdh.validation.scope"
+      : "proxyTdh.validation.network",
     values
   );
 }
@@ -208,12 +228,12 @@ function checkStep6(
 function scopeBody(scope: GrantScope): GrantScope {
   const { flags } = scope;
   if (!Number.isInteger(flags) || flags < 0 || flags > 0xff) {
-    throw refused(SCOPE_REFUSED);
+    throw refused("proxyTdh.validation.scope");
   }
   const ids = (list: readonly Hex[]): Hex[] => {
     const out = list.map((id) => id.toLowerCase() as Hex);
     if (!out.every((id) => WORD.test(id))) {
-      throw refused(SCOPE_REFUSED);
+      throw refused("proxyTdh.validation.scope");
     }
     return [...new Set(out)].sort(byBytes);
   };
@@ -237,9 +257,6 @@ function granteeOf(party: PtdhParty): PtdhGrantee | null {
     : { kind: PTDH_GRANTEE_KIND.WALLET, id: addressKeyId(wallet) };
 }
 
-const SELF_HOLDER =
-  "you can't grant proxy TDH to your own identity or its wallets.";
-
 /**
  * The grantor's wallets as key ids: each entry a wallet, and the wallet
  * that signs among them (see PtdhGrantInput.grantorWallets). Otherwise the
@@ -253,15 +270,13 @@ function grantorWalletKeys(
   for (const value of wallets) {
     const wallet = walletOf(value);
     if (wallet === null) {
-      throw refused("Your identity's wallets couldn't be read. Try again.");
+      throw refused("proxyTdh.validation.wallets");
     }
     keys.add(addressKeyId(wallet));
   }
   const own = walletOf(signer);
   if (own === null || !keys.has(addressKeyId(own))) {
-    throw refused(
-      "This wallet isn't listed as one of your identity's wallets. Try again, or sign with one that is."
-    );
+    throw refused("proxyTdh.validation.signer");
   }
   return keys;
 }
@@ -286,8 +301,8 @@ function granteeBodies(
   if (parties.length === 0 || parties.length > most) {
     throw refused(
       withWallet
-        ? `A grant names at most ${most} holders when one is a wallet.`
-        : `A grant names 1 to ${most} holders.`,
+        ? "proxyTdh.validation.maxWallet"
+        : "proxyTdh.validation.maxHolders",
       { most: String(most) }
     );
   }
@@ -296,7 +311,7 @@ function granteeBodies(
     const holder = String(index + 1);
     const grantee = granteeOf(party);
     if (grantee === null) {
-      throw refused(`Holder ${holder} isn't an identity or a wallet.`, {
+      throw refused("proxyTdh.validation.recipient", {
         holder,
       });
     }
@@ -305,11 +320,11 @@ function granteeBodies(
         ? grantee.id === grantor.principal
         : grantor.walletKeys.has(grantee.id);
     if (own) {
-      throw refused(`Holder ${holder}: ${SELF_HOLDER}`, { holder });
+      throw refused("proxyTdh.validation.self", { holder });
     }
     const key = `${grantee.kind}:${grantee.id}`;
     if (named.has(key)) {
-      throw refused(`Holder ${holder} is named twice.`, { holder });
+      throw refused("proxyTdh.validation.duplicateHolder", { holder });
     }
     named.add(key);
     return grantee;
@@ -319,17 +334,17 @@ function granteeBodies(
 /** One amount, or one per holder, each from minGrantAmount to uint64. */
 function amountValues(amounts: readonly bigint[], holders: number): bigint[] {
   if (amounts.length !== 1 && amounts.length !== holders) {
-    throw refused("Enter one amount for all holders, or one for each.");
+    throw refused("proxyTdh.validation.amountCount");
   }
   const least = PTDH_PARAMS.MIN_GRANT_AMOUNT;
   for (const amount of amounts) {
     if (amount < least) {
-      throw refused(`Each amount is at least ${least} TDH.`, {
+      throw refused("proxyTdh.validation.minimum", {
         least: String(least),
       });
     }
     if (amount > UINT64_MAX) {
-      throw refused("That amount is more than the 6529 Network takes.");
+      throw refused("proxyTdh.validation.maximum");
     }
   }
   return [...amounts];
@@ -341,18 +356,18 @@ function amountValues(amounts: readonly bigint[], holders: number): bigint[] {
  */
 function endDayOf(endDay: number, tdhDay: number): number {
   if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
-    throw refused("That end date isn't one the 6529 Network takes.");
+    throw refused("proxyTdh.validation.day");
   }
   if (!Number.isInteger(tdhDay) || tdhDay < 0 || tdhDay > UINT32_MAX) {
-    throw refused("Today's date on the 6529 Network isn't known yet.");
+    throw refused("proxyTdh.validation.dayUnknown");
   }
   const least = tdhDay + END_DAYS.least;
   const most = tdhDay + END_DAYS.most;
   if (endDay < least || endDay > most) {
-    throw refused(
-      `A grant ends ${END_DAYS.least} to ${END_DAYS.most} days from today.`,
-      { least: String(least), most: String(most) }
-    );
+    throw refused("proxyTdh.validation.range", {
+      least: String(least),
+      most: String(most),
+    });
   }
   return endDay;
 }
@@ -367,12 +382,10 @@ export function ptdhGrantRequest(
 ): ChainOperationRequest {
   const principal = idOf(actor.principal);
   if (principal === null) {
-    throw refused("Proxy TDH is granted by an identity.");
+    throw refused("proxyTdh.validation.identityRequired");
   }
   if (actor.signer.kind !== "wallet") {
-    throw refused(
-      "Proxy TDH is granted with a wallet. A session key can't grant it."
-    );
+    throw refused("proxyTdh.validation.grantWallet");
   }
   const scope = scopeBody(input.scope);
   const endDay = endDayOf(input.endDay, input.tdhDay);
@@ -402,14 +415,14 @@ export function ptdhRevokeRequest(
 ): ChainOperationRequest {
   const principal = actor.principal === null ? null : idOf(actor.principal);
   if (actor.principal !== null && principal === null) {
-    throw refused("That isn't an identity id.");
+    throw refused("proxyTdh.validation.identityId");
   }
   if (principal === null && actor.signer.kind !== "wallet") {
-    throw refused("A session key acts only for an identity.");
+    throw refused("proxyTdh.validation.session");
   }
   const most = PTDH_PARAMS.MAX_REVOKES_PER_TX;
   if (input.grantIds.length === 0 || input.grantIds.length > most) {
-    throw refused(`End 1 to ${most} grants at a time.`, {
+    throw refused("proxyTdh.validation.revokeCount", {
       most: String(most),
     });
   }
@@ -419,10 +432,10 @@ export function ptdhRevokeRequest(
       const grant = String(index + 1);
       const id = idOf(value);
       if (id === null) {
-        throw refused(`Grant ${grant} isn't a grant id.`, { grant });
+        throw refused("proxyTdh.validation.invalidId", { grant });
       }
       if (listed.has(id)) {
-        throw refused(`Grant ${grant} is listed twice.`, { grant });
+        throw refused("proxyTdh.validation.repeatedId", { grant });
       }
       listed.add(id);
       return id;
@@ -470,7 +483,7 @@ function isProxy(actor: PtdhActor, grantee: PtdhParty): boolean {
 
 function checkCurrentDay(tdhDay: number) {
   if (!Number.isInteger(tdhDay) || tdhDay < 0 || tdhDay > UINT32_MAX) {
-    throw refused("Today's date on the 6529 Network isn't known yet.");
+    throw refused("proxyTdh.validation.dayUnknown");
   }
 }
 
@@ -490,47 +503,43 @@ export function ptdhEndSetRequest(
 ): ChainOperationRequest {
   const principal = actor.principal === null ? null : idOf(actor.principal);
   if (actor.principal !== null && principal === null) {
-    throw refused("That isn't an identity id.");
+    throw refused("proxyTdh.validation.identityId");
   }
   if (actor.signer.kind !== "wallet") {
-    throw refused(
-      "A proxy's end date is changed with a wallet. A session key can't change it."
-    );
+    throw refused("proxyTdh.validation.expiryWallet");
   }
   const { grant, endDay, tdhDay } = input;
   const grantId = idOf(grant.grantId);
   if (grantId === null) {
-    throw refused("That isn't a grant id.");
+    throw refused("proxyTdh.validation.grantId");
   }
   checkCurrentDay(tdhDay);
   const granting = principal !== null && idOf(grant.grantor) === principal;
   if (!granting && !isProxy(actor, grant.grantee)) {
-    throw refused(
-      "Only the proxy or the identity that granted it can change when it ends."
-    );
+    throw refused("proxyTdh.validation.expiryParty");
   }
   if (grant.status === "ended") {
-    throw refused("That proxy TDH has already ended.");
+    throw refused("proxyTdh.validation.ended");
   }
   if (grant.endDay <= tdhDay) {
-    throw refused("That proxy TDH has reached its end date.");
+    throw refused("proxyTdh.validation.lapsed");
   }
   if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
-    throw refused("That end date isn't one the 6529 Network takes.");
+    throw refused("proxyTdh.validation.day");
   }
   if (endDay === grant.endDay) {
-    throw refused("That's when it ends now.");
+    throw refused("proxyTdh.validation.unchanged");
   }
   if (!granting && endDay > grant.endDay) {
-    throw refused("Only the identity that granted it can make it last longer.");
+    throw refused("proxyTdh.validation.onlyGiver");
   }
   const least = tdhDay + PTDH_END_DAYS.endSetLeast;
   const most = tdhDay + PTDH_END_DAYS.most;
   if (endDay < least || endDay > most) {
-    throw refused(
-      `A new end date is ${PTDH_END_DAYS.endSetLeast} to ${PTDH_END_DAYS.most} days from today.`,
-      { least: String(least), most: String(most) }
-    );
+    throw refused("proxyTdh.validation.expiryRange", {
+      least: String(least),
+      most: String(most),
+    });
   }
   return draftRequest(PTDH_END_SET, principal, actor.signer, {
     grantId,

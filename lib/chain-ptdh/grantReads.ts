@@ -59,7 +59,7 @@ export async function readIdentityFacts(
     throw new ChainOperationError(
       "rejected",
       "The 6529 Network didn't answer for this identity. Try again.",
-      "PTDH_CHANGED"
+      "PTDH_IDENTITY_UNAVAILABLE"
     );
   }
   return {
@@ -121,7 +121,7 @@ export async function readGrantFacts(
     throw new ChainOperationError(
       "rejected",
       "Check the grant limits again.",
-      "PTDH_CHANGED"
+      "PTDH_BUDGET_UNAVAILABLE"
     );
   }
   return { ...identity, holder, granted, spent: { rep, nic, waveRep } };
