@@ -1,11 +1,5 @@
 import { apiUrl } from "@/services/api/api-endpoints";
 
-// DN32 holds network image reads and uploads until the owner releases them.
-// This gate is independent of backend readiness and all text operations.
-export function networkImagesAllowed(): boolean {
-  return false;
-}
-
 /**
  * Where 6529.io reads the pictures and banners an identity's profile
  * document names, and which it never shows. Each setting is one constant.
@@ -20,18 +14,18 @@ export function networkImagesAllowed(): boolean {
  * list. Null: no document image is read, and the page keeps 6529.io's own
  * picture and banner.
  */
-export const IDENTITY_IMAGE_BASE: string | null = networkImagesAllowed()
-  ? apiUrl("/api/identity-content")
-  : null;
+export const IDENTITY_IMAGE_BASE: string | null = apiUrl(
+  "/api/identity-content"
+);
 
 /**
  * 6529's block list, an IPIP-383 `.deny` file, the one nodes read. Null
  * until 6529 serves it, and no document image is read without it. While it
  * is set and can't be read, no document image is shown.
  */
-export const IDENTITY_BLOCK_LIST_URL: string | null = networkImagesAllowed()
-  ? apiUrl("/api/identity-content/blocked.deny")
-  : null;
+export const IDENTITY_BLOCK_LIST_URL: string | null = apiUrl(
+  "/api/identity-content/blocked.deny"
+);
 
 /**
  * CIDs 6529.io never shows, built into the site, in any form a `.deny`
