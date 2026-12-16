@@ -314,6 +314,13 @@ export async function writeChainPollCreate(
       MAX_OPEN_POLLS,
       signal
     ));
+  if (open === null) {
+    throw new ChainOperationError(
+      "rejected",
+      "POLL_COUNT_UNVERIFIED",
+      "POLL_COUNT_UNVERIFIED"
+    );
+  }
   if (open >= MAX_OPEN_POLLS) {
     refuse(TOO_MANY_OPEN);
   }
