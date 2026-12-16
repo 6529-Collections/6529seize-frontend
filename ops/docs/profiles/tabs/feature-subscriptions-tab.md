@@ -366,6 +366,10 @@ On the web and Android, the tab appears after the page loads.
     profile; a phase-less finalized record remains pending, and no message
     appears for unsubscribed rows, unpublished distribution, or failed lookups
   - phase and publication details refresh once per minute while the tab is visible
+  - on the final mint day of a season, the list includes the next season.
+    Until the closing card is indexed, cards 1–3 of the next season show
+    an estimate based on your sets so far. Card 4 onward shows a dash.
+    Minting settings keep a single eligibility count until card 1 is next
   - subscribed rows without a separate eligibility badge show selected
     quantity / current eligibility, such as `2 / 2`. During the season
     opening, cards 1–3 show the previous-season eligibility beside the card
@@ -378,14 +382,15 @@ On the web and Android, the tab appears after the page loads.
     During rollover, a higher card-specific estimate raises the limit and
     allows opt-in for that card. At a limit of zero, the quantity selector
     and opt-in are disabled
-  - untouched automatic rows in Automatic / All eligible mode follow eligibility
-    increases and decreases when consolidated balances are refreshed
+  - open automatic subscriptions in Automatic / All eligible mode follow
+    eligibility changes when balances refresh. Once a card closes, changes
+    to the next card's eligibility leave the closed card's quantity alone
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
   - rows without a separate eligibility badge display a saved quantity of 11
     as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
     to 12 and data refreshes. When a card has its own eligibility badge, the
-    upcoming row shows the full saved request to owners and visitors. It
+    row shows the full saved request to owners and visitors until mint day. It
     labels the quantity `Requested` if it exceeds the card's eligibility. On
     mint day, the confirmed quantity is capped by the card's eligibility
   - if eligibility changes before a quantity edit is accepted, the page
