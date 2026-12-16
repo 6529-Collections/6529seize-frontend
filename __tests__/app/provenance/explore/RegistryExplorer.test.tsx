@@ -12,6 +12,7 @@ import type {
 import {
   checkVersion,
   explorerClient,
+  readRecordById,
   readRecordPage,
   readRegistryView,
   type RegistryView,
@@ -26,6 +27,7 @@ jest.mock("@/lib/provenance-site/explorer", () => ({
   ...jest.requireActual("@/lib/provenance-site/explorer"),
   explorerClient: jest.fn(() => ({})),
   readRegistryView: jest.fn(),
+  readRecordById: jest.fn(),
   readRecordPage: jest.fn(),
   readHistory: jest.fn(),
   checkVersion: jest.fn(),
@@ -152,17 +154,17 @@ describe("RegistryExplorer", () => {
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
 
     expect(await screen.findByText("Safe, 2 of 3 signers")).toBeInTheDocument();
-    expect(readRegistryView).toHaveBeenCalledWith(
-      expect.anything(),
-      1,
-      MUSEUM
-    );
+    expect(readRegistryView).toHaveBeenCalledWith(expect.anything(), 1, MUSEUM);
     // The read made on arrival keeps the link the visitor came with.
     expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText(/Finalized block 12,300,000/u)).toBeVisible();
+    expect(screen.getByText("Safe, 2 of 3 signers")).not.toBeVisible();
+    expect(screen.getByText("Catalog release 1")).not.toBeVisible();
+    await userEvent.click(screen.getByText("Registry details"));
+    await userEvent.click(screen.getByText("Releases and registrations"));
+    expect(screen.getByText("Catalog release 1")).toBeVisible();
     const summarySection = screen.getByRole("region", { name: "Registry" });
-    expect(
-      within(summarySection).getByText("v1.0.0")
-    ).toBeInTheDocument();
+    expect(within(summarySection).getByText("v1.0.0")).toBeInTheDocument();
     expect(
       within(summarySection).getByRole("link", {
         name: "Source code of v1.0.0",
@@ -174,6 +176,53 @@ describe("RegistryExplorer", () => {
     expect(screen.getByText("Catalog release 1")).toBeInTheDocument();
     expect(screen.getAllByText("PRV_ENTITY").length).toBeGreaterThan(0);
     expect(await screen.findByText("Casey Reas")).toBeInTheDocument();
+  });
+
+  it("copies the selected address and leaves the original link intact", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await user.click(
+      await screen.findByRole("button", { name: "Copy address" })
+    );
+    expect(await navigator.clipboard.readText()).toBe(MUSEUM);
+    expect(screen.getByText("Copied")).toBeVisible();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("offers a return to the record list only during a subject search", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    jest.mocked(readRecordById).mockResolvedValue(null);
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByText("Casey Reas");
+    expect(
+      screen.queryByRole("button", { name: "Back to all records" })
+    ).toBeNull();
+    const input = screen.getByLabelText("Find a record by subject ID");
+    await user.click(input);
+    await user.paste(SUBJECT);
+    await user.click(screen.getByRole("button", { name: "Find" }));
+    expect(
+      await screen.findByText(
+        "The registry has no record with this subject ID."
+      )
+    ).toBeVisible();
+    expect(readRecordById).toHaveBeenCalledWith(
+      expect.anything(),
+      MUSEUM,
+      SUBJECT,
+      12_300_000n
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Back to all records" })
+    );
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+    expect(input).toHaveValue("");
   });
 
   it("checks every record on the page and counts the results", async () => {
@@ -284,6 +333,7 @@ describe("RegistryExplorer", () => {
       .mockResolvedValue({ status: "ok", view: view() });
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Safe, 2 of 3 signers");
+    await userEvent.click(screen.getByText("Custom registry or RPC endpoint"));
     const input = screen.getByLabelText("Registry address");
     await userEvent.clear(input);
     await userEvent.type(input, "0x1234");
@@ -341,6 +391,9 @@ describe("RegistryExplorer", () => {
       .mockResolvedValue({ status: "ok", view: view() });
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Safe, 2 of 3 signers");
+    const tests = screen.getByText("Sepolia test registries (5)");
+    expect(tests.parentElement).not.toHaveAttribute("open");
+    await userEvent.click(tests);
     await userEvent.click(
       screen.getByRole("button", {
         name: /^6529 Network Museum test registry, contract v1\.0\.0-beta\.1/u,
@@ -359,12 +412,10 @@ describe("RegistryExplorer", () => {
     );
   });
   it("reads a named network through its own endpoint and offers the link's", async () => {
-    jest
-      .mocked(readRegistryView)
-      .mockResolvedValue({
-        status: "ok",
-        view: view({ chainId: 11155111, registry: BETA3 }),
-      });
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: view({ chainId: 11155111, registry: BETA3 }),
+    });
     render(
       <RegistryExplorer
         initial={initialFromSearchParams({

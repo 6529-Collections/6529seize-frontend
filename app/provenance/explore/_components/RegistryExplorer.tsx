@@ -25,10 +25,8 @@ import {
 } from "@/lib/provenance-site/networks";
 import {
   BUTTON,
-  CARD,
   CAUTION,
   ERROR_TEXT,
-  H2,
   HINT,
   INPUT,
   LABEL,
@@ -38,7 +36,11 @@ import {
   SMALL,
   STOP,
 } from "../../_components/ui";
-import KnownRegistries from "./KnownRegistries";
+import KnownRegistries, {
+  DISCLOSURE,
+  listedRegistry,
+  TestRegistries,
+} from "./KnownRegistries";
 import RecordBrowser from "./RecordBrowser";
 import RegistrationLists from "./RegistrationLists";
 import RegistrySummary from "./RegistrySummary";
@@ -398,15 +400,23 @@ function RegistryDetails({
         view={view}
         rpcUrl={state.target.rpcUrl}
         onOpenSuccessor={onOpenSuccessor}
-      />
-      <ReleaseTable
-        releases={view.releases}
-        total={view.overview.releaseCount}
-      />
-      <RegistrationLists
-        registrations={view.registrations}
-        overview={view.overview}
-      />
+      >
+        <details className="tw-min-w-0 open:tw-basis-full">
+          <summary className={DISCLOSURE}>
+            {tr("provenance.explorer.summary.catalog")}
+          </summary>
+          <div className="tw-grid tw-min-w-0 tw-gap-6 tw-py-4">
+            <ReleaseTable
+              releases={view.releases}
+              total={view.overview.releaseCount}
+            />
+            <RegistrationLists
+              registrations={view.registrations}
+              overview={view.overview}
+            />
+          </div>
+        </details>
+      </RegistrySummary>
       <RecordBrowser
         key={`${view.chainId}:${view.registry}:${view.block.number}`}
         client={state.client}
@@ -473,7 +483,10 @@ export default function RegistryExplorer({
   initial,
 }: Readonly<{ initial: ExplorerInitial }>) {
   const router = useRouter();
-  const headingId = useId();
+  const custom =
+    !listedRegistry(initial.chainId, initial.registry) ||
+    initial.rpcUrl === null ||
+    initial.invalid.length > 0;
   const [request, setRequest] = useState<Request | null>(() =>
     initialRequest(initial)
   );
@@ -528,48 +541,52 @@ export default function RegistryExplorer({
     );
 
   return (
-    <div className="tw-flex tw-flex-col tw-gap-6">
-      <section
-        aria-labelledby={headingId}
-        className={`${CARD} tw-flex tw-flex-col tw-gap-4`}
-      >
-        <h2 id={headingId} className={H2}>
-          {tr("provenance.explorer.form.heading")}
-        </h2>
-        {initial.invalid.length > 0 ? (
-          <p className={CAUTION}>
-            {tr("provenance.explorer.form.linkInvalid")}
-          </p>
-        ) : null}
-        {request === null ? <EndpointNeeded initial={initial} /> : null}
-        {offerLinkRpc && initial.linkRpcUrl !== null ? (
-          <LinkEndpointOffer
-            chainId={initial.chainId}
-            linkRpcUrl={initial.linkRpcUrl}
-            onUse={(rpcUrl) => {
-              setOfferLinkRpc(false);
-              openFromOutside({
-                chainId: initial.chainId,
-                rpcUrl,
-                registry: initial.registry,
-              });
-            }}
-          />
-        ) : null}
-        <RegistryForm
-          key={form.version}
-          initial={form.fields}
-          busy={state.status === "loading"}
-          onRead={open}
-        />
-      </section>
-
+    <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-4">
       <KnownRegistries
         current={state.status === "idle" ? null : state.target}
         onOpen={openKnown}
       />
-
-      <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
+      {initial.invalid.length > 0 ? (
+        <p className={CAUTION}>{tr("provenance.explorer.form.linkInvalid")}</p>
+      ) : null}
+      {request === null ? <EndpointNeeded initial={initial} /> : null}
+      {offerLinkRpc && initial.linkRpcUrl !== null ? (
+        <LinkEndpointOffer
+          chainId={initial.chainId}
+          linkRpcUrl={initial.linkRpcUrl}
+          onUse={(rpcUrl) => {
+            setOfferLinkRpc(false);
+            openFromOutside({
+              chainId: initial.chainId,
+              rpcUrl,
+              registry: initial.registry,
+            });
+          }}
+        />
+      ) : null}
+      <div className="tw-grid tw-min-w-0 tw-gap-x-3 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-1 sm:tw-grid-cols-2">
+        <TestRegistries
+          current={state.status === "idle" ? null : state.target}
+          onOpen={openKnown}
+        />
+        <details open={custom} className="tw-min-w-0">
+          <summary className={DISCLOSURE}>
+            {tr("provenance.explorer.form.heading")}
+          </summary>
+          <div className="tw-pb-4">
+            <RegistryForm
+              key={form.version}
+              initial={form.fields}
+              busy={state.status === "loading"}
+              onRead={open}
+            />
+          </div>
+        </details>
+      </div>
+      <div
+        aria-live="polite"
+        className="tw-flex tw-flex-col tw-gap-3 empty:tw-hidden"
+      >
         <ReadStatus state={state} onRetry={retry} />
       </div>
 

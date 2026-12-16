@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "@/i18n/namespaces/provenance-explorer";
 import type { Overview, Registrations } from "@/lib/provenance-core/registry";
-import { CARD, H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
+import { H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
 import { cidText, integer, pluralKey, tr } from "./explorerText";
 
 function Field({
@@ -71,7 +71,7 @@ export default function RegistrationLists({
   return (
     <section
       aria-labelledby="explorer-registrations-heading"
-      className={`${CARD} tw-flex tw-flex-col tw-gap-5`}
+      className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-5`}
     >
       <div className="tw-flex tw-flex-col tw-gap-1">
         <h2 id="explorer-registrations-heading" className={H2}>
