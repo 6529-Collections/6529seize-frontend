@@ -1,0 +1,193 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import CompletedWaveNotice from "@/components/chain-waves/CompletedWaveNotice";
+import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
+
+const key = (byte: string) => "0x" + byte.repeat(32);
+const id = key("ab");
+const root = key("bc");
+const status = (branch: string) => ({
+  ready: true,
+  head: { network: key("aa"), height: 101, root: branch },
+  finalized: { height: 100 },
+});
+const snapshot = {
+  wave_id: id,
+  chain_id: id,
+  height: 101,
+  root,
+  site_state: "CREATING",
+  policy_version: 2,
+  name: "UNPUBLISHED",
+  photo: "PRIVATE URL",
+};
+const mockRead = jest.fn();
+const mockStatus = jest.fn();
+let mockViewer = "visitor";
+jest.mock("@/config/env", () => ({
+  publicEnv: { NEXT_PUBLIC_CHAIN_NETWORK_ID: "0x" + "aa".repeat(32) },
+}));
+jest.mock("@/services/api/common-api", () => ({
+  commonApiFetch: (arg: unknown) => mockRead(arg),
+}));
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  chainGateway: { getStatus: () => mockStatus() },
+}));
+jest.mock("@/lib/chain-identity/config", () => ({
+  getChainGatewayUrl: () => "https://gateway.example.test",
+}));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/hooks/useWaveDiscoveryViewer", () => ({
+  useWaveDiscoveryViewer: () => ({ enabled: true, key: mockViewer }),
+}));
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => true,
+}));
+
+function setup(missing = true) {
+  const client = new QueryClient();
+  const refresh = jest.fn().mockResolvedValue(null);
+  const element = () => (
+    <QueryClientProvider client={client}>
+      <CompletedWaveNotice
+        waveId={missing ? id : "site"}
+        chainId={id}
+        missing={missing}
+        fallback="Ordinary site response"
+        refresh={refresh}
+      />
+    </QueryClientProvider>
+  );
+  const view = render(element());
+  return {
+    client,
+    refresh,
+    switchViewer() {
+      mockViewer = "another";
+      view.rerender(element());
+    },
+    async read() {
+      await act(async () => {
+        await client.refetchQueries();
+      });
+    },
+    close() {
+      view.unmount();
+      client.clear();
+    },
+  };
+}
+beforeEach(() => {
+  mockViewer = "visitor";
+  mockRead.mockReset();
+  mockStatus.mockReset().mockResolvedValue(status(root));
+});
+it.each(["visitor", "creator"])(
+  "shows verified facts only for a %s, refreshes the site row once",
+  async (viewer) => {
+    mockViewer = viewer;
+    mockRead
+      .mockResolvedValueOnce(snapshot)
+      .mockResolvedValue({ ...snapshot, site_state: "CURRENT" });
+    const view = setup();
+    expect(await screen.findByRole("status")).toHaveTextContent(id);
+    expect(screen.getByRole("status")).toHaveTextContent("block 101");
+    expect(screen.queryByText(/UNPUBLISHED|PRIVATE URL/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(mockRead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "v2/waves/" + id + "/completed",
+        cache: "no-store",
+      })
+    );
+    await view.read();
+    await waitFor(() => expect(view.refresh).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("status")).toBeNull();
+    view.close();
+  }
+);
+it("keeps published settings until a revised site read is authorized", async () => {
+  const revision = { ...snapshot, wave_id: "site", site_state: "UPDATING" };
+  mockRead
+    .mockResolvedValueOnce(revision)
+    .mockResolvedValue({ ...revision, site_state: "CURRENT" });
+  const view = setup(false);
+  expect(await screen.findByRole("status")).toHaveTextContent("version 2");
+  expect(screen.queryByText(/UNPUBLISHED/)).toBeNull();
+  await view.read();
+  await waitFor(() => expect(view.refresh).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("status")).toBeNull();
+  await view.read();
+  expect(view.refresh).toHaveBeenCalledTimes(1);
+  view.close();
+});
+it.each([
+  { root: key("ac") },
+  { height: 102 },
+  { chain_id: key("ba") },
+  { wave_id: "other" },
+  { site_state: "INVALID" },
+  { policy_version: -1 },
+])("withdraws stale metadata on mismatch %j", async (mismatch) => {
+  mockRead
+    .mockResolvedValueOnce(snapshot)
+    .mockResolvedValue({ ...snapshot, ...mismatch });
+  const view = setup();
+  await screen.findByRole("status");
+  await view.read();
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(view.refresh).not.toHaveBeenCalled();
+  view.close();
+});
+it.each([404, 503])(
+  "clears the receipt on %i, even with previous data cached",
+  async (code) => {
+    mockRead
+      .mockResolvedValueOnce(snapshot)
+      .mockRejectedValue({ status: code });
+    const view = setup();
+    await screen.findByRole("status");
+    await view.read();
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(view.refresh).not.toHaveBeenCalled();
+    view.close();
+  }
+);
+it("never carries a receipt into a different viewer", async () => {
+  mockRead.mockResolvedValueOnce(snapshot).mockRejectedValue({ status: 404 });
+  const view = setup();
+  await screen.findByRole("status");
+  view.switchViewer();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(view.refresh).not.toHaveBeenCalled();
+  view.close();
+});
+it("observes a new Wave and a replacement without finality or a sender callback", async () => {
+  jest.useFakeTimers();
+  let branch = key("cd");
+  mockRead.mockImplementation(async () => (branch === root ? snapshot : null));
+  const view = setup();
+  const stop = followCanonicalDisplay(view.client, async () => status(branch));
+  const tick = async () =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(2100);
+    });
+  try {
+    await tick();
+    expect(screen.queryByRole("status")).toBeNull();
+    branch = root;
+    await tick();
+    expect(screen.getByRole("status")).toHaveTextContent(id);
+    branch = key("db");
+    await tick();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(view.refresh).not.toHaveBeenCalled();
+  } finally {
+    stop?.();
+    view.close();
+    jest.useRealTimers();
+  }
+});

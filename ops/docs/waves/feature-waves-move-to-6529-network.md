@@ -356,6 +356,14 @@ key), from the drop menu and the mobile menu:
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.
 
+A direct link to a new public wave can show a read-only receipt before
+6529.io lists it. The receipt shows the wave ID, version and latest checked
+block. No unpublished name, picture or description appears. For a settings
+edit, the published wave stays visible with a version notice while the update
+is checked. An open page checks again after a replacement block. An unavailable
+or withdrawn receipt disappears. Only the regular site response can open the
+wave, show the new content or change access.
+
 Making a wave or a subwave, signed by the connected wallet (never by the
 browser key), from Create Wave and from New subwave:
 

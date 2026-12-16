@@ -87,6 +87,7 @@ export function isNetworkDisplay(query: Pick<Query, "queryKey" | "state">) {
       [
         "chain-poll",
         "chain-wave-receipt",
+        "chain-wave-revision",
         "chain-entry-versions",
         "chain-entry-content",
         "chain-voter-votes",

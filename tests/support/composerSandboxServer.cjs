@@ -3264,6 +3264,14 @@ function handleExactMockApiRead(pathname, res) {
 }
 
 function handlePatternMockApiRead(pathname, res) {
+  // The server render of a new native Wave has no site data to hydrate.
+  if (
+    isChainInBlockSandbox &&
+    pathname === `/api/waves/${composerSandboxConstants.unlistedWaveId}`
+  ) {
+    writeJson(res, 404, { error: "Wave not listed." });
+    return true;
+  }
   const route = mockApiPatternReadRoutes.find(({ pattern }) =>
     pattern.test(pathname)
   );

@@ -1,5 +1,9 @@
+import composerSandboxConstants from "../support/composerSandboxConstants.json";
 import { expect, test } from "../testHelpers";
-import { useLocalSandboxMutationGuard } from "../support/localSandbox";
+import {
+  getSandboxApiOrigin,
+  useLocalSandboxMutationGuard,
+} from "../support/localSandbox";
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 /** A drop no list here shows, so the vote changes nothing on the page. */
@@ -35,6 +39,104 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     process.env["PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX"] !== "1",
     "The in-block checks need the sandbox built with waves on the 6529 Network."
   );
+
+  test("a native wave link shows a verified revision before listing and follows replacement and publication", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(300_000);
+    const id = composerSandboxConstants.unlistedWaveId;
+    const api = getSandboxApiOrigin(baseURL);
+    const response = await page.request.get(api + "/api/waves/" + WAVE);
+    expect(response.ok()).toBe(true);
+    const wave = await response.json();
+    wave.id = id;
+    wave.description_drop.wave.id = id;
+    wave.chain_id = id;
+    wave.stays_on_site = false;
+    let phase = 0;
+    let completed = 0;
+    const head = () => ({
+      network: "0x" + "0".repeat(60) + "6529",
+      height: 101,
+      root: "0x" + String(phase + 1).repeat(64),
+    });
+    await page.route(GATEWAY + "/**", (route) =>
+      route.fulfill({ status: 404, headers: CORS, json: {} })
+    );
+    await page.route(GATEWAY + "/v1/status*", (route) =>
+      route.fulfill({
+        headers: CORS,
+        json: {
+          data: { ready: true, head: head(), finalized: { height: 100 } },
+        },
+      })
+    );
+    await page.route("**/api/waves/" + id, (route) =>
+      phase < 3
+        ? route.fulfill({ status: 404, json: {} })
+        : route.fulfill({
+            json: {
+              ...wave,
+              name:
+                phase === 5 ? "Published wave edit" : "Published wave title",
+            },
+          })
+    );
+    await page.route("**/api/v2/waves/" + id + "/completed*", (route) => {
+      completed++;
+      if (phase === 1) return route.fulfill({ status: 404, json: {} });
+      const state =
+        phase < 3 ? "CREATING" : phase === 4 ? "UPDATING" : "CURRENT";
+      return route.fulfill({
+        json: {
+          ...head(),
+          chain_id: id,
+          wave_id: id,
+          policy_version: phase < 4 ? 1 : 2,
+          site_state: state,
+        },
+      });
+    });
+    await page.goto("/waves/" + id, {
+      waitUntil: "domcontentloaded",
+      timeout: 200_000,
+    });
+    const receipt = page
+      .getByRole("status")
+      .filter({ hasText: "as of block 101" });
+    await expect(receipt).toContainText(id, { timeout: 60_000 });
+    await expect(receipt).toHaveCount(1);
+    await expect(receipt.getByRole("button")).toHaveCount(0);
+    await expect(receipt.getByRole("link")).toHaveCount(0);
+    await expect(
+      page.getByText("Published wave title", { exact: true })
+    ).toHaveCount(0);
+    phase = 1;
+    await expect(receipt).toHaveCount(0, { timeout: 10_000 });
+    phase = 2;
+    await expect(receipt).toContainText(id, { timeout: 10_000 });
+    phase = 3;
+    const title = page
+      .getByText("Published wave title", { exact: true })
+      .first();
+    await expect(title).toBeVisible({ timeout: 15_000 });
+    await expect(receipt).toHaveCount(0);
+    phase = 4;
+    await expect(receipt).toContainText("updated settings", {
+      timeout: 10_000,
+    });
+    await expect(title).toBeVisible();
+    await expect(
+      page.getByText("Published wave edit", { exact: true })
+    ).toHaveCount(0);
+    phase = 5;
+    await expect(
+      page.getByText("Published wave edit", { exact: true }).first()
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(receipt).toHaveCount(0);
+    expect(completed).toBeGreaterThanOrEqual(6);
+  });
 
   test("opens a Network poll draft with fee and public ballot notices", async ({
     page,

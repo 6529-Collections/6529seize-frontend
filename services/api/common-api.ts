@@ -797,7 +797,7 @@ export function isCanonicalDisplayEndpoint(endpoint: string): boolean {
     path === "profile-logs" ||
     /^identities\/[^/]+(?:\/activity)?$/.test(path) ||
     /^profiles\/[^/]+\/(rep|cic)\//.test(path) ||
-    /^(?:v[23]\/)?waves\/[^/]+\/(?:polls|leaderboard|voters|decisions|rep|pending-entries)(?:\/|$)/.test(
+    /^(?:v[23]\/)?waves\/[^/]+\/(?:polls|leaderboard|voters|decisions|rep|pending-entries|completed)(?:\/|$)/.test(
       path
     ) ||
     /^v2\/waves\/(?:active-votes|profile-activity\/[^/]+)$/.test(path) ||

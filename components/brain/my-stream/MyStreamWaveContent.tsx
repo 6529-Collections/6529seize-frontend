@@ -1,5 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
+import { isChainId } from "@/helpers/chain-id.helpers";
+import CompletedWaveNotice from "@/components/chain-waves/CompletedWaveNotice";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getWaveSubmissionButtonLabelOverrideFromMetadata } from "@/helpers/waves/wave-metadata.helpers";
@@ -139,8 +141,13 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   } = useMyStream();
   const { updateEligibility } = useWaveEligibility();
   // MyStreamWave runs the wave's query, above the wave's move scope.
-  const { data: wave, isError, isFetching, isFetchedAfterMount, refetch } =
-    useMyStreamWaveQuery();
+  const {
+    data: wave,
+    isError,
+    isFetching,
+    isFetchedAfterMount,
+    refetch,
+  } = useMyStreamWaveQuery();
   const submissionTarget = useCompetitionSubmissionWave(wave, !competitionOnly);
   const submissionWave = submissionTarget.wave ?? wave;
   useMainStageTabPrefetch(
@@ -607,7 +614,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
   // Early return if no wave data - all hooks must be called before this
   if (!wave) {
-    return (
+    const pending = (
       <MyStreamWavePending
         waveId={waveId}
         isError={isError && !isFetching}
@@ -615,6 +622,20 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
       >
         {isCompetitionPathname(pathname) ? competitionContent : undefined}
       </MyStreamWavePending>
+    );
+    return pathname.startsWith("/waves/") &&
+      isChainId(waveId) &&
+      !isCompetitionPathname(pathname) ? (
+      <CompletedWaveNotice
+        key={waveId}
+        waveId={waveId.toLowerCase()}
+        chainId={waveId.toLowerCase()}
+        missing
+        fallback={pending}
+        refresh={refetch}
+      />
+    ) : (
+      pending
     );
   }
 
@@ -744,6 +765,14 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
         {!isDm && (
           <div ref={noticeRef} className="tw-flow-root tw-shrink-0">
+            {wave.chain_id && isChainId(wave.chain_id) && !isError && (
+              <CompletedWaveNotice
+                key={wave.id}
+                waveId={wave.id}
+                chainId={wave.chain_id.toLowerCase()}
+                refresh={refetch}
+              />
+            )}
             <ChainCatchingUpNotice className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4" />
             <WavesMoveNotice
               className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4"
