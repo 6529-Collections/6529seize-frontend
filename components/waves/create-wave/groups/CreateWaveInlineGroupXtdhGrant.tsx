@@ -1,12 +1,9 @@
+import { focusWithinGroupEditor } from "@/components/groups/assignment/scrollCriteriaWithinParent";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
 import type { ApiCreateGroupDescription } from "@/generated/models/ApiCreateGroupDescription";
-
-function focusConfirmation(node: HTMLParagraphElement | null) {
-  node?.focus();
-}
 
 export default function CreateWaveInlineGroupXtdhGrant({
   beneficiaryGrantId,
@@ -20,7 +17,7 @@ export default function CreateWaveInlineGroupXtdhGrant({
   const locale = useBrowserLocale();
   if (!beneficiaryGrantId?.trim()) {
     return (
-      <p role="status" tabIndex={-1} ref={focusConfirmation}>
+      <p role="status" tabIndex={-1} ref={focusWithinGroupEditor}>
         {t(locale, "network.groupFilter.grantRemoved")}
       </p>
     );

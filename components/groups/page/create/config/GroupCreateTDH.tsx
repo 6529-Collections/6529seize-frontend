@@ -1,3 +1,4 @@
+import { focusWithinGroupEditor } from "@/components/groups/assignment/scrollCriteriaWithinParent";
 import { useEffect, useRef } from "react";
 import {
   GROUP_CREATE_PANEL_STYLES,
@@ -25,7 +26,7 @@ export default function GroupCreateTDH({
   const wasLegacy = useRef(legacy);
   useEffect(() => {
     if (wasLegacy.current && !legacy) {
-      panel.current?.querySelector("input")?.focus();
+      focusWithinGroupEditor(panel.current?.querySelector("input") ?? null);
     }
     wasLegacy.current = legacy;
   }, [legacy]);

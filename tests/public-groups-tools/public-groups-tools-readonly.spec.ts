@@ -374,9 +374,9 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
         await expect(choices).toBeInViewport({ ratio: 1 });
       }
     }
-    await expect(filter.locator('[data-criterion="xtdh-grant"]')).toHaveCount(
-      0
-    );
+    await expect(
+      filter.getByRole("button", { name: /xTDH Grant/i })
+    ).toHaveCount(0);
     await expect(apply).toBeDisabled();
     await openCriterion("Level");
     await levelInput.fill("10");
@@ -637,9 +637,9 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await gotoReady(page, "/network");
     await openGroupFilters(page);
     const filter = page.getByRole("dialog", { name: "Filter Network" });
-    await expect(filter.locator('[data-criterion="xtdh-grant"]')).toHaveCount(
-      0
-    );
+    await expect(
+      filter.getByRole("button", { name: /xTDH Grant/i })
+    ).toHaveCount(0);
     await filter.getByRole("button", { name: "TDH", exact: true }).click();
     const editor = filter.getByRole("region", { name: "TDH", exact: true });
     await expect(editor.getByRole("tablist")).toHaveCount(0);

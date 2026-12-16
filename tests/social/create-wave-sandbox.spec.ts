@@ -472,9 +472,9 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
         exact: true,
       });
       await access.getByRole("button", { name: "Edit", exact: true }).click();
-      await expect(access.locator('[data-criterion="xtdh-grant"]')).toHaveCount(
-        0
-      );
+      await expect(
+        access.getByRole("button", { name: /xTDH Grant/i })
+      ).toHaveCount(0);
       await openGroupCriterion(access, "TDH");
       const minimum = access.getByRole("spinbutton", {
         name: "TDH at least",
