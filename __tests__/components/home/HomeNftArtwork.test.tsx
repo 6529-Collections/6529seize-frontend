@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { isDesktopApp } from "@/helpers/desktop-shell";
 import NowMintingSection from "@/components/home/now-minting/NowMintingSection";
 import HomeNftArtwork from "@/components/home/now-minting/HomeNftArtwork";
@@ -16,7 +17,7 @@ jest.mock("@/helpers/desktop-shell", () => ({
 
 jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
-  default: () => ({ hasTouchScreen: false }),
+  default: jest.fn(() => ({ hasTouchScreen: false })),
 }));
 
 jest.mock("@/components/nft-image/NFTImage", () => ({
@@ -61,6 +62,53 @@ it("keeps intentional Desktop playback for the same artwork only", () => {
     expect(animated()).toBe(false);
   } finally {
     jest.mocked(isDesktopApp).mockReturnValue(false);
+  }
+});
+
+it.each([
+  ["en-US", "Play artwork", "Stop artwork"],
+  ["en-GB", "Play artwork", "Stop artwork"],
+  ["de-DE", "Kunstwerk abspielen", "Kunstwerk stoppen"],
+  ["fr-FR", "Lire l’œuvre", "Arrêter l’œuvre"],
+  ["es-ES", "Reproducir obra", "Detener obra"],
+])(
+  "keeps focus on the localized Desktop toggle in %s",
+  (locale, play, stop) => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue([locale]);
+    jest.mocked(isDesktopApp).mockReturnValue(true);
+    try {
+      render(<HomeNftArtwork nft={interactive(551)} />);
+      const control = screen.getByRole("button", { name: play });
+      control.focus();
+      fireEvent.click(control);
+      expect(screen.getByRole("button", { name: stop })).toHaveFocus();
+      expect(jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation).toBe(true);
+      fireEvent.click(control);
+      expect(screen.getByRole("button", { name: play })).toHaveFocus();
+      expect(jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation).toBe(
+        false
+      );
+    } finally {
+      languages.mockRestore();
+      jest.mocked(isDesktopApp).mockReturnValue(false);
+    }
+  }
+);
+
+it("retains the existing touch browser gate", () => {
+  const info = jest.mocked(useDeviceInfo);
+  info.mockReturnValue({ ...info(), hasTouchScreen: true });
+  try {
+    render(<HomeNftArtwork nft={interactive(551)} />);
+    expect(jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation).toBe(false);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Load interactive artwork" })
+    );
+    expect(jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation).toBe(true);
+  } finally {
+    info.mockReturnValue({ ...info(), hasTouchScreen: false });
   }
 });
 
