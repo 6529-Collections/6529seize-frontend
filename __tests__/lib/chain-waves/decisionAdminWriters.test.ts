@@ -558,6 +558,58 @@ describe("the next result time", () => {
       }
     ).sign;
 
+  it("rechecks the confirmed draft after drafting and before opening the wallet", async () => {
+    gateway.getDecision.mockResolvedValueOnce(decision({ status: "draft" }));
+    run.mockImplementationOnce(signs("DecisionArchive", NOW + 600_000));
+    await expect(
+      archiveChainDecision(
+        config,
+        WALLET,
+        input({
+          shown: { status: "draft", configVersion: 3 },
+        })
+      )
+    ).rejects.toThrow(CHANGED);
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a draft is published without a version change", decision()],
+    ["the version changes", decision({ status: "draft", configVersion: 4 })],
+    ["the decision is unavailable", null],
+  ] as const)(
+    "withholds the signature when %s during approval",
+    async (_, after) => {
+      const draft = decision({ status: "draft" });
+      gateway.getDecision
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce(after);
+      const onSigned = jest.fn();
+      run.mockImplementationOnce(signs("DecisionArchive", NOW + 600_000));
+      await expect(
+        archiveChainDecision(
+          config,
+          WALLET,
+          input({
+            shown: { status: "draft", configVersion: 3 },
+            inDesktop: true,
+            onSigned,
+          })
+        )
+      ).rejects.toThrow("Your archive was not sent.");
+      expect(walletSign()).toHaveBeenCalledTimes(1);
+      expect(onSigned).not.toHaveBeenCalled();
+    }
+  );
+
+  it("releases an unchanged archive signature for submission", async () => {
+    const onSigned = jest.fn();
+    run.mockImplementationOnce(signs("DecisionArchive", NOW + 600_000));
+    await archiveChainDecision(config, WALLET, input({ onSigned }));
+    expect(onSigned).toHaveBeenCalledWith(TX, NOW + 600_000);
+  });
+
   it("refuses a pause that would start less than a minute before the next result, before anything is signed", async () => {
     const resultAt = NOW + PAUSE_LEAD_MS + 59_999;
     gateway.getDecision.mockResolvedValue(
