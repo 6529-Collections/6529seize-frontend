@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { pinImage } from "@/lib/identity-content/publication";
 import type { Config } from "wagmi";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
 import {
@@ -25,6 +32,15 @@ jest.mock("@/lib/identity-content/publication", () => ({
   profileCapabilities: async () => ({ images: true, documents: true }),
   checkCurrentProfile: jest.fn(),
   pinProfile: jest.fn(),
+  pinImage: jest.fn(),
+}));
+jest.mock("@/lib/identity-content/prepareImage", () => ({
+  prepareImage: async () => ({
+    arrayBuffer: async () => new Uint8Array([42]).buffer,
+  }),
+}));
+jest.mock("@/hooks/useObjectUrl", () => ({
+  useObjectUrl: (blob: Blob | null) => (blob ? "blob:fixture" : null),
 }));
 
 const WALLET = "0x00000000000000000000000000000000000000aa" as const;
@@ -331,6 +347,47 @@ it("does not sign or store an invalid website", async () => {
   await waitFor(() => expect(website).toBeEnabled());
   fireEvent.change(website, { target: { value: "javascript:alert(1)" } });
   expect(screen.getByRole("alert")).toHaveTextContent("Enter an http");
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  expect(prepareProfileReplace).not.toHaveBeenCalled();
+});
+
+it("locks both image selectors and saving throughout an upload", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: null,
+    unreadable: false,
+  });
+  let finish!: (cid: string) => void;
+  const upload = new Promise<string>((resolve) => {
+    finish = resolve;
+  });
+  jest
+    .mocked(pinImage)
+    .mockImplementationOnce((ctx) => upload.finally(ctx.onStoreEnd));
+  renderProfile();
+  const avatar = await screen.findByLabelText("Profile picture");
+  const banner = screen.getByLabelText("Banner image");
+  fireEvent.change(screen.getByLabelText("About"), {
+    target: { value: "hello" },
+  });
+  fireEvent.change(avatar, { target: { files: [new File([], "test.png")] } });
+  const publish = await screen.findByRole("button", {
+    name: "Upload picture to IPFS",
+  });
+  expect(pinImage).not.toHaveBeenCalled();
+  fireEvent.click(publish);
+  await waitFor(() => expect(pinImage).toHaveBeenCalledTimes(1));
+  expect(avatar).toBeDisabled();
+  expect(banner).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  await act(async () => {
+    finish("cid");
+    await upload;
+  });
+  expect(avatar).toBeDisabled();
+  expect(banner).toBeDisabled();
+  expect(screen.getByText(/Wait 10 seconds between uploads/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Also pin/ }));
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(prepareProfileReplace).not.toHaveBeenCalled();
 });

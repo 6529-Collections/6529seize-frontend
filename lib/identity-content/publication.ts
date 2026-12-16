@@ -90,7 +90,7 @@ async function store(
     typeof body,
     ApiIdentityContentUploadResult
   >({ endpoint: endpoint + "/" + kind, body, errorMode: "structured" })
-    .catch((error) => {
+    .catch((error: unknown) => {
       const status = getStructuredApiErrorStatus(error);
       if (status === 503 || status === 429)
         throw new ChainOperationError(
