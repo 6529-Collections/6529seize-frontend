@@ -387,12 +387,17 @@ On the web and Android, the tab appears after the page loads.
     to the next card's eligibility leave the closed card's quantity alone
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
-  - rows without a separate eligibility badge display a saved quantity of 11
-    as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
-    to 12 and data refreshes. When a card has its own eligibility badge, the
-    row shows the full saved request to owners and visitors until mint day. It
-    labels the quantity `Requested` if it exceeds the card's eligibility. On
-    mint day, the confirmed quantity is capped by the card's eligibility
+  - if you request 7 editions and eligibility falls to 5, you and visitors
+    see `Requested 7 / 5` while the card is open. Rows with an eligibility
+    badge show `Requested 7` beside the badge. Choose 5 to save a lower
+    request. You can also choose 1 when that is the only eligible quantity.
+    If you keep 7 and eligibility recovers before the cutoff, the request
+    still covers 7 editions. On mint day the row shows the quantity up to
+    the confirmed eligibility limit
+  - the funding forecast uses each card's estimated eligibility. If you
+    expect 10 editions of card 3 and 5 of card 4, a balance for 15 editions
+    covers both. Until card 4 has an estimate, the forecast uses the next
+    drop's eligibility
   - if eligibility changes before a quantity edit is accepted, the page
     refreshes the available options. The previous request stays saved until
     the owner submits another quantity

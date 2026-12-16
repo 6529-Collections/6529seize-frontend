@@ -319,6 +319,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
 
     let forecast: number | null = null;
     let cardFourNext = false;
+    let cardFourRequest = 10;
     await page.route(
       (url) => url.pathname.includes("/subscriptions/consolidation/details/"),
       (route) =>
@@ -348,7 +349,8 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
             token_id: (cardFourNext ? 597 : 596) + index,
             contract: SUBSCRIPTION_CONTRACT,
             subscribed: true,
-            subscribed_count: 10,
+            subscribed_count:
+              cardFourNext && index === 1 ? cardFourRequest : 10,
             ...(cardFourNext && index !== 0
               ? {}
               : {
@@ -439,7 +441,36 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       upcoming.getByRole("group", {
         name: "Subscription quantity for The Memes #598",
       })
-    ).toHaveText(/5\s*\/\s*5/);
+    ).toHaveText(/Requested\s*10\s*\/\s*5/);
+
+    await setSubscriptionViewer(page, true);
+    const writes: number[] = [];
+    await page.route(
+      (url) => url.pathname.endsWith("/subscription-count"),
+      async (route) => {
+        const { count, token_id } = route.request().postDataJSON() as {
+          count: number;
+          token_id: number;
+        };
+        expect(token_id).toBe(598);
+        writes.push(count);
+        cardFourRequest = count;
+        await route.fulfill({ json: { count } });
+      }
+    );
+    await page.setViewportSize({ width: 390, height: 900 });
+    await loadSubscriptions();
+    const cardFour = upcoming.getByRole("combobox").nth(1);
+    await expect(cardFour).toHaveValue("10", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(cardFour.getByRole("option", { name: "10" })).toBeDisabled();
+    expect(writes).toEqual([]);
+    await expectNoHorizontalOverflow(page);
+    await cardFour.selectOption("5");
+    await expect.poll(() => writes).toEqual([5]);
+    await loadSubscriptions();
+    await expect(cardFour).toHaveValue("5");
+    await expect(cardFour.getByRole("option", { name: "10" })).toHaveCount(0);
+    expect(writes).toEqual([5]);
   });
 
   test("refreshes stale eligibility after a rejected quantity edit", async ({

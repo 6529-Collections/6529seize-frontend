@@ -149,8 +149,11 @@ export default function MemeSubscriptionRow(
       ? savedEdit.count
       : subscribedCount;
   const selectedCount = pendingCount ?? savedCount;
+  // Keep the saved request selected so the owner can explicitly choose the
+  // new limit, even when the only eligible quantity is one.
   const showFullRequest =
-    hasUnconfirmedEligibility || (hasForecast && !props.minting_today);
+    hasUnconfirmedEligibility ||
+    (!isCompact && !props.minting_today && (hasForecast || rowEligibility > 0));
   const showRequestedQuantity =
     hasUnconfirmedEligibility ||
     (showFullRequest && savedCount > rowEligibility);
@@ -403,7 +406,7 @@ export default function MemeSubscriptionRow(
               handleCountChange(e.target.value).catch(() => undefined);
             }}
             aria-label={
-              showFullRequest
+              hasForecast && showFullRequest
                 ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
                     title: props.title,
                     token: formatInteger(locale, props.subscription.token_id),
