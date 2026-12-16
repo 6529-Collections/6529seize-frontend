@@ -10,7 +10,7 @@ import {
   ArrowUpRightIcon,
 } from "@heroicons/react/24/outline";
 import { BUTTON, H2, LINK, MONO, SMALL } from "../../_components/ui";
-import { integer, tr, utcTime } from "./explorerText";
+import { integer, pluralKey, tr, utcTime } from "./explorerText";
 
 const CONTRACT_REPOSITORY =
   "https://github.com/6529-Collections/6529-provenance";
@@ -164,14 +164,32 @@ export default function RegistrySummary({
         <dl className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-3 tw-gap-y-2 sm:tw-gap-x-6">
           {(
             [
-              ["provenance.explorer.summary.records", overview.subjectCount],
-              ["provenance.explorer.summary.versions", overview.sequenceCount],
-              ["provenance.explorer.summary.releases", overview.releaseCount],
-              ["provenance.explorer.summary.deletions", overview.deletionCount],
+              [
+                "provenance.explorer.summary.records",
+                "provenance.explorer.summary.record",
+                overview.subjectCount,
+              ],
+              [
+                "provenance.explorer.summary.versions",
+                "provenance.explorer.summary.version",
+                overview.sequenceCount,
+              ],
+              [
+                "provenance.explorer.summary.releases",
+                "provenance.explorer.summary.release",
+                overview.releaseCount,
+              ],
+              [
+                "provenance.explorer.summary.deletions",
+                "provenance.explorer.summary.deletion",
+                overview.deletionCount,
+              ],
             ] as const
-          ).map(([key, value]) => (
+          ).map(([key, one, value]) => (
             <div key={key} className="tw-flex tw-flex-col-reverse">
-              <dt className="tw-text-xs tw-text-iron-300">{tr(key)}</dt>
+              <dt className="tw-text-xs tw-text-iron-300">
+                {tr(pluralKey(value, { one, other: key }))}
+              </dt>
               <dd className="tw-m-0 tw-text-xl tw-font-semibold tw-tabular-nums tw-text-iron-50">
                 {integer(value)}
               </dd>

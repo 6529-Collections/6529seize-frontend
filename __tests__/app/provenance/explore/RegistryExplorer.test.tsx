@@ -157,6 +157,10 @@ describe("RegistryExplorer", () => {
     expect(readRegistryView).toHaveBeenCalledWith(expect.anything(), 1, MUSEUM);
     // The read made on arrival keeps the link the visitor came with.
     expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText("Release", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText("Record", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText("Version", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText("Deletions", { selector: "dt" })).toBeVisible();
     expect(screen.getByText(/Finalized block 12,300,000/u)).toBeVisible();
     expect(screen.getByText("Safe, 2 of 3 signers")).not.toBeVisible();
     expect(screen.getByText("Catalog release 1")).not.toBeVisible();
