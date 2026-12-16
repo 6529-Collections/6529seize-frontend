@@ -172,7 +172,13 @@ describe("/api/og-metadata/profiles/[identity]", () => {
 
       expect(globalThis.fetch).toHaveBeenCalledWith(
         "https://api.test/api/og-metadata/profiles/alice",
-        { redirect: "error", headers, next: { revalidate: 60 } }
+        {
+          redirect: "error",
+          headers,
+          ...(Object.keys(headers).length
+            ? { cache: "no-store" }
+            : { next: { revalidate: 60 } }),
+        }
       );
       expect(mockGetCookie).toHaveBeenCalledWith("x-6529-auth");
       expect(mockImageResponse).toHaveBeenCalledTimes(1);
@@ -233,7 +239,7 @@ describe("/api/og-metadata/profiles/[identity]", () => {
         {
           redirect: "error",
           headers: cookie ? { "x-6529-auth": cookie } : {},
-          next: { revalidate: 60 },
+          ...(cookie ? { cache: "no-store" } : { next: { revalidate: 60 } }),
         }
       );
       expect(readBody).not.toHaveBeenCalled();

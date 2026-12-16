@@ -11,7 +11,7 @@ const STATEMENT =
   /^statement\.(CONTACT|SOCIAL_MEDIA_ACCOUNT|NFT_ACCOUNTS)\.([A-Z][A-Z0-9_]{0,60})\.[0-9]+$/;
 
 /** Do not infer verification from text that anyone can publish. */
-export function networkStatements(
+function networkStatements(
   fields: ReadonlyMap<string, string>
 ): NetworkStatement[] {
   const statements: NetworkStatement[] = [];

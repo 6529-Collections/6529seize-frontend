@@ -528,6 +528,25 @@ describe("document images", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("allows a versioned list with zero blocked entries, unlike a missing response", async () => {
+    const response = (status: number, body: string) => ({
+      status,
+      ok: status === 200,
+      headers: { get: () => null },
+      arrayBuffer: async () => deny(body),
+    });
+    for (const sequence of [1, 0]) {
+      const empty = `version: 1\nname: 6529\nsequence: ${sequence}\n---\n`;
+      expect(deny(empty).byteLength).toBe(38);
+      fetchMock.mockResolvedValueOnce(response(200, empty));
+      await expect(readBlockedCids()).resolves.toEqual(EMPTY_BLOCK_LIST);
+    }
+    for (const status of [200, 204, 404, 503]) {
+      fetchMock.mockResolvedValueOnce(response(status, ""));
+      await expect(readBlockedCids()).rejects.toThrow();
+    }
+  });
+
   it("adds 6529's .deny list, and blocks a CID it names in another codec", async () => {
     mockConfig.BUILT_IN_BLOCKED_CIDS = [BANNER.text];
     fetchMock.mockResolvedValueOnce({

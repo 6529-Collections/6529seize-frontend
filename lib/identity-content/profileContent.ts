@@ -224,11 +224,12 @@ export async function readBlockedCids(
     cache: "no-store",
     signal: signal ?? null,
   });
-  if (!response.ok) {
+  if (response.status !== 200) {
     throw new Error(`The block list answered ${response.status}.`);
   }
   const bytes = await readCapped(response, BLOCK_LIST_MAX_BYTES);
   if (!bytes) throw new Error("The block list exceeds the size limit.");
+  if (bytes.length === 0) throw new Error("The block list was empty.");
   const list = parseBlockList(bytes);
   return { ...list, digests: new Set([...builtIn, ...list.digests]) };
 }
