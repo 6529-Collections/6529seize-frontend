@@ -99,7 +99,7 @@ describe("ChainSinceLine", () => {
       .mockReturnValue(settled(NORTH_VALIDATORS) as never);
   });
 
-  it("says when the identity came onto the chain, dated as Validator since is", () => {
+  it("says when the identity came onto the chain, using the same format as the validator date", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     expect(
@@ -108,7 +108,7 @@ describe("ChainSinceLine", () => {
   });
 
   // The chain's time is 03:23 UTC on 13 Nov, still 12 Nov in Los Angeles;
-  // the line writes the UTC day in every zone, as "Validator since" does.
+  // the line writes the UTC day in every zone, like the validator date.
   it.each(["UTC", "America/Los_Angeles", "Pacific/Auckland"])(
     "writes the UTC day in %s",
     (zone) => {
@@ -282,7 +282,9 @@ describe("ChainSinceLine", () => {
     since.mockReturnValue(fetching as never);
     const { container, rerender } = render(header());
     const site = screen.getByText(/^On 6529\.io since /);
-    const validator = screen.getByText("Validator since November 20, 2026");
+    const validator = screen.getByText(
+      "Validator on record since November 20, 2026"
+    );
     const placeholder = container.querySelector(PLACEHOLDER)!;
     expect(placeholder).not.toBeNull();
     expect(following(site, placeholder)).toBe(true);
