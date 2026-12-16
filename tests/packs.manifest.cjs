@@ -549,8 +549,13 @@ const PACKS = [
   ),
   sandboxPack(
     "test:e2e:transactions-sandbox",
-    "The Transactions page: Send, Claim, Ask and a transaction's record, on the mock chain gateway.",
-    ["tests/social/transactions-sandbox.spec.ts"],
+    "Send, Claim, Ask, transaction forms, signing reviews and records on the mock chain gateway.",
+    [
+      "tests/social/transactions-sandbox.spec.ts",
+      "tests/social/identity-confirm-renders-sandbox.spec.ts",
+      "tests/social/transactions-do-burn.spec.ts",
+      "tests/social/proxy-tdh-owner-sandbox.spec.ts",
+    ],
     {
       ...AUTH_SANDBOX_ENV,
       PLAYWRIGHT_TRANSACTIONS_SANDBOX: "1",

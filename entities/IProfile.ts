@@ -382,8 +382,6 @@ export enum CollectionSort {
   TOKEN_ID = "TOKEN_ID",
   TDH = "TDH",
   RANK = "RANK",
-  XTDH = "XTDH",
-  XTDH_DAY = "XTDH_DAY",
 }
 
 export type CollectedCard = Readonly<Omit<ApiCollectedCard, "collection">> & {

@@ -367,8 +367,12 @@ export default function ChainIdentityWallets({
             className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-px-3 tw-py-2"
           >
             <span className="tw-min-w-0 tw-font-mono tw-text-sm tw-text-iron-200">
-              {/* The address may break anywhere; its tags never do. */}
-              <span className="tw-break-all" title={compact ? item : undefined}>
+              {/* A full address may break anywhere; a short one and the
+                  tags never do. */}
+              <span
+                className={compact ? "tw-whitespace-nowrap" : "tw-break-all"}
+                title={compact ? item : undefined}
+              >
                 {compact ? shortWallet(item) : item}
               </span>
               {tagged(item) && sameWallet(item, wallet) && (

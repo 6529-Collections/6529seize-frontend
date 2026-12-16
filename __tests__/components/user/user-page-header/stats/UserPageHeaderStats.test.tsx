@@ -152,14 +152,15 @@ describe("UserPageHeaderStats", () => {
         handle: "bob",
         tdh: 10,
         tdh_rate: 3,
-        xtdh: 5,
-        xtdh_rate: 7,
         rep: 20,
         cic: 15,
         followersCount: 4,
         size: "MEDIUM",
       })
     );
+    // The header shows no xTDH, though the profile has it.
+    expect(statsRowProps).not.toHaveProperty("xtdh");
+    expect(statsRowProps).not.toHaveProperty("xtdh_rate");
     expect(typeof statsRowProps.onFollowersClick).toBe("function");
 
     expect(getByTestId("followers-modal")).toBeInTheDocument();

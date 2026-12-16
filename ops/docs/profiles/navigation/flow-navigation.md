@@ -61,7 +61,6 @@ valid across tabs and contexts.
 - Profile stat shortcuts:
   - `TDH` -> `/{user}/collected`
   - `NIC` and `Rep` -> `/{user}`
-  - `xTDH` is plain text and opens nothing
   - `Followers` opens a modal and does not change route
 - Renaming your handle keeps you on the same tab path under the new handle URL.
 - Unknown `/{user}/<subroute>` paths (including `/{user}/rep` and

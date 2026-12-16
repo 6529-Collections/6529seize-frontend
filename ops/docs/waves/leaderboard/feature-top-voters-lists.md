@@ -36,8 +36,8 @@ either list. Grid cards omit that highlight.
    - voter avatar and profile link
    - positive/negative vote markers with tooltip totals; single-drop rows use
      an explicit green `+` and coral `−` instead of color-only markers
-   - absolute vote total plus the wave credit label (`TDH`, `XTDH`,
-     `TDH + XTDH`, or `Rep`)
+   - absolute vote total plus the wave credit label (`TDH` or `Rep`; `XTDH`
+     and `TDH + XTDH` waves show `TDH`)
 4. Reach the list end to request the next page.
 5. New rows append until there is no next page.
 

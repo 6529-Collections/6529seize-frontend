@@ -116,9 +116,9 @@ const CHAIN_IN_BLOCK_GATEWAY = "http://localhost:4398";
 const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
 // The identity page pack: two made-up identities on the API, and a chain
 // gateway address where nothing listens; the spec answers it in the browser.
-// The identity move is done and chain identity is on. The page's two
-// switches (the Transactions shortcuts, xTDH hidden) are off, as they ship;
-// PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns both on.
+// The identity move is done and chain identity is on. The page's switch
+// (the Transactions shortcuts) is off, as it ships;
+// PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns it on.
 const isIdentityPageSandbox =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SANDBOX === "1";
 const identityPageSwitchesOn =
@@ -1907,7 +1907,7 @@ function isExpectedCreateWaveVotingConfig(
       "signature_required",
     ]) &&
     hasKnownSandboxGroupScope(voting) &&
-    voting.credit_type === "TDH_PLUS_XTDH" &&
+    voting.credit_type === "TDH" &&
     voting.credit_scope === "WAVE" &&
     voting.credit_category === null &&
     voting.creditor_id === null &&
@@ -3783,7 +3783,6 @@ function buildPublicRuntime() {
           ...(identityPageSwitchesOn
             ? {
                 NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
-                NEXT_PUBLIC_IDENTITY_PAGE_HIDE_XTDH: "true",
               }
             : {}),
         }

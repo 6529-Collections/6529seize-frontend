@@ -91,7 +91,7 @@ March 19, 2026.
 - [6529 Desktop Download Page](desktop-download-page.md): unlinked
   `/desktop`, `/desktop/guide`, `/desktop/known-issues`, `/desktop/releases`;
   public `/desktop/releases.json` and `/desktop/releases.json.sig`
-- [Network](network/README.md): `/network/*`, `/network/xtdh`, `/xtdh`
+- [Network](network/README.md): `/network/*`
 - [Safe Collecting](delegation/README.md): `/safe-collecting` and `/safe-collecting/{param+}`
 - [NextGen](nextgen/README.md): `/nextgen` and `/nextgen/{param*}`
 - [API Tool](api-tool/README.md): `/tools`, `/tools/api`, `/tools/block-finder`,
@@ -141,7 +141,11 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/rememes/{contract}/{id}`, `/meme-calendar`
 - 6529 Stream on Sepolia: `/stream`, `/stream/works`, `/stream/editions`,
   `/stream/about`, `/stream/developers`. Former `/reviews/6529-stream` links
-  redirect to `/stream`.
+  redirect to `/stream`. Stream opens on r13 unless you chose an older
+  instance in this browser. If a work link offers **See it on r12**, use
+  that button to open the work in the developer tools. Choose **Back to r13**
+  to return. In an r13 edition sale with a zero margin, the edition count
+  that raises the most ETH wins. The largest count wins a tie.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
@@ -157,7 +161,7 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/network/definitions`,
   `/network/health`, `/network/health/network-tdh`, `/network/levels`,
   `/network/nerd/{param*}`, `/network/tdh`,
-  `/network/tdh/historic-boosts`, `/network/xtdh`, `/xtdh`
+  `/network/tdh/historic-boosts`
 - Safe Collecting:
   `/safe-collecting` and `/safe-collecting/{param+}`
 - NextGen:

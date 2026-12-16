@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import chainMessages from "@/i18n/messages/chainIdentity.en-US.json";
 import messages from "@/i18n/messages/identityPage.en-US.json";
 import { comingItems } from "@/components/user/identity-page/IdentityComingSoon";
 
@@ -26,6 +27,14 @@ describe("the identity page's words", () => {
       expect(value).not.toMatch(/profile/i);
     }
     expect(values.join(" ")).toMatch(/identity/);
+  });
+
+  it("say details or identity, never profile, in the changes moved from /network/identity", () => {
+    for (const value of Object.values(
+      chainMessages as Record<string, string>
+    )) {
+      expect(value).not.toMatch(/profile/i);
+    }
   });
 
   it("show no xTDH and no chain terms", () => {
@@ -74,7 +83,9 @@ describe("the identity page's words", () => {
       "identityPage.coming.validatingToday"
     );
     expect(keys("history")).not.toContain("identityPage.coming.chainHistory");
-    expect(keys("validators")).toContain("identityPage.coming.chainHistory");
+    expect(keys("validators")).not.toContain(
+      "identityPage.coming.chainHistory"
+    );
     // Tabs without their own rows keep every item in the end list.
     expect(keys("wallets")).toEqual(comingItems(false).map((item) => item.key));
   });

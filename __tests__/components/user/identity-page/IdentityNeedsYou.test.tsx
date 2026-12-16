@@ -21,7 +21,6 @@ jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
 jest.mock("@/lib/identity-page/switches", () => ({
   isTransactionsPageOn: jest.fn(() => false),
-  isIdentityPageXtdhHidden: jest.fn(() => false),
 }));
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   ...jest.requireActual("@/components/user/identity-page/useIdentityChain"),
@@ -301,7 +300,7 @@ describe("IdentityNeedsYou", () => {
       }
       render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Couldn't read what waits for you on the 6529 chain."
+        "Couldn't read what waits for you on the 6529 Network."
       );
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(refetch).toHaveBeenCalledTimes(1);

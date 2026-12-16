@@ -78,6 +78,29 @@ describe("gateway requests", () => {
     expect(init).toMatchObject({ method: "GET", credentials: "omit" });
   });
 
+  it("reads public identity history without credentials and keeps the snapshot and cursor", async () => {
+    const principal = `0x${"AB".repeat(32)}` as const;
+    const after = `0x${"cd".repeat(32)}` as const;
+    const response = {
+      read: { height: 700 },
+      data: { transactions: [] },
+      next: null,
+    };
+    fetchMock.mockResolvedValue(answer(200, response));
+    await expect(
+      chainGateway.getIdentityHistory(principal, after, 700)
+    ).resolves.toEqual(response);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BASE}/v1/identities/${principal.toLowerCase()}/txs?limit=10&after=${after}&height=700`,
+      expect.objectContaining({
+        method: "GET",
+        credentials: "omit",
+        body: null,
+        headers: { Accept: "application/json" },
+      })
+    );
+  });
+
   it("reads 404 as no identity", async () => {
     fetchMock.mockResolvedValue(answer(404, { error: { code: "not_found" } }));
     await expect(chainGateway.getIdentityByWallet(WALLET)).resolves.toBeNull();

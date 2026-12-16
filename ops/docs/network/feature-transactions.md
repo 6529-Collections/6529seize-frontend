@@ -5,11 +5,10 @@ Parent: [Network Index](README.md)
 ## Overview
 
 `/transactions` lists every transaction the 6529 Network runs, grouped, one
-line each. A wallet signs each one. Three have their own screens here:
-Send, Claim and Ask for $fake6529. Each one opens a screen of its own, links
-to the page on 6529.io that makes the change, or says where it is done
-instead ("In the 6529 validator app", "Coming", "On each identity's page",
-"Sent by validators" or "Not on 6529.io yet"), with no button.
+line each. You can send, claim and ask for $fake6529 here. Other rows link
+to a form or to the page where you make the change. If a row has no
+button, its label tells you where to go or whether the transaction is
+available.
 
 The page is behind the build switch `NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE`.
 Without it, every `/transactions` route is not found and the menus don't show
@@ -18,7 +17,7 @@ it.
 ## Location in the Site
 
 - Routes: `/transactions`, `/transactions/send`, `/transactions/claim`,
-  `/transactions/ask` and `/transactions/{txId}`.
+  `/transactions/ask`, `/transactions/do/{slug}` and `/transactions/{txId}`.
 - Menu: `Transactions`, after `6529 AI`, where the build has the page.
 
 ## The Page
@@ -38,6 +37,18 @@ it.
 - `Transactions sent from this browser` lists the last transactions this
   browser signed, each linking to its record.
 - The page signs nothing itself.
+
+## Review a change
+
+When a row opens a form at `/transactions/do/{slug}`, fill in the required
+fields. If the page cannot look up an item you picked, select **Try again**.
+Check the wallet and fee before you select **Continue**. This opens the
+review. Your wallet has yet to sign.
+
+Check the values in the review. If the change needs a typed confirmation,
+enter the text shown. Select **Sign and send** to ask your wallet to sign.
+If a network update changes what you would sign, the page returns to the
+form so you can review the new values.
 
 ## Send
 
@@ -91,6 +102,19 @@ it.
   order the wallet shows them, and the draft's `maxFee`.
 - Nothing waiting is one sentence.
 
+## Burn a token or an NFT
+
+Open `Transactions` and find `NFTs, tokens and the market`. Choose `Burn a token`
+or `Burn an NFT`. The selected wallet must hold the units you want to burn.
+
+- Tokens must have no decimal places. Pick a token and enter a whole amount.
+- For NFTs, choose the work and class, then enter how many units to burn.
+  You cannot burn individually numbered NFTs here. Cancel a listing before
+  burning any units it covers.
+- Review the full token ID or the work ID and class, the quantity and the fee.
+  A burn permanently destroys the selected units. Confirm that you understand
+  this before signing.
+
 ## Ask for $fake6529
 
 - An amount and a note of up to 80 characters. The wallet approves the
@@ -98,6 +122,22 @@ it.
 - The result is a link and a QR code, with the note read back from the link.
   The link opens Send filled in and locked. Send says when the request ended, or when it wasn't signed by the
   wallet it names.
+
+## Wallet safety and shared wallets
+
+On `/transactions`, open `Wallet safety and shared wallets`. Each action appears
+only when the network lists it.
+
+- Choose `Lock a wallet` to lock or unlock a wallet with signing rules.
+  A wallet without rules cannot be locked.
+- Use `Signing rules and daily limit` to choose who signs and set a spending
+  limit. Check the member addresses and when the change takes effect.
+  You can also start a recovery or stop a waiting change if the rules allow it.
+- Create a shared wallet or carry out an approved proposal. Use the 6529
+  validator app to propose a payment or approve a proposal.
+- Give another wallet permission to act for your identity, accept a permission
+  from its link or end one. Check the wallet and the actions it can sign
+  before you continue.
 
 ## The Record
 

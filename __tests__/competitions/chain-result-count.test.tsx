@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
+import { TakesFocusOnHold } from "@/__tests__/helpers/takesFocusOnHold";
 import ChainResultCount from "@/components/competitions/ChainResultCount";
 import { formatDate } from "@/i18n/format";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -155,6 +156,213 @@ it("says when where the result stands can't be read, and reads it again", async 
   );
 });
 
+it("moves focus to Count the result once a read again succeeds", async () => {
+  let answer: (head: ChainSettlement) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((resolve) => {
+        answer = resolve;
+      })
+    );
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // A click in a test doesn't move focus as a keyboard press does.
+  retry.focus();
+  fireEvent.click(retry);
+  // The read again answers later, as a gateway's does.
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  await act(async () => {
+    answer(settlement());
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })[0]
+    ).toHaveFocus()
+  );
+});
+
+it("says it is trying again while a read again is out, keeps focus and takes no second press", async () => {
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(new Promise<ChainSettlement>(() => undefined));
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+  expect(retry).toHaveAttribute("aria-disabled", "true");
+  expect(retry).not.toBeDisabled();
+  expect(retry).toHaveAccessibleName("Trying again");
+  expect(retry).toHaveFocus();
+  // The failure is still said while the read again is out.
+  expect(screen.queryAllByRole("alert")).toHaveLength(1);
+  fireEvent.click(retry);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it("gives Try again back, with focus, when the read again fails", async () => {
+  let failRead: (error: Error) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((_resolve, reject) => {
+        failRead = reject;
+      })
+    );
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+  await act(async () => {
+    failRead(new Error("The gateway didn't answer."));
+  });
+  await waitFor(() => expect(retry).not.toHaveAttribute("aria-busy"));
+  expect(retry).not.toHaveAttribute("aria-disabled");
+  expect(retry).toHaveAccessibleName("Try again");
+  expect(retry).toBeInTheDocument();
+  expect(retry).toHaveFocus();
+  expect(screen.queryAllByRole("alert")).toHaveLength(1);
+});
+
+it("says so when a read again fails too, and keeps focus on Try again", async () => {
+  let failRead: (error: Error) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((_resolve, reject) => {
+        failRead = reject;
+      })
+    );
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // The alert alone says the first failure. The line for a second one is
+  // already on the page, empty.
+  const regions = screen.queryAllByRole("status");
+  expect(regions.map((node) => node.textContent)).toEqual(["", ""]);
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+  expect(regions.map((node) => node.textContent)).toEqual(["", ""]);
+  await act(async () => {
+    failRead(new Error("The gateway didn't answer."));
+  });
+  await waitFor(() =>
+    expect(regions.map((node) => node.textContent)).toContain(
+      "It still couldn't be read from the 6529 Network. Try again in a moment."
+    )
+  );
+  expect(retry).toHaveFocus();
+});
+
+it("forgets the retry when switching decisions and coming back", async () => {
+  read.mockRejectedValue(new Error("The gateway didn't answer."));
+  const { rerender } = show();
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  await screen.findByText(/It still couldn't be read/);
+  const other: Hex = `0x${"dc".repeat(32)}`;
+  rerender(<ChainResultCount decisionId={other} onCounted={onCounted} />);
+  await screen.findByRole("button", { name: "Try again" });
+  rerender(<ChainResultCount decisionId={DECISION} onCounted={onCounted} />);
+  await screen.findByRole("button", { name: "Try again" });
+  expect(screen.queryByText(/It still couldn't be read/)).toBeNull();
+});
+
+it("says no failure once a read again finds nothing to read", async () => {
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockResolvedValueOnce(null);
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryAllByRole("alert")).toHaveLength(0));
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+});
+
+it("doesn't say again a failed read from before the block opened, and reads again", async () => {
+  let answer: (head: ChainSettlement) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((resolve) => {
+        answer = resolve;
+      })
+    );
+  const { rerender } = show();
+  await screen.findByRole("alert");
+  // The block closes and opens again, and the page still holds the failed
+  // read. The read again on opening is out.
+  rerender(<></>);
+  rerender(<ChainResultCount decisionId={DECISION} onCounted={onCounted} />);
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+  await act(async () => {
+    answer(settlement());
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+});
+
+it("moves focus to the block's first line when a read again finds no result due", async () => {
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockResolvedValue(settlement({ due: false, occurrence: 3 }));
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() =>
+    expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(
+      0
+    )
+  );
+  await waitFor(() => expect(screen.queryAllByText(WAITING)[0]).toHaveFocus());
+});
+
+it("leaves focus where the person moved it while the read was out", async () => {
+  let answer: (head: ChainSettlement) => void = () => undefined;
+  read
+    .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+    .mockReturnValueOnce(
+      new Promise<ChainSettlement>((resolve) => {
+        answer = resolve;
+      })
+    );
+  render(
+    <>
+      <ChainResultCount decisionId={DECISION} onCounted={onCounted} />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  // The read answers, and the page draws the count and settles.
+  await act(async () => {
+    answer(settlement());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(1)
+  );
+  expect(elsewhere).toHaveFocus();
+});
+
 it("says how far a count under way has got", async () => {
   read.mockResolvedValue(settlement({ scored: 12 }));
   show();
@@ -223,9 +431,10 @@ it("counts the result the dialog showed, then reads the decision again", async (
       shown: { occurrence: 2 },
     })
   );
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Done. It's in a block and becomes final in a few minutes."
-  );
+  // The wait line's status region is empty: nothing waits for a block.
+  expect(
+    screen.queryAllByRole("status").map((node) => node.textContent)
+  ).toEqual(["", "Done. It's in a block and becomes final in a few minutes."]);
   expect(onCounted).toHaveBeenCalledTimes(1);
   expect(read.mock.calls.length).toBeGreaterThan(1);
 });
@@ -242,9 +451,9 @@ it("says the count is done when a read after it fails", async () => {
   await openDialog();
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
-  expect(screen.queryByRole("status")?.textContent).toBe(
-    "Done. It's in a block and becomes final in a few minutes."
-  );
+  expect(
+    screen.queryAllByRole("status").map((node) => node.textContent)
+  ).toEqual(["", "Done. It's in a block and becomes final in a few minutes."]);
   expect(screen.queryAllByRole("alert")).toHaveLength(0);
   expect(onCounted).toHaveBeenCalledTimes(1);
 });
@@ -264,6 +473,34 @@ it("says someone else counted it first when the network refused a late count", a
     "The change didn't go through, and its fee was still charged. Someone else counted this result first."
   );
   expect(dialog).toBeInTheDocument();
+});
+
+it("words this site's refusal of a held count from its message", async () => {
+  count.mockRejectedValue(
+    new ChainOperationError("rejected", "raw", "COUNT_HELD")
+  );
+  show();
+  const dialog = await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("alert").map((node) => node.textContent)
+    ).toEqual([
+      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes.",
+    ])
+  );
+  expect(dialog).toBeInTheDocument();
+});
+
+it("words the note of a sent count no block took yet from its message", async () => {
+  count.mockRejectedValue(new ChainOperationError("timeout", "raw"));
+  show();
+  await openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+  expect(
+    screen.queryAllByRole("status").map((node) => node.textContent)
+  ).toContain(PENDING);
 });
 
 it("shows the count's fee once the wallet is asked to sign it", async () => {
@@ -344,6 +581,158 @@ it("holds the action when another page of this browser sent a count", async () =
   ).toHaveLength(1);
 });
 
+it("says a count held from another page as a status message", async () => {
+  show();
+  await screen.findByRole("button", { name: "Count the result" });
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("status").map((node) => node.textContent)
+    ).toContainEqual(
+      expect.stringContaining("Your count is waiting for a block.")
+    )
+  );
+});
+
+it("keeps the status region in place before any hold", async () => {
+  show();
+  await screen.findByRole("button", { name: "Count the result" });
+  // A region already on the page is announced when its line appears.
+  const regions = screen.queryAllByRole("status");
+  expect(regions).toHaveLength(1);
+  expect(regions[0]?.textContent).toBe("");
+});
+
+it("moves focus to the wait line when a hold takes away the focused count button", async () => {
+  show();
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryAllByText("Your count is waiting for a block.", {
+        exact: false,
+      })[0]
+    ).toHaveFocus()
+  );
+});
+
+it("leaves focus where the person moved it when a hold takes away the count button", async () => {
+  render(
+    <>
+      <ChainResultCount decisionId={DECISION} onCounted={onCounted} />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(
+    screen.queryAllByText("Your count is waiting for a block.", {
+      exact: false,
+    })
+  ).toHaveLength(1);
+  expect(elsewhere).toHaveFocus();
+});
+
+it("leaves focus on the page when the person clicked away from the count button before a hold takes it", async () => {
+  show();
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  // A press on the page outside any control: focus leaves the button for
+  // the page's body.
+  fireEvent.pointerDown(document.body);
+  action.blur();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(
+    screen.queryAllByText("Your count is waiting for a block.", {
+      exact: false,
+    })
+  ).toHaveLength(1);
+  expect(document.body).toHaveFocus();
+});
+
+it("leaves focus on what took it as a hold takes away the count button", async () => {
+  render(
+    <>
+      <ChainResultCount decisionId={DECISION} onCounted={onCounted} />
+      <TakesFocusOnHold />
+    </>
+  );
+  const action = await screen.findByRole("button", {
+    name: "Count the result",
+  });
+  action.focus();
+  act(() => {
+    holdCount(settlement(), NOW + 600_000);
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("button", { name: "Count the result" })
+    ).toHaveLength(0)
+  );
+  expect(screen.getByRole("textbox", { name: "Note" })).toHaveFocus();
+});
+
+it("moves focus to the block's first line when a read finds the result counted while the count button has focus", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    show();
+    const action = await screen.findByRole("button", {
+      name: "Count the result",
+    });
+    action.focus();
+    // Someone else counted it. The page's next read, 30 seconds on, finds
+    // the next result, which isn't due, so the count button goes, and no
+    // count waits for a block, so there is no wait line.
+    read.mockResolvedValue(settlement({ due: false, occurrence: 3 }));
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("button", { name: "Count the result" })
+      ).toHaveLength(0)
+    );
+    await waitFor(() =>
+      expect(screen.queryAllByText(WAITING)[0]).toHaveFocus()
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("holds the action for a count another page signed after this one opened", async () => {
   jest.useFakeTimers({ now: NOW });
   try {
@@ -399,6 +788,94 @@ it("stops its clock once a sent count's wait is over", async () => {
   } finally {
     started.mockRestore();
     stopped.mockRestore();
+    jest.useRealTimers();
+  }
+});
+
+const STILL =
+  "It still couldn't be read from the 6529 Network. Try again in a moment.";
+
+it("doesn't say it is trying again while a read the page makes on its own is out", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    read
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+      .mockReturnValueOnce(new Promise<ChainSettlement>(() => undefined));
+    show();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    // The page reads again by itself every 30 seconds.
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(retry).toHaveAccessibleName("Try again");
+    expect(retry).not.toHaveAttribute("aria-busy");
+    expect(retry).not.toHaveAttribute("aria-disabled");
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("takes a press while a read the page makes on its own is out, and says so when that read fails", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    let failRead: (error: Error) => void = () => undefined;
+    read
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+      .mockReturnValueOnce(
+        new Promise<ChainSettlement>((_resolve, reject) => {
+          failRead = reject;
+        })
+      );
+    show();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+    // The press waits on the read that is already out.
+    expect(read).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      failRead(new Error("The gateway didn't answer."));
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("status").map((node) => node.textContent)
+      ).toContain(STILL)
+    );
+    expect(retry).toHaveFocus();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("says a failure after a read that answered as a first failure", async () => {
+  jest.useFakeTimers({ now: NOW });
+  try {
+    read
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("The gateway didn't answer."));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    // The read again finds nothing to read, so the failure goes.
+    await waitFor(() =>
+      expect(screen.queryAllByRole("alert")).toHaveLength(0)
+    );
+    // The page's own read 30 seconds on fails.
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    await waitFor(() =>
+      expect(screen.queryAllByRole("alert")).toHaveLength(1)
+    );
+    expect(
+      screen.queryAllByRole("status").map((node) => node.textContent)
+    ).not.toContain(STILL);
+  } finally {
     jest.useRealTimers();
   }
 });

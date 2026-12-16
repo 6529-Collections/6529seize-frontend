@@ -23,7 +23,7 @@ import { encodeEditionOpenData } from "@/lib/stream/item";
 import { readStartItem, type EditionBidRow, type EditionDetail } from "@/lib/stream/reads";
 import { EDITION_STATUS, editionView, sameAddress, type EditionView } from "@/lib/stream/state";
 
-import { formatClock, formatCount, formatDuration, formatEth } from "./format";
+import { editionCountRule, formatClock, formatCount, formatDuration, formatEth } from "./format";
 import { StreamIdentity } from "./StreamIdentity";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { streamTx } from "@/lib/stream/streamTx";
@@ -286,12 +286,11 @@ function WhyThisMany({ detail }: { readonly detail: EditionDetail }) {
     [detail]
   );
   if (candidates.length < 2 || bestRevenue === 0n) return null;
-  const margin = Math.round(detail.sale.terms.marginShare / 1000);
   return (
     <section aria-labelledby="stream-ed-why" className={CARD}>
       <h3 id="stream-ed-why" className={LABEL}>{t(locale, "streamSepolia.ed.why")}</h3>
       <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
-        {t(locale, "streamSepolia.ed.whyRule", { margin })}
+        {editionCountRule(detail.sale.terms.marginShare, locale)}
       </p>
       <ul className="tw-m-0 tw-mt-4 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0">
         {candidates.map((candidate, index) => {

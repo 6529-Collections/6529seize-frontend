@@ -8,12 +8,17 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type Ref,
 } from "react";
 import isEqual from "lodash/isEqual";
 import { usePathname } from "next/navigation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useWaveCreationPaused } from "@/hooks/useWavesMovePhase";
+import {
+  useWaveCreationOnChain,
+  useWaveCreationPaused,
+} from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/chain-identity";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import { t } from "@/i18n/messages";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
@@ -36,6 +41,7 @@ import type { CreateWaveDescriptionHandles } from "./description/CreateWaveDescr
 import type { CreateWaveDraft } from "@/helpers/waves/create-wave-draft.helpers";
 import { isCreateWavePathname } from "@/helpers/waves/create-wave-route.helpers";
 import { useCreateWaveDrafts } from "./hooks/useCreateWaveDrafts";
+import { chainWaveCreateStageWords } from "./hooks/useChainWaveCreate";
 import { useCreateWaveSubmission } from "./hooks/useCreateWaveSubmission";
 import useKeyboardFocusScroll from "./hooks/useKeyboardFocusScroll";
 import { useSubwaveWaveConfig } from "./hooks/useSubwaveWaveConfig";
@@ -77,8 +83,10 @@ export default function CreateWave({
 }) {
   const locale = useBrowserLocale();
   // New waves move to the 6529 Network; while paused the form does not go
-  // past its first step.
-  const wavesWritesPaused = useWaveCreationPaused();
+  // past its first step. From the switch-on, in builds with the chain flows
+  // on, they are made there.
+  const creationOnChain = useWaveCreationOnChain();
+  const wavesWritesPaused = useWaveCreationPaused() && !creationOnChain;
   const isSubwave = !!parentWaveId;
   const waveConfig = useSubwaveWaveConfig({
     parentAdminGroupId,
@@ -223,6 +231,8 @@ export default function CreateWave({
 
   const {
     submitting,
+    chainStage,
+    desktopUnsupported,
     showDropError,
     onHaveDropToSubmitChange,
     onInlineGroupCreate,
@@ -240,6 +250,8 @@ export default function CreateWave({
     },
     parentWaveId,
     parentAdminGroupId,
+    // On its own page nothing else closes the form once a wave is made.
+    onLeave: onSuccess === undefined ? onBack : undefined,
   });
 
   const requestClose = () => {
@@ -355,7 +367,31 @@ export default function CreateWave({
     onCriteriaReplacementChange,
     onGroupResolutionChange,
     onInlineGroupCreate,
+    inlineGroupCreateOff: creationOnChain
+      ? t(locale, "chainIdentity.waves.create.groupCreateOff")
+      : null,
   };
+
+  let footerNote: ReactNode = null;
+  if (desktopUnsupported) {
+    // From the first step, so nothing is filled in for nothing.
+    footerNote = (
+      <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-400">
+        {t(locale, "chainIdentity.waves.create.inDesktop")}
+      </p>
+    );
+  } else if (
+    creationOnChain &&
+    (step === CreateWaveStep.REVIEW || isQuickChatOverview)
+  ) {
+    footerNote = (
+      <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
+        {chainStage === null
+          ? t(locale, "chainIdentity.waves.create.onChainNote")
+          : chainWaveCreateStageWords(locale, chainStage)}
+      </output>
+    );
+  }
 
   return (
     // The bottom safe-area region is inside the viewport (viewport-fit=cover)
@@ -384,6 +420,11 @@ export default function CreateWave({
             {t(locale, "wavesMove.newWavesClosed")}
           </p>
         )}
+        {creationOnChain && step === CreateWaveStep.GROUPS && (
+          <p className="tw-mb-4 tw-mt-0 tw-text-sm tw-text-iron-400">
+            {t(locale, "chainIdentity.waves.create.groupCreateOff")}
+          </p>
+        )}
         <CreateWaveLayout
           quickChat={quickChat}
           config={config}
@@ -397,6 +438,7 @@ export default function CreateWave({
           }
           setStep={setStep}
           onComplete={onComplete}
+          footerNote={footerNote}
         >
           {isQuickChatOverview ? (
             <CreateWaveQuickChatHeader {...contentProps} />

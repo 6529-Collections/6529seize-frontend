@@ -83,6 +83,23 @@ const CHAIN_RESULTS = new Set([
   "SKIP_RANGE",
   "DECISION_NOT_OPEN",
   "RESULT_NOT_DUE",
+  // A wallet's own rules and the keys an identity gives permissions to.
+  "KEY_ALREADY_ENROLLED",
+  "KEY_NOT_BOUND",
+  "SIGNER_THRESHOLD",
+  "LOCK_REFUSED",
+  "RECOVERY_PENDING",
+  "MEMBER_UNPROVEN",
+  "LIMIT",
+  "TOO_MANY_PROPOSALS",
+  "PROPOSAL_CLOSED",
+  "NOT_PROPOSAL_MODE",
+  "CREATOR_NOT_ELIGIBLE",
+  "PROPOSAL_APPROVAL_INVALID",
+  "RULE_NOT_MET",
+  "APPROVAL_FORM",
+  "KEY_IN_USE",
+  "ACTION_OUT_OF_BOUNDS",
   // 6529 AI's model list, providers, serving keys and paid channels.
   "LIMIT",
   "NO_CHANGE",
@@ -97,6 +114,20 @@ const CHAIN_RESULTS = new Set([
   "BAD_VOUCHER_SIG",
   "FIELD_BOUND",
   "FIELD_RULE",
+  // The asset operations: tokens, NFTs, collections and works. LIMIT and
+  // NO_CHANGE are above.
+  "ASSET_KIND",
+  "SUPPLY_CAP",
+  "TEST_ASSET",
+  "COLLECTION_LOCKED",
+  "WORK_NOT_OPEN",
+  "WORK_RETIRED",
+  "POWER_NOT_HELD",
+  "COVENANT_BANNED",
+  "CLASS_RULE",
+  "DRAFT_EXPIRED",
+  "INSUFFICIENT_HOLDING",
+  "UNIT_STATE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
@@ -282,6 +313,25 @@ describe("the words of every transaction's record", () => {
       refusalKey("RATING_SET", { code: "0x0109", name: "FIELD_BOUND" })
     ).toBeNull();
     expect(refusalKey(null, null)).toBeNull();
+  });
+
+  it("gives signers short of the rules, or a wallet that can't sign, one set of words", () => {
+    const signing = [
+      ["SIGNER_THRESHOLD", "0x0212"],
+      ["KEY_NOT_BOUND", "0x0205"],
+    ] as const;
+    for (const op of [...Object.keys(RECORD_WORDS), null]) {
+      for (const [name, code] of signing) {
+        const key = `transactions.records.refused.${name}`;
+        expect(refusalKey(op, { code, name })).toBe(key);
+        expect(refusalKey(op, { code, name: "" })).toBe(key);
+      }
+    }
+    expect(
+      Object.entries(RECORD_WORDS).filter(([, w]) =>
+        signing.some(([name]) => w.refused?.includes(name) === true)
+      )
+    ).toEqual([]);
   });
 
   it("says why a count of a result was refused in its own words", () => {

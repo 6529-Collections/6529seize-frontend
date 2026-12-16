@@ -560,6 +560,19 @@ export const chainGateway = {
   getOps: (signal?: AbortSignal) =>
     request<ChainOps>("GET", "/v1/ops", { signal }),
 
+  // Keep the read stamp and next cursor for the combined identity and wallet list.
+  getIdentityHistory: (
+    principalId: Hex,
+    after: Hex | undefined,
+    height: number | undefined,
+    signal?: AbortSignal
+  ) =>
+    request<unknown>("GET", `/v1/identities/${lower(principalId)}/txs`, {
+      signal,
+      bare: true,
+      query: { limit: 10, after, height },
+    }),
+
   getIdentity: (principalId: Hex, signal?: AbortSignal) =>
     request<ChainIdentity | null>(
       "GET",

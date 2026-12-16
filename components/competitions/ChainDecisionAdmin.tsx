@@ -81,6 +81,7 @@ export default function ChainDecisionAdmin({
   const client = useQueryClient();
   const config = useContext(WagmiContext);
   const signer = useChainSigner();
+  // In 6529 Desktop a request its forwarding won't sign gets its own words.
   const inDesktop = useIsDesktopBrowserWallet();
   // A pause sent from here that no block took in time: none is offered
   // again until it expires, so two can't both land.

@@ -8,6 +8,7 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { LISTING_ACTIVE } from "@/lib/stream/independent";
+import { getStreamInstance } from "@/lib/stream/instances";
 import type { SaleSummary } from "@/lib/stream/reads";
 import { AUCTION_STATE, isZeroAddress } from "@/lib/stream/state";
 
@@ -24,11 +25,19 @@ const PRIMARY =
 const SECONDARY =
   "tw-inline-flex tw-h-11 tw-items-center tw-justify-center tw-rounded-lg tw-bg-white/[0.08] tw-px-5 tw-text-sm tw-font-semibold tw-text-iron-100 tw-no-underline hover:tw-bg-white/[0.12] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
 
-const PROMISES: readonly { title: MessageKey; line: MessageKey }[] = [
-  { title: "streamSepolia.promise.ownTitle", line: "streamSepolia.promise.ownLine" },
-  { title: "streamSepolia.promise.fixedTitle", line: "streamSepolia.promise.fixedLine" },
-  { title: "streamSepolia.promise.paidTitle", line: "streamSepolia.promise.paidLine" },
-];
+/** The three promises. The 30-day minimum is stated only where the instance's directory enforces it. */
+function promises(): readonly { title: MessageKey; line: MessageKey }[] {
+  return [
+    { title: "streamSepolia.promise.ownTitle", line: "streamSepolia.promise.ownLine" },
+    { title: "streamSepolia.promise.fixedTitle", line: "streamSepolia.promise.fixedLine" },
+    {
+      title: "streamSepolia.promise.paidTitle",
+      line: getStreamInstance().unclaimedPeriodFloor
+        ? "streamSepolia.promise.paidLineFloor"
+        : "streamSepolia.promise.paidLine",
+    },
+  ];
+}
 
 function featuredStatus(sale: SaleSummary, now: number, locale: SupportedLocale): string {
   const left = Number(sale.endTime) - now;
@@ -82,7 +91,7 @@ export function StreamHero({ featured, now }: { readonly featured: SaleSummary |
         </h1>
         <p className="tw-m-0 tw-mt-3 tw-max-w-xl tw-text-base tw-text-iron-300">{t(locale, "streamSepolia.hero.line")}</p>
         <ul className="tw-m-0 tw-mt-8 tw-flex tw-list-none tw-flex-col tw-gap-5 tw-p-0">
-          {PROMISES.map((promise) => (
+          {promises().map((promise) => (
             <li key={promise.title} className="tw-border-0 tw-border-l-2 tw-border-solid tw-border-primary-400 tw-pl-4">
               <p className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-50 sm:tw-text-2xl">{t(locale, promise.title)}</p>
               <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, promise.line)}</p>

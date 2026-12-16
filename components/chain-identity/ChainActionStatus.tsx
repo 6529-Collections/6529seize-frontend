@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createContext, useContext } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -11,6 +12,7 @@ import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { formatFake6529 } from "./chainAmount";
 import { chainFailureText, isFeeShortfall } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
+import ChainSignCheck from "./ChainSignCheck";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import type { ChainActionState } from "./useChainAction";
 
@@ -20,6 +22,12 @@ const CONFIRM_FEE_COPY = {
   otherWallet: "chainIdentity.action.confirmOtherWallet",
   unnamed: "chainIdentity.action.confirmFee",
 } as const;
+
+/**
+ * Where "$fake6529 for fees" is, for a change its fee stopped: the same
+ * page's section, or the tab that holds it on the identity page.
+ */
+export const ChainFeesHrefContext = createContext("#chain-identity-fees");
 
 /**
  * Where a change stands: the fee to confirm, the wallet prompt, the wait for
@@ -46,17 +54,24 @@ export default function ChainActionStatus({
    */
   readonly feeText?: ((amount: string) => string) | undefined;
 }) {
-  // One live region, present from the first render, so each step is read out.
+  // One live region, present from the first render, so each step is read
+  // out. The check before signing sits outside it, on the confirm step only,
+  // so its lines are read when the person reaches them, not at every step.
   return (
-    <div aria-live="polite" aria-atomic="true">
-      <ChainActionStatusContent
-        state={state}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-        note={note}
-        feeText={feeText}
-      />
-    </div>
+    <>
+      {state.kind === "confirm" && (
+        <ChainSignCheck draft={state.draft} keyType={state.keyType} />
+      )}
+      <div aria-live="polite" aria-atomic="true">
+        <ChainActionStatusContent
+          state={state}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          note={note}
+          feeText={feeText}
+        />
+      </div>
+    </>
   );
 }
 
@@ -75,6 +90,7 @@ function ChainActionStatusContent({
 }) {
   const locale = useBrowserLocale();
   const ruleVersion = useChainRuleVersion();
+  const feesHref = useContext(ChainFeesHrefContext);
 
   if (state.kind === "idle") {
     return null;
@@ -135,7 +151,7 @@ function ChainActionStatusContent({
           <>
             {" "}
             <Link
-              href="#chain-identity-fees"
+              href={feesHref}
               className="hover:tw-text-primary-200 tw-font-semibold tw-text-primary-300"
             >
               {t(locale, "chainIdentity.action.feeHint")}

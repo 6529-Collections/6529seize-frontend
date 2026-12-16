@@ -71,8 +71,7 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 - Every wave access row offers one `Edit` action with a pencil icon. Wave access
   editors do not offer `Choose group`.
 - On desktop, `Edit` opens the full criteria builder on `Identities`, with
-  `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`, `Collection Access`, and
-  `xTDH Grant` in a left-side list beside the fields.
+  `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`, and `Collection Access` in a left-side list beside the fields.
 - On smaller screens and touch devices, `Edit` opens a vertical category list.
   Select a category to open its fields. The shared `Back` button returns to the
   list without discarding the draft and restores focus to the category you left.
@@ -82,9 +81,10 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   Scrolling over an inline access editor scrolls the surrounding Create Wave form.
   Screen readers receive the configured state in the button name and the
   open state as current.
-- In `xTDH Grant`, `Clear filters` appears only when a collection name or grantor
-  is set. It clears those search fields and keeps the active status tab; changing
-  status tabs alone does not show the action.
+- New groups can require a minimum TDH. You cannot add an xTDH limit or grant
+  rule. Opening a saved group leaves its members and rules intact. To save
+  changes, choose `Count TDH alone` for any old xTDH limit and
+  `Remove grant rule` for any grant requirement. Review membership afterward.
 - The editor uses the same concise copy as Network Filter. It omits the
   `Before editing` and `After editing` captions, and hides the default `Everyone`
   summary while editing. A selected saved group keeps its applied audience details.
@@ -162,12 +162,13 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   Level is still `0`. Other configured criteria still apply. A maximum Level of
   `0` allows only Level `0` profiles.
 - Level bounds include the named Levels. For example, maximum Level `1` includes
-  Level `1` and stops before Level `2`; Level `100` is the highest Level.
+  Level `1` and stops before Level `2`. There is no top level, so a Level
+  bound can be above `100`.
 - REP and NIC bounds include both endpoints. Missing rating totals count as
   zero. If a rating rule selects an identity or REP category, or uses ratings
   sent, without either bound, the matching total must be nonzero. Ratings that
   cancel each other to zero do not satisfy that unbounded filtered rule.
-- Fractional xTDH rounds down before comparison, including when it contributes
+- For existing groups, fractional xTDH rounds down before comparison, including when it contributes
   to a combined TDH and xTDH criterion. For example, `12.9` xTDH contributes
   `12` to the eligibility calculation.
 - `View members` on a draft applies the same membership rules as saved member

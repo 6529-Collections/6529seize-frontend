@@ -14,7 +14,7 @@ pagination, and profile links.
 - Sidebar path: `Network -> Identities`
 - Query params:
   - `page` (page number)
-  - `sort-by` (UI options: `level`, `tdh`, `xtdh`, `rep`, `cic`)
+  - `sort-by` (UI options: `level`, `tdh`, `rep`, `cic`)
   - `sort-direction` (`asc`, `desc`)
   - `group` (group id)
 - URL-only advanced `sort-by` values are also accepted:
@@ -29,9 +29,9 @@ pagination, and profile links.
 
 ## Controls and URL State
 
-- `Filter` opens `Filter Network` with all eight criteria visible in one list:
+- `Filter` opens `Filter Network` with seven criteria.
   `Identities`, `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`,
-  `Collection Access`, and `xTDH Grant`. Desktop uses a left-side list with
+  and `Collection Access`. Desktop uses a left-side list with
   `Identities` open first. On phones and touch tablets, the sheet opens with
   a vertical list. Scroll down to reach any remaining rows; selecting a row
   opens only that editor. `Back` stays at the top and returns to the list,
@@ -53,13 +53,10 @@ pagination, and profile links.
 - Neither Included nor Excluded shows `No allowlist added.` or `No CSV file added.`
   when its import sections are empty.
 - On phones and touch tablets, direct identity selection, EMMA, and CSV file appear in distinct stacked sections. The allowlist search and file upload are always visible. Selected source names, imported counts, loading states, errors, retry, and removal remain available. Desktop keeps its existing two-column import layout.
-- In `xTDH Grant`, `Clear filters` appears after entering a collection name
-  or selecting a grantor. Switching status tabs alone does not show it. It clears
-  the grant search fields, keeps the active status tab, and disappears again. It does
-  not remove a selected grant or other Network criteria. On phones and touch
-  tablets, the search fields and grant cards share one scroll area. `Load more`
-  follows the last loaded card; `Back`, `Close`, and the bottom action stay
-  accessible while browsing. Desktop keeps its separate results scroll area.
+- New limits count TDH alone. You cannot add an xTDH grant rule.
+  Existing groups keep their rules. To save an edited copy, select
+  `Count TDH alone` for an old xTDH limit and `Remove grant rule` for
+  an old grant requirement. Check who qualifies before saving.
 - The summary shows each selected criterion as a separate tag. On mobile, it
   appears in a filled card at the end of the category list or editor content.
   Its tags, member count, and `View members` scroll together; long tag lists
@@ -89,18 +86,17 @@ pagination, and profile links.
 - `Nerd view` opens `/network/nerd`.
 - URL/state sync rules:
   - First mount: `group` in the URL is copied into active Network group scope.
-  - After first mount: active group scope is the source of truth and syncs back into the URL.
+  - After the page loads, the URL updates when you change the group.
   - Shared URLs preserve sort and scope query values.
 
-## User Journey
+## Filter and sort identities
 
 1. Open `/network`.
-2. (Optional) open `Filter` and choose any of the eight criteria from the
-   visible list. All criteria can be combined.
+2. Open `Filter` to combine any of the seven criteria.
 3. Select `Create and use new group` to save and apply the criteria.
 4. (Optional) use the REP or NIC criteria action in the selected-group summary
    to grant credits to every matching member.
-5. Sort by `Level`, `TDH`, `xTDH`, `REP`, or `NIC`.
+5. Sort by `Level`, `TDH`, `REP`, or `NIC`.
 6. Move through pages with pagination when more than one page exists.
 7. Open a profile from a row/card.
 8. Open `Nerd view` when you need the alternate leaderboard.
@@ -110,12 +106,13 @@ pagination, and profile links.
 - Desktop uses a table; small screens use cards.
 - Table/card rank is continuous across pages.
 - Profile links use `detail_view_key` and can point to handle routes or address routes.
-- `TDH` and `xTDH` show compact values; desktop cells include hover tooltips with value and rate.
+- `TDH` shows a compact value; the desktop cell has a hover tooltip with the value and rate.
 - `Last Seen` is shown only when activity timestamp is available.
 
 ## Edge Cases
 
-- Missing/invalid `sort-by` falls back to `level`.
+- A missing or invalid `sort-by`, including `sort-by=xtdh`, falls back to
+  `level`.
 - Missing/invalid `sort-direction` falls back to descending.
 - Missing/non-numeric `page` falls back to `1`.
 - Changing `group` in the URL after first mount does not reapply scope automatically.

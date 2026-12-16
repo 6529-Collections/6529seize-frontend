@@ -102,6 +102,25 @@ describe("the chain flows for waves", () => {
     expect(isWavesWriteClosed("notice", "newPolls")).toBe(false);
     expect(isWavesWriteClosed("none", "newPolls")).toBe(false);
   });
+
+  it("make new waves on the chain from the switch-on, whatever the polls flag", () => {
+    expect(isWavesWriteClosed("moved", "newWaves")).toBe(true);
+
+    setChainWaves(true);
+    // Closed from the freeze until the switch-on, open after it.
+    expect(isWavesWriteClosed("frozen", "newWaves")).toBe(true);
+    expect(isWavesWriteClosed("moved", "newWaves")).toBe(false);
+    // Without the polls flag, new polls stay closed and new waves don't.
+    expect(isWavesWriteClosed("moved", "newPolls")).toBe(true);
+
+    (globalThis as { __chainWaves?: object }).__chainWaves = {
+      NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+      NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test",
+      NEXT_PUBLIC_CHAIN_NETWORK_ID: `0x${"ab".repeat(32)}`,
+      NEXT_PUBLIC_FEATURE_CHAIN_POLLS: "true",
+    };
+    expect(isWavesWriteClosed("moved", "newWaves")).toBe(false);
+  });
 });
 
 describe("the session key's operations", () => {

@@ -39,6 +39,8 @@ fallback dictionaries.
 | [Moved-wave entry actions](moved-wave-entry-actions.md) | The entry page's write-check refusals, entry-edit refusal and the delete/withdrawal dialog, menu and toasts exist only in `en-US` and fall back to it |
 | [Moved-wave settings](moved-wave-settings.md) | A moved wave's settings note, toasts and refusals exist only in `en-US` and fall back to it; a few shared 6529 Network messages stay English |
 | [6529 Approvals page](approvals-page.md) | `/network/approvals` resolves the `approvals` namespace, which exists only in `en-US`, with `DEFAULT_LOCALE` |
+| [Create a wave or subwave](wave-create.md) | The form uses English fallback messages. Some checks and network errors return English text directly. |
+| [Wave result count](wave-result-count.md) | The count of a decision's result, its dialog, its refusals and its wait line exist only in `en-US` and fall back to it |
 
 Remove a debt record only in the same change that completes its remediation and
 verifies the supported locale and accessible-name behavior described by the
