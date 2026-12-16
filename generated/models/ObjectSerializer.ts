@@ -316,6 +316,7 @@ export * from '../models/ApiCompleteAttachmentMultipartUploadRequest';
 export * from '../models/ApiCompleteMultipartUploadRequest';
 export * from '../models/ApiCompleteMultipartUploadRequestPart';
 export * from '../models/ApiCompleteMultipartUploadResponse';
+export * from '../models/ApiCompletedIdentity';
 export * from '../models/ApiConsolidatedTdh';
 export * from '../models/ApiConsolidatedTdhMetrics';
 export * from '../models/ApiConsolidatedTdhMetricsCollector';
@@ -1493,6 +1494,7 @@ import { ApiCompleteAttachmentMultipartUploadRequest } from '../models/ApiComple
 import { ApiCompleteMultipartUploadRequest } from '../models/ApiCompleteMultipartUploadRequest';
 import { ApiCompleteMultipartUploadRequestPart } from '../models/ApiCompleteMultipartUploadRequestPart';
 import { ApiCompleteMultipartUploadResponse      } from '../models/ApiCompleteMultipartUploadResponse';
+import { ApiCompletedIdentity } from '../models/ApiCompletedIdentity';
 import { ApiConsolidatedTdh } from '../models/ApiConsolidatedTdh';
 import { ApiConsolidatedTdhMetrics                   } from '../models/ApiConsolidatedTdhMetrics';
 import { ApiConsolidatedTdhMetricsCollector } from '../models/ApiConsolidatedTdhMetricsCollector';
@@ -3029,6 +3031,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCompleteMultipartUploadRequest": ApiCompleteMultipartUploadRequest,
     "ApiCompleteMultipartUploadRequestPart": ApiCompleteMultipartUploadRequestPart,
     "ApiCompleteMultipartUploadResponse": ApiCompleteMultipartUploadResponse,
+    "ApiCompletedIdentity": ApiCompletedIdentity,
     "ApiConsolidatedTdh": ApiConsolidatedTdh,
     "ApiConsolidatedTdhMetrics": ApiConsolidatedTdhMetrics,
     "ApiConsolidatedTdhMetricsPage": ApiConsolidatedTdhMetricsPage,

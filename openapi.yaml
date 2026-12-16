@@ -15991,6 +15991,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+  /identities/{identity_key}/completed:
+    get:
+      tags:
+        - Identities
+      summary: Look up a completed Network identity for display
+      description: >-
+        Returns public scores and the principal for Network history at one
+        canonical head. Refresh on every change and discard on failure or
+        replacement. Never use this projection for authorization or as a
+        site profile binding.
+      operationId: getCompletedIdentity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/identities/completed-identity.handler"
+          name: handleGetCompletedIdentity
+      parameters:
+        - name: identity_key
+          in: path
+          required: true
+          description: A Network principal, handle or bound wallet address.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active public Network identity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCompletedIdentity"
+        "404":
+          description: Unknown or unavailable identity.
+        "503":
+          description: No verified canonical head available.
   /identities/by-wallet/{wallet}:
     get:
       tags:
@@ -37858,6 +37894,38 @@ components:
           items:
             type: number
             format: int64
+    ApiCompletedIdentity:
+      type: object
+      required:
+        - chain_id
+        - network
+        - height
+        - root
+        - finalized_height
+        - created_height
+        - rep
+        - cic
+        - level
+      properties:
+        chain_id:
+          type: string
+        network:
+          type: string
+        height:
+          type: integer
+        root:
+          type: string
+        finalized_height:
+          type: integer
+        created_height:
+          type: integer
+        rep:
+          type: integer
+        cic:
+          type: integer
+        level:
+          type: integer
+          nullable: true
     ApiCompetition:
       type: object
       additionalProperties: false
