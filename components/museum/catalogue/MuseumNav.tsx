@@ -51,7 +51,7 @@ const MUSEUM_NAV_ITEMS: readonly NavItem[] = [
   {
     key: "museum.catalogue.shell.nav.about",
     href: museumRoutes.about,
-    prefixes: [museumRoutes.about],
+    prefixes: [museumRoutes.about, museumRoutes.faq],
   },
   {
     key: "museum.catalogue.shell.nav.search",

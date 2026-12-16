@@ -223,28 +223,32 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistAddressValid,
   ]);
   const coordinateWrites = coordinateManualWrites || automaticLaunchEnabled;
-  const { execute: executeManual, submitted: manualSubmission } =
-    useDropForgeManualWrite(
-      forgeMintingContract,
-      claimId,
-      claimWrite.data,
-      claimWrite.error,
-      {
-        fingerprint: connectedActionContextFingerprint,
-        coordinate: coordinateWrites,
-      }
-    );
-  const { execute: executePayment } = useDropForgeManualWrite(
+  const {
+    execute: executeManual,
+    submitted: manualSubmission,
+    recording,
+  } = useDropForgeManualWrite(
     forgeMintingContract,
     claimId,
-    payArtistWrite.data,
-    payArtistWrite.error,
+    claimWrite.data,
+    claimWrite.error,
     {
       fingerprint: connectedActionContextFingerprint,
-      storageSuffix: "payment",
       coordinate: coordinateWrites,
     }
   );
+  const { execute: executePayment, recording: paymentRecording } =
+    useDropForgeManualWrite(
+      forgeMintingContract,
+      claimId,
+      payArtistWrite.data,
+      payArtistWrite.error,
+      {
+        fingerprint: connectedActionContextFingerprint,
+        storageSuffix: "payment",
+        coordinate: coordinateWrites,
+      }
+    );
   const runConnectedAction = useConnectedAction({
     contextFingerprint: connectedActionContextFingerprint,
     onContextChanged: () =>
@@ -349,6 +353,11 @@ export default function DropForgeLaunchClaimPageClient({
               key={claimId}
               claimId={claimId}
               onConfirmedWork={refreshManualView}
+              recording={
+                [recording, paymentRecording].find((item) => item?.failed) ??
+                recording ??
+                paymentRecording
+              }
             />
           ) : null
         }

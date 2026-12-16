@@ -6,6 +6,7 @@ import {
 } from "@/lib/chain-identity/gateway";
 import {
   chainTxFacts,
+  failedIsFinal,
   isSettled,
   keepRecord,
   markReplaced,
@@ -59,13 +60,40 @@ describe("where a transaction stands", () => {
 
   it("stops following once nothing more can change", () => {
     expect(
-      ["final", "failed", "expired", "replaced"].every((s) =>
-        isSettled(s as never)
-      )
+      ["final", "expired", "replaced"].every((s) => isSettled(s as never))
     ).toBe(true);
     expect(
       ["waiting", "in_block", "dropped"].some((s) => isSettled(s as never))
     ).toBe(false);
+  });
+
+  it("follows a failed transaction until its block is final", () => {
+    const failed = (
+      tx: Partial<NonNullable<ChainTxRead["tx"]>> & Record<string, unknown>,
+      finalizedHeight: number | null
+    ): ChainTxRead =>
+      ({
+        tx: { status: "failed", ...tx },
+        heights: { headHeight: 20, finalizedHeight, finalizedTime: null },
+      }) as unknown as ChainTxRead;
+    // Another block could still take it with a different result.
+    expect(isSettled("failed", failed({ final: false, height: 12 }, 9))).toBe(
+      false
+    );
+    expect(isSettled("failed", failed({ height: 12 }, null))).toBe(false);
+    expect(isSettled("failed")).toBe(false);
+    // Final by the node's word, by its row's block, or by its heights.
+    expect(isSettled("failed", failed({ final: true }, null))).toBe(true);
+    expect(
+      failedIsFinal(failed({ row: { block: { height: 12, final: true } } }, 9))
+    ).toBe(true);
+    expect(failedIsFinal(failed({ height: 12 }, 12))).toBe(true);
+    expect(
+      failedIsFinal(
+        failed({ row: { block: { height: 12, final: false } } }, 11)
+      )
+    ).toBe(false);
+    expect(failedIsFinal(read({ status: "final", final: true }))).toBe(false);
   });
 
   it("has one sentence for each state", () => {

@@ -1604,6 +1604,10 @@
       },
       "family": "museum-publication"
     },
+    "/museum/network/faq": {
+      "classification": "crawlable",
+      "family": "museum-publication"
+    },
     "/museum/network/organizations/[slug]": {
       "classification": "fixture",
       "fixture": {
@@ -1823,10 +1827,6 @@
       "family": "network"
     },
     "/network/wave-score": {
-      "classification": "crawlable",
-      "family": "network"
-    },
-    "/network/xtdh": {
       "classification": "crawlable",
       "family": "network"
     },
@@ -2243,10 +2243,6 @@
     },
     "/waves/create": {
       "classification": "auth"
-    },
-    "/xtdh": {
-      "classification": "crawlable",
-      "family": "info"
     },
     "/transactions": {
       "classification": "exempt",

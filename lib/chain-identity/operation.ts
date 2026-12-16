@@ -33,7 +33,8 @@ export class ChainOperationError extends Error {
       | "failed"
       | "timeout"
       | "stated"
-      | "fee_above_cap",
+      | "fee_above_cap"
+      | "not_ready",
     message: string,
     /** The chain's result name when it refused the change, e.g. STALE_VERSION. */
     readonly resultName: string | null = null,
@@ -63,7 +64,13 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isZeroLike = (value: unknown): boolean => {
-  if (value === null || value === undefined || value === "" || value === 0) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    value === 0 ||
+    value === false
+  ) {
     return true;
   }
   if (typeof value === "string") {
@@ -71,6 +78,12 @@ const isZeroLike = (value: unknown): boolean => {
   }
   if (typeof value === "bigint") {
     return value === 0n;
+  }
+  // An absent optional struct is its zero value in EIP-712 (chain-spec
+  // 2.8): every field zero, as WAVE_POLICY_REPLACE's `decision` at a wave's
+  // own scope.
+  if (isRecord(value)) {
+    return Object.values(value).every(isZeroLike);
   }
   return Array.isArray(value) && value.length === 0;
 };
@@ -407,16 +420,20 @@ export class ChainNonceGoneError extends ChainOperationError {
  * signer does nothing but sign: the second run mustn't build on the first
  * run's reads, or repeat what its signature set off. The record's nonces up
  * to the refused one are gone by then, so the second draft takes the
- * gateway's nonce, or the one after a write still held above it.
+ * gateway's nonce, or the one after a write still held above it. `again`
+ * is true on the second run, when the first run's signer has already
+ * signed a draft the chain refused.
  */
-export async function withNonceRedraft<T>(write: () => Promise<T>): Promise<T> {
+export async function withNonceRedraft<T>(
+  write: (again: boolean) => Promise<T>
+): Promise<T> {
   try {
-    return await write();
+    return await write(false);
   } catch (error) {
     if (!(error instanceof ChainNonceGoneError)) {
       throw error;
     }
-    return write();
+    return write(true);
   }
 }
 

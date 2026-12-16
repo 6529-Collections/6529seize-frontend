@@ -411,18 +411,18 @@ const PACKS = [
     ),
     triggers: ["pr-ci", "manual"],
   }),
-  // Reads the live Sepolia registry and Safe from the browser, so it runs on
+  // Reads the Museum's live mainnet registry and its Safe from the browser, so it runs on
   // request rather than gating PR CI on a public RPC endpoint.
   {
     ...localReadonlyPack(
       "test:e2e:provenance-governance",
-      "Unlinked provenance governance page: Sepolia Safe reads and SafeTx building without a wallet.",
+      "Unlinked provenance governance page: mainnet Safe reads and SafeTx building without a wallet.",
       READONLY_SPECS.provenanceGovernance,
       { timeoutMinutes: 15 }
     ),
     triggers: ["manual"],
   },
-  // Reads the live Sepolia registry and 6529 IPFS, so it runs on request
+  // Reads the Museum's live mainnet registry and 6529 IPFS, so it runs on request
   // rather than gating PR CI on a public RPC endpoint.
   {
     ...localReadonlyPack(
@@ -666,7 +666,6 @@ const PACKS = [
         "tests/social/profile-following-sandbox.spec.ts",
         "tests/social/profile-rep-edit-sandbox.spec.ts",
         "tests/social/profile-about-sandbox.spec.ts",
-        "tests/social/profile-xtdh-sandbox.spec.ts",
         "tests/social/profile-proxy-sandbox.spec.ts",
       ],
       {

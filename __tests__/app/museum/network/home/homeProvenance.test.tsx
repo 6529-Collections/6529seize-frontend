@@ -129,6 +129,18 @@ describe("signedStatementLink", () => {
 });
 
 describe("HomeProvenance", () => {
+  it("names Ethereum as the registry's network, with no test-network status", () => {
+    render(<HomeProvenance source={source} statements={[]} acquisitions={[]} />);
+    expect(
+      screen.getByText(
+        "The Museum's pages are built from its records on the 6529 Provenance registry, a contract on Ethereum, and from their bytes and images on IPFS."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/test network|Sepolia/u)).toBeNull();
+    // The Today and Next status names the move to mainnet, so it is gone.
+    expect(screen.queryByLabelText("Status")).toBeNull();
+  });
+
   it("says who signed the deed of gift, and nothing the records do not tie to it", () => {
     render(
       <HomeProvenance

@@ -17,7 +17,7 @@ let mockRecords: readonly TxRecord[] | null = [];
 
 jest.mock("@/components/transactions/useTxBase", () => ({
   ...jest.requireActual("@/components/transactions/useTxBase"),
-  useTxBase: () => ({ open: true }),
+  useTxBase: () => ({ open: true, ops: { data: undefined } }),
   useTxRecords: () => mockRecords,
 }));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({

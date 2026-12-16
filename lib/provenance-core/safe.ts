@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/safe.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/safe.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -6,6 +6,7 @@ import {
   concat,
   encodeFunctionData,
   encodePacked,
+  getAddress,
   hashTypedData,
   keccak256,
   pad,
@@ -34,7 +35,12 @@ export const safeAbi = parseAbi([
 
 export const multiSendAbi = parseAbi(["function multiSend(bytes transactions) payable"]);
 
-/** Storage slot of Safe's threshold in v1.3.0 and v1.4.1 (OwnerManager's third variable). */
+/**
+ * Storage slot of Safe's threshold in v1.3.0, v1.4.1 and v1.5.0 (OwnerManager's third variable).
+ * In v1.5.0's source, Singleton's `singleton` and ModuleManager's `modules` come first, then
+ * OwnerManager's `owners`, `ownerCount` and `threshold`; the module guard and the guard use fixed
+ * hashed slots, not this layout.
+ */
 export const SAFE_THRESHOLD_SLOT: Hex = pad("0x04", { size: 32 });
 
 export interface SafeTx {
@@ -254,6 +260,11 @@ export interface ProposalBody {
   origin: string;
 }
 
+/**
+ * The JSON body the Safe Transaction Service takes for a proposal, with every address in EIP-55
+ * checksum form, as `proposalUrl` writes the Safe's. `getAddress` throws for text that is not an
+ * address.
+ */
 export function proposalBody(
   tx: SafeTx,
   hash: Hex,
@@ -262,25 +273,29 @@ export function proposalBody(
   origin: string,
 ): ProposalBody {
   return {
-    to: tx.to,
+    to: getAddress(tx.to),
     value: tx.value.toString(),
     data: tx.data,
     operation: tx.operation,
     safeTxGas: tx.safeTxGas.toString(),
     baseGas: tx.baseGas.toString(),
     gasPrice: tx.gasPrice.toString(),
-    gasToken: tx.gasToken,
-    refundReceiver: tx.refundReceiver,
+    gasToken: getAddress(tx.gasToken),
+    refundReceiver: getAddress(tx.refundReceiver),
     nonce: tx.nonce.toString(),
     contractTransactionHash: hash,
-    sender,
+    sender: getAddress(sender),
     signature,
     origin,
   };
 }
 
+/**
+ * The service's proposal endpoint for `safe`, with the address in EIP-55 checksum form. On
+ * 10 December 2026 the Sepolia service answered HTTP 422 to a Safe address in lower case.
+ */
 export function proposalUrl(serviceBase: string, safe: Address): string {
-  return `${serviceBase.replace(/\/+$/, "")}/api/v1/safes/${safe}/multisig-transactions/`;
+  return `${serviceBase.replace(/\/+$/, "")}/api/v1/safes/${getAddress(safe)}/multisig-transactions/`;
 }
 
 /** Splits MultiSend's packed transactions back into calls, for display and for checking a batch. */

@@ -19,7 +19,7 @@ Only builds with `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set to `true` and
 `NEXT_PUBLIC_CHAIN_GATEWAY_URL` set to the gateway's https origin have the
 page. Once the switch-on has passed (`NEXT_PUBLIC_IDENTITY_FREEZE_AT` plus 24
 hours, or `NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT` when later), the page takes
-changes, and profile pages use the chain for REP and NIC and link here. Before
+changes, and profile pages use the network for REP and NIC and link here. Before
 that, the page says when changes open.
 
 ## Location in the Site
@@ -59,7 +59,7 @@ builder sends no change. It says the fee: save with the
 wallet instead. Each save costs a $fake6529 fee from the identity's balance,
 as a profile save on this page does, but the site builder doesn't show the
 fee before the wallet asks. If someone saved the profile in the meantime,
-the chain refuses the save and still takes its fee; the builder then tries
+the network refuses the save and still takes its fee; the builder then tries
 once more on the newer document. It never saves over a profile document it
 can't read.
 
@@ -83,10 +83,9 @@ can't read.
 - The Waiting changes list shows your identity's changes that wait, each with
   the day it applies, after 00:00 UTC. Any long-standing wallet of your
   identity can cancel one there until 23:59 UTC the day before. Your identity
-  pays the cancel's fee. The wallet in 6529 Desktop can't sign a cancel:
-  open 6529.io in a browser with that wallet instead. A change that couldn't
-  apply on its day is listed under Changes that didn't apply, with the
-  reason.
+  pays the cancel's fee. In 6529 Desktop 0.1.0-rc.6 and later, a browser
+  wallet signs the cancel on its browser page. A change that couldn't apply
+  on its day is listed under Changes that didn't apply, with the reason.
 - When a join waits, the join's line under Add a wallet, in the browser that
   started it, says the day it applies, after 00:00 UTC, or that the wallet
   wasn't added. Before the new wallet signs, the request to add it gives the
