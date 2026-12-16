@@ -268,3 +268,39 @@ it("rejects a replaced index at the same height even when the wallet read is unc
     "changed while paging"
   );
 });
+
+it.each([
+  { root: id("ab"), height: 90000 },
+  { height: 90001 },
+  { height: 89999 },
+  { height: 90000, root: null },
+])(
+  "rejects a completed profile with an inconsistent index %#",
+  async (asOf) => {
+    const stamp = { ...read, root: id("99") };
+    const page = response([edit]);
+    get.mockResolvedValue({
+      ...page,
+      read: stamp,
+      data: { ...page.data, asOf },
+    });
+    await expect(
+      readHistory(principal, null, undefined, stamp)
+    ).rejects.toThrow("History index");
+  }
+);
+it("checks the read root even on older gateways with a height-only index", async () => {
+  const stamp = { ...read, root: id("99") };
+  const page = response([edit]);
+  get.mockResolvedValue({
+    ...page,
+    read: stamp,
+    data: { ...page.data, asOf: { height: 90000 } },
+  });
+  await expect(
+    readHistory(principal, null, undefined, stamp)
+  ).resolves.toMatchObject({ rows: [{ id: edit.id }] });
+  await expect(
+    readHistory(principal, null, undefined, { ...stamp, root: id("98") })
+  ).rejects.toThrow("different blocks");
+});

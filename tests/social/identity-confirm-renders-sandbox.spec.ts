@@ -15,6 +15,7 @@ import { IDENTITY_REMOVE } from "@/lib/chain/codec/ops";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import {
+  getSandboxApiOrigin,
   hideNextDevOverlay,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
@@ -511,3 +512,103 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+// A document navigation exercises the missing-site layout and metadata,
+// then the open tab must retract a replaced block without a reload.
+test("Completed identity stays read only until the site maps it", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(540_000);
+  await page.setViewportSize({ width: 390, height: 835 });
+  await hideNextDevOverlay(context);
+  await page.route("**/*", (route) =>
+    LOCAL_HOSTS.has(new URL(route.request().url()).hostname)
+      ? route.fallback()
+      : route.abort("blockedbyclient")
+  );
+  const principal = "0x" + "d7".repeat(32);
+  const api = getSandboxApiOrigin(baseURL);
+  let read = {
+    network: TX_NETWORK,
+    height: 101,
+    root: "0x" + "ae".repeat(32),
+    finalized_height: 100,
+    created_height: 101,
+    chain_id: principal,
+    rep: 112,
+    cic: 31,
+    level: null,
+  };
+  const headers = {
+    "access-control-allow-origin": new URL(baseURL!).origin,
+    "access-control-allow-credentials": "true",
+  };
+  let withdrawn = false;
+  await page.route(`${api}/api/identities/${principal}/completed`, (route) =>
+    route.fulfill({
+      headers,
+      status: withdrawn ? 404 : 200,
+      json: withdrawn ? { error: "unavailable" } : read,
+    })
+  );
+  await page.route(`${TX_GATEWAY}/v1/status`, (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        data: {
+          ready: true,
+          head: read,
+          finalized: { height: read.finalized_height },
+        },
+      },
+    })
+  );
+  await page.route(`${TX_GATEWAY}/v1/identities/${principal}/txs**`, (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        read,
+        next: null,
+        data: {
+          principalId: principal,
+          wallets: [],
+          asOf: { height: read.height, root: read.root },
+          more: false,
+          complete: true,
+          transactions: [],
+        },
+      },
+    })
+  );
+  await page.goto(`/${principal}/history`, { timeout: 480_000 });
+  const main = page.locator("[data-completed-identity]");
+  await expect(main.getByText("No transactions yet.")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(main.getByText(/creation is not final/)).toBeVisible();
+  await expect(main.getByText("112")).toBeVisible();
+  await expect(page.locator("[data-profile-shell]")).toHaveCount(0);
+  await expect(main.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  read = { ...read, root: "0x" + "be".repeat(32), rep: 315 };
+  await expect(main.getByText("315")).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText("112")).toHaveCount(0);
+  read = { ...read, finalized_height: 101 };
+  await expect(main.getByText(/Creation confirmed/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(main.getByText("No transactions yet.")).toBeVisible();
+  withdrawn = true;
+  read = { ...read, height: 102, root: "0x" + "bf".repeat(32) };
+  const refresh = main.getByRole("button", { name: "Refresh profile" });
+  await expect(refresh).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText(principal)).toHaveCount(0);
+  await expect(main.getByText("315")).toHaveCount(0);
+  await expect(main.getByText("No transactions yet.")).toHaveCount(0);
+  withdrawn = false;
+  await refresh.click();
+  await expect(main.getByText("315")).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(new RegExp(principal + "/history$"));
+});

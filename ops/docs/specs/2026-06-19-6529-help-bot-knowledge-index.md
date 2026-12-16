@@ -89,6 +89,9 @@ Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
 It separates the public History tab's network transactions from the Activity
 Log and explains that past rating changes can differ from current REP.
+It covers read-only Network identities before the site profile is available,
+block replacement, and why a missing or conflicting identity cannot be used
+to manage a profile.
 It describes retrying a network read and locating direction filters on
 narrow screens. It distinguishes running validators from daily selection,
 settled awards from vesting and missing records from missed signing days.

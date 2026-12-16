@@ -49,6 +49,7 @@ export interface HistoryRow {
 }
 
 interface HistoryPage {
+  readonly missing?: boolean;
   readonly rows: readonly HistoryRow[];
   readonly next: HistoryCursor | null;
   readonly partial: boolean;
@@ -140,21 +141,40 @@ function readStamp(envelope: Fields | null, cursor: HistoryCursor | null) {
 export async function readHistory(
   principal: Hex,
   cursor: HistoryCursor | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  expected?: Pick<HistoryCursor, "network" | "height" | "root">
 ): Promise<HistoryPage> {
   const envelope = fields(
     await chainGateway.getIdentityHistory(
       principal,
       cursor?.after,
-      cursor?.height,
+      // At a completed head the wallet and transaction index must agree.
+      expected ? undefined : cursor?.height,
       signal
     )
   );
   const stamp = readStamp(envelope, cursor);
+  if (
+    expected &&
+    (stamp.height !== expected.height ||
+      stamp.root !== expected.root ||
+      stamp.network !== expected.network)
+  ) {
+    throw new Error("Identity and history are from different blocks");
+  }
   const data = fields(envelope?.["data"]);
   const asOf = fields(data?.["asOf"]);
   const indexRoot = historyId(asOf?.["root"]);
   const indexHeight = heightOf(asOf?.["height"]);
+  // Older gateways publish only the index height. If a root is supplied,
+  // it must match too, even when a replacement kept the same height.
+  if (
+    expected &&
+    (indexHeight !== expected.height ||
+      (asOf && "root" in asOf && indexRoot !== expected.root))
+  ) {
+    throw new Error("History index no longer matches this identity");
+  }
   // The read pins the wallets. The transaction index can still change
   // independently. Never append a page from another version of that index.
   if (
