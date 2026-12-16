@@ -243,6 +243,14 @@ describe("every row", () => {
     }
   });
 
+  it("sends a person making a wave to the waves page", () => {
+    // Create Wave signs WAVE_CREATE (lib/chain-waves/waveCreateWriters.ts).
+    expect(rows.find((r) => r.op === "WAVE_CREATE")?.where).toEqual({
+      kind: "link",
+      href: "/waves",
+    });
+  });
+
   it("words a count of a result as its screens and its record do", () => {
     // Any wallet signs a count for itself: it names no identity or wave.
     const settle = rows.find((r) => r.op === "SETTLEMENT_REQUEST");

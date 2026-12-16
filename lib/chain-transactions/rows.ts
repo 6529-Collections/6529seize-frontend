@@ -127,7 +127,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("votes", "pause", "WAVE_PAUSE_SET", link(WAVES)),
     row("votes", "pauseEnd", "WAVE_PAUSE_REMOVE", link(WAVES)),
     row("votes", "decisionArchive", "DECISION_ARCHIVE", link(WAVES)),
-    row("votes", "wave", "WAVE_CREATE", NOT_YET),
+    row("votes", "wave", "WAVE_CREATE", link(WAVES)),
     row("votes", "waveRules", "WAVE_POLICY_REPLACE", link(WAVES)),
     row("votes", "waveClose", "WAVE_CLOSE", NOT_YET),
     row("votes", "moderate", "MODERATION_DECIDE", link(WAVES)),
