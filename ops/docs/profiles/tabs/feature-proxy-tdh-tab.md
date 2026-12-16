@@ -1,4 +1,4 @@
-# Proxy TDH in the Proxy Tab
+# Proxy TDH in the Proxy tab
 
 Parent: [Profiles Tabs](README.md)
 
@@ -9,7 +9,7 @@ identity granted and the proxy TDH it holds on the 6529 Network. Every visitor
 sees it. It only reads; nothing is signed here. On your own identity, the
 [older proxies](feature-proxy-tab.md) follow it.
 
-## Location in the Site
+## Location in the site
 
 - Route: `/{user}/proxy`. The old route `/{user}/proxy-tdh` redirects there.
 - Tab label: `Proxy`.
@@ -19,7 +19,7 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 - The network page [Proxy TDH](../../network/feature-proxy-tdh.md) explains
   what proxy TDH is.
 
-## What the Tab Shows
+## What the tab shows
 
 - An intro: "Proxy TDH lets other identities use your TDH for you. It lasts
   until its end date, and either side can end it sooner."
@@ -31,9 +31,9 @@ sees it. It only reads; nothing is signed here. On your own identity, the
     US English or `12.000 TDH` in German;
   - `to <holder>` or `from <grantor>`. A known handle links to its identity
     page, underlined, so color isn't its only mark. Otherwise the row says
-    `identity 0x1234â€¦abcd` or
-    `wallet 0x1234â€¦abcd`. Proxy TDH that one of the identity's wallets holds
-    on its own adds `held by wallet 0x1234â€¦abcd`;
+    `identity 0x1234…abcd` or
+    `wallet 0x1234…abcd`. Proxy TDH that one of the identity's wallets holds
+    on its own adds `held by wallet 0x1234…abcd`;
   - `For <what it covers>`, such as `For votes in every wave decision`;
   - `Until <end date>`, a UTC day in the reader's locale, such as
     `Until Jan 9, 2027` in US English or `Until 9 Jan 2027` in UK English;
@@ -49,32 +49,32 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 - Active and starting proxies come first. Ended ones sit behind
   `Show ended (N)`.
 
-## How It Reads
+## How the tab finds proxy TDH
 
-- It finds the identity on the 6529 Network by the page's handle, as long as
-  that identity also holds one of the page's wallets, else by the page's
-  wallets. The page's primary wallet counts too, when the wallet list lacks
-  it.
-- It reads, at the latest block, every page of the proxy TDH the identity
-  granted, the proxy TDH it holds, and the proxy TDH each of its wallets
-  holds on its own. Each row is checked against the identity or wallet it
-  was read for.
-- It reads at most 20 pages of 500 for one list. A longer list isn't cut
-  short: the tab says so instead.
-- It then reads the handles of up to 50 other identities in the lists. A
-  handle that fails to read leaves that identity as `identity 0x1234â€¦abcd`,
-  and the lists still show.
+- The tab looks up the page's handle on the 6529 Network. It accepts a match
+  only if the identity holds one of the profile's wallets. Otherwise the tab
+  looks up the wallets directly. Both checks include the primary wallet even
+  when the profile's wallet list omits it.
+- At the latest block, the tab reads the proxy TDH the identity granted,
+  the proxy TDH it holds and the proxy TDH each of its wallets holds.
+  The tab checks each row against the identity or wallet it requested.
+- The tab reads up to 20 pages of 500 entries per list. If a list exceeds the
+  limit, the tab shows the length warning below in place of a partial list.
+- The tab looks up the handles of up to 50 other identities. If a lookup
+  fails, the lists still appear with a short ID such as `identity 0x1234…abcd`.
 
 ## States
 
-- Loading: `Reading proxy TDH from the 6529 Networkâ€¦`
+- Loading: `Reading proxy TDH from the 6529 Network…`
 - A failed read: `Couldn't read proxy TDH from the 6529 Network.` with
   `Try again`. It never shows an empty list in place of an error.
 - A list longer than 20 pages:
   `This identity's proxy TDH lists are too long to show here.`, with no
   `Try again` and no automatic retry, since reading again won't change it.
   Other failed reads retry as the rest of the site's reads do.
-- No identity on the 6529 Network yet: the tab says so.
+- On your own page, if no identity matches, the tab shows
+  `You have no identity on the 6529 Network yet, so there is no proxy TDH to show.`
+  On another identity's page the message uses its name.
 - Empty lists: `You haven't granted any proxy TDH.`,
   `No one has granted you proxy TDH.`, or the same with the identity's name.
 - Only ended proxies: `None of it is active now.` above `Show ended (N)`.
