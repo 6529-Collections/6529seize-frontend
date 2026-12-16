@@ -11,10 +11,13 @@
  * WavePolicyReplace, a moved wave's settings that live in its document, and
  * PolicyCancel, the cancel of one of the identity's waiting changes; then
  * SubmissionEdit, the author's edit of an entry in its first 15 minutes,
- * from rule version 17);
+ * from rule version 17; then WavePauseSet, WavePauseRemove and
+ * DecisionArchive, a wave manager pausing, resuming and archiving a
+ * decision; then GroupCreate, GroupReplace, ModerationDecide and WaveCreate,
+ * and proxy TDH grants, revocations, expiry changes and ratings);
  * everything else (other transfers, the joining wallet's own signature,
- * other cancels, a wave's groups or controller, group and decision
- * settings) continues in the browser. 6529 Desktop keeps the same
+ * other cancels, a wave's groups or controller, decision settings)
+ * continues in the browser. 6529 Desktop keeps the same
  * table
  * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
  * its capabilities; the website forwards these requests only when the two
@@ -56,6 +59,17 @@ export const NETWORK_OPERATIONS = [
   "WavePolicyReplace",
   "PolicyCancel",
   "SubmissionEdit",
+  "WavePauseSet",
+  "WavePauseRemove",
+  "DecisionArchive",
+  "GroupCreate",
+  "GroupReplace",
+  "ModerationDecide",
+  "WaveCreate",
+  "PtdhGrant",
+  "PtdhRevoke",
+  "PtdhEndSet",
+  "PtdhRate",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -67,8 +81,10 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
  * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). A join takes lane 1,
  * where the website holds it (`joins.ts`) while the other wallet signs. The
  * cancel of a waiting change takes lane 0, where the identity page drafts
- * it (`controlChanges.ts`). Part of the canonical table, so the table hash
- * covers it.
+ * it (`controlChanges.ts`), and so do a decision's pause, resume and archive
+ * (`decisionAdminWriters.ts`). Making or changing a group,
+ * disqualifying an entry and making a wave and proxy TDH changes take lane 0 too.
+ * The table hash covers these lanes.
  */
 export const NETWORK_OPERATION_LANES: Readonly<
   Partial<Record<NetworkOperation, number>>
@@ -80,6 +96,18 @@ export const NETWORK_OPERATION_LANES: Readonly<
   DelegationRevoke: 0,
   WavePolicyReplace: 0,
   PolicyCancel: 0,
+  WavePauseSet: 0,
+  WavePauseRemove: 0,
+  DecisionArchive: 0,
+  GroupCreate: 0,
+  GroupReplace: 0,
+  ModerationDecide: 0,
+  WaveCreate: 0,
+  // Proxy TDH: the lane `lib/chain-ptdh/ops.ts` drafts each on (none set: 0).
+  PtdhGrant: 0,
+  PtdhRevoke: 0,
+  PtdhEndSet: 0,
+  PtdhRate: 0,
 };
 
 /**

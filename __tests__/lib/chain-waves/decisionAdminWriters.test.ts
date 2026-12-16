@@ -1,4 +1,4 @@
-import type { Hex } from "viem";
+import { UnsupportedProviderMethodError, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { formatDate } from "@/i18n/format";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -7,6 +7,7 @@ import {
   runOperation,
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
+import { desktopWalletSignsNetwork } from "@/services/desktop/desktopBrowserWallet";
 import {
   archiveChainDecision,
   PAUSE_LEAD_MS,
@@ -47,6 +48,9 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
   sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
+}));
+jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
+  desktopWalletSignsNetwork: jest.fn(() => false),
 }));
 
 const config = {} as Config;
@@ -248,25 +252,35 @@ describe("pauseChainDecision", () => {
     expect(onStage).toHaveBeenCalledWith("preparing");
   });
 
-  it("refuses a draft that would expire after the pause starts, before the wallet signs", async () => {
-    const start = NOW + PAUSE_LEAD_MS;
-    run.mockImplementationOnce(
-      async (
-        _request: unknown,
-        _type: unknown,
-        signer: { sign: (draft: unknown) => Promise<unknown> }
-      ) => {
-        await signer.sign(inBlock("WavePauseSet", start + 1).draft);
-      }
-    );
-    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
-      "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again."
-    );
-    const wallet = (walletSigner as jest.Mock).mock.results[0]?.value as {
-      sign: jest.Mock;
-    };
-    expect(wallet.sign).not.toHaveBeenCalled();
-  });
+  // A pause's draft expires exactly at its start, as 6529 Desktop's host
+  // and browser page require: a millisecond either side is refused.
+  it.each([
+    ["after", 1],
+    ["before", -1],
+  ])(
+    "refuses a draft that would expire just %s the pause starts, before the wallet signs",
+    async (_side, offset) => {
+      const start = NOW + PAUSE_LEAD_MS;
+      run.mockImplementationOnce(
+        async (
+          _request: unknown,
+          _type: unknown,
+          signer: { sign: (draft: unknown) => Promise<unknown> }
+        ) => {
+          await signer.sign(inBlock("WavePauseSet", start + offset).draft);
+        }
+      );
+      await expect(
+        pauseChainDecision(config, WALLET, input())
+      ).rejects.toThrow(
+        "The 6529 Network gateway drafted this pause to expire at another time than when it starts. Nothing was signed. Try again."
+      );
+      const wallet = (walletSigner as jest.Mock).mock.results[0]?.value as {
+        sign: jest.Mock;
+      };
+      expect(wallet.sign).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     ["an approve decision", { kind: "approve", counted: false }],
@@ -313,14 +327,6 @@ describe("pauseChainDecision", () => {
     await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
       "Only a wave manager can pause, resume or archive a decision here."
     );
-    expect(run).not.toHaveBeenCalled();
-  });
-
-  it("refuses in 6529 Desktop before anything is read or signed", async () => {
-    await expect(
-      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
-    ).rejects.toThrow("don't work in 6529 Desktop yet");
-    expect(identityByWallet).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -552,6 +558,58 @@ describe("the next result time", () => {
       }
     ).sign;
 
+  it("rechecks the confirmed draft after drafting and before opening the wallet", async () => {
+    gateway.getDecision.mockResolvedValueOnce(decision({ status: "draft" }));
+    run.mockImplementationOnce(signs("DecisionArchive", NOW + 600_000));
+    await expect(
+      archiveChainDecision(
+        config,
+        WALLET,
+        input({
+          shown: { status: "draft", configVersion: 3 },
+        })
+      )
+    ).rejects.toThrow(CHANGED);
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a draft is published without a version change", decision()],
+    ["the version changes", decision({ status: "draft", configVersion: 4 })],
+    ["the decision is unavailable", null],
+  ] as const)(
+    "withholds the signature when %s during approval",
+    async (_, after) => {
+      const draft = decision({ status: "draft" });
+      gateway.getDecision
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce(after);
+      const onSigned = jest.fn();
+      run.mockImplementationOnce(signs("DecisionArchive", NOW + 600_000));
+      await expect(
+        archiveChainDecision(
+          config,
+          WALLET,
+          input({
+            shown: { status: "draft", configVersion: 3 },
+            inDesktop: true,
+            onSigned,
+          })
+        )
+      ).rejects.toThrow("Your archive was not sent.");
+      expect(walletSign()).toHaveBeenCalledTimes(1);
+      expect(onSigned).not.toHaveBeenCalled();
+    }
+  );
+
+  it("releases an unchanged archive signature for submission", async () => {
+    const onSigned = jest.fn();
+    run.mockImplementationOnce(signs("DecisionArchive", NOW + 600_000));
+    await archiveChainDecision(config, WALLET, input({ onSigned }));
+    expect(onSigned).toHaveBeenCalledWith(TX, NOW + 600_000);
+  });
+
   it("refuses a pause that would start less than a minute before the next result, before anything is signed", async () => {
     const resultAt = NOW + PAUSE_LEAD_MS + 59_999;
     gateway.getDecision.mockResolvedValue(
@@ -663,5 +721,110 @@ describe("the next result time", () => {
     run.mockImplementationOnce(signs("WavePauseSet", NOW + PAUSE_LEAD_MS));
     await pauseChainDecision(config, WALLET, input({ onSigned }));
     expect(onSigned).toHaveBeenCalledWith(TX, NOW + PAUSE_LEAD_MS);
+  });
+});
+
+describe("in 6529 Desktop", () => {
+  const DESKTOP_REFUSED =
+    "This version of 6529 Desktop can't sign this request. Nothing was signed. Update 6529 Desktop, or open this decision on 6529.io in your web browser.";
+  // What 6529 Desktop's forwarding throws (EIP-1193 4200) when it refuses
+  // a request before its browser page is asked: here, because this 6529
+  // Desktop doesn't sign this website's 6529 Network changes.
+  const refusedInDesktop = () =>
+    new UnsupportedProviderMethodError(
+      new Error("The browser page will not sign this request.")
+    );
+  // Each write, the draft its wallet is asked to sign (its type and
+  // expiry), and the pauses it reads: a resume needs one to remove.
+  const writes = [
+    [
+      "a pause",
+      "WavePauseSet",
+      NOW + PAUSE_LEAD_MS,
+      [],
+      (extra: Record<string, unknown>) =>
+        pauseChainDecision(config, WALLET, input(extra)),
+    ],
+    [
+      "a resume",
+      "WavePauseRemove",
+      NOW + 60_000,
+      [pause()],
+      (extra: Record<string, unknown>) =>
+        resumeChainDecision(config, WALLET, input(extra)),
+    ],
+    [
+      "an archive",
+      "DecisionArchive",
+      NOW + 60_000,
+      [],
+      (extra: Record<string, unknown>) =>
+        archiveChainDecision(config, WALLET, input(extra)),
+    ],
+  ] as const;
+  /** The wallet refuses as `error`, once the draft reaches it. */
+  const walletRefuses = (
+    primaryType: string,
+    expiresAt: number,
+    error: Error
+  ) => {
+    (walletSigner as jest.Mock).mockReturnValueOnce({
+      keyType: 1,
+      sign: jest.fn().mockRejectedValue(error),
+    });
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock(primaryType, expiresAt).draft);
+      }
+    );
+  };
+
+  beforeEach(() => {
+    jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+  });
+
+  it.each(writes)(
+    "says when this 6529 Desktop doesn't sign %s, and that nothing was signed",
+    async (_name, primaryType, expiresAt, pauses, write) => {
+      pausesAre(pauses);
+      walletRefuses(primaryType, expiresAt, refusedInDesktop());
+      const failure: unknown = await write({ inDesktop: true }).catch(
+        (error: unknown) => error
+      );
+      expect(failure).toBeInstanceOf(ChainOperationError);
+      expect(failure).toMatchObject({ reason: "rejected" });
+      expect((failure as Error).message).toBe(DESKTOP_REFUSED);
+    }
+  );
+
+  it.each(writes)(
+    "keeps a web wallet's own error for %s",
+    async (_name, primaryType, expiresAt, pauses, write) => {
+      pausesAre(pauses);
+      const error = refusedInDesktop();
+      walletRefuses(primaryType, expiresAt, error);
+      await expect(write({})).rejects.toBe(error);
+    }
+  );
+
+  it("keeps the refusal of a 6529 Desktop that signs this website's 6529 Network changes", async () => {
+    jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+    const error = refusedInDesktop();
+    walletRefuses("WavePauseSet", NOW + PAUSE_LEAD_MS, error);
+    await expect(
+      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toBe(error);
+  });
+
+  it("keeps any other wallet error in 6529 Desktop", async () => {
+    const error = new Error("The browser wallet failed.");
+    walletRefuses("WavePauseSet", NOW + PAUSE_LEAD_MS, error);
+    await expect(
+      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toBe(error);
   });
 });
