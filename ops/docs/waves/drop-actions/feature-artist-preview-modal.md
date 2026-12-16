@@ -15,7 +15,7 @@ Badge state decides which section opens first.
 ## Location in the Site
 
 - Profile headers on `/{user}` routes that reuse the shared profile header:
-  `/{user}`, `/{user}/brain`, `/{user}/collected`, `/{user}/xtdh`,
+  `/{user}`, `/{user}/brain`, `/{user}/collected`,
   `/{user}/subscriptions`, and `/{user}/proxy`.
 - Wave and direct-message drop headers:
   `/waves/{waveId}` and `/messages/{waveId}`.

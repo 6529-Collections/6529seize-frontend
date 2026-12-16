@@ -418,6 +418,7 @@
   "chainIdentity.waves.inBlock.write.disqualify": "Your disqualification",
   "chainIdentity.waves.inBlock.write.settle": "Your result count",
   "chainIdentity.waves.inBlock.write.group": "Your group",
+  "chainIdentity.waves.inBlock.write.poll": "Your poll",
   "chainIdentity.waves.inBlock.write.change": "Your change",
   "chainIdentity.waves.inBlock.resubmit.inBlockHeading": "Done. Final in a few minutes.",
   "chainIdentity.waves.inBlock.resubmit.inBlockText": "Your original stays until the new version is final. You can withdraw it here then.",

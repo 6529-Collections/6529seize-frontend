@@ -222,6 +222,41 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names a new poll, and gives its refusals in a poll's own words", async () => {
+    const poll = { primaryType: "PollCreate" } as const;
+    expect(
+      await inBlockNotice("en-US", record("final", poll), "waiting", BEFORE)
+    ).toEqual({ type: "success", title: "Your poll: Done" });
+    for (const [resultName, sentence] of [
+      [
+        "POLL_LIMIT",
+        "This wave already has 16 open polls. Wait for one to close.",
+      ],
+      ["NOT_FOUND", "This wave isn't on the 6529 Network."],
+      ["WAVE_CLOSED", "This wave is closed, so it can't take new polls."],
+      [
+        "NOT_AUTHORIZED_FOR_OBJECT",
+        "Only the wave's creator and admins can make polls here.",
+      ],
+      [
+        "STALE_VERSION",
+        "The daily TDH update ran while you were signing, so the poll wasn't made. Send it again.",
+      ],
+    ] as const) {
+      const notice = await inBlockNotice(
+        "en-US",
+        record("failed", { ...poll, resultName }),
+        "in_block",
+        AFTER
+      );
+      expect(notice).toMatchObject({
+        type: "error",
+        title: "Your poll: Failed",
+      });
+      expect(String(notice?.description)).toContain(sentence);
+    }
+  });
+
   it("names a count of a result, and gives its refusals in the count's words", async () => {
     const count = { primaryType: "SettlementRequest" } as const;
     expect(

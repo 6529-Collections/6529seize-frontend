@@ -743,6 +743,35 @@ describe("About page from the About statement", () => {
     ]);
   });
 
+  // The section on custody under either heading the statement has used:
+  // "Held for the network, forever", then "Held for the network".
+  it.each(["Held for the network, forever", "Held for the network"])(
+    "puts the signers box after the words of the section on custody headed %s",
+    async (heading) => {
+      ready([
+        ...aboutTexts,
+        statement(
+          STATEMENT.replace("## Held for the network, forever", `## ${heading}`)
+        ),
+      ]);
+      render(await MuseumAboutPage());
+      expect(
+        screen.queryByRole("heading", {
+          level: 2,
+          name: "Paid for by the network",
+        })
+      ).toBeNull();
+      const held = sectionOf(heading);
+      const words = within(held).getByText("Statement words on custody.");
+      const box = within(held).getByText(
+        "The signers could not be read from Ethereum."
+      );
+      expect(
+        words.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  );
+
   it("keeps the draft when the statement lacks the section on custody", async () => {
     ready([
       ...aboutTexts,

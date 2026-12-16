@@ -2,7 +2,7 @@
 
 import "@/i18n/namespaces/chain-identity";
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useState } from "react";
+import { useCallback, useContext, useState, useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
@@ -14,6 +14,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  countHeldUntil,
+  countHoldsSnapshot,
+  subscribeCountHolds,
+} from "@/lib/chain-waves/countHolds";
 import {
   readSettlement,
   type ChainSettlement,
@@ -43,9 +48,12 @@ export interface ChainResultCountState {
    * and the wallet asked to sign it.
    */
   readonly fee: string | null;
-  /** When a count sent from here and in no block yet expires, until then. */
+  /**
+   * When a count this browser sent that no block has taken yet expires,
+   * until then.
+   */
   readonly sentUntil: number | null;
-  /** A result is waiting and nothing sent from here is: a count can go. */
+  /** A result is waiting and no count this browser sent is: one can go. */
   readonly canCount: boolean;
   readonly clear: () => void;
   readonly count: (shown?: {
@@ -58,8 +66,9 @@ export interface ChainResultCountState {
  * it, for the places a pending result blocks: the pause and resume of the
  * decision's admin, and a disqualification. It reads the result at the
  * head, and the count's writer loads on the first count. A count sent and
- * in no block yet holds the next one until it expires, so two can't both
- * land and one pay for nothing.
+ * in no block yet holds the next one of that result until it expires, in
+ * every page and tab of this browser and across a reload, so two can't
+ * both land and one pay for nothing.
  */
 export function useChainResultCount({
   decisionId,
@@ -95,22 +104,30 @@ export function useChainResultCount({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [fee, setFee] = useState<bigint | null>(null);
-  const [sentUntil, setSentUntil] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
+  // The counts this browser signed that no block has taken yet, from any
+  // page or tab (countHolds.ts): a remount or a reload keeps them. Each
+  // change reads the clock again, so a count signed after this page opened
+  // is read against the time it was signed.
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      subscribeCountHolds(() => {
+        setNow(Date.now());
+        listener();
+      }),
+    []
+  );
+  const holds = useSyncExternalStore(subscribe, countHoldsSnapshot, () => null);
+  const head = settlement.data ?? null;
+  const sentUntil = countHeldUntil(head, now, holds);
   // The clock matters only while a sent count waits for a block, and stops
   // once that wait is over.
   useVisibleInterval(
     () => {
-      const current = Date.now();
-      setNow(current);
-      setSentUntil((until) =>
-        until !== null && current >= until ? null : until
-      );
+      setNow(Date.now());
     },
     sentUntil === null ? null : CLOCK_TICK_MS
   );
-  const head = settlement.data ?? null;
-  const waiting = sentUntil !== null && now < sentUntil;
 
   const count = async (shown?: {
     readonly occurrence: number;
@@ -118,52 +135,51 @@ export function useChainResultCount({
     if (stage !== null || config === undefined || decisionId === null) {
       return "failed";
     }
-    const signed: { expiresAt: number | null } = { expiresAt: null };
     setStage("preparing");
     setError(null);
     setNote(null);
     setFee(null);
     try {
-      const wallet = signer(config);
-      const writer = await import("@/lib/chain-waves/settlementWriter");
-      await writer.countChainResult(config, wallet, {
-        decisionId,
-        scope,
-        onStage: setStage,
-        onFee: setFee,
-        onSigned: (_txId, expiresAt) => {
-          signed.expiresAt = expiresAt;
-        },
-        shown,
-      });
-      setSentUntil(null);
-      setNote(t(locale, "chainIdentity.waves.decisionAdmin.done"));
-      await Promise.all([settlement.refetch(), onCounted?.()]);
-      return "counted";
-    } catch (caught) {
-      await settlement.refetch();
-      if (
-        caught instanceof ChainOperationError &&
-        caught.reason === "timeout"
-      ) {
-        // It was sent and can still land: no second count from here
-        // until it expires.
-        setNote(caught.message);
-        if (signed.expiresAt !== null) {
-          setSentUntil(signed.expiresAt);
+      try {
+        const wallet = signer(config);
+        const writer = await import("@/lib/chain-waves/settlementWriter");
+        await writer.countChainResult(config, wallet, {
+          decisionId,
+          scope,
+          onStage: setStage,
+          onFee: setFee,
+          shown,
+        });
+      } catch (caught) {
+        await settlement.refetch();
+        if (
+          caught instanceof ChainOperationError &&
+          caught.reason === "timeout"
+        ) {
+          // It was sent and can still land: the writer holds it, and no
+          // page of this browser counts again until it expires.
+          setNote(caught.message);
+          return "sent";
         }
-        return "sent";
+        // Null when the wallet declined it: no line.
+        setError(
+          chainWavesErrorMessage(
+            locale,
+            caught,
+            "settle",
+            settleRefusalWords(locale)
+          )
+        );
+        return "failed";
       }
-      // Null when the wallet declined it: no line.
-      setError(
-        chainWavesErrorMessage(
-          locale,
-          caught,
-          "settle",
-          settleRefusalWords(locale)
-        )
-      );
-      return "failed";
+      setNote(t(locale, "chainIdentity.waves.decisionAdmin.done"));
+      try {
+        await Promise.all([settlement.refetch(), onCounted?.()]);
+      } catch {
+        // The count is in a block: a read after it that fails doesn't
+        // undo it, and the page reads again on its own.
+      }
+      return "counted";
     } finally {
       setStage(null);
     }
@@ -184,8 +200,8 @@ export function useChainResultCount({
         : t(locale, "chainIdentity.waves.settle.fee", {
             amount: formatFake6529(locale, fee, true),
           }),
-    sentUntil: waiting ? sentUntil : null,
-    canCount: !waiting && head?.due === true && config !== undefined,
+    sentUntil,
+    canCount: sentUntil === null && head?.due === true && config !== undefined,
     clear: () => {
       setError(null);
       setNote(null);

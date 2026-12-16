@@ -170,11 +170,8 @@ describe("a wallet's own operations", () => {
     expect(row?.name).toBe(name);
     expect(row?.primaryType).toBe(op.primaryType);
     const fields = (row?.body ?? []).map((f) => `${f.type} ${f.name}`);
-    expect(encodeType(op.body)).toMatch(
-      new RegExp(
-        `^${op.primaryType}Body\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
-      )
-    );
+    const prefix = `${op.primaryType}Body(${fields.join(",")})`;
+    expect(encodeType(op.body).startsWith(prefix)).toBe(true);
   });
 
   it("signs a lock only on the safety nonce lanes, and the rules on lane 0", () => {

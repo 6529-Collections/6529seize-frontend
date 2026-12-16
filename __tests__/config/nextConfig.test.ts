@@ -77,6 +77,20 @@ describe("shared Next config", () => {
     });
   });
 
+  it("sends the removed xTDH pages to the TDH page", async () => {
+    const redirects = await sharedConfig(publicEnv, "").redirects?.();
+    expect(redirects).toContainEqual({
+      source: "/xtdh",
+      destination: "/network/tdh",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/network/xtdh",
+      destination: "/network/tdh",
+      permanent: true,
+    });
+  });
+
   it("sets no trace exclusions", () => {
     expect(
       sharedConfig(publicEnv, "").outputFileTracingExcludes

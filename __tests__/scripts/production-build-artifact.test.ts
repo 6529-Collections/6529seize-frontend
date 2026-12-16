@@ -198,6 +198,7 @@ describe("production exact-artifact deployment contract", () => {
     const CHAIN_NAMES = [
       "NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY",
       "NEXT_PUBLIC_FEATURE_CHAIN_WAVES",
+      "NEXT_PUBLIC_FEATURE_CHAIN_POLLS",
       "NEXT_PUBLIC_CHAIN_GATEWAY_URL",
       "NEXT_PUBLIC_CHAIN_NETWORK_ID",
     ] as const;

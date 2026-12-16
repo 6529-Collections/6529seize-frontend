@@ -96,11 +96,8 @@ describe("a shared wallet's bodies", () => {
     const bodyType = `${op.primaryType}Body`;
     expect(op.body.name).toBe(bodyType);
     const fields = (row?.body ?? []).map((f) => `${f.type} ${f.name}`);
-    expect(encodeType(op.body)).toMatch(
-      new RegExp(
-        `^${bodyType}\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
-      )
-    );
+    const prefix = `${bodyType}(${fields.join(",")})`;
+    expect(encodeType(op.body).startsWith(prefix)).toBe(true);
   });
 
   it.each([
@@ -123,11 +120,8 @@ describe("a shared wallet's bodies", () => {
       const bodyType = `${c.primaryType}Body`;
       expect(op.body.name).toBe(bodyType);
       const fields = c.body.map((f) => `${f.type} ${f.name}`);
-      expect(encodeType(op.body)).toMatch(
-        new RegExp(
-          `^${bodyType}\\(${fields.join(",").replace(/[[\]]/g, "\\$&")}\\)`
-        )
-      );
+      const prefix = `${bodyType}(${fields.join(",")})`;
+      expect(encodeType(op.body).startsWith(prefix)).toBe(true);
     }
   });
 

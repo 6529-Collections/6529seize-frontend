@@ -23,10 +23,14 @@ export function signErrorText(
   }
   if (error instanceof ChainOperationError) {
     if (error.reason === "draft_mismatch") {
-      return error.resultName === "CLOCK"
-        ? t(locale, "transactions.clock", {
-            minutes: error.values["minutes"] ?? "10",
-          })
+      if (error.resultName === "CLOCK") {
+        return t(locale, "transactions.clock", {
+          minutes: error.values["minutes"] ?? "10",
+        });
+      }
+      // Refused before any draft: the network doesn't take it yet.
+      return error.resultName === "NOT_YET"
+        ? t(locale, "transactions.notYet")
         : t(locale, "transactions.mismatch");
     }
     if (error.reason === "signer_mismatch") {

@@ -154,27 +154,35 @@ jest.mock(
 jest.mock(
   "@/components/user/collected/filters/user-page-collected-filters.helpers",
   () => {
-    const { CollectedCollectionType } = jest.requireActual(
+    const { CollectedCollectionType, CollectionSort } = jest.requireActual(
       "@/entities/IProfile"
     );
+    const nativeSorts = [
+      CollectionSort.TOKEN_ID,
+      CollectionSort.TDH,
+      CollectionSort.RANK,
+    ];
     return {
       COLLECTED_COLLECTIONS_META: {
         [CollectedCollectionType.MEMES]: {
           filters: {
             seized: true,
             szn: true,
+            sort: nativeSorts,
           },
         },
         [CollectedCollectionType.GRADIENTS]: {
           filters: {
             seized: false,
             szn: false,
+            sort: nativeSorts,
           },
         },
         [CollectedCollectionType.NETWORK]: {
           filters: {
             seized: false,
             szn: false,
+            sort: [],
           },
         },
       },
@@ -331,6 +339,23 @@ describe("UserPageCollectedFilters", () => {
 
     expect(screen.queryByTestId("seized-filter")).not.toBeInTheDocument();
     expect(screen.queryByTestId("szn-filter")).not.toBeInTheDocument();
+  });
+
+  it("hides the sort filter in the Network view", () => {
+    render(
+      <UserPageCollectedFilters
+        profile={mockProfile}
+        filters={{
+          ...mockFilters,
+          collection: CollectedCollectionType.NETWORK,
+        }}
+        containerRef={mockContainerRef}
+        {...mockSetters}
+      />
+    );
+
+    expect(screen.getByTestId("network-collection")).toBeInTheDocument();
+    expect(screen.queryByTestId("sort-by-filter")).not.toBeInTheDocument();
   });
 
   it("calls setSortBy when sort filter is used", () => {

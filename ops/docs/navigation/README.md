@@ -23,7 +23,7 @@ and mobile app layouts.
 - App bottom section switching: `/discover`, `/waves`, `/messages`, `/`,
   `/network`, `/the-memes`, and `/notifications`.
 - Secondary jumps: `Discover Waves` (`/discover`), `/network/*`,
-  `/xtdh` (`xTDH Allocations Dashboard`), `/nft-activity`, `/meme-calendar`,
+  `/nft-activity`, `/meme-calendar`,
   collection routes, tools routes, and about routes including `6529 Apps`
   (`/about/6529-apps`) grouped under `About 6529`,
   `Collections & Minting`, `Network & Reputation`, `Safe Collecting`,

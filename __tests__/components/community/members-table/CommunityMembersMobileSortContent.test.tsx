@@ -26,7 +26,7 @@ describe("CommunityMembersMobileSortContent", () => {
 
     expect(screen.getByText("Level")).toBeInTheDocument();
     expect(screen.getByText("TDH")).toBeInTheDocument();
-    expect(screen.getByText("xTDH")).toBeInTheDocument();
+    expect(screen.queryByText("xTDH")).not.toBeInTheDocument();
     expect(screen.getByText("REP")).toBeInTheDocument();
     expect(screen.getByText("NIC")).toBeInTheDocument();
   });

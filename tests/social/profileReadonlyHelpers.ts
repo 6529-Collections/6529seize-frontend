@@ -47,7 +47,7 @@ export async function expectProfileTabLinks(page: Page) {
   ).toHaveAttribute("href", `/${PROFILE_HANDLE}/collected`);
   await expect(
     profileSections.getByRole("link", { name: /xTDH/ })
-  ).toHaveAttribute("href", `/${PROFILE_HANDLE}/xtdh?tab=granted`);
+  ).toHaveCount(0);
 }
 
 export async function expectPersonalCollectedActionsAbsent(page: Page) {

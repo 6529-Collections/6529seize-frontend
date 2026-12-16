@@ -1830,10 +1830,6 @@
       "classification": "crawlable",
       "family": "network"
     },
-    "/network/xtdh": {
-      "classification": "crawlable",
-      "family": "network"
-    },
     "/news/introducing-om": {
       "classification": "crawlable",
       "family": "content-archive",
@@ -2247,10 +2243,6 @@
     },
     "/waves/create": {
       "classification": "auth"
-    },
-    "/xtdh": {
-      "classification": "crawlable",
-      "family": "info"
     },
     "/transactions": {
       "classification": "exempt",
