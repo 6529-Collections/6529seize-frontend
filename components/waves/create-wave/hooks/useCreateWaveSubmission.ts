@@ -3,7 +3,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
-import { WAVE_CREATE_IN_DESKTOP } from "@/lib/chain-waves/waveCreateWriters";
+import { desktopWaveUnavailable } from "@/lib/chain-waves/waveCreateWriters";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { getCreateNewWaveBody } from "@/helpers/waves/create-wave.helpers";
@@ -125,9 +125,8 @@ export function useCreateWaveSubmission({
   );
   // From the switch-on, new waves are made on the 6529 Network.
   const onChain = useWaveCreationOnChain();
-  // 6529 Desktop can't sign it: said before the sign-in or any read.
   const inDesktop = useIsDesktopBrowserWallet();
-  const chainInDesktop = onChain && inDesktop;
+  const desktopUnsupported = onChain && desktopWaveUnavailable(inDesktop);
   const chainCreate = useChainWaveCreate();
   const [submitting, setSubmitting] = useState(false);
   const submissionInProgressRef = useRef(false);
@@ -476,11 +475,11 @@ export function useCreateWaveSubmission({
     submissionInProgressRef.current = true;
     setSubmitting(true);
 
-    if (chainInDesktop) {
+    if (onChain && desktopWaveUnavailable(inDesktop)) {
       setToast({
         type: "error",
         title: t(locale, "competitions.waveCreationFailure"),
-        description: WAVE_CREATE_IN_DESKTOP,
+        description: t(locale, "chainIdentity.waves.create.inDesktop"),
       });
       finishSubmitting();
       return;
@@ -559,7 +558,7 @@ export function useCreateWaveSubmission({
   return {
     submitting,
     onChain,
-    chainInDesktop,
+    desktopUnsupported,
     chainStage: chainCreate.stage,
     showDropError,
     onHaveDropToSubmitChange,
