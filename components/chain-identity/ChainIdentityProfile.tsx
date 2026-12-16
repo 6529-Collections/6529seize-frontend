@@ -189,7 +189,8 @@ function ProfileEditor({
   const record = current.data?.doc;
   const unreadable =
     current.data?.unreadable === true ||
-    (record != null &&
+    (record !== null &&
+      record !== undefined &&
       (record.principal.toLowerCase() !== identity.principalId.toLowerCase() ||
         record.version !== identity.profile?.version));
   const fields = nextProfileFields(record ?? null, edits);
