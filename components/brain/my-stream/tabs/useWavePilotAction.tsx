@@ -6,7 +6,7 @@ import type { CompactMenuItem } from "@/components/compact-menu";
 import { getDesktopWavePilot } from "@/helpers/desktop-shell";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/wave-pilot";
+import "@/i18n/namespaces/wave-pilot-action";
 import type { WavePilotRequest } from "@/types/desktop-shell";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 import {
@@ -80,6 +80,8 @@ export function useWavePilotAction(
   );
   const [openScope, setOpenScope] = useState<string | null>(null);
   const profileId = auth.connectedProfile?.id;
+  // Only a direct, non-proxy profile can opt in on an allowlisted Desktop Wave.
+  // Desktop independently verifies the active wallet for each request.
   const eligible = Boolean(
     pilot &&
     waveId &&
@@ -95,7 +97,8 @@ export function useWavePilotAction(
   );
   const scope = eligible ? JSON.stringify([waveId, address, profileId]) : null;
 
-  // A previous consent must not reopen a panel after switching back.
+  // Clear stale consent during render so switching back cannot reopen the panel.
+  // The next render sees null and skips this reset.
   if (openScope !== null && openScope !== scope) {
     setOpenScope(null);
   }

@@ -621,7 +621,21 @@ describe("Desktop private peer chat", () => {
     expect(pilot).not.toHaveBeenCalled();
   });
 
-  it.each(["wallet", "wave", "proxy"])(
+  it("keeps the same session when only wallet address casing changes", async () => {
+    const { rerender } = render(header());
+    openActions();
+    fireEvent.click(screen.getByRole("button", { name: actionName }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Private peer chat (test)",
+    });
+    mockAddress = mockAddress.toLowerCase();
+    rerender(header());
+    expect(dialog).toBeInTheDocument();
+    expect(pilot).toHaveBeenCalledTimes(1);
+    expect(pilot).toHaveBeenCalledWith(pilotId, mockAddress, { op: "status" });
+  });
+
+  it.each(["wallet", "wave", "profile", "proxy"])(
     "requires fresh consent after a %s change",
     async (change) => {
       const { rerender } = render(header());
@@ -637,13 +651,17 @@ describe("Desktop private peer chat", () => {
         await screen.findByRole("dialog", { name: "Private peer chat (test)" })
       ).toBeInTheDocument();
       const original = mockAddress;
+      const originalProfile = mockConnectedProfile;
       if (change === "wallet") mockAddress = "0x" + "1".repeat(40);
+      if (change === "profile")
+        mockConnectedProfile = { id: "bob", handle: "bob" };
       if (change === "wave") mockPathname = `/waves/${otherId}`;
       if (change === "proxy")
         mockActiveProfileProxy = { created_by: { handle: "bob" } };
       rerender(header());
       expect(screen.queryByText("Private peer chat (test)")).toBeNull();
       mockAddress = original;
+      mockConnectedProfile = originalProfile;
       mockPathname = `/waves/${pilotId}`;
       mockActiveProfileProxy = null;
       rerender(header());

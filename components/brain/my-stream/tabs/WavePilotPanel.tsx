@@ -6,11 +6,18 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-pilot";
+import "@/i18n/namespaces/wave-pilot-action";
 import type {
   WavePilotRequest,
   WavePilotResponse,
 } from "@/types/desktop-shell";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   PairingCodes,
   PilotContacts,
@@ -27,6 +34,8 @@ interface Props {
   readonly onClose: () => void;
 }
 
+const MAX_MESSAGES = 100;
+const MAX_BYTES = 2048;
 function Chat(
   props: PilotView & {
     readonly editing: boolean;
@@ -40,9 +49,15 @@ function Chat(
     const list = timeline.current;
     if (list) list.scrollTop = list.scrollHeight;
   }, [state.messages.length]);
-  const full = state.messages.length >= 100;
+  const full = state.messages.length >= MAX_MESSAGES;
   const text = draft.trim();
-  const overLimit = new TextEncoder().encode(text).length > 2048;
+  const overLimit = new TextEncoder().encode(text).length > MAX_BYTES;
+  const invalidText = text.includes("\0")
+    ? t(locale, "wavePilot.badText")
+    : undefined;
+  const error = overLimit
+    ? t(locale, "wavePilot.long", { count: formatInteger(locale, MAX_BYTES) })
+    : invalidText;
   const send = async () => {
     if (await run({ op: "send", text })) setDraft("");
   };
@@ -69,13 +84,12 @@ function Chat(
           {t(locale, "wavePilot.noContacts")}
         </p>
       )}
-      {reached !== null && (
-        <span role="status">
-          {t(locale, "wavePilot.synced", {
+      <span className="empty:tw-sr-only" role="status">
+        {reached !== null &&
+          t(locale, "wavePilot.synced", {
             count: formatInteger(locale, reached),
           })}
-        </span>
-      )}
+      </span>
       {state.messages.length === 0 ? (
         <p className="tw-m-0">{t(locale, "wavePilot.empty")}</p>
       ) : (
@@ -116,23 +130,24 @@ function Chat(
         </ol>
       )}
       {full ? (
-        <p role="status">{t(locale, "wavePilot.limit")}</p>
+        <p role="status">
+          {t(locale, "wavePilot.limit", {
+            count: formatInteger(locale, MAX_MESSAGES),
+          })}
+        </p>
       ) : (
         <>
           <PilotField
             label={t(locale, "wavePilot.message")}
             value={draft}
             change={setDraft}
+            error={error}
             message
           />
-          {overLimit && (
-            <p role="alert" className="tw-m-0 tw-text-rose-300">
-              {t(locale, "wavePilot.long")}
-            </p>
-          )}
+
           <Button
             variant="action"
-            disabled={editing || !text || overLimit || text.includes("\0")}
+            disabled={editing || !text || !!error}
             onClick={() => void send()}
           >
             {t(locale, "wavePilot.send")}
@@ -154,18 +169,62 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
   const [state, setState] = useState<WavePilotResponse | null>(null);
   const [edits, setEdits] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
-  const [failure, setFailure] = useState(false);
+  const [failure, setFailure] = useState<"send" | "request" | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const focus = useRef<{
+    op: WavePilotRequest["op"];
+    previous: Element | null;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const target = focus.current;
+    const root = panel.current;
+    if (busy || !root || !target) return;
+    focus.current = null;
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== document.body &&
+      active !== target.previous &&
+      active !== root.closest('[role="dialog"]')
+    )
+      return;
+    if (failure) {
+      root.querySelector<HTMLButtonElement>('[role="alert"] button')?.focus();
+      return;
+    }
+    if (
+      target.op === "sync" &&
+      target.previous instanceof HTMLElement &&
+      root.contains(target.previous)
+    ) {
+      target.previous.focus();
+      return;
+    }
+    const selector =
+      target.op === "relays"
+        ? "details[open] textarea:not([readonly])"
+        : "fieldset > :not(details) textarea";
+    (
+      root.querySelector<HTMLElement>(selector) ??
+      root.querySelector<HTMLButtonElement>("fieldset > :not(details) button")
+    )?.focus();
+  }, [busy, state, failure]);
   const [reached, setReached] = useState<number | null>(null);
   const pending = useRef(false);
   async function run(command: WavePilotRequest) {
-    if (pending.current) return false;
+    if (pending.current || (failure === "send" && command.op !== "status"))
+      return false;
+    if (command.op !== "status" || failure)
+      focus.current = { op: command.op, previous: document.activeElement };
+    const failed =
+      command.op === "send" || failure === "send" ? "send" : "request";
     pending.current = true;
     setBusy(true);
-    setFailure(false);
+
     try {
       const next = await request(command);
       if (!next.ok) {
-        setFailure(true);
+        setFailure(failed);
         return false;
       }
       if (command.op === "sync" || command.op === "send")
@@ -174,10 +233,11 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
         setEdits(null);
         setReached(null);
       }
+      setFailure(null);
       setState(next);
       return true;
     } catch {
-      setFailure(true);
+      setFailure(failed);
       return false;
     } finally {
       pending.current = false;
@@ -206,6 +266,7 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
       scrollBody
     >
       <div
+        ref={panel}
         className="ph-no-capture tw-flex tw-min-h-0 tw-flex-col tw-gap-3 tw-text-sm tw-leading-5 tw-text-iron-300"
         data-sentry-mask
         data-private="true"
@@ -215,21 +276,27 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
             role="alert"
             className="tw-flex tw-items-center tw-gap-2 tw-text-rose-300"
           >
-            {t(locale, "wavePilot.failure")}
+            {t(
+              locale,
+              failure === "send" ? "wavePilot.sendFailure" : "wavePilot.failure"
+            )}
             <Button
               size="sm"
               variant="secondary"
+              disabled={busy}
               onClick={() => void run({ op: "status" })}
             >
               {t(locale, "wavePilot.refresh")}
             </Button>
           </div>
         )}
-        {busy && <span role="status">{t(locale, "wavePilot.loading")}</span>}
+        <span className="empty:tw-sr-only" role="status">
+          {busy && t(locale, "wavePilot.loading")}
+        </span>
         {state && (
           <div className="tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain">
             <fieldset
-              disabled={busy}
+              disabled={busy || failure === "send"}
               aria-busy={busy}
               className="tw-m-0 tw-flex tw-min-h-0 tw-min-w-0 tw-flex-col tw-gap-4 tw-border-0 tw-p-1"
             >

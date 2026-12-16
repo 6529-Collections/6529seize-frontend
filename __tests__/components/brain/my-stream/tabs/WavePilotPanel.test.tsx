@@ -51,15 +51,26 @@ it("requires the founder to independently check the roster and full fingerprint"
     .mockResolvedValueOnce(ready);
   render(<WavePilotPanel {...userScope} request={request} />);
   await click("Start as founder");
+  change("Guest 1 package", "invalid");
+  expect(screen.getByLabelText("Guest 1 package")).toHaveAccessibleDescription(
+    /full hexadecimal package/
+  );
   change("Guest 1 package", "aabb");
   change("Guest 2 package (optional)", "aabb");
   expect(
     screen.getByRole("button", { name: "Create conversation" })
   ).toBeDisabled();
+  expect(
+    screen.getByLabelText("Guest 2 package (optional)")
+  ).toHaveAccessibleDescription(/different package/);
   change("Guest 2 package (optional)", "");
   await click("Create conversation");
   expect(request).toHaveBeenLastCalledWith({ op: "found", packages: ["aabb"] });
   expect(await screen.findByLabelText("Welcome code")).toHaveValue("aa");
+  expect(screen.getByLabelText("Welcome code")).toHaveFocus();
+  expect(
+    screen.getByRole("button", { name: "Copy welcome code" })
+  ).toBeEnabled();
   change("Your agreed role", "0");
   change("Agreed group size", "2");
   change(
@@ -70,6 +81,9 @@ it("requires the founder to independently check the roster and full fingerprint"
   await click("Confirm pairing");
   expect(screen.getByRole("alert")).toHaveTextContent(
     "The details don’t match"
+  );
+  expect(screen.getByLabelText("Your agreed role")).toHaveAccessibleDescription(
+    /details don’t match/
   );
   expect(request).toHaveBeenCalledTimes(2);
   change("Fingerprint received from another participant", fingerprint);
@@ -95,6 +109,13 @@ it("exchanges a guest package for a Welcome and waits for confirmation", async (
   render(<WavePilotPanel {...userScope} request={request} />);
   await click("Join as guest");
   expect(await screen.findByLabelText("Your package")).toHaveValue("aabb");
+  expect(
+    screen.getByRole("button", { name: "Copy your package" })
+  ).toBeEnabled();
+  change("Welcome code", "a");
+  expect(screen.getByLabelText("Welcome code")).toHaveAccessibleDescription(
+    /full hexadecimal welcome/
+  );
   change("Welcome code", "aa00");
   await click("Open invitation");
   expect(request).toHaveBeenLastCalledWith({ op: "join", welcome: "aa00" });
@@ -110,6 +131,8 @@ it("keeps the draft on failure and renders only plain text after a queued retry"
   const request = requestMock()
     .mockResolvedValueOnce(ready)
     .mockRejectedValueOnce(new Error("private failure"))
+    .mockResolvedValueOnce({ ...ready, ok: false })
+    .mockResolvedValueOnce(ready)
     .mockResolvedValueOnce({ ...ready, messages: [message] })
     .mockResolvedValueOnce({
       ...ready,
@@ -126,6 +149,20 @@ it("keeps the draft on failure and renders only plain text after a queued retry"
     "private failure"
   );
   expect(screen.getByLabelText("Test message")).toHaveValue(text);
+  expect(screen.getByRole("alert")).toHaveTextContent(/check the chat history/);
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Refresh" })).toHaveFocus();
+  await click("Refresh");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled()
+  );
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  await click("Refresh");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled()
+  );
+  expect(screen.getByLabelText("Test message")).toHaveValue(text);
+  expect(request).toHaveBeenLastCalledWith({ op: "status" });
   await click("Send");
   expect(request).toHaveBeenLastCalledWith({ op: "send", text });
   expect(await screen.findByText("Queued on this device")).toBeInTheDocument();
@@ -133,6 +170,8 @@ it("keeps the draft on failure and renders only plain text after a queued retry"
   expect(screen.getByText(text)).toBeInTheDocument();
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Test message")).toHaveFocus();
+  screen.getByRole("button", { name: "Sync now" }).focus();
   await click("Sync now");
   expect(request).toHaveBeenLastCalledWith({ op: "sync" });
   expect(
@@ -151,6 +190,13 @@ it("blocks sending with unsaved relay contacts and saves only distinct cards", a
   change("Relay contact cards", card + "\n" + card);
   expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Save contacts" })).toBeDisabled();
+  expect(
+    screen.getByLabelText("Relay contact cards")
+  ).toHaveAccessibleDescription(/different address/);
+  change("Relay contact cards", "127.0.0.1:65536#1234");
+  expect(
+    screen.getByLabelText("Relay contact cards")
+  ).toHaveAccessibleDescription(/IPv4/);
   change("Relay contact cards", card);
   await click("Save contacts");
   expect(request).toHaveBeenLastCalledWith({ op: "relays", contacts: [card] });

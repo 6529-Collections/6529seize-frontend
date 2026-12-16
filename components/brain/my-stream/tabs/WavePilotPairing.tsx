@@ -1,4 +1,5 @@
 import Button from "@/components/utils/button/Button";
+import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-pilot";
@@ -6,7 +7,7 @@ import type {
   WavePilotRequest,
   WavePilotResponse,
 } from "@/types/desktop-shell";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export type PilotView = {
   readonly locale: SupportedLocale;
@@ -28,37 +29,54 @@ export function PilotField({
   value,
   change,
   message = false,
+  error,
+  mismatch,
 }: {
   readonly label: string;
   readonly value: string;
   readonly change?: (value: string) => void;
   readonly message?: boolean;
+  readonly error?: string | undefined;
+  readonly mismatch?: string | undefined;
 }) {
+  const id = useId();
+  const description = error ? id : mismatch;
   return (
-    <label className="tw-block tw-text-sm tw-font-medium tw-text-iron-200">
-      {label}
-      <textarea
-        className={input + (message ? "" : " tw-break-all tw-font-mono")}
-        rows={message ? 3 : 2}
-        autoComplete="off"
-        spellCheck={false}
-        autoCorrect="off"
-        autoCapitalize="none"
-        readOnly={!change}
-        value={value}
-        onChange={(e) => change?.(e.currentTarget.value)}
-      />
-    </label>
+    <div>
+      <label className="tw-block tw-text-sm tw-font-medium tw-text-iron-200">
+        {label}
+        <textarea
+          className={input + (message ? "" : " tw-break-all tw-font-mono")}
+          aria-invalid={description ? true : undefined}
+          aria-describedby={description}
+          rows={message ? 3 : 2}
+          autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="none"
+          readOnly={!change}
+          value={value}
+          onChange={(e) => change?.(e.currentTarget.value)}
+        />
+      </label>
+      {error && (
+        <p role="alert" id={id} className="tw-m-0 tw-text-rose-300">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
 function ShareCode({
+  copyLabel,
   label,
   value,
   locale,
 }: {
   readonly label: string;
   readonly value: string;
+  readonly copyLabel: string;
   readonly locale: SupportedLocale;
 }) {
   const [result, setResult] = useState<"copied" | "manual" | null>(null);
@@ -75,7 +93,7 @@ function ShareCode({
       <PilotField label={label} value={value} />
       <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         <Button size="sm" variant="secondary" onClick={() => void copy()}>
-          {t(locale, "wavePilot.copy", { label })}
+          {copyLabel}
         </Button>
         <span role="status">
           {result &&
@@ -104,9 +122,18 @@ function Invite({ locale, run }: PilotView) {
   const packages = [first.trim(), second.trim()]
     .filter((item, index) => index === 0 || item !== "")
     .map((item) => item.toLowerCase());
-  const valid =
-    packages.every((item) => validHex(item, 32768)) &&
-    new Set(packages).size === packages.length;
+  const badPackage = t(locale, "wavePilot.badPackage");
+  const firstError =
+    !validHex(first.trim(), 32768) && (first || second.trim())
+      ? badPackage
+      : undefined;
+  const duplicate =
+    packages.length === 2 && packages[0] === packages[1]
+      ? t(locale, "wavePilot.duplicatePackage")
+      : undefined;
+  const secondError =
+    second.trim() && !validHex(second.trim(), 32768) ? badPackage : duplicate;
+  const valid = first.trim().length > 0 && !firstError && !secondError;
   return (
     <div className={stack}>
       <p className="tw-m-0">{t(locale, "wavePilot.choose")}</p>
@@ -128,11 +155,13 @@ function Invite({ locale, run }: PilotView) {
             label={t(locale, "wavePilot.firstPackage")}
             value={first}
             change={setFirst}
+            error={firstError}
           />
           <PilotField
             label={t(locale, "wavePilot.secondPackage")}
             value={second}
             change={setSecond}
+            error={secondError}
           />
           <Button
             variant="action"
@@ -149,11 +178,13 @@ function Invite({ locale, run }: PilotView) {
 
 function Join({ locale, state, run }: PilotView) {
   const [welcome, setWelcome] = useState("");
+  const valid = validHex(welcome.trim(), 131072);
   return (
     <div className={stack}>
       <p className="tw-m-0">{t(locale, "wavePilot.sharePackage")}</p>
       <ShareCode
         label={t(locale, "wavePilot.package")}
+        copyLabel={t(locale, "wavePilot.copyPackage")}
         value={state.package}
         locale={locale}
       />
@@ -161,10 +192,13 @@ function Join({ locale, state, run }: PilotView) {
         label={t(locale, "wavePilot.welcome")}
         value={welcome}
         change={setWelcome}
+        error={
+          welcome && !valid ? t(locale, "wavePilot.badWelcome") : undefined
+        }
       />
       <Button
         variant="action"
-        disabled={!validHex(welcome.trim(), 131072)}
+        disabled={!valid}
         onClick={() => void run({ op: "join", welcome: welcome.trim() })}
       >
         {t(locale, "wavePilot.join")}
@@ -181,6 +215,7 @@ export function PairingCodes({ locale, state }: PilotView) {
           <p className="tw-m-0">{t(locale, "wavePilot.shareWelcome")}</p>
           <ShareCode
             label={t(locale, "wavePilot.welcome")}
+            copyLabel={t(locale, "wavePilot.copyWelcome")}
             value={state.welcome}
             locale={locale}
           />
@@ -188,6 +223,7 @@ export function PairingCodes({ locale, state }: PilotView) {
       )}
       <ShareCode
         label={t(locale, "wavePilot.fingerprint")}
+        copyLabel={t(locale, "wavePilot.copyFingerprint")}
         value={state.fingerprint}
         locale={locale}
       />
@@ -202,6 +238,8 @@ function Confirm(props: PilotView) {
   const [code, setCode] = useState("");
   const [checked, setChecked] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const mismatchId = useId();
+  const mismatch = invalid ? mismatchId : undefined;
   function confirm() {
     const fingerprint = code.trim().toLowerCase();
     const index = Number(seat),
@@ -227,15 +265,24 @@ function Confirm(props: PilotView) {
       <PilotField
         label={t(locale, "wavePilot.match")}
         value={code}
-        change={setCode}
+        mismatch={mismatch}
+        change={(value) => {
+          setInvalid(false);
+          setCode(value);
+        }}
       />
       <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
         <label>
           {t(locale, "wavePilot.role")}
           <select
+            aria-invalid={invalid}
+            aria-describedby={mismatch}
             className={input}
             value={seat}
-            onChange={(e) => setSeat(e.currentTarget.value)}
+            onChange={(e) => {
+              setInvalid(false);
+              setSeat(e.currentTarget.value);
+            }}
           >
             <option value="">{t(locale, "wavePilot.chooseValue")}</option>
             {roles.map((role, index) => (
@@ -248,13 +295,23 @@ function Confirm(props: PilotView) {
         <label>
           {t(locale, "wavePilot.size")}
           <select
+            aria-invalid={invalid}
+            aria-describedby={mismatch}
             className={input}
             value={size}
-            onChange={(e) => setSize(e.currentTarget.value)}
+            onChange={(e) => {
+              setInvalid(false);
+              setSize(e.currentTarget.value);
+            }}
           >
             <option value="">{t(locale, "wavePilot.chooseValue")}</option>
-            <option value="2">{t(locale, "wavePilot.two")}</option>
-            <option value="3">{t(locale, "wavePilot.three")}</option>
+            {[2, 3].map((count) => (
+              <option key={count} value={count}>
+                {t(locale, "wavePilot.devices", {
+                  count: formatInteger(locale, count),
+                })}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -267,7 +324,7 @@ function Confirm(props: PilotView) {
         {t(locale, "wavePilot.confirmed")}
       </label>
       {invalid && (
-        <p className="tw-m-0 tw-text-rose-300" role="alert">
+        <p id={mismatchId} className="tw-m-0 tw-text-rose-300" role="alert">
           {t(locale, "wavePilot.mismatch")}
         </p>
       )}
@@ -295,6 +352,41 @@ export function PilotPairing(props: PilotView) {
   }
 }
 
+function contactError(cards: string[]) {
+  if (cards.length > 5) return "wavePilot.manyCards";
+  const endpoints = new Set<string>();
+  const pins = new Set<string>();
+  for (const card of cards) {
+    if (card.length > 4096) return "wavePilot.badCard";
+    const parts =
+      /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{1,5})#([a-f0-9]+)$/.exec(card);
+    if (!parts) return "wavePilot.badCard";
+    const [, host = "", port = "", pin = ""] = parts;
+    const octets = host.split(".").map(Number);
+    const [first, second = 0] = octets;
+    const local =
+      first === 127 ||
+      first === 10 ||
+      (first === 172 && second >= 16 && second <= 31) ||
+      (first === 192 && second === 168) ||
+      /^(192\.0\.2|198\.51\.100|203\.0\.113)\./.test(host);
+    if (
+      !local ||
+      octets.join(".") !== host ||
+      octets.some((value) => value > 255) ||
+      Number(port) < 1 ||
+      Number(port) > 65535 ||
+      pin.length % 2 !== 0
+    )
+      return "wavePilot.badCard";
+    const endpoint = host + ":" + Number(port);
+    if (endpoints.has(endpoint) || pins.has(pin))
+      return "wavePilot.duplicateCard";
+    endpoints.add(endpoint);
+    pins.add(pin);
+  }
+  return undefined;
+}
 export function PilotContacts({
   locale,
   state,
@@ -310,12 +402,7 @@ export function PilotContacts({
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const valid =
-    cards.length <= 5 &&
-    new Set(cards).size === cards.length &&
-    cards.every(
-      (card) => card.length <= 4096 && /^[^\s#]+:\d{1,5}#[a-f0-9]+$/.test(card)
-    );
+  const error = contactError(cards);
   return (
     <details className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-px-3">
       <summary className="tw-cursor-pointer tw-py-3 tw-font-medium tw-text-iron-100">
@@ -324,6 +411,7 @@ export function PilotContacts({
       <div className={stack + " tw-pb-3"}>
         <ShareCode
           label={t(locale, "wavePilot.pin")}
+          copyLabel={t(locale, "wavePilot.copyPin")}
           value={state.pin}
           locale={locale}
         />
@@ -332,11 +420,12 @@ export function PilotContacts({
           label={t(locale, "wavePilot.cards")}
           value={text}
           change={onChange}
+          error={error && t(locale, error)}
         />
         <div className="tw-flex tw-flex-wrap tw-gap-2">
           <Button
             variant="secondary"
-            disabled={!valid || edits === null}
+            disabled={!!error || edits === null}
             onClick={() => void run({ op: "relays", contacts: cards })}
           >
             {t(locale, "wavePilot.save")}
