@@ -47,6 +47,14 @@ describe("wavesGateway.countOpenWavePolls", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it("returns no count when 50 full pages leave more polls possible", async () => {
+    for (let i = 0; i < 50; i++) {
+      get.mockResolvedValueOnce(page(100 * i + 1, 100, () => false));
+    }
+    await expect(wavesGateway.countOpenWavePolls(WAVE, 16)).resolves.toBeNull();
+    expect(get).toHaveBeenCalledTimes(50);
+  });
+
   it("stops on an empty page", async () => {
     get.mockResolvedValue([]);
     await expect(wavesGateway.countOpenWavePolls(WAVE, 16)).resolves.toBe(0);
