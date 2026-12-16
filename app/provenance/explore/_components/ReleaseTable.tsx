@@ -1,6 +1,6 @@
 import "@/i18n/namespaces/provenance-explorer";
 import type { Release } from "@/lib/provenance-core/registry";
-import { CARD, H2, HINT, MONO, SMALL } from "../../_components/ui";
+import { H2, HINT, MONO, SMALL } from "../../_components/ui";
 import { cidText, integer, tr, utcTime } from "./explorerText";
 
 const TH =
@@ -16,11 +16,11 @@ export default function ReleaseTable({
   return (
     <section
       aria-labelledby="explorer-releases-heading"
-      className={`${CARD} tw-flex tw-flex-col tw-gap-3`}
+      className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-3`}
     >
-      <h2 id="explorer-releases-heading" className={H2}>
+      <h3 id="explorer-releases-heading" className={H2}>
         {tr("provenance.explorer.releases.heading")}
-      </h2>
+      </h3>
       {releases.length < total ? (
         <p className={HINT}>
           {tr("provenance.explorer.list.newest", {
