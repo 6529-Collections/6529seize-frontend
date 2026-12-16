@@ -46,7 +46,9 @@ const NONE: NetworkNames = {
 /** Whether the rating's target is a wave (wave REP) rather than an identity. */
 export const isWaveTarget = (network: NetworkSignature): boolean =>
   network.title === "RatingSet.waveRep" ||
-  network.title === "RatingSet.waveRepNoCategory";
+  network.title === "RatingSet.waveRepNoCategory" ||
+  network.title === "PtdhRate.waveRep" ||
+  network.title === "PtdhRate.waveRepNoCategory";
 
 /** Whether the signature names any id the page can look a name up for. */
 export const hasNameableIds = (network: NetworkSignature): boolean =>

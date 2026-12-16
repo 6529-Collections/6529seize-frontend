@@ -10,9 +10,9 @@
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
  * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
- * polls, entries, settles, wave settings), `checkTransfer.ts` and
- * `checkDelegation.ts`. `checkValues.ts` holds the value readers and types
- * they share.
+ * polls, entries, settles, wave settings), `checkTransfer.ts`,
+ * `checkDelegation.ts` and `checkProxyTdh.ts` (a proxy TDH grant and the end
+ * of grants). `checkValues.ts` holds the value readers and types they share.
  */
 
 import type { Address, Hex } from "viem";
@@ -30,6 +30,7 @@ import {
   type NetworkHeader,
   type NetworkTitle,
   type NetworkDelegation,
+  type NetworkProxyTdh,
   type NetworkWavePolicy,
   type Summary,
 } from "./checkValues";
@@ -45,6 +46,7 @@ import {
   profileReplace,
   ratingSet,
 } from "./checkIdentity";
+import { ptdhGrant, ptdhRevoke, ptdhEndSet, ptdhRate } from "./checkProxyTdh";
 import { balanceTransfer } from "./checkTransfer";
 import {
   pollBallotSet,
@@ -104,10 +106,16 @@ const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
  * The operations signed with either: a delegation is the wallet's own
  * record (principal zero) or its identity's (principal p), as the chain
  * takes both.
+ *
+ * A grant requires an identity. A wallet holding a grant on its own
+ * can also end it, shorten it or rate through it with principal zero.
  */
 const PRINCIPAL_EITHER_OPERATIONS: ReadonlySet<string> = new Set([
   "DelegationSet",
   "DelegationRevoke",
+  "PtdhRevoke",
+  "PtdhEndSet",
+  "PtdhRate",
 ]);
 
 /** Which principal an operation's header may name. */
@@ -228,6 +236,14 @@ function readBody(
       return policyCancel(body);
     case "SubmissionEdit":
       return submissionEdit(body);
+    case "PtdhGrant":
+      return ptdhGrant(body, header, wallet, nowMs);
+    case "PtdhRevoke":
+      return ptdhRevoke(body);
+    case "PtdhEndSet":
+      return ptdhEndSet(body, nowMs);
+    case "PtdhRate":
+      return ptdhRate(body, header.principal);
   }
 }
 
@@ -255,6 +271,8 @@ export interface NetworkSignature {
   readonly delegation: NetworkDelegation | null;
   /** A wave settings change; null for every other change. */
   readonly wave: NetworkWavePolicy | null;
+  /** A proxy TDH grant or end; null for every other change. */
+  readonly proxyTdh: NetworkProxyTdh | null;
 }
 
 type NetworkCheck =
@@ -301,6 +319,7 @@ export function checkNetworkMessage(
           joining: null,
           delegation: null,
           wave: null,
+          proxyTdh: null,
         },
       };
     }
@@ -349,6 +368,7 @@ export function checkNetworkMessage(
         joining: read.joining ?? null,
         delegation: read.delegation ?? null,
         wave: read.wave ?? null,
+        proxyTdh: read.proxyTdh ?? null,
       },
     };
   } catch {

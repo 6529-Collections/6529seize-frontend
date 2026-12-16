@@ -11,12 +11,12 @@
  * WavePolicyReplace, a moved wave's settings that live in its document, and
  * PolicyCancel, the cancel of one of the identity's waiting changes; then
  * SubmissionEdit, the author's edit of an entry in its first 15 minutes,
- * from rule version 17);
+ * from rule version 17, plus proxy TDH grants, revocations, expiry changes
+ * and ratings);
  * everything else (other transfers, the joining wallet's own signature,
  * other cancels, a wave's groups or controller, group and decision
  * settings) continues in the browser. 6529 Desktop keeps the same
- * table
- * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
+ * table and reports the SHA-256 of its canonical JSON as `networkSignatures` in
  * its capabilities; the website forwards these requests only when the two
  * are equal.
  */
@@ -56,6 +56,10 @@ export const NETWORK_OPERATIONS = [
   "WavePolicyReplace",
   "PolicyCancel",
   "SubmissionEdit",
+  "PtdhGrant",
+  "PtdhRevoke",
+  "PtdhEndSet",
+  "PtdhRate",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -67,8 +71,9 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
  * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). A join takes lane 1,
  * where the website holds it (`joins.ts`) while the other wallet signs. The
  * cancel of a waiting change takes lane 0, where the identity page drafts
- * it (`controlChanges.ts`). Part of the canonical table, so the table hash
- * covers it.
+ * it (`controlChanges.ts`). All four proxy TDH operations use the
+ * gateway's default nonce lane, 0. Each lane is part of the
+ * canonical table, so the table hash covers it.
  */
 export const NETWORK_OPERATION_LANES: Readonly<
   Partial<Record<NetworkOperation, number>>
@@ -80,6 +85,11 @@ export const NETWORK_OPERATION_LANES: Readonly<
   DelegationRevoke: 0,
   WavePolicyReplace: 0,
   PolicyCancel: 0,
+  // Proxy TDH: the lane `lib/chain-ptdh/ops.ts` drafts each on (none set: 0).
+  PtdhGrant: 0,
+  PtdhRevoke: 0,
+  PtdhEndSet: 0,
+  PtdhRate: 0,
 };
 
 /**

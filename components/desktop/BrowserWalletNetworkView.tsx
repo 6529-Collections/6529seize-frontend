@@ -17,6 +17,7 @@ import type {
   WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
+import BrowserWalletProxyTdh from "./BrowserWalletProxyTdh";
 import {
   ALERT_BOX_CLASS,
   FeeCurrencyNotice,
@@ -114,6 +115,16 @@ const AFTER_KEYS = {
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
   WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
   PolicyCancel: "browserConnector.network.after.PolicyCancel",
+  "PtdhGrant.identity": "browserConnector.network.after.PtdhGrant",
+  "PtdhGrant.wallet": "browserConnector.network.after.PtdhGrant",
+  "PtdhGrant.many": "browserConnector.network.after.PtdhGrant",
+  PtdhRevoke: "browserConnector.network.after.PtdhRevoke",
+  PtdhEndSet: "browserConnector.network.after.PtdhEndSet",
+  "PtdhRate.rep": "browserConnector.network.after.PtdhRate",
+  "PtdhRate.nic": "browserConnector.network.after.PtdhRate",
+  "PtdhRate.waveRep": "browserConnector.network.after.PtdhRate",
+  "PtdhRate.waveRepNoCategory": "browserConnector.network.after.PtdhRate",
+  "PtdhRevoke.one": "browserConnector.network.after.PtdhRevoke",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -123,6 +134,8 @@ const NUMBER_KEYS = new Set([
   "version",
   "result",
   "entries",
+  "holders",
+  "grants",
 ]);
 
 /**
@@ -200,6 +213,9 @@ const collectionLabel = (address: string): string =>
     (item) => item.contract.toLowerCase() === address.toLowerCase()
   )?.title ?? getAddress(address);
 
+/** A wallet address's length as text: `0x` and 40 hex digits. */
+const WALLET_LENGTH = 42;
+
 /** The sentence's values, with ids shortened and numbers localized. */
 function sentenceValues(
   locale: Locale,
@@ -215,7 +231,11 @@ function sentenceValues(
       values[key] = labelUseCase(locale, value);
     } else if (key === "collection") {
       values[key] = collectionLabel(value);
-    } else if (key === "delegate") {
+    } else if (
+      key === "delegate" ||
+      (key === "holder" && value.length === WALLET_LENGTH)
+    ) {
+      // A delegate, or a proxy TDH grant's wallet holder.
       values[key] = getAddress(value);
     } else if (key === "options") {
       values[key] = formatList(locale, value.split(", "));
@@ -356,7 +376,8 @@ function DelegationRows({
 /**
  * Whose account the change is for: a settle and a transfer are paid from
  * the wallet's own $fake6529 (a transfer also names the identity it goes
- * to, in full); every other change names its identity.
+ * to, in full); every other change names its identity, or says it is the
+ * wallet's own (a delegation, or the end of grants it holds on its own).
  */
 function AccountRows({
   locale,
@@ -405,17 +426,24 @@ function AccountRows({
         {t(locale, "browserConnector.network.identity")}
       </dt>
       <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-        {network.principal ??
-          t(
-            locale,
-            // A delegation with no identity is the wallet's own record.
-            network.delegation === null
-              ? "browserConnector.network.newIdentity"
-              : "browserConnector.network.walletOnly"
-          )}
+        {network.principal ?? t(locale, noIdentityKey(network))}
       </dd>
     </div>
   );
+}
+
+/**
+ * What the identity row says for principal zero: a delegation is the
+ * wallet's own record, and the end of proxy TDH grants is for grants the
+ * wallet holds on its own; otherwise the change creates an identity.
+ */
+function noIdentityKey(network: NetworkSignature) {
+  if (network.delegation !== null) {
+    return "browserConnector.network.walletOnly";
+  }
+  return network.proxyTdh === null
+    ? "browserConnector.network.newIdentity"
+    : "browserConnector.network.ptdh.walletHolds";
 }
 
 /** How long "Copied" or the copy failure stays on screen. */
@@ -494,9 +522,10 @@ function GrantKey({
  * A 6529 Network change for the browser page: what it does in one sentence,
  * names for its ids from 6529 Network data, whether it can be changed later,
  * the identity (for a settle or a transfer, that the wallet itself pays),
- * the most fee it allows and how long the signature can be used, a notice
- * for a session-key grant, the check of a transfer's recipient, and every
- * signed field.
+ * a proxy TDH grant's holders, scope and end day or the grants an end
+ * names, the most fee it allows and how long the signature can be used, a
+ * notice for a session-key grant, the check of a transfer's recipient, and
+ * every signed field.
  */
 export default function BrowserWalletNetworkView({
   locale,
@@ -582,6 +611,9 @@ export default function BrowserWalletNetworkView({
         <AccountRows locale={locale} network={network} />
         {network.delegation !== null && (
           <DelegationRows locale={locale} delegation={network.delegation} />
+        )}
+        {network.proxyTdh !== null && (
+          <BrowserWalletProxyTdh locale={locale} proxyTdh={network.proxyTdh} />
         )}
         {network.maxFee !== null && (
           <div>

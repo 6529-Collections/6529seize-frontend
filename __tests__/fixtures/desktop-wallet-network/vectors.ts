@@ -23,6 +23,7 @@ import {
   type Hex,
 } from "viem";
 import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
+import type { GrantScope } from "@/lib/chain/codec/ops";
 import { dripMessage } from "@/lib/chain-identity/drip";
 import {
   capabilityRevoke,
@@ -42,6 +43,12 @@ import {
 import { typedDataForSigning } from "@/lib/chain-identity/operation";
 import { profileDocumentTypedData } from "@/lib/chain-identity/profileDoc";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import type { PtdhParty } from "@/lib/chain-ptdh/gateway";
+import {
+  ptdhGrantRequest,
+  ptdhRevokeRequest,
+  type PtdhGrantInput,
+} from "@/lib/chain-ptdh/ops";
 import {
   submissionCreate,
   submissionEdit,
@@ -1396,6 +1403,586 @@ function cancelRefusals(): NetworkVector[] {
   ];
 }
 
+/** Proxy TDH exists from rule version 10 (P65). */
+const rv10 = (signedHeader: Body) => ({ ...signedHeader, ruleVersion: "10" });
+
+/** The TDH day at the vectors' clock: a UTC day number. */
+const TDH_DAY = Math.floor(NETWORK_VECTOR_NOW / DAY_MS);
+const GRANT_B: Hex = `0x${"9b".repeat(32)}`;
+const ALL_ONES: Hex = `0x${"ff".repeat(32)}`;
+
+/** A word of one repeated byte, `0x` and 64 hex digits. */
+const repeated = (byte: number): Hex =>
+  `0x${byte.toString(16).padStart(2, "0").repeat(32)}`;
+
+const identityHolder = (principalId: Hex): PtdhParty => ({
+  kind: "identity",
+  principalId,
+  wallet: null,
+});
+
+const walletHolder = (address: Hex): PtdhParty => ({
+  kind: "wallet",
+  principalId: null,
+  wallet: address,
+});
+
+/** `count` grant ids, ascending: 0x60…60 upward. */
+const grantIds = (count: number): Hex[] =>
+  Array.from({ length: count }, (_, index) => repeated(0x60 + index));
+
+/** `count` identities other than the grantor: 0x30…30 upward. */
+const identityHolders = (count: number): PtdhParty[] =>
+  Array.from({ length: count }, (_, index) =>
+    identityHolder(repeated(0x30 + index))
+  );
+
+/** One wave's decisions: the scope of the usual grant. */
+const ONE_WAVE: GrantScope = {
+  flags: 0,
+  categories: [],
+  repWaves: [],
+  waves: [WAVE],
+  decisions: [],
+};
+
+/**
+ * PTDH_GRANT as `ptdhGrantRequest` drafts it: the identity grants 1,000
+ * TDH for one wave's decisions to another identity, ending 30 days after
+ * the TDH day in force, signed by one of its wallets.
+ */
+const grantProxyTdh = (input: Partial<PtdhGrantInput> = {}) =>
+  ptdhGrantRequest(
+    { principal: PRINCIPAL, signer: { kind: "wallet", address: wallet } },
+    {
+      scope: ONE_WAVE,
+      endDay: TDH_DAY + 30,
+      tdhDay: TDH_DAY,
+      grantees: [identityHolder(TARGET)],
+      amounts: [1000n],
+      grantorWallets: [wallet],
+      ...input,
+    }
+  );
+
+/**
+ * PTDH_REVOKE as `ptdhRevokeRequest` drafts it: an identity's wallet ends
+ * grants, or (principal null) a wallet ends grants it holds on its own.
+ */
+const endProxyTdh = (ids: readonly Hex[], principal: Hex | null = PRINCIPAL) =>
+  ptdhRevokeRequest(
+    { principal, signer: { kind: "wallet", address: wallet } },
+    { grantIds: ids }
+  );
+
+function proxyGrantChanges(): NetworkVector[] {
+  const expiry = (endDay: number, grantId = GRANT) => ({
+    primaryType: "PtdhEndSet",
+    request: { body: { grantId, endDay } },
+  });
+  const rate = (patch: Body = {}) => ({
+    primaryType: "PtdhRate",
+    request: {
+      body: {
+        matter: 1,
+        targetKind: 1,
+        target: TARGET,
+        category: repCategoryId("Art"),
+        categoryName: "Art",
+        value: "-25",
+        priorVersion: "1",
+        grantId: GRANT,
+        ...patch,
+      },
+    },
+  });
+  const header = { header: rv10 };
+  const bare = { category: ZERO_WORD, categoryName: "" };
+  const byWallet = { ...header, principal: ZERO_WORD };
+  const rule = refused("network-rule");
+  const date = expiry(TDH_DAY + 30);
+  return [
+    typedVector("ptdh-expiry", signed(date, header), ok("PtdhEndSet")),
+    typedVector(
+      "ptdh-expiry-wallet",
+      signed(expiry(TDH_DAY), byWallet),
+      ok("PtdhEndSet")
+    ),
+    typedVector("ptdh-expiry-zero-day", signed(expiry(0), header), rule),
+    typedVector(
+      "ptdh-expiry-past",
+      signed(expiry(TDH_DAY - 1), header),
+      rule,
+      ok("PtdhEndSet")
+    ),
+    typedVector(
+      "ptdh-expiry-too-late",
+      signed(expiry(TDH_DAY + 367), header),
+      rule,
+      ok("PtdhEndSet")
+    ),
+    typedVector(
+      "ptdh-expiry-zero-grant",
+      signed(expiry(TDH_DAY + 30, ZERO_WORD), header),
+      rule
+    ),
+    typedVector(
+      "ptdh-expiry-other-lane",
+      signed(date, { ...header, nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-expiry-session",
+      signed(date, { ...header, keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+    typedVector("ptdh-rate-rep", signed(rate(), header), ok("PtdhRate.rep")),
+    typedVector(
+      "ptdh-rate-nic",
+      signed(rate({ ...bare, matter: 2, value: "0" }), byWallet),
+      ok("PtdhRate.nic")
+    ),
+    typedVector(
+      "ptdh-rate-wave",
+      signed(rate({ targetKind: 2 }), header),
+      ok("PtdhRate.waveRep")
+    ),
+    typedVector(
+      "ptdh-rate-wave-bare",
+      signed(rate({ ...bare, targetKind: 2 }), byWallet),
+      ok("PtdhRate.waveRepNoCategory")
+    ),
+    typedVector(
+      "ptdh-rate-largest",
+      signed(rate({ value: String(Number.MAX_SAFE_INTEGER) }), header),
+      ok("PtdhRate.rep")
+    ),
+    typedVector(
+      "ptdh-rate-large",
+      signed(rate({ value: "9007199254740992" }), header),
+      rule
+    ),
+    typedVector(
+      "ptdh-rate-zero-grant",
+      signed(rate({ grantId: ZERO_WORD }), header),
+      rule
+    ),
+    typedVector(
+      "ptdh-rate-self",
+      signed(rate({ target: PRINCIPAL }), header),
+      rule
+    ),
+    typedVector(
+      "ptdh-rate-zero-target",
+      signed(rate({ target: ZERO_WORD }), header),
+      rule
+    ),
+    typedVector(
+      "ptdh-rate-nic-wave",
+      signed(rate({ ...bare, targetKind: 2, matter: 2 }), header),
+      rule
+    ),
+    typedVector(
+      "ptdh-rate-wrong-category",
+      signed(rate({ categoryName: "Music" }), header),
+      rule
+    ),
+    typedVector("ptdh-rate-no-category", signed(rate(bare), header), rule),
+    typedVector(
+      "ptdh-rate-other-lane",
+      signed(rate(), { ...header, nonceLane: 4 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-rate-session",
+      signed(rate(), { ...header, keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
+/** Grants and ends of grants both sides accept. */
+function proxyTdhAccepted(): NetworkVector[] {
+  const header = { header: rv10 };
+  return [
+    typedVector(
+      "ptdh-grant",
+      signed(grantProxyTdh(), header),
+      ok("PtdhGrant.identity")
+    ),
+    typedVector(
+      "ptdh-grant-wallet",
+      signed(
+        grantProxyTdh({
+          scope: { ...ONE_WAVE, flags: 1, waves: [] },
+          grantees: [walletHolder(OTHER_WALLET)],
+          amounts: [5n],
+        }),
+        header
+      ),
+      ok("PtdhGrant.wallet")
+    ),
+    // REP in two categories and NIC, to two identities and a wallet, an
+    // amount each.
+    typedVector(
+      "ptdh-grant-many",
+      signed(
+        grantProxyTdh({
+          scope: {
+            ...ONE_WAVE,
+            flags: 2,
+            waves: [],
+            categories: [repCategoryId("Music"), repCategoryId("Art")],
+          },
+          grantees: [
+            identityHolder(TARGET),
+            walletHolder(OTHER_WALLET),
+            identityHolder(repeated(0x33)),
+          ],
+          amounts: [100n, 200n, 300n],
+        }),
+        header
+      ),
+      ok("PtdhGrant.many")
+    ),
+    typedVector(
+      "ptdh-grant-most-holders",
+      signed(grantProxyTdh({ grantees: identityHolders(20) }), header),
+      ok("PtdhGrant.many")
+    ),
+    typedVector(
+      "ptdh-grant-most-holders-with-a-wallet",
+      signed(
+        grantProxyTdh({
+          grantees: [...identityHolders(17), walletHolder(OTHER_WALLET)],
+        }),
+        header
+      ),
+      ok("PtdhGrant.many")
+    ),
+    // Eight ids in all: four waves and four decisions, given out of order.
+    typedVector(
+      "ptdh-grant-most-scope-items",
+      signed(
+        grantProxyTdh({
+          scope: {
+            ...ONE_WAVE,
+            waves: [0x08, 0x05, 0x07, 0x06].map(repeated),
+            decisions: [0xd4, 0xd1, 0xd3, 0xd2].map(repeated),
+          },
+        }),
+        header
+      ),
+      ok("PtdhGrant.identity")
+    ),
+    // Every flag but UNLIMITED: all decisions, REP, NIC and wave REP.
+    typedVector(
+      "ptdh-grant-every-family",
+      signed(
+        grantProxyTdh({ scope: { ...ONE_WAVE, flags: 30, waves: [] } }),
+        header
+      ),
+      ok("PtdhGrant.identity")
+    ),
+    typedVector(
+      "ptdh-grant-largest-amount",
+      signed(grantProxyTdh({ amounts: [(1n << 64n) - 1n] }), header),
+      ok("PtdhGrant.identity")
+    ),
+    // The latest end day the chain takes, with today's TDH day in force.
+    typedVector(
+      "ptdh-grant-ends-in-366-days",
+      signed(grantProxyTdh({ endDay: TDH_DAY + 366 }), header),
+      ok("PtdhGrant.identity")
+    ),
+    // The earliest, with yesterday's TDH day in force.
+    typedVector(
+      "ptdh-grant-ends-tomorrow",
+      signed(
+        grantProxyTdh({ endDay: TDH_DAY + 1, tdhDay: TDH_DAY - 1 }),
+        header
+      ),
+      ok("PtdhGrant.identity")
+    ),
+    typedVector(
+      "ptdh-revoke",
+      signed(endProxyTdh([GRANT_B, GRANT]), header),
+      ok("PtdhRevoke")
+    ),
+    typedVector(
+      "ptdh-revoke-one",
+      signed(endProxyTdh([GRANT]), header),
+      ok("PtdhRevoke.one")
+    ),
+    typedVector(
+      "ptdh-revoke-held-by-wallet",
+      signed(endProxyTdh([GRANT], null), {
+        ...header,
+        principal: ZERO_WORD,
+      }),
+      ok("PtdhRevoke.one")
+    ),
+    typedVector(
+      "ptdh-revoke-most",
+      signed(endProxyTdh(grantIds(16)), header),
+      ok("PtdhRevoke")
+    ),
+  ];
+}
+
+/** Grants and ends of grants each rule refuses. */
+function proxyTdhRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const grantBody = (name: string, patch: (body: Body) => Body) =>
+    typedVector(
+      name,
+      signed(grantProxyTdh(), { header: rv10, body: patch }),
+      rule
+    );
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const scope = (patch: Body) => (body: Body) => ({
+    ...body,
+    scope: { ...(body["scope"] as Body), ...patch },
+  });
+  const holders = (patch: (grantees: Body[]) => Body[]) => (body: Body) => ({
+    ...body,
+    grantees: patch(body["grantees"] as Body[]),
+  });
+  const revokeBody = (name: string, ids: readonly Hex[]) =>
+    typedVector(
+      name,
+      signed(endProxyTdh([GRANT]), {
+        header: rv10,
+        body: change({ grantIds: ids }),
+      }),
+      rule
+    );
+  const mostScope = () =>
+    grantProxyTdh({
+      scope: {
+        ...ONE_WAVE,
+        waves: [0x05, 0x06, 0x07, 0x08].map(repeated),
+        decisions: [0xd1, 0xd2, 0xd3, 0xd4].map(repeated),
+      },
+    });
+  return [
+    // Who signs, and on which lane.
+    typedVector(
+      "ptdh-grant-no-identity",
+      signed(grantProxyTdh(), { header: rv10, principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "ptdh-grant-join-lane-1",
+      signed(grantProxyTdh(), { header: rv10, nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-grant-settle-lane-4",
+      signed(grantProxyTdh(), { header: rv10, nonceLane: 4 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-grant-safety-lane-8",
+      signed(grantProxyTdh(), { header: rv10, nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-grant-session-key",
+      signed(grantProxyTdh(), {
+        header: rv10,
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "ptdh-grant-other-wallet-key",
+      signed(grantProxyTdh(), {
+        header: rv10,
+        keyId: walletWord(OTHER_WALLET),
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "ptdh-grant-extra-field",
+      signed(grantProxyTdh(), {
+        header: rv10,
+        body: change({ note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+    // What it covers.
+    grantBody("ptdh-grant-scope-reserved-flag", scope({ flags: "32" })),
+    grantBody("ptdh-grant-scope-empty", scope({ waves: [] })),
+    grantBody("ptdh-grant-scope-everything-and-a-wave", scope({ flags: "1" })),
+    grantBody(
+      "ptdh-grant-scope-everything-and-nic",
+      scope({ flags: "3", waves: [] })
+    ),
+    grantBody(
+      "ptdh-grant-scope-all-decisions-and-a-wave",
+      scope({ flags: "8" })
+    ),
+    grantBody(
+      "ptdh-grant-scope-all-decisions-and-a-decision",
+      scope({ flags: "8", waves: [], decisions: [DECISION] })
+    ),
+    grantBody(
+      "ptdh-grant-scope-rep-and-a-category",
+      scope({ flags: "4", categories: [repCategoryId("Art")] })
+    ),
+    grantBody(
+      "ptdh-grant-scope-wave-rep-and-a-wave",
+      scope({ flags: "16", repWaves: [WAVE] })
+    ),
+    grantBody("ptdh-grant-scope-zero-wave", scope({ waves: [ZERO_WORD] })),
+    grantBody(
+      "ptdh-grant-scope-waves-out-of-order",
+      scope({ waves: [repeated(0x06), repeated(0x05)] })
+    ),
+    grantBody("ptdh-grant-scope-wave-twice", scope({ waves: [WAVE, WAVE] })),
+    grantBody(
+      "ptdh-grant-scope-every-category",
+      scope({ categories: [ALL_ONES] })
+    ),
+    typedVector(
+      "ptdh-grant-scope-nine-items",
+      signed(mostScope(), {
+        header: rv10,
+        body: (body) =>
+          scope({
+            decisions: [
+              ...((body["scope"] as Body)["decisions"] as Hex[]),
+              repeated(0xd5),
+            ],
+          })(body),
+      }),
+      rule
+    ),
+    // Who holds it.
+    grantBody("ptdh-grant-no-holder", change({ grantees: [] })),
+    grantBody(
+      "ptdh-grant-holder-kind-3",
+      holders(([first]) => [{ ...first, kind: "3" }])
+    ),
+    grantBody(
+      "ptdh-grant-zero-holder",
+      holders(([first]) => [{ ...first, id: ZERO_WORD }])
+    ),
+    grantBody(
+      "ptdh-grant-holder-is-the-grantor",
+      holders(([first]) => [{ ...first, id: PRINCIPAL }])
+    ),
+    grantBody(
+      "ptdh-grant-holder-is-the-signing-wallet",
+      holders(([first]) => [{ ...first, kind: "2", id: walletWord(wallet) }])
+    ),
+    grantBody(
+      "ptdh-grant-wallet-holder-not-an-address",
+      holders(([first]) => [{ ...first, kind: "2", id: TARGET }])
+    ),
+    typedVector(
+      "ptdh-grant-holder-named-twice",
+      signed(grantProxyTdh({ grantees: identityHolders(2) }), {
+        header: rv10,
+        body: holders(([first]) => [first ?? {}, first ?? {}]),
+      }),
+      rule
+    ),
+    typedVector(
+      "ptdh-grant-21-holders",
+      signed(grantProxyTdh({ grantees: identityHolders(20) }), {
+        header: rv10,
+        body: holders((grantees) => [
+          ...grantees,
+          { ...grantees[0], id: repeated(0x50) },
+        ]),
+      }),
+      rule
+    ),
+    typedVector(
+      "ptdh-grant-19-holders-with-a-wallet",
+      signed(
+        grantProxyTdh({
+          grantees: [...identityHolders(17), walletHolder(OTHER_WALLET)],
+        }),
+        {
+          header: rv10,
+          body: holders((grantees) => [
+            ...grantees,
+            { ...grantees[0], id: repeated(0x50) },
+          ]),
+        }
+      ),
+      rule
+    ),
+    // How much, and until when.
+    grantBody("ptdh-grant-amount-0", change({ amounts: ["0"] })),
+    grantBody("ptdh-grant-no-amount", change({ amounts: [] })),
+    grantBody(
+      "ptdh-grant-two-amounts-for-one-holder",
+      change({ amounts: ["1000", "1000"] })
+    ),
+    grantBody("ptdh-grant-end-day-0", change({ endDay: "0" })),
+    // The page's clock: the end day has come, or is past the latest the
+    // chain takes. The host has no clock.
+    typedVector(
+      "ptdh-grant-ends-today",
+      signed(grantProxyTdh(), {
+        header: rv10,
+        body: change({ endDay: String(TDH_DAY) }),
+      }),
+      rule,
+      ok("PtdhGrant.identity")
+    ),
+    typedVector(
+      "ptdh-grant-ends-in-367-days",
+      signed(grantProxyTdh(), {
+        header: rv10,
+        body: change({ endDay: String(TDH_DAY + 367) }),
+      }),
+      rule,
+      ok("PtdhGrant.identity")
+    ),
+    // Ending grants.
+    revokeBody("ptdh-revoke-none", []),
+    revokeBody("ptdh-revoke-zero-grant", [ZERO_WORD]),
+    revokeBody("ptdh-revoke-out-of-order", [GRANT_B, GRANT]),
+    revokeBody("ptdh-revoke-grant-twice", [GRANT, GRANT]),
+    revokeBody("ptdh-revoke-17-grants", grantIds(17)),
+    typedVector(
+      "ptdh-revoke-join-lane-1",
+      signed(endProxyTdh([GRANT]), { header: rv10, nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-revoke-safety-lane-8",
+      signed(endProxyTdh([GRANT]), { header: rv10, nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "ptdh-revoke-session-key",
+      signed(endProxyTdh([GRANT]), {
+        header: rv10,
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "ptdh-revoke-extra-field",
+      signed(endProxyTdh([GRANT]), {
+        header: rv10,
+        body: change({ note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Delegations each rule refuses. */
 function delegationRefusals(): NetworkVector[] {
   const rule = refused("network-rule");
@@ -1721,6 +2308,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...delegationAccepted(),
     ...waveSettingsAccepted(),
     ...cancelAccepted(),
+    ...proxyTdhAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1953,6 +2541,9 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...waveSettingsRefusals(),
     // Cancel rules (kind 4, a non-zero change, for an identity, lane 0).
     ...cancelRefusals(),
+    // Proxy TDH rules (scope, holders, amounts, end day, grant ids, lane 0).
+    ...proxyTdhRefusals(),
+    ...proxyGrantChanges(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

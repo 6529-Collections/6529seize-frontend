@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { sha256 } from "viem";
+import { sha256, type Hex } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   buildNetworkVectors,
@@ -17,11 +17,15 @@ import {
   SUB_DELEGATION_USE_CASE,
   SUPPORTED_COLLECTIONS,
 } from "@/components/delegation/delegation-constants";
+import { repCategoryId } from "@/lib/chain/codec/ids";
+import { PTDH_PARAMS } from "@/lib/chain/codec/rules";
 import { controlCancel } from "@/lib/chain-identity/identityOps";
 import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import { ptdhGrantRequest } from "@/lib/chain-ptdh/ops";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
 import { walletBridgeSignsNetwork } from "@/lib/desktop/wallet-network/capability";
+import { NETWORK_PROXY_TDH } from "@/lib/desktop/wallet-network/checkProxyTdh";
 import {
   NETWORK_SETTLE_LANES,
   networkSettleLane,
@@ -249,6 +253,7 @@ describe("6529 Network signatures", () => {
       joining: null,
       delegation: null,
       wave: null,
+      proxyTdh: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -280,6 +285,7 @@ describe("6529 Network signatures", () => {
       joining: null,
       delegation: null,
       wave: null,
+      proxyTdh: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -413,6 +419,159 @@ describe("6529 Network signatures", () => {
         `0x${"00".repeat(32)}`
       )
     ).toThrow(RangeError);
+  });
+
+  it("describes a proxy TDH grant: its holders, amounts, scope and end day, for the identity, on lane 0", () => {
+    const described = describeVector(vector("ptdh-grant-many"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "PtdhGrant",
+      title: "PtdhGrant.many",
+      summary: { holders: "3" },
+      principal: `0x${"11".repeat(32)}`,
+      recipient: null,
+      proxyTdh: {
+        kind: "grant",
+        holders: [
+          { kind: "identity", id: `0x${"22".repeat(32)}`, amount: 100n },
+          { kind: "wallet", id: `0x${"44".repeat(20)}`, amount: 200n },
+          { kind: "identity", id: `0x${"33".repeat(32)}`, amount: 300n },
+        ],
+        scope: {
+          flags: 2,
+          categories: [repCategoryId("Art"), repCategoryId("Music")].sort(),
+          repWaves: [],
+          waves: [],
+          decisions: [],
+        },
+        endDay: Math.floor(NETWORK_VECTOR_NOW / 86_400_000) + 30,
+      },
+    });
+    const one = describeVector(vector("ptdh-grant"));
+    if (!one.ok || one.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(one.value.network).toMatchObject({
+      title: "PtdhGrant.identity",
+      summary: { amount: "1000", holder: `0x${"22".repeat(32)}` },
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({
+      PtdhGrant: 0,
+      PtdhRevoke: 0,
+      PtdhEndSet: 0,
+      PtdhRate: 0,
+    });
+    for (const name of [
+      "ptdh-grant-no-identity",
+      "ptdh-grant-join-lane-1",
+      "ptdh-grant-holder-is-the-grantor",
+      "ptdh-grant-holder-is-the-signing-wallet",
+      "ptdh-grant-scope-everything-and-a-wave",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("describes the end of proxy TDH grants: for an identity, or for a wallet that holds them on its own", () => {
+    const ended = describeVector(vector("ptdh-revoke"));
+    if (!ended.ok || ended.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(ended.value.network).toMatchObject({
+      operation: "PtdhRevoke",
+      title: "PtdhRevoke",
+      summary: { grants: "2" },
+      principal: `0x${"11".repeat(32)}`,
+      proxyTdh: {
+        kind: "end",
+        grantIds: [`0x${"9a".repeat(32)}`, `0x${"9b".repeat(32)}`],
+      },
+    });
+    const own = describeVector(vector("ptdh-revoke-held-by-wallet"));
+    if (!own.ok || own.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(own.value.network).toMatchObject({
+      title: "PtdhRevoke.one",
+      summary: { grant: `0x${"9a".repeat(32)}` },
+      principal: null,
+      proxyTdh: { kind: "end", grantIds: [`0x${"9a".repeat(32)}`] },
+    });
+  });
+
+  it("refuses a grant whose end day has come or is past the latest, by the page's clock", () => {
+    for (const name of [
+      "ptdh-grant-ends-today",
+      "ptdh-grant-ends-in-367-days",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+    // 6529 Desktop has no clock: it takes both (the vectors' host verdict).
+    for (const name of [
+      "ptdh-grant-ends-today",
+      "ptdh-grant-ends-in-367-days",
+    ]) {
+      expect(vector(name).host).toEqual({
+        ok: true,
+        title: "PtdhGrant.identity",
+      });
+    }
+  });
+
+  it("keeps proxy TDH's limits at the rule set's and the drafting code's", () => {
+    expect(NETWORK_PROXY_TDH).toMatchObject({
+      maxHolders: PTDH_PARAMS.MAX_GRANTEES_PER_TX,
+      maxScopeItems: PTDH_PARAMS.MAX_SCOPE_ITEMS,
+      maxGrantIds: PTDH_PARAMS.MAX_REVOKES_PER_TX,
+      minAmount: PTDH_PARAMS.MIN_GRANT_AMOUNT,
+    });
+    // The drafting code's own cap once a holder is a wallet: 18 holders.
+    const wallet = NETWORK_VECTOR_WALLET.toLowerCase() as Hex;
+    const tdhDay = Math.floor(NETWORK_VECTOR_NOW / 86_400_000);
+    const grant = (identities: number) =>
+      ptdhGrantRequest(
+        {
+          principal: `0x${"11".repeat(32)}`,
+          signer: { kind: "wallet", address: wallet },
+        },
+        {
+          scope: {
+            flags: 1,
+            categories: [],
+            repWaves: [],
+            waves: [],
+            decisions: [],
+          },
+          endDay: tdhDay + 30,
+          tdhDay,
+          grantees: [
+            ...Array.from({ length: identities }, (_, index) => ({
+              kind: "identity" as const,
+              principalId: `0x${(0x30 + index).toString(16).repeat(32)}` as Hex,
+              wallet: null,
+            })),
+            {
+              kind: "wallet",
+              principalId: null,
+              wallet: `0x${"44".repeat(20)}`,
+            },
+          ],
+          amounts: [1n],
+          grantorWallets: [wallet],
+        }
+      );
+    const most = NETWORK_PROXY_TDH.maxHoldersWithWallets;
+    // Identities beside the one wallet holder.
+    expect(() => grant(most - 1)).not.toThrow();
+    expect(() => grant(most)).toThrow();
   });
 
   it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
@@ -564,6 +723,11 @@ describe("6529 Network table", () => {
       "DelegationRevoke",
       "WavePolicyReplace",
       "PolicyCancel",
+      // Proxy TDH: a grant (with GrantScope and PtdhGrantee) and an end.
+      "PtdhGrant",
+      "PtdhRevoke",
+      "PtdhRate",
+      "PtdhEndSet",
     ]) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
       expect(networkOperationTypes(operation)).not.toBeNull();
@@ -584,25 +748,39 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, and differently without SubmissionEdit", () => {
+  it("hashes as 6529 Desktop's table, and as before without proxy TDH and SubmissionEdit", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
-      "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60"
+      "160a821c3c004d89bc9382b51533a69a640745ef142f0cc32802cb2109347aa2"
     );
     const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
       operations: Record<string, unknown>;
       opLanes: Record<string, number>;
     };
+    const hashOf = (value: unknown) =>
+      sha256(new TextEncoder().encode(canonicalJson(value))).slice(2);
+    // Proxy TDH's grant and end, each with its pinned lane.
+    for (const operation of [
+      "PtdhGrant",
+      "PtdhRevoke",
+      "PtdhEndSet",
+      "PtdhRate",
+    ]) {
+      expect(table.opLanes[operation]).toBe(0);
+      expect(Object.keys(table.operations)).toContain(operation);
+      delete table.operations[operation];
+      delete table.opLanes[operation];
+    }
+    // Without them, the table is the one before: SubmissionEdit its last.
+    expect(hashOf(table)).toBe(
+      "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60"
+    );
     // An entry edit takes no pinned lane, as an entry and a withdrawal.
     expect(table.opLanes["SubmissionEdit"]).toBeUndefined();
     expect(Object.keys(table.operations)).toContain("SubmissionEdit");
     delete table.operations["SubmissionEdit"];
-    const without = sha256(
-      new TextEncoder().encode(canonicalJson(table))
-    ).slice(2);
-    expect(without).not.toBe(walletNetworkHash(NETWORK_VECTOR_ID));
-    // Without it, the table is the one before: PolicyCancel its last.
-    expect(without).toBe(
+    // Without it too, the table before that: PolicyCancel its last.
+    expect(hashOf(table)).toBe(
       "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
     );
   });

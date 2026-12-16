@@ -12254,7 +12254,11 @@
         "leave an identity in 6529 Desktop",
         "add a wallet to my identity in 6529 Desktop",
         "delegate on the 6529 Network in 6529 Desktop",
-        "cancel a waiting change in 6529 Desktop"
+        "cancel a waiting change in 6529 Desktop",
+        "grant proxy TDH in 6529 Desktop",
+        "end a proxy TDH grant in 6529 Desktop",
+        "change a proxy TDH end date in 6529 Desktop",
+        "rate with a proxy TDH grant in 6529 Desktop"
       ],
       "keywords": [
         "desktop",
@@ -12268,7 +12272,9 @@
         "poll",
         "entry",
         "fake6529",
-        "session key"
+        "session key",
+        "proxy tdh",
+        "grant"
       ],
       "facts": [
         "If you signed in to 6529 Desktop with Use a browser wallet, builds that support it send these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving your identity details, REP, NIC and wave REP ratings, giving this computer a session key (and turning it off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip. From 6529 Desktop 0.1.0-rc.6, a settle (a request to count a decision's due result) goes there too whenever the website asks your wallet to sign one: your wallet sends it for itself and pays the fee from its own $fake6529.",
@@ -12281,6 +12287,7 @@
         "Once 6529.io sends a moved wave's settings to the 6529 Network, its name, chat links, slow mode, replies and Admins can delete posts are sent from 6529 Desktop 0.1.0-rc.6 and later, by the wave's controller or a member of its admin group there: the page checks the wave on the 6529 Network and lists what changes before it offers Sign.",
         "From 6529 Desktop 0.1.0-rc.6, cancelling one of your identity's waiting changes goes to the browser page too. The page reads the change on the 6529 Network and says what it does and the day it applies. It offers Sign only while the change still waits and the cancel ends at least a minute before the change applies. Otherwise the 6529 Network could refuse the cancel and still charge its fee, so the page says why and offers nothing to sign; it also offers nothing while it can't read the change. A cancelled change doesn't apply and can't be brought back. Only a waiting change of your identity's wallets can be cancelled this way, signed by the wallet itself.",
         "From the 6529 Desktop release that adds entry edits, editing your entry in its first 15 minutes, in a wave that moved to the 6529 Network, goes to the browser page too. The page names the entry and says the new version takes its place and every vote on it is reset. Earlier versions show Continue in your browser.",
+        "A compatible Desktop release lets your browser wallet sign proxy TDH grants, end them, change their end date and rate with a grant. Check each holder, the amount, scope and UTC end date before granting. When ending grants, check the full list of grant IDs. Either party can shorten a grant. Only the identity that made it can extend it. A proxy rating uses that identity's rating budget. Check the grant ID, target, value and category before signing.",
         "Other transfers, the added wallet's own signature, a wave's groups or controller, and group or decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],

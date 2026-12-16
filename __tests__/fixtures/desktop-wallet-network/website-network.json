@@ -1,5 +1,5 @@
 {
-  "sha256": "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60",
+  "sha256": "160a821c3c004d89bc9382b51533a69a640745ef142f0cc32802cb2109347aa2",
   "canonical": {
     "delegation": {
       "collections": [
@@ -8,11 +8,38 @@
         "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
         "0x0c58ef43ff3032005e472cb5709f8908acb00205"
       ],
-      "highImpactUseCases": [1, 2, 3, 4, 16, 17, 997, 998],
+      "highImpactUseCases": [
+        1,
+        2,
+        3,
+        4,
+        16,
+        17,
+        997,
+        998
+      ],
       "maxExpiry": "64060588800",
       "maxRevokeUseCase": 998,
       "useCases": [
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 997, 998
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        997,
+        998
       ]
     },
     "domain": {
@@ -22,7 +49,12 @@
     },
     "drip": "Send $fake6529 for fees to this wallet on the 6529 chain.\n\nWallet: ",
     "feeAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
-    "grantOps": [258, 1542, 1544, 1793],
+    "grantOps": [
+      258,
+      1542,
+      1544,
+      1793
+    ],
     "limits": {
       "grantFeeBudget": "100000000000000000000",
       "grantLifetimeMs": "2678400000",
@@ -40,6 +72,10 @@
       "IdentityJoin": 1,
       "IdentityRemove": 0,
       "PolicyCancel": 0,
+      "PtdhEndSet": 0,
+      "PtdhGrant": 0,
+      "PtdhRate": 0,
+      "PtdhRevoke": 0,
       "WavePolicyReplace": 0
     },
     "operations": {
@@ -1231,6 +1267,418 @@
           }
         ]
       },
+      "PtdhEndSet": {
+        "PtdhEndSet": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PtdhEndSetBody"
+          }
+        ],
+        "PtdhEndSetBody": [
+          {
+            "name": "grantId",
+            "type": "bytes32"
+          },
+          {
+            "name": "endDay",
+            "type": "uint32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "PtdhGrant": {
+        "GrantScope": [
+          {
+            "name": "flags",
+            "type": "uint8"
+          },
+          {
+            "name": "categories",
+            "type": "bytes32[]"
+          },
+          {
+            "name": "repWaves",
+            "type": "bytes32[]"
+          },
+          {
+            "name": "waves",
+            "type": "bytes32[]"
+          },
+          {
+            "name": "decisions",
+            "type": "bytes32[]"
+          }
+        ],
+        "PtdhGrant": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PtdhGrantBody"
+          }
+        ],
+        "PtdhGrantBody": [
+          {
+            "name": "scope",
+            "type": "GrantScope"
+          },
+          {
+            "name": "endDay",
+            "type": "uint32"
+          },
+          {
+            "name": "grantees",
+            "type": "PtdhGrantee[]"
+          },
+          {
+            "name": "amounts",
+            "type": "uint64[]"
+          }
+        ],
+        "PtdhGrantee": [
+          {
+            "name": "kind",
+            "type": "uint8"
+          },
+          {
+            "name": "id",
+            "type": "bytes32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "PtdhRate": {
+        "PtdhRate": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PtdhRateBody"
+          }
+        ],
+        "PtdhRateBody": [
+          {
+            "name": "matter",
+            "type": "uint8"
+          },
+          {
+            "name": "targetKind",
+            "type": "uint8"
+          },
+          {
+            "name": "target",
+            "type": "bytes32"
+          },
+          {
+            "name": "category",
+            "type": "bytes32"
+          },
+          {
+            "name": "categoryName",
+            "type": "string"
+          },
+          {
+            "name": "value",
+            "type": "int64"
+          },
+          {
+            "name": "priorVersion",
+            "type": "uint64"
+          },
+          {
+            "name": "grantId",
+            "type": "bytes32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "PtdhRevoke": {
+        "PtdhRevoke": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PtdhRevokeBody"
+          }
+        ],
+        "PtdhRevokeBody": [
+          {
+            "name": "grantIds",
+            "type": "bytes32[]"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
       "RatingSet": {
         "RatingSet": [
           {
@@ -2056,7 +2504,13 @@
         ]
       }
     },
-    "settleLanes": [1, 4, 5, 6, 7],
+    "settleLanes": [
+      1,
+      4,
+      5,
+      6,
+      7
+    ],
     "v": 1
   }
 }

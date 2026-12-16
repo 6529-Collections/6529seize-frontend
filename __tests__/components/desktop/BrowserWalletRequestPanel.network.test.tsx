@@ -1127,6 +1127,105 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("shows a proxy TDH grant: each holder in full with its TDH, what it covers and when it ends, then signs it", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("ptdh-grant-many")} />
+    );
+    expect(
+      await screen.findByText(
+        "Grant proxy TDH from your identity to 3 holders."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Identity 0x${"22".repeat(32)}: 100 TDH`)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Wallet 0x4444444444444444444444444444444444444444: 200 TDH"
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Identity 0x${"33".repeat(32)}: 300 TDH`)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^REP in category 0x/)).toBeInTheDocument();
+    expect(screen.getByText("NIC")).toBeInTheDocument();
+    expect(screen.getByText("February 14, 2027 (UTC)")).toBeInTheDocument();
+    expect(
+      screen.getByText(/The TDH stays your identity's/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "PtdhGrant" })
+    );
+  });
+
+  it("shows a grant of everything to one wallet, checksummed", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("ptdh-grant-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Grant 5 proxy TDH from your identity to the wallet 0x4444444444444444444444444444444444444444."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("All votes and ratings")).toBeInTheDocument();
+  });
+
+  it("shows the grant id and new expiry before signing", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("ptdh-expiry")} />
+    );
+    expect(
+      await screen.findByText(
+        "Change the end date of proxy TDH grant 0x9a9a…9a9a."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("February 14, 2027 (UTC)")).toBeInTheDocument();
+    expect(screen.getByText("Proxy TDH grant").parentElement).toHaveTextContent(
+      `0x${"9a".repeat(32)}`
+    );
+  });
+
+  it("shows the grant, target and signed rating using the grantor's budget", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("ptdh-rate-rep")} />
+    );
+    expect(
+      await screen.findByText(
+        /Use proxy TDH to set REP for identity .* in “Art” to -25/
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/uses its rating budget/)).toBeInTheDocument();
+    expect(screen.getByText("Proxy TDH grant").parentElement).toHaveTextContent(
+      `0x${"9a".repeat(32)}`
+    );
+    expect(screen.getByText("Rating target").parentElement).toHaveTextContent(
+      `0x${"22".repeat(32)}`
+    );
+  });
+
+  it("shows the end of a grant a wallet holds on its own", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("ptdh-revoke-held-by-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText("End the proxy TDH grant 0x9a9a…9a9a.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/grants this wallet holds on its own/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("Grants it ends").parentElement).toHaveTextContent(
+      `0x${"9a".repeat(32)}`
+    );
+  });
+
   describe("the cancel of a waiting change", () => {
     const JOINING = `0x${"44".repeat(20)}` as const;
     /** A join that applies from `appliesFromMs`; its cancel ends a minute before. */
