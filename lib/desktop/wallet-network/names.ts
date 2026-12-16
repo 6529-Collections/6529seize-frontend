@@ -1,12 +1,13 @@
 /**
  * Names for the ids a 6529 Network signature carries (identities, waves,
- * entries and the waiting change a cancel names), read from the public 6529
- * Network gateway (at its head, as the gateway client reads) and the 6529
- * API, for the browser wallet page. They help the user recognise what they
- * sign; they are not part of the signature, and the page says so. Handles
- * must have the handle format and wave names (free text from the wave's
- * creator) are cut short. Plain fetches with a timeout, so the page's checks
- * load no chain client code; any failure is simply no name.
+ * decisions, entries and the waiting change a cancel names), read from the
+ * public 6529 Network gateway (at its head, as the gateway client reads)
+ * and the 6529 API, for the browser wallet page. They help the user
+ * recognise what they sign; they are not part of the signature, and the
+ * page says so. Handles must have the handle format, and wave names and
+ * decision titles (free text from their creators) are cut short. Plain
+ * fetches with a timeout, so the page's checks load no chain client code;
+ * any failure is simply no name.
  */
 
 import { sha256, type Hex } from "viem";
@@ -14,54 +15,19 @@ import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import { SLOW_MODE_MIN_MS } from "@/helpers/waves/slow-mode.helpers";
 import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import { apiUrl } from "@/services/api/api-endpoints";
+import {
+  gatewayRecord,
+  getJson,
+  ID,
+  isRecord,
+  TIMEOUT_MS,
+  type Json,
+} from "./gatewayJson";
 import { isNetworkHandle } from "./rules";
 
-type Json = Readonly<Record<string, unknown>>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const ID = /^0x[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f-]{36}$/;
-/** How long one lookup may take, as the gateway client allows. */
-const TIMEOUT_MS = 15_000;
 /** The longest wave name shown; longer ones end in an ellipsis. */
 const MAX_WAVE_NAME = 80;
-
-async function getJson(url: string, signal: AbortSignal): Promise<Json | null> {
-  if (signal.aborted) return null;
-  const controller = new AbortController();
-  const stop = () => controller.abort();
-  const timer = setTimeout(stop, TIMEOUT_MS);
-  signal.addEventListener("abort", stop, { once: true });
-  try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      credentials: "omit",
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    return isRecord(body) ? body : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", stop);
-  }
-}
-
-/** A gateway record's `data` at the head, for an id of the 32-byte form. */
-async function gatewayRecord(
-  path: string,
-  id: string,
-  signal: AbortSignal
-): Promise<Json | null> {
-  const base = getChainGatewayUrl();
-  if (base === null || !ID.test(id)) return null;
-  const body = await getJson(`${base}/v1/${path}/${id}?at=head`, signal);
-  return body !== null && isRecord(body["data"]) ? body["data"] : null;
-}
 
 const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : null;
@@ -96,7 +62,10 @@ const HIDDEN =
  */
 const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 
-/** A wave name without hidden characters, cut to `MAX_WAVE_NAME` characters. */
+/**
+ * A wave name or decision title (free text from its creator) without hidden
+ * characters, cut to `MAX_WAVE_NAME` characters.
+ */
 const waveName = (value: unknown): string | null => {
   const found = text(
     typeof value === "string" ? value.replace(HIDDEN, "") : null
@@ -117,26 +86,90 @@ export async function readIdentityName(
   return handle(identity?.["handle"]);
 }
 
-/** A wave's name (the 6529 API keeps names of waves that moved). */
-export async function readWaveName(
+/** A wave's id in the 6529 API (which keeps names of waves that moved). */
+async function readWaveApiId(
   waveId: string,
   signal: AbortSignal
 ): Promise<string | null> {
   const wave = await gatewayRecord("waves", waveId, signal);
   const legacyId = text(wave?.["legacyId"]);
-  if (legacyId === null || !UUID.test(legacyId)) return null;
-  const legacy = await getJson(apiUrl(`/api/waves/${legacyId}`), signal);
-  return waveName(legacy?.["name"]);
+  return legacyId !== null && UUID.test(legacyId) ? legacyId : null;
 }
 
-/** The name of the wave a decision belongs to. */
-export async function readDecisionWaveName(
+/** A wave's name from the 6529 API, by its id there. */
+async function readApiWaveName(
+  apiWaveId: string,
+  signal: AbortSignal
+): Promise<string | null> {
+  const wave = await getJson(apiUrl(`/api/waves/${apiWaveId}`), signal);
+  return waveName(wave?.["name"]);
+}
+
+/** A wave's name. */
+export async function readWaveName(
+  waveId: string,
+  signal: AbortSignal
+): Promise<string | null> {
+  const apiWaveId = await readWaveApiId(waveId, signal);
+  return apiWaveId === null ? null : readApiWaveName(apiWaveId, signal);
+}
+
+/**
+ * A decision's title, as its page on 6529.io shows it: the 6529 API's
+ * decision of that wave whose 6529 Network id is `decisionId`.
+ */
+async function readDecisionTitle(
+  apiWaveId: string,
   decisionId: string,
   signal: AbortSignal
 ): Promise<string | null> {
-  const decision = await gatewayRecord("decisions", decisionId, signal);
+  const decision = await getJson(
+    apiUrl(`/api/v3/waves/${apiWaveId}/competitions/${decisionId}`),
+    signal
+  );
+  return decision?.["wave_id"] === apiWaveId &&
+    text(decision["chain_id"])?.toLowerCase() === decisionId
+    ? waveName(decision["title"])
+    : null;
+}
+
+export interface NetworkDecisionName {
+  /** The decision's wave. */
+  readonly wave: string | null;
+  /** The decision's title on 6529.io. */
+  readonly title: string | null;
+  /** The decision's number on the whole 6529 Network. */
+  readonly number: string | null;
+}
+
+/**
+ * A decision's wave, title and 6529 Network number, so two decisions of
+ * one wave read apart; null when none can be read.
+ */
+export async function readDecisionName(
+  decisionId: string,
+  signal: AbortSignal
+): Promise<NetworkDecisionName | null> {
+  const id = decisionId.toLowerCase();
+  const decision = await gatewayRecord("decisions", id, signal);
   const waveId = text(decision?.["waveId"]);
-  return waveId === null ? null : readWaveName(waveId, signal);
+  const found = decision?.["number"];
+  const number =
+    typeof found === "number" && Number.isSafeInteger(found)
+      ? String(found)
+      : null;
+  const apiWaveId =
+    waveId === null ? null : await readWaveApiId(waveId, signal);
+  const [wave, title] =
+    apiWaveId === null
+      ? [null, null]
+      : await Promise.all([
+          readApiWaveName(apiWaveId, signal),
+          readDecisionTitle(apiWaveId, id, signal),
+        ]);
+  return wave === null && title === null && number === null
+    ? null
+    : { wave, title, number };
 }
 
 export interface NetworkEntryName {

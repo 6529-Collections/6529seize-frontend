@@ -4,6 +4,7 @@ import { formatDate } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { desktopWalletSignsNetwork } from "@/services/desktop/desktopBrowserWallet";
 import { decisionArchive, wavePauseRemove, wavePauseSet } from "./decisionOps";
 import {
   isCountedDecision,
@@ -31,7 +32,11 @@ import {
  * decision that isn't a DRAFT by the wave's controller's. Each checks what
  * the chain would refuse before anything is signed, since a refusal in a
  * block still takes its fee, and returns once a block holds it; its block
- * is then followed until final (inBlockWatch.ts).
+ * is then followed until final (inBlockWatch.ts). In 6529 Desktop the
+ * wallet signs through browser forwarding, as for the other 6529 Network
+ * changes the website's table lists; a 6529 Desktop that doesn't sign them
+ * refuses the request before anything is signed
+ * (walletForwardingPrecheck.ts), and the refusal says so (DESKTOP_REFUSED).
  */
 
 export { PAUSE_LEAD_MS } from "./decisionPauses";
@@ -43,8 +48,6 @@ const NOT_CONTROLLER =
 const NO_WAVE = "This wave isn't on the 6529 Network.";
 const COUNTING =
   "This decision is counting its result. Try again in a few minutes.";
-const IN_DESKTOP =
-  "Pausing, resuming and archiving a decision don't work in 6529 Desktop yet. Nothing was signed. Open this decision on 6529.io in your web browser to do it.";
 const NOT_PAUSABLE =
   "Only a published rank decision with result times can be paused.";
 const ALREADY_PAUSED =
@@ -56,7 +59,7 @@ const ARCHIVED = "This decision is already archived.";
 const DESIGNATED =
   "This decision is the wave's designated decision, so it can't be archived.";
 const LATE_DRAFT =
-  "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again.";
+  "The 6529 Network gateway drafted this pause to expire at another time than when it starts. Nothing was signed. Try again.";
 const LATE_RESUME =
   "The 6529 Network gateway drafted this resume to expire after the decision's next result time. Nothing was signed. Try again.";
 const pauseResultSoon = (time: string) =>
@@ -71,6 +74,34 @@ const ARCHIVE_PENDING =
   "Your archive was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
 const CHANGED =
   "This decision changed on the 6529 Network since you opened it. Nothing was signed. Check it and try again.";
+const DESKTOP_REFUSED =
+  "This version of 6529 Desktop can't sign this request. Nothing was signed. Update 6529 Desktop, or open this decision on 6529.io in your web browser.";
+
+/**
+ * EIP-1193 4200: the wallet won't take this request. 6529 Desktop's
+ * forwarding throws it, with nothing signed, when it refuses a 6529 Network
+ * change in the app because this 6529 Desktop didn't report this website's
+ * table of them (walletForwardingPrecheck.ts).
+ */
+const UNSUPPORTED_REQUEST = 4200;
+/** How deep a wallet error's causes are read for that code. */
+const MAX_CAUSE_DEPTH = 5;
+
+const isUnsupportedRequest = (error: unknown): boolean => {
+  let current: unknown = error;
+  for (
+    let depth = 0;
+    depth < MAX_CAUSE_DEPTH && typeof current === "object" && current !== null;
+    depth += 1
+  ) {
+    const { code, cause } = current as { code?: unknown; cause?: unknown };
+    if (code === UNSUPPORTED_REQUEST || code === String(UNSUPPORTED_REQUEST)) {
+      return true;
+    }
+    current = cause;
+  }
+  return false;
+};
 
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
@@ -87,7 +118,11 @@ interface ChainDecisionAdminInput {
   readonly decisionId: string;
   /** 6529.io's id for the wave, which the pages hold the write under. */
   readonly scope: string;
-  /** The wallet signs through 6529 Desktop's browser forwarding. */
+  /**
+   * The wallet signs through 6529 Desktop's browser forwarding: a request
+   * that this 6529 Desktop doesn't sign is refused in DESKTOP_REFUSED's
+   * words.
+   */
   readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   /** Once the wallet has signed: the write's id and its expiry (ms). */
@@ -159,9 +194,6 @@ async function managerContext(
   signal: AbortSignal | undefined
 ): Promise<ManagerContext> {
   input.onStage?.("preparing");
-  if (input.inDesktop === true) {
-    refuse(IN_DESKTOP);
-  }
   await assertGatewayReady(signal);
   const author = await identityOfWallet(wallet, signal);
   const decision = await getCheckedDecision(input.decisionId, signal);
@@ -184,12 +216,45 @@ const pausesOf = async (decisionId: Hex, signal: AbortSignal | undefined) =>
   (await wavesGateway.getDecisionPauses(decisionId, signal))?.pauses ?? [];
 
 /**
- * The wallet's signing, refusing a draft that expires after `latestMs`
- * before the wallet is asked, in the words `late`.
+ * The connected wallet's signing. In 6529 Desktop, a request its
+ * forwarding refuses because this 6529 Desktop doesn't sign this website's
+ * 6529 Network changes (an older one, or one with another table of them)
+ * is refused in DESKTOP_REFUSED's words rather than as an unknown error.
  */
-const expiringBy = (
+const managerSigning = (
+  config: Config,
+  wallet: Hex,
+  input: ChainDecisionAdminInput
+): ChainSigning => {
+  const base = walletSigning(config, wallet);
+  if (input.inDesktop !== true) {
+    return base;
+  }
+  return {
+    ...base,
+    signer: {
+      ...base.signer,
+      sign: async (draft) => {
+        try {
+          return await base.signer.sign(draft);
+        } catch (error) {
+          if (isUnsupportedRequest(error) && !desktopWalletSignsNetwork()) {
+            refuse(DESKTOP_REFUSED);
+          }
+          throw error;
+        }
+      },
+    },
+  };
+};
+
+/**
+ * The wallet's signing, refusing before the wallet is asked a draft whose
+ * expiry `fits` doesn't accept, in the words `late`.
+ */
+const expiringWhen = (
   signing: ChainSigning,
-  latestMs: number,
+  fits: (expiresAt: number) => boolean,
   late: string
 ): ChainSigning => ({
   ...signing,
@@ -197,7 +262,7 @@ const expiringBy = (
     ...signing.signer,
     sign: async (draft) => {
       const expiresAt = draftExpiresAt(draft);
-      if (expiresAt === null || expiresAt > latestMs) {
+      if (expiresAt === null || !fits(expiresAt)) {
         refuse(late);
       }
       return signing.signer.sign(draft);
@@ -245,7 +310,13 @@ export async function pauseChainDecision(
         expectedConfigVersion: decision.configVersion,
         start,
       }),
-    expiringBy(walletSigning(config, wallet), start, LATE_DRAFT),
+    // Exactly at its start, as 6529 Desktop's host and browser page require
+    // of a pause: no block can include it once it has started.
+    expiringWhen(
+      managerSigning(config, wallet, input),
+      (expiresAt) => expiresAt === start,
+      LATE_DRAFT
+    ),
     {
       pending: () => new ChainOperationError("timeout", PAUSE_PENDING),
       onStage: input.onStage,
@@ -292,7 +363,7 @@ export async function resumeChainDecision(
     refuse(resumeResultSoon(timeOf(input, resultAt)));
   }
   const expiresAt = resumeExpiresAt(decision, now);
-  const signing = walletSigning(config, wallet);
+  const signing = managerSigning(config, wallet, input);
   const sent = await sendWalletWrite(
     (actor) =>
       wavePauseRemove(principalId, actor, {
@@ -301,7 +372,9 @@ export async function resumeChainDecision(
         expectedPauseVersion: pause.version,
         expiresAt,
       }),
-    expiresAt === null ? signing : expiringBy(signing, expiresAt, LATE_RESUME),
+    expiresAt === null
+      ? signing
+      : expiringWhen(signing, (at) => at <= expiresAt, LATE_RESUME),
     {
       pending: () => new ChainOperationError("timeout", RESUME_PENDING),
       onStage: input.onStage,
@@ -311,6 +384,41 @@ export async function resumeChainDecision(
     }
   );
   return { decisionId: decision.decisionId, txId: sent.txId };
+}
+
+// Publishing a draft can leave its settings version unchanged. The signed
+// archive only binds the version, so check the status on both sides of the
+// wallet prompt, before sendWalletWrite records or submits the signature.
+function archiveSigning(
+  signing: ChainSigning,
+  confirmed: ChainDecision,
+  signal: AbortSignal | undefined
+): ChainSigning {
+  const unchanged = async () => {
+    const current = await getCheckedDecision(confirmed.decisionId, signal);
+    signal?.throwIfAborted();
+    return (
+      current.status === confirmed.status &&
+      current.configVersion === confirmed.configVersion &&
+      (current.designation ?? 0) === 0
+    );
+  };
+  return {
+    ...signing,
+    signer: {
+      ...signing.signer,
+      sign: async (draft) => {
+        if (!(await unchanged())) refuse(CHANGED);
+        const signature = await signing.signer.sign(draft);
+        if (!(await unchanged().catch(() => false))) {
+          refuse(
+            "We couldn't confirm that the decision was still the same after you signed. Your archive was not sent. Review the decision and try again."
+          );
+        }
+        return signature;
+      },
+    },
+  };
 }
 
 /**
@@ -349,7 +457,7 @@ export async function archiveChainDecision(
         decisionId: decision.decisionId,
         expectedConfigVersion: decision.configVersion,
       }),
-    walletSigning(config, wallet),
+    archiveSigning(managerSigning(config, wallet, input), decision, signal),
     {
       pending: () => new ChainOperationError("timeout", ARCHIVE_PENDING),
       onStage: input.onStage,

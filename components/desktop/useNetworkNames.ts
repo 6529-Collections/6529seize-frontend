@@ -7,7 +7,7 @@ import type { NetworkWavePolicy } from "@/lib/desktop/wallet-network/checkValues
 import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import {
   cancelEndsInTime,
-  readDecisionWaveName,
+  readDecisionName,
   readEntryName,
   readFeeCurrency,
   readIdentityName,
@@ -15,6 +15,7 @@ import {
   readWaitingChange,
   readWaveName,
   readWavePolicyChange,
+  type NetworkDecisionName,
   type NetworkEntryName,
   type NetworkWaitingChange,
   type WavePolicyCheck,
@@ -26,7 +27,7 @@ export interface NetworkNames {
   readonly identity: string | null;
   /** The rated identity (or wave, for wave REP). */
   readonly target: string | null;
-  readonly decisionWave: string | null;
+  readonly decision: NetworkDecisionName | null;
   readonly entry: NetworkEntryName | null;
   /** The identity a transfer credits. */
   readonly recipient: string | null;
@@ -37,7 +38,7 @@ export interface NetworkNames {
 const NONE: NetworkNames = {
   identity: null,
   target: null,
-  decisionWave: null,
+  decision: null,
   entry: null,
   recipient: null,
   wave: null,
@@ -46,7 +47,9 @@ const NONE: NetworkNames = {
 /** Whether the rating's target is a wave (wave REP) rather than an identity. */
 export const isWaveTarget = (network: NetworkSignature): boolean =>
   network.title === "RatingSet.waveRep" ||
-  network.title === "RatingSet.waveRepNoCategory";
+  network.title === "RatingSet.waveRepNoCategory" ||
+  network.title === "PtdhRate.waveRep" ||
+  network.title === "PtdhRate.waveRepNoCategory";
 
 /** Whether the signature names any id the page can look a name up for. */
 export const hasNameableIds = (network: NetworkSignature): boolean =>
@@ -71,7 +74,7 @@ async function readNames(
       ? readWaveName(target, signal)
       : readIdentityName(target as `0x${string}`, signal);
   };
-  const [identity, targetName, decisionWave, entryName, recipient, waveName] =
+  const [identity, targetName, decisionName, entryName, recipient, waveName] =
     await Promise.all([
       network.principal === null
         ? Promise.resolve(null)
@@ -79,7 +82,7 @@ async function readNames(
       readTarget(),
       decision === undefined
         ? Promise.resolve(null)
-        : readDecisionWaveName(decision, signal),
+        : readDecisionName(decision, signal),
       entry === undefined
         ? Promise.resolve(null)
         : readEntryName(entry, signal),
@@ -91,7 +94,7 @@ async function readNames(
   return {
     identity,
     target: targetName,
-    decisionWave,
+    decision: decisionName,
     entry: entryName,
     recipient,
     wave: waveName,

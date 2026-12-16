@@ -208,3 +208,43 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     );
   });
 });
+
+describe("WaveSmallLeaderboardDefaultDrop level badge", () => {
+  const renderLevel = (level: number) =>
+    render(
+      <WaveSmallLeaderboardDefaultDrop
+        drop={
+          {
+            id: "d",
+            author: { handle: "h", level, cic: 0 },
+            rating: 1,
+            realtime_rating: 3,
+            rating_prediction: 2,
+            rank: null,
+          } as any
+        }
+        onDropClick={jest.fn()}
+      />
+    );
+
+  it("draws a two-digit level in the 16px circle", () => {
+    const { getByText } = renderLevel(99);
+
+    const badge = getByText("99").parentElement;
+    expect(badge).toHaveClass("tw-h-4", "tw-w-4", "tw-rounded-full");
+    expect(badge).not.toHaveClass("tw-min-w-4");
+  });
+
+  it("draws a three-digit level in a pill of the same height", () => {
+    const { getByText } = renderLevel(134);
+
+    const badge = getByText("134").parentElement;
+    expect(badge).toHaveClass(
+      "tw-h-4",
+      "tw-min-w-4",
+      "tw-px-[3px]",
+      "tw-rounded-full"
+    );
+    expect(badge).not.toHaveClass("tw-w-4");
+  });
+});

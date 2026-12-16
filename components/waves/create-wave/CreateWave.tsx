@@ -232,7 +232,7 @@ export default function CreateWave({
   const {
     submitting,
     chainStage,
-    chainInDesktop,
+    desktopUnsupported,
     showDropError,
     onHaveDropToSubmitChange,
     onInlineGroupCreate,
@@ -373,7 +373,7 @@ export default function CreateWave({
   };
 
   let footerNote: ReactNode = null;
-  if (chainInDesktop) {
+  if (desktopUnsupported) {
     // From the first step, so nothing is filled in for nothing.
     footerNote = (
       <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-400">

@@ -80,7 +80,7 @@ function repTitle(
   targetKind: bigint,
   category: Hex,
   categoryName: string
-): NetworkTitle {
+): Extract<NetworkTitle, `RatingSet.${string}`> {
   const wave = targetKind === TARGET_WAVE;
   if (wave && categoryName === "" && isZeroWord(category)) {
     return "RatingSet.waveRepNoCategory";
@@ -91,7 +91,12 @@ function repTitle(
   return wave ? "RatingSet.waveRep" : "RatingSet.rep";
 }
 
-export function ratingSet(body: Json, principal: Hex | null): BodyResult {
+export function ratingSet(
+  body: Json,
+  principal: Hex | null
+): BodyResult & {
+  readonly title: Extract<NetworkTitle, `RatingSet.${string}`>;
+} {
   const matter = uint(body["matter"], 8);
   const targetKind = uint(body["targetKind"], 8);
   const target = word(body["target"]);
