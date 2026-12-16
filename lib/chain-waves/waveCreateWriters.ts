@@ -1,8 +1,11 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
+  ChainNonceGoneError,
   ChainOperationError,
+  isRefusedNotFinal,
   withNonceRedraft,
 } from "@/lib/chain-identity/operation";
 import { storeDoc } from "./docs";
@@ -119,10 +122,10 @@ const refuse = (sentence: string): never => {
 };
 
 /**
- * Each wallet's last new wave, sent without a block holding it yet, and
- * until when it can still land, with no end when its draft gives none: a
- * second Create before it lands or can't could make two waves. Kept per tab.
+ * One create per wallet per tab, from preparation through signature. Once
+ * signed, the transaction stays guarded until listed or known to be lost.
  */
+const creating = new Set<string>();
 const pendingWaves = new Map<
   string,
   { readonly txId: Hex; readonly until: number }
@@ -138,20 +141,25 @@ export function assertNotInDesktop(inDesktop: boolean | undefined): void {
   }
 }
 
-/** For tests: forgets every wave still waiting for a block. */
+/** A late listing must never release a newer transaction. */
+export function waveListed(waveId: string): void {
+  for (const [wallet, pending] of pendingWaves) {
+    if (createdWaveId(pending.txId) === waveId) {
+      pendingWaves.delete(wallet);
+      return;
+    }
+  }
+}
+
+/** For tests: forgets every wave still waiting for a block or listing. */
 export function forgetPendingWaves(): void {
   pendingWaves.clear();
 }
 
 /**
- * Refuses while this wallet's last new wave may still land. The node's
- * read of it decides, every time. In a block: said once and forgotten, so
- * a second wave is a choice. Refused by the chain: forgotten. Past its
- * time: forgotten, but only when the node holds it in neither a block nor
- * its pool and the node's own finalized time is at or past `until`, as the
- * in-block follower decides (inBlock.ts). A wave with no end is never past
- * its time. This computer's clock doesn't count, since it can run ahead.
- * Otherwise refused.
+ * A block can hold a wave before the site lists it. Keep checking until
+ * listing, refusal or expiry. Expiry requires both a missing transaction
+ * and the node's finalized time. This computer's clock can run ahead.
  */
 async function assertNoWavePending(
   walletId: string,
@@ -162,9 +170,19 @@ async function assertNoWavePending(
     return;
   }
   const { tx, heights } = await chainGateway.readTx(last.txId, signal);
+  // A refusal can reverse if its block falls off the chain.
+  if (tx?.status === "failed" && tx.final === false) {
+    throw new WavePendingError(LAST_WAVE_PENDING, last.txId);
+  }
   if (tx?.status === "in_block" || tx?.status === "final") {
+    if (tx.result === undefined || Number(tx.result.code) === 0) {
+      throw new LastWaveMadeError(createdWaveId(last.txId));
+    }
+    if (tx.status === "in_block" && tx.final !== true) {
+      throw new WavePendingError(LAST_WAVE_PENDING, last.txId);
+    }
     pendingWaves.delete(walletId);
-    throw new LastWaveMadeError(createdWaveId(last.txId));
+    return;
   }
   const pastExpiry =
     tx === null &&
@@ -401,22 +419,35 @@ async function createChainWaveOnce(
       }),
     walletSigning(config, wallet),
     {
-      pending: (txId, expiresAt) => {
+      onSigned: (txId, expiresAt) => {
         // A draft that gives no end gets none, not one from this computer's
         // clock. A block, the chain's refusal or a reload ends the wait.
         pendingWaves.set(walletId, {
           txId,
           until: expiresAt ?? Number.POSITIVE_INFINITY,
         });
-        return new WavePendingError(WAVE_PENDING, txId);
       },
+      pending: (txId) => new WavePendingError(WAVE_PENDING, txId),
       onStage: input.onStage,
       signal,
       // A subwave belongs to its parent; a new wave to no wave yet.
       about: { scope: input.parentWaveId },
     }
-  );
-  pendingWaves.delete(walletId);
+  ).catch((error: unknown) => {
+    if (
+      error instanceof ChainNonceGoneError ||
+      (error instanceof ChainOperationError &&
+        error.reason === "failed" &&
+        !isRefusedNotFinal(error))
+    ) {
+      pendingWaves.delete(walletId);
+    }
+    throw error;
+  });
+  pendingWaves.set(walletId, {
+    txId: sent.txId,
+    until: draftExpiresAt(sent) ?? Number.POSITIVE_INFINITY,
+  });
   return {
     waveId: createdWaveId(sent.txId),
     txId: sent.txId,
@@ -445,14 +476,26 @@ function once<T>(make: () => Promise<T>): () => Promise<T> {
  * is read or uploaded. While this wallet's last new wave may still land,
  * it refuses another.
  */
-export function createChainWave(
+export async function createChainWave(
   config: Config,
   wallet: Hex,
   input: ChainWaveCreateInput,
   signal?: AbortSignal
 ): Promise<ChainWaveCreateReceipt> {
-  const content = once(input.content);
-  return withNonceRedraft((again) =>
-    createChainWaveOnce(again, config, wallet, { ...input, content }, signal)
-  );
+  const key = lower(wallet);
+  if (creating.has(key)) {
+    throw new ChainOperationError(
+      "timeout",
+      "This wallet is already creating a wave. Wait for it to finish."
+    );
+  }
+  creating.add(key);
+  try {
+    const content = once(input.content);
+    return await withNonceRedraft((again) =>
+      createChainWaveOnce(again, config, wallet, { ...input, content }, signal)
+    );
+  } finally {
+    creating.delete(key);
+  }
 }

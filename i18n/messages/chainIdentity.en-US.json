@@ -433,7 +433,7 @@
   "chainIdentity.waves.create.stage.inBlock": "Done. Final in a few minutes.",
   "chainIdentity.waves.create.stage.opening": "Opening your wave…",
   "chainIdentity.waves.create.notCopiedYet": "Your wave is made. 6529.io doesn't show it yet. Open it again in a few minutes.",
-  "chainIdentity.waves.create.lastMadeNotCopied": "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Open it in a few minutes, or press Create again to make another.",
+  "chainIdentity.waves.create.lastMadeNotCopied": "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Wait a few minutes, then open it again.",
   "chainIdentity.waves.create.open": "Open it",
   "chainIdentity.waves.create.seeIt": "See it",
   "chainIdentity.waves.inBlock.write.change": "Your change",

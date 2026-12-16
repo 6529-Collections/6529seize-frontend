@@ -199,7 +199,10 @@ describe("useChainWaveCreate", () => {
         inDesktop: false,
       })
     );
-    expect(apiGet).toHaveBeenCalledWith({ endpoint: `waves/${WAVE}` });
+    expect(apiGet).toHaveBeenCalledWith({
+      endpoint: `waves/${WAVE}`,
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("uploads nothing when the writer refuses before asking for the uploads", async () => {
@@ -404,9 +407,34 @@ describe("useChainWaveCreate", () => {
       });
     }
     expect(made).toEqual({ kind: "made", waveId: WAVE, opened: false });
-    // Once at once, then every 5 seconds until 5 minutes have passed.
-    expect(apiGet).toHaveBeenCalledTimes(OPEN_WAIT / OPEN_POLL + 1);
+    // Start immediately and stop before another request at the deadline.
+    expect(apiGet).toHaveBeenCalledTimes(OPEN_WAIT / OPEN_POLL);
     expect(stages).toContain("opening");
+  });
+
+  it("aborts a stalled listing at the five minute deadline", async () => {
+    jest.useFakeTimers();
+    apiGet.mockImplementation(
+      ({ signal }: { signal: AbortSignal }) =>
+        new Promise((_, reject) => {
+          signal.addEventListener("abort", () => reject(new Error("Aborted")));
+        })
+    );
+    const { result } = renderHook(() => useChainWaveCreate(), { wrapper });
+    await act(async () => {
+      const made = result.current.create({
+        config: config(),
+        drop,
+        parentWaveId: null,
+      });
+      await jest.advanceTimersByTimeAsync(OPEN_WAIT);
+      await expect(made).resolves.toEqual({
+        kind: "made",
+        waveId: WAVE,
+        opened: false,
+      });
+    });
+    expect(apiGet).toHaveBeenCalledTimes(1);
   });
 
   it("stops asking 6529.io for the wave once the form is gone", async () => {
@@ -548,7 +576,7 @@ describe("useChainWaveCreate", () => {
       kind: "lastMade",
       waveId: WAVE,
       message:
-        "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Open it in a few minutes, or press Create again to make another.",
+        "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Wait a few minutes, then open it again.",
     });
     expect(apiGet).toHaveBeenCalledTimes(1);
   });
@@ -561,7 +589,7 @@ describe("useChainWaveCreate", () => {
       kind: "lastMade",
       waveId: WAVE,
       message:
-        "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Open it in a few minutes, or press Create again to make another.",
+        "Your last new wave is made, so nothing was signed. 6529.io doesn't show it yet. Wait a few minutes, then open it again.",
     });
     // One ask, no wait: the form answers at once.
     expect(apiGet).toHaveBeenCalledTimes(1);

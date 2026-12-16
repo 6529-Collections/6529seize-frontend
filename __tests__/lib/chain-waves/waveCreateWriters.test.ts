@@ -26,6 +26,7 @@ import {
 import {
   createChainWave,
   forgetPendingWaves,
+  waveListed,
   LastWaveMadeError,
   WavePendingError,
   type ChainWaveCreateInput,
@@ -808,7 +809,10 @@ describe("createChainWave", () => {
   });
 
   /** A first wave the wallet signed that no block held in time. */
-  const sendPending = async (signed: unknown = inBlock.draft) => {
+  const sendPending = async (
+    signed: unknown = inBlock.draft,
+    failure: Error = new ChainOperationError("timeout", "Stopped waiting.")
+  ) => {
     run.mockImplementationOnce(
       async (
         _request: unknown,
@@ -816,7 +820,7 @@ describe("createChainWave", () => {
         signer: { sign: (draft: unknown) => Promise<unknown> }
       ) => {
         await signer.sign(signed);
-        throw new ChainOperationError("timeout", "Stopped waiting.");
+        throw failure;
       }
     );
     return createChainWave(config, WALLET, input()).catch(
@@ -853,7 +857,34 @@ describe("createChainWave", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it("says once that the last wave landed, then lets the next one go, without waiting out the hour", async () => {
+  it("blocks overlapping creates and holds the receipt until listing", async () => {
+    run.mockResolvedValueOnce(inBlock);
+    const first = createChainWave(config, WALLET, input());
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).rejects.toMatchObject({
+      reason: "timeout",
+    });
+    await first;
+    nodeSays({ status: "final" });
+    waveListed("another wave");
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).rejects.toBeInstanceOf(LastWaveMadeError);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an interrupted signed write until the node answers", async () => {
+    const cancelled = new Error("Cancelled");
+    expect(await sendPending(inBlock.draft, cancelled)).toBe(cancelled);
+    nodeSays({ status: "pending" });
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).rejects.toBeInstanceOf(WavePendingError);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the next wave go once the site lists the last one", async () => {
     await sendPending();
     // 30 seconds later a block holds it.
     clock.mockReturnValue(NOW + 30_000);
@@ -869,12 +900,35 @@ describe("createChainWave", () => {
     );
     expect(uploads).not.toHaveBeenCalled();
 
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).rejects.toBeInstanceOf(LastWaveMadeError);
+    waveListed(createdWaveId(TX));
     txRead.mockClear();
     run.mockResolvedValueOnce(inBlock);
     await expect(
       createChainWave(config, WALLET, input())
     ).resolves.toMatchObject({ txId: TX });
     expect(txRead).not.toHaveBeenCalled();
+  });
+
+  it("keeps a signed wave while its refusal can still reverse", async () => {
+    const status = { status: "failed" as const, final: false };
+    const refusal = new ChainOperationError(
+      "failed",
+      "Refused",
+      null,
+      {},
+      {
+        status,
+      }
+    );
+    expect(await sendPending(inBlock.draft, refusal)).toBe(refusal);
+    nodeSays(status);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).rejects.toBeInstanceOf(WavePendingError);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("forgets a last wave the chain refused", async () => {

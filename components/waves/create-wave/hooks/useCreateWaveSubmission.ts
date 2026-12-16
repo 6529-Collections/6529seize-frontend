@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
@@ -131,6 +131,13 @@ export function useCreateWaveSubmission({
   const chainCreate = useChainWaveCreate();
   const [submitting, setSubmitting] = useState(false);
   const submissionInProgressRef = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const nativeHubRequest = useRef<ApiCreateWaveHubRequest | null>(null);
   const nativeDisplayMetadata = useRef<ApiCreateWaveMetadataRequest[]>([]);
   const [showDropError, setShowDropError] = useState(false);
@@ -349,6 +356,9 @@ export function useCreateWaveSubmission({
       drop,
       parentWaveId: parentWaveId ?? null,
     });
+    if (!mounted.current) {
+      return;
+    }
     if (result.kind === "failed") {
       if (result.message !== null) {
         setToast({

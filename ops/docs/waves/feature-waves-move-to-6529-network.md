@@ -400,9 +400,10 @@ browser key), from Create Wave and from New subwave:
   Open it, or press Create again to make another. It asks 6529.io once,
   for up to 5 seconds, whether it lists the wave. If not, it says instead:
   Your last new wave is made, so nothing was signed. 6529.io doesn't show
-  it yet. Open it in a few minutes, or press Create again to make another.
-  Either way its `Open it` opens the wave, the form stays, and the Create
-  after that goes ahead. A reload forgets this.
+  it yet. Wait a few minutes, then open it again.
+  The form stays open. Until the site lists the wave, Create checks again
+  without asking for another signature. Once the site lists it, you can
+  press Create again to make another. Reloading the tab clears this check.
 - A refusal in a block after the form closed shows as
   `Your new wave: Failed`, naming a group the network doesn't have, an
   admin group that lets everyone in, or an identity that isn't active.

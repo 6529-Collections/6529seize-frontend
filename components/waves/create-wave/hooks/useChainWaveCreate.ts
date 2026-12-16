@@ -24,6 +24,7 @@ import {
 import {
   assertNotInDesktop,
   createChainWave,
+  waveListed,
   LastWaveMadeError,
   WavePendingError,
 } from "@/lib/chain-waves/waveCreateWriters";
@@ -109,7 +110,10 @@ const isListed = (waveId: string, signal?: AbortSignal): Promise<boolean> =>
     endpoint: `waves/${encodeURIComponent(waveId)}`,
     signal,
   }).then(
-    () => true,
+    () => {
+      waveListed(waveId);
+      return true;
+    },
     // Not copied yet, a blip, or no answer in time.
     () => false
   );
@@ -164,10 +168,12 @@ export function useChainWaveCreate() {
   const inDesktop = useIsDesktopBrowserWallet();
   const [stage, setFormStage] = useState<ChainWaveCreateStage | null>(null);
   const mounted = useRef(true);
+  const listing = useRef<AbortController | null>(null);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      listing.current?.abort();
     };
   }, []);
   const setStage = (next: ChainWaveCreateStage | null): void => {
@@ -178,18 +184,27 @@ export function useChainWaveCreate() {
 
   /** Asks 6529.io for the wave until it lists it, or the wait ends. */
   const waitForWave = async (waveId: string): Promise<boolean> => {
-    const until = Date.now() + OPEN_WAIT_MS;
-    while (mounted.current) {
-      if (await isListed(waveId)) {
-        return true;
+    const controller = new AbortController();
+    listing.current = controller;
+    const active = (): boolean => mounted.current && !controller.signal.aborted;
+    const deadline = Date.now() + OPEN_WAIT_MS;
+    const timer = setTimeout(() => controller.abort(), OPEN_WAIT_MS);
+    try {
+      while (active()) {
+        if (await isListed(waveId, controller.signal)) {
+          return active();
+        }
+        if (!active()) {
+          break;
+        }
+        setStage("opening");
+        await wait(Math.min(OPEN_POLL_MS, deadline - Date.now()));
       }
-      if (Date.now() + OPEN_POLL_MS > until) {
-        return false;
-      }
-      setStage("opening");
-      await wait(OPEN_POLL_MS);
+      return false;
+    } finally {
+      clearTimeout(timer);
+      listing.current = null;
     }
-    return false;
   };
 
   const create = async ({

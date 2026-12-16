@@ -134,6 +134,18 @@ beforeEach(() => {
 });
 
 describe("Create Wave once new waves are made on the 6529 Network", () => {
+  it("does not navigate when the form closed during creation", async () => {
+    const { result, unmount } = render();
+    mockCreate.mockImplementationOnce(async () => {
+      unmount();
+      return { kind: "made", waveId: WAVE, opened: true };
+    });
+    await act(() => result.current.onComplete());
+    expect(mockCreate).toHaveBeenCalled();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
   it("makes the wave on the chain, never posts to 6529.io's create route or makes an admin group, then opens it", async () => {
     mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: true });
     const { result } = render();
