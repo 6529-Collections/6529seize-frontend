@@ -97,6 +97,20 @@ const CHAIN_RESULTS = new Set([
   "BAD_VOUCHER_SIG",
   "FIELD_BOUND",
   "FIELD_RULE",
+  // The asset operations: tokens, NFTs, collections and works. LIMIT and
+  // NO_CHANGE are above.
+  "ASSET_KIND",
+  "SUPPLY_CAP",
+  "TEST_ASSET",
+  "COLLECTION_LOCKED",
+  "WORK_NOT_OPEN",
+  "WORK_RETIRED",
+  "POWER_NOT_HELD",
+  "COVENANT_BANNED",
+  "CLASS_RULE",
+  "DRAFT_EXPIRED",
+  "INSUFFICIENT_HOLDING",
+  "UNIT_STATE",
 ]);
 
 /** Each op's bodies: its own, or each variant case's. */
