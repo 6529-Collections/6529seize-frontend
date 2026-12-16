@@ -96,7 +96,10 @@ describe("UserPageProfileCurationSetupDialog", () => {
     getAdminGroupIdMock.mockResolvedValue("group-1");
     useProfileWaveMutationMock.mockReturnValue({ updateProfileWaveOrThrow });
     updateProfileWaveOrThrow.mockResolvedValue(profile);
-    useQueryClientMock.mockReturnValue({ setQueryData: jest.fn() });
+    useQueryClientMock.mockReturnValue({
+      setQueryData: jest.fn(),
+      setQueriesData: jest.fn(),
+    });
     commonApiPostMock
       .mockResolvedValueOnce(wave)
       .mockResolvedValueOnce(curation);
@@ -137,6 +140,29 @@ describe("UserPageProfileCurationSetupDialog", () => {
       expect.objectContaining({ expected: selection })
     );
     expect(commonApiPostMock).not.toHaveBeenCalled();
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes the profile selection when setup recovers an already saved assignment", async () => {
+    const setQueryData = jest.fn();
+    useQueryClientMock.mockReturnValue({
+      setQueryData,
+      setQueriesData: jest.fn(),
+    });
+    (createProfileCuration as jest.Mock).mockResolvedValueOnce({
+      wave,
+      curation,
+      curations: [curation],
+    });
+    const { onReady } = renderSetup({ onChain: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create Curation" }));
+    });
+    expect(setQueryData).toHaveBeenCalledWith(["profile-wave", "alice"], {
+      profile_wave_id: wave.id,
+      profile_curation_id: curation.id,
+    });
+    expect(updateProfileWaveOrThrow).not.toHaveBeenCalled();
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 

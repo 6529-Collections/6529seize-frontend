@@ -27,6 +27,8 @@ export const PROFILE_CURATION_MESSAGES = {
   "profileCuration.editor.criteriaRequired": "No criteria set",
   "profileCuration.editor.criteriaUnavailable": "Current criteria unavailable",
   "profileCuration.setup.title": "Create a Curation",
+  "profileCuration.setup.unavailableName":
+    "Name unavailable, ID ending in {ending}",
   "profileCuration.setup.replace":
     "Replace Wave “{wave}” and Curation “{curation}” on my profile. The old Wave and posts will remain. You cannot select a pre-move Wave again.",
   "profileCuration.setup.replaceWave":

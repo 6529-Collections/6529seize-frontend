@@ -14,6 +14,7 @@ import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import type { ApiWaveCurationRequest } from "@/generated/models/ApiWaveCurationRequest";
 import { getWaveCurationsQueryKey } from "@/hooks/waves/useWaveCurations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { setProfileWaveQueryData } from "@/hooks/useProfileWave";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -275,6 +276,11 @@ export default function UserPageProfileCurationSetupDialog({
           });
         },
       });
+      // A lost assignment response can be recovered by GET alone.
+      setProfileWaveQueryData(queryClient, [profile], {
+        profile_wave_id: result.wave.id,
+        profile_curation_id: result.curation.id,
+      });
       onWaveCreated();
       queryClient.setQueryData(
         getWaveCurationsQueryKey(result.wave.id),
@@ -373,11 +379,23 @@ export default function UserPageProfileCurationSetupDialog({
               <span className="tw-min-w-0 tw-break-words">
                 {priorCuration
                   ? t(locale, "profileCuration.setup.replace", {
-                      wave: waveName ?? previous,
-                      curation: curationName ?? priorCuration,
+                      wave:
+                        waveName ??
+                        t(locale, "profileCuration.setup.unavailableName", {
+                          ending: previous.slice(-6),
+                        }),
+                      curation:
+                        curationName ??
+                        t(locale, "profileCuration.setup.unavailableName", {
+                          ending: priorCuration.slice(-6),
+                        }),
                     })
                   : t(locale, "profileCuration.setup.replaceWave", {
-                      wave: waveName ?? previous,
+                      wave:
+                        waveName ??
+                        t(locale, "profileCuration.setup.unavailableName", {
+                          ending: previous.slice(-6),
+                        }),
                     })}
               </span>
             </label>

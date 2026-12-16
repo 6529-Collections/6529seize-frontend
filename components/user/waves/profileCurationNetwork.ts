@@ -122,6 +122,10 @@ async function missing(
       tx.result !== undefined &&
       Number(tx.result.code) !== 0);
   if (!expired && !refused) throw new CurationSetupIssue("pending");
+  const latest = loadCurationProgress(profile);
+  if ((latest?.wave ?? latest?.group)?.txId !== receipt.txId) {
+    throw new CurationSetupIssue("busy");
+  }
   save(profile, rollback);
   // Never launch another signature in response to checking an old one.
   throw new CurationSetupIssue("retry");
@@ -203,6 +207,7 @@ async function source(setup: Setup, progress: Progress, groupId: string) {
   const handle = profile.handle?.trim() ?? "";
   let pending = progress.wave;
   if (!pending) {
+    let savedByThisAttempt: Hex | undefined;
     const receipt = await createChainWave(config, wallet, {
       name: getProfileCurationSourceWaveName(handle),
       inDesktop,
@@ -227,7 +232,17 @@ async function source(setup: Setup, progress: Progress, groupId: string) {
       onStage: assertCurrent,
       beforeSubmit(txId, expiresAt) {
         assertCurrent();
+        // On browsers without Web Locks, another tab may have resumed
+        // while this wallet was open. A nonce redraft may replace only its own receipt.
+        const latest = loadCurationProgress(profile);
+        if (
+          latest?.group.txId !== progress.group.txId ||
+          latest.wave?.txId !== savedByThisAttempt
+        ) {
+          throw new CurationSetupIssue("busy");
+        }
         save(profile, { ...progress, wave: { txId, expiresAt } });
+        savedByThisAttempt = txId;
       },
     });
     pending = loadCurationProgress(profile)?.wave;
@@ -317,7 +332,9 @@ async function complete(setup: Setup) {
   ) {
     await setup.finish(wave, curation);
   }
-  save(profile, null);
+  const last = loadCurationProgress(profile);
+  if (last?.wave && createdWaveId(last.wave.txId) === wave.id)
+    save(profile, null);
   return {
     wave,
     curation,

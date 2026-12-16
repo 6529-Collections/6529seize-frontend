@@ -226,6 +226,25 @@ it("does not overwrite another curation selected on the same new Wave", async ()
   expect(loadCurationProgress(profile)?.wave?.txId).toBe(waveTx);
 });
 
+it("preserves a different tab's Wave receipt when signing overlaps", async () => {
+  const concurrent = word("61");
+  createWave.mockImplementationOnce(async (_, __, input) => {
+    const key = localStorage.key(0)!;
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        ...loadCurationProgress(profile),
+        wave: { txId: concurrent, expiresAt: 1200 },
+      })
+    );
+    input.beforeSubmit?.(waveTx, 1000);
+    throw new Error("must not submit");
+  });
+  await expect(run()).rejects.toMatchObject({ issue: "busy" });
+  expect(loadCurationProgress(profile)?.wave?.txId).toBe(concurrent);
+  expect(setup.finish).not.toHaveBeenCalled();
+});
+
 it("stops before any fees if the profile selection changed", async () => {
   jest
     .mocked(getProfileWave)

@@ -50,6 +50,10 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
       owner.current = null;
     };
   }, [connectedProfile?.id, activeProfileProxy]);
+  const unavailableName = (id: string) =>
+    t(locale, "profileCuration.setup.unavailableName", {
+      ending: id.slice(-6),
+    });
   const askReplacement = (message: string) =>
     new Promise<boolean>((resolve) => {
       setReplacement({ message, resolve });
@@ -155,8 +159,13 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
           wave !== action.waveId &&
           !(await askReplacement(
             curation
-              ? t(locale, "profileCuration.setup.replace", { wave, curation })
-              : t(locale, "profileCuration.setup.replaceWave", { wave })
+              ? t(locale, "profileCuration.setup.replace", {
+                  wave: unavailableName(wave),
+                  curation: unavailableName(curation),
+                })
+              : t(locale, "profileCuration.setup.replaceWave", {
+                  wave: unavailableName(wave),
+                })
           ))
         )
           return null;
