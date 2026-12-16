@@ -34,7 +34,7 @@ export function signedDetails(fields: ReadonlyMap<string, string>) {
   );
   const statements = networkStatements(fields);
   return {
-    ...(classification ? { classification } : {}),
+    ...(classification !== undefined ? { classification } : {}),
     ...(statements.length ? { statements } : {}),
   };
 }

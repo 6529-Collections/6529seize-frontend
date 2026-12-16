@@ -15,7 +15,8 @@ export default function NetworkDetails({
   if (
     !content ||
     content.imported ||
-    (!content.classification && !content.statements?.length)
+    (content.classification === undefined &&
+      (content.statements?.length ?? 0) === 0)
   )
     return null;
   return (
@@ -27,7 +28,7 @@ export default function NetworkDetails({
         {t(locale, "identityPage.networkNotice")}
       </p>
       <dl className="tw-mb-0 tw-grid tw-gap-3 tw-text-sm [overflow-wrap:anywhere]">
-        {content.classification && (
+        {content.classification !== undefined && (
           <div>
             <dt className="tw-text-iron-300">
               {t(locale, "identityPage.networkClassification")}
