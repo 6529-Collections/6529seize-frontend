@@ -151,13 +151,14 @@ beforeEach(() => {
   });
 });
 
-it("reuses the contributor cache when a category is reopened within five minutes", async () => {
+it("rereads contributors on reopen so a new block can remove a cached rating", async () => {
   const view = setup(target, "received", null);
   await screen.findByRole("link", { name: "alice" });
   expect(fetchApi).toHaveBeenCalledTimes(1);
   const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
   try {
     view.rerender(<></>);
+    rows = rows.filter((row) => row.profile.handle !== "alice");
     view.rerender(
       <RepCategoryDetails
         profile={target}
@@ -167,8 +168,11 @@ it("reuses the contributor cache when a category is reopened within five minutes
         onBusyChange={jest.fn()}
       />
     );
-    await screen.findByRole("link", { name: "alice" });
-    expect(fetchApi).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "alice" })).toBeNull()
+    );
+    expect(screen.getByRole("link", { name: "bob" })).toBeInTheDocument();
+    expect(fetchApi).toHaveBeenCalledTimes(2);
   } finally {
     clock.mockRestore();
   }
