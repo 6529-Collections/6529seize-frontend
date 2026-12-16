@@ -179,3 +179,14 @@ export function requestForgeRecovery(
     body,
   });
 }
+
+export function coordinateForgeAirdrop(
+  contract: string,
+  claim: number,
+  body: ApiDropForgeManualRequest
+) {
+  return commonApiPost<ApiDropForgeManualRequest, ApiDropForgeManualResponse>({
+    endpoint: `${claimPath(contract, claim)}/manual`,
+    body,
+  });
+}

@@ -30,6 +30,7 @@ type Status = {
   key:
     | "waitingInit"
     | "waitingPhase"
+    | "reserved"
     | "submitted"
     | "mined"
     | "waitingFinalizedSupply"

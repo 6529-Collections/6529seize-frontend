@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useEffectEvent, type RefObject } from "react";
+import type { ExecuteAirdrop } from "./airdrop-reservation";
+import { useLaunchAirdropWrites } from "./useLaunchAirdropWrites";
+import {
+  useRef,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  type RefObject,
+} from "react";
 import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { getAddress, isAddress, parseEther, type Hash } from "viem";
 import type {
@@ -21,7 +29,6 @@ import {
   runSelectedPhaseClaimAction,
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import {
-  getAirdropWritePayload,
   getMuseumReceiptHash,
   getPhaseWriteConfig,
   type RepricedClaimTransaction,
@@ -32,9 +39,7 @@ import {
   MANIFOLD_LAZY_CLAIM_CONTRACT,
   MEMES_DEPLOYER,
   NULL_ADDRESS,
-  RESEARCH_AIRDROP_ADDRESS,
 } from "@/constants/constants";
-import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 type AuthContextValue = ReturnType<typeof useAuth>;
@@ -47,7 +52,7 @@ type WaitReceiptResult = Pick<
 
 const FAILED_SUBMIT_TRANSACTION_MESSAGE = "Failed to submit transaction";
 
-interface UseLaunchClaimWritesParams {
+export interface UseLaunchClaimWritesParams {
   claimId: number;
   setToast: AuthContextValue["setToast"];
   forgeMintingChain: { id: number };
@@ -82,6 +87,7 @@ interface UseLaunchClaimWritesParams {
     label?: string,
     configPhase?: string
   ) => Promise<void>;
+  executeAirdrop: ExecuteAirdrop;
   executePayment: (write: () => void, label?: string) => Promise<void>;
   runConnectedAction: RunConnectedAction;
 }
@@ -108,9 +114,11 @@ export function useLaunchClaimWrites({
   payArtistResolvedAddressTrimmed,
   payArtistAddressValid,
   executeManual,
+  executeAirdrop,
   executePayment,
   runConnectedAction,
 }: Readonly<UseLaunchClaimWritesParams>) {
+  const submittedAction = useRef<{ hash: Hash; action: string } | null>(null);
   const claimReceipt = waitClaimWrite.data;
   const claimWriteReverted = claimReceipt?.status === "reverted";
   const { receipt: museumReceipt, rememberReceipt: rememberMuseumReceipt } =
@@ -285,109 +293,25 @@ export function useLaunchClaimWrites({
     ]
   );
 
-  const runAirdropWrite = useCallback(
-    ({
-      entries,
-      actionLabel,
-      mintingClaimAction,
-      manualCategory,
-    }: {
-      entries: Array<Partial<PhaseAirdrop>> | null;
-      actionLabel:
-        | "Airdrop Artist"
-        | "Airdrop Team"
-        | "Airdrop Network Museum"
-        | "Airdrop Subscriptions"
-        | "Airdrop to Research";
-      mintingClaimAction?: string | null;
-      manualCategory?: string;
-    }) => {
-      if (!isInitialized) {
-        setToast({
-          message: "Initialize this claim before airdropping.",
-          type: "error",
-        });
-        return;
-      }
-
-      if (!entries || entries.length === 0) {
-        setToast({
-          message: `${actionLabel} has no recipients`,
-          type: "error",
-        });
-        return;
-      }
-
-      runConnectedAction(() => {
-        const payload = getAirdropWritePayload(entries);
-        if (!payload) {
-          setToast({
-            message: `${actionLabel} has no valid recipients/amounts`,
-            type: "error",
-          });
-          return;
-        }
-        const { recipients, amounts, airdrop } = payload;
-        setClaimTxModal({ status: "confirm_wallet", actionLabel, airdrop });
-        pendingMintingClaimActionRef.current = mintingClaimAction ?? null;
-
-        void runManual(
-          () =>
-            claimWrite.writeContract({
-              address: MANIFOLD_LAZY_CLAIM_CONTRACT as `0x${string}`,
-              abi: MEMES_MANIFOLD_PROXY_ABI,
-              chainId: forgeMintingChain.id,
-              functionName: "airdrop",
-              args: [
-                forgeMintingContract,
-                BigInt(claimId),
-                recipients,
-                amounts,
-              ],
-            }),
-          actionLabel,
-          manualCategory ?? mintingClaimAction ?? actionLabel
-        );
-      });
+  const setPendingAirdrop = useCallback(
+    (action: string | null) => {
+      pendingMintingClaimActionRef.current = action;
     },
-    [
-      isInitialized,
-      setToast,
-      claimWrite,
-      runManual,
-      forgeMintingChain.id,
-      forgeMintingContract,
-      claimId,
-      runConnectedAction,
-    ]
+    [pendingMintingClaimActionRef]
   );
-  const runResearchAirdropWrite = useCallback(
-    (mintingClaimAction: string | null) => {
-      if (!isInitialized) {
-        setToast({
-          message: "Initialize this claim before airdropping.",
-          type: "error",
-        });
-        return;
-      }
-      if (researchAirdropCount <= 0) {
-        setToast({
-          message: "No research airdrop is needed.",
-          type: "error",
-        });
-        return;
-      }
-
-      runAirdropWrite({
-        entries: [
-          { wallet: RESEARCH_AIRDROP_ADDRESS, amount: researchAirdropCount },
-        ],
-        actionLabel: "Airdrop to Research",
-        mintingClaimAction,
-      });
-    },
-    [isInitialized, researchAirdropCount, runAirdropWrite, setToast]
-  );
+  const { runAirdropWrite, runResearchAirdropWrite } = useLaunchAirdropWrites({
+    isInitialized,
+    setToast,
+    claimWrite,
+    executeAirdrop,
+    setPendingAirdrop,
+    setClaimTxModal,
+    forgeMintingChain,
+    forgeMintingContract,
+    claimId,
+    runConnectedAction,
+    researchAirdropCount,
+  });
   const runPayArtistWrite = useCallback(
     (mintingClaimAction: string | null) => {
       if (payArtistAddressLoading) {
@@ -626,6 +550,16 @@ export function useLaunchClaimWrites({
   useEffect(() => {
     const txHash = claimWrite.data;
     if (!txHash) return;
+    if (
+      pendingMintingClaimActionRef.current &&
+      claimWrite.variables.functionName === "airdrop"
+    ) {
+      submittedAction.current = {
+        hash: txHash,
+        action: pendingMintingClaimActionRef.current,
+      };
+      pendingMintingClaimActionRef.current = null;
+    }
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "submitted",
@@ -633,7 +567,12 @@ export function useLaunchClaimWrites({
       txHash,
       actionLabel: prev?.actionLabel,
     }));
-  }, [claimWrite.data]);
+  }, [
+    claimWrite.data,
+    claimWrite.variables?.functionName,
+    pendingMintingClaimActionRef,
+    setClaimTxModal,
+  ]);
 
   useEffect(() => {
     const txHash = payArtistWrite.data;
@@ -649,8 +588,11 @@ export function useLaunchClaimWrites({
   const handleConfirmedClaim = useEffectEvent((txHash: Hash) => {
     if (handledClaimWriteSuccessTxHashRef.current === txHash) return;
     handledClaimWriteSuccessTxHashRef.current = txHash;
-    const pendingMintingClaimAction = pendingMintingClaimActionRef.current;
-    pendingMintingClaimActionRef.current = null;
+    const pendingMintingClaimAction =
+      submittedAction.current?.hash === txHash
+        ? submittedAction.current.action
+        : null;
+    submittedAction.current = null;
     const isMuseum =
       pendingMintingClaimAction === NETWORK_MUSEUM_AIRDROP_ACTION;
     const confirmedHash = getMuseumReceiptHash(
@@ -719,12 +661,8 @@ export function useLaunchClaimWrites({
   useEffect(() => {
     const txHash = claimWrite.data;
     if (!txHash || (!waitClaimWrite.error && !claimWriteReverted)) return;
-    if (
-      claimWriteReverted ||
-      pendingMintingClaimActionRef.current !==
-        String(NETWORK_MUSEUM_AIRDROP_ACTION)
-    )
-      pendingMintingClaimActionRef.current = null;
+    if (claimWriteReverted && submittedAction.current?.hash === txHash)
+      submittedAction.current = null;
     if (handledClaimWriteErrorTxHashRef.current === txHash) return;
     handledClaimWriteErrorTxHashRef.current = txHash;
     setClaimTxModal((prev) => ({
@@ -739,7 +677,6 @@ export function useLaunchClaimWrites({
     waitClaimWrite.error,
     claimWriteReverted,
     handledClaimWriteErrorTxHashRef,
-    pendingMintingClaimActionRef,
     setClaimTxModal,
   ]);
 

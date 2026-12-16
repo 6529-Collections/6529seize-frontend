@@ -35,7 +35,7 @@ function testClaimWrite(
   } as const;
   const idle = {
     writeContract,
-    writeContractAsync: jest.fn(),
+    writeContractAsync: writeContract,
     reset: jest.fn(),
     context: undefined,
     submittedAt: 0,
@@ -118,6 +118,10 @@ function useTestWrites({
     payArtistAmountWei: null,
     payArtistResolvedAddressTrimmed: "",
     payArtistAddressValid: false,
+    executeAirdrop: async (_batch, write) => {
+      if (failManual) throw new Error("Manual coordination failed");
+      await write();
+    },
     executeManual: async (write) => {
       if (failManual) throw new Error("Manual coordination failed");
       write();
@@ -141,6 +145,9 @@ describe("airdrop transaction summaries", () => {
       act(() => {
         result.current.actions.runAirdropWrite({
           actionLabel,
+          ...(actionLabel === "Airdrop Subscriptions"
+            ? { manualCategory: "phase0" }
+            : {}),
           entries: [
             { wallet: WALLET_A, amount: 1 },
             { wallet: WALLET_B, amount: 3 },
@@ -162,6 +169,27 @@ describe("airdrop transaction summaries", () => {
       );
     }
   );
+
+  it("does not apply an earlier Museum receipt timeout to another transaction", () => {
+    const { result, rerender } = renderHook(useTestWrites, {
+      initialProps: {},
+    });
+    act(() => {
+      result.current.actions.runAirdropWrite({
+        actionLabel: "Airdrop Network Museum",
+        mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+        entries: [{ wallet: WALLET_A, amount: 1 }],
+      });
+    });
+    act(() =>
+      rerender({ data: "0x111", receiptError: new Error("RPC timeout") })
+    );
+    act(() =>
+      rerender({ data: "0x222", receiptSuccess: true, receiptHash: "0x222" })
+    );
+    expect(updateMintingClaimAction).not.toHaveBeenCalled();
+    expect(result.current.actions.museumReceipt).toBeUndefined();
+  });
 
   it("recognizes a Museum receipt after a transient wait error and restores it after remounting", async () => {
     updateMintingClaimAction.mockRejectedValueOnce(

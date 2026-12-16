@@ -1,3 +1,8 @@
+import { AirdropReservations } from "@/components/drop-forge/launch/useAirdropReservations";
+import {
+  ApiDropForgeAirdropReservationStateEnum as State,
+  type ApiDropForgeAirdropReservation as Reservation,
+} from "@/generated/models/ApiDropForgeAirdropReservation";
 import { useLaunchClaimModalActions } from "@/components/drop-forge/launch/useLaunchClaimModalActions";
 import { useLaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
 import { DropForgePhase0AirdropsSection } from "@/components/drop-forge/launch/view/airdrop-sections";
@@ -70,7 +75,8 @@ function openPhase0(
     | "needsReview"
     | "transactionVerified"
     | "reverted"
-    | false = false
+    | false = false,
+  rows: Reservation[] = []
 ) {
   const runAirdropWrite = jest.fn();
   function Phase0() {
@@ -129,7 +135,13 @@ function openPhase0(
       />
     );
   }
-  render(<Phase0 />);
+  render(
+    <AirdropReservations.Provider
+      value={{ rows, chainId: 1, recover: jest.fn() }}
+    >
+      <Phase0 />
+    </AirdropReservations.Provider>
+  );
   return { runAirdropWrite };
 }
 
@@ -177,7 +189,7 @@ it("disables the Museum send after completion", () => {
   expect(write).not.toHaveBeenCalled();
 });
 
-it("shows a verified manual send without offering to undo the receipt", async () => {
+it("restores the completion control after a verified receipt is persisted", async () => {
   const { runAirdropWrite } = openPhase0(
     ApiMemesAirdropPolicy.NetworkMuseum,
     false,
@@ -203,8 +215,8 @@ it("shows a verified manual send without offering to undo the receipt", async ()
     screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
   ).toBeDisabled();
   expect(
-    screen.queryByLabelText("Network Museum completed")
-  ).not.toBeInTheDocument();
+    await screen.findByLabelText("Network Museum completed")
+  ).toBeInTheDocument();
 });
 
 it("can save a missing completion flag after reloading a verified plan", async () => {
@@ -246,7 +258,7 @@ it("offers completion retry with a confirmed receipt after an earlier transfer r
   fireEvent.click(save);
   await waitFor(() => {
     expect(showErrorToast).toHaveBeenCalledWith(
-      "Could not save Museum completion. Service unavailable"
+      "Saving Museum completion failed. Service unavailable"
     );
     expect(save).toBeEnabled();
   });
@@ -286,3 +298,46 @@ it("uses the settled backend hash even when this browser remembers a different r
     `https://etherscan.io/tx/${recordedTransactionHash}`
   );
 });
+
+it.each([
+  [State.Reserved, "Awaiting wallet"],
+  [State.Submitted, "Submitted"],
+  [State.Confirmed, "Completed manually"],
+] as const)(
+  "shows a %s manual batch after reload without blocking Artist",
+  (state, label) => {
+    const { runAirdropWrite } = openPhase0(
+      ApiMemesAirdropPolicy.NetworkMuseum,
+      false,
+      false,
+      false,
+      [
+        {
+          id: "batch",
+          batches: [
+            { action: "NETWORK_MUSEUM_AIRDROP", recipients: [allocation] },
+          ],
+          owned: true,
+          state,
+          ...(state === State.Reserved ? {} : { hash: transactionHash }),
+        },
+      ]
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /airdrop artist/i })
+    ).toBeEnabled();
+    if (state === State.Reserved)
+      expect(
+        screen.getByRole("button", { name: "Register transaction" })
+      ).toBeVisible();
+    if (state === State.Confirmed)
+      expect(
+        screen.getByRole("button", { name: "Save Museum completion" })
+      ).toBeEnabled();
+    expect(runAirdropWrite).not.toHaveBeenCalled();
+  }
+);

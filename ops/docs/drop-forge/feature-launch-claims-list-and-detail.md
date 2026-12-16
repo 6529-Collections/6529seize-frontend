@@ -177,7 +177,8 @@ plan; Launch exposes progress and transaction recovery controls.
 - Airdrops:
   - For a claim with **Airdrop Policy: Network Museum**, Phase 0 shows a
     separate **Network Museum** action for one copy. Launch admins can send it
-    after initialization, and automatic launch progress tracks its transaction.
+    after initialization. The recipient is the wallet saved when the claim
+    was created. Later ENS changes apply to future claims.
   - `Phase 0` can expose `Artist Airdrops` and `Team Airdrops` with separate
     address/total summaries.
   - Subscription airdrops can appear per phase with address-count and total
@@ -187,8 +188,15 @@ plan; Launch exposes progress and transaction recovery controls.
   - Launch-authorized wallets can get `Completed` toggles beside artist, team,
     subscription, and research airdrop sections when the backend exposes
     tracked action names.
-  - Successful airdrops auto-mark the matched tracked action complete; the same
-    toggle can also be flipped manually.
+  - Before opening the wallet, Launch reserves the recipients for that
+    airdrop. This also applies with automation off. Another admin can send a
+    different batch while yours is pending.
+  - **Awaiting wallet** means a batch is reserved. If you already sent it
+    and the hash is missing, use **Register transaction** with the sending
+    wallet. After a reload, Launch retries any locally saved submission.
+  - **Submitted** means Launch is verifying the transaction. A confirmed send
+    stays protected even if you change the **Completed** toggle. You can try
+    again after rejecting the wallet prompt or after a verified revert.
   - `Airdrop to Research` uses the target edition-size delta to compute the
     research quantity.
   - The research target field defaults to `310` unless the claim max is lower;

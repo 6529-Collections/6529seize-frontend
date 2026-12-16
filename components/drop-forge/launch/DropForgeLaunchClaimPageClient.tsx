@@ -1,6 +1,10 @@
 "use client";
 
 import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims-api";
+import {
+  AirdropReservations,
+  useAirdropReservations,
+} from "./useAirdropReservations";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
 import { withLocalManualSubmission } from "./DropForgeInlineStatus";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
@@ -236,6 +240,13 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistResolvedAddressTrimmed,
     payArtistAddressValid,
   ]);
+  const reservations = useAirdropReservations({
+    contract: forgeMintingContract,
+    chainId: forgeMintingChain.id,
+    claim: claimId,
+    fingerprint: connectedActionContextFingerprint,
+    enabled: canAccessLaunchPage && !!claim,
+  });
   const coordinateWrites = coordinateManualWrites || automaticLaunchEnabled;
   const {
     execute: executeManual,
@@ -343,6 +354,7 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistAddressValid,
     runConnectedAction,
     executeManual,
+    executeAirdrop: reservations.execute,
     executePayment,
   });
 
@@ -358,7 +370,7 @@ export default function DropForgeLaunchClaimPageClient({
   }
 
   return (
-    <>
+    <AirdropReservations.Provider value={reservations.value}>
       <DropForgeLaunchClaimPageView
         pageTitle={pageTitle}
         craftHref={`/drop-forge/craft/${claimId}`}
@@ -475,6 +487,6 @@ export default function DropForgeLaunchClaimPageClient({
         onClose={closeActiveTxModal}
         showAirdropSummary={coordinateWrites}
       />
-    </>
+    </AirdropReservations.Provider>
   );
 }

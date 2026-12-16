@@ -11,11 +11,16 @@
  * Do not edit the class manually.
  */
 
+import { ApiDropForgeAirdropBatch } from '../models/ApiDropForgeAirdropBatch';
 import { HttpFile } from '../http/http';
 
 export class ApiDropForgeManualRequest {
     'action'?: ApiDropForgeManualRequestActionEnum;
     'operation': ApiDropForgeManualRequestOperationEnum;
+    /**
+    * Allocations to reserve together before prompting the wallet.
+    */
+    'batches'?: Array<ApiDropForgeAirdropBatch>;
     'lease_id'?: string;
     'hash'?: string;
 
@@ -34,6 +39,12 @@ export class ApiDropForgeManualRequest {
             "name": "operation",
             "baseName": "operation",
             "type": "ApiDropForgeManualRequestOperationEnum",
+            "format": ""
+        },
+        {
+            "name": "batches",
+            "baseName": "batches",
+            "type": "Array<ApiDropForgeAirdropBatch>",
             "format": ""
         },
         {
@@ -71,6 +82,10 @@ export enum ApiDropForgeManualRequestActionEnum {
 export enum ApiDropForgeManualRequestOperationEnum {
     Begin = 'BEGIN',
     Submit = 'SUBMIT',
-    Cancel = 'CANCEL'
+    Cancel = 'CANCEL',
+    ReserveAirdrop = 'RESERVE_AIRDROP',
+    RecordAirdrop = 'RECORD_AIRDROP',
+    RejectAirdrop = 'REJECT_AIRDROP',
+    AirdropStatus = 'AIRDROP_STATUS'
 }
 

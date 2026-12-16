@@ -11,9 +11,11 @@
  * Do not edit the class manually.
  */
 
+import { ApiDropForgeAirdropReservation } from '../models/ApiDropForgeAirdropReservation';
 import { HttpFile } from '../http/http';
 
 export class ApiDropForgeManualResponse {
+    'reservations'?: Array<ApiDropForgeAirdropReservation>;
     /**
     * Null explicitly permits legacy manual work when automation is disabled or the claim is unmanaged. Conflicts on a managed claim reject BEGIN with 409.
     */
@@ -24,6 +26,12 @@ export class ApiDropForgeManualResponse {
     static readonly mapping: {[index: string]: string} | undefined = undefined;
 
     static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
+        {
+            "name": "reservations",
+            "baseName": "reservations",
+            "type": "Array<ApiDropForgeAirdropReservation>",
+            "format": ""
+        },
         {
             "name": "lease_id",
             "baseName": "lease_id",

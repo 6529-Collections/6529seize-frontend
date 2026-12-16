@@ -102,7 +102,10 @@ The Memes token distribution outputs.
 - For a claim with **Airdrop Policy: Network Museum**, the **Network Museum** row
   shows one fixed copy and replaces **Team Airdrops**. Finalization and the
   published airdrop CSV include that copy. Saving edition size in Craft before or
-  after EMMA gives the same fixed allocation.
+  after EMMA gives the same fixed allocation. Claim creation looks up
+  `thememes.networkmuseum.6529.eth` on Ethereum mainnet once and saves
+  the wallet for that claim. If the lookup fails, retry preparation after
+  the name resolves. Existing claims keep their saved wallet.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
   - max `500MB` per file.
