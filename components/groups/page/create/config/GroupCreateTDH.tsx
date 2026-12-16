@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   GROUP_CREATE_PANEL_STYLES,
   GROUP_CREATE_TITLE_STYLES,
@@ -20,6 +21,14 @@ export default function GroupCreateTDH({
   const legacy =
     (tdh.min !== null || tdh.max !== null) &&
     tdh.inclusion_strategy !== ApiGroupTdhInclusionStrategy.Tdh;
+  const panel = useRef<HTMLDivElement>(null);
+  const wasLegacy = useRef(legacy);
+  useEffect(() => {
+    if (wasLegacy.current && !legacy) {
+      panel.current?.querySelector("input")?.focus();
+    }
+    wasLegacy.current = legacy;
+  }, [legacy]);
   const saveLimit = (min: number | null) =>
     setTDH({
       ...tdh,
@@ -27,7 +36,7 @@ export default function GroupCreateTDH({
       inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
     });
   return (
-    <div className={GROUP_CREATE_PANEL_STYLES}>
+    <div ref={panel} className={GROUP_CREATE_PANEL_STYLES}>
       <div className="tw-mb-4">
         <p className={GROUP_CREATE_TITLE_STYLES}>
           {t(locale, "network.groupFilter.tdh")}

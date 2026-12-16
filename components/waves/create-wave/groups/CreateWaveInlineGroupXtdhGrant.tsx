@@ -4,6 +4,10 @@ import Button from "@/components/utils/button/Button";
 import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
 import type { ApiCreateGroupDescription } from "@/generated/models/ApiCreateGroupDescription";
 
+function focusConfirmation(node: HTMLParagraphElement | null) {
+  node?.focus();
+}
+
 export default function CreateWaveInlineGroupXtdhGrant({
   beneficiaryGrantId,
   beneficiaryGrantMatchMode,
@@ -15,7 +19,11 @@ export default function CreateWaveInlineGroupXtdhGrant({
 }) {
   const locale = useBrowserLocale();
   if (!beneficiaryGrantId?.trim()) {
-    return <p role="status">{t(locale, "network.groupFilter.grantRemoved")}</p>;
+    return (
+      <p role="status" tabIndex={-1} ref={focusConfirmation}>
+        {t(locale, "network.groupFilter.grantRemoved")}
+      </p>
+    );
   }
   return (
     <div className="tw-space-y-3 tw-text-sm tw-text-iron-200">
@@ -25,7 +33,12 @@ export default function CreateWaveInlineGroupXtdhGrant({
           ? t(locale, "network.groupFilter.allTokens")
           : t(locale, "network.groupFilter.anyToken")}
       </p>
-      <p className="tw-break-all tw-font-mono">{beneficiaryGrantId}</p>
+      <dl>
+        <dt>{t(locale, "network.groupFilter.grantId")}</dt>
+        <dd className="tw-m-0 tw-break-all tw-font-mono">
+          {beneficiaryGrantId}
+        </dd>
+      </dl>
       <Button variant="destructiveOutline" size="sm" onClick={onRemove}>
         {t(locale, "network.groupFilter.removeGrantRule")}
       </Button>

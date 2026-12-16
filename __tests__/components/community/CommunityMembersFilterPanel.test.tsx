@@ -188,14 +188,14 @@ it("preserves common criteria while visiting advanced criteria and submits the e
     "10"
   );
   await openCriterion(user, "TDH");
-  expect(screen.queryByRole("tab", {name: /xTDH/})).toBeNull();
+  expect(screen.queryByRole("tab", { name: /xTDH/ })).toBeNull();
   await user.type(
     screen.getByRole("spinbutton", { name: "TDH at least" }),
     "100"
   );
-  expect(
-    screen.getByRole("spinbutton", { name: "TDH at least" })
-  ).toHaveValue(100);
+  expect(screen.getByRole("spinbutton", { name: "TDH at least" })).toHaveValue(
+    100
+  );
   await openCriterion(user, "Identities");
   expect(screen.getByRole("region", { name: "Identities" })).toBeVisible();
   expect(
@@ -243,6 +243,38 @@ it("preserves common criteria while visiting advanced criteria and submits the e
       }),
     })
   );
+});
+
+it("requires conversion before previewing or saving a combined limit", async () => {
+  const user = userEvent.setup();
+  const saved = {
+    id: "legacy",
+    name: "Combined",
+    group: {
+      ...createEmptyInlineGroupPayload().group,
+      tdh: { min: 3, max: null, inclusion_strategy: "BOTH" },
+    },
+  } as unknown as ApiGroupFull;
+  renderPanel({
+    selectedGroup: saved,
+    selectedGroupIncludedWallets: [],
+    selectedGroupExcludedWallets: [],
+  });
+  const save = () =>
+    screen.getByRole("button", { name: "Create and use new group" });
+  const previews = () =>
+    screen.getAllByRole("button", { name: "View members" });
+  expect(save()).toBeDisabled();
+  expect(previews()).toHaveLength(1);
+  await openCriterion(user, "TDH Configured");
+  await user.click(screen.getByRole("button", { name: "Count TDH alone" }));
+  expect(
+    screen.getByRole("spinbutton", { name: "TDH at least" })
+  ).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(save()).toBeEnabled();
+  expect(previews()).toHaveLength(2);
+  expect(saved.group.tdh.inclusion_strategy).toBe("BOTH");
 });
 
 it("prefills a saved group, keeps both previews, and does not change the original group", async () => {

@@ -789,6 +789,9 @@ describe("CreateWaveGroupInlinePanel", () => {
     );
     await user.click(screen.getByRole("button", { name: "Remove grant rule" }));
     expect(
+      screen.getByText("You removed the xTDH grant rule from this draft.")
+    ).toHaveFocus();
+    expect(
       screen.queryByRole("button", { name: /xTDH Grant/ })
     ).not.toBeInTheDocument();
     expect(save).toBeDisabled();
