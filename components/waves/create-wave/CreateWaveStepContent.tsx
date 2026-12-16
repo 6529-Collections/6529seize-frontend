@@ -31,6 +31,7 @@ export default function CreateWaveStepContent({
   onCriteriaReplacementChange,
   onGroupResolutionChange,
   onInlineGroupCreate,
+  inlineGroupCreateOff = null,
   stepOverride,
 }: {
   readonly controller: WaveConfigController;
@@ -61,6 +62,8 @@ export default function CreateWaveStepContent({
   readonly onInlineGroupCreate: (
     payload: ApiCreateGroup
   ) => Promise<ApiGroupFull | null>;
+  /** Set when groups can't be made in this form: what a create press says. */
+  readonly inlineGroupCreateOff?: string | null | undefined;
 }) {
   const {
     config,
@@ -132,6 +135,7 @@ export default function CreateWaveStepContent({
           onCriteriaReplacementChange={onCriteriaReplacementChange}
           onGroupResolutionChange={onGroupResolutionChange}
           onInlineGroupCreate={onInlineGroupCreate}
+          inlineCreateOff={inlineGroupCreateOff}
           setDropsAdminCanDelete={setDropsAdminCanDelete}
         />
       );
