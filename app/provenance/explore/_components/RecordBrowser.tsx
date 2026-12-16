@@ -28,7 +28,6 @@ import {
 } from "@/lib/provenance-site/explorer";
 import {
   BUTTON,
-  CARD,
   ERROR_TEXT,
   H2,
   H3,
@@ -36,7 +35,6 @@ import {
   INPUT,
   LABEL,
   MONO,
-  NOTICE,
   SMALL,
 } from "../../_components/ui";
 import { CheckBadge, CheckDetail, type CheckState } from "./CheckResult";
@@ -256,9 +254,9 @@ function VersionHistory({
         {tr("provenance.explorer.history.heading")}
       </h4>
       {load.status === "loading" ? (
-        <p className={SMALL} role="status">
+        <output className={`${SMALL} empty:tw-sr-only`}>
           {tr("provenance.explorer.history.loading")}
-        </p>
+        </output>
       ) : null}
       {load.status === "error" ? (
         <RetryRow
@@ -276,7 +274,7 @@ function VersionHistory({
         </p>
       ) : null}
       {load.status === "ready" ? (
-        <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+        <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
           {[...load.value].reverse().map((version) => (
             <VersionItem
               key={version.version}
@@ -332,20 +330,22 @@ function RecordRow({
     latest === undefined ? IDLE : stateOf(checks, summary.id, latest.version);
   const deletion = deletionKey(summary);
   return (
-    <li className="tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-p-3 sm:tw-p-4">
-      <div className="tw-flex tw-flex-col tw-gap-1">
-        <h3 className={`${H3} tw-break-words`}>{rowLabel(summary)}</h3>
+    <li className="tw-grid tw-min-w-0 tw-gap-x-4 tw-gap-y-2 tw-border-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 lg:tw-grid-cols-[minmax(0,1fr)_auto]">
+      <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
+        <h3 className={`${H3} tw-[overflow-wrap:anywhere] tw-break-words`}>
+          {rowLabel(summary)}
+        </h3>
         <p className={SMALL}>
           <span className="tw-text-iron-400">
             {tr("provenance.explorer.records.type")}:{" "}
           </span>
-          {type}
-        </p>
-        <p className={SMALL}>
-          {tr("provenance.explorer.records.version", {
-            version: integer(latest?.version ?? subject.versionCount),
-            count: integer(subject.versionCount),
-          })}
+          <span className="tw-break-all tw-font-mono tw-text-xs">{type}</span>
+          <span className="tw-ms-2">
+            {tr("provenance.explorer.records.version", {
+              version: integer(latest?.version ?? subject.versionCount),
+              count: integer(subject.versionCount),
+            })}
+          </span>
           {deletion === null ? null : (
             <span className="tw-text-red-200 tw-ml-2 tw-font-semibold">
               {tr(deletion)}
@@ -380,10 +380,13 @@ function RecordRow({
           )}
         </button>
       </div>
-      <div aria-live="polite">
+      <div aria-live="polite" className="tw-col-span-full empty:tw-sr-only">
         <CheckDetail state={state} />
       </div>
-      <div id={historyId}>
+      <div
+        id={historyId}
+        className="tw-col-span-full tw-min-w-0 empty:tw-hidden"
+      >
         {open ? (
           <VersionHistory
             client={client}
@@ -399,10 +402,12 @@ function RecordRow({
 }
 
 function FindRecord({
+  searching,
   finding,
   onFind,
   onClear,
 }: Readonly<{
+  searching: boolean;
   finding: boolean;
   onFind: (subjectId: Hex) => void;
   onClear: () => void;
@@ -423,10 +428,10 @@ function FindRecord({
       <label htmlFor={id} className={LABEL}>
         {tr("provenance.explorer.records.find")}
       </label>
-      <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row">
+      <div className="tw-flex tw-flex-wrap tw-gap-2">
         <input
           id={id}
-          className={`${INPUT} tw-font-mono`}
+          className={`${INPUT} tw-min-w-0 tw-font-mono sm:tw-flex-1`}
           value={text}
           spellCheck={false}
           autoComplete="off"
@@ -437,17 +442,19 @@ function FindRecord({
         <button type="submit" className={BUTTON} disabled={finding}>
           {tr("provenance.explorer.records.findButton")}
         </button>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={() => {
-            setText("");
-            setInvalid(false);
-            onClear();
-          }}
-        >
-          {tr("provenance.explorer.records.findBack")}
-        </button>
+        {searching && (
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() => {
+              setText("");
+              setInvalid(false);
+              onClear();
+            }}
+          >
+            {tr("provenance.explorer.records.findBack")}
+          </button>
+        )}
       </div>
       <p id={`${id}-hint`} className={invalid ? ERROR_TEXT : HINT}>
         {tr(
@@ -538,9 +545,9 @@ function PageCheck({
       >
         {tr("provenance.explorer.records.checkPage")}
       </button>
-      <p className={SMALL} role="status">
+      <output className={`${SMALL} empty:tw-sr-only`}>
         {batchText(batch)}
-      </p>
+      </output>
     </div>
   );
 }
@@ -604,9 +611,9 @@ function ListStatus({
 }>) {
   if (load.status === "loading") {
     return (
-      <p className={SMALL} role="status">
+      <output className={`${SMALL} empty:tw-sr-only`}>
         {tr("provenance.explorer.records.loading")}
-      </p>
+      </output>
     );
   }
   if (load.status === "error") {
@@ -619,9 +626,9 @@ function ListStatus({
   }
   if (searching && load.value.length === 0) {
     return (
-      <p role="status" className={SMALL}>
+      <output className={SMALL}>
         {tr("provenance.explorer.records.findNone")}
-      </p>
+      </output>
     );
   }
   return null;
@@ -665,25 +672,32 @@ function RecordPages({
 
   return (
     <>
-      <FindRecord
-        finding={search !== null && load.status === "loading"}
-        onFind={(subjectId) =>
-          setSearch((current) => ({
-            subjectId,
-            attempt: (current?.attempt ?? 0) + 1,
-          }))
-        }
-        onClear={() => setSearch(null)}
-      />
-      <p className={NOTICE}>{tr("provenance.explorer.records.checkLimit")}</p>
-      <PageCheck key={listKey} summaries={shown} run={run} />
+      <div className="tw-grid tw-min-w-0 tw-items-start tw-gap-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:tw-gap-8">
+        <FindRecord
+          searching={search !== null}
+          finding={search !== null && load.status === "loading"}
+          onFind={(subjectId) =>
+            setSearch((current) => ({
+              subjectId,
+              attempt: (current?.attempt ?? 0) + 1,
+            }))
+          }
+          onClear={() => setSearch(null)}
+        />
+        <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center lg:tw-flex-col lg:tw-items-start lg:tw-pt-7">
+          <PageCheck key={listKey} summaries={shown} run={run} />
+          <p className={`${HINT} tw-max-w-xl`}>
+            {tr("provenance.explorer.records.checkLimit")}
+          </p>
+        </div>
+      </div>
       <ListStatus
         load={load}
         searching={search !== null}
         onRetry={() => setAttempt((n) => n + 1)}
       />
       {shown.length === 0 ? null : (
-        <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+        <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
           {shown.map((summary) => (
             <RecordRow
               key={summary.id}
@@ -720,9 +734,9 @@ export default function RecordBrowser({
   return (
     <section
       aria-labelledby="explorer-records-heading"
-      className={`${CARD} tw-flex tw-flex-col tw-gap-4`}
+      className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-iron-700 tw-pt-5"
     >
-      <div className="tw-flex tw-flex-col tw-gap-1">
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1">
         <h2 id="explorer-records-heading" className={H2}>
           {tr("provenance.explorer.records.heading")}{" "}
           <span className="tw-font-normal tw-tabular-nums tw-text-iron-400">

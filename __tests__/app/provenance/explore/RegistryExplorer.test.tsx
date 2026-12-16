@@ -12,6 +12,7 @@ import type {
 import {
   checkVersion,
   explorerClient,
+  readRecordById,
   readRecordPage,
   readRegistryView,
   type RegistryView,
@@ -26,6 +27,7 @@ jest.mock("@/lib/provenance-site/explorer", () => ({
   ...jest.requireActual("@/lib/provenance-site/explorer"),
   explorerClient: jest.fn(() => ({})),
   readRegistryView: jest.fn(),
+  readRecordById: jest.fn(),
   readRecordPage: jest.fn(),
   readHistory: jest.fn(),
   checkVersion: jest.fn(),
@@ -152,17 +154,21 @@ describe("RegistryExplorer", () => {
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
 
     expect(await screen.findByText("Safe, 2 of 3 signers")).toBeInTheDocument();
-    expect(readRegistryView).toHaveBeenCalledWith(
-      expect.anything(),
-      1,
-      MUSEUM
-    );
+    expect(readRegistryView).toHaveBeenCalledWith(expect.anything(), 1, MUSEUM);
     // The read made on arrival keeps the link the visitor came with.
     expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText("Release", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText("Record", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText("Version", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText("Deletions", { selector: "dt" })).toBeVisible();
+    expect(screen.getByText(/Finalized block 12,300,000/u)).toBeVisible();
+    expect(screen.getByText("Safe, 2 of 3 signers")).not.toBeVisible();
+    expect(screen.getByText("Catalog release 1")).not.toBeVisible();
+    await userEvent.click(screen.getByText("Registry details"));
+    await userEvent.click(screen.getByText("Releases and registrations"));
+    expect(screen.getByText("Catalog release 1")).toBeVisible();
     const summarySection = screen.getByRole("region", { name: "Registry" });
-    expect(
-      within(summarySection).getByText("v1.0.0")
-    ).toBeInTheDocument();
+    expect(within(summarySection).getByText("v1.0.0")).toBeInTheDocument();
     expect(
       within(summarySection).getByRole("link", {
         name: "Source code of v1.0.0",
@@ -174,6 +180,53 @@ describe("RegistryExplorer", () => {
     expect(screen.getByText("Catalog release 1")).toBeInTheDocument();
     expect(screen.getAllByText("PRV_ENTITY").length).toBeGreaterThan(0);
     expect(await screen.findByText("Casey Reas")).toBeInTheDocument();
+  });
+
+  it("copies the selected address and leaves the original link intact", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await user.click(
+      await screen.findByRole("button", { name: "Copy address" })
+    );
+    expect(await navigator.clipboard.readText()).toBe(MUSEUM);
+    expect(screen.getByText("Copied")).toBeVisible();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("offers a return to the record list only during a subject search", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    jest.mocked(readRecordById).mockResolvedValue(null);
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByText("Casey Reas");
+    expect(
+      screen.queryByRole("button", { name: "Back to all records" })
+    ).toBeNull();
+    const input = screen.getByLabelText("Find a record by subject ID");
+    await user.click(input);
+    await user.paste(SUBJECT);
+    await user.click(screen.getByRole("button", { name: "Find" }));
+    expect(
+      await screen.findByText(
+        "The registry has no record with this subject ID."
+      )
+    ).toBeVisible();
+    expect(readRecordById).toHaveBeenCalledWith(
+      expect.anything(),
+      MUSEUM,
+      SUBJECT,
+      12_300_000n
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Back to all records" })
+    );
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+    expect(input).toHaveValue("");
   });
 
   it("checks every record on the page and counts the results", async () => {
@@ -248,6 +301,70 @@ describe("RegistryExplorer", () => {
     );
   });
 
+  it("labels a non-finalized block and preserves the live region after loading", async () => {
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: view({ block: { number: 12_300_000n, finalized: false } }),
+    });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    const status = screen
+      .getByText("Reading the registry…")
+      .closest('[aria-live="polite"]');
+    expect(status).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Ethereum · Newest block 12,300,000.*reorganization/u
+      )
+    ).toBeVisible();
+    expect(status).toBeInTheDocument();
+    expect(status).not.toHaveClass("empty:tw-hidden");
+  });
+
+  it("retains the listed registry when retrying with the original endpoint", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockRejectedValueOnce(new ChainMismatchError(1, 11155111))
+      .mockResolvedValueOnce({ status: "ok", view: view() });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Read the registry" }));
+    expect(
+      await screen.findByRole("heading", { name: "6529 Network Museum" })
+    ).toBeVisible();
+    expect(screen.getByLabelText("RPC endpoint")).toBeVisible();
+    expect(screen.queryByText(/Custom RPC endpoint:/u)).toBeNull();
+  });
+
+  it("keeps endpoint corrections visible when retrying a failed read", async () => {
+    const user = userEvent.setup();
+    let complete!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    jest
+      .mocked(readRegistryView)
+      .mockRejectedValueOnce(new ChainMismatchError(1, 11155111))
+      .mockImplementationOnce(async () => {
+        await pending;
+        return { status: "ok", view: view() };
+      });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByRole("alert");
+    const rpc = screen.getByLabelText("RPC endpoint");
+    await user.clear(rpc);
+    await user.paste("https://rpc.example.org/mainnet");
+    await user.click(screen.getByRole("button", { name: "Read the registry" }));
+    expect(screen.getByText("Reading the registry…")).toBeVisible();
+    expect(screen.getByLabelText("Registry address")).toBeVisible();
+    complete();
+    expect(
+      await screen.findByRole("heading", { name: "Custom registry" })
+    ).toBeVisible();
+    expect(rpc).toBeVisible();
+    expect(rpc).toHaveValue("https://rpc.example.org/mainnet");
+  });
+
   it("says when the endpoint serves another chain", async () => {
     jest
       .mocked(readRegistryView)
@@ -258,6 +375,7 @@ describe("RegistryExplorer", () => {
         "The endpoint serves chain 11155111, and the network chosen is chain 1. Enter an endpoint for chain 1 and read again."
       )
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("Registry address")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Read again" })
     ).toBeInTheDocument();
@@ -284,6 +402,7 @@ describe("RegistryExplorer", () => {
       .mockResolvedValue({ status: "ok", view: view() });
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Safe, 2 of 3 signers");
+    await userEvent.click(screen.getByText("Custom registry or RPC endpoint"));
     const input = screen.getByLabelText("Registry address");
     await userEvent.clear(input);
     await userEvent.type(input, "0x1234");
@@ -307,9 +426,9 @@ describe("RegistryExplorer", () => {
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Safe, 2 of 3 signers");
 
-    const known = screen.getByRole("region", { name: "Known registries" });
+    const known = screen.getByRole("group", { name: "Known registries" });
     const independent = within(
-      screen.getByRole("region", { name: "Independent registries" })
+      screen.getByRole("group", { name: "Independent registries" })
     );
     expect(within(known).queryByText(/AB5D/u)).not.toBeInTheDocument();
     expect(independent.getByText(/does not imply endorsement/u)).toBeVisible();
@@ -341,6 +460,9 @@ describe("RegistryExplorer", () => {
       .mockResolvedValue({ status: "ok", view: view() });
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Safe, 2 of 3 signers");
+    const tests = screen.getByText("Sepolia test registries (5)");
+    expect(tests.parentElement).not.toHaveAttribute("open");
+    await userEvent.click(tests);
     await userEvent.click(
       screen.getByRole("button", {
         name: /^6529 Network Museum test registry, contract v1\.0\.0-beta\.1/u,
@@ -358,13 +480,46 @@ describe("RegistryExplorer", () => {
       { scroll: false }
     );
   });
-  it("reads a named network through its own endpoint and offers the link's", async () => {
+  it("identifies the custom endpoint after opting into a link's mainnet RPC", async () => {
     jest
       .mocked(readRegistryView)
-      .mockResolvedValue({
-        status: "ok",
-        view: view({ chainId: 11155111, registry: BETA3 }),
-      });
+      .mockResolvedValue({ status: "ok", view: view() });
+    render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          rpc: "https://rpc.example.org/mainnet",
+        })}
+      />
+    );
+    expect(
+      await screen.findByRole("heading", { name: "6529 Network Museum" })
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Read through rpc.example.org instead",
+      })
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Custom registry" })
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Custom RPC endpoint: rpc.example.org/u)
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "Known registries" })).getByRole(
+        "button",
+        { name: /^6529 Network Museum/u }
+      )
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("reads a named network through its own endpoint and offers the link's", async () => {
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: view({ chainId: 11155111, registry: BETA3 }),
+    });
     render(
       <RegistryExplorer
         initial={initialFromSearchParams({
