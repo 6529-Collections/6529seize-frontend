@@ -45,7 +45,10 @@ function getLevelProgress(profile: LevelSummaryProfile): LevelProgress | null {
   const next = getNextLevelThreshold(level);
   const target =
     next && next.threshold > combinedTdhRep
-      ? { level: next.level, tdhRepNeeded: next.threshold - combinedTdhRep }
+      ? {
+          level: next.level,
+          tdhRepNeeded: Math.ceil(next.threshold - combinedTdhRep),
+        }
       : null;
 
   return { combinedTdhRep, currentLevel: level, target };

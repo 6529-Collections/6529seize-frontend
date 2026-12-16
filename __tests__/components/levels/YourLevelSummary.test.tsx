@@ -47,6 +47,15 @@ describe("YourLevelSummary", () => {
     expect(summary).not.toHaveTextContent("To reach Level");
   });
 
+  it.each([
+    [25_999_999.75, 1],
+    [25_999_998.6, 2],
+  ])("rounds the remaining amount up for fractional TDH %p", (tdh, needed) => {
+    renderSummary({ level: 100, rep: 0, tdh });
+
+    expect(screen.getByText(`${needed} more TDH + Rep`)).toBeInTheDocument();
+  });
+
   it("shows the next Level at Level 100", () => {
     renderSummary({ level: 100, rep: 0, tdh: 25_000_000 });
 
