@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/browser-wallet-network";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 
 const RATING_AFTER = "browserConnector.network.after.RatingSet";
