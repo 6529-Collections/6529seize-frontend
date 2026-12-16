@@ -31,6 +31,8 @@ that, the page says when changes open.
   add a wallet, review join requests or leave the identity.
 - **Control** (`/{handle}/control`). Manage this browser's key and follow
   the link to delegations.
+- **Validators** (`/{handle}/validators`). See the validators this identity
+  runs, their awards and the daily records the network can show.
 - **History** (`/{handle}/history`). See transactions for the identity and
   its linked wallets above the Activity Log. Select **Show older transactions**
   to read the next page. Choose **Record** to open a transaction. If you
@@ -54,7 +56,7 @@ that, the page says when changes open.
 | $fake6529 for fees          | 6529 sends some $fake6529 once per wallet and identity; the wallet signs a message, which costs nothing                                                    | No one                                  |
 | Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                                                            | The wallet                              |
 | Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                |
-| Profile                     | Saves classification, about, website, picture URL and banner colors as a new profile document                                                              | See the fee rules below                |
+| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                              | See the fee rules below                |
 | REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
 | Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                |
 | Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                |
@@ -70,6 +72,36 @@ Before a transaction is signed, the page shows the most it can cost, and
 then waits until the 6529 Network has made the change final. Signing the
 profile document and signing in to 6529.io cost nothing.
 
+### Sharing profile details
+
+Open **Edit your details** on your Identity tab. Add statements to the
+draft or remove them. The editor preserves other fields, including site
+builder records. A document that cannot be verified cannot be replaced
+from this form. Editing your ordinary site profile stays separate.
+
+Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
+The local preview is a still WebP. **Upload picture to IPFS** or **Upload
+banner to IPFS** sends that preview for screening and public storage.
+The banner image replaces both colors. Held uploads wait for review.
+Uploading alone does not change the network profile. Wait 10 seconds
+between uploads. If storage is temporarily unavailable, choose **Save
+details** again in the same editor. An unchanged document can reuse the
+signature for that upload. A network transaction is never retried by the
+editor automatically.
+
+**Save details** signs and stores the full public document, including
+contact statements. You can also choose to pin it to IPFS when available.
+Once you review the fee and confirm, a second signature updates the
+network pointer. A permitted browser key can sign these actions.
+Stored copies can remain public if you cancel or replace the document.
+
+A holder-signed document supplies the About, website, picture and banner in
+the profile header. Imported snapshots only fill gaps in site details. A
+blocked image is hidden. If the document cannot be read or verified, the
+page uses site details. The Identity tab shows the signed classification
+and statements separately from site statements. These are claims by the
+holder. Signing does not verify control of another account.
+
 The profile site builder saves its site's place in the same profile document
 of the signed-in profile's identity. It changes only the site's two fields
 and keeps every other field. It signs with this browser's key when there is
@@ -82,6 +114,25 @@ fee before the wallet asks. If someone saved the profile in the meantime,
 the network refuses the save and still takes its fee; the builder then tries
 once more on the newer document. It never saves over a profile document it
 can't read.
+
+## Check validator activity
+
+Open **Validators** to see the code, share and first day for each validator
+the identity runs. A running validator can be off the daily list. The
+dated list shows which keys the network included for this identity. A place
+on the list alone cannot tell you whether a validator signed.
+
+**Awards** shows the last settled amount, how much is still vesting and
+the dates the network last credited and settled each key. Settlement can
+cover several days. Amounts use the network currency and round down to two
+decimal places.
+
+In **Days signed and missed**, select a validator to see its dates in UTC.
+The network counts a signature for any result on a recorded award day.
+An abstention counts as missed. A day off the list counts toward neither
+total. This record covers up to 41 days and identifies gaps. Some gateways
+cannot show the daily list or signing records. A missing day never counts
+as missed. If a read fails, choose **Try again** when available.
 
 ## Read the History tab
 

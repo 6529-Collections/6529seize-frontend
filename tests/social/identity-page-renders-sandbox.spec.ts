@@ -3,8 +3,11 @@ import path from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
 import {
+  IDENTITY_PAGE_DOCUMENT,
   IDENTITY_PAGE_FIXTURE as fixture,
+  IDENTITY_PAGE_IMPORTED_DOCUMENT,
   routeIdentityPageGateway,
+  serveIdentityPageGateway,
   type GatewayState,
 } from "../support/identityPageGateway";
 import {
@@ -98,6 +101,110 @@ type Scenario = {
   readonly validators?: { readonly wallets: number; readonly count: string };
 };
 
+/** northlight's About, banner colours and website on 6529.io. */
+const SITE_VALUES = {
+  about: "Collecting since 2021. Mostly Memes, some generative art.",
+  banner1: "#1f3a8a",
+  banner2: "#0f766e",
+  website: "https://northlight.example",
+} as const;
+
+/** `#rrggbb` as the browser computes a colour: rgb(r, g, b). */
+const rgb = (color: string) =>
+  `rgb(${[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
+
+/** A link-preview bot that Next's htmlLimitedBots list names. */
+const PREVIEW_BOT_USER_AGENT = "Twitterbot/1.0";
+
+/** The <head> of some HTML, or "" where it has none. */
+const headOf = (html: string): string => {
+  const start = html.indexOf("<head");
+  const end = html.indexOf("</head>");
+  return start === -1 || end === -1 ? "" : html.slice(start, end + 7);
+};
+
+/** A meta tag's content as Next writes it, or null where it isn't there. */
+const metaContent = (
+  html: string,
+  attribute: "name" | "property",
+  key: string
+): string | null =>
+  new RegExp(`<meta ${attribute}="${key}" content="([^"]*)"`).exec(html)?.[1] ??
+  null;
+
+/**
+ * The browser's own reads of the identity's document and, for the
+ * import's document, of the import's status; null in a scenario with no
+ * document. Set up before the page opens.
+ */
+function documentReadsOf(page: Page, gateway: GatewayState | undefined) {
+  if (gateway !== "profile-document" && gateway !== "imported-document") {
+    return null;
+  }
+  const read = (path: (pathname: string) => boolean) =>
+    page.waitForResponse((response) => path(new URL(response.url()).pathname), {
+      timeout: 240_000,
+    });
+  return Promise.all([
+    read((pathname) => pathname.includes("/v1/docs/")),
+    ...(gateway === "imported-document"
+      ? [read((pathname) => pathname.endsWith("/v1/membership"))]
+      : []),
+  ]);
+}
+
+/**
+ * The header shows this About, banner and website, and nothing of the
+ * import's older document.
+ */
+async function expectHeaderContent(
+  page: Page,
+  shown: {
+    readonly about: string;
+    readonly banner1: string;
+    readonly banner2: string;
+    readonly website: string;
+  }
+) {
+  const about = page.getByRole("main").locator("#profile-about");
+  await expect(about).toContainText(shown.about, { timeout: 30_000 });
+  await expect(about).not.toContainText(IDENTITY_PAGE_IMPORTED_DOCUMENT.about);
+  // The server writes the colours as given, the browser as rgb(): read
+  // the computed value, the same either way.
+  expect(
+    await page
+      .getByRole("main")
+      .locator("[data-profile-banner] div[style*='linear-gradient']")
+      .evaluate((element) => getComputedStyle(element).backgroundImage)
+  ).toContain(`${rgb(shown.banner1)} 0%, ${rgb(shown.banner2)} 100%`);
+  const website = page
+    .getByRole("main")
+    .locator("a[data-header-website]:visible");
+  await expect(website).toHaveAttribute("href", new URL(shown.website).href);
+  // And it stays so once the page has settled: nothing read later brings
+  // the import's About back. Read the About over two seconds.
+  await page
+    .waitForLoadState("networkidle", { timeout: 10_000 })
+    .catch(() => {});
+  const abouts: string[] = [];
+  await expect
+    .poll(
+      async () => {
+        abouts.push((await about.textContent()) ?? "");
+        return abouts.length;
+      },
+      { intervals: [250], timeout: 10_000 }
+    )
+    .toBeGreaterThanOrEqual(9);
+  expect(
+    abouts.filter(
+      (text) =>
+        !text.includes(shown.about) ||
+        text.includes(IDENTITY_PAGE_IMPORTED_DOCUMENT.about)
+    )
+  ).toEqual([]);
+}
+
 const SCENARIOS: readonly Scenario[] = [
   {
     name: "northlight-own",
@@ -183,6 +290,25 @@ const SCENARIOS: readonly Scenario[] = [
           gateway: "nothing-waits",
           tabs: ["identity"],
           needsYou: false,
+        },
+        {
+          // Its About, banner colours and website from the profile document
+          // it signed on the chain, over 6529.io's.
+          name: "state-profile-document",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "profile-document",
+          tabs: ["identity"],
+        },
+        {
+          // Still on the import's own document: 6529.io's values stay.
+          name: "state-imported-document",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "imported-document",
+          tabs: ["identity"],
         },
       ] satisfies Scenario[])),
 ];
@@ -461,7 +587,10 @@ for (const width of WIDTHS) {
           await seedSignedOut(context);
         }
 
+        const headerReads = documentReadsOf(page, scenario.gateway);
         await page.goto(`/${scenario.handle}`, { timeout: 240_000 });
+        // The header is checked once the browser's own reads are in.
+        await headerReads;
         await settle(page);
         await expectNoErrorScreen(page, consoleErrors);
         expect(await page.evaluate(() => window.innerWidth)).toBe(
@@ -560,6 +689,17 @@ for (const width of WIDTHS) {
                       page.getByText("Add a wallet", { exact: true }).first()
                     ).toBeVisible();
                   }
+                }
+                if (
+                  scenario.gateway === "profile-document" ||
+                  scenario.gateway === "imported-document"
+                ) {
+                  await expectHeaderContent(
+                    page,
+                    scenario.gateway === "profile-document"
+                      ? IDENTITY_PAGE_DOCUMENT
+                      : SITE_VALUES
+                  );
                 }
                 if (tab === "validators" && readsChain) {
                   await expect(
@@ -995,5 +1135,141 @@ test.describe("at 320 beside the side rail", () => {
     writeIndex(
       `ring-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
     );
+  });
+});
+
+test.describe("the page's first HTML", () => {
+  // No script runs: the page is the server's HTML as it first arrives.
+  test.use({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    javaScriptEnabled: false,
+  });
+
+  test("already has the holder's document: the server read it", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(10 * 60_000);
+    const unknownPaths: string[] = [];
+    // The page's server reads the gateway itself, at the gateway's address.
+    const close = await serveIdentityPageGateway(
+      "profile-document",
+      unknownPaths
+    );
+    try {
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
+          await route.fallback();
+          return;
+        }
+        await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      // The checks read the HTML and the DOM, so they don't wait for the
+      // page's stylesheets, which a dev server builds on first request.
+      const response = await page.goto(`/${north.handle}`, {
+        waitUntil: "domcontentloaded",
+        timeout: 240_000,
+      });
+      const html = (await response?.text()) ?? "";
+      fs.mkdirSync(RENDER_DIR, { recursive: true });
+      fs.writeFileSync(
+        path.join(RENDER_DIR, "server-document-1440-first.html"),
+        html
+      );
+      // The header's About in the HTML is the document's, not 6529.io's.
+      // With scripts disabled a streamed Suspense segment stays outside
+      // the main landmark. Read the actual HTML nodes before hydration.
+      const rendered = await page.evaluate(() => ({
+        about: document.getElementById("profile-about")?.textContent,
+        website: document
+          .querySelector("a[data-header-website]")
+          ?.getAttribute("href"),
+      }));
+      expect(rendered.about).toContain(IDENTITY_PAGE_DOCUMENT.about);
+      expect(rendered.about).not.toContain(SITE_VALUES.about);
+      expect(rendered.website).toBe(
+        new URL(IDENTITY_PAGE_DOCUMENT.website).href
+      );
+      // The tags link previews read follow the page. The description is the
+      // document's About; the site adds its domain after it. The document
+      // names its picture as an https URL, which the page doesn't read, so
+      // the page keeps 6529.io's picture and the card is the identity's own.
+      const shownDescription = `${IDENTITY_PAGE_DOCUMENT.about} | ${new URL(baseURL ?? "http://localhost").hostname}`;
+      const identityCard = new RegExp(
+        `/api/og-metadata/profiles/${north.handle}$`
+      );
+      fs.writeFileSync(
+        path.join(RENDER_DIR, "server-document-1440-head.html"),
+        headOf(html)
+      );
+      for (const [attribute, name] of [
+        ["name", "description"],
+        ["property", "og:description"],
+        ["name", "twitter:description"],
+      ] as const) {
+        expect(metaContent(html, attribute, name)).toBe(shownDescription);
+      }
+      expect(metaContent(html, "property", "og:image")).toMatch(identityCard);
+      // On a cold read a browser gets the tags after </head>, streamed once
+      // they are ready, so its whole first HTML is checked. The tags must be
+      // in it, so the check below never passes with nothing to check.
+      const markup = await page.evaluate(() => {
+        const copy = document.documentElement.cloneNode(true) as HTMLElement;
+        for (const script of copy.querySelectorAll("script")) script.remove();
+        return copy.outerHTML;
+      });
+      expect(markup).toContain('property="og:description"');
+      expect(markup).not.toContain(SITE_VALUES.about);
+
+      // A link-preview bot gets the tags inside <head>: Next holds the
+      // response for the bots in htmlLimitedBots until they are ready.
+      const bot = await page.request.get(`/${north.handle}`, {
+        headers: { "user-agent": PREVIEW_BOT_USER_AGENT },
+        timeout: 240_000,
+      });
+      expect(bot.ok()).toBe(true);
+      const botHead = headOf(await bot.text());
+      fs.writeFileSync(
+        path.join(RENDER_DIR, "server-document-1440-bot-head.html"),
+        botHead
+      );
+      expect(metaContent(botHead, "name", "description")).toBe(
+        shownDescription
+      );
+      expect(metaContent(botHead, "property", "og:description")).toBe(
+        shownDescription
+      );
+      expect(metaContent(botHead, "name", "twitter:description")).toBe(
+        shownDescription
+      );
+      expect(metaContent(botHead, "property", "og:image")).toMatch(
+        identityCard
+      );
+      expect(metaContent(botHead, "name", "twitter:image")).toMatch(
+        identityCard
+      );
+      expect(metaContent(botHead, "name", "twitter:card")).toBe(
+        "summary_large_image"
+      );
+      expect(botHead).not.toContain(SITE_VALUES.about);
+      // The checks are the evidence, so their line is written before the
+      // picture, which can still time out on the stylesheets.
+      writeIndex(
+        `server-document-1440-first.html server-document-1440-head.html server-document-1440-bot-head.html | url=/${north.handle} | script off | About from the document in the first HTML and in the description tags; the identity's card as og:image, as the page keeps 6529.io's picture | a link-preview bot (${PREVIEW_BOT_USER_AGENT}) gets the tags inside <head> | gateway paths without a fixture answer ${unknownPaths.join(", ") || "none"}`
+      );
+      // The picture does need the stylesheets.
+      await page.waitForLoadState("load", { timeout: 240_000 });
+      await page.screenshot({
+        path: path.join(RENDER_DIR, "server-document-1440-first.png"),
+        animations: "disabled",
+      });
+      writeIndex(
+        `server-document-1440-first.png | url=/${north.handle} | script off | the first HTML as drawn once its stylesheets load`
+      );
+    } finally {
+      await close();
+    }
   });
 });

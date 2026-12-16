@@ -71,8 +71,9 @@ describe("the identity page's words", () => {
     expect(messages["identityPage.coming.pictures"]).toBe(
       "Upload your own picture and banner"
     );
+    // The About and website already come from the 6529 chain's document.
     expect(messages["identityPage.coming.shared"]).toBe(
-      "About, website, classification and statements shared between validators"
+      "Classification and statements shared between validators"
     );
   });
 

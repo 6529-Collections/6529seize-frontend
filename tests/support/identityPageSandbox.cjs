@@ -498,6 +498,9 @@ function collectedRead(pathname) {
  * returns false for everything else, so the sandbox's own answers apply.
  */
 function handleIdentityPageRead(pathname, url, res, writeJsonResponse) {
+  if (pathname === "/api/identity-content/capabilities") {
+    return writeJsonResponse(res, { images: true, documents: true });
+  }
   const identityMatch = /^\/api\/identities\/([^/]+)$/.exec(pathname);
   if (identityMatch) {
     const found = findIdentity(identityMatch[1]);

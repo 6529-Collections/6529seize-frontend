@@ -24,6 +24,8 @@ import {
   loadProfileStatements,
   loadUserProfile,
 } from "@/helpers/user-page.server";
+import { drawnContentOf } from "@/lib/identity-content/headerContent";
+import { readPageIdentityContent } from "@/lib/identity-content/serverContent";
 import JsonLdScript from "@/lib/structured-data/json-ld";
 import { buildProfilePageJsonLd } from "@/lib/structured-data/profile";
 import type { Metadata } from "next";
@@ -284,7 +286,13 @@ export function createUserTabPage<
       );
     }
     const profile = profileResult.profile;
-    const publicBio = await publicBioPromise;
+    // The description and card follow what the page shows: the identity's
+    // profile document where it has one, read once with the header's read.
+    const [publicBio, content] = await Promise.all([
+      publicBioPromise,
+      readPageIdentityContent(profile),
+    ]);
+    const shown = drawnContentOf(profile, publicBio, content);
     const canonicalUser = profile.handle ?? profile.primary_wallet;
     const canonicalUserPath = canonicalUser
       ? `/${encodeURIComponent(canonicalUser)}`
@@ -294,7 +302,9 @@ export function createUserTabPage<
         ? `${canonicalUserPath}/${subroute}`
         : canonicalUserPath;
     return getAppMetadata(
-      getMetadataForUserPage(profile, subroute, publicBio),
+      getMetadataForUserPage(profile, subroute, shown.about, {
+        sitePicture: shown.sitePicture,
+      }),
       {
         canonicalPath,
         robots: {

@@ -16478,6 +16478,353 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+  /identity-content/capabilities:
+    get:
+      tags:
+        - Identity Content
+      summary: getIdentityContentCapabilities
+      description: Whether screened image and profile document uploads are configured.
+      operationId: getIdentityContentCapabilities
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleGetIdentityContentCapabilities
+      responses:
+        "200":
+          description: Whether screened image and profile document uploads are configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentCapabilities"
+  /identity-content/blocked.deny:
+    get:
+      tags:
+        - Identity Content
+      summary: getIdentityContentDenylist
+      description: Compact double-hash denylist without moderator details.
+      operationId: getIdentityContentDenylist
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleGetIdentityContentDenylist
+      responses:
+        "200":
+          description: Compact double-hash denylist without moderator details.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "503":
+          description: Identity content service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /identity-content/{cid}:
+    get:
+      tags:
+        - Identity Content
+      summary: getIdentityContentImage
+      description: A screened and pinned image matching the supplied CID, encoded in base64.
+      operationId: getIdentityContentImage
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleGetIdentityContentImage
+      parameters:
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: format
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - base64
+      responses:
+        "200":
+          description: A screened and pinned image matching the supplied CID, encoded in base64.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentImage"
+        "400":
+          description: Invalid CID or format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No screened image is available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "451":
+          description: The content has been blocked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: Identity content service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /identity-content/blocks:
+    get:
+      tags:
+        - Identity Content
+      summary: getIdentityContentBlocks
+      description: >-
+        The identity content block list with each entry's reason and note,
+        newest first. Moderators only. Nodes get the list without reasons or
+        notes.
+      operationId: getIdentityContentBlocks
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleGetIdentityContentBlocks
+      responses:
+        "200":
+          description: The CIDs on the block list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiIdentityContentBlock"
+        "403":
+          description: Developer access required; proxies are not allowed.
+        "503":
+          description: Identity content routes are off.
+    post:
+      tags:
+        - Identity Content
+      summary: addIdentityContentBlock
+      description: >-
+        Puts a raw CID on the block list. Its content is no longer pinned and
+        the intake refuses it. Moderators only.
+      operationId: addIdentityContentBlock
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleAddIdentityContentBlock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiIdentityContentBlockRequest"
+      responses:
+        "200":
+          description: The new block list entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentBlock"
+        "400":
+          description: Not a raw CID, or the reason or note is invalid.
+        "403":
+          description: Developer access required; proxies are not allowed.
+        "409":
+          description: The CID is on the block list already.
+        "503":
+          description: Identity content routes are off.
+  /identity-content/blocks/{cid}:
+    delete:
+      tags:
+        - Identity Content
+      summary: removeIdentityContentBlock
+      description: >-
+        Takes a CID off the block list. Content the chain still names is pinned
+        again. Moderators only.
+      operationId: removeIdentityContentBlock
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleRemoveIdentityContentBlock
+      parameters:
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: The entry as taken off the list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentBlock"
+        "400":
+          description: Not a raw CID.
+        "403":
+          description: Developer access required; proxies are not allowed.
+        "404":
+          description: The CID is not on the block list.
+        "503":
+          description: Identity content routes are off.
+  /identity-content/documents:
+    post:
+      tags:
+        - Identity Content
+      summary: uploadIdentityContentDocument
+      description: >-
+        Takes the uploader's own profile document (CE ProfileDoc.v1, at most
+        512 KiB) for the 6529 chain. Every picture it names must have passed
+        screening. The document is stored and its CID answered only if
+        screening passes it; until screening is set up every upload is
+        answered 503 and nothing is stored.
+      operationId: uploadIdentityContentDocument
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleUploadIdentityContentDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiIdentityContentDocumentUpload"
+      responses:
+        "200":
+          description: Stored; the CID and its chain hex are answered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentUploadResult"
+        "202":
+          description: >-
+            Held for review. No CID is answered, and the bytes are not kept
+            here: nothing is stored until an upload passes screening.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentUploadResult"
+        "400":
+          description: Not base64, empty, or not a profile document.
+        "403":
+          description: A profile is required; proxies are not allowed.
+        "413":
+          description: Over 512 KiB.
+        "422":
+          description: >-
+            For another identity (NOT_YOUR_IDENTITY), naming pictures that
+            have not passed screening (UNSCREENED_IMAGE), or refused by
+            screening (REFUSED).
+        "429":
+          description: Too many uploads in the last hour.
+        "451":
+          description: The content is on the block list.
+        "503":
+          description: >-
+            Screening or the store is unavailable, or the routes are off.
+            Nothing was stored.
+  /identity-content/images:
+    post:
+      tags:
+        - Identity Content
+      summary: uploadIdentityContentImage
+      description: >-
+        Takes a picture for a profile document: PNG, JPEG, WebP or GIF of at
+        most 1 MiB, with no metadata left in it. The picture is stored and
+        its CID answered only if screening passes it; until screening is set
+        up every upload is answered 503 and nothing is stored.
+      operationId: uploadIdentityContentImage
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        cache: false
+        typeImportGroup: identity-content
+        handler:
+          import: "@/api/identity-content/identity-content.handlers"
+          name: handleUploadIdentityContentImage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiIdentityContentImageUpload"
+      responses:
+        "200":
+          description: Stored; the CID is answered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentUploadResult"
+        "202":
+          description: >-
+            Held for review. No CID is answered, and the bytes are not kept
+            here: nothing is stored until an upload passes screening.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiIdentityContentUploadResult"
+        "400":
+          description: >-
+            Not base64, empty, not the type it says, unreadable, or still
+            carrying metadata (METADATA, with the blocks found).
+        "403":
+          description: A profile is required; proxies are not allowed.
+        "413":
+          description: Over 1 MiB.
+        "422":
+          description: Refused by screening.
+        "429":
+          description: Too many uploads in the last hour.
+        "451":
+          description: The content is on the block list.
+        "503":
+          description: >-
+            Screening or the store is unavailable, or the routes are off.
+            Nothing was stored.
   /market/orders:
     get:
       tags:
@@ -23241,6 +23588,12 @@ paths:
       tags:
         - Profiles
       summary: Set explicit profile wave
+      description: >-
+        After the Network move the owner must select a curation on their public
+        native wave. Send both expected fields from the most recent profile wave
+        GET, using null for absent values. Confirm replacement of any existing
+        preference before creating the new wave. The previous wave and its
+        content are preserved.
       operationId: setProfileWave
       parameters:
         - name: identity
@@ -23268,10 +23621,19 @@ paths:
           description: Forbidden
         "404":
           description: Profile or wave not found
+        "409":
+          description: >-
+            The profile wave or curation selection changed. Refresh before
+            replacing it.
+        "423":
+          description: Profile wave changes are frozen.
     delete:
       tags:
         - Profiles
       summary: Clear explicit profile wave
+      description: >-
+        After the Network move only the owner can clear a native wave
+        preference. This leaves the wave and its content intact.
       operationId: clearProfileWave
       parameters:
         - name: identity
@@ -45786,6 +46148,135 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiIdentitySubscriptionTargetAction"
+    ApiIdentityContentBlock:
+      type: object
+      required:
+        - cid
+        - reason
+        - note
+        - added_by
+        - added_at
+        - removed_by
+        - removed_at
+      properties:
+        cid:
+          type: string
+          description: Raw CIDv1 (bafkrei...).
+        reason:
+          type: string
+          description: A category code. Not published.
+        note:
+          type: string
+          nullable: true
+          description: For moderators only. Never published.
+        added_by:
+          type: string
+          description: The moderator's profile id.
+        added_at:
+          type: integer
+          format: int64
+        removed_by:
+          type: string
+          nullable: true
+        removed_at:
+          type: integer
+          format: int64
+          nullable: true
+    ApiIdentityContentBlockRequest:
+      type: object
+      required:
+        - cid
+        - reason
+      properties:
+        cid:
+          type: string
+          maxLength: 100
+          description: Raw CIDv1 as base32 (bafkrei...) or chain hex (0x01551220...).
+        reason:
+          type: string
+          enum:
+            - copyright
+            - privacy
+            - impersonation
+            - abuse
+            - illegal
+            - malware
+            - spam
+            - other
+          description: A category code. Not published.
+        note:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: For moderators only. Never published.
+    ApiIdentityContentCapabilities:
+      type: object
+      required:
+        - images
+        - documents
+      properties:
+        images:
+          type: boolean
+        documents:
+          type: boolean
+    ApiIdentityContentDocumentUpload:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: string
+          format: byte
+          description: The document's bytes, base64.
+    ApiIdentityContentImage:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: string
+          format: byte
+          description: The verified image bytes, encoded in padded base64.
+    ApiIdentityContentImageUpload:
+      type: object
+      required:
+        - content_type
+        - data
+      properties:
+        content_type:
+          type: string
+          enum:
+            - image/png
+            - image/jpeg
+            - image/webp
+            - image/gif
+        data:
+          type: string
+          format: byte
+          description: The picture's bytes, base64.
+    ApiIdentityContentUploadResult:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - stored
+            - held
+        cid:
+          type: string
+          description: Raw CIDv1 (bafkrei...). Only when stored.
+        cid_hex:
+          type: string
+          description: The CID as the chain writes it (0x01551220...). Documents only.
+        size:
+          type: integer
+          format: int64
+          description: Bytes. Only when stored.
+        content_type:
+          type: string
+          description: Pictures only.
     ApiIdentityMuteState:
       type: object
       required:
@@ -55624,6 +56115,22 @@ components:
       required:
         - wave_id
       properties:
+        expected_profile_wave_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+          description: >-
+            Current profile_wave_id from GET, including null. Required after the
+            Network move.
+        expected_profile_curation_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 50
+          description: >-
+            Current profile_curation_id from GET, including null. Required after
+            the Network move.
         wave_id:
           type: string
           minLength: 1
