@@ -15,8 +15,11 @@ import {
   IDENTITY_BLOCK_LIST_URL,
   IDENTITY_IMAGE_BASE,
 } from "./config";
+import { signedDetails, type NetworkStatement } from "./networkStatements";
+import type { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import type { Hex } from "viem";
 import {
+  BLOCK_LIST_MAX_BYTES,
   cidDigest,
   EMPTY_BLOCK_LIST,
   isBlocked,
@@ -45,6 +48,8 @@ import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
  */
 export interface IdentityContent {
   readonly about: string | null;
+  readonly classification?: ApiProfileClassification;
+  readonly statements?: readonly NetworkStatement[];
   readonly picture: ContentCid | null;
   readonly bannerImage: ContentCid | null;
   readonly bannerColors: readonly [string, string] | null;
@@ -92,6 +97,7 @@ export function contentOfDoc(
       ? [banner1, banner2]
       : null;
   return {
+    ...(imported ? {} : signedDetails(doc.fields)),
     about: shownAbout(field(PROFILE_DOC_KEYS.bio)),
     picture,
     bannerImage,
@@ -214,12 +220,16 @@ export async function readBlockedCids(
   }
   const response = await fetch(IDENTITY_BLOCK_LIST_URL, {
     credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
     signal: signal ?? null,
   });
   if (!response.ok) {
     throw new Error(`The block list answered ${response.status}.`);
   }
-  const list = parseBlockList(new Uint8Array(await response.arrayBuffer()));
+  const bytes = await readCapped(response, BLOCK_LIST_MAX_BYTES);
+  if (!bytes) throw new Error("The block list exceeds the size limit.");
+  const list = parseBlockList(bytes);
   return { ...list, digests: new Set([...builtIn, ...list.digests]) };
 }
 
@@ -294,6 +304,9 @@ export async function readContentImage(
     `${IDENTITY_IMAGE_BASE}/${cid.text}?format=raw`,
     {
       credentials: "omit",
+      headers: { Accept: "application/octet-stream" },
+      redirect: "error",
+      cache: "no-store",
       signal: signal ?? null,
     }
   );

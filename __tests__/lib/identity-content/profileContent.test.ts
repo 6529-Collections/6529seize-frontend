@@ -111,6 +111,43 @@ describe("contentOfDoc", () => {
       fields: new Map(Object.entries(fields)),
     });
 
+  it("keeps holder statements separate from verification and imported records", () => {
+    const fields = {
+      classification: "PSEUDONYM",
+      "statement.SOCIAL_MEDIA_ACCOUNT.X.0": "Alice",
+      "statement.SOCIAL_MEDIA_ACCOUNT.X.0.comment": "Artist",
+      "statement.SOCIAL_MEDIA_VERIFICATION_POST.X.0": "Not a verification",
+      "statement.CONTACT.EMAIL.1": "alice@example.com",
+    };
+    const details = of(fields);
+    expect(details.classification).toBe("PSEUDONYM");
+    expect(details.statements).toEqual([
+      {
+        key: "statement.SOCIAL_MEDIA_ACCOUNT.X.0",
+        label: "X",
+        value: "Alice",
+        comment: "Artist",
+      },
+      {
+        key: "statement.CONTACT.EMAIL.1",
+        label: "EMAIL",
+        value: "alice@example.com",
+        comment: null,
+      },
+    ]);
+    expect(
+      contentOfDoc(
+        {
+          principal: PRINCIPAL,
+          version: 1,
+          prev: "0x",
+          fields: new Map(Object.entries(fields)),
+        },
+        true
+      ).statements
+    ).toBeUndefined();
+  });
+
   it("reads the move's document: About and colours, no picture from a URL", () => {
     expect(of(MOVED)).toEqual({
       about: MOVED.bio,
@@ -496,6 +533,7 @@ describe("document images", () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
+      headers: { get: () => null },
       arrayBuffer: async () =>
         deny(`version: 1\n---\n/ipfs/${PICTURE_DAG_PB} reason:copyright\n`),
     });
@@ -519,6 +557,7 @@ describe("document images", () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
+      headers: { get: () => null },
       arrayBuffer: async () => deny(`//${legacy} reason:privacy\n`),
     });
     const blocked = await readBlockedCids();
@@ -536,6 +575,7 @@ describe("document images", () => {
       {
         ok: true,
         status: 200,
+        headers: { get: () => null },
         arrayBuffer: async () => deny("version: 2\n---\n"),
       },
       "not version 1",

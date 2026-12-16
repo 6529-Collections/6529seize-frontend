@@ -47,8 +47,11 @@ function useContentImage(
     // The CID fixes the bytes; a block list change is a new list read.
     staleTime: Infinity,
   });
-  const read = listed ? { kind: "blocked" as const } : image.data;
-  const src = useObjectUrl(read?.kind === "shown" ? read.blob : null);
+  const read = blocked === undefined ? undefined : image.data;
+  const src = useObjectUrl(
+    !listed && read?.kind === "shown" ? read.blob : null
+  );
+  if (listed) return { kind: "blocked" };
   if (read?.kind === "blocked") {
     return read;
   }
@@ -104,7 +107,7 @@ export function useIdentityContent(
     enabled: needsImages,
     staleTime: BLOCK_LIST_STALE_MS,
   });
-  const blockList = needsImages ? blocked.data : undefined;
+  const blockList = needsImages && !blocked.isError ? blocked.data : undefined;
   return {
     content,
     picture: useContentImage(content?.picture ?? null, blockList),

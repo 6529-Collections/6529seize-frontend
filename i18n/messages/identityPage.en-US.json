@@ -1,4 +1,7 @@
 {
+  "identityPage.networkDetails": "Signed network details",
+  "identityPage.networkNotice": "The holder signed these details. Signing does not verify ownership of a linked account.",
+  "identityPage.networkClassification": "Classification",
   "identityPage.header.onSiteSince": "On 6529.io since {date}",
   "identityPage.header.onChainSince": "On the 6529 Network since {date}",
   "identityPage.ring.level": "Level",

@@ -70,6 +70,13 @@ Before a transaction is signed, the page shows the most it can cost, and
 then waits until the 6529 Network has made the change final. Signing the
 profile document and signing in to 6529.io cost nothing.
 
+A holder-signed document supplies the About, website, picture and banner in
+the profile header. Imported snapshots only fill gaps in site details. A
+blocked image is hidden. If the document cannot be read or verified, the
+page uses site details. The Identity tab shows the signed classification
+and statements separately from site statements. These are claims by the
+holder. Signing does not verify control of another account.
+
 The profile site builder saves its site's place in the same profile document
 of the signed-in profile's identity. It changes only the site's two fields
 and keeps every other field. It signs with this browser's key when there is

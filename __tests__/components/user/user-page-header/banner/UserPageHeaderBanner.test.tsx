@@ -1,3 +1,4 @@
+import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -32,6 +33,15 @@ jest.mock(
 
 describe("UserPageHeaderBanner", () => {
   const baseProfile: ApiIdentity = {
+    chain_id: null,
+    tdh_rate: 0,
+    xtdh: 0,
+    xtdh_rate: 0,
+    active_main_stage_submission_ids: [],
+    winner_main_stage_drop_ids: [],
+    artist_of_prevote_cards: [],
+    profile_wave_id: null,
+    is_wave_creator: false,
     id: "1",
     handle: "alice",
     normalised_handle: null,
@@ -45,7 +55,7 @@ describe("UserPageHeaderBanner", () => {
     primary_wallet: "0xabc",
     banner1: null,
     banner2: null,
-    classification: 0 as any,
+    classification: ApiProfileClassification.Pseudonym,
     sub_classification: null,
   };
 

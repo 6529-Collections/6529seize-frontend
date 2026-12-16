@@ -33,6 +33,7 @@ const mockFonts = [
 ];
 const mockLoadMontserratFonts = jest.fn();
 const mockGetCookie = jest.fn();
+const mockStagingKey = jest.fn();
 
 jest.mock("next/headers", () => ({
   cookies: async () => ({ get: mockGetCookie }),
@@ -44,6 +45,10 @@ jest.mock("next/og", () => ({
 
 jest.mock("next/server", () => ({
   NextResponse: { json: mockNextResponseJson },
+}));
+
+jest.mock("@/config/serverEnv", () => ({
+  getStagingApiKey: () => mockStagingKey(),
 }));
 
 jest.mock("@/config/env", () => ({
@@ -65,11 +70,7 @@ import { GET } from "@/app/api/og-metadata/profiles/[identity]/route";
 import { readServerIdentityContentOf } from "@/lib/identity-content/serverContent";
 
 const setServerStagingApiKey = (key: string | undefined): void => {
-  if (key === undefined) {
-    delete process.env["STAGING_API_KEY"];
-  } else {
-    process.env["STAGING_API_KEY"] = key;
-  }
+  mockStagingKey.mockReturnValue(key?.trim() || undefined);
 };
 
 describe("/api/og-metadata/profiles/[identity]", () => {
