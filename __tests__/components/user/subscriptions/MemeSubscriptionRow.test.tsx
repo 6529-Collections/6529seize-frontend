@@ -905,6 +905,29 @@ describe("Upcoming quantity eligibility changes", () => {
     expect(commonApiPost).not.toHaveBeenCalled();
   });
 
+  it("uses the compact disabled appearance while saving without dropping focus", async () => {
+    const update = createDeferredPromise<{ count: number }>();
+    jest.mocked(commonApiPost).mockReturnValue(update.promise);
+    render(row(10, 7, "compact"));
+    const selector = screen.getByRole("combobox");
+    act(() => selector.focus());
+    fireEvent.change(selector, { target: { value: "9" } });
+
+    await waitFor(() => expect(commonApiPost).toHaveBeenCalledTimes(1));
+    expect(selector).toHaveFocus();
+    expect(selector).toHaveAttribute("aria-disabled", "true");
+    expect(selector).toHaveClass(
+      "aria-disabled:tw-text-iron-500",
+      "aria-disabled:tw-cursor-not-allowed"
+    );
+    expect(screen.getByRole("option", { name: "8" })).toBeDisabled();
+
+    await act(async () => update.resolve({ count: 9 }));
+    expect(selector).toHaveFocus();
+    expect(selector).not.toHaveAttribute("aria-disabled");
+    expect(selector).toHaveValue("9");
+  });
+
   it("posts a real manual selection after the automatic quantity increases", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ count: 11 });
     const { rerender } = render(row(24, 24));

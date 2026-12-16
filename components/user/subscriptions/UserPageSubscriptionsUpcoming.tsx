@@ -33,6 +33,29 @@ function getFundingBoundaryMessageKey(
     : "subscriptions.coverage.fundedThrough";
 }
 
+function getUpcomingDescriptionKey({
+  details,
+  detailsError,
+  eligibilityBlocked,
+  error,
+}: {
+  readonly details: SubscriptionDetails | undefined;
+  readonly detailsError?: boolean | undefined;
+  readonly eligibilityBlocked?: boolean | undefined;
+  readonly error?: boolean | undefined;
+}): MessageKey {
+  if (
+    detailsError === true ||
+    (eligibilityBlocked === true && error === true)
+  ) {
+    return "subscriptions.details.unavailable";
+  }
+  if (!details) return "subscriptions.settings.loading";
+  return details.automatic === true
+    ? "subscriptions.mode.automaticDescription"
+    : "subscriptions.mode.manualDescription";
+}
+
 const UPCOMING_SKELETON_ROWS = ["first", "second", "third"] as const;
 
 export default function UserPageSubscriptionsUpcoming(
@@ -51,22 +74,7 @@ export default function UserPageSubscriptionsUpcoming(
   }>
 ) {
   const locale = useBrowserLocale();
-  const modeDescription =
-    props.details?.automatic === true
-      ? "subscriptions.mode.automaticDescription"
-      : "subscriptions.mode.manualDescription";
-  const eligibilityUnavailable =
-    props.detailsError === true ||
-    (props.eligibilityBlocked === true && props.error === true);
-  const missingDetailsKey = eligibilityUnavailable
-    ? "subscriptions.details.unavailable"
-    : "subscriptions.settings.loading";
-  const description = t(
-    locale,
-    props.details && !eligibilityUnavailable
-      ? modeDescription
-      : missingDetailsKey
-  );
+  const description = t(locale, getUpcomingDescriptionKey(props));
   useScrollToHashOnMount("profile-subscriptions-upcoming", {
     focusId: "profile-subscriptions-upcoming-title",
   });
