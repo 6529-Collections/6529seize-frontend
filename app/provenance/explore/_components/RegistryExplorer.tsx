@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Address, PublicClient } from "viem";
 import "@/i18n/namespaces/provenance-explorer";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/lib/provenance-site/explorer";
 import {
   explorerQuery,
+  sameUrl,
   type ExplorerInitial,
 } from "@/lib/provenance-site/explorerParams";
 import type { KnownRegistry } from "@/lib/provenance-site/knownRegistries";
@@ -113,7 +114,12 @@ function parseFields(fields: Fields): {
   if (chainId === null || rpcUrl === null || registry === null) {
     return { target: null, errors };
   }
-  return { target: { chainId, rpcUrl, registry }, errors };
+  // URL parsing adds a trailing slash to bare origins. Keep preset attribution
+  // when the form submits the same endpoint in its normalized spelling.
+  const preset = presetFor(chainId);
+  const endpoint =
+    preset && sameUrl(rpcUrl, preset.rpcUrl) ? preset.rpcUrl : rpcUrl;
+  return { target: { chainId, rpcUrl: endpoint, registry }, errors };
 }
 
 /** The read a link starts on arrival, or null when it gives no endpoint for its network. */
@@ -130,7 +136,10 @@ function initialRequest(initial: ExplorerInitial): Request | null {
 }
 
 /** The state of the read `request` names. A result that arrives for an older request is dropped. */
-function useRegistryRead(request: Request | null): ReadState {
+function useRegistryRead(
+  request: Request | null,
+  onReadError: () => void
+): ReadState {
   const [settled, setSettled] = useState<{
     readonly request: Request;
     readonly state: ReadState;
@@ -150,16 +159,17 @@ function useRegistryRead(request: Request | null): ReadState {
           });
       })
       .catch((e: unknown) => {
-        if (live.current)
-          setSettled({
-            request,
-            state: { status: "error", target, error: classifyReadError(e) },
-          });
+        if (!live.current) return;
+        onReadError();
+        setSettled({
+          request,
+          state: { status: "error", target, error: classifyReadError(e) },
+        });
       });
     return () => {
       live.current = false;
     };
-  }, [request]);
+  }, [request, onReadError]);
 
   if (request === null) return { status: "idle" };
   if (settled?.request === request) return settled.state;
@@ -503,13 +513,11 @@ export default function RegistryExplorer({
   const [offerLinkRpc, setOfferLinkRpc] = useState(
     initial.rpcUrl !== null && initial.linkRpcUrl !== null
   );
-  const state = useRegistryRead(request);
   // Reveal errors without closing the visitor's form when the next read starts.
-  useEffect(() => {
-    if (state.status === "error" && endpointDetails.current) {
-      endpointDetails.current.open = true;
-    }
-  }, [state.status]);
+  const revealEndpoint = useCallback(() => {
+    if (endpointDetails.current) endpointDetails.current.open = true;
+  }, []);
+  const state = useRegistryRead(request, revealEndpoint);
 
   const selected =
     state.status !== "idle" &&

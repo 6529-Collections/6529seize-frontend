@@ -320,6 +320,22 @@ describe("RegistryExplorer", () => {
     expect(status).not.toHaveClass("empty:tw-hidden");
   });
 
+  it("retains the listed registry when retrying with the original endpoint", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockRejectedValueOnce(new ChainMismatchError(1, 11155111))
+      .mockResolvedValueOnce({ status: "ok", view: view() });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Read the registry" }));
+    expect(
+      await screen.findByRole("heading", { name: "6529 Network Museum" })
+    ).toBeVisible();
+    expect(screen.getByLabelText("RPC endpoint")).toBeVisible();
+    expect(screen.queryByText(/Custom RPC endpoint:/u)).toBeNull();
+  });
+
   it("keeps endpoint corrections visible when retrying a failed read", async () => {
     const user = userEvent.setup();
     let complete!: () => void;
