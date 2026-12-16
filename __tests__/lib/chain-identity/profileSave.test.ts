@@ -8,7 +8,10 @@ import {
   type ChainIdentity,
 } from "@/lib/chain-identity/gateway";
 import { chainNetworkId } from "@/lib/chain-identity/network";
-import { draftOperation } from "@/lib/chain-identity/operation";
+import {
+  draftOperation,
+  ChainOperationError,
+} from "@/lib/chain-identity/operation";
 import {
   decodeProfileDoc,
   prepareProfileDoc,
@@ -64,8 +67,7 @@ const PRINCIPAL = `0x${"0a".repeat(32)}` as const;
 const WALLET = "0x00000000000000000000000000000000000000Aa" as const;
 const CURRENT_CID = `0x01551220${"11".repeat(32)}` as const;
 const config = {} as Config;
-const N =
-  0xfffffffffffffffffffffffffffffffebaae6dc5c63e1aaa5c56d1d7f6b49ee1n;
+const N = 0xfffffffffffffffffffffffffffffffebaae6dc5c63e1aaa5c56d1d7f6b49ee1n;
 const session = {
   principalId: PRINCIPAL,
   keyId: `0x${"0d".repeat(32)}` as const,
@@ -75,7 +77,10 @@ const session = {
   expiresAtMs: Number.MAX_SAFE_INTEGER,
 };
 
-const identity = (version: number, docCid: string = CURRENT_CID): ChainIdentity =>
+const identity = (
+  version: number,
+  docCid: string = CURRENT_CID
+): ChainIdentity =>
   ({
     principalId: PRINCIPAL,
     profile: { docCid, version, updatedHeight: 9 },
@@ -104,7 +109,9 @@ beforeEach(() => {
 
 describe("the network a document is signed for", () => {
   it("is the build's network when it names one, else the gateway's", async () => {
-    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK.toUpperCase().replace("0X", "0x") });
+    setTestPublicEnv({
+      NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK.toUpperCase().replace("0X", "0x"),
+    });
     await expect(chainNetworkId()).resolves.toBe(NETWORK);
     expect(gateway["getStatus"]).not.toHaveBeenCalled();
     setTestPublicEnv({});
@@ -122,7 +129,12 @@ describe("the network a document is signed for", () => {
 });
 
 describe("signing a profile document", () => {
-  const typed = profileDocumentTypedData(NETWORK, PRINCIPAL, 2, `0x${"77".repeat(32)}`);
+  const typed = profileDocumentTypedData(
+    NETWORK,
+    PRINCIPAL,
+    2,
+    `0x${"77".repeat(32)}`
+  );
 
   it("signs with the wallet: keyId the address word, low s, v 27 or 28", async () => {
     const r = "11".repeat(32);
@@ -145,12 +157,14 @@ describe("signing a profile document", () => {
     expect(signature).toEqual({
       keyType: 1,
       keyId: `0x${"00".repeat(12)}${WALLET.slice(2).toLowerCase()}`,
-      signature: `0x${r}${(5n).toString(16).padStart(64, "0")}1c`,
+      signature: `0x${r}${5n.toString(16).padStart(64, "0")}1c`,
     });
   });
 
   it("refuses when the wallet app is on another account", async () => {
-    (getAccount as jest.Mock).mockReturnValue({ address: `0x${"22".repeat(20)}` });
+    (getAccount as jest.Mock).mockReturnValue({
+      address: `0x${"22".repeat(20)}`,
+    });
     await expect(
       signProfileDocument(config, { kind: "wallet", address: WALLET }, typed)
     ).rejects.toThrow("Switch your wallet");
@@ -213,7 +227,9 @@ describe("saving the profile", () => {
       code: "imported_doc_missing",
     });
     // No doneHeight in the answer: treated as imported, to be safe.
-    gateway["getMembership"]!.mockResolvedValue({ import: { completed: true } });
+    gateway["getMembership"]!.mockResolvedValue({
+      import: { completed: true },
+    });
     await expect(readCurrentProfile(identity(1))).rejects.toMatchObject({
       code: "imported_doc_missing",
     });
@@ -324,6 +340,38 @@ describe("saving the profile", () => {
     ).toEqual({ website: "" });
   });
 
+  it.each([false, true])(
+    "manual storage retry keeps only an unchanged document signature (changed %s)",
+    async (changed) => {
+      const fields = new Map([["bio", "gm"]]);
+      const pin = jest
+        .fn()
+        .mockRejectedValueOnce(
+          new ChainOperationError("stated", "Wait", "STORE_UNAVAILABLE")
+        )
+        .mockResolvedValueOnce(undefined);
+      const retry = { current: null };
+      const options = { config, wallet: WALLET, sessionKey: null, pin, retry };
+      (signTypedData as jest.Mock).mockResolvedValue(
+        `0x${"11".repeat(32)}${"22".repeat(32)}1b`
+      );
+      (draftOperation as jest.Mock).mockResolvedValue(draftFor(NETWORK));
+      await expect(
+        prepareProfileReplace(identity(3), fields, options)
+      ).rejects.toThrow("Wait");
+      expect(signTypedData).toHaveBeenCalledTimes(1);
+      expect(gateway["uploadDoc"]).not.toHaveBeenCalled();
+      expect(draftOperation).not.toHaveBeenCalled();
+      if (changed) fields.set("bio", "hello");
+      await prepareProfileReplace(identity(3), fields, options);
+      expect(signTypedData).toHaveBeenCalledTimes(changed ? 2 : 1);
+      expect(pin).toHaveBeenCalledTimes(2);
+      expect(pin.mock.calls[0][0] === pin.mock.calls[1][0]).toBe(!changed);
+      expect(retry.current).toBeNull();
+      expect(draftOperation).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it("signs, stores, then drafts the next version with prev the current CID", async () => {
     const order: string[] = [];
     const onWalletPrompt = jest.fn(() => order.push("prompt"));
@@ -372,11 +420,13 @@ describe("saving the profile", () => {
       { principal: PRINCIPAL, version: 4, prev: CURRENT_CID, fields },
       `0x${Buffer.from(bytes.slice(4 + 18 + 32 + 4 + 4 + 36, 4 + 18 + 32 + 4 + 4 + 36 + 32)).toString("hex")}`
     );
-    expect(signedProfileDoc(unsigned, {
-      keyType: 1,
-      keyId: `0x${"00".repeat(12)}${WALLET.slice(2).toLowerCase()}`,
-      signature: `0x${"11".repeat(32)}${"22".repeat(32)}1b`,
-    }).cid).toBe(cid);
+    expect(
+      signedProfileDoc(unsigned, {
+        keyType: 1,
+        keyId: `0x${"00".repeat(12)}${WALLET.slice(2).toLowerCase()}`,
+        signature: `0x${"11".repeat(32)}${"22".repeat(32)}1b`,
+      }).cid
+    ).toBe(cid);
     expect((draftOperation as jest.Mock).mock.calls[0]![0]).toMatchObject({
       opType: "PROFILE_REPLACE",
       principal: PRINCIPAL,
@@ -387,7 +437,10 @@ describe("saving the profile", () => {
   it("refuses a profile over the size limit before the wallet is asked", async () => {
     const onWalletPrompt = jest.fn();
     const fields = new Map(
-      ["a", "b", "c", "d", "e", "f", "g", "h"].map((key) => [key, "x".repeat(65_536)])
+      ["a", "b", "c", "d", "e", "f", "g", "h"].map((key) => [
+        key,
+        "x".repeat(65_536),
+      ])
     );
     await expect(
       prepareProfileReplace(identity(3), fields, {
@@ -398,7 +451,8 @@ describe("saving the profile", () => {
       })
     ).rejects.toMatchObject({
       reason: "rejected",
-      message: "Your profile would be larger than 524,288 bytes. Make it shorter and try again.",
+      message:
+        "Your profile would be larger than 524,288 bytes. Make it shorter and try again.",
     });
     expect(onWalletPrompt).not.toHaveBeenCalled();
     expect(signTypedData).not.toHaveBeenCalled();
@@ -409,7 +463,12 @@ describe("saving the profile", () => {
     const prepared = await prepareProfileReplace(
       identity(1),
       new Map([["bio", "gm"]]),
-      { config, wallet: WALLET, sessionKey: session, onWalletFallback: jest.fn() }
+      {
+        config,
+        wallet: WALLET,
+        sessionKey: session,
+        onWalletFallback: jest.fn(),
+      }
     );
     expect(prepared.signer.keyType).toBe(2);
     expect(signWithSessionKey).toHaveBeenCalledTimes(1);
@@ -465,7 +524,9 @@ describe("saving the profile", () => {
   });
 
   it("refuses unsigned above the key's cap when the page doesn't take the wallet", async () => {
-    (draftOperation as jest.Mock).mockResolvedValue(draftFor(NETWORK, ABOVE_CAP));
+    (draftOperation as jest.Mock).mockResolvedValue(
+      draftFor(NETWORK, ABOVE_CAP)
+    );
     await expect(
       prepareProfileReplace(identity(1), new Map([["bio", "gm"]]), {
         config,
@@ -481,7 +542,9 @@ describe("saving the profile", () => {
   });
 
   it("refuses a transaction draft for another network", async () => {
-    (draftOperation as jest.Mock).mockResolvedValue(draftFor(`0x${"cd".repeat(32)}`));
+    (draftOperation as jest.Mock).mockResolvedValue(
+      draftFor(`0x${"cd".repeat(32)}`)
+    );
     await expect(
       prepareProfileReplace(identity(1), new Map([["bio", "gm"]]), {
         config,

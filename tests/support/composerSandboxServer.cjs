@@ -3776,7 +3776,10 @@ function buildPublicRuntime() {
       : {}),
     ...(isIdentityPageSandbox
       ? {
-          NEXT_PUBLIC_CHAIN_GATEWAY_URL: identityPageFixture.gateway,
+          // A run may set its own gateway address, which its spec answers.
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL:
+            process.env.PLAYWRIGHT_IDENTITY_PAGE_GATEWAY_URL?.trim() ||
+            identityPageFixture.gateway,
           NEXT_PUBLIC_CHAIN_NETWORK_ID: identityPageFixture.networkId,
           NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
           NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",

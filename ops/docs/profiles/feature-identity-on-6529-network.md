@@ -56,7 +56,7 @@ that, the page says when changes open.
 | $fake6529 for fees          | 6529 sends some $fake6529 once per wallet and identity; the wallet signs a message, which costs nothing                                                    | No one                                  |
 | Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                                                            | The wallet                              |
 | Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                |
-| Profile                     | Saves classification, about, website, picture URL and banner colors as a new profile document                                                              | See the fee rules below                |
+| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                              | See the fee rules below                |
 | REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
 | Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                |
 | Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                |
@@ -71,6 +71,36 @@ balance cannot cover in full.
 Before a transaction is signed, the page shows the most it can cost, and
 then waits until the 6529 Network has made the change final. Signing the
 profile document and signing in to 6529.io cost nothing.
+
+### Sharing profile details
+
+Open **Edit your details** on your Identity tab. Add statements to the
+draft or remove them. The editor preserves other fields, including site
+builder records. A document that cannot be verified cannot be replaced
+from this form. Editing your ordinary site profile stays separate.
+
+Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
+The local preview is a still WebP. **Upload picture to IPFS** or **Upload
+banner to IPFS** sends that preview for screening and public storage.
+The banner image replaces both colors. Held uploads wait for review.
+Uploading alone does not change the network profile. Wait 10 seconds
+between uploads. If storage is temporarily unavailable, choose **Save
+details** again in the same editor. An unchanged document can reuse the
+signature for that upload. A network transaction is never retried by the
+editor automatically.
+
+**Save details** signs and stores the full public document, including
+contact statements. You can also choose to pin it to IPFS when available.
+Once you review the fee and confirm, a second signature updates the
+network pointer. A permitted browser key can sign these actions.
+Stored copies can remain public if you cancel or replace the document.
+
+A holder-signed document supplies the About, website, picture and banner in
+the profile header. Imported snapshots only fill gaps in site details. A
+blocked image is hidden. If the document cannot be read or verified, the
+page uses site details. The Identity tab shows the signed classification
+and statements separately from site statements. These are claims by the
+holder. Signing does not verify control of another account.
 
 The profile site builder saves its site's place in the same profile document
 of the signed-in profile's identity. It changes only the site's two fields

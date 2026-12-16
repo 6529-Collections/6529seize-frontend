@@ -1,5 +1,6 @@
 "use client";
 
+import NetworkDetails from "./NetworkDetails";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { CicStatement } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -89,6 +90,7 @@ export default function UserPageIdentityStatements({
     <div className="tw-pt-4 lg:tw-border-x-0 lg:tw-border-b-0 lg:tw-border-t lg:tw-border-solid lg:tw-border-white/10 lg:tw-px-6 lg:tw-pt-6">
       {/* The wallets card sits in the identity's Wallets tab. */}
       <div>
+        <NetworkDetails profile={profile} />
         <UserPageIdentityAddStatementsHeader
           profile={profile}
           headerAction={headerAction}
