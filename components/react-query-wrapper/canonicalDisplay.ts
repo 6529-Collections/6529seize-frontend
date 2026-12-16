@@ -26,6 +26,7 @@ const DISPLAY = new Set<unknown>([
   QueryKey.WAVE_REP_LOGS,
   QueryKey.WAVE_DECISIONS,
   QueryKey.DROPS_LEADERBOARD,
+  QueryKey.COMPETITION_DROP_CONTEXT,
   QueryKey.DROP_VOTE_LOGS,
   QueryKey.DROP_VOTERS,
   QueryKey.WAVE_VOTERS,
@@ -89,7 +90,7 @@ export function isNetworkDisplay(query: Pick<Query, "queryKey" | "state">) {
     const drop = query.state.data as
       | { poll?: unknown; chain_id?: unknown }
       | undefined;
-    return Boolean(drop?.poll || drop?.chain_id);
+    return Boolean(drop?.poll ?? drop?.chain_id);
   }
   return DISPLAY.has(kind);
 }
@@ -127,8 +128,8 @@ function headKey(status: Status) {
     head.network,
     head.height,
     head.root,
-    status?.finalized?.height,
-    status?.finalized?.root,
+    status.finalized?.height,
+    status.finalized?.root,
   ].join(":");
 }
 
@@ -151,8 +152,9 @@ export function followCanonicalDisplay(
   let previous: string | null = null;
   let pending = false;
   const dirty = new WeakSet<Query>();
+  const paused = () => signal.aborted || document.hidden;
   const tick = async () => {
-    if (signal.aborted || pending || document.hidden) return;
+    if (paused() || pending) return;
     const active = cache.findAll({
       type: "active",
       predicate: isNetworkDisplay,
@@ -164,7 +166,7 @@ export function followCanonicalDisplay(
     pending = true;
     try {
       const stamp = headKey(await read(signal));
-      if (!stamp || signal.aborted || document.hidden) return;
+      if (!stamp || paused()) return;
       const changed = stamp !== previous;
       previous = stamp;
       const targets = cache.findAll({

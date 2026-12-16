@@ -386,15 +386,13 @@ export default function CreateWave({
     creationOnChain &&
     (step === CreateWaveStep.REVIEW || isQuickChatOverview)
   ) {
+    const message =
+      chainStage === null
+        ? t(locale, "chainIdentity.waves.create.onChainNote")
+        : chainWaveCreateStageWords(locale, chainStage);
     footerNote = (
       <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
-        {waveReceipt ? (
-          <WaveReceipt waveId={waveReceipt} />
-        ) : chainStage === null ? (
-          t(locale, "chainIdentity.waves.create.onChainNote")
-        ) : (
-          chainWaveCreateStageWords(locale, chainStage)
-        )}
+        {waveReceipt ? <WaveReceipt waveId={waveReceipt} /> : message}
       </output>
     );
   }

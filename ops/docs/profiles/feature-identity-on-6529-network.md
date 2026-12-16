@@ -149,7 +149,7 @@ replaces the block. The open page checks for updates every two seconds and
 rereads the totals and details when the block changes. **Final** means the
 network has confirmed the result. If a read fails, the last figures can
 remain on screen until the next successful read. When the profile shows
-totals from the last final block, newer ratings may be missing.
+totals from the last final block, those totals exclude newer ratings.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
 answer, choose **Try again** if the button appears. After a successful

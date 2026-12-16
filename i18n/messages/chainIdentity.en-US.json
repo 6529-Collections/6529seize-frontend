@@ -474,7 +474,7 @@
   "chainIdentity.waves.create.stage.uploading": "Uploading…",
   "chainIdentity.waves.create.stage.wallet": "Confirm in your wallet",
   "chainIdentity.waves.create.stage.sending": "Sending…",
-  "chainIdentity.waves.create.stage.inBlock": "In a block, not final yet.",
+  "chainIdentity.waves.create.stage.inBlock": "In a block. Waiting for confirmation.",
   "chainIdentity.waves.create.receipt.waiting": "Your wave is in a block. Waiting for 6529.io to list it.",
   "chainIdentity.waves.create.receipt.checking": "Checking whether your wave is still in a block. Don't sign again.",
   "chainIdentity.waves.create.receipt.version": "Version {version}",

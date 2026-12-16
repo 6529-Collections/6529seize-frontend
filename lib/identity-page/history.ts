@@ -159,7 +159,7 @@ export async function readHistory(
   // independently. Never append a page from another version of that index.
   if (
     (cursor?.indexRoot && indexRoot !== cursor.indexRoot) ||
-    (cursor?.indexHeight && indexHeight !== cursor.indexHeight)
+    (cursor?.indexHeight !== undefined && indexHeight !== cursor.indexHeight)
   ) {
     throw new Error("Transaction history changed while paging");
   }
@@ -191,7 +191,7 @@ export async function readHistory(
           ...stamp,
           after,
           ...(indexRoot ? { indexRoot } : {}),
-          ...(indexHeight ? { indexHeight } : {}),
+          ...(indexHeight !== null ? { indexHeight } : {}),
         }
       : null;
   const end = data["more"] === false && envelope?.["next"] === null;

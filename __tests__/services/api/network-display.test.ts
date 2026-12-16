@@ -16,6 +16,12 @@ it("reports finalized fallback only for the open profile and clears it after rec
   reportNetworkDisplay(url, "completed");
   expect(profileDisplay("alice")).toBe("completed");
   expect(listener).toHaveBeenCalledTimes(2);
+  const rep = "https://example.test/api/profiles/alice/rep/overview";
+  reportNetworkDisplay(rep, "finalized");
+  reportNetworkDisplay(url, "completed");
+  expect(profileDisplay("alice")).toBe("finalized");
+  reportNetworkDisplay(rep, "completed");
+  expect(profileDisplay("alice")).toBe("completed");
   off();
   expect(profileDisplay("alice")).toBeUndefined();
 });

@@ -222,7 +222,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   const shownPoll = useMemo(() => {
     const base = localPoll ?? drop.poll;
     const fresh = totals.data;
-    if (!live || !base || !fresh || base.id !== fresh.id) return base;
+    if (!live || !base || base.id !== fresh?.id) return base;
     return { ...base, options: fresh.options };
   }, [live, localPoll, drop.poll, totals.data]);
   // A poll still open when its wave moved was closed then on the 6529

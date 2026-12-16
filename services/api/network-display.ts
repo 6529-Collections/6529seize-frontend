@@ -3,7 +3,7 @@ type Listener = () => void;
 // Only currently mounted profile headers subscribe. Retain no URLs, API data,
 // credentials or query parameters. SSR never shares state between visitors.
 const subscribers = new Map<string, Set<Listener>>();
-const source = new Map<string, DisplaySource>();
+const source = new Map<string, Map<string, DisplaySource>>();
 export function subscribeToDisplay(id: string, listener: Listener) {
   const key = encodeURIComponent(id.toLowerCase());
   const listeners = subscribers.get(key) ?? new Set<Listener>();
@@ -18,15 +18,27 @@ export function subscribeToDisplay(id: string, listener: Listener) {
   };
 }
 export function profileDisplay(id: string) {
-  return source.get(encodeURIComponent(id.toLowerCase()));
+  const reads = source.get(encodeURIComponent(id.toLowerCase()));
+  if (!reads) return undefined;
+  return Array.from(reads.values()).includes("finalized")
+    ? "finalized"
+    : "completed";
 }
 export function reportNetworkDisplay(
   url: string,
   value: string | null | undefined
 ) {
   if (value !== "completed" && value !== "finalized") return;
-  const key = /\/identities\/([^/?#]+)(?:\?|$)/.exec(url)?.[1];
-  if (!key || !subscribers.has(key) || source.get(key) === value) return;
-  source.set(key, value);
+  const match =
+    /\/(identities|profiles)\/([^/?#]+)(?:\/(rep|cic)\/(overview|categories))?(?:\?|$)/.exec(
+      url
+    );
+  const key = match?.[2];
+  if (!key || !subscribers.has(key)) return;
+  const endpoint = match[3] ? match[3] + "/" + match[4] : "identity";
+  const reads = source.get(key) ?? new Map<string, DisplaySource>();
+  if (reads.get(endpoint) === value) return;
+  reads.set(endpoint, value);
+  source.set(key, reads);
   subscribers.get(key)?.forEach((listener) => listener());
 }

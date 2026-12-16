@@ -397,7 +397,8 @@ async function smallText(page: Page, selector: string): Promise<string[]> {
 async function routeIdentityPageApi(
   page: Page,
   baseURL: string | undefined,
-  transform?: (url: URL, body: unknown) => unknown
+  transform?: (url: URL, body: unknown) => unknown,
+  display?: () => string
 ) {
   const origin = getSandboxApiOrigin(baseURL);
   await page.route(`${origin}/api/**`, async (route) => {
@@ -425,6 +426,12 @@ async function routeIdentityPageApi(
       headers: {
         "access-control-allow-origin": new URL(baseURL!).origin,
         "access-control-allow-credentials": "true",
+        ...(display
+          ? {
+              "access-control-expose-headers": "X-6529-Display",
+              "X-6529-Display": display(),
+            }
+          : {}),
       },
       json: transform ? transform(url, body) : body,
     });
@@ -1294,43 +1301,48 @@ for (const viewer of ["recipient", "visitor"]) {
     let root = "aa";
     let delta = 0;
     let samples = 0;
-    await routeIdentityPageApi(page, baseURL, (url, payload) => {
-      if (
-        !payload ||
-        typeof payload !== "object" ||
-        url.searchParams.get("direction") === "outgoing"
-      )
-        return payload;
-      const body = payload as Record<string, unknown>;
-      if (
-        url.pathname.startsWith("/api/identities/") &&
-        body["handle"] === north.handle
-      )
-        return { ...body, rep: 4952507 + delta, cic: 2818500 + delta };
-      if (url.pathname.endsWith("/rep/overview"))
-        return { ...body, total_rep: 4952507 + delta };
-      if (url.pathname.endsWith("/cic/overview"))
-        return { ...body, total_cic: 2818500 + delta };
-      if (
-        delta &&
-        url.pathname.endsWith("/rep/categories") &&
-        Array.isArray(body["data"])
-      )
-        return {
-          ...body,
-          data: [
-            {
-              category: "Block example",
-              total_rep: delta,
-              contributor_count: 1,
-              authenticated_user_contribution: null,
-              top_contributors: [],
-            },
-            ...body["data"],
-          ],
-        };
-      return body;
-    });
+    await routeIdentityPageApi(
+      page,
+      baseURL,
+      (url, payload) => {
+        if (
+          !payload ||
+          typeof payload !== "object" ||
+          url.searchParams.get("direction") === "outgoing"
+        )
+          return payload;
+        const body = payload as Record<string, unknown>;
+        if (
+          url.pathname.startsWith("/api/identities/") &&
+          body["handle"] === north.handle
+        )
+          return { ...body, rep: 4952507 + delta, cic: 2818500 + delta };
+        if (url.pathname.endsWith("/rep/overview"))
+          return { ...body, total_rep: 4952507 + delta };
+        if (url.pathname.endsWith("/cic/overview"))
+          return { ...body, total_cic: 2818500 + delta };
+        if (
+          delta &&
+          url.pathname.endsWith("/rep/categories") &&
+          Array.isArray(body["data"])
+        )
+          return {
+            ...body,
+            data: [
+              {
+                category: "Block example",
+                total_rep: delta,
+                contributor_count: 1,
+                authenticated_user_contribution: null,
+                top_contributors: [],
+              },
+              ...body["data"],
+            ],
+          };
+        return body;
+      },
+      () => (root === "cc" ? "finalized" : "completed")
+    );
     await routeIdentityPageGateway(page, []);
     await page.route(fixture.gateway + "/v1/status", (route) => {
       samples++;
@@ -1374,6 +1386,9 @@ for (const viewer of ["recipient", "visitor"]) {
       });
       await expect(header).toContainText(delta ? "2,818,625" : "2,818,500");
       await expect(detail).toBeVisible({ visible: delta !== 0 });
+      await expect(
+        header.getByText(/through the last final block/)
+      ).toBeVisible({ visible: delta === 0 });
       writeIndex(
         `canonical ${viewer} delta=${delta} visible in ${Date.now() - started}ms`
       );

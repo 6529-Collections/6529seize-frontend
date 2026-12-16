@@ -149,7 +149,7 @@
   "identityPage.history.ownBlock": "Ratings you received before block {block} may be missing here.",
   "identityPage.history.otherBlock": "Ratings it received before block {block} may be missing here.",
   "identityPage.history.final": "Final",
-  "identityPage.ratings.finalized": "These totals use the last final block. Newer ratings may be missing.",
+  "identityPage.ratings.finalized": "Some ratings only include changes through the last final block.",
   "identityPage.history.in_block": "In a block",
   "identityPage.history.refused": "Failed in this block",
   "identityPage.history.pending": "Waiting for a final result",
