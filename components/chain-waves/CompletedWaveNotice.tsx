@@ -70,7 +70,7 @@ export default function CompletedWaveNotice({
       role="status"
       className="tw-mx-2 tw-my-2 tw-break-words tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200 sm:tw-mx-4"
     >
-      {(data.name || data.picture) && (
+      {(data.name ?? data.picture) && (
         <div className="tw-mb-2 tw-flex tw-items-center tw-gap-3">
           {data.picture && (
             <Image
