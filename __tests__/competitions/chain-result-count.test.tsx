@@ -261,6 +261,19 @@ it("says so when a read again fails too, and keeps focus on Try again", async ()
   expect(retry).toHaveFocus();
 });
 
+it("forgets the retry when switching decisions and coming back", async () => {
+  read.mockRejectedValue(new Error("The gateway didn't answer."));
+  const { rerender } = show();
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  await screen.findByText(/It still couldn't be read/);
+  const other: Hex = `0x${"dc".repeat(32)}`;
+  rerender(<ChainResultCount decisionId={other} onCounted={onCounted} />);
+  await screen.findByRole("button", { name: "Try again" });
+  rerender(<ChainResultCount decisionId={DECISION} onCounted={onCounted} />);
+  await screen.findByRole("button", { name: "Try again" });
+  expect(screen.queryByText(/It still couldn't be read/)).toBeNull();
+});
+
 it("says no failure once a read again finds nothing to read", async () => {
   read
     .mockRejectedValueOnce(new Error("The gateway didn't answer."))

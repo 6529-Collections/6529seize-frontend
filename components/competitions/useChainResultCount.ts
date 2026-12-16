@@ -100,6 +100,9 @@ function useReadAgain(
     readonly failures: number;
     readonly answeredAt: number;
   } | null>(null);
+  if (retried !== null && retried.decisionId !== decisionId) {
+    setRetried(null);
+  }
   const failuresAtMount = useFailuresAtMount(
     decisionId,
     settlement.errorUpdateCount
