@@ -38,6 +38,26 @@ controls.
    `Choose another Curation` to select or create another Curation from the
    same source.
 
+After Waves move to the 6529 Network, guided setup asks your wallet to sign
+twice. Each request costs a fee in $fake6529. The first creates a public
+group with your primary wallet as its only member. The second creates a
+public Wave where anyone can post. Only you can curate at first. The
+Curation and the connection to your profile stay on 6529.io.
+
+If your profile already shows a Wave, open `Manage` and choose `Use another
+source Wave`. Select `Create Curation` and confirm which Wave and Curation
+you are replacing before signing. Your previous Wave and posts stay intact.
+You can also choose a public Wave you created on the Network and select or
+create a Curation there. An older Wave can stay on your profile until you
+replace it. After replacement you cannot select that older Wave again.
+
+If setup stops, return to the same profile in the same browser and select
+`Create Curation`, then `Continue setup`. Keep your site data until setup
+finishes. The site checks your saved requests and waits for the Wave to
+appear before connecting the Curation. If a request expires or the network
+refuses it, check the message before signing again. A new request can cost
+another fee.
+
 If your account can curate the selected Curation, `Organize posts` appears in
 `Manage` under `This Curation` when it contains at least two posts. The same
 inline organizing mode is available from the source Wave's Curation tab. Posts

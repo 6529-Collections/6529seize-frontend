@@ -49,6 +49,10 @@ stays open.
   Allocate Rep or Allocate NIC proxy actions. The 6529.io API refuses the same
   set (`423 IDENTITY_FROZEN`).
 
+After both profiles and Waves have moved, you can connect a Curation on
+your own public Network Wave to your profile. This display preference
+stays on 6529.io. See [Profile Curation](tabs/feature-curation-tab.md).
+
 Wave and drop ratings, follows, artwork alerts, profile preferences and the
 profile website studio are not affected.
 
