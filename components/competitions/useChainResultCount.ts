@@ -1,7 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/chain-identity";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useContext, useState, useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
@@ -34,9 +34,16 @@ type ChainCountOutcome = "counted" | "sent" | "failed";
 export interface ChainResultCountState {
   /** Where the decision's next result stands at the head, once read. */
   readonly head: ChainSettlement | null;
-  /** The read of where the result stands failed, and nothing was read. */
+  /**
+   * The latest read of where the result stands failed, after this block
+   * opened, and nothing was read since, also while a read again is out.
+   */
   readonly readFailed: boolean;
-  /** Reads where the result stands again. */
+  /** "Try again" was pressed after a failed read, and that read is out. */
+  readonly rereading: boolean;
+  /** "Try again" was pressed, and that read failed too. */
+  readonly readFailedAgain: boolean;
+  /** Reads again, unless the read the last press started is out. */
   readonly reread: () => void;
   readonly stage: StepStage | null;
   /** Why the last count didn't go in; null when the wallet declined it. */
@@ -59,6 +66,88 @@ export interface ChainResultCountState {
   readonly count: (shown?: {
     readonly occurrence: number;
   }) => Promise<ChainCountOutcome>;
+}
+
+/**
+ * The failures a decision's read already had when the block opened, kept
+ * for that decision: a failure from an earlier visit isn't said again.
+ */
+function useFailuresAtMount(decisionId: Hex | null, failures: number): number {
+  const [opened, setOpened] = useState({ decisionId, failures });
+  if (opened.decisionId !== decisionId) {
+    setOpened({ decisionId, failures });
+  }
+  return opened.decisionId === decisionId ? opened.failures : failures;
+}
+
+/**
+ * A failed read of where the result stands, and "Try again": whether the
+ * read failed, whether the read a press started is out, and whether that
+ * read failed too.
+ */
+function useReadAgain(
+  settlement: UseQueryResult<ChainSettlement | null>,
+  decisionId: Hex | null
+): Pick<
+  ChainResultCountState,
+  "readFailed" | "rereading" | "readFailedAgain" | "reread"
+> {
+  // The failures counted when "Try again" was last pressed, for which
+  // decision, and when a read had last answered. Until a read answers
+  // again, the next failure is the press's own, and is said once more.
+  const [retried, setRetried] = useState<{
+    readonly decisionId: Hex | null;
+    readonly failures: number;
+    readonly answeredAt: number;
+  } | null>(null);
+  if (retried !== null && retried.decisionId !== decisionId) {
+    setRetried(null);
+  }
+  const failuresAtMount = useFailuresAtMount(
+    decisionId,
+    settlement.errorUpdateCount
+  );
+  const head = settlement.data ?? null;
+  // A read that has nothing yet clears its failure when it reads again. The
+  // failure here holds from a failed read until a read answers, so "Try
+  // again" stays, with focus, while the read again is out. It counts only
+  // when it is the latest answer, and came after this block opened.
+  const readFailed =
+    head === null &&
+    settlement.errorUpdatedAt > settlement.dataUpdatedAt &&
+    settlement.errorUpdateCount > failuresAtMount;
+  // The failures at the press, while nothing has been read since it. The
+  // read the page makes every 30 seconds is no press.
+  const pressedAt =
+    retried !== null &&
+    retried.decisionId === decisionId &&
+    retried.answeredAt === settlement.dataUpdatedAt
+      ? retried.failures
+      : null;
+  const rereading =
+    readFailed &&
+    settlement.isFetching &&
+    settlement.errorUpdateCount === pressedAt;
+  const readFailedAgain =
+    readFailed &&
+    pressedAt !== null &&
+    settlement.errorUpdateCount > pressedAt;
+
+  return {
+    readFailed,
+    rereading,
+    readFailedAgain,
+    reread: () => {
+      if (!rereading) {
+        setRetried({
+          decisionId,
+          failures: settlement.errorUpdateCount,
+          answeredAt: settlement.dataUpdatedAt,
+        });
+        void settlement.refetch();
+      }
+    },
+  };
 }
 
 /**
@@ -105,6 +194,10 @@ export function useChainResultCount({
   const [note, setNote] = useState<string | null>(null);
   const [fee, setFee] = useState<bigint | null>(null);
   const [now, setNow] = useState(Date.now);
+  const { readFailed, rereading, readFailedAgain, reread } = useReadAgain(
+    settlement,
+    decisionId
+  );
   // The counts this browser signed that no block has taken yet, from any
   // page or tab (countHolds.ts): a remount or a reload keeps them. Each
   // change reads the clock again, so a count signed after this page opened
@@ -157,8 +250,9 @@ export function useChainResultCount({
           caught.reason === "timeout"
         ) {
           // It was sent and can still land: the writer holds it, and no
-          // page of this browser counts again until it expires.
-          setNote(caught.message);
+          // page of this browser counts again until it expires. The writer
+          // gives a timeout only once the wallet has signed.
+          setNote(t(locale, "chainIdentity.waves.settle.own.pending"));
           return "sent";
         }
         // Null when the wallet declined it: no line.
@@ -187,10 +281,10 @@ export function useChainResultCount({
 
   return {
     head,
-    readFailed: head === null && settlement.isError,
-    reread: () => {
-      void settlement.refetch();
-    },
+    readFailed,
+    rereading,
+    readFailedAgain,
+    reread,
     stage,
     error,
     note,

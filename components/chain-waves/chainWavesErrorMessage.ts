@@ -70,6 +70,7 @@ export type ChainWavesWrite =
   | "decision"
   | "decisionAdmin"
   | "settings"
+  | "waveCreate"
   | "poll"
   | "settle";
 
@@ -138,6 +139,17 @@ const BY_WRITE: Readonly<
   // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
   // none of the votes' sentences applies to them.
   settings: {},
+  // WAVE_CREATE's checks: 0x2401 for a group the chain doesn't hold, 0x1004
+  // for an admin group that lets everyone in, and 0x100F for an identity
+  // that isn't active.
+  waveCreate: {
+    GROUP_NOT_FOUND:
+      "A group this wave uses isn't on the 6529 Network. Make the wave again with another group, or none.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "The wave's admin group lets everyone in, so it can't manage a wave. Make the wave again with another admin group, or none.",
+    TARGET_INACTIVE:
+      "Your identity isn't active on the 6529 Network, so it can't make a wave. Connect a wallet of an active identity to make one.",
+  },
   // A count of a result words its own refusals (settleRefusalWords.ts).
   settle: {},
   withdrawal: {
