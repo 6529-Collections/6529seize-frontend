@@ -127,10 +127,11 @@ function abisAt(address: string): readonly Abi[] {
  * permissionless, so deployed() alone would admit a token built with a
  * caller-chosen directory, whose code its reads then run.
  *
- * Sources, 6529-stream at 75eb6977 (the r12 source commit; src/independent and
- * IIndependentStreamRegistry.sol are unchanged from aa6fa59b, r11's):
+ * Sources, 6529-stream at 83b9ac91 (the r13 source commit; from 75eb6977,
+ * r12's, register's lines and IndependentStreamDeployer.sol are unchanged, and
+ * the Status enum and the Listing struct are the same):
  * IIndependentStreamRegistry.sol Status { NONE, ACTIVE, DELISTED } and the
- * Listing struct; IndependentStreamRegistry.sol:525-530 listingOf;
+ * Listing struct; IndependentStreamRegistry.sol:530-535 listingOf;
  * IndependentStreamDeployer.sol:24 `deployed`, set by anyone's deploy (lines
  * 50-70); register's checks at IndependentStreamRegistry.sol:298-316.
  *
