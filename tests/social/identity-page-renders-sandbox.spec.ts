@@ -326,7 +326,7 @@ async function settle(page: Page) {
   ).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+  await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
     timeout: 30_000,
   });
   // Let images and fonts finish before the pictures.
@@ -531,7 +531,7 @@ for (const width of WIDTHS) {
                 }
                 if (scenario.gateway === "control-down" && tab === "control") {
                   await expect(
-                    page.getByText("Couldn't read the 6529 chain.")
+                    page.getByText("Couldn't read the 6529 Network.")
                   ).toBeVisible({ timeout: 30_000 });
                 }
                 if (tab === "wallets") {
@@ -574,17 +574,16 @@ for (const width of WIDTHS) {
                 });
 
                 // The page draws no validator mark of its own: the header's
-                // "Validator since" line says when an identity validates.
+                // validator date comes from the profile.
                 await expect(
                   page.getByRole("main").locator("[data-validator-mark]")
                 ).toHaveCount(0);
-                // 6529.io's date for each identity, the day the chain named
-                // its first key. The header takes it from 6529.io, so it
-                // reads the same whatever the gateway answers.
+                // The earliest record 6529.io has for the identity stays
+                // the same whatever the gateway answers.
                 const validatorSince =
                   scenario.handle === north.handle
-                    ? "Validator since November 20, 2026"
-                    : "Validator since November 18, 2026";
+                    ? "Validator on record since Nov 20, 2026"
+                    : "Validator on record since Nov 18, 2026";
                 await expect(
                   page
                     .getByRole("main")

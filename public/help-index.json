@@ -2545,6 +2545,61 @@
       ]
     },
     {
+      "id": "profiles.network-identity",
+      "kind": "route",
+      "title": "Your identity on the 6529 Network",
+      "aliases": [
+        "6529 Network identity",
+        "create identity",
+        "claim handle",
+        "add wallet",
+        "remove wallet",
+        "leave identity",
+        "sign on this browser",
+        "REP left to give",
+        "get fake6529",
+        "fees on the 6529 Network"
+      ],
+      "keywords": [
+        "identity",
+        "handle",
+        "profile",
+        "wallet",
+        "fees",
+        "fake6529",
+        "session key",
+        "delegation"
+      ],
+      "facts": [
+        "Open /network/identity to create an identity or review a request to join one. If the connected wallet belongs to the same identity on 6529.io and the 6529 Network and you have a handle, the site opens your identity page. Links to a section open its tab. If the site cannot confirm a match, the page stays open.",
+        "On your own Identity tab, choose Edit your details to change your classification, About, website, picture or banner colors. Use Change your handle or Claim a handle. The header also offers handle changes.",
+        "Open Wallets on your own identity page to check balances, get $fake6529 for fees, add a wallet or leave. Open Control to manage this browser's key and find the link to delegations. Other visitors cannot use these tools.",
+        "Before signing, check the fee. From rule version 7, the identity pays if its remaining balance covers the whole fee. Otherwise the signing wallet pays, or the identity's first wallet for a browser key. Keep $fake6529 in the paying wallet. If an older app still shows Move to identity, do not use it. The network refuses the move and can still charge a fee.",
+        "Your TDH is the most REP you can give across everyone, and the most NIC. The page and the REP and NIC forms on profile pages show what is left, read from the 6529 Network.",
+        "Sign on this browser: the wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt each time. The key signs a change on its own only when its fee is at most 20 times the change's cost at the 6529 Network's lowest fees; above that it signs no change, and the page says the fee so the wallet can sign it.",
+        "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. Sign in to 6529.io with the new wallet on any device. Open /network/identity and sign the request. An added wallet can sign for the identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow, so add only a wallet you control.",
+        "A wallet can leave its identity, unless it is the last one. /network/identity can't remove an identity's other wallets. When the 6529 Network gives a wait, leaving shows its end date before signing: until then that wallet can't join another identity or create one. It can rejoin the same identity at any time.",
+        "Sometimes an added wallet waits a number of days before it joins. The Wallets tab then says so before signing, and gives the number of days and the earliest day it joins, after 00:00 UTC. It gives the reason too: how many long-standing wallets the identity has. The wallet list marks each of them Long-standing.",
+        "The Waiting changes list on the Wallets tab shows the identity's changes that wait, each with the day it applies, after 00:00 UTC. Any long-standing wallet of the identity can cancel one there until 23:59 UTC the day before. Check the fee before cancelling. In 6529 Desktop 0.1.0-rc.8 and later, a browser wallet signs the cancel on its browser page. A change that couldn't apply on its day is listed under Changes that didn't apply, with the reason.",
+        "When a join waits, the join's line under Add a wallet on the Wallets tab, in the browser that started it, says the day it applies, after 00:00 UTC, or that the wallet wasn't added. Before the new wallet signs, the request to add it gives the earliest day. After it signs, the request shows the day, or that the wallet wasn't added, only while the page it signed on stays open. If the new wallet joins or creates another identity before then, the join doesn't apply.",
+        "The Delegation Center landing page lists, registers and revokes delegations on the 6529 Network."
+      ],
+      "canonical_path": "/network/identity",
+      "related_paths": [
+        "/network/identity",
+        "/{user}",
+        "/{user}/wallets",
+        "/{user}/control",
+        "/safe-collecting"
+      ],
+      "tags": ["profiles", "identity", "delegation"],
+      "source_refs": [
+        "ops/docs/profiles/feature-identity-on-6529-network.md",
+        "lib/chain-identity/identityOps.ts",
+        "lib/chain-identity/identityPageTarget.ts"
+      ]
+    },
+    {
       "id": "profiles.xtdh-record",
       "kind": "business_rule",
       "title": "Download your xTDH record",
@@ -4550,6 +4605,7 @@
         "validator hexagon",
         "purple hexagon",
         "validator since",
+        "validator on record since",
         "network validator badge",
         "node badge"
       ],
@@ -4565,12 +4621,12 @@
       "facts": [
         "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
         "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
-        "Hovering, tapping or focusing the badge with the keyboard shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
-        "The profile header metadata row shows Validator since and the date after Profile enabled, on every device.",
-        "The date is the first UTC day any of the identity's consolidated wallets was on the validator roster, printed as a UTC calendar day. Pausing and returning does not reset it.",
-        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator since text.",
+        "Hovering, tapping or focusing the badge with the keyboard shows the earliest validator record 6529 has for that identity, for example Validator on record since November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
+        "The profile header also shows the validator date. It follows On 6529.io since and On the chain since when those dates are available.",
+        "The date is the earliest UTC day 6529 has on record for the identity or its linked wallets. Pausing and returning does not reset it.",
+        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator on record since text.",
         "An identity that stops validating keeps the badge until the 6529 Network removes its wallet from the roster, up to 7 days after its last vote. Identities that are not validators and anonymous competition authors show no validator badge.",
-        "6529 reads the validator roster once an hour. Wallets that were already validating when 6529 started reading it show the day the network authorized the wallet; those authorized when the network started show 13 November 2026."
+        "6529 reads the validator roster once an hour. A key can be registered before the first vote. If the validator replaced a key before 6529 began tracking it, the date can also be later than the first vote."
       ],
       "canonical_path": "/{user}",
       "related_paths": ["/{user}", "/waves", "/messages"],

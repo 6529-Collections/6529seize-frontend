@@ -152,11 +152,12 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
   );
 
   test(
-    "wraps a long Validator since date instead of overflowing narrow screens",
+    "wraps a long validator date instead of overflowing narrow screens",
     { tag: "@guest" },
     async ({ page, baseURL, request }) => {
       const api = getSandboxApiOrigin(baseURL);
-      // September 30 is the longest date the header line can print.
+      // September 30 is the longest date the badge can print; the header
+      // line prints its month short.
       const validatorSince = Date.UTC(2026, 8, 30);
       expect(
         (
@@ -167,11 +168,11 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       ).toBe(true);
       try {
         await page.goto("/following-artist-0");
-        const line = page.getByText("Validator since September 30, 2026", {
+        const line = page.getByText("Validator on record since Sep 30, 2026", {
           exact: true,
         });
         const badge = page.getByRole("img", {
-          name: "Validator since: September 30, 2026",
+          name: "Validator on record since September 30, 2026",
           exact: true,
         });
         for (const width of [320, 390, 768, 1280]) {

@@ -4,7 +4,7 @@ import UserPageRep from "@/components/user/rep/UserPageRep";
 import { useNicRatingsOverview } from "@/components/user/rep/useNicRatingsOverview";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { act, render, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 
 jest.mock("@tanstack/react-query", () => ({
   useInfiniteQuery: jest.fn(),
@@ -23,6 +23,15 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
 jest.mock(
   "@/components/user/identity/getting-started/IdentityGettingStartedCard",
   () => () => <div data-testid="getting-started" />
+);
+// Your identity's changes have their own tests; here they mark where
+// they sit.
+jest.mock(
+  "@/components/user/identity-page/IdentityOwnToolsLazy",
+  () =>
+    ({ profile }: { readonly profile: { readonly handle: string } }) => (
+      <div data-testid="own-tools" data-handle={profile.handle} />
+    )
 );
 jest.mock("@/components/user/identity/header/UserPageIdentityHeader", () => {
   return function MockUserPageIdentityHeader() {
@@ -97,6 +106,29 @@ describe("UserPageRep", () => {
     expect(headerProps.profile).toBe(profile);
     expect(mobileProps.initialActivityLogParams).toBe(params);
     expect(activityProps).toBeUndefined();
+  });
+
+  it("puts your identity's changes after getting started, before REP and NIC", () => {
+    const profile = { id: "profile-id", handle: "alice" } as ApiIdentity;
+    render(
+      <UserPageRep
+        profile={profile}
+        initialActivityLogParams={{ p: 1 } as any}
+      />
+    );
+    const tools = screen.getByTestId("own-tools");
+    expect(tools).toHaveAttribute("data-handle", "alice");
+    expect(screen.getByTestId("getting-started").nextElementSibling).toBe(
+      tools
+    );
+    for (const later of [
+      screen.getByTestId("mobile"),
+      screen.getByTestId("header"),
+    ]) {
+      expect(
+        tools.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
   });
 
   it("disables wallet-only REP and NIC queries in both directions", () => {

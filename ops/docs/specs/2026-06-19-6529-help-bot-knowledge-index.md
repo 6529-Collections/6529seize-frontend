@@ -84,6 +84,10 @@ related author notifications also bypass account blocks and identity mutes
 until that entry wins. Explicit drop hiding, platform moderation, and ordinary
 notification filters remain effective.
 
+The `profiles.network-identity` record maps owner actions to the Identity,
+Wallets and Control tabs. It explains when `/network/identity` redirects to
+those tabs and when it stays open to create or join an identity.
+
 The `profiles.identity-tab` record covers the existing-category Rep editor,
 its desktop inline panel and mobile sheet, pinned You contribution, owner Given
 category editing, permission rules, allowance loading, retry action and dismissal.

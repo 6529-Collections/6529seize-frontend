@@ -36,6 +36,7 @@ import UserPageIdentityHeaderCICRate, {
 } from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
+import IdentityOwnToolsLazy from "../identity-page/IdentityOwnToolsLazy";
 
 import type { RepDirection } from "./UserPageRep.helpers";
 import { getCanEditNic } from "./UserPageRep.helpers";
@@ -227,6 +228,7 @@ export default function UserPageRep({
         profile={profile}
         className="tw-mb-4 lg:tw-mb-8"
       />
+      <IdentityOwnToolsLazy profile={profile} />
       <div className="lg:tw-hidden">
         <UserPageRepMobile
           profile={profile}
