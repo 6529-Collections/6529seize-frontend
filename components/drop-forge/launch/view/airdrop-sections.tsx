@@ -113,14 +113,12 @@ function getMuseumAirdropStatus(
   status: ComponentProps<typeof DropForgeInlineStatus>["status"],
   receipt: LaunchMuseumReceipt | undefined
 ): ComponentProps<typeof DropForgeInlineStatus>["status"] {
-  if (!receipt || status?.key === "needsReview" || status?.key === "reverted")
+  if (!receipt) return status;
+  const sameHash = status?.hash?.toLowerCase() === receipt.hash.toLowerCase();
+  if (status?.key === "needsReview" || (status?.key === "reverted" && sameHash))
     return status;
-  if (
-    status?.key === "transactionVerified" ||
-    status?.key === "completedManually"
-  ) {
-    return status.hash ? status : { ...status, ...receipt };
-  }
+  if (status?.key === "completedManually" && (!status.hash || sameHash))
+    return { ...status, ...receipt };
   return { key: "transactionVerified", ...receipt };
 }
 
@@ -179,7 +177,7 @@ export function DropForgePhase0AirdropsSection({
     museumSettled ||
     museumStatus?.key === "submitted" ||
     museumStatus?.key === "mined" ||
-    museumReceipt !== undefined;
+    (museumReceipt !== undefined && museumStatus?.key !== "reverted");
   const museumAction =
     mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null;
   const museumCompletionControl =

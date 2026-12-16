@@ -4,13 +4,7 @@ import { DropForgePhase0AirdropsSection } from "@/components/drop-forge/launch/v
 import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
 import { upsertMemesMintingClaimAction } from "@/services/api/memes-minting-claims-api";
-import {
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 jest.mock("@/services/api/memes-minting-claims-api", () => ({
   upsertMemesMintingClaimAction: jest.fn(),
@@ -18,8 +12,10 @@ jest.mock("@/services/api/memes-minting-claims-api", () => ({
 
 const forgeMintingContract = "0x0000000000000000000000000000000000000529";
 const saveAction = jest.mocked(upsertMemesMintingClaimAction);
+const showErrorToast = jest.fn();
 
 beforeEach(() => {
+  showErrorToast.mockReset();
   saveAction.mockReset();
   saveAction.mockResolvedValue({
     contract: forgeMintingContract,
@@ -30,7 +26,7 @@ beforeEach(() => {
 
 function useTestCompletionAction() {
   const state = useLaunchClaimState(42);
-  return useLaunchClaimModalActions({
+  const { handleMintingClaimActionToggle } = useLaunchClaimModalActions({
     claimId: 42,
     requestAuth: jest.fn(async () => ({ success: true })),
     setToast: jest.fn(),
@@ -49,11 +45,12 @@ function useTestCompletionAction() {
     onChainClaimFetching: false,
     onChainClaimSpinnerVisible: false,
     setOnChainClaimSpinnerVisible: jest.fn(),
-    showErrorToast: jest.fn(),
+    showErrorToast,
     runConnectedAction: (action) => action(),
     executeManual: jest.fn(async () => undefined),
     state,
-  }).handleMintingClaimActionToggle;
+  });
+  return { handleMintingClaimActionToggle, state };
 }
 
 const transactionHash = `0x${"12".repeat(32)}` as const;
@@ -67,56 +64,66 @@ function openPhase0(
   policy: ApiMemesAirdropPolicy,
   completed = false,
   receiptConfirmed = false,
-  recordedConfirmation = false
+  recordedConfirmation: "completedManually" | "reverted" | false = false
 ) {
   const runAirdropWrite = jest.fn();
-  const { result } = renderHook(useTestCompletionAction);
-  render(
-    <DropForgePhase0AirdropsSection
-      visible
-      airdropPolicy={policy}
-      museumAirdrop={allocation}
-      museumReceipt={
-        receiptConfirmed ? { hash: transactionHash, chainId: 1 } : undefined
-      }
-      inlineStatuses={
-        recordedConfirmation
-          ? {
-              museum: {
-                key: "completedManually",
-                hash: transactionHash,
-                chainId: 1,
-              },
-              setup: undefined,
-              artist: undefined,
-              team: undefined,
-              subscription: () => undefined,
-            }
-          : undefined
-      }
-      phase0AirdropsError={null}
-      phase0AirdropsLoading={false}
-      isInitialized
-      claimWritePending={false}
-      artistAirdropSummary={{ addresses: 2, totalAirdrops: 20 }}
-      teamAirdropSummary={{ addresses: 1, totalAirdrops: 50 }}
-      artistAirdrops={[]}
-      teamAirdrops={[]}
-      runAirdropWrite={runAirdropWrite}
-      mintingClaimActionsByName={
-        policy === ApiMemesAirdropPolicy.NetworkMuseum
-          ? {
-              NETWORK_MUSEUM_AIRDROP: {
-                action: "NETWORK_MUSEUM_AIRDROP",
-                completed,
-              },
-            }
-          : {}
-      }
-      mintingClaimActionPending={null}
-      onMintingClaimActionToggle={result.current}
-    />
-  );
+  function Phase0() {
+    const { handleMintingClaimActionToggle, state } = useTestCompletionAction();
+    const recordedHash =
+      recordedConfirmation === "reverted"
+        ? (`0x${"34".repeat(32)}` as const)
+        : transactionHash;
+    return (
+      <DropForgePhase0AirdropsSection
+        visible
+        airdropPolicy={policy}
+        museumAirdrop={allocation}
+        museumReceipt={
+          receiptConfirmed ? { hash: transactionHash, chainId: 1 } : undefined
+        }
+        inlineStatuses={
+          recordedConfirmation
+            ? {
+                museum: {
+                  key: recordedConfirmation,
+                  hash: recordedHash,
+                  chainId: 1,
+                },
+                setup: undefined,
+                artist: undefined,
+                team: undefined,
+                subscription: () => undefined,
+              }
+            : undefined
+        }
+        phase0AirdropsError={null}
+        phase0AirdropsLoading={false}
+        isInitialized
+        claimWritePending={false}
+        artistAirdropSummary={{ addresses: 2, totalAirdrops: 20 }}
+        teamAirdropSummary={{ addresses: 1, totalAirdrops: 50 }}
+        artistAirdrops={[]}
+        teamAirdrops={[]}
+        runAirdropWrite={runAirdropWrite}
+        mintingClaimActionsByName={
+          policy === ApiMemesAirdropPolicy.NetworkMuseum
+            ? {
+                NETWORK_MUSEUM_AIRDROP: {
+                  action: "NETWORK_MUSEUM_AIRDROP",
+                  completed:
+                    state.mintingClaimActions?.actions.find(
+                      ({ action }) => action === "NETWORK_MUSEUM_AIRDROP"
+                    )?.completed ?? completed,
+                },
+              }
+            : {}
+        }
+        mintingClaimActionPending={state.mintingClaimActionPending}
+        onMintingClaimActionToggle={handleMintingClaimActionToggle}
+      />
+    );
+  }
+  render(<Phase0 />);
   return { runAirdropWrite };
 }
 
@@ -171,7 +178,9 @@ it("shows a verified manual send without offering to undo the receipt", async ()
     true
   );
   expect(
-    screen.getByRole("link", { name: /^View Tx for transaction .* on Etherscan/ })
+    screen.getByRole("link", {
+      name: /^View Tx for transaction .* on Etherscan/,
+    })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
   fireEvent.click(
     screen.getByRole("button", { name: "Save Museum completion" })
@@ -197,7 +206,7 @@ it("can save a missing completion flag after reloading a verified plan", async (
     ApiMemesAirdropPolicy.NetworkMuseum,
     false,
     false,
-    true
+    "completedManually"
   );
   expect(
     screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
@@ -212,5 +221,33 @@ it("can save a missing completion flag after reloading a verified plan", async (
       forgeMintingContract
     );
   });
+  expect(runAirdropWrite).not.toHaveBeenCalled();
+});
+
+it("offers completion retry with a confirmed receipt after an earlier transfer reverted", async () => {
+  saveAction.mockRejectedValueOnce(new Error("Service unavailable"));
+  const { runAirdropWrite } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    true,
+    "reverted"
+  );
+  expect(screen.getByText("Transaction verified")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /^View Tx .* on Etherscan/ })
+  ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
+  const save = screen.getByRole("button", { name: "Save Museum completion" });
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(showErrorToast).toHaveBeenCalledWith(
+      "Could not save Museum completion. Service unavailable"
+    );
+    expect(save).toBeEnabled();
+  });
+  expect(
+    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+  ).toBeDisabled();
+  fireEvent.click(save);
+  await waitFor(() => expect(save).not.toBeInTheDocument());
   expect(runAirdropWrite).not.toHaveBeenCalled();
 });

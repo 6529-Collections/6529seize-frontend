@@ -12,6 +12,7 @@ import {
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import type { LaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
 import { MANIFOLD_LAZY_CLAIM_CONTRACT } from "@/constants/constants";
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import {
@@ -271,7 +272,11 @@ export function useLaunchClaimModalActions({
           return;
         }
         const msg = getErrorMessage(e, `Failed to update ${action}`);
-        showErrorToast(msg);
+        showErrorToast(
+          completed && action === NETWORK_MUSEUM_AIRDROP_ACTION
+            ? `Could not save Museum completion. ${msg}`
+            : msg
+        );
       } finally {
         if (!isStaleClaimActionRequest()) {
           setMintingClaimActionPending((current) =>

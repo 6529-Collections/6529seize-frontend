@@ -131,6 +131,7 @@ function useTestWrites({
 describe("airdrop transaction summaries", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
   });
 
   it.each(["Airdrop Artist", "Airdrop Team", "Airdrop Subscriptions"] as const)(
@@ -162,11 +163,11 @@ describe("airdrop transaction summaries", () => {
     }
   );
 
-  it("keeps a confirmed Museum copy disabled when recording completion fails", async () => {
+  it("restores a confirmed Museum receipt after remounting when completion fails", async () => {
     updateMintingClaimAction.mockRejectedValueOnce(
       new Error("Could not save completion")
     );
-    const { result, rerender } = renderHook(useTestWrites, {
+    const { result, rerender, unmount } = renderHook(useTestWrites, {
       initialProps: {},
     });
     act(() => {
@@ -176,16 +177,23 @@ describe("airdrop transaction summaries", () => {
         entries: [{ wallet: WALLET_A, amount: 1 }],
       });
     });
+    const hash = `0x${"12".repeat(32)}` as const;
     await act(async () => {
-      rerender({ data: "0x123", receiptHash: "0x123", receiptSuccess: true });
+      rerender({ data: hash, receiptHash: hash, receiptSuccess: true });
     });
     expect(result.current.actions.museumReceipt).toMatchObject({
-      hash: "0x123",
+      hash,
       chainId: 11155111,
     });
     expect(updateMintingClaimAction).toHaveBeenCalledWith({
       action: NETWORK_MUSEUM_AIRDROP_ACTION,
       completed: true,
+    });
+    unmount();
+    const restored = renderHook(() => useTestWrites({}));
+    expect(restored.result.current.actions.museumReceipt).toEqual({
+      hash,
+      chainId: 11155111,
     });
   });
 
