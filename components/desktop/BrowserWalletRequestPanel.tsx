@@ -530,11 +530,12 @@ export default function BrowserWalletRequestPanel({
     const stillCurrent = () => current === attempt.current && !answered.current;
     setStep({ kind: "signing" });
     try {
-      if (archiveReady && !(await archiveReady(endsAt))) {
-        if (stillCurrent()) setStep({ kind: "idle" });
+      const allowed = !archiveReady || (await archiveReady(endsAt));
+      if (!stillCurrent()) return;
+      if (!allowed) {
+        setStep({ kind: "idle" });
         return;
       }
-      if (!stillCurrent()) return;
       const value = await signRequest(request, {
         signMessage: signMessageAsync,
         signTypedData: signTypedDataAsync,
