@@ -34,6 +34,12 @@ const CLASSES: readonly DoPickItem[] = [
 ];
 
 describe("a pick's items", () => {
+  it.each([" first", "last ", " "])("refuses a padded key %p", (key) => {
+    expect(
+      pickItemsProblems([{ key, value: WORK, say }], undefined, [], true)
+    ).toEqual(["an item key starts or ends with whitespace"]);
+  });
+
   it("stay apart by key when they share a value, and picking the second gives the second", () => {
     expect(pickItemsProblems(CLASSES, undefined, undefined, true)).toEqual([]);
     const picked = pickedItems(CLASSES, ["class-1"]);
