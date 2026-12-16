@@ -10,7 +10,10 @@ import { useWavesMoveScope } from "./WavesMoveScope";
 import { formatUtcDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { isChainWavesEnabled } from "@/lib/chain-waves/config";
+import {
+  isChainPollsEnabled,
+  isChainWavesEnabled,
+} from "@/lib/chain-waves/config";
 import { resultTimesBetween } from "@/lib/waves-move/frozenResults";
 import {
   getWavesMoveSchedule,
@@ -79,13 +82,17 @@ const getWavesMoveNoticeText = (
     case "moved":
       // Waves and decisions made by other clients show only once 6529.io
       // can read their documents on the 6529 Network.
-      return `${t(
-        locale,
-        isChainWavesEnabled() ? "wavesMove.movedChain" : "wavesMove.moved",
-        {
-          switchOnDay: formatDay(locale, switchOnMs),
-        }
-      )} ${t(locale, "wavesMove.movedDocuments")}`;
+      return [
+        t(
+          locale,
+          isChainWavesEnabled() ? "wavesMove.movedChain" : "wavesMove.moved",
+          {
+            switchOnDay: formatDay(locale, switchOnMs),
+          }
+        ),
+        ...(isChainPollsEnabled() ? [t(locale, "wavesMove.newPolls")] : []),
+        t(locale, "wavesMove.movedDocuments"),
+      ].join(" ");
     case "none":
       return null;
   }

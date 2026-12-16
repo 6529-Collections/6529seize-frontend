@@ -277,6 +277,11 @@ describe("writeChainPollCreate", () => {
       "Only the wave's creator and admins can make polls here.",
     ],
     [
+      "a wave whose open poll count could not be verified",
+      () => gateway.countOpenWavePolls.mockResolvedValue(null),
+      "POLL_COUNT_UNVERIFIED",
+    ],
+    [
       "a wave with 16 open polls",
       () => gateway.countOpenWavePolls.mockResolvedValue(16),
       "This wave already has 16 open polls. Wait for one to close.",
