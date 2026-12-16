@@ -26,8 +26,8 @@ Coverage includes:
   the notice before the freeze and the profile, rating and proxy edits that
   pause from it.
 - [Your Identity on the 6529 Network](feature-identity-on-6529-network.md):
-  `/network/identity`, where identity, handle, profile, wallet, fee and
-  delegation changes go through the 6529 Network.
+  create or join an identity at `/network/identity`. Manage your handle,
+  details, wallets and browser key on your own identity page.
 - [Your xTDH Record](feature-xtdh-record-download.md): the notice on your own
   identity page that xTDH is being retired, and the CSV of your xTDH it saves.
 
