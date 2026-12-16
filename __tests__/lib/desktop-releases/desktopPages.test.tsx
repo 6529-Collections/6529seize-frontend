@@ -615,6 +615,12 @@ describe("the /desktop pages", () => {
       expect(page).toContain("On macOS 13.5 or later, download and install");
       expect(page).toContain("keep your current app until you update macOS");
     }
+    for (const userAgent of [WINDOWS_UA, LINUX_UA]) {
+      mockUserAgent = userAgent;
+      const other = renderToStaticMarkup(await DesktopRoute());
+      expect(other).not.toContain("install the universal Mac app manually");
+      expect(other).toContain(UNIVERSAL_DMG);
+    }
   });
 
   it("offer the universal Mac image, for Apple silicon and Intel, once a release lists it", async () => {
