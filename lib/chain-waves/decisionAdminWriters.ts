@@ -386,6 +386,41 @@ export async function resumeChainDecision(
   return { decisionId: decision.decisionId, txId: sent.txId };
 }
 
+// Publishing a draft can leave its settings version unchanged. The signed
+// archive only binds the version, so check the status on both sides of the
+// wallet prompt, before sendWalletWrite records or submits the signature.
+function archiveSigning(
+  signing: ChainSigning,
+  confirmed: ChainDecision,
+  signal: AbortSignal | undefined
+): ChainSigning {
+  const unchanged = async () => {
+    const current = await getCheckedDecision(confirmed.decisionId, signal);
+    signal?.throwIfAborted();
+    return (
+      current.status === confirmed.status &&
+      current.configVersion === confirmed.configVersion &&
+      (current.designation ?? 0) === 0
+    );
+  };
+  return {
+    ...signing,
+    signer: {
+      ...signing.signer,
+      sign: async (draft) => {
+        if (!(await unchanged())) refuse(CHANGED);
+        const signature = await signing.signer.sign(draft);
+        if (!(await unchanged().catch(() => false))) {
+          refuse(
+            "We couldn't confirm that the decision was still the same after you signed. Your archive was not sent. Review the decision and try again."
+          );
+        }
+        return signature;
+      },
+    },
+  };
+}
+
 /**
  * Archives the decision. A wave manager archives a DRAFT; only the wave's
  * controller one that is PUBLISHED or ENDED. The chain takes it at any
@@ -422,7 +457,7 @@ export async function archiveChainDecision(
         decisionId: decision.decisionId,
         expectedConfigVersion: decision.configVersion,
       }),
-    managerSigning(config, wallet, input),
+    archiveSigning(managerSigning(config, wallet, input), decision, signal),
     {
       pending: () => new ChainOperationError("timeout", ARCHIVE_PENDING),
       onStage: input.onStage,
