@@ -504,9 +504,9 @@ a wave that moved:
 - Until new polls go to the 6529 Network, the poll button stays and says:
   New polls aren't open yet. Polls made on the 6529 Network don't show on
   6529.io yet. The Polls tab says the second sentence too.
-- Creating a profile curation says: New waves aren't open yet while waves
-  move to the 6529 Network. From the freeze until the switch-on, creating a
-  wave or a subwave says the same.
+- From the freeze until the switch-on, creating a profile Curation, a Wave
+  or a subwave says: New waves aren't open yet while waves move to the
+  6529 Network.
 - Delete my chat history says: In this wave, delete your posts one at a
   time. Each delete is signed by your device.
 - Adding a drop to a curation says: Curations stay on 6529.io for now.
