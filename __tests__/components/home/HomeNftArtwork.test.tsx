@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { isDesktopApp } from "@/helpers/desktop-shell";
 import NowMintingSection from "@/components/home/now-minting/NowMintingSection";
 import HomeNftArtwork from "@/components/home/now-minting/HomeNftArtwork";
 import NFTImage from "@/components/nft-image/NFTImage";
@@ -7,6 +8,10 @@ import type { LatestMeme } from "@/services/api/memes-latest";
 jest.mock("@/components/home/now-minting/NowMintingDetails", () => ({
   __esModule: true,
   default: () => <div>Details</div>,
+}));
+
+jest.mock("@/helpers/desktop-shell", () => ({
+  isDesktopApp: jest.fn(() => false),
 }));
 
 jest.mock("@/hooks/useDeviceInfo", () => ({
@@ -28,6 +33,41 @@ function artworkNft(
 ): LatestMeme {
   return fields as LatestMeme;
 }
+
+const interactive = (id: number) =>
+  artworkNft({
+    id,
+    image: "poster.png",
+    animation: "artwork.html",
+    metadata: {
+      animation_url: "https://example.com/artwork.html",
+      animation_details: { format: "HTML" },
+    },
+  });
+
+it("keeps intentional Desktop playback for the same artwork only", () => {
+  jest.mocked(isDesktopApp).mockReturnValue(true);
+  try {
+    const { rerender } = render(<HomeNftArtwork nft={interactive(551)} />);
+    const play = () => screen.getByRole("button", { name: "Play artwork" });
+    const animated = () =>
+      jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation;
+    expect(animated()).toBe(false);
+    fireEvent.click(play());
+    rerender(<HomeNftArtwork nft={interactive(551)} />);
+    expect(animated()).toBe(true);
+    rerender(<HomeNftArtwork nft={interactive(552)} />);
+    expect(play()).toBeInTheDocument();
+    expect(animated()).toBe(false);
+  } finally {
+    jest.mocked(isDesktopApp).mockReturnValue(false);
+  }
+});
+
+it("retains non-touch browser interactive autoplay", () => {
+  render(<HomeNftArtwork nft={interactive(551)} />);
+  expect(jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation).toBe(true);
+});
 
 it.each(["MP4", "MOV"])("fits %s artwork into the homepage frame", (format) => {
   const nft = artworkNft({
