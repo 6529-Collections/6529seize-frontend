@@ -128,6 +128,9 @@ export function nextProfileFields(
 
 interface ProfileSaveSigning {
   readonly config: Config;
+  /** Opt-in pin of the exact signed document, never the site builder's implicit save. */
+  readonly pin?: (bytes: Uint8Array, cid: Hex) => Promise<void>;
+  readonly checkCurrent?: () => Promise<void>;
   readonly wallet: Hex;
   readonly sessionKey: StoredSessionKey | null;
   /** Called just before the wallet is asked to sign the document. */
@@ -159,6 +162,7 @@ export async function prepareProfileReplace(
   // prev is the CID the identity points at now.
   const currentVersion = identity.profile?.version ?? 0;
   const version = currentVersion + 1;
+  await signing.checkCurrent?.();
   const networkId = await chainNetworkId(signal);
   const { unsigned, docHash } = prepareProfileDoc({
     principal: identity.principalId,
@@ -178,6 +182,8 @@ export async function prepareProfileReplace(
   );
   signing.onDocumentSigned?.();
   const { bytes, cid } = signedProfileDoc(unsigned, signature);
+  await signing.pin?.(bytes, cid);
+  await signing.checkCurrent?.();
   await chainGateway.uploadDoc(bytes, cid, signal);
   const draftFor = async (actor: ChainActor): Promise<ChainDraft> => {
     const operation = profileReplace(
