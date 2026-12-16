@@ -3,7 +3,9 @@ import {
   readClaimable as sdkReadClaimable,
   saleId as saleIdOf,
   scanEvents,
+  type EventLogs,
   type LogSource,
+  type ScannedLogs,
 } from "@6529-collections/stream-sdk";
 import {
   BaseError,
@@ -30,8 +32,10 @@ import { getStreamInstance } from "./instances";
 import { itemFromStartCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
-/** Blocks per log request: the log RPCs in client.ts serve this range. */
+/** PublicNode can serve this many recent blocks in one request. */
 const LOG_WINDOW = 45_000n;
+/** Tenderly retains older logs but limits keyless requests to 1,400 blocks. */
+const HISTORY_PAGE = 1_400n;
 /** Blocks left unscanned at the head (24 s on Sepolia), so every log node has them before they are read. */
 const HEAD_MARGIN_BLOCKS = 2n;
 /** A pruned start transaction is asked for this many more times before the read gives up. */
@@ -55,6 +59,47 @@ function isBehindHead(error: unknown): boolean {
   );
 }
 
+function needsSmallerPages(error: unknown): boolean {
+  if (isHistoryUnavailable(error)) return true;
+  if (!(error instanceof Error)) return false;
+  const details = error instanceof BaseError ? error.details : "";
+  return /block range (?:is )?too large/i.test(`${error.message} ${details}`);
+}
+
+/** Retry a throttled page once without repeating the earlier pages. */
+async function readHistoryPage<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof Error) || !/rate limit|too many requests|\b429\b/i.test(error.message)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return read();
+  }
+}
+
+/** Keep one head for the whole scan. The cache advances only after every page succeeds. */
+async function scanRange<TEvent extends AbiEvent>(
+  scan: (range: { fromBlock: bigint; toBlock: bigint }) => Promise<ScannedLogs<TEvent>>,
+  fromBlock: bigint,
+  toBlock: bigint
+): Promise<ScannedLogs<TEvent>> {
+  try {
+    return await scan({ fromBlock, toBlock });
+  } catch (error) {
+    if (toBlock - fromBlock < HISTORY_PAGE || !needsSmallerPages(error)) throw error;
+  }
+
+  const logs: EventLogs<TEvent> = [];
+  for (let start = fromBlock; start <= toBlock; start += HISTORY_PAGE) {
+    const end = start + HISTORY_PAGE - 1n;
+    const range = { fromBlock: start, toBlock: end < toBlock ? end : toBlock };
+    const page = await readHistoryPage(() => scan(range));
+    if (page.toBlock !== range.toBlock) throw new Error("Incomplete Stream history page");
+    for (const log of page.logs) logs.push(log);
+  }
+  return { logs, toBlock };
+}
+
 /**
  * The log source every scan goes through: the SDK's cache, scanning up to two
  * blocks short of the head. A log node a block or two behind can answer an
@@ -71,7 +116,7 @@ const logSource: LogSource = async (query, scan) => {
     const logs = await logCache(query, async (range) => {
       // A fresh read: viem caches the block number, which could hide the newest block.
       const head = await getBlockNumber(getStreamLogClient(), { cacheTime: 0 });
-      return scan({ ...range, toBlock: range?.toBlock ?? head - HEAD_MARGIN_BLOCKS });
+      return scanRange(scan, range?.fromBlock ?? query.fromBlock, range?.toBlock ?? head - HEAD_MARGIN_BLOCKS);
     });
     lastAnswer.set(key, logs);
     return logs;
