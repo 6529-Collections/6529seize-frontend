@@ -101,7 +101,6 @@ function RegistryGroup({
                 <a
                   href={known.operatorUrl}
                   rel="noreferrer"
-                  target="_blank"
                   className={`${LINK} tw-self-start tw-text-sm tw-leading-6`}
                 >
                   {tr(known.operatorLabel)}

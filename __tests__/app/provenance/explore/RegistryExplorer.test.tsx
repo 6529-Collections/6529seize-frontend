@@ -313,9 +313,9 @@ describe("RegistryExplorer", () => {
     );
     expect(within(known).queryByText(/AB5D/u)).not.toBeInTheDocument();
     expect(independent.getByText(/does not imply endorsement/u)).toBeVisible();
-    expect(
-      independent.getByRole("link", { name: "Who runs AB5D?" })
-    ).toHaveAttribute("href", "https://ab5d.xyz/about/who/");
+    const operator = independent.getByRole("link", { name: "Who runs AB5D?" });
+    expect(operator).toHaveAttribute("href", "https://ab5d.xyz/about/who/");
+    expect(operator).not.toHaveAttribute("target");
     const entry = independent.getByRole("button", {
       name: /^AB5D · The first 500 Art Blocks projects/u,
     });
