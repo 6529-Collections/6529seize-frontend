@@ -293,9 +293,13 @@ describe("CreateWaveVoting", () => {
   it("renders compact voting option labels", () => {
     const { rerender } = render(<CreateWaveVoting {...baseProps} />);
 
+    // xTDH is retired: TDH + XTDH and XTDH are not offered.
     expect(
-      screen.getByTestId(`radio-${ApiWaveCreditType.TdhPlusXtdh}`)
-    ).toHaveTextContent("TDH + XTDH");
+      screen.queryByTestId(`radio-${ApiWaveCreditType.TdhPlusXtdh}`)
+    ).toBeNull();
+    expect(
+      screen.queryByTestId(`radio-${ApiWaveCreditType.Xtdh}`)
+    ).toBeNull();
     expect(
       screen.getByTestId(`radio-${ApiWaveCreditType.Tdh}`)
     ).toHaveTextContent("TDH");

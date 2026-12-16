@@ -26,6 +26,11 @@ describe("COLLECTED_COLLECTIONS_META", () => {
     expect(memelab.filters.sort).toEqual([CollectionSort.TOKEN_ID]);
     expect(memelab.cardPath).toBe("/meme-lab");
   });
+
+  it("offers no sorts for NETWORK", () => {
+    const network = COLLECTED_COLLECTIONS_META[CollectedCollectionType.NETWORK];
+    expect(network.filters.sort).toEqual([]);
+  });
 });
 
 describe("convertAddressToLowerCase", () => {

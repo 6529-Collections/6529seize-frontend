@@ -3074,17 +3074,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   title: "Filter by identity",
 } as const);
 
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  "lastGrant.label": "Last grant",
-} as const);
-
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
   cooldown: "Slow mode: send again in {countdown}",
   interval: "Slow mode: one message every {interval}",
@@ -3758,8 +3747,6 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
   ...COLLECTION_DELEGATION_MESSAGES,
   ...DELEGATION_EXPIRY_MESSAGES,
@@ -5181,8 +5168,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.filters.sort.tokenId": "Token ID",
   "user.collected.filters.sort.tdh": "TDH",
   "user.collected.filters.sort.rank": "Rank",
-  "user.collected.filters.sort.xtdh": "xTDH",
-  "user.collected.filters.sort.xtdhDay": "xTDH/day",
   "user.collected.filters.seized": "Seized",
   "user.collected.filters.seized.all": "All",
   "user.collected.filters.seized.allCards": "All Cards",
@@ -5590,8 +5575,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.networkCards.defaultTokenName": TOKEN_NUMBER_MESSAGE,
   "user.collected.networkCards.imageAlt": "Network token image for {name}",
   "user.collected.networkCards.tokenLabel": "#{tokenId}",
-  "user.collected.networkCards.xtdh": "xTDH",
-  "user.collected.networkCards.xtdhPerDay": "xTDH/day",
   "profile.mute.action.mute": "Mute notifications",
   "profile.mute.action.unmute": "Unmute notifications",
   "profile.mute.action.muteAriaLabel": "Mute notifications from this profile",

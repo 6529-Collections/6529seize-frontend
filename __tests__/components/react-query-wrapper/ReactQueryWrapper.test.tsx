@@ -374,7 +374,7 @@ it("invalidates auth-sensitive queries without clearing unrelated cache", () => 
     [QueryKey.OFFICIAL_WAVES, { viewer_identity: "0x1" }],
     []
   );
-  client.setQueryData([QueryKey.GLOBAL_TDH_STATS], { total: 1 });
+  client.setQueryData([QueryKey.TDH_RULES], { total: 1 });
   const curationsKey = [QueryKey.COMMUNITY_CURATIONS_DROPS, { limit: 20 }];
   client.setQueryData(curationsKey, {
     pages: [
@@ -399,7 +399,7 @@ it("invalidates auth-sensitive queries without clearing unrelated cache", () => 
     queryKey: [QueryKey.COMMUNITY_CURATIONS_DROPS],
   });
   expect(client.getQueryData(curationsKey)).toBeUndefined();
-  expect(client.getQueryData([QueryKey.GLOBAL_TDH_STATS])).toEqual({
+  expect(client.getQueryData([QueryKey.TDH_RULES])).toEqual({
     total: 1,
   });
 
@@ -424,7 +424,7 @@ it("invalidates auth-sensitive queries without clearing unrelated cache", () => 
       queryKey: [QueryKey.OFFICIAL_WAVES, { viewer_identity: "0x1" }],
     })
   ).toBe(true);
-  expect(predicate({ queryKey: [QueryKey.GLOBAL_TDH_STATS] })).toBe(false);
+  expect(predicate({ queryKey: [QueryKey.TDH_RULES] })).toBe(false);
 });
 
 it("sets profile proxy and invalidates on modify", () => {

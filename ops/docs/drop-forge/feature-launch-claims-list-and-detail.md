@@ -64,9 +64,17 @@ The launch surface combines:
      Phase 0 setup starts collapsed and shows how many steps are complete.
      Expand any phase to see its checklist and transaction links.
 
-     To record a manual transaction you already sent, enter its hash in the
-     panel. If the panel asks you to review the airdrop category, enter the
-     same hash with the correct category.
+     If Drop Forge is waiting for a manual transaction you already sent,
+     choose **I sent the transaction**, paste its hash, and select **Record
+     transaction**. Use **Clear wallet hold** if you closed or rejected the
+     wallet prompt before sending.
+
+     If Drop Forge captured the hash and recording failed, choose **Retry
+     recording**. Use **Use a different transaction hash** if the captured
+     hash needs correction. If the original is already recorded, check its
+     status in the panel. If an airdrop needs category review, open its
+     **Review transaction** entry and record the same hash with the correct
+     airdrop category.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -90,10 +98,11 @@ its own status and transaction link. For claims that use the manual flow
 without a saved plan, follow progress in the transaction dialog.
 `Submitted` means the wallet returned a hash. Once Ethereum includes the
 transaction, the row shows its confirmation count, for example
-`On-chain · 8 of 12 confirmations`. `On-chain · verifying` appears when the
-count is unavailable or the final checks are running. The row switches to
-`Initialized on-chain`, `Phase update verified`, or `Completed manually`
-when the result is verified. The row also shows the transaction link and any
+`On-chain · 4 of 6 confirmations`. Initialization and airdrops normally
+require six confirmations. `On-chain · verifying` appears when the count is
+unavailable or the final checks are running. A manually initialized claim
+shows `Initialized manually` once Drop Forge verifies its transaction. The
+row also shows the transaction link and any
 verification error. A verified manual Research airdrop shows
 `Waiting for finalized supply` until Drop Forge can verify the indexed
 total at or after the receipt block. Pausing automation leaves this
@@ -317,8 +326,8 @@ Manual writes acquire a backend lease before the wallet prompt. Their hashes
 are registered for confirmed reconciliation; the worker credits completed
 allocations and runs only the remainder. Automation also marks completed airdrop
 groups in the existing controls. Pause/resume uses revision checks and cannot
-cancel signed transactions. If the wallet outcome is unknown, supply its hash
-or use safe cancellation; do not repeat the airdrop blindly. Transactions sent
+cancel signed transactions. If the wallet outcome is unknown, check your
+wallet and record the hash if it sent the transaction. Transactions sent
 outside these controls require their evidence supplied separately.
 
 ## Recover a stuck automatic transaction

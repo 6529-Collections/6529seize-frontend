@@ -1,27 +1,19 @@
-# Health Dashboard
+# Health dashboard
 
-Parent: [Network Index](README.md)
-
-## Overview
-
-`/network/health` shows network activity and mint health in one view.
+`/network/health` shows the latest mints and counts of network activity for the
+last 24 hours and the last 7 days.
 
 - `Mint Stats` for the latest mint and recent mint/subscription volume.
 - Event cards with `Last 24h` and `Last 7 Days` comparisons.
 - Cumulative cards with `Total`, `24h` change, and `7d` change.
 
-## Location in the Site
-
-- Route: `/network/health`
-- Sidebar path: `Network -> Metrics -> Health`
-
-## Entry Points
+## Open the dashboard
 
 - Open `Network -> Metrics -> Health` in the sidebar.
 - On `/` (home), use the red heart button in the header area.
 - Open `/network/health` directly.
 
-## User Journey
+## Read the dashboard
 
 1. Open the Health dashboard.
 2. Wait for the skeleton cards to clear.
@@ -31,64 +23,69 @@ Parent: [Network Index](README.md)
 4. Compare event cards: `Posters`, `Posts`, `Submissions`, `Voters`,
    `Vote Volume`, `Active Identities`, and `Consolidations Formed`.
 5. Compare cumulative cards: `Active Votes`, `Network TDH`,
-   `TDH Utilization %`, `xTDH Granted`, and `Identities`.
-6. Hover key values for full comma-formatted numbers.
-7. Hover trend bars for compact values and date labels when available.
+   `TDH Utilization %`, and `Identities`.
+6. Hover the main value on a card to see the full number with commas.
+7. Hover a trend bar to see its compact value and date label. Trend bars appear
+   only once the 31-day series has loaded.
 8. Open the `Network TDH` card to go to [Network Stats](feature-network-stats.md).
 
-## Common Scenarios
+## Common tasks
 
 - Check if activity is up or down across the last day and week.
-- Compare `Posters` vs `Posts` to estimate unique participation.
-- Verify the latest mint card and recent mint/subscription split.
-- Use `Network TDH` and `xTDH Granted` to gauge TDH movement.
-- Open `Network TDH` when you need deeper TDH history charts.
+- Compare `Posters` with `Posts` to see how many of the posts came from distinct
+  posters. `Posters` counts the identities that posted at least once in the
+  window.
+- Check the mint and subscription counts for the latest card, and the split
+  between mints and subscriptions across recent mints.
+- Read `Network TDH` for total TDH and its `24h` and `7d` change.
+- Open the `Network TDH` card for the TDH history charts on
+  [Network Stats](feature-network-stats.md).
 
-## Edge Cases
+## Edge cases
 
 - If the previous window is `0` and the current window has value, the change
   badge shows `+100%`.
 - If both current and previous windows are `0`, the change badge shows `N/A`.
-- Invalid, negative, or non-numeric values from the daily/weekly metrics payload
-  are normalized to `0` before cards render.
-- Trend bars use a separate 31-day series call. If that call is unavailable or
-  still loading, cards render without trend bars.
-- Large values are compacted (`K`, `M`, `B`) in card text. Numeric tooltips show
-  full counts for stat values; sparkline tooltips stay compact.
+- The dashboard sets invalid, negative or non-numeric values in the daily and
+  weekly metrics responses to `0` before it renders the cards.
+- Trend bars come from a separate call for a 31-day series. While that call
+  loads, cards render without trend bars.
+- Card text compacts large values with `K`, `M` and `B`. Tooltips on card values
+  show the full count, and tooltips on trend bars stay compact.
 - If no mint data is returned, the Mint Stats card shows `No mint data available`.
-- When 10 or fewer mints are returned, card IDs appear under the bars;
-  otherwise rely on hover tooltips.
+- When 10 or fewer mints are returned, card IDs appear under the bars. With more
+  than 10, hover a bar to see its card ID.
 
-## Route-State Behavior
+## URL and links
 
 - `/network/health` has no query params for filters, sort state, or pagination.
-- The dashboard URL is queryless, so shared links open the same metric surface.
+- A shared link to `/network/health` opens the same dashboard for every reader.
 - The `Network TDH` card always links directly to
   `/network/health/network-tdh` with no attached route state.
 
-## Failure and Recovery
+## Failures
 
-- Daily, weekly, and mint calls retry automatically (up to 3 attempts with
-  backoff).
-- If any of those required calls still fails, the route shows:
-  `Failed to load metrics. Please try again later.`
-- If only the sparkline series call fails, cards still render without trend bars.
-- Refreshing the route starts a new fetch cycle for all queries.
+- The dashboard makes up to 4 attempts at each of the daily, weekly and mint
+  calls: the first request and 3 retries, with backoff.
+- If any of those calls still fails, the page shows
+  `Failed to load metrics. Please try again later.` For causes and fixes, see
+  [Network Routes and Health Troubleshooting](troubleshooting-network-routes-and-health.md).
+- If only the 31-day series call fails, cards render without trend bars.
+- Reload the page to fetch all the data again.
 
-## Limitations / Notes
+## Limits
 
 - Time windows are fixed to `Last 24h` and `Last 7 Days`; there is no period
   selector.
 - Mint Stats always requests the latest `50` mints (or fewer if unavailable).
-- Sparkline charts show recent trend data when available and do not replace the
-  primary totals.
-- The route has no inline retry button, filter controls, or sort controls.
+- The page has no retry button, filter controls or sort controls.
 
-## Related Pages
+## How it is tested
 
-- [Network Index](README.md)
-- [Network Stats](feature-network-stats.md)
-- [Network Definitions](feature-network-definitions.md)
-- [TDH Boost Rules](feature-tdh-boost-rules.md)
-- [Network Routes and Health Troubleshooting](troubleshooting-network-routes-and-health.md)
-- [Sidebar Navigation](../navigation/feature-sidebar-navigation.md)
+- A read-only end-to-end test opens `/network/health` against the live API. It
+  checks the page title, the `Health` heading, the `Network TDH`,
+  `Active Identities` and `Consolidations Formed` cards, and that no
+  `xTDH Granted` card appears.
+- A unit test covers the trend bars: their order, their date tooltips and the
+  empty state.
+- No test covers the change badges, the retries or the failure message.
