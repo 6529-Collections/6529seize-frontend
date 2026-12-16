@@ -4,6 +4,7 @@ import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 
 export default function AirdropPolicyPill({
   policy,

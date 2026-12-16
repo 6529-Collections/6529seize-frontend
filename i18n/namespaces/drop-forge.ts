@@ -1,8 +1,10 @@
 import { registerSourceMessages } from "@/i18n/messageRegistry";
+import { DROP_FORGE_ADMIN_MESSAGES } from "@/i18n/messages/drop-forge-admins";
 import dropForgeLaunchMessages from "@/i18n/messages/drop-forge-launch.en-US.json";
 import dropForgeSettingsMessages from "@/i18n/messages/drop-forge-settings.en-US.json";
 
 export const DROP_FORGE_MESSAGES = registerSourceMessages({
+  ...DROP_FORGE_ADMIN_MESSAGES,
   ...dropForgeSettingsMessages,
   ...dropForgeLaunchMessages,
   "dropForge.actionDone": "Completed",
