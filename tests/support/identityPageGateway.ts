@@ -944,7 +944,7 @@ export async function routeIdentityPageGateway(
   // The document store: northlight's details document, by its CID. A
   // route added later answers first, so this one takes that path alone.
   await page.route(
-    `${fixture.gateway}/v1/docs/${NORTH_DETAILS.cid}`,
+    `${GATEWAY}/v1/docs/${NORTH_DETAILS.cid}`,
     async (route: Route) => {
       await route.fulfill({
         headers: { ...CORS, "content-type": "application/octet-stream" },
