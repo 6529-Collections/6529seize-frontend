@@ -12,10 +12,13 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type { DecisionAdminCheck } from "@/lib/desktop/wallet-network/decisionAdmin";
 import type {
+  NetworkDecisionName,
   NetworkWaitingChange,
   WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
+import BrowserWalletDecisionAdmin from "./BrowserWalletDecisionAdmin";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
 import BrowserWalletProxyTdh from "./BrowserWalletProxyTdh";
 import {
@@ -27,6 +30,7 @@ import {
   waitingChangeLine,
 } from "./BrowserWalletNetworkNotices";
 import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
+import type { DecisionAdminState } from "./useDecisionAdminCheck";
 import {
   hasNameableIds,
   isWaveTarget,
@@ -115,6 +119,13 @@ const AFTER_KEYS = {
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
   WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
   PolicyCancel: "browserConnector.network.after.PolicyCancel",
+  WavePauseSet: "browserConnector.network.after.WavePauseSet",
+  WavePauseRemove: "browserConnector.network.after.WavePauseRemove",
+  DecisionArchive: "browserConnector.network.after.DecisionArchive",
+  GroupCreate: "browserConnector.network.after.GroupCreate",
+  GroupReplace: "browserConnector.network.after.GroupReplace",
+  ModerationDecide: "browserConnector.network.after.ModerationDecide",
+  WaveCreate: "browserConnector.network.after.WaveCreate",
   "PtdhGrant.identity": "browserConnector.network.after.PtdhGrant",
   "PtdhGrant.wallet": "browserConnector.network.after.PtdhGrant",
   "PtdhGrant.many": "browserConnector.network.after.PtdhGrant",
@@ -134,6 +145,7 @@ const NUMBER_KEYS = new Set([
   "version",
   "result",
   "entries",
+  "pause",
   "holders",
   "grants",
 ]);
@@ -227,6 +239,9 @@ function sentenceValues(
       values[key] = formatDecimalString(locale, value);
     } else if (key === "tokens") {
       values[key] = exactFake6529(locale, value);
+    } else if (key === "start") {
+      // A pause's start, which is when its signature stops being valid.
+      values[key] = formatDate(locale, Number(value), DATE_TIME);
     } else if (key === "useCase") {
       values[key] = labelUseCase(locale, value);
     } else if (key === "collection") {
@@ -258,13 +273,50 @@ export const networkTitle = (
   );
 
 /** A name from 6529 Network data, isolated from the text around it. */
-const nameNode = (name: string) => <bdi key="name">{name}</bdi>;
+const nameNode = (name: string, key = "name") => <bdi key={key}>{name}</bdi>;
+
+/**
+ * The decision a signature names, with its wave: by its title on 6529.io,
+ * else by its 6529 Network number, so two decisions of one wave read apart.
+ * A title read without its wave's name is still shown.
+ */
+function decisionLine(
+  locale: Locale,
+  decision: NetworkDecisionName
+): ReactNode {
+  const number =
+    decision.number === null
+      ? null
+      : formatDecimalString(locale, decision.number);
+  if (decision.wave === null) {
+    if (decision.title !== null) {
+      return tRich(locale, "browserConnector.network.names.decisionTitle", {
+        title: nameNode(decision.title, "title"),
+      });
+    }
+    return number === null
+      ? null
+      : t(locale, "browserConnector.network.names.decisionNumber", { number });
+  }
+  const name = nameNode(decision.wave);
+  if (decision.title !== null) {
+    return tRich(locale, "browserConnector.network.names.decisionTitled", {
+      title: nameNode(decision.title, "title"),
+      name,
+    });
+  }
+  return number === null
+    ? tRich(locale, "browserConnector.network.names.decision", { name })
+    : tRich(locale, "browserConnector.network.names.decisionNumbered", {
+        number,
+        name,
+      });
+}
 
 type NameKey =
   | "browserConnector.network.names.identity"
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
-  | "browserConnector.network.names.decision"
   | "browserConnector.network.names.recipient"
   | "browserConnector.network.names.settingsWave";
 
@@ -301,7 +353,9 @@ function nameLines(
             }),
     });
   }
-  add("browserConnector.network.names.decision", names.decisionWave);
+  const decision =
+    names.decision === null ? null : decisionLine(locale, names.decision);
+  if (decision !== null) lines.push({ key: "decision", node: decision });
   add("browserConnector.network.names.recipient", names.recipient);
   add("browserConnector.network.names.settingsWave", names.wave);
   if (change !== null) {
@@ -541,6 +595,8 @@ export default function BrowserWalletNetworkView({
   onRetryWavePolicy,
   waitingChange,
   onRetryWaitingChange,
+  decisionAdmin,
+  onRetryDecisionAdmin,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -566,6 +622,12 @@ export default function BrowserWalletNetworkView({
     readonly change: NetworkWaitingChange | null;
   };
   readonly onRetryWaitingChange: () => void;
+  /** For a decision's pause, resume or archive: its check against the decision. */
+  readonly decisionAdmin: {
+    readonly state: DecisionAdminState;
+    readonly check: DecisionAdminCheck | null;
+  };
+  readonly onRetryDecisionAdmin: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -704,6 +766,14 @@ export default function BrowserWalletNetworkView({
         state={waitingChange.state}
         change={waitingChange.change}
         onRetry={onRetryWaitingChange}
+      />
+      <BrowserWalletDecisionAdmin
+        locale={locale}
+        action={network.decisionAdmin?.action ?? null}
+        state={decisionAdmin.state}
+        check={decisionAdmin.check}
+        alertClassName={ALERT_BOX_CLASS}
+        retry={<RetryButton locale={locale} onRetry={onRetryDecisionAdmin} />}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">

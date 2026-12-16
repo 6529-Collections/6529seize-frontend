@@ -22,7 +22,10 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
-import { useWaveCreationPaused } from "@/hooks/useWavesMovePhase";
+import {
+  useWaveCreationOnChain,
+  useWaveCreationPaused,
+} from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import MyStreamWaveCurationCreateDialog from "./MyStreamWaveCurationCreateDialog";
 
@@ -56,8 +59,11 @@ export function useWaveCreateMenuActions({
   };
   const closeAction = () => setAction(null);
   const isDirectMessage = wave ? isWaveDirectMessage(wave.id, wave) : false;
-  // New subwaves move to the 6529 Network with the other waves.
-  const wavesWritesPaused = useWaveCreationPaused();
+  // New subwaves move to the 6529 Network with the other waves, and from
+  // the switch-on are made there, where the chain checks who manages the
+  // parent: it needs no 6529.io admin group.
+  const creationOnChain = useWaveCreationOnChain();
+  const wavesWritesPaused = useWaveCreationPaused() && !creationOnChain;
   const waveConfig = wave?.wave as ApiWave["wave"] | null | undefined;
   const parentAdminGroup = waveConfig?.admin_group as
     | ApiWave["wave"]["admin_group"]
@@ -73,7 +79,7 @@ export function useWaveCreateMenuActions({
     !activeProfileProxy &&
     !isDirectMessage &&
     !wave?.parent_wave &&
-    Boolean(parentAdminGroupId);
+    (creationOnChain || Boolean(parentAdminGroupId));
   const canCreateSubwave = mayCreateSubwave && !wavesWritesPaused;
 
   const iconClassName = mobile

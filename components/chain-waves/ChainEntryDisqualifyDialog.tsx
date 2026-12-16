@@ -12,7 +12,6 @@ import { COMPETITION_INPUT } from "@/components/competitions/CompetitionState";
 import { useChainResultCount } from "@/components/competitions/useChainResultCount";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -55,7 +54,6 @@ export default function ChainEntryDisqualifyDialog({
   const client = useQueryClient();
   const config = useContext(WagmiContext);
   const signer = useChainSigner();
-  const inDesktop = useIsDesktopBrowserWallet();
   const reasonId = useId();
   const hintId = useId();
   const [reason, setReason] = useState("");
@@ -83,7 +81,6 @@ export default function ChainEntryDisqualifyDialog({
       await disqualifyChainEntry(config, wallet, {
         dropId: drop.id,
         reason,
-        inDesktop,
         onStage: setStage,
       });
       // A block holds it; its block is final later.

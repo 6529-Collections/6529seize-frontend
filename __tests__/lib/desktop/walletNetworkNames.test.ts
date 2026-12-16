@@ -2,6 +2,7 @@ import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import { cancelEndsMs } from "@/lib/chain-identity/controlChanges";
 import {
   cancelEndsInTime,
+  readDecisionName,
   readFeeCurrency,
   readIdentityName,
   readWaitingChange,
@@ -83,6 +84,71 @@ describe("6529 Network names for the browser wallet page", () => {
     await expect(
       readWaveName(WAVE, new AbortController().signal)
     ).resolves.toBeNull();
+  });
+
+  describe("a decision's name", () => {
+    const DECISION = `0x${"da".repeat(32)}`;
+    const COMPETITION = `/api/v3/waves/${UUID}/competitions/${DECISION}`;
+    const gatewayAnswers = {
+      [`/v1/decisions/${DECISION}`]: { data: { waveId: WAVE, number: 77 } },
+      [`/v1/waves/${WAVE}`]: { data: { legacyId: UUID } },
+      [`/api/waves/${UUID}`]: { name: "Main Stage" },
+    };
+
+    it("reads its title from the 6529 API by its 6529 Network id, without hidden characters", async () => {
+      const fetchMock = answer({
+        ...gatewayAnswers,
+        [COMPETITION]: {
+          wave_id: UUID,
+          chain_id: DECISION,
+          title: "‮Spring​ Open",
+        },
+      });
+      await expect(
+        readDecisionName(DECISION, new AbortController().signal)
+      ).resolves.toEqual({
+        wave: "Main Stage",
+        title: "Spring Open",
+        number: "77",
+      });
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(
+        `https://gateway.example/v1/decisions/${DECISION}?at=head`
+      );
+    });
+
+    it.each([
+      ["another decision", { wave_id: UUID, chain_id: `0x${"db".repeat(32)}` }],
+      [
+        "another wave's",
+        { wave_id: "00000000-0000-0000-0000-000000000000", chain_id: DECISION },
+      ],
+    ])("shows no title from %s", async (_name, competition) => {
+      answer({
+        ...gatewayAnswers,
+        [COMPETITION]: { ...competition, title: "Other" },
+      });
+      await expect(
+        readDecisionName(DECISION, new AbortController().signal)
+      ).resolves.toEqual({ wave: "Main Stage", title: null, number: "77" });
+    });
+
+    it("gives the number alone for a wave the 6529 API doesn't have, and null with nothing", async () => {
+      answer({
+        [`/v1/decisions/${DECISION}`]: { data: { waveId: WAVE, number: 77 } },
+      });
+      await expect(
+        readDecisionName(DECISION, new AbortController().signal)
+      ).resolves.toEqual({ wave: null, title: null, number: "77" });
+      answer({ [`/v1/decisions/${DECISION}`]: { data: { waveId: WAVE } } });
+      await expect(
+        readDecisionName(DECISION, new AbortController().signal)
+      ).resolves.toBeNull();
+      // An id in upper case reads the same record.
+      answer(gatewayAnswers);
+      await expect(
+        readDecisionName(`0x${"DA".repeat(32)}`, new AbortController().signal)
+      ).resolves.toMatchObject({ number: "77" });
+    });
   });
 
   it("gives up on the fee token after the timeout", async () => {

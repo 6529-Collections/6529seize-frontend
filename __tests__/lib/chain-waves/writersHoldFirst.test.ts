@@ -28,6 +28,7 @@ import {
 import { disqualifyChainEntry } from "@/lib/chain-waves/moderationWriters";
 import { writeChainPollCreate } from "@/lib/chain-waves/pollWriters";
 import { countChainResult } from "@/lib/chain-waves/settlementWriter";
+import { createChainWave } from "@/lib/chain-waves/waveCreateWriters";
 import {
   writeChainWaveGroup,
   writeChainWaveSettings,
@@ -286,6 +287,23 @@ describe("each waves writer while the gateway catches up", () => {
         writeChainGroupReplace(config, WALLET, {
           payload: groupPayload,
           groupId: "garden-admins-4sQ1h7vXyB3mN8pK2rT5wZ",
+        }),
+    ],
+    [
+      "a new subwave",
+      () =>
+        createChainWave(config, WALLET, {
+          name: "Card talk",
+          content: async () => ({
+            picture: null,
+            description: { parts: [{ content: "Hello", media: [] }] },
+          }),
+          chatEnabled: true,
+          linksDisabled: false,
+          adminDropDeletionEnabled: false,
+          metadata: null,
+          parentWaveId: WAVE_UUID,
+          groups: { read: WAVE_UUID, post: WAVE_UUID, admin: WAVE_UUID },
         }),
     ],
   ])(

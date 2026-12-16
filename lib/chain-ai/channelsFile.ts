@@ -179,6 +179,64 @@ const absent = (value: unknown): boolean =>
   value === null || value === undefined;
 
 /**
+ * The claims of the served channels not ended that hold a voucher, and how
+ * many of those vouchers didn't read.
+ */
+function servedClaims(served: readonly unknown[]): {
+  readonly claims: ChannelsFileClaim[];
+  readonly unreadable: number;
+} {
+  let unreadable = 0;
+  const claims: ChannelsFileClaim[] = [];
+  for (const entry of served) {
+    if (!isRecord(entry) || entry["ended"] === true || absent(entry["best"])) {
+      continue;
+    }
+    const claim = claimOf(entry);
+    if (claim === null) {
+      unreadable += 1;
+    } else {
+      claims.push(claim);
+    }
+  }
+  return { claims, unreadable };
+}
+
+/**
+ * The closes of the paying channels not closed or failed that hold one,
+ * and how many of those didn't read.
+ */
+function payingCloses(paying: readonly unknown[]): {
+  readonly closes: ChannelsFileClose[];
+  readonly unreadable: number;
+} {
+  let unreadable = 0;
+  const closes: ChannelsFileClose[] = [];
+  for (const entry of paying) {
+    if (!isRecord(entry) || absent(entry["close"])) {
+      continue;
+    }
+    // The app writes the state as a string: any other value doesn't read,
+    // and is never turned into one.
+    const state = entry["state"];
+    if (typeof state !== "string") {
+      unreadable += 1;
+      continue;
+    }
+    if (ENDED_PAYING.has(state)) {
+      continue;
+    }
+    const close = closeOf(entry);
+    if (close === null) {
+      unreadable += 1;
+    } else {
+      closes.push(close);
+    }
+  }
+  return { closes, unreadable };
+}
+
+/**
  * The claims and closes in a `chain/channels.json` file's text: each
  * served channel not ended that holds a voucher, and each paying channel
  * not closed or failed that holds a close. Null for text that isn't the
@@ -199,36 +257,11 @@ export function readChannelsFile(text: string): ChannelsFile | null {
   if (!Array.isArray(served) || !Array.isArray(paying)) {
     return null;
   }
-  let unreadable = 0;
-  const claims: ChannelsFileClaim[] = [];
-  for (const entry of served) {
-    if (!isRecord(entry) || entry["ended"] === true || absent(entry["best"])) {
-      continue;
-    }
-    const claim = claimOf(entry);
-    if (claim === null) {
-      unreadable += 1;
-    } else {
-      claims.push(claim);
-    }
-  }
-  const closes: ChannelsFileClose[] = [];
-  for (const entry of paying) {
-    if (!isRecord(entry) || absent(entry["close"])) {
-      continue;
-    }
-    // The app writes the state as a string: any other value doesn't read,
-    // and is never turned into one.
-    const state = entry["state"];
-    if (typeof state === "string" && ENDED_PAYING.has(state)) {
-      continue;
-    }
-    const close = typeof state === "string" ? closeOf(entry) : null;
-    if (close === null) {
-      unreadable += 1;
-    } else {
-      closes.push(close);
-    }
-  }
-  return { claims, closes, unreadable };
+  const fromServed = servedClaims(served);
+  const fromPaying = payingCloses(paying);
+  return {
+    claims: fromServed.claims,
+    closes: fromPaying.closes,
+    unreadable: fromServed.unreadable + fromPaying.unreadable,
+  };
 }

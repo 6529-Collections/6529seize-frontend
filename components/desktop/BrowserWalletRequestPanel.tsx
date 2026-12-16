@@ -40,6 +40,7 @@ import BrowserWalletNetworkView, {
   networkTitle,
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
+import { useDecisionAdminCheck } from "./useDecisionAdminCheck";
 import {
   useNetworkFeeCurrency,
   useTransferRecipient,
@@ -390,16 +391,19 @@ export default function BrowserWalletRequestPanel({
   // A 6529 Network change is offered only once the fee token is confirmed,
   // a transfer only once its recipient is too, a join only once the user
   // ticks that they control the wallet, a wave settings change only once
-  // it is checked against the wave and shows what it changes, and a cancel
+  // it is checked against the wave and shows what it changes, a cancel
   // only once the change it names is found waiting and the cancel ends in
-  // time. The Sign button is disabled while any of these holds, and sign()
-  // refuses as well.
+  // time, and a decision's pause, resume or archive only once its check
+  // against the decision finds nothing the 6529 Network would refuse. The
+  // Sign button is disabled while any of these holds, and sign() refuses as
+  // well.
   const networkChange =
     verified.kind === "ready" && verified.description.kind === "network"
       ? verified.description.network
       : null;
   const wavePolicy = useWavePolicyCheck(networkChange?.wave ?? null);
   const waitingChange = useWaitingChangeCheck(networkChange);
+  const decisionAdmin = useDecisionAdminCheck(networkChange);
   const feeBlocked =
     (networkChange?.maxFee ?? null) !== null && feeCurrency.state !== "same";
   const recipientBlocked = transferRecipient.state !== "same";
@@ -415,12 +419,15 @@ export default function BrowserWalletRequestPanel({
     wavePolicy.state !== "none" && wavePolicy.state !== "changes";
   const cancelBlocked =
     waitingChange.state !== "none" && waitingChange.state !== "waiting";
+  const decisionBlocked =
+    decisionAdmin.state !== "none" && decisionAdmin.state !== "ok";
   const networkBlocked =
     feeBlocked ||
     recipientBlocked ||
     joinBlocked ||
     waveBlocked ||
-    cancelBlocked;
+    cancelBlocked ||
+    decisionBlocked;
 
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
@@ -664,7 +671,8 @@ export default function BrowserWalletRequestPanel({
       (feeBlocked && feeCurrency.state !== "checking") ||
       (recipientBlocked && transferRecipient.state !== "checking") ||
       (waveBlocked && wavePolicy.state !== "checking") ||
-      (cancelBlocked && waitingChange.state !== "checking");
+      (cancelBlocked && waitingChange.state !== "checking") ||
+      (decisionBlocked && decisionAdmin.state !== "checking");
     content = (
       <>
         <p className="tw-m-0 tw-text-sm [overflow-wrap:anywhere]">
@@ -687,6 +695,8 @@ export default function BrowserWalletRequestPanel({
             onRetryWavePolicy={wavePolicy.retry}
             waitingChange={waitingChange}
             onRetryWaitingChange={waitingChange.retry}
+            decisionAdmin={decisionAdmin}
+            onRetryDecisionAdmin={decisionAdmin.retry}
           />
         ) : (
           <>

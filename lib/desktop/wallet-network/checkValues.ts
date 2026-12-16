@@ -150,6 +150,13 @@ export type NetworkTitle =
   | "DelegationRevoke"
   | "WavePolicyReplace"
   | "PolicyCancel"
+  | "WavePauseSet"
+  | "WavePauseRemove"
+  | "DecisionArchive"
+  | "GroupCreate"
+  | "GroupReplace"
+  | "ModerationDecide"
+  | "WaveCreate"
   | "PtdhGrant.identity"
   | "PtdhGrant.wallet"
   | "PtdhGrant.many"
@@ -170,6 +177,7 @@ export interface BodyResult {
   readonly joining?: Hex;
   readonly delegation?: NetworkDelegation;
   readonly wave?: NetworkWavePolicy;
+  readonly decisionAdmin?: NetworkDecisionAdmin;
   readonly proxyTdh?: NetworkProxyTdh;
 }
 
@@ -198,6 +206,30 @@ export interface NetworkWavePolicy {
   /** The new wave document: a raw sha2-256 CIDv1. */
   readonly metadataCid: Hex;
 }
+
+/**
+ * What a decision's pause, resume or archive signs, for the page's check
+ * against the decision: a pause's settings version and start (ms), the
+ * pause a resume removes and its version, an archive's settings version.
+ */
+export type NetworkDecisionAdmin =
+  | {
+      readonly action: "pause";
+      readonly decisionId: Hex;
+      readonly expectedConfigVersion: number;
+      readonly start: bigint;
+    }
+  | {
+      readonly action: "resume";
+      readonly decisionId: Hex;
+      readonly pauseId: number;
+      readonly pauseVersion: number;
+    }
+  | {
+      readonly action: "archive";
+      readonly decisionId: Hex;
+      readonly expectedConfigVersion: number;
+    };
 
 /** What a delegation change does, for the page's sentence and warnings. */
 export interface NetworkDelegation {

@@ -13,6 +13,7 @@ import {
   useChainDecisionAdmin,
   type ChainDecisionAdminState,
 } from "@/components/competitions/useChainDecisionAdmin";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { formatDate } from "@/i18n/format";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
@@ -65,7 +66,7 @@ jest.mock("@/components/chain-identity/useChainSigner", () => ({
   useChainSigner: () => () => MOCK_WALLET,
 }));
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
-  useIsDesktopBrowserWallet: () => false,
+  useIsDesktopBrowserWallet: jest.fn(() => false),
 }));
 jest.mock("@/lib/chain-waves/decisionAdminWriters", () => ({
   pauseChainDecision: jest.fn(),
@@ -187,6 +188,7 @@ beforeEach(() => {
   };
   refetch.mockResolvedValue(undefined);
   jest.mocked(invalidateCompetition).mockResolvedValue(undefined);
+  jest.mocked(useIsDesktopBrowserWallet).mockReturnValue(false);
 });
 
 it("shows everyone the pauses the 6529 Network holds, and no actions to a viewer who doesn't manage the wave", () => {
@@ -346,6 +348,89 @@ it("keeps the dialog open with the reason when the write is refused", async () =
     "This decision is counting its result. Try again in a few minutes."
   );
   expect(screen.getByRole("dialog")).toBeInTheDocument();
+});
+
+describe("in 6529 Desktop with a browser wallet", () => {
+  const SENT = { decisionId: DECISION, txId: `0x${"c3".repeat(32)}` } as const;
+  const inDesktop = expect.objectContaining({ inDesktop: true });
+
+  beforeEach(() => {
+    jest.mocked(useIsDesktopBrowserWallet).mockReturnValue(true);
+  });
+
+  it("offers Pause, Resume and Archive and sends each to the writer, with no refusal", async () => {
+    mockChain = chainState({ canPause: true });
+    jest
+      .mocked(pauseChainDecision)
+      .mockResolvedValue({ ...SENT, start: NOW + 120_000 });
+    const first = render(<CompetitionAdmin paused={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause results" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(pauseChainDecision).toHaveBeenCalledWith(
+        expect.anything(),
+        MOCK_WALLET,
+        inDesktop
+      )
+    );
+    expect(screen.queryByText(/6529 Desktop/)).not.toBeInTheDocument();
+    first.unmount();
+
+    mockChain = chainState({
+      pauses: [pause()],
+      pausedNow: true,
+      resumable: pause(),
+    });
+    jest.mocked(resumeChainDecision).mockResolvedValue(SENT);
+    const second = render(<CompetitionAdmin paused={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Resume results" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(resumeChainDecision).toHaveBeenCalledWith(
+        expect.anything(),
+        MOCK_WALLET,
+        inDesktop
+      )
+    );
+    expect(screen.queryByText(/6529 Desktop/)).not.toBeInTheDocument();
+    second.unmount();
+
+    mockChain = chainState({ canArchive: true });
+    jest.mocked(archiveChainDecision).mockResolvedValue(SENT);
+    render(<CompetitionAdmin paused={false} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Archive and stop decision" })
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "Decision name to confirm archival",
+      }),
+      { target: { value: "Pick of the week" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(archiveChainDecision).toHaveBeenCalledWith(
+        expect.anything(),
+        MOCK_WALLET,
+        inDesktop
+      )
+    );
+    expect(screen.queryByText(/6529 Desktop/)).not.toBeInTheDocument();
+  });
+
+  it("shows the writer's words when this 6529 Desktop can't sign the request", async () => {
+    const refused =
+      "This version of 6529 Desktop can't sign this request. Nothing was signed. Update 6529 Desktop, or open this decision on 6529.io in your web browser.";
+    mockChain = chainState({ canPause: true });
+    jest
+      .mocked(pauseChainDecision)
+      .mockRejectedValue(new ChainOperationError("rejected", refused));
+    render(<CompetitionAdmin paused={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause results" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(refused);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
 });
 
 it("closes the dialog and says so when the write was sent but no block held it in time", async () => {

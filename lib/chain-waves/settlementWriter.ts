@@ -48,26 +48,43 @@ import {
  * lists SettlementRequest), so it runs there too.
  */
 
-const NOT_ON_CHAIN = "This decision isn't on the 6529 Network.";
-const NOT_COUNTED =
-  "This decision has no result times, so it has no result to count.";
-const NOT_DUE =
-  "This decision has no result waiting to be counted. It may have just been counted. Nothing was signed.";
-const COUNTED_MEANWHILE =
-  "Someone counted this result since you opened it. Nothing was signed.";
-const FEE_SHORT =
-  "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again.";
-const LATE_DRAFT =
-  "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again.";
-const COUNT_PENDING =
-  "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again.";
-const COUNT_HELD =
-  "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes.";
-const COUNT_HELD_UNSENT =
-  "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes.";
+/**
+ * This site's own refusals of a count, by name: each before anything is
+ * signed, or, for COUNT_HELD_UNSENT, after the signature and before
+ * anything is sent. The pages word each from its message
+ * (settleRefusalWords.ts); the sentence here is the same en-US text, for a
+ * reader with no locale. None of these names is one the 6529 Network
+ * gives a refusal.
+ */
+export const COUNT_REFUSALS = {
+  NOT_ON_CHAIN: "This decision isn't on the 6529 Network.",
+  NO_RESULT_TIMES:
+    "This decision has no result times, so it has no result to count.",
+  NOT_DUE:
+    "This decision has no result waiting to be counted. It may have just been counted. Nothing was signed.",
+  COUNTED_MEANWHILE:
+    "Someone counted this result since you opened it. Nothing was signed.",
+  FEE_SHORT:
+    "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again.",
+  LATE_DRAFT:
+    "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again.",
+  COUNT_HELD:
+    "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes.",
+  COUNT_HELD_UNSENT:
+    "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes.",
+} as const;
 
-const refuse = (sentence: string): never => {
-  throw new ChainOperationError("rejected", sentence);
+export type CountRefusal = keyof typeof COUNT_REFUSALS;
+
+/**
+ * A count signed and sent that no block took in time, in en-US. The pages
+ * word it from its message (useChainResultCount.ts).
+ */
+export const COUNT_PENDING =
+  "Your count was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you count again.";
+
+const refuse = (name: CountRefusal): never => {
+  throw new ChainOperationError("rejected", COUNT_REFUSALS[name], name);
 };
 
 interface ChainCountInput {
@@ -107,16 +124,16 @@ function countable(
   shown: ChainCountInput["shown"]
 ): ChainSettlement {
   if (settlement === null) {
-    return refuse(NOT_ON_CHAIN);
+    return refuse("NOT_ON_CHAIN");
   }
   if (!settlement.counted) {
-    refuse(NOT_COUNTED);
+    refuse("NO_RESULT_TIMES");
   }
   if (!settlement.due) {
-    refuse(NOT_DUE);
+    refuse("NOT_DUE");
   }
   if (shown !== undefined && shown.occurrence !== settlement.occurrence) {
-    refuse(COUNTED_MEANWHILE);
+    refuse("COUNTED_MEANWHILE");
   }
   return settlement;
 }
@@ -206,7 +223,7 @@ function checkedSigning(
       sign: async (draft) => {
         const expiresAt = draftExpiresAt(draft);
         if (expiresAt === null || expiresAt > latestMs) {
-          refuse(LATE_DRAFT);
+          refuse("LATE_DRAFT");
         }
         const [now, balance] = await Promise.all([
           readSettlement(settlement.decisionId, signal),
@@ -215,15 +232,15 @@ function checkedSigning(
         const current =
           now !== null && now.due && now.occurrence === settlement.occurrence
             ? now
-            : refuse(COUNTED_MEANWHILE);
+            : refuse("COUNTED_MEANWHILE");
         // Another page or tab of this browser may have signed a count of
         // this result since this one was checked: the wallet isn't asked.
         if (countHeldUntil(current, Date.now()) !== null) {
-          refuse(COUNT_HELD);
+          refuse("COUNT_HELD");
         }
         const fee = worstFee(draft);
         if (balance !== null && fee !== null && balance < fee) {
-          refuse(FEE_SHORT);
+          refuse("FEE_SHORT");
         }
         if (fee !== null) {
           onFee?.(fee);
@@ -232,7 +249,7 @@ function checkedSigning(
         // One signed elsewhere while this wallet's prompt was open went
         // first: this one isn't sent.
         if (countHeldUntil(current, Date.now()) !== null) {
-          refuse(COUNT_HELD_UNSENT);
+          refuse("COUNT_HELD_UNSENT");
         }
         // Held from the signature until a block takes it or its time
         // passes: no page, tab or reload of this browser counts the result
@@ -261,7 +278,7 @@ export async function countChainResult(
   input.onStage?.("preparing");
   const decisionId = chainIdOf(input.decisionId, LegacyObjectKind.DECISION);
   if (decisionId === null) {
-    return refuse(NOT_ON_CHAIN);
+    return refuse("NOT_ON_CHAIN");
   }
   // Before any read, and before the wallet is asked.
   await assertGatewayReady(signal);
@@ -272,7 +289,7 @@ export async function countChainResult(
   // A count this browser signed that no block has taken yet holds this
   // one, whichever page or tab sent it.
   if (countHeldUntil(settlement, Date.now()) !== null) {
-    refuse(COUNT_HELD);
+    refuse("COUNT_HELD");
   }
   const maxEntries = entriesToCount(settlement);
   const latestMs = Date.now() + SETTLE_WINDOW_MS;

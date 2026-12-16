@@ -1,3 +1,4 @@
+import networkMessages from "@/i18n/messages/browserWalletNetwork.en-US.json";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { sha256, type Hex } from "viem";
@@ -253,6 +254,7 @@ describe("6529 Network signatures", () => {
       joining: null,
       delegation: null,
       wave: null,
+      decisionAdmin: null,
       proxyTdh: null,
     });
     expect(details).toEqual(
@@ -285,6 +287,7 @@ describe("6529 Network signatures", () => {
       joining: null,
       delegation: null,
       wave: null,
+      decisionAdmin: null,
       proxyTdh: null,
     });
     expect(details).toEqual(
@@ -419,6 +422,217 @@ describe("6529 Network signatures", () => {
         `0x${"00".repeat(32)}`
       )
     ).toThrow(RangeError);
+  });
+
+  it("describes a decision's pause: the decision, its version and a start equal to the expiry, on lane 0", () => {
+    const described = describeVector(vector("wave-pause-set"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "WavePauseSet",
+      title: "WavePauseSet",
+      summary: { decision: `0x${"da".repeat(32)}`, start: "1800000220000" },
+      principal: `0x${"11".repeat(32)}`,
+      expiresAtMs: 1_800_000_220_000n,
+      wave: null,
+      decisionAdmin: {
+        action: "pause",
+        decisionId: `0x${"da".repeat(32)}`,
+        expectedConfigVersion: 4,
+        start: 1_800_000_220_000n,
+      },
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ WavePauseSet: 0 });
+    // Only a new pause with no end, reason OTHER, starting at its expiry.
+    for (const name of [
+      "wave-pause-set-change",
+      "wave-pause-set-with-end",
+      "wave-pause-set-reason-holiday",
+      "wave-pause-set-valid-after-start",
+      "wave-pause-set-valid-before-start",
+      "wave-pause-set-no-identity",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("describes a resume and an archive: the decision, the pause or the version, on lane 0", () => {
+    const resume = describeVector(vector("wave-pause-remove-later-version"));
+    const archive = describeVector(vector("decision-archive"));
+    if (
+      !resume.ok ||
+      resume.value.kind !== "network" ||
+      !archive.ok ||
+      archive.value.kind !== "network"
+    ) {
+      throw new Error("not a network signature");
+    }
+    expect(resume.value.network).toMatchObject({
+      operation: "WavePauseRemove",
+      summary: { decision: `0x${"da".repeat(32)}`, pause: "9" },
+      decisionAdmin: {
+        action: "resume",
+        decisionId: `0x${"da".repeat(32)}`,
+        pauseId: 9,
+        pauseVersion: 3,
+      },
+    });
+    expect(archive.value.network).toMatchObject({
+      operation: "DecisionArchive",
+      summary: { decision: `0x${"da".repeat(32)}` },
+      decisionAdmin: {
+        action: "archive",
+        decisionId: `0x${"da".repeat(32)}`,
+        expectedConfigVersion: 4,
+      },
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({
+      WavePauseRemove: 0,
+      DecisionArchive: 0,
+    });
+    for (const name of [
+      "wave-pause-remove-pause-zero",
+      "wave-pause-remove-version-zero",
+      "wave-pause-remove-join-lane-1",
+      "decision-archive-disposition-2",
+      "decision-archive-config-version-zero",
+      "decision-archive-safety-lane-8",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("describes making and changing a group: for the identity, on lane 0", () => {
+    const made = describeVector(vector("group-create"));
+    if (!made.ok || made.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(made.value.network).toMatchObject({
+      operation: "GroupCreate",
+      title: "GroupCreate",
+      summary: {},
+      principal: `0x${"11".repeat(32)}`,
+      recipient: null,
+      wave: null,
+    });
+    const changed = describeVector(vector("group-replace"));
+    if (!changed.ok || changed.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(changed.value.network).toMatchObject({
+      operation: "GroupReplace",
+      title: "GroupReplace",
+      summary: { group: `0x${"6a".repeat(32)}` },
+      principal: `0x${"11".repeat(32)}`,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({
+      GroupCreate: 0,
+      GroupReplace: 0,
+    });
+    // Never a controller other than the signer's identity, a group that
+    // admits everyone, or a list entry that isn't a wallet.
+    for (const name of [
+      "group-create-controller",
+      "group-create-no-limits",
+      "group-create-identity-listed",
+      "group-replace-new-controller",
+      "group-replace-no-limits",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("signs a group's sets in the encoded order groupOps writes", () => {
+    const body = (
+      JSON.parse(vector("group-create").params[1]) as {
+        message: {
+          body: {
+            clauses: { metric: string }[];
+            includes: { kind: string; value: string }[];
+          };
+        };
+      }
+    ).message.body;
+    expect(body.clauses.map((clause) => clause.metric)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    const listed = body.includes.map((member) => member.value);
+    expect(listed).toEqual([...listed].sort());
+    expect(body.includes.every((member) => member.kind === "2")).toBe(true);
+  });
+
+  it("describes a disqualification: one entry of a wave, for the identity, on lane 0", () => {
+    const described = describeVector(vector("moderation-decide"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "ModerationDecide",
+      title: "ModerationDecide",
+      summary: { entry: `0x${"e1".repeat(32)}`, wave: `0x${"05".repeat(32)}` },
+      principal: `0x${"11".repeat(32)}`,
+      wave: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ ModerationDecide: 0 });
+    for (const name of [
+      "moderation-decide-action-2",
+      "moderation-decide-two-entries",
+      "moderation-decide-until",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("describes a new wave: for the identity, its groups following their latest version, on lane 0", () => {
+    const described = describeVector(vector("wave-create"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "WaveCreate",
+      title: "WaveCreate",
+      summary: {},
+      principal: `0x${"11".repeat(32)}`,
+      wave: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ WaveCreate: 0 });
+    for (const name of [
+      "wave-create-controller",
+      "wave-create-pinned-group",
+      "wave-create-dag-pb-document",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("has the page's sentence for every accepted vector", () => {
+    const messages: Readonly<Record<string, string>> = networkMessages;
+    for (const item of vectors) {
+      if (!item.expect.ok || item.method !== "eth_signTypedData_v4") {
+        continue;
+      }
+      expect(messages).toHaveProperty([
+        `browserConnector.network.title.${item.expect.title}`,
+      ]);
+    }
   });
 
   it("describes a proxy TDH grant: its holders, amounts, scope and end day, for the identity, on lane 0", () => {
@@ -714,7 +928,8 @@ describe("6529 Network table", () => {
     }
     // Forwarded from rc.6: the transfer, leaving, a join's first signature,
     // delegations, a moved wave's settings and the cancel of a waiting
-    // change, each with its pinned types.
+    // change; from rc.7 a decision's pause, resume and archive; each with
+    // its pinned types.
     for (const operation of [
       "BalanceTransfer",
       "IdentityRemove",
@@ -723,6 +938,13 @@ describe("6529 Network table", () => {
       "DelegationRevoke",
       "WavePolicyReplace",
       "PolicyCancel",
+      "WavePauseSet",
+      "WavePauseRemove",
+      "DecisionArchive",
+      "GroupCreate",
+      "GroupReplace",
+      "ModerationDecide",
+      "WaveCreate",
       // Proxy TDH: a grant (with GrantScope and PtdhGrantee) and an end.
       "PtdhGrant",
       "PtdhRevoke",
@@ -748,18 +970,17 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, and as before without proxy TDH and SubmissionEdit", () => {
+  it("matches the Desktop table and preserves the hashes of earlier releases", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
-      "160a821c3c004d89bc9382b51533a69a640745ef142f0cc32802cb2109347aa2"
+      "b16c790d9eb2c7956c7bc1db16d9facd28694de19ee25c2bd6d1120a0f10c791"
     );
     const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
       operations: Record<string, unknown>;
       opLanes: Record<string, number>;
     };
-    const hashOf = (value: unknown) =>
-      sha256(new TextEncoder().encode(canonicalJson(value))).slice(2);
-    // Proxy TDH's grant and end, each with its pinned lane.
+    const hashOfTable = () =>
+      sha256(new TextEncoder().encode(canonicalJson(table))).slice(2);
     for (const operation of [
       "PtdhGrant",
       "PtdhRevoke",
@@ -771,16 +992,43 @@ describe("6529 Network table", () => {
       delete table.operations[operation];
       delete table.opLanes[operation];
     }
-    // Without them, the table is the one before: SubmissionEdit its last.
-    expect(hashOf(table)).toBe(
+    expect(hashOfTable()).toBe(
+      "90b60188e39b6072357fb14032343608afbd028a7ab212db850ee81e0acf93ea"
+    );
+    for (const operation of [
+      "GroupCreate",
+      "GroupReplace",
+      "ModerationDecide",
+      "WaveCreate",
+    ]) {
+      expect(table.opLanes[operation]).toBe(0);
+      expect(Object.keys(table.operations)).toContain(operation);
+      delete table.operations[operation];
+      delete table.opLanes[operation];
+    }
+    expect(hashOfTable()).toBe(
+      "9e5d9aac61137518bc39d0ae5fdd2e2714b0243cc29597bd5f84e26e0af90e0c"
+    );
+    for (const operation of [
+      "WavePauseSet",
+      "WavePauseRemove",
+      "DecisionArchive",
+    ]) {
+      expect(table.opLanes[operation]).toBe(0);
+      expect(Object.keys(table.operations)).toContain(operation);
+      delete table.operations[operation];
+      delete table.opLanes[operation];
+    }
+    // Without them, the table is the entry edit's: SubmissionEdit its last.
+    expect(hashOfTable()).toBe(
       "c536acd69527dba6f18a55341ea7e2293d6cd15045248e3ada58c55106fc0b60"
     );
     // An entry edit takes no pinned lane, as an entry and a withdrawal.
     expect(table.opLanes["SubmissionEdit"]).toBeUndefined();
     expect(Object.keys(table.operations)).toContain("SubmissionEdit");
     delete table.operations["SubmissionEdit"];
-    // Without it too, the table before that: PolicyCancel its last.
-    expect(hashOf(table)).toBe(
+    // Without it too, the table is rc.6's: PolicyCancel its last.
+    expect(hashOfTable()).toBe(
       "9c3a29de330d5aa7ab553e1860ed31ad48709d9e44f65e46f7938819d633e655"
     );
   });

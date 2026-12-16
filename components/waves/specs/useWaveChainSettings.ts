@@ -90,7 +90,12 @@ interface WaveChainSettings {
     roles: readonly ChainWaveGroupRole[],
     groupId: string | null
   ) => Promise<ChainWaveSettingsReceipt>;
-  /** Makes a group on the 6529 Network from 6529.io's group form. */
+  /**
+   * Makes a group on the 6529 Network from 6529.io's group form, for the
+   * wave's change that follows. Refused in 6529 Desktop before anything is
+   * read or signed: the wave's change can't follow there (`saveGroup`), so
+   * the group would be made, its fee paid, and never used.
+   */
   readonly createGroup: (payload: ApiCreateGroup) => Promise<ChainGroupReceipt>;
   /**
    * Changes a group on the 6529 Network in place (GROUP_REPLACE): every wave
@@ -103,6 +108,13 @@ interface WaveChainSettings {
     payload: ApiCreateGroup
   ) => Promise<ChainGroupReceipt | null>;
 }
+
+/**
+ * Logs and tests only: the page words it as `refusal.inDesktop`, the
+ * wave's groups change that a new group is made for.
+ */
+const NEW_GROUP_IN_DESKTOP =
+  "6529 Desktop can't change a wave's groups on the 6529 Network yet, so no group was made and nothing was signed. Open this wave on 6529.io in your web browser to change them.";
 
 /**
  * Whether `config` signs through 6529 Desktop's wallet forwarding, which
@@ -260,11 +272,15 @@ export function useWaveChainSettings(
   const createGroup = useCallback(
     async (payload: ApiCreateGroup): Promise<ChainGroupReceipt> => {
       const signing = await signingWallet();
+      if (await inDesktopWallet(signing.config)) {
+        const { WaveSettingsRefusal } =
+          await import("@/lib/chain-waves/settingsRefusal");
+        throw new WaveSettingsRefusal("inDesktop", NEW_GROUP_IN_DESKTOP);
+      }
       const { writeChainGroupCreate } =
         await import("@/lib/chain-waves/groupWriters");
       return writeChainGroupCreate(signing.config, signing.wallet, {
         payload,
-        inDesktop: await inDesktopWallet(signing.config),
       });
     },
     [signingWallet]
@@ -282,7 +298,6 @@ export function useWaveChainSettings(
         return await writeChainGroupReplace(signing.config, signing.wallet, {
           payload,
           groupId,
-          inDesktop: await inDesktopWallet(signing.config),
         });
       } catch (error) {
         if (isGroupUnchanged(error)) {

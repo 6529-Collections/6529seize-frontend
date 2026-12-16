@@ -10,9 +10,12 @@
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
  * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
- * polls, entries, settles, wave settings), `checkTransfer.ts`,
- * `checkDelegation.ts` and `checkProxyTdh.ts` (a proxy TDH grant and the end
- * of grants). `checkValues.ts` holds the value readers and types they share.
+ * polls, entries, settles, wave settings, disqualifying an entry, making a
+ * wave),
+ * `checkDecisions.ts` (pause, resume and archive),
+ * `checkGroups.ts` (making and changing a group), `checkTransfer.ts` and
+ * `checkDelegation.ts` and `checkProxyTdh.ts`. `checkValues.ts` holds the value readers and types
+ * they share.
  */
 
 import type { Address, Hex } from "viem";
@@ -29,12 +32,19 @@ import {
   type NetworkGrant,
   type NetworkHeader,
   type NetworkTitle,
+  type NetworkDecisionAdmin,
   type NetworkDelegation,
   type NetworkProxyTdh,
   type NetworkWavePolicy,
   type Summary,
 } from "./checkValues";
+import {
+  decisionArchive,
+  wavePauseRemove,
+  wavePauseSet,
+} from "./checkDecisions";
 import { delegationRevoke, delegationSet } from "./checkDelegation";
+import { groupCreate, groupReplace } from "./checkGroups";
 import {
   capabilityGrant,
   capabilityRevoke,
@@ -49,12 +59,14 @@ import {
 import { ptdhGrant, ptdhRevoke, ptdhEndSet, ptdhRate } from "./checkProxyTdh";
 import { balanceTransfer } from "./checkTransfer";
 import {
+  moderationDecide,
   pollBallotSet,
   settlementRequest,
   submissionCreate,
   submissionEdit,
   submissionWithdraw,
   voteSet,
+  waveCreate,
   wavePolicyReplace,
 } from "./checkWaves";
 import {
@@ -88,7 +100,7 @@ const HEADER_FIELDS = [
 const SELF_PAID_FEE_MODES = new Set([0n, 3n]);
 const WALLET_KEY_TYPE = 1n;
 /** How far ahead of the page's clock a header may start (clock skew). */
-const MAX_START_AHEAD_MS = 10n * 60_000n;
+export const MAX_START_AHEAD_MS = 10n * 60_000n;
 
 /**
  * The operations signed with principal zero: creating an identity, a
@@ -236,6 +248,20 @@ function readBody(
       return policyCancel(body);
     case "SubmissionEdit":
       return submissionEdit(body);
+    case "WavePauseSet":
+      return wavePauseSet(body, header);
+    case "WavePauseRemove":
+      return wavePauseRemove(body);
+    case "DecisionArchive":
+      return decisionArchive(body);
+    case "GroupCreate":
+      return groupCreate(body);
+    case "GroupReplace":
+      return groupReplace(body);
+    case "ModerationDecide":
+      return moderationDecide(body);
+    case "WaveCreate":
+      return waveCreate(body);
     case "PtdhGrant":
       return ptdhGrant(body, header, wallet, nowMs);
     case "PtdhRevoke":
@@ -271,6 +297,8 @@ export interface NetworkSignature {
   readonly delegation: NetworkDelegation | null;
   /** A wave settings change; null for every other change. */
   readonly wave: NetworkWavePolicy | null;
+  /** A decision's pause, resume or archive; null for every other change. */
+  readonly decisionAdmin: NetworkDecisionAdmin | null;
   /** A proxy TDH grant or end; null for every other change. */
   readonly proxyTdh: NetworkProxyTdh | null;
 }
@@ -319,6 +347,7 @@ export function checkNetworkMessage(
           joining: null,
           delegation: null,
           wave: null,
+          decisionAdmin: null,
           proxyTdh: null,
         },
       };
@@ -368,6 +397,7 @@ export function checkNetworkMessage(
         joining: read.joining ?? null,
         delegation: read.delegation ?? null,
         wave: read.wave ?? null,
+        decisionAdmin: read.decisionAdmin ?? null,
         proxyTdh: read.proxyTdh ?? null,
       },
     };

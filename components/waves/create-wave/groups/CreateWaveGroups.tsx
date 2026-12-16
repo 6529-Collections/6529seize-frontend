@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
@@ -56,6 +57,7 @@ export default function CreateWaveGroups({
   validationUnavailable,
   setChatEnabled,
   setDropsAdminCanDelete,
+  inlineCreateOff = null,
 }: {
   readonly waveName: string;
   readonly waveType: ApiWaveType;
@@ -86,8 +88,27 @@ export default function CreateWaveGroups({
   readonly validationUnavailable: boolean;
   readonly setChatEnabled: (enabled: boolean) => void;
   readonly setDropsAdminCanDelete: (adminCanDeleteDrops: boolean) => void;
+  /**
+   * When groups can't be made in this form, the line a group's create
+   * button shows under that group instead of making one.
+   */
+  readonly inlineCreateOff?: string | null | undefined;
 }) {
   const locale = useBrowserLocale();
+  const [createTried, setCreateTried] =
+    useState<CreateWaveGroupConfigType | null>(null);
+  const groupCreate = (groupType: CreateWaveGroupConfigType) =>
+    inlineCreateOff === null
+      ? onInlineGroupCreate
+      : () => {
+          setCreateTried(groupType);
+          return Promise.resolve(null);
+        };
+  const selectGroup: typeof onGroupSelect = (param) => {
+    // A group picked: the answer to a create press there goes.
+    setCreateTried((tried) => (tried === param.groupType ? null : tried));
+    onGroupSelect(param);
+  };
   const groupTypes = CREATE_WAVE_GROUPS[waveType];
   const customizableGroupTypes = groupTypes.filter(
     (groupType) => groupType !== CreateWaveGroupConfigType.CAN_VIEW
@@ -106,7 +127,7 @@ export default function CreateWaveGroups({
   ): string | null {
     const role = ROLE_BY_GROUP_TYPE[groupType];
     if (role === undefined || !invalidRoles.includes(role)) {
-      return null;
+      return createTried === groupType ? inlineCreateOff : null;
     }
     return t(locale, "waves.create.groups.validation.outsideView", {
       groupName: CREATE_WAVE_SELECT_GROUP_LABELS[waveType][groupType],
@@ -157,7 +178,7 @@ export default function CreateWaveGroups({
         adminCanDeleteDrops={adminCanDeleteDrops}
         setChatEnabled={setChatEnabled}
         onGroupSelect={(group) =>
-          onGroupSelect({
+          selectGroup({
             group,
             groupType: CreateWaveGroupConfigType.CAN_VIEW,
           })
@@ -171,9 +192,9 @@ export default function CreateWaveGroups({
         onGroupResolutionChange={(active) =>
           onGroupResolutionChange(CreateWaveGroupConfigType.CAN_VIEW, active)
         }
-        onInlineGroupCreate={onInlineGroupCreate}
+        onInlineGroupCreate={groupCreate(CreateWaveGroupConfigType.CAN_VIEW)}
         onMakeWavePublic={() =>
-          onGroupSelect({
+          selectGroup({
             group: null,
             groupType: CreateWaveGroupConfigType.CAN_VIEW,
             syncPrivilegeGroups: false,
@@ -201,14 +222,14 @@ export default function CreateWaveGroups({
               groups={groups}
               adminCanDeleteDrops={adminCanDeleteDrops}
               setChatEnabled={setChatEnabled}
-              onGroupSelect={(group) => onGroupSelect({ group, groupType })}
+              onGroupSelect={(group) => selectGroup({ group, groupType })}
               onCriteriaReplacementChange={(active) =>
                 onCriteriaReplacementChange(groupType, active)
               }
               onGroupResolutionChange={(active) =>
                 onGroupResolutionChange(groupType, active)
               }
-              onInlineGroupCreate={onInlineGroupCreate}
+              onInlineGroupCreate={groupCreate(groupType)}
               showMatchWaveAccess={differsFromViewGroup(groupType)}
               onMatchWaveAccess={() => onGroupMatchView(groupType)}
               setDropsAdminCanDelete={setDropsAdminCanDelete}

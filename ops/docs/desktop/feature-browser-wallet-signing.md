@@ -85,6 +85,14 @@ your browser wallet too:
 - Cancelling one of your identity's waiting changes (**Cancel** under
   **Waiting changes** on your identity page), in 6529 Desktop 0.1.0-rc.6 and
   later. See below.
+- Pausing a decision's results, resuming them (which also cancels a pause that
+  hasn't started) and archiving a decision, by a manager of the decision's
+  wave on the 6529 Network, in 6529 Desktop 0.1.0-rc.7 and later. See below.
+- Making a group, changing a group in place, and disqualifying an entry, on
+  waves that moved to the 6529 Network, from the 6529 Desktop release whose
+  host forwards them. See below.
+- Making a wave or a subwave on the 6529 Network, from the 6529 Desktop release
+  whose host forwards it. See below.
 - With a compatible Desktop release, granting proxy TDH, ending grants,
   changing the end date and rating with a grant. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
@@ -101,10 +109,11 @@ For a 6529 Network change, the browser page shows:
 - every signed field.
 
 Where 6529 Network data has them, the page also shows names for the IDs in the
-request: your identity, the identity you rate, the wave, and the entry's 6529
-Network number and its author. It marks these names as not part of what you
-sign. For votes, ratings, poll answers and handle changes, it says whether you
-can change them later. You can change votes, ratings and poll answers again.
+request: your identity, the identity you rate, the wave, the decision (its
+title on 6529.io, or its 6529 Network number), and the entry's 6529 Network
+number and its author. It marks these names as not part of what you sign. For
+votes, ratings, poll answers and handle changes, it says whether you can change
+them later. You can change votes, ratings and poll answers again.
 After a handle change, your old handle is held for 30 days, and then anyone can
 claim it.
 
@@ -222,10 +231,133 @@ Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
 change first. The release check refuses a website copy that has this table
 without the host change, so the next 6529 Desktop release bundles this change
 only together with it. Until that release, 6529 Desktop shows **Continue in
-your browser** for an entry edit. Another website change adds WavePauseSet,
-WavePauseRemove and DecisionArchive to the same table. The two land in either
-order: whichever lands second regenerates the fixtures and the table hash, and
-the 6529 Desktop host changes follow the same order.
+your browser** for an entry edit.
+
+A decision's pause, resume or archive names the decision, with its wave's name
+where 6529 Network data has one. The decision is named by its title on 6529.io,
+or else by its 6529 Network number, so two decisions of one wave read apart. A
+pause says when it starts, and a resume names the pause it removes. Before it
+offers to sign, the page reads the decision, its wave, your identity's rights
+in the wave and, for a pause or a resume, the decision's pauses on the 6529
+Network. It makes the checks the decision page makes before it signs, since
+the network still charges the fee of a change it refuses. It offers Sign only
+when your identity manages the wave and:
+
+- for a pause: it starts no later than the decision page starts one (two
+  minutes after it's prepared), allowing ten minutes for this computer's
+  clock. The decision is published, counts results, isn't counting one now
+  and is at the settings version signed. It has no pause that lasts until
+  it's resumed and fewer than 16 pauses that haven't ended. Its next result
+  comes at least one minute after the pause starts;
+- for a resume: the decision isn't counting a result now. The pause signed is
+  the one the decision page's Resume removes now, at the version signed. That
+  is the pause holding results (the latest to start, when several do), or
+  else the next to start. For a published decision, the resume also stops
+  being valid at least one minute before the next result time, and at least
+  one minute remains until then;
+- for an archive: the decision isn't archived, is at the settings version
+  signed and isn't the wave's designated decision. Past a draft, only the
+  wave's controller archives it.
+
+It then says what it read. For a resume, that's whether it ends the pause
+holding results (and since when) or cancels one that hasn't started. For an
+archive, it's whether the decision is a draft, published or ended. Otherwise,
+or if the read fails, it says why and offers nothing to sign (with **Check
+again** after a failed read, and **Continue on 6529.io**). The page says that
+entries and voting continue while results are paused, and that an archive
+can't be undone.
+It signs only what the decision page writes, on nonce lane 0, for an identity,
+signed by this wallet's own key. A pause is a new one with no end and reason
+OTHER. It starts exactly when its signature stops being valid, so no block can
+include it after it starts. A resume removes one pause by its id and version.
+An archive has disposition ARCHIVE.
+
+The decision page sends these three in 6529 Desktop as it does on the web. If
+6529 Desktop doesn't sign this website's table of 6529 Network signatures (an
+older or a different 6529 Desktop), the request isn't sent and nothing is
+signed. 6529 Desktop says the browser page would not sign it, and the decision
+page says this version of 6529 Desktop can't sign the request: update 6529
+Desktop, or open the decision on 6529.io in a web browser.
+
+Ship order for these three:
+
+1. This website change merges. It removes the decision page's refusal in 6529
+   Desktop in its own commit.
+2. The 6529 Desktop change that forwards them merges. It builds on the 6529
+   Desktop entry edit change, since this table also holds `SubmissionEdit`.
+3. After both merge, 0.1.0-rc.7 is built with the website pinned at a 6529.io
+   production commit that has both.
+
+Released 6529 Desktop builds keep their own website copy and table, so they
+don't send these: use 6529.io in a web browser. 6529.io can deploy at any
+time. If 0.1.0-rc.7 ships without them, the lines here and in the help that
+say they go to the browser page from 0.1.0-rc.7 come out.
+
+A new group (`GroupCreate`) names no ID: the page says that it makes a new
+group on the 6529 Network that your identity controls, that the 6529 Network
+shows everyone its limits and the wallets it lists or leaves out, and that
+only your identity can change it later. A change to a group in place
+(`GroupReplace`) names the group and says that waves that follow it,
+including waves other people run, use the new definition from then on, and
+that the group keeps its controller. Either one's definition is in the
+signed fields. The page signs a group only as the group editor writes it:
+
+- public, with a description (its name and form) that the signature commits
+  to;
+- either the wallets listed alone, at least one, or one to three limits (TDH,
+  REP received and NIC, at most one of each, each from a minimum to a maximum
+  that the form can write), so the group never lets everyone in;
+- at most 16 wallets listed and 16 left out, each a wallet address, in order,
+  with none in both lists;
+- for a change, a named group at its current version, with no new
+  controller.
+
+A disqualification (`ModerationDecide`) names the entry and its wave, with the
+entry's 6529 Network number, its author and the wave's name where 6529 Network
+data has them. The page says that a disqualified entry can't win, that this
+can't be undone, that its voters get those votes back the next time they vote
+in its decision, and that the signature holds only a fingerprint of the
+reason, not the reason itself. It signs only the disqualification of one
+entry, with a reason, that doesn't end.
+
+A new wave (`WaveCreate`) names no ID: the page says that it makes a new wave
+on the 6529 Network that your identity controls and manages, that the wave's
+name, description and settings are in its document, which the signature names
+by its content ID, and that 6529.io shows the wave once it has copied it from
+the 6529 Network. The page signs a new wave only as **Create Wave** and **New
+subwave** write it: a chat wave with no other controller named, each of its
+three groups (view, chat, admin) a group that follows its latest version, or
+none, and a document under a raw content ID. A subwave's parent is named in
+its document.
+
+All four are signed for your identity, by this wallet's own key, on nonce
+lane 0. The 6529 Network checks that your identity controls the group, or
+manages or moderates the wave, when it includes the change.
+
+Ship order for groups, disqualifying and new waves (`GroupCreate`,
+`GroupReplace`, `ModerationDecide`, `WaveCreate`):
+
+1. This change merges, and for `WaveCreate` the website change that makes new
+   waves on the 6529 Network too.
+2. The 6529 Desktop change adds the four operations to its host's table, with
+   the same body checks and this website's fixtures.
+3. The next 6529 Desktop release is built with the website pinned at a commit
+   that has both.
+
+Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
+change first. In a 6529 Desktop build whose table lists them, changing a group
+in place and disqualifying an entry go to the browser page. A 6529 Desktop that
+doesn't report this website's table refuses them before anything is signed,
+and the dialog says to continue on 6529.io in your browser.
+
+A new group in a moved wave's group editor is set on the wave next, which
+changes the wave's groups, and 6529 Desktop doesn't send that. So the editor
+still makes no group in 6529 Desktop: before anything is read or signed, it
+says that 6529 Desktop can't change a wave's groups yet and to use 6529.io in
+a web browser. Making a wave stops in 6529 Desktop until the website change
+that makes new waves on the 6529 Network drops its own stop. Whichever of this
+change and the decision change above lands second regenerates the fixtures and
+the table hash.
 
 For a proxy TDH grant, check each holder's full identity ID or wallet
 address, the amount, the scope and the end date in UTC. Your identity keeps
@@ -262,7 +394,7 @@ and the category if one applies. A rating of zero removes the rating you
 made through that grant. The network checks that the grant covers the rating.
 
 Other transfers, the added wallet's own signature, a wave's groups or
-controller, and group or decision settings are not sent this way: they show
+controller, and decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
 browser** for all of them.
