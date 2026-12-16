@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
@@ -21,12 +21,21 @@ import {
   type ProfileDoc,
 } from "@/lib/chain-identity/profileDoc";
 import {
+  type PendingProfilePin,
   changesProfileField,
   nextProfileFields,
   prepareProfileReplace,
   readCurrentProfile,
 } from "@/lib/chain-identity/profileSave";
 import type { StoredSessionKey } from "@/lib/chain-identity/sessionKey";
+import NetworkStatementEditor from "./NetworkStatementEditor";
+import ProfileImagePicker from "./ProfileImagePicker";
+import {
+  profileCapabilities,
+  checkCurrentProfile,
+  pinProfile,
+} from "@/lib/identity-content/publication";
+import { parseContentCid } from "@/lib/identity-content/contentCid";
 import ChainActionStatus from "./ChainActionStatus";
 import {
   CHAIN_HINT_CLASS,
@@ -35,6 +44,19 @@ import {
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
+
+function isWebsite(value: string) {
+  try {
+    const parsed = new URL(value);
+    return (
+      ["https:", "http:"].includes(parsed.protocol) &&
+      !parsed.username &&
+      !parsed.password
+    );
+  } catch {
+    return false;
+  }
+}
 
 const EDITED = [
   PROFILE_DOC_KEYS.classification,
@@ -103,37 +125,72 @@ const readErrorKey = (error: unknown) => {
  * every other field kept, stores it with the gateway, and points the
  * identity at it. This browser's session key signs when it has one.
  */
-export default function ChainIdentityProfile({
-  wallet,
-  config,
-  identity,
-  sessionKey,
-  onChanged,
-}: {
+export default function ChainIdentityProfile(props: EditorProps) {
+  const { identity, wallet } = props;
+  return (
+    <ProfileEditor
+      key={[wallet, identity.principalId, identity.profile?.docCid].join(":")}
+      {...props}
+    />
+  );
+}
+
+interface EditorProps {
   readonly wallet: Hex;
   readonly config: Config;
   readonly identity: ChainIdentity;
   readonly sessionKey: StoredSessionKey | null;
   readonly onChanged: () => void;
-}) {
+}
+
+function ProfileEditor({
+  wallet,
+  config,
+  identity,
+  sessionKey,
+  onChanged,
+}: EditorProps) {
   const locale = useBrowserLocale();
+  const retry = useRef<PendingProfilePin | null>(null);
+  const [cooling, setCooling] = useState(false);
+  useEffect(() => {
+    if (!cooling) return;
+    const timer = window.setTimeout(() => setCooling(false), 10000);
+    return () => window.clearTimeout(timer);
+  }, [cooling]);
+  const context = {
+    wallet,
+    identity,
+    locale,
+    onStoreEnd: () => setCooling(true),
+  };
+  const capability = useQuery({
+    queryKey: [QueryKey.CHAIN_IDENTITY, "content-capabilities"],
+    queryFn: ({ signal }) => profileCapabilities(signal),
+    retry: false,
+    staleTime: 30_000,
+  });
+  const [pin, setPin] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const current = useQuery({
     queryKey: [
       QueryKey.CHAIN_IDENTITY,
       "doc",
+      identity.principalId,
       identity.profile?.docCid ?? null,
     ],
     queryFn: ({ signal }) => readCurrentProfile(identity, signal),
     staleTime: 60_000,
   });
   // Only what the person changed; the rest reads from the current document.
-  const [edits, setEdits] = useState<Partial<Draft>>({});
+  const [edits, setEdits] = useState<Record<string, string>>({});
   // The fee was above what this browser's key signs on its own.
   const [walletSigns, setWalletSigns] = useState(false);
   const draft: Draft = { ...draftOf(current.data?.doc ?? null), ...edits };
   const action = useChainAction(
     () => {
       setEdits({});
+      setPin(false);
       onChanged();
     },
     { onMove: onChanged, wallet }
@@ -142,9 +199,32 @@ export default function ChainIdentityProfile({
   // Saving with nothing changed would still cost a fee. An edit counts as a
   // change the way the save counts it.
   const saved = draftOf(current.data?.doc ?? null);
+  const record = current.data?.doc;
+  const unreadable =
+    current.data?.unreadable === true ||
+    (record !== null &&
+      record !== undefined &&
+      (record.principal.toLowerCase() !== identity.principalId.toLowerCase() ||
+        record.version !== identity.profile?.version));
+  const fields = nextProfileFields(record ?? null, edits);
   const edited = Object.entries(edits).some(([key, value]) =>
-    changesProfileField(value, saved[key as EditedKey])
+    changesProfileField(value, record?.fields.get(key))
   );
+  const edit = (changes: Record<string, string>) =>
+    setEdits((previous) => ({ ...previous, ...changes }));
+  const canPin = capability.isSuccess && capability.data.documents;
+  const canUpload = canPin && capability.data.images;
+  const locked =
+    action.busy ||
+    action.state.kind === "confirm" ||
+    uploading ||
+    !current.data ||
+    current.isError ||
+    unreadable;
+  const validWebsite =
+    !edits["website"]?.trim() || isWebsite(draft.website.trim());
+  const disabled =
+    locked || !edited || !validWebsite || (pin && (!canPin || cooling));
 
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
@@ -156,10 +236,7 @@ export default function ChainIdentityProfile({
   >({});
 
   const start = () => {
-    if (!current.data) {
-      return;
-    }
-    const fields = nextProfileFields(current.data.doc, edits);
+    if (disabled) return;
     setWalletSigns(false);
     void action.prepare(async (progress) => {
       const { draft: prepared, signer } = await prepareProfileReplace(
@@ -169,12 +246,30 @@ export default function ChainIdentityProfile({
           config,
           wallet,
           sessionKey,
+          retry,
+          checkCurrent: () => checkCurrentProfile(context),
+          ...(pin
+            ? {
+                pin: (bytes: Uint8Array, cid: Hex) =>
+                  pinProfile(context, bytes, cid),
+              }
+            : {}),
           onWalletPrompt: progress.walletPrompt,
           onDocumentSigned: progress.preparing,
           onWalletFallback: () => setWalletSigns(true),
         }
       );
-      return { draft: prepared, signer, payer: "identity" };
+      return {
+        draft: prepared,
+        signer: {
+          keyType: signer.keyType,
+          sign: async (tx) => {
+            await checkCurrentProfile(context);
+            return signer.sign(tx);
+          },
+        },
+        payer: "identity",
+      };
     });
   };
 
@@ -264,69 +359,137 @@ export default function ChainIdentityProfile({
           {t(locale, readErrorKey(current.error))}
         </p>
       )}
-      {current.data?.unreadable === true && (
+      {unreadable && (
         <p className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
           {t(locale, "chainIdentity.profile.unreadable")}
         </p>
       )}
-      <div className="tw-grid tw-gap-4 sm:tw-grid-cols-2">
-        <div>
-          <label
-            htmlFor="chain-profile-classification"
-            className={CHAIN_LABEL_CLASS}
-          >
-            {t(locale, LABEL_KEYS.classification)}
-          </label>
-          <select
-            id="chain-profile-classification"
-            className={CHAIN_INPUT_CLASS}
-            value={draft.classification}
-            disabled={action.busy || !current.data}
-            onChange={(event) => set("classification", event.target.value)}
-          >
-            <option value="">
-              {t(locale, "chainIdentity.profile.classificationNone")}
-            </option>
-            {Object.values(ApiProfileClassification).map((value) => (
-              <option key={value} value={value}>
-                {CLASSIFICATIONS[value].title}
+      <fieldset className="tw-min-w-0 tw-border-0 tw-p-0" disabled={locked}>
+        <div className="tw-grid tw-gap-4 sm:tw-grid-cols-2">
+          <div>
+            <label
+              htmlFor="chain-profile-classification"
+              className={CHAIN_LABEL_CLASS}
+            >
+              {t(locale, LABEL_KEYS.classification)}
+            </label>
+            <select
+              id="chain-profile-classification"
+              className={CHAIN_INPUT_CLASS}
+              value={draft.classification}
+              disabled={action.busy || !current.data}
+              onChange={(event) => set("classification", event.target.value)}
+            >
+              <option value="">
+                {t(locale, "chainIdentity.profile.classificationNone")}
               </option>
-            ))}
-          </select>
+              {Object.values(ApiProfileClassification).map((value) => (
+                <option key={value} value={value}>
+                  {CLASSIFICATIONS[value].title}
+                </option>
+              ))}
+            </select>
+          </div>
+          {textField("website")}
+          {!validWebsite && (
+            <p role="alert" className={CHAIN_HINT_CLASS}>
+              {t(locale, "chainIdentity.profile.badWebsite")}
+            </p>
+          )}
+          <div className="sm:tw-col-span-2">
+            <label htmlFor="chain-profile-bio" className={CHAIN_LABEL_CLASS}>
+              {t(locale, LABEL_KEYS.bio)}
+            </label>
+            <textarea
+              id="chain-profile-bio"
+              className={`${CHAIN_INPUT_CLASS} tw-min-h-24`}
+              value={draft.bio}
+              maxLength={2000}
+              disabled={action.busy || !current.data}
+              onChange={(event) => set("bio", event.target.value)}
+            />
+          </div>
+          <NetworkStatementEditor fields={fields} edit={edit} />
+          <div className="sm:tw-col-span-2">
+            <p className={CHAIN_HINT_CLASS} id="network-media-policy">
+              {t(
+                locale,
+                canUpload
+                  ? "chainIdentity.profile.media"
+                  : "chainIdentity.profile.noMedia"
+              )}
+            </p>
+            {canUpload && (
+              <fieldset
+                disabled={cooling}
+                className="tw-grid tw-min-w-0 tw-gap-3 tw-border-0 tw-p-0 sm:tw-grid-cols-2"
+              >
+                <ProfileImagePicker
+                  field="avatar"
+                  context={context}
+                  onBusy={setUploading}
+                  onStored={(cid) => set("avatar", cid)}
+                />
+                <ProfileImagePicker
+                  field="banner1"
+                  context={context}
+                  onBusy={setUploading}
+                  onStored={(cid) => edit({ banner1: cid, banner2: "" })}
+                />
+              </fieldset>
+            )}
+            {cooling && (
+              <p role="status" className={CHAIN_HINT_CLASS}>
+                {t(locale, "chainIdentity.profile.pause")}
+              </p>
+            )}
+            {draft.avatar && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => set("avatar", "")}
+              >
+                {t(locale, "chainIdentity.profile.removePicture")}
+              </Button>
+            )}
+            {parseContentCid(draft.banner1) !== null && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => edit({ banner1: "", banner2: "" })}
+              >
+                {t(locale, "chainIdentity.profile.removeBanner")}
+              </Button>
+            )}
+          </div>
+          {colorField("banner1")}
+          {colorField("banner2")}
         </div>
-        {textField("website")}
-        <div className="sm:tw-col-span-2">
-          <label htmlFor="chain-profile-bio" className={CHAIN_LABEL_CLASS}>
-            {t(locale, LABEL_KEYS.bio)}
-          </label>
-          <textarea
-            id="chain-profile-bio"
-            className={`${CHAIN_INPUT_CLASS} tw-min-h-24`}
-            value={draft.bio}
-            maxLength={2000}
-            disabled={action.busy || !current.data}
-            onChange={(event) => set("bio", event.target.value)}
-          />
+        <div className="tw-mt-4 tw-space-y-3">
+          {(canPin || pin) && (
+            <label className="tw-flex tw-items-start tw-gap-2 tw-text-sm tw-text-iron-200">
+              <input
+                type="checkbox"
+                checked={pin}
+                onChange={(e) => setPin(e.target.checked)}
+              />
+              {t(locale, "chainIdentity.profile.pin")}
+            </label>
+          )}
+          <p className={CHAIN_HINT_CLASS} id="network-publish-note">
+            {t(locale, "chainIdentity.profile.public")}
+          </p>
+          <Button
+            aria-describedby="network-publish-note"
+            variant="primary"
+            size="md"
+            disabled={disabled}
+            onClick={start}
+          >
+            {t(locale, "chainIdentity.profile.action")}
+          </Button>
         </div>
-        {textField("avatar")}
-        {colorField("banner1")}
-        {colorField("banner2")}
-      </div>
-      <div className="tw-mt-4">
-        <Button
-          variant="primary"
-          size="md"
-          disabled={
-            action.busy ||
-            !current.data ||
-            !edited ||
-            action.state.kind === "confirm"
-          }
-          onClick={start}
-        >
-          {t(locale, "chainIdentity.profile.action")}
-        </Button>
-      </div>
+      </fieldset>
       <ChainActionStatus
         state={action.state}
         onConfirm={() => void action.confirm()}
