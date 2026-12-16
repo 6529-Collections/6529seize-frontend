@@ -59,6 +59,13 @@ interface HoldingsPage {
   readonly next?: unknown;
 }
 
+function isCompletePage(page: HoldingsPage): page is HoldingsPage & {
+  readonly holdings: readonly HoldingRow[];
+  readonly more: boolean;
+} {
+  return Array.isArray(page.holdings) && typeof page.more === "boolean";
+}
+
 /**
  * A wallet's holdings rows, page by page. A page says whether there are
  * `more` and where the `next` one starts. At the cap the rows read so far
@@ -94,7 +101,7 @@ async function readAllHoldings(
     if (answer === null) {
       return { rows, partial: false };
     }
-    if (!Array.isArray(answer.holdings) || typeof answer.more !== "boolean") {
+    if (!isCompletePage(answer)) {
       throw new Error("The wallet's NFT holdings page is incomplete.");
     }
     rows.push(...answer.holdings);
