@@ -1,6 +1,6 @@
 type DisplaySource = "completed" | "finalized";
 type Listener = () => void;
-// Only currently mounted profile headers subscribe. Retain no URLs, API data,
+// Only mounted profile headers and dialogs subscribe. Retain no URLs, API data,
 // credentials or query parameters. SSR never shares state between visitors.
 const subscribers = new Map<string, Set<Listener>>();
 const source = new Map<string, Map<string, DisplaySource>>();
@@ -29,6 +29,14 @@ export function reportNetworkDisplay(
   value: string | null | undefined
 ) {
   if (value !== "completed" && value !== "finalized") return;
+  const detail = url.split("?")[0]?.split("/profiles/")[1];
+  if (detail) {
+    const detailKey = encodeURIComponent(("profiles/" + detail).toLowerCase());
+    if (subscribers.has(detailKey)) {
+      setDisplaySource(detailKey, "details", value);
+      return;
+    }
+  }
   const match =
     /\/(identities|profiles)\/([^/?#]+)(?:\/(rep|cic)\/(overview|categories))?(?:\?|$)/.exec(
       url
@@ -36,6 +44,9 @@ export function reportNetworkDisplay(
   const key = match?.[2];
   if (!key || !subscribers.has(key)) return;
   const endpoint = match[3] ? match[3] + "/" + match[4] : "identity";
+  setDisplaySource(key, endpoint, value);
+}
+function setDisplaySource(key: string, endpoint: string, value: DisplaySource) {
   const reads = source.get(key) ?? new Map<string, DisplaySource>();
   if (reads.get(endpoint) === value) return;
   reads.set(endpoint, value);

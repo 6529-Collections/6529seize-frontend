@@ -4,15 +4,7 @@ import type { ApiIncomingIdentitySubscriptionsPage } from "@/generated/models/Ap
 
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import {
-  useCallback,
-  useSyncExternalStore,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -30,12 +22,7 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { useIdentity } from "@/hooks/useIdentity";
-import {
-  profileDisplay,
-  subscribeToDisplay,
-} from "@/services/api/network-display";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import "@/i18n/namespaces/identity-page";
+import RatingDisplaySource from "../rep/RatingDisplaySource";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
@@ -86,27 +73,6 @@ type Props = {
   /** The identity's profile document as the server read it, if it did. */
   readonly initialDocument?: IdentityContent | null;
 };
-
-function ProfileDisplaySource({ identity }: { readonly identity: string }) {
-  const locale = useBrowserLocale();
-  const subscribe = useCallback(
-    (listener: () => void) => subscribeToDisplay(identity, listener),
-    [identity]
-  );
-  const state = useSyncExternalStore(
-    subscribe,
-    () => profileDisplay(identity),
-    () => undefined
-  );
-  return state === "finalized" ? (
-    <p
-      role="status"
-      className="tw-m-0 tw-px-4 tw-pt-2 tw-text-sm tw-text-iron-300 md:tw-px-8"
-    >
-      {t(locale, "identityPage.ratings.finalized")}
-    </p>
-  ) : null;
-}
 
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
 const PROFILE_MOBILE_ONLY_CLASS = "lg:tw-hidden";
@@ -793,7 +759,7 @@ export default function UserPageHeaderClient({
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
         />
-        <ProfileDisplaySource identity={normalizedHandleOrWallet} />
+        <RatingDisplaySource identity={normalizedHandleOrWallet} />
       </section>
       <MobileWrapperConfirmationDialog
         isOpen={profileBlockConfirmation !== null}

@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import ProfileAvatar, {
@@ -370,6 +371,11 @@ function RatingsList({
           void submit();
         }}
       >
+        {isOpen && (
+          <RatingDisplaySource
+            identity={`profiles/${encodeURIComponent(identity)}/cic/ratings/by-rater`}
+          />
+        )}
         <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-text-xs tw-text-iron-400">
           <span>
             {t(locale, `user.profile.rep.contributors.${countKey}.${plural}`, {

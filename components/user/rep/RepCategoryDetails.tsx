@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import Button from "@/components/utils/button/Button";
@@ -664,6 +665,9 @@ export default function RepCategoryDetails({
         }
       }}
     >
+      <RatingDisplaySource
+        identity={`profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(category.category)}/contributors`}
+      />
       {activeProfileProxy && (
         <p className="tw-m-0 tw-px-2.5 tw-py-2 tw-text-xs tw-text-iron-400">
           {tRich(locale, "rep.categories.edit.proxy", {

@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -343,6 +344,15 @@ export default function RepContributorsDialog({
       headerClassName="tw-pb-2 tw-pt-4"
     >
       <div ref={viewRef} className="tw-px-4 tw-pb-6 sm:tw-px-6">
+        {isOpen && (
+          <RatingDisplaySource
+            identity={
+              scope === "overview"
+                ? `profiles/${identity}/rep/ratings/by-rater`
+                : `profiles/${identity}/rep/categories/${encodeURIComponent(normalizedCategory ?? "")}/contributors`
+            }
+          />
+        )}
         {scope === "overview" && (
           <div className="tw-my-2">
             <RatingSortSelect
