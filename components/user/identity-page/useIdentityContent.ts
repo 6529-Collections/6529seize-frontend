@@ -44,8 +44,8 @@ function useContentImage(
     queryFn: ({ signal }) => readContentImage(cid!, blocked!, signal),
     // No image is read before the block list, and a blocked CID never is.
     enabled: cid !== null && blocked !== undefined && !listed,
-    // The CID fixes the bytes; a block list change is a new list read.
-    staleTime: Infinity,
+    // The provider can resume serving previously missing images.
+    staleTime: BLOCK_LIST_STALE_MS,
   });
   const read = blocked === undefined ? undefined : image.data;
   const src = useObjectUrl(
@@ -66,7 +66,6 @@ function useContentImage(
  * `initial` is the document as the server read it for the page, so the
  * server's HTML and the first render in the browser agree, and nothing
  * moves after hydration. The browser's own read replaces it once done.
- * @api Tests read it.
  */
 export function useIdentityContent(
   profile: ApiIdentity,
@@ -88,8 +87,8 @@ export function useIdentityContent(
     ],
     queryFn: ({ signal }) => readIdentityContent(chainIdentity!, signal),
     enabled: readsChain() && profileRecord !== null,
-    // A CID names the same bytes for good.
-    staleTime: Infinity,
+    // A missing document or unknown import height may resolve later.
+    staleTime: 60_000,
   });
   let content = initial;
   if (read.isSuccess) {
@@ -106,6 +105,7 @@ export function useIdentityContent(
     queryFn: ({ signal }) => readBlockedCids(signal),
     enabled: needsImages,
     staleTime: BLOCK_LIST_STALE_MS,
+    refetchInterval: BLOCK_LIST_STALE_MS,
   });
   const blockList = needsImages && !blocked.isError ? blocked.data : undefined;
   return {

@@ -87,7 +87,7 @@ const documentSize = (doc: ProfileDoc): number =>
 // room runs out. One the store doesn't hold yet is kept only briefly.
 const documents = new KeptReads<ProfileDoc | null>(DOCUMENT_ROOM, (doc) =>
   doc === null
-    ? { ms: SHORT_KEEP_MS, size: 1 }
+    ? { ms: SHORT_KEEP_MS, size: 1024 }
     : { ms: Number.POSITIVE_INFINITY, size: documentSize(doc) }
 );
 const identities = new KeptReads<ChainIdentityRead | null>(

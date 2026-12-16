@@ -40,7 +40,7 @@ const fetchProfileMetadata = async (
   const response = await fetch(url, {
     redirect: "error",
     headers: apiAuth === null ? {} : { "x-6529-auth": apiAuth },
-    next: { revalidate },
+    ...(apiAuth === null ? { next: { revalidate } } : { cache: "no-store" }),
   });
 
   if (response.status === 404) {
