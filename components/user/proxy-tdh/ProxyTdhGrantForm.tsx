@@ -14,36 +14,33 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
-import type { PtdhParty } from "@/lib/chain-ptdh/gateway";
+import {
+  checkAmount,
+  checkUntil,
+  checkScope,
+  checkObject,
+  checkRecipient,
+  grantLimitText,
+  prepareGrant,
+  type Until,
+} from "./grantFormChecks";
 import {
   readGrantFacts,
   readRecipient,
   readScopeObject,
-  type PtdhGrantFacts,
-  type PtdhRecipient,
 } from "@/lib/chain-ptdh/grantReads";
 import {
   PTDH_SCOPE_KINDS_FIRST,
   PTDH_SCOPE_KINDS_MORE,
   dateOfDay,
-  dayOfDate,
-  endRangeOf,
-  grantRoom,
   objectRefOf,
-  parseTdhAmount,
   recipientOf,
   scopeKindNamesObject,
-  scopeOfKind,
-  scopeViewOf,
-  tooManyOf,
   type PtdhScopeKind,
 } from "@/lib/chain-ptdh/grantRules";
-import { ptdhGrantRequest } from "@/lib/chain-ptdh/ops";
 import { ptdhSignStop, readPtdhSigning } from "@/lib/chain-ptdh/signRules";
-import { dayText, partyWords, tdhText } from "@/lib/chain-ptdh/words";
-import { grantSentences, signStopText } from "@/lib/chain-ptdh/writeWords";
-import ProxyTdhWriteStatus from "./ProxyTdhWriteStatus";
+import { dayText } from "@/lib/chain-ptdh/words";
+import { signStopText } from "@/lib/chain-ptdh/writeWords";
 import type { ProxyTdhWrite } from "./useProxyTdhWrite";
 
 /** The end dates offered as one choice, as the validator app offers them. */
@@ -51,111 +48,7 @@ const QUICK_DAYS = [7, 30, 90] as const;
 const DEFAULT_DAYS = 30;
 const TYPING_MS = 400;
 const GRANT_TARGET = { op: "PTDH_GRANT", key: "grant" } as const;
-const AMOUNT_PROBLEM = {
-  format: "proxyTdh.grant.amountFormat",
-  least: "proxyTdh.grant.amountLeast",
-  most: "proxyTdh.grant.amountMost",
-} as const;
-
 const lower = (value: string): string => value.toLowerCase();
-
-type Until =
-  | { readonly kind: "days"; readonly days: number }
-  | {
-      readonly kind: "date";
-      readonly text: string;
-    };
-
-/** The holder a recipient read names, with its words, or why it can't hold. */
-type Holder =
-  | { readonly ok: true; readonly party: PtdhParty; readonly name: string }
-  | { readonly ok: false };
-
-function holderOf(
-  locale: SupportedLocale,
-  recipient: PtdhRecipient,
-  facts: PtdhGrantFacts
-): {
-  readonly holder: Holder;
-  readonly text: string;
-  readonly instead?: string;
-} {
-  const own = (wallet: string): boolean =>
-    facts.wallets.some((mine) => lower(mine) === lower(wallet));
-  if (recipient.kind === "noHandle") {
-    return {
-      holder: { ok: false },
-      text: t(locale, "proxyTdh.grant.toNoHandle", {
-        handle: recipient.handle,
-      }),
-    };
-  }
-  if (recipient.kind === "wallet") {
-    const of = recipient.of;
-    if (
-      own(recipient.wallet) ||
-      (of !== null && lower(of.principalId) === lower(facts.principalId))
-    ) {
-      return {
-        holder: { ok: false },
-        text: t(locale, "proxyTdh.grant.toSelf"),
-      };
-    }
-    const party: PtdhParty = {
-      kind: "wallet",
-      principalId: null,
-      wallet: recipient.wallet,
-    };
-    const name = partyWords(locale, party);
-    if (of === null) {
-      return {
-        holder: { ok: true, party, name },
-        text: t(locale, "proxyTdh.grant.toWalletFree"),
-      };
-    }
-    const ofName =
-      of.handle ?? partyWords(locale, identityParty(of.principalId));
-    return {
-      holder: { ok: true, party, name },
-      text: t(locale, "proxyTdh.grant.toWalletOf", { name: ofName }),
-      ...(of.handle !== null && of.kind === "person"
-        ? { instead: of.handle }
-        : {}),
-    };
-  }
-  const { identity } = recipient;
-  if (lower(identity.principalId) === lower(facts.principalId)) {
-    return { holder: { ok: false }, text: t(locale, "proxyTdh.grant.toSelf") };
-  }
-  if (identity.kind !== "person") {
-    return {
-      holder: { ok: false },
-      text: t(locale, "proxyTdh.grant.toShared"),
-    };
-  }
-  if (identity.status !== "active" && identity.status !== "held") {
-    return {
-      holder: { ok: false },
-      text: t(locale, "proxyTdh.grant.toInactive"),
-    };
-  }
-  const party = identityParty(identity.principalId);
-  const name = identity.handle ?? partyWords(locale, party);
-  const level = identity.level?.level;
-  return {
-    holder: { ok: true, party, name },
-    text:
-      typeof level === "number"
-        ? t(locale, "proxyTdh.grant.toIdentity", { name, level })
-        : t(locale, "proxyTdh.grant.toIdentityNoLevel", { name }),
-  };
-}
-
-const identityParty = (principalId: Hex): PtdhParty => ({
-  kind: "identity",
-  principalId,
-  wallet: null,
-});
 
 /**
  * Grant proxy TDH: to one identity or wallet, for one kind of use, an
@@ -188,45 +81,19 @@ export default function ProxyTdhGrantForm({
     days: DEFAULT_DAYS,
   });
 
-  const facts = useQuery({
-    queryKey: [QueryKey.PROXY_TDH, "grant", lower(principalId)],
-    queryFn: ({ signal }) => readGrantFacts(principalId, signal),
-  });
-  const signing = useQuery({
-    queryKey: [QueryKey.PROXY_TDH, "signing", lower(principalId), wallet],
-    queryFn: ({ signal }) => readPtdhSigning(principalId, wallet, signal),
-  });
-  const signStop =
-    signing.data === undefined
-      ? null
-      : ptdhSignStop("PTDH_GRANT", signing.data, wallet);
-
-  const settledTo = useDebouncedValue(toText, TYPING_MS);
-  const named = settledTo === toText ? recipientOf(settledTo) : null;
-  const recipient = useQuery({
-    queryKey: [QueryKey.PROXY_TDH, "recipient", named],
-    queryFn: ({ signal }) =>
-      named === null || named.kind === "invalid"
-        ? null
-        : readRecipient(named, signal),
-    enabled: named !== null && named.kind !== "invalid",
-  });
-
-  const objectKind = scopeKindNamesObject(kind) ? kind : null;
-  const settledObject = useDebouncedValue(objectText, TYPING_MS);
-  const ref = settledObject === objectText ? objectRefOf(settledObject) : null;
-  const object = useQuery({
-    queryKey: [QueryKey.PROXY_TDH, "object", objectKind, ref],
-    queryFn: ({ signal }) =>
-      objectKind === null || ref === null
-        ? null
-        : readScopeObject(objectKind, ref, signal),
-    enabled: objectKind !== null && ref !== null,
-  });
-
+  const {
+    facts,
+    signing,
+    signStop,
+    named,
+    recipient,
+    objectKind,
+    ref,
+    object,
+  } = useGrantReads(principalId, wallet, toText, kind, objectText);
   if (facts.isPending) {
     return (
-      <Panel locale={locale} onClose={onClose}>
+      <Panel locale={locale} onClose={onClose} closeDisabled={write.locked}>
         <p className="tw-m-0 tw-text-sm tw-text-iron-400" role="status">
           {t(locale, "proxyTdh.grant.loading")}
         </p>
@@ -235,7 +102,7 @@ export default function ProxyTdhGrantForm({
   }
   if (facts.isError) {
     return (
-      <Panel locale={locale} onClose={onClose}>
+      <Panel locale={locale} onClose={onClose} closeDisabled={write.locked}>
         <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
           {t(locale, "proxyTdh.grant.readError")}
         </p>
@@ -245,7 +112,7 @@ export default function ProxyTdhGrantForm({
   const known = facts.data;
   if (known.tdh === null || known.tdh < 1n) {
     return (
-      <Panel locale={locale} onClose={onClose}>
+      <Panel locale={locale} onClose={onClose} closeDisabled={write.locked}>
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {t(locale, "proxyTdh.grant.noTdh")}
         </p>
@@ -254,7 +121,7 @@ export default function ProxyTdhGrantForm({
   }
   if (known.tdhDay === null) {
     return (
-      <Panel locale={locale} onClose={onClose}>
+      <Panel locale={locale} onClose={onClose} closeDisabled={write.locked}>
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {t(locale, "proxyTdh.grant.noDay")}
         </p>
@@ -264,114 +131,22 @@ export default function ProxyTdhGrantForm({
   const cap = known.tdh;
   const tdhDay = known.tdhDay;
 
-  // Who holds it.
-  const read =
-    recipient.data !== undefined && recipient.data !== null
-      ? holderOf(locale, recipient.data, known)
-      : null;
-  let toNote: string | null = null;
-  if (named?.kind === "invalid") {
-    toNote = t(locale, "proxyTdh.grant.toInvalid");
-  } else if (named !== null && recipient.isFetching) {
-    toNote = t(locale, "proxyTdh.grant.checking");
-  } else if (named !== null && recipient.isError) {
-    toNote = t(locale, "proxyTdh.grant.toUnread");
-  } else if (read !== null) {
-    toNote = read.text;
-  }
-  const holder =
-    named && !recipient.isError && !recipient.isFetching && read?.holder.ok
-      ? read.holder
-      : null;
-
-  // What it covers.
-  let objectNote: string | null = null;
-  let objectId: Hex | null = null;
-  if (objectKind !== null && objectText.trim() !== "") {
-    if (ref === null) {
-      objectNote = t(locale, "proxyTdh.grant.objectInvalid");
-    } else if (object.isFetching) {
-      objectNote = t(locale, "proxyTdh.grant.checking");
-    } else if (object.isError) {
-      objectNote = t(locale, "proxyTdh.grant.objectUnread");
-    } else if (object.data?.found === false) {
-      objectNote = t(
-        locale,
-        objectKind === "wave"
-          ? "proxyTdh.grant.waveMissing"
-          : "proxyTdh.grant.decisionMissing"
-      );
-    } else if (object.data?.found === true) {
-      if (object.data.open) {
-        objectId = object.data.id;
-        objectNote = t(
-          locale,
-          objectKind === "wave"
-            ? "proxyTdh.grant.waveFound"
-            : "proxyTdh.grant.decisionFound"
-        );
-      } else {
-        objectNote = t(
-          locale,
-          objectKind === "wave"
-            ? "proxyTdh.grant.waveClosed"
-            : "proxyTdh.grant.decisionEnded"
-        );
-      }
-    }
-  }
-  const scope = kind === null ? null : scopeOfKind(kind, objectId);
-  const tooMany =
-    scope === null ? null : tooManyOf(scope, known.holder, known.granted, 1);
-  const room =
-    scope === null
-      ? null
-      : grantRoom(scope, {
-          cap,
-          holder: known.holder,
-          spent: known.spent,
-          granted: known.granted,
-        });
-
-  // How much.
-  const amount = parseTdhAmount(amountText);
-  let amountNote: string | null = null;
-  let amountValue: bigint | null = null;
-  if ("problem" in amount) {
-    if (amount.problem !== "empty") {
-      amountNote = t(locale, AMOUNT_PROBLEM[amount.problem]);
-    }
-  } else if (room !== null && amount.value > room) {
-    amountNote = t(locale, "proxyTdh.grant.amountOver", {
-      most: tdhText(locale, room.toString()),
-    });
-  } else {
-    amountValue = amount.value;
-  }
-
-  // Until when.
-  const range = endRangeOf(tdhDay, "grant");
-  let endDay: number | null = null;
-  let untilNote: string | null = null;
-  if (until.kind === "days") {
-    endDay = tdhDay + until.days;
-  } else {
-    const picked = dayOfDate(until.text);
-    if (picked === null) {
-      untilNote = t(locale, "proxyTdh.grant.pickDate");
-    } else if (picked < range.least) {
-      untilNote = t(locale, "proxyTdh.grant.tooEarly", {
-        date: dayText(locale, range.least),
-      });
-    } else if (picked > range.most) {
-      untilNote = t(locale, "proxyTdh.grant.tooLate", {
-        date: dayText(locale, range.most),
-      });
-    } else {
-      endDay = picked;
-    }
-  }
-
+  const { holder, read, toNote } = checkRecipient(
+    locale,
+    named,
+    recipient,
+    known
+  );
+  const { objectId, objectNote } = checkObject(
+    locale,
+    objectKind,
+    objectText,
+    ref,
+    object
+  );
+  const { scope, room, tooMany } = checkScope(kind, objectId, known, cap);
+  const { amountValue, amountNote } = checkAmount(locale, amountText, room);
+  const { range, endDay, untilNote } = checkUntil(locale, until, tdhDay);
   const ready =
     holder !== null &&
     scope !== null &&
@@ -383,96 +158,21 @@ export default function ProxyTdhGrantForm({
     !write.locked;
 
   const submit = () => {
-    if (
-      !ready ||
-      holder === null ||
-      scope === null ||
-      named === null ||
-      named.kind === "invalid"
-    ) {
+    if (!ready || named === null || named.kind === "invalid") {
       return;
     }
-    const chosen = { scope, amount: amountValue, endDay, holder };
-    write.start(GRANT_TARGET, async (signer) => {
-      // Read again just before the draft: a grant past the caps or the end
-      // day's range is refused only after the fee is charged.
-      const [fresh, resolved, selected] = await Promise.all([
-        readGrantFacts(principalId),
-        readRecipient(named),
-        objectKind && ref ? readScopeObject(objectKind, ref) : null,
-      ]);
-      const checked = holderOf(locale, resolved, fresh).holder;
-      if (
-        !checked.ok ||
-        checked.party.principalId !== chosen.holder.party.principalId ||
-        checked.party.wallet !== chosen.holder.party.wallet ||
-        (selected &&
-          (!selected.found || !selected.open || selected.id !== objectId))
-      ) {
-        throw new ChainOperationError(
-          "rejected",
-          t(locale, "proxyTdh.write.changed")
-        );
-      }
-      const day = fresh.tdhDay;
-      const freshRange = day === null ? null : endRangeOf(day, "grant");
-      if (
-        day === null ||
-        freshRange === null ||
-        chosen.endDay < freshRange.least ||
-        chosen.endDay > freshRange.most
-      ) {
-        throw new ChainOperationError(
-          "rejected",
-          t(locale, "proxyTdh.refused.PTDH_END_DAY")
-        );
-      }
-      const most =
-        fresh.tdh === null
-          ? 0n
-          : grantRoom(chosen.scope, {
-              cap: fresh.tdh,
-              holder: fresh.holder,
-              spent: fresh.spent,
-              granted: fresh.granted,
-            });
-      if (chosen.amount > most) {
-        throw new ChainOperationError(
-          "rejected",
-          t(locale, "proxyTdh.grant.amountOver", {
-            most: tdhText(locale, most.toString()),
-          })
-        );
-      }
-      if (tooManyOf(chosen.scope, fresh.holder, fresh.granted, 1) !== null) {
-        throw new ChainOperationError(
-          "rejected",
-          t(locale, "proxyTdh.refused.PTDH_TOO_MANY")
-        );
-      }
-      return {
-        operation: ptdhGrantRequest(
-          {
-            principal: principalId,
-            signer: { kind: "wallet", address: signer },
-          },
-          {
-            scope: chosen.scope,
-            endDay: chosen.endDay,
-            tdhDay: day,
-            grantees: [chosen.holder.party],
-            amounts: [chosen.amount],
-            grantorWallets: fresh.wallets,
-          }
-        ),
-        note: grantSentences(locale, {
-          name: chosen.holder.party.wallet ?? chosen.holder.name,
-          amount: chosen.amount,
-          scope: scopeViewOf(chosen.scope),
-          endDay: chosen.endDay,
-        }),
-      };
-    });
+    const chosen = {
+      scope,
+      amount: amountValue,
+      endDay,
+      holder,
+      principalId,
+      named,
+      objectKind,
+      ref,
+      objectId,
+    };
+    write.start(GRANT_TARGET, (signer) => prepareGrant(locale, signer, chosen));
   };
 
   const kinds = more
@@ -488,7 +188,6 @@ export default function ProxyTdhGrantForm({
     date: `${formId}-date`,
     dateNote: `${formId}-date-note`,
   };
-  const showStatus = write.target?.key === GRANT_TARGET.key;
 
   return (
     <Panel locale={locale} onClose={onClose} closeDisabled={write.locked}>
@@ -541,7 +240,7 @@ export default function ProxyTdhGrantForm({
             )}
           </div>
 
-          <fieldset className="tw-m-0 tw-border-0 tw-p-0">
+          <fieldset className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0">
             <legend className={CHAIN_LABEL_CLASS}>
               {t(locale, "proxyTdh.grant.for")}
             </legend>
@@ -653,16 +352,7 @@ export default function ProxyTdhGrantForm({
               onChange={(event) => setAmountText(event.target.value)}
             />
             <p id={ids.amountNote} className={CHAIN_HINT_CLASS}>
-              {amountNote ??
-                (room === null
-                  ? t(locale, "proxyTdh.grant.yourTdh", {
-                      tdh: tdhText(locale, cap.toString()),
-                    })
-                  : room > 0n
-                    ? t(locale, "proxyTdh.grant.amountRoom", {
-                        most: tdhText(locale, room.toString()),
-                      })
-                    : t(locale, "proxyTdh.grant.amountNoRoom"))}
+              {amountNote ?? grantLimitText(locale, cap, room)}
             </p>
           </div>
 
@@ -739,16 +429,6 @@ export default function ProxyTdhGrantForm({
           </Button>
         </fieldset>
       </form>
-      {showStatus && (
-        <ProxyTdhWriteStatus
-          locale={locale}
-          op="PTDH_GRANT"
-          state={write.state}
-          note={write.note}
-          onConfirm={() => void write.confirm()}
-          onCancel={write.cancel}
-        />
-      )}
     </Panel>
   );
 }
@@ -796,4 +476,59 @@ function Panel({
       {children}
     </section>
   );
+}
+
+function useGrantReads(
+  principalId: Hex,
+  wallet: Hex,
+  toText: string,
+  kind: PtdhScopeKind | null,
+  objectText: string
+) {
+  const facts = useQuery({
+    queryKey: [QueryKey.PROXY_TDH, "grant", lower(principalId)],
+    queryFn: ({ signal }) => readGrantFacts(principalId, signal),
+  });
+  const signing = useQuery({
+    queryKey: [QueryKey.PROXY_TDH, "signing", lower(principalId), wallet],
+    queryFn: ({ signal }) => readPtdhSigning(principalId, wallet, signal),
+  });
+  const signStop =
+    signing.data === undefined
+      ? null
+      : ptdhSignStop("PTDH_GRANT", signing.data, wallet);
+
+  const settledTo = useDebouncedValue(toText, TYPING_MS);
+  const named = settledTo === toText ? recipientOf(settledTo) : null;
+  const recipient = useQuery({
+    queryKey: [QueryKey.PROXY_TDH, "recipient", named],
+    queryFn: ({ signal }) =>
+      named === null || named.kind === "invalid"
+        ? null
+        : readRecipient(named, signal),
+    enabled: named !== null && named.kind !== "invalid",
+  });
+
+  const objectKind = scopeKindNamesObject(kind) ? kind : null;
+  const settledObject = useDebouncedValue(objectText, TYPING_MS);
+  const ref = settledObject === objectText ? objectRefOf(settledObject) : null;
+  const object = useQuery({
+    queryKey: [QueryKey.PROXY_TDH, "object", objectKind, ref],
+    queryFn: ({ signal }) =>
+      objectKind === null || ref === null
+        ? null
+        : readScopeObject(objectKind, ref, signal),
+    enabled: objectKind !== null && ref !== null,
+  });
+
+  return {
+    facts,
+    signing,
+    signStop,
+    named,
+    recipient,
+    objectKind,
+    ref,
+    object,
+  };
 }

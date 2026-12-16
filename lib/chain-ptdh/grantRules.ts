@@ -333,7 +333,13 @@ export function parseTdhAmount(
   if (typed === "") {
     return { problem: "empty" };
   }
-  if (!/^(\d+|\d{1,3}(,\d{3})+)$/.test(typed)) {
+  const groups = typed.split(",");
+  if (
+    !groups.every((part, index) => {
+      if (groups.length === 1) return /^\d+$/.test(part);
+      return index === 0 ? /^\d{1,3}$/.test(part) : /^\d{3}$/.test(part);
+    })
+  ) {
     return { problem: "format" };
   }
   const value = BigInt(typed.replaceAll(",", ""));

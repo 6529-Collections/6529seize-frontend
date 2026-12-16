@@ -473,6 +473,12 @@ function isProxy(actor: PtdhActor, grantee: PtdhParty): boolean {
   );
 }
 
+function checkCurrentDay(tdhDay: number) {
+  if (!Number.isInteger(tdhDay) || tdhDay < 0 || tdhDay > UINT32_MAX) {
+    throw refused("Today's date on the 6529 Network isn't known yet.");
+  }
+}
+
 /**
  * PTDH_END_SET (0x0803): a grant's new end day, from a wallet; the chain
  * refuses it from a session key (0x020D). The identity that granted it
@@ -501,9 +507,7 @@ export function ptdhEndSetRequest(
   if (grantId === null) {
     throw refused("That isn't a grant id.");
   }
-  if (!Number.isInteger(tdhDay) || tdhDay < 0 || tdhDay > UINT32_MAX) {
-    throw refused("Today's date on the 6529 Network isn't known yet.");
-  }
+  checkCurrentDay(tdhDay);
   const granting = principal !== null && idOf(grant.grantor) === principal;
   if (!granting && !isProxy(actor, grant.grantee)) {
     throw refused(

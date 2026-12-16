@@ -239,15 +239,19 @@ export async function readPtdhSigning(
       (policy["policy"] === null || isRecord(policy["policy"]))
         ? identityRulesOf(policy)
         : "unread",
-    walletRules:
-      own === null
-        ? "unread"
-        : own.answer === null
-          ? null
-          : isRecord(own.answer) && own.answer["wallet"] === lower(wallet)
-            ? (walletRulesOf(own.answer, wallet) ?? "unread")
-            : "unread",
+    walletRules: signingWalletRules(own, wallet),
   };
+}
+
+function signingWalletRules(
+  own: { answer: unknown } | null,
+  wallet: Hex
+): PtdhSigningFacts["walletRules"] {
+  if (own === null) return "unread";
+  if (own.answer === null) return null;
+  if (!isRecord(own.answer) || own.answer["wallet"] !== lower(wallet))
+    return "unread";
+  return walletRulesOf(own.answer, wallet) ?? "unread";
 }
 
 /** Whether the connected wallet meets the money rule on its own. */

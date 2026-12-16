@@ -44,7 +44,8 @@ async function resolveTarget(
 ): Promise<PtdhRateTarget> {
   if (matter === "waveRep") {
     const ref = objectRefOf(text);
-    const wave = ref && (await readScopeObject("wave", ref, signal));
+    const wave =
+      ref === null ? null : await readScopeObject("wave", ref, signal);
     if (wave && wave.found && wave.open)
       return { matter, category, target: wave.id };
   } else {
@@ -128,7 +129,7 @@ export default function ProxyTdhRateForm({
     value >= -shown.facts.maxMagnitude &&
     value <= shown.facts.maxMagnitude;
   const review = () => {
-    if (!shown || !valid || !selection || value === null) return;
+    if (!valid || !selection) return;
     write.start({ op: "PTDH_RATE", key: grant.grantId }, async (address) => {
       const signer = { ...actor, signer: { kind: "wallet", address } } as const;
       const { target, facts } = await preview(signer, grant, selection);
@@ -168,6 +169,9 @@ export default function ProxyTdhRateForm({
       };
     });
   };
+  const nextAction = result.isError
+    ? "proxyTdh.tab.retry"
+    : "proxyTdh.rate.review";
   return (
     <form
       className="tw-mt-3"
@@ -302,14 +306,7 @@ export default function ProxyTdhRateForm({
                 : !text.trim() || (matter === "rep" && !category.trim())
             }
           >
-            {t(
-              locale,
-              selection === null
-                ? "proxyTdh.rate.check"
-                : result.isError
-                  ? "proxyTdh.tab.retry"
-                  : "proxyTdh.rate.review"
-            )}
+            {t(locale, selection === null ? "proxyTdh.rate.check" : nextAction)}
           </Button>
           <Button
             variant="secondary"

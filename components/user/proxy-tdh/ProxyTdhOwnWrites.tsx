@@ -10,7 +10,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
 import type { PtdhGrant } from "@/lib/chain-ptdh/gateway";
 import { readIdentityFacts } from "@/lib/chain-ptdh/grantReads";
-import { giverWords, partyWords } from "@/lib/chain-ptdh/words";
+import { isLive, giverWords, partyWords } from "@/lib/chain-ptdh/words";
 import ProxyTdhGrantForm from "./ProxyTdhGrantForm";
 import ProxyTdhWriteStatus from "./ProxyTdhWriteStatus";
 import ProxyTdhRowActions from "./ProxyTdhRowActions";
@@ -30,13 +30,17 @@ export default function ProxyTdhOwnWrites({
   locale,
   principalId,
   wallet,
-  handles,
+  lists,
   children,
 }: {
   readonly locale: SupportedLocale;
   readonly principalId: Hex;
   readonly wallet: Hex;
-  readonly handles: Readonly<Record<string, string>>;
+  readonly lists: {
+    readonly handles: Readonly<Record<string, string>>;
+    readonly gave: readonly PtdhGrant[];
+    readonly holds: readonly PtdhGrant[];
+  };
   readonly children: (actionsFor: ProxyTdhRowActionsFor) => ReactNode;
 }) {
   const write = useProxyTdhWrite(principalId);
@@ -46,8 +50,15 @@ export default function ProxyTdhOwnWrites({
   });
   const tdhDay = today.data?.tdhDay ?? null;
   const handleOf = (id: Hex): string | null =>
-    handles[id.toLowerCase()] ?? null;
+    lists.handles[id.toLowerCase()] ?? null;
 
+  const onRow = (grant: PtdhGrant) =>
+    grant.grantId === write.target?.key && isLive(grant);
+  const rowMissing =
+    write.target !== null &&
+    write.target.op !== "PTDH_GRANT" &&
+    !lists.gave.some(onRow) &&
+    !lists.holds.some(onRow);
   const actionsFor: ProxyTdhRowActionsFor = (side) =>
     function renderRow(grant) {
       if (
@@ -89,18 +100,19 @@ export default function ProxyTdhOwnWrites({
         wallet={wallet}
         write={write}
       />
-      {write.target?.op === "PTDH_REVOKE" &&
-        write.state.kind !== "confirm" &&
-        write.state.kind !== "preparing" && (
-          <ProxyTdhWriteStatus
-            locale={locale}
-            op={write.target.op}
-            state={write.state}
-            note={write.note}
-            onConfirm={() => void write.confirm()}
-            onCancel={write.cancel}
-          />
-        )}
+      {(rowMissing ||
+        (write.target?.op === "PTDH_REVOKE" &&
+          write.state.kind !== "confirm" &&
+          write.state.kind !== "preparing")) && (
+        <ProxyTdhWriteStatus
+          locale={locale}
+          op={write.target.op}
+          state={write.state}
+          note={write.note}
+          onConfirm={() => void write.confirm()}
+          onCancel={write.cancel}
+        />
+      )}
       {children(actionsFor)}
     </>
   );
@@ -121,13 +133,25 @@ export function ProxyTdhGrantPanel({
   const [open, setOpen] = useState(false);
   if (open) {
     return (
-      <ProxyTdhGrantForm
-        locale={locale}
-        principalId={principalId}
-        wallet={wallet}
-        write={write}
-        onClose={() => setOpen(false)}
-      />
+      <>
+        <ProxyTdhGrantForm
+          locale={locale}
+          principalId={principalId}
+          wallet={wallet}
+          write={write}
+          onClose={() => setOpen(false)}
+        />
+        {write.target?.op === "PTDH_GRANT" && (
+          <ProxyTdhWriteStatus
+            locale={locale}
+            op="PTDH_GRANT"
+            state={write.state}
+            note={write.note}
+            onConfirm={() => void write.confirm()}
+            onCancel={write.cancel}
+          />
+        )}
+      </>
     );
   }
   return (

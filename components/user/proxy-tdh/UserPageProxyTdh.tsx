@@ -162,7 +162,7 @@ export default function UserPageProxyTdh({
             locale={locale}
             principalId={ownWrites}
             wallet={signer}
-            handles={listed.handles}
+            lists={listed}
           >
             {renderLists}
           </ProxyTdhOwnWrites>

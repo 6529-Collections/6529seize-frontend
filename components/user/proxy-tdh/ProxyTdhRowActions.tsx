@@ -58,7 +58,7 @@ export default function ProxyTdhRowActions({
   const { rep, nic, waveRep } = grant.scope.families;
   const canRate = side === "held" && (rep || nic || waveRep);
   const standalone = side === "held" && grant.grantee.kind === "wallet";
-  const [dateText, setDateText] = useState(dateOfDay(grant.endDay));
+  const [dateText, setDateText] = useState(() => dateOfDay(grant.endDay));
   const mine = write.target?.key === grant.grantId;
   const actor = (address: Hex) =>
     ({
@@ -80,37 +80,13 @@ export default function ProxyTdhRowActions({
     });
   };
 
-  const range =
-    tdhDay === null
-      ? null
-      : endRangeOf(tdhDay, "endSet", side === "held" ? grant.endDay : null);
-  const picked = dayOfDate(dateText);
-  let dateNote: string | null = null;
-  let newDay: number | null = null;
-  if (range !== null) {
-    if (range.least > range.most) {
-      dateNote = t(locale, "proxyTdh.endSet.cannotSooner");
-    } else if (picked === null) {
-      dateNote = t(locale, "proxyTdh.grant.pickDate");
-    } else if (picked === grant.endDay) {
-      dateNote = t(locale, "proxyTdh.endSet.unchanged");
-    } else if (picked < range.least) {
-      dateNote = t(locale, "proxyTdh.grant.tooEarly", {
-        date: dayText(locale, range.least),
-      });
-    } else if (picked > range.most) {
-      dateNote = t(locale, "proxyTdh.grant.tooLate", {
-        date: dayText(locale, range.most),
-      });
-    } else {
-      newDay = picked;
-      dateNote = t(locale, "proxyTdh.endSet.ends", {
-        date: dayText(locale, picked),
-        was: dayText(locale, grant.endDay),
-      });
-    }
-  }
-
+  const { range, newDay, dateNote } = checkDate(
+    locale,
+    side,
+    grant,
+    tdhDay,
+    dateText
+  );
   const setEnd = () => {
     if (newDay === null) {
       return;
@@ -231,25 +207,7 @@ export default function ProxyTdhRowActions({
             onChange={(event) => setDateText(event.target.value)}
           />
           <p id={ids.note} className={CHAIN_HINT_CLASS} aria-live="polite">
-            {range === null
-              ? t(locale, "proxyTdh.grant.noDay")
-              : [
-                  dateNote,
-                  range.least <= range.most
-                    ? t(
-                        locale,
-                        side === "granted"
-                          ? "proxyTdh.endSet.grantedNote"
-                          : "proxyTdh.endSet.heldNote",
-                        {
-                          least: dayText(locale, range.least),
-                          most: dayText(locale, range.most),
-                        }
-                      )
-                    : null,
-                ]
-                  .filter((part): part is string => part !== null)
-                  .join(" ")}
+            {dateHint(locale, side, range, dateNote)}
           </p>
           <div className="tw-flex tw-gap-2">
             <Button
@@ -272,7 +230,6 @@ export default function ProxyTdhRowActions({
         </form>
       )}
       {mine &&
-        write.target !== null &&
         (write.target.op !== "PTDH_REVOKE" ||
           write.state.kind === "confirm" ||
           write.state.kind === "preparing") && (
@@ -287,4 +244,66 @@ export default function ProxyTdhRowActions({
         )}
     </div>
   );
+}
+
+function checkDate(
+  locale: SupportedLocale,
+  side: "held" | "granted",
+  grant: PtdhGrant,
+  tdhDay: number | null,
+  dateText: string
+) {
+  const endNow = side === "held" ? grant.endDay : null;
+  const range = tdhDay === null ? null : endRangeOf(tdhDay, "endSet", endNow);
+  const picked = dayOfDate(dateText);
+  let dateNote: string | null = null;
+  let newDay: number | null = null;
+  if (range !== null) {
+    if (range.least > range.most) {
+      dateNote = t(locale, "proxyTdh.endSet.cannotSooner");
+    } else if (picked === null) {
+      dateNote = t(locale, "proxyTdh.grant.pickDate");
+    } else if (picked === grant.endDay) {
+      dateNote = t(locale, "proxyTdh.endSet.unchanged");
+    } else if (picked < range.least) {
+      dateNote = t(locale, "proxyTdh.grant.tooEarly", {
+        date: dayText(locale, range.least),
+      });
+    } else if (picked > range.most) {
+      dateNote = t(locale, "proxyTdh.grant.tooLate", {
+        date: dayText(locale, range.most),
+      });
+    } else {
+      newDay = picked;
+      dateNote = t(locale, "proxyTdh.endSet.ends", {
+        date: dayText(locale, picked),
+        was: dayText(locale, grant.endDay),
+      });
+    }
+  }
+
+  return { range, newDay, dateNote };
+}
+
+function dateHint(
+  locale: SupportedLocale,
+  side: "held" | "granted",
+  range: ReturnType<typeof endRangeOf> | null,
+  dateNote: string | null
+) {
+  if (!range) return t(locale, "proxyTdh.grant.noDay");
+  if (range.least > range.most) return dateNote;
+  const key =
+    side === "granted"
+      ? "proxyTdh.endSet.grantedNote"
+      : "proxyTdh.endSet.heldNote";
+  return [
+    dateNote,
+    t(locale, key, {
+      least: dayText(locale, range.least),
+      most: dayText(locale, range.most),
+    }),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

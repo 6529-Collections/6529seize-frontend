@@ -55,10 +55,7 @@ export async function readIdentityFacts(
   signal?: AbortSignal
 ): Promise<PtdhIdentityFacts> {
   const identity = await chainGateway.getIdentity(principalId, signal);
-  if (
-    identity === null ||
-    identity.principalId.toLowerCase() !== principalId.toLowerCase()
-  ) {
+  if (identity?.principalId.toLowerCase() !== principalId.toLowerCase()) {
     throw new ChainOperationError(
       "rejected",
       "The 6529 Network didn't answer for this identity. Try again."
@@ -109,6 +106,9 @@ export async function readGrantFacts(
   ];
   if (
     amounts.some((value) => decimal(value) === null) ||
+    granted.some(
+      (grant) => decimal(grant.amount) === null || decimal(grant.held) === null
+    ) ||
     !Number.isSafeInteger(gave.grants) ||
     gave.grants < 0 ||
     !Number.isSafeInteger(gave.narrowKeys) ||
@@ -181,11 +181,7 @@ export async function readScopeObject(
   const id = chainIdOf(ref, LegacyObjectKind.DECISION);
   const decision =
     id === null ? null : await wavesGateway.getDecision(id, signal);
-  if (
-    id === null ||
-    decision === null ||
-    decision.decisionId.toLowerCase() !== id
-  ) {
+  if (id === null || decision?.decisionId.toLowerCase() !== id) {
     return { found: false };
   }
   return {
@@ -202,16 +198,16 @@ export async function readCurrentGrant(
   signal?: AbortSignal
 ): Promise<PtdhGrant> {
   const holder = grant.grantee.principalId ?? grant.grantee.wallet;
-  const rows =
-    side === "granted"
-      ? await ptdhGateway.grantsByGiver(grant.grantor, signal)
-      : holder
-        ? await ptdhGateway.grantsByHolder(holder, signal)
-        : [];
+  let rows: readonly PtdhGrant[] = [];
+  if (side === "granted")
+    rows = await ptdhGateway.grantsByGiver(grant.grantor, signal);
+  else if (holder !== null)
+    rows = await ptdhGateway.grantsByHolder(holder, signal);
   const current = rows.find((row) => row.grantId === grant.grantId);
   if (
     !current ||
     current.status === "ended" ||
+    current.status !== grant.status ||
     current.grantor !== grant.grantor ||
     current.grantee.principalId !== grant.grantee.principalId ||
     current.grantee.wallet !== grant.grantee.wallet ||
