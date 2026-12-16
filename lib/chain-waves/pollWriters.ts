@@ -315,8 +315,10 @@ export async function writeChainPollCreate(
       signal
     ));
   if (open === null) {
-    return refuse(
-      "We couldn't verify how many polls are open in this wave. Nothing was signed."
+    throw new ChainOperationError(
+      "rejected",
+      "POLL_COUNT_UNVERIFIED",
+      "POLL_COUNT_UNVERIFIED"
     );
   }
   if (open >= MAX_OPEN_POLLS) {

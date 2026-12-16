@@ -304,6 +304,28 @@ describe("useChainPollSender", () => {
     invalidate.mockRestore();
   });
 
+  it("explains an incomplete open count and keeps the poll unsigned", async () => {
+    write.mockRejectedValueOnce(
+      new ChainOperationError(
+        "rejected",
+        "POLL_COUNT_UNVERIFIED",
+        "POLL_COUNT_UNVERIFIED"
+      )
+    );
+    const { queueDrop, hook } = render();
+    await act(async () => {
+      expect(await hook.result.current.send?.(bodyOf())).toBe(false);
+    });
+    expect(queueDrop).not.toHaveBeenCalled();
+    expect(mockSetToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "We couldn't verify how many polls are open in this wave. Nothing was signed."
+        ),
+      })
+    );
+  });
+
   it("queues nothing when the poll isn't made, and keeps the draft", async () => {
     write.mockRejectedValueOnce(
       new ChainOperationError("rejected", "A poll needs 2 to 32 choices.")

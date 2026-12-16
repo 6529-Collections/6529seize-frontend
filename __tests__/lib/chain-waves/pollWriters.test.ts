@@ -279,7 +279,7 @@ describe("writeChainPollCreate", () => {
     [
       "a wave whose open poll count could not be verified",
       () => gateway.countOpenWavePolls.mockResolvedValue(null),
-      "We couldn't verify how many polls are open in this wave. Nothing was signed.",
+      "POLL_COUNT_UNVERIFIED",
     ],
     [
       "a wave with 16 open polls",

@@ -560,6 +560,11 @@ same writes at the same instant.
 
 ## Localization
 
+The Waves team tracks the poll composer’s fee, public-ballot and count-check
+messages under `wavesMove.*` with en-US fallback. The remaining poll creation
+checks still return English sentences. Move those checks to reason codes
+and map each one to a localized message in the poll sender.
+
 The notice and the paused line are in en-US only. Other locales fall back to
 en-US until `wavesMove.*` is added to their dictionaries. The same holds for
 the entry page's lines: the write-check refusals
