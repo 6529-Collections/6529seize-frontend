@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t } from "@/i18n/messages";
 import type { DecisionAdminCheck } from "@/lib/desktop/wallet-network/decisionAdmin";
+import { RetryButton } from "./BrowserWalletNetworkNotices";
 import type { DecisionAdminState } from "./useDecisionAdminCheck";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
@@ -54,7 +55,7 @@ export default function BrowserWalletDecisionAdmin({
   state,
   check,
   alertClassName,
-  retry,
+  onRetry,
 }: {
   readonly locale: Locale;
   /** The change signed, or null for any other change. */
@@ -64,35 +65,57 @@ export default function BrowserWalletDecisionAdmin({
   /** The page's red alert box. */
   readonly alertClassName: string;
   /** The page's "Check again" button, shown after a failed check. */
-  readonly retry: ReactNode;
+  readonly onRetry: () => void;
 }) {
+  const notice = useRef<HTMLDivElement>(null);
   if (state === "none" || action === null) return null;
-  if (state === "checking" || check === null) {
-    return (
-      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+  const checking = state === "checking" || check === null;
+  const refused = !checking && check.kind !== "ok";
+  let content: ReactNode;
+  if (checking) {
+    content = (
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
         {t(locale, "browserConnector.network.decision.checking")}
       </p>
     );
-  }
-  if (check.kind === "ok") {
-    return (
+  } else if (check.kind === "ok") {
+    content = (
       <p className="tw-m-0 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm tw-text-iron-100">
         {okLine(locale, check)}
       </p>
     );
+  } else {
+    const time =
+      "resultAt" in check && check.resultAt !== null
+        ? formatDate(locale, check.resultAt, DATE_TIME)
+        : "";
+    content = (
+      <div className={alertClassName}>
+        <p className="tw-m-0">
+          {t(locale, `browserConnector.network.decision.${check.kind}`, {
+            time,
+          })}
+        </p>
+        {check.kind === "unavailable" && (
+          <RetryButton
+            locale={locale}
+            onRetry={() => {
+              notice.current?.focus();
+              onRetry();
+            }}
+          />
+        )}
+      </div>
+    );
   }
-  const time =
-    "resultAt" in check && check.resultAt !== null
-      ? formatDate(locale, check.resultAt, { timeStyle: "short" })
-      : "";
   return (
-    <div role="alert" className={alertClassName}>
-      <p className="tw-m-0">
-        {t(locale, `browserConnector.network.decision.${check.kind}`, {
-          time,
-        })}
-      </p>
-      {check.kind === "unavailable" && retry}
+    <div
+      ref={notice}
+      tabIndex={-1}
+      role={refused ? "alert" : "status"}
+      className="focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+    >
+      {content}
     </div>
   );
 }
