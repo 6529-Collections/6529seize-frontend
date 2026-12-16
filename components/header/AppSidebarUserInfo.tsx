@@ -106,8 +106,6 @@ export default function AppSidebarUserInfo({
   const tdh = source?.tdh ?? 0;
   const tdh_rate = source?.tdh_rate ?? 0;
   const rep = source?.rep ?? 0;
-  const xtdh = source?.xtdh ?? 0;
-  const xtdh_rate = source?.xtdh_rate ?? 0;
   const cic = source?.cic ?? 0;
 
   return (
@@ -195,8 +193,6 @@ export default function AppSidebarUserInfo({
         handle={handleOrWallet}
         tdh={tdh}
         tdh_rate={tdh_rate}
-        xtdh={xtdh}
-        xtdh_rate={xtdh_rate}
         rep={rep}
         cic={cic}
         profileId={profile?.id ?? null}

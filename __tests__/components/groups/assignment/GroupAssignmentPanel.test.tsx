@@ -430,7 +430,7 @@ describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
     ).not.toThrow();
   });
 
-  it("offers every criterion and the privacy control elsewhere", () => {
+  it("offers active criteria and the privacy control elsewhere", () => {
     const { container } = renderDialogPanel({ startMode: "criteria" });
 
     const criteria = Array.from(
@@ -445,7 +445,6 @@ describe("GroupAssignmentPanel for a group on the 6529 Network", () => {
       "rep",
       "nfts",
       "collections",
-      "xtdh-grant",
     ]);
     expect(
       screen.getByRole("switch", { name: "Hide criteria and members" })

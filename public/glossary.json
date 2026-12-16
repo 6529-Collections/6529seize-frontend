@@ -955,7 +955,7 @@
         "xTDH grants"
       ],
       "facts": [
-        "xTDH is an extension of TDH that lets TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
+        "xTDH was an extension of TDH that let TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
         "The xTDH Overview page at /network/xtdh, which explained the xTDH formulas, was removed. Old /network/xtdh links redirect permanently to /network/tdh.",
         "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
       ],

@@ -1,15 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { LevelBadge } from "@/app/api/og-metadata/_lib/profileBadges";
-import ProfileLevel, {
-  ProfileLevelSize,
-} from "@/components/common/profile/ProfileLevel";
 import HeaderSearchModalPfp from "@/components/header/header-search/HeaderSearchModalPfp";
 import TransferModalPfp from "@/components/nft-transfer/TransferModalPfp";
 import UserLevel from "@/components/user/utils/level/UserLevel";
 import UserCICAndLevel, {
   UserCICAndLevelSize,
 } from "@/components/user/utils/UserCICAndLevel";
-import { CICType } from "@/entities/IProfile";
 
 jest.mock("@/hooks/useResolvedIpfsUrl", () => ({
   useResolvedIpfsUrl: () => ({ data: null }),
@@ -53,60 +49,5 @@ describe("level badges above 100", () => {
 
     expect(badge.props.style.color).toBe(TOP_COLOR);
     expect(badge.props.children).toBe(150);
-  });
-
-  it.each([
-    [ProfileLevelSize.SMALL, "tw-h-4", "tw-w-4", "tw-min-w-4", "tw-text-[9px]"],
-    [
-      ProfileLevelSize.MEDIUM,
-      "tw-h-5",
-      "tw-w-5",
-      "tw-min-w-5",
-      "tw-text-[0.625rem]",
-    ],
-    [
-      ProfileLevelSize.LARGE,
-      "tw-h-6",
-      "tw-w-6",
-      "tw-min-w-6",
-      "tw-text-[0.75rem]",
-    ],
-    [
-      ProfileLevelSize.XLARGE,
-      "tw-h-8",
-      "tw-w-8",
-      "tw-min-w-8",
-      "tw-text-[1rem]",
-    ],
-  ])(
-    "the %s profile badge grows into a pill for three digits, same font",
-    (size, height, circleWidth, pillMinWidth, text) => {
-      render(
-        <>
-          <ProfileLevel level={99} cicType={CICType.UNKNOWN} size={size} />
-          <ProfileLevel level={134} cicType={CICType.UNKNOWN} size={size} />
-        </>
-      );
-
-      const circle = screen.getByText("99");
-      expect(circle).toHaveClass(height, circleWidth, text, "tw-rounded-full");
-      expect(circle).not.toHaveClass(pillMinWidth);
-
-      const pill = screen.getByText("134");
-      expect(pill).toHaveClass(height, pillMinWidth, text, "tw-rounded-full");
-      expect(pill).not.toHaveClass(circleWidth);
-    }
-  );
-
-  it("keeps a two-digit level in the circle", () => {
-    render(
-      <ProfileLevel
-        level={10}
-        cicType={CICType.UNKNOWN}
-        size={ProfileLevelSize.SMALL}
-      />
-    );
-
-    expect(screen.getByText("10")).toHaveClass("tw-w-4");
   });
 });

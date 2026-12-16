@@ -25,6 +25,7 @@ import {
   CREATE_WAVE_INLINE_GROUP_MORE_RULES,
   CreateWaveInlineGroupRuleType,
   getInlineGroupConfiguredRules,
+  hasRetiredGroupRule,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -104,16 +105,13 @@ export default function GroupCriteriaEditor({
 }) {
   const networkGroup = useNetworkGroup();
   const configuredRules = new Set(getInlineGroupConfiguredRules(draft));
-  // A rule the 6529 Network can't hold stays while the draft has it, for
-  // example in a group made on 6529.io, so it can be removed.
-  const views = networkGroup
-    ? FILTER_VIEWS.filter(
-        (rule) =>
-          rule === "identities" ||
-          !NETWORK_GROUP_HIDDEN_RULES.has(rule) ||
-          configuredRules.has(rule)
-      )
-    : FILTER_VIEWS;
+  const views = FILTER_VIEWS.filter(
+    (rule) =>
+      rule === "identities" ||
+      configuredRules.has(rule) ||
+      (rule !== CreateWaveInlineGroupRuleType.XTDH_GRANT &&
+        !(networkGroup && NETWORK_GROUP_HIDDEN_RULES.has(rule)))
+  );
   const cantHold =
     networkGroup &&
     view !== null &&
@@ -155,9 +153,14 @@ export default function GroupCriteriaEditor({
         ? "[data-criterion]"
         : `[data-criterion="${lastView.current}"]`
     );
-    choice?.focus({ preventScroll: true });
+    const target =
+      choice ??
+      navigationRef.current?.querySelector<HTMLButtonElement>(
+        "[data-criterion]"
+      );
+    target?.focus({ preventScroll: true });
     scrollCriteriaWithinParent(
-      choice ?? null,
+      target ?? null,
       lastView.current === null ? "start" : "nearest"
     );
   }, []);
@@ -253,6 +256,14 @@ export default function GroupCriteriaEditor({
         Boolean(mobileActions) && (
           <div className="tw-mb-3 tw-flex tw-justify-end">{mobileActions}</div>
         )}
+      {hasRetiredGroupRule(draft) && (
+        <p
+          role="status"
+          className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
+        >
+          {t(locale, "network.groupFilter.retiredRules")}
+        </p>
+      )}
       <fieldset disabled={disabled} className={fieldsClassName}>
         <fieldset
           ref={navigationRef}

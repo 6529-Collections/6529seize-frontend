@@ -10,8 +10,10 @@ import {
   getInlineGroupDraftSummaryDetails,
   getInlineIdentityAddresses,
   getInlineGroupRuleCount,
+  hasRetiredGroupRule,
   CreateWaveInlineGroupRuleType,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
+import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 
 describe("createWaveInlineGroupBuilder", () => {
@@ -46,6 +48,28 @@ describe("createWaveInlineGroupBuilder", () => {
         fallbackName: "Localized group",
       })
     ).toBe("Localized group");
+  });
+
+  it.each([
+    ApiGroupTdhInclusionStrategy.Both,
+    ApiGroupTdhInclusionStrategy.Xtdh,
+  ])("requires conversion of %s only when bounded", (strategy) => {
+    const draft = createEmptyInlineGroupPayload();
+    draft.group.tdh = { min: null, max: null, inclusion_strategy: strategy };
+    expect(hasRetiredGroupRule(draft)).toBe(false);
+    draft.group.tdh.min = 3;
+    expect(hasRetiredGroupRule(draft)).toBe(true);
+    draft.group.tdh = { min: null, max: 5, inclusion_strategy: strategy };
+    expect(hasRetiredGroupRule(draft)).toBe(true);
+  });
+
+  it("requires removal of a nonempty grant ID for TDH groups", () => {
+    const draft = createEmptyInlineGroupPayload();
+    expect(hasRetiredGroupRule(draft)).toBe(false);
+    draft.group.is_beneficiary_of_grant_id = " ";
+    expect(hasRetiredGroupRule(draft)).toBe(false);
+    draft.group.is_beneficiary_of_grant_id = "old";
+    expect(hasRetiredGroupRule(draft)).toBe(true);
   });
 
   it("counts configured rule types once per rule family", () => {
@@ -126,12 +150,12 @@ describe("createWaveInlineGroupBuilder", () => {
     });
 
     expect(summary.parts).toEqual([
-      "TDH + xTDH at least 1,000",
+      "TDH at least 1,000",
       "xTDH grant for Art, Light and Life",
       "2 explicitly included users",
     ]);
     expect(summary.text).toBe(
-      "TDH + xTDH at least 1,000, xTDH grant for Art, Light and Life, and 2 explicitly included users"
+      "TDH at least 1,000, xTDH grant for Art, Light and Life, and 2 explicitly included users"
     );
   });
 
