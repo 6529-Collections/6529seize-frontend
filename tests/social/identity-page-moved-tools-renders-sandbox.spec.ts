@@ -1508,62 +1508,70 @@ async function expectHeaderLinks(page: Page) {
   await expect(page.getByText("Release your handle")).toHaveCount(0);
 }
 
-test("History retry returns keyboard focus to the loaded records", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  test.setTimeout(PAGE_TIMEOUT * 3);
-  await page.setViewportSize({ width: 390, height: 835 });
-  const watched = await watch(page, baseURL, {});
-  await hideNextDevOverlay(context);
-  await seedSession(context, north.primary);
-  let attempts = 0;
-  await page.route(
-    (url) =>
-      url.origin === fixture.gateway &&
-      url.pathname === `/v1/identities/${north.principalId}/txs`,
-    async (route) => {
-      if (route.request().method() !== "GET") return route.fallback();
-      attempts += 1;
-      await route.fulfill({
-        headers: { "access-control-allow-origin": "*" },
-        json:
-          attempts === 1
-            ? {}
-            : {
-                read: { ...OPS_READ, network: fixture.networkId },
-                next: null,
-                data: {
-                  principalId: north.principalId,
-                  wallets: [north.primary],
-                  complete: true,
-                  more: false,
-                  ratingsReceivedFrom: null,
-                  transactions: [],
+for (const input of ["keyboard", "pointer"] as const) {
+  test(`History retry preserves ${input} focus behavior`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(PAGE_TIMEOUT * 3);
+    await page.setViewportSize({ width: 390, height: 835 });
+    const watched = await watch(page, baseURL, {});
+    await hideNextDevOverlay(context);
+    await seedSession(context, north.primary);
+    let attempts = 0;
+    await page.route(
+      (url) =>
+        url.origin === fixture.gateway &&
+        url.pathname === `/v1/identities/${north.principalId}/txs`,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        attempts += 1;
+        await route.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json:
+            attempts === 1
+              ? {}
+              : {
+                  read: { ...OPS_READ, network: fixture.networkId },
+                  next: null,
+                  data: {
+                    principalId: north.principalId,
+                    wallets: [north.primary],
+                    complete: true,
+                    more: false,
+                    ratingsReceivedFrom: null,
+                    transactions: [],
+                  },
                 },
-              },
-      });
+        });
+      }
+    );
+    await page.goto(`/${north.handle}/history`, { timeout: PAGE_TIMEOUT });
+    await settleIdentityPage(page);
+    const history = page.getByRole("region", {
+      name: "Transactions on the 6529 Network",
+    });
+    const retry = history.getByRole("button", { name: "Try again" });
+    if (input === "keyboard") await retry.press("Enter");
+    else await retry.click();
+    await expect(history.getByText("No transactions yet.")).toBeVisible();
+    const summary = history.getByText(/This identity and its linked wallets/);
+    if (input === "keyboard") {
+      await expect(summary).toBeFocused();
+      await expect(summary).not.toHaveCSS("box-shadow", "none");
+    } else {
+      await expect(summary).not.toBeFocused();
     }
-  );
-  await page.goto(`/${north.handle}/history`, { timeout: PAGE_TIMEOUT });
-  await settleIdentityPage(page);
-  const history = page.getByRole("region", {
-    name: "Transactions on the 6529 Network",
+    expect(attempts).toBe(2);
+    await expect(
+      page
+        .getByText("GenerativeArtCommunityContributions", { exact: true })
+        .filter({ visible: true })
+    ).toBeVisible();
+    await shoot(page, `history-retry-${input}-390`, [], watched);
   });
-  await history.getByRole("button", { name: "Try again" }).press("Enter");
-  await expect(history.getByText("No transactions yet.")).toBeVisible();
-  await expect(
-    history.getByText(/This identity and its linked wallets/)
-  ).toBeFocused();
-  expect(attempts).toBe(2);
-  await expect(
-    page
-      .getByText("GenerativeArtCommunityContributions", { exact: true })
-      .filter({ visible: true })
-  ).toBeVisible();
-  await shoot(page, "history-retry-390", [], watched);
-});
+}
 
 for (const width of WIDTHS) {
   test.describe(`at ${width.name}`, () => {
