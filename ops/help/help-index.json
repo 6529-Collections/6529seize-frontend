@@ -6222,6 +6222,7 @@
       ],
       "facts": [
         "The Subscriptions Report shows active, upcoming, and redeemed Meme Card subscription counts.",
+        "Upcoming counts are estimates based on current requests, eligibility and balances. For automatic subscriptions to all eligible editions, cards 1–3 use previous-season sets. From card 4, estimates use current-season holdings as soon as the first card's holdings are available.",
         "On a mint day, the Active Drop section compares subscribed counts with airdropped counts and keeps that card out of Upcoming Drops and Past Drops.",
         "Active, Upcoming, and Past rows link to the matching /the-memes/{token_id} card route.",
         "It includes download actions for redeemed subscription count reports.",

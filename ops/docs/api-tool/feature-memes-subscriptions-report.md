@@ -8,7 +8,11 @@ subscription counts.
 - `Active Drop`: shown on mint days after the current card has redeemed data;
   compares subscribed counts with airdropped counts and keeps the card out of
   the other sections.
-- `Upcoming Drops`: aggregate projected counts for upcoming cards.
+- `Upcoming Drops` estimates counts from requests, eligibility and balances.
+  For automatic subscriptions to all eligible editions, cards 1–3 use sets
+  from the previous season. From card 4, the estimate uses complete sets of
+  the current season's cards so far. Until holdings for card 1 are available,
+  the report uses the next drop's eligibility for later cards.
 - `Past Drops`: aggregate redeemed counts for minted cards.
 - Header actions: `Manage` / `Connect to Subscribe` (same profile-subscription
   navigation as `/about/subscriptions`) and `Learn More`.
