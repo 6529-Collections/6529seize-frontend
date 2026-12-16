@@ -173,7 +173,10 @@ export default function PendingDecisionEntries({
     staleTime: 0,
     gcTime: 0,
     // Moderation can remove a preview even when the head does not move.
-    refetchInterval: ({ state }) => (state.data?.data?.length ? 10_000 : false),
+    refetchInterval: ({ state }) => {
+      const entries = state.data?.data;
+      return Array.isArray(entries) && entries.length > 0 ? 10_000 : false;
+    },
     refetchIntervalInBackground: false,
   });
   // No stale data after an access change, including a rejected refresh.
