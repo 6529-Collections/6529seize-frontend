@@ -152,7 +152,11 @@ export type NetworkTitle =
   | "PolicyCancel"
   | "WavePauseSet"
   | "WavePauseRemove"
-  | "DecisionArchive";
+  | "DecisionArchive"
+  | "GroupCreate"
+  | "GroupReplace"
+  | "ModerationDecide"
+  | "WaveCreate";
 
 export interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */

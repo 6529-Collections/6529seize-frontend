@@ -326,7 +326,8 @@ key), from the drop menu and the mobile menu:
   and the wallet's rights on the network. An entry no longer in the running,
   a result being counted, a closed wave, or a wallet that neither manages
   nor moderates the wave gets a line saying so, and nothing is signed. In
-  6529 Desktop the action says it doesn't work there yet.
+  6529 Desktop the browser page signs it, from the 6529 Desktop release
+  whose table lists it; an earlier release says it doesn't work there yet.
 - The network refuses a disqualification in a block from a published
   decision's next result time until that result is counted, and still takes
   the fee. Less than a minute before that time, the page refuses before

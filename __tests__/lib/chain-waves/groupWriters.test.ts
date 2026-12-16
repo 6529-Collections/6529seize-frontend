@@ -222,8 +222,7 @@ describe("writeChainGroupCreate", () => {
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
 
-  it.each<[string, { payload: ApiCreateGroup; inDesktop?: boolean }]>([
-    ["in 6529 Desktop", { payload: payload(), inDesktop: true }],
+  it.each<[string, { payload: ApiCreateGroup }]>([
     ["without a name", { payload: payload({}, { name: "  " }) }],
     ["with a level", { payload: payload({ level: { min: 5, max: null } }) }],
     ["private", { payload: payload({}, { is_private: true }) }],
@@ -338,8 +337,7 @@ describe("writeChainGroupReplace", () => {
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
 
-  it.each<[string, { payload: ApiCreateGroup; inDesktop?: boolean }]>([
-    ["in 6529 Desktop", { payload: payload(), inDesktop: true }],
+  it.each<[string, { payload: ApiCreateGroup }]>([
     ["without a name", { payload: payload({}, { name: "  " }) }],
   ])("refuses a change %s before anything is read", async (_name, input) => {
     await refusalOf(

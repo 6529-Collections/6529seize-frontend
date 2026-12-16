@@ -13,12 +13,14 @@
  * SubmissionEdit, the author's edit of an entry in its first 15 minutes,
  * from rule version 17; then WavePauseSet, WavePauseRemove and
  * DecisionArchive, a wave manager pausing, resuming and archiving a
- * decision); everything else (other transfers, the joining wallet's own
- * signature, other cancels, a wave's groups or controller, group and
- * decision settings) continues in the browser. 6529 Desktop keeps the same
- * table and reports the SHA-256 of its canonical JSON as
- * `networkSignatures` in its capabilities; the website forwards these
- * requests only when the two are equal.
+ * decision; then GroupCreate, GroupReplace, ModerationDecide and WaveCreate);
+ * everything else (other transfers, the joining wallet's own signature,
+ * other cancels, a wave's groups or controller, decision settings)
+ * continues in the browser. 6529 Desktop keeps the same
+ * table
+ * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
+ * its capabilities; the website forwards these requests only when the two
+ * are equal.
  */
 
 import { sha256, type Hex } from "viem";
@@ -59,6 +61,10 @@ export const NETWORK_OPERATIONS = [
   "WavePauseSet",
   "WavePauseRemove",
   "DecisionArchive",
+  "GroupCreate",
+  "GroupReplace",
+  "ModerationDecide",
+  "WaveCreate",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -71,8 +77,9 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
  * where the website holds it (`joins.ts`) while the other wallet signs. The
  * cancel of a waiting change takes lane 0, where the identity page drafts
  * it (`controlChanges.ts`), and so do a decision's pause, resume and archive
- * (`decisionAdminWriters.ts`). Part of the canonical table, so the table
- * hash covers it.
+ * (`decisionAdminWriters.ts`). Making or changing a group,
+ * disqualifying an entry and making a wave take lane 0 too.
+ * The table hash covers these lanes.
  */
 export const NETWORK_OPERATION_LANES: Readonly<
   Partial<Record<NetworkOperation, number>>
@@ -87,6 +94,10 @@ export const NETWORK_OPERATION_LANES: Readonly<
   WavePauseSet: 0,
   WavePauseRemove: 0,
   DecisionArchive: 0,
+  GroupCreate: 0,
+  GroupReplace: 0,
+  ModerationDecide: 0,
+  WaveCreate: 0,
 };
 
 /**

@@ -210,7 +210,7 @@ describe("walletForwardingPrecheck", () => {
   // The decision page sends these in 6529 Desktop as it does on the web:
   // whether they go is decided here, before the shell is asked, so a 6529
   // Desktop that doesn't sign this table's network changes signs nothing.
-  it("sends a decision's pause, resume and archive only to a 6529 Desktop that signs this table", () => {
+  it("sends decision, group, moderation and wave changes only to a 6529 Desktop that signs this table", () => {
     const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
     setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
     try {
@@ -218,6 +218,10 @@ describe("walletForwardingPrecheck", () => {
         "wave-pause-set",
         "wave-pause-remove",
         "decision-archive",
+        "group-create",
+        "group-replace",
+        "moderation-decide",
+        "wave-create",
       ]) {
         const request = networkRequest(name);
         jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);

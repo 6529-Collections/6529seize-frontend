@@ -53,6 +53,17 @@ import {
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
 import {
+  addressWord,
+  groupCreate,
+  GroupMemberKind,
+  GroupMetric,
+  GroupPredicateMode,
+  groupReplace,
+  NO_BOUND,
+  type ChainGroupDefinition,
+} from "@/lib/chain-waves/groupOps";
+import { moderationDisqualify } from "@/lib/chain-waves/moderationOps";
+import {
   chainOperation,
   pollBallotSet,
   voteSet,
@@ -1668,6 +1679,417 @@ function delegationRefusals(): NetworkVector[] {
   ];
 }
 
+const WALLET_ACTOR = { kind: "wallet", address: wallet } as const;
+/** A group the waves pages made, by its chain id. */
+const GROUP: Hex = `0x${"6a".repeat(32)}`;
+/** The commitment to a group's description document (docClass 6). */
+const GROUP_DESCRIPTION: Hex = `0x${"de".repeat(32)}`;
+/** The open end of a limit, as the group form writes it (2^53 - 1). */
+const OPEN_END = NO_BOUND;
+/** The address word of the n-th test wallet, 0x00…0n. */
+const nthWallet = (n: number): Hex =>
+  addressWord(`0x${n.toString(16).padStart(40, "0")}`);
+const LISTED_A = nthWallet(0xa1);
+const LISTED_B = nthWallet(0xb2);
+const LEFT_OUT = nthWallet(0xc3);
+
+const listed = (...values: readonly Hex[]) =>
+  values.map((value) => ({ kind: GroupMemberKind.ADDRESS, value }));
+
+/**
+ * A group with limits, as `groupDefinitionOf` maps 6529.io's form: TDH,
+ * REP received in one category from one rater, and NIC, each with an open
+ * end; two wallets listed and one left out. Given out of order:
+ * `groupOps.ts` signs each set in its encoded order.
+ */
+const LIMITS_GROUP: ChainGroupDefinition = {
+  predicateMode: GroupPredicateMode.ALL_CLAUSES,
+  clauses: [
+    {
+      metric: GroupMetric.NIC,
+      category: ZERO_WORD,
+      rater: ZERO_WORD,
+      min: 100n,
+      max: OPEN_END,
+    },
+    {
+      metric: GroupMetric.TDH,
+      category: ZERO_WORD,
+      rater: ZERO_WORD,
+      min: 10_000n,
+      max: OPEN_END,
+    },
+    {
+      metric: GroupMetric.REP,
+      category: repCategoryId("Art"),
+      rater: TARGET,
+      min: -OPEN_END,
+      max: 50n,
+    },
+  ],
+  includes: listed(LISTED_B, LISTED_A),
+  excludes: listed(LEFT_OUT),
+  defHash: GROUP_DESCRIPTION,
+};
+
+/** A group of the wallets listed alone. */
+const LIST_GROUP: ChainGroupDefinition = {
+  predicateMode: GroupPredicateMode.LIST_ONLY,
+  clauses: [],
+  includes: listed(LISTED_A, LISTED_B),
+  excludes: [],
+  defHash: GROUP_DESCRIPTION,
+};
+
+/**
+ * The most wallets the form lists: 16 in and 16 out, with a TDH limit
+ * whose minimum is the open end (a maximum alone).
+ */
+const FULL_GROUP: ChainGroupDefinition = {
+  predicateMode: GroupPredicateMode.ALL_CLAUSES,
+  clauses: [
+    {
+      metric: GroupMetric.TDH,
+      category: ZERO_WORD,
+      rater: ZERO_WORD,
+      min: -OPEN_END,
+      max: 5n,
+    },
+  ],
+  includes: listed(...Array.from({ length: 16 }, (_, i) => nthWallet(i + 1))),
+  excludes: listed(...Array.from({ length: 16 }, (_, i) => nthWallet(i + 17))),
+  defHash: GROUP_DESCRIPTION,
+};
+
+/**
+ * GROUP_CREATE and GROUP_REPLACE as a moved wave's group editor writes them
+ * (`groupWriters.ts` through `groupOps.ts`), on lane 0.
+ */
+const makeGroup = (definition: ChainGroupDefinition = LIMITS_GROUP) =>
+  groupCreate(PRINCIPAL, WALLET_ACTOR, definition);
+const changeGroup = (definition: ChainGroupDefinition = LIMITS_GROUP) =>
+  groupReplace(PRINCIPAL, WALLET_ACTOR, {
+    groupId: GROUP,
+    expectedVersion: 2,
+    definition,
+  });
+
+/** Group changes both sides accept. */
+function groupAccepted(): NetworkVector[] {
+  return [
+    typedVector("group-create", signed(makeGroup()), ok("GroupCreate")),
+    typedVector(
+      "group-create-list-only",
+      signed(makeGroup(LIST_GROUP)),
+      ok("GroupCreate")
+    ),
+    typedVector(
+      "group-create-full-lists",
+      signed(makeGroup(FULL_GROUP)),
+      ok("GroupCreate")
+    ),
+    typedVector("group-replace", signed(changeGroup()), ok("GroupReplace")),
+    typedVector(
+      "group-replace-list-only",
+      signed(changeGroup(LIST_GROUP)),
+      ok("GroupReplace")
+    ),
+  ];
+}
+
+/** A limit as signed, with `patch` over it. */
+const limitOf = (metric: number, patch: Body = {}): Body => ({
+  metric: String(metric),
+  category: ZERO_WORD,
+  rater: ZERO_WORD,
+  min: "0",
+  max: OPEN_END.toString(),
+  ...patch,
+});
+
+/** A list entry as signed: a wallet's address word (kind 2) by default. */
+const memberOf = (value: Hex, kind = 2): Body => ({
+  kind: String(kind),
+  value,
+});
+
+/** Group changes each rule refuses. */
+function groupRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedCreate = (
+    name: string,
+    patch: Body,
+    definition: ChainGroupDefinition = LIMITS_GROUP
+  ) =>
+    typedVector(
+      name,
+      signed(makeGroup(definition), { body: change(patch) }),
+      rule
+    );
+  const refusedReplace = (name: string, patch: Body) =>
+    typedVector(name, signed(changeGroup(), { body: change(patch) }), rule);
+  const seventeen = (from: number) =>
+    Array.from({ length: 17 }, (_, i) => memberOf(nthWallet(from + i)));
+  return [
+    refusedCreate("group-create-controller", { controller: TARGET }),
+    refusedCreate("group-create-visibility-2", { visibility: "2" }),
+    refusedCreate("group-create-no-description", { defHash: ZERO_WORD }),
+    refusedCreate("group-create-mode-3", { predicateMode: "3" }),
+    refusedCreate("group-create-list-only-with-limits", { predicateMode: "1" }),
+    refusedCreate(
+      "group-create-list-only-nobody",
+      { includes: [] },
+      LIST_GROUP
+    ),
+    // Every limit of none holds for everyone: the group would admit anyone.
+    refusedCreate("group-create-no-limits", { clauses: [] }),
+    refusedCreate("group-create-level-limit", { clauses: [limitOf(4)] }),
+    refusedCreate("group-create-metric-0", { clauses: [limitOf(0)] }),
+    refusedCreate("group-create-tdh-category", {
+      clauses: [limitOf(1, { category: repCategoryId("Art") })],
+    }),
+    refusedCreate("group-create-nic-rater", {
+      clauses: [limitOf(3, { rater: TARGET })],
+    }),
+    refusedCreate("group-create-rep-rater-without-category", {
+      clauses: [limitOf(2, { rater: TARGET })],
+    }),
+    refusedCreate("group-create-min-above-max", {
+      clauses: [limitOf(1, { min: "10", max: "9" })],
+    }),
+    refusedCreate("group-create-max-past-open-end", {
+      clauses: [limitOf(1, { max: (OPEN_END + 1n).toString() })],
+    }),
+    refusedCreate("group-create-min-past-open-end", {
+      clauses: [limitOf(3, { min: (-OPEN_END - 1n).toString() })],
+    }),
+    refusedCreate("group-create-limits-out-of-order", {
+      clauses: [limitOf(2), limitOf(1)],
+    }),
+    refusedCreate("group-create-limit-twice", {
+      clauses: [limitOf(1), limitOf(1, { min: "5" })],
+    }),
+    refusedCreate("group-create-identity-listed", {
+      includes: [memberOf(PRINCIPAL, 1)],
+    }),
+    refusedCreate("group-create-listed-not-a-wallet", {
+      includes: [memberOf(TARGET)],
+    }),
+    refusedCreate("group-create-zero-wallet-listed", {
+      includes: [memberOf(ZERO_WORD)],
+    }),
+    refusedCreate("group-create-listed-out-of-order", {
+      includes: [memberOf(LISTED_B), memberOf(LISTED_A)],
+    }),
+    refusedCreate("group-create-listed-twice", {
+      includes: [memberOf(LISTED_A), memberOf(LISTED_A)],
+    }),
+    refusedCreate("group-create-listed-and-left-out", {
+      excludes: [memberOf(LISTED_A)],
+    }),
+    refusedCreate("group-create-17-listed", { includes: seventeen(1) }),
+    refusedCreate("group-create-17-left-out", { excludes: seventeen(0x40) }),
+    typedVector(
+      "group-create-no-identity",
+      signed(makeGroup(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "group-create-join-lane-1",
+      signed(makeGroup(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "group-create-session-key",
+      signed(makeGroup(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+    refusedReplace("group-replace-zero-group", { groupId: ZERO_WORD }),
+    refusedReplace("group-replace-version-0", { expectedVersion: "0" }),
+    refusedReplace("group-replace-new-controller", { newController: TARGET }),
+    refusedReplace("group-replace-no-description", { defHash: ZERO_WORD }),
+    refusedReplace("group-replace-no-limits", { clauses: [] }),
+    refusedReplace("group-replace-identity-listed", {
+      includes: [memberOf(PRINCIPAL, 1)],
+    }),
+    typedVector(
+      "group-replace-no-identity",
+      signed(changeGroup(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "group-replace-safety-lane-8",
+      signed(changeGroup(), { nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "group-replace-session-key",
+      signed(changeGroup(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
+/** Another entry, after ENTRY in the set's order. */
+const OTHER_ENTRY: Hex = `0x${"e2".repeat(32)}`;
+/** The commitment to a moderator's reason document (docClass 4). */
+const REASON: Hex = `0x${"4e".repeat(32)}`;
+
+/**
+ * MODERATION_DECIDE as an entry's Disqualify writes it
+ * (`moderationDisqualify`): one entry of the wave, at the wave's policy
+ * version and the entry's version, with the reason's commitment, on lane 0.
+ */
+const disqualify = () =>
+  moderationDisqualify(PRINCIPAL, WALLET_ACTOR, {
+    waveId: WAVE,
+    policyVersion: 3,
+    subjects: [{ entryId: ENTRY, version: 2 }],
+    reasonHash: REASON,
+  });
+
+/** Disqualifications both sides accept. */
+function moderationAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "moderation-decide",
+      signed(disqualify()),
+      ok("ModerationDecide")
+    ),
+  ];
+}
+
+/** Disqualifications each rule refuses. */
+function moderationRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(disqualify(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    refusedBody("moderation-decide-zero-wave", { waveId: ZERO_WORD }),
+    refusedBody("moderation-decide-policy-version-0", { policyVersion: "0" }),
+    // Actions 2 to 4 are reserved; only disqualifying is written.
+    refusedBody("moderation-decide-action-2", { action: "2" }),
+    refusedBody("moderation-decide-no-entry", { subjects: [] }),
+    // The chain takes up to 16; the website disqualifies one at a time.
+    refusedBody("moderation-decide-two-entries", {
+      subjects: [
+        { subjectId: ENTRY, version: "2" },
+        { subjectId: OTHER_ENTRY, version: "1" },
+      ],
+    }),
+    refusedBody("moderation-decide-zero-entry", {
+      subjects: [{ subjectId: ZERO_WORD, version: "2" }],
+    }),
+    refusedBody("moderation-decide-entry-version-0", {
+      subjects: [{ subjectId: ENTRY, version: "0" }],
+    }),
+    refusedBody("moderation-decide-zero-reason", { reasonHash: ZERO_WORD }),
+    refusedBody("moderation-decide-until", {
+      until: EXPIRES_AT.toString(),
+    }),
+    typedVector(
+      "moderation-decide-no-identity",
+      signed(disqualify(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "moderation-decide-safety-lane-8",
+      signed(disqualify(), { nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "moderation-decide-session-key",
+      signed(disqualify(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
+/**
+ * WAVE_CREATE as Create Wave and New subwave write it (`waveCreate` in
+ * `waveCreateOps.ts`, from the website change that makes new waves on the
+ * 6529 Network): a chat wave with no controller named, each group following
+ * its latest version or none, and the wave's document under a raw CID, on
+ * lane 0. Built with `chainOperation`, field for field as that builder
+ * sends it.
+ */
+const newWave = (patch: Body = {}) =>
+  chainOperation("WAVE_CREATE", "WaveCreate", PRINCIPAL, WALLET_ACTOR, {
+    waveType: 1,
+    controller: null,
+    readGroup: NO_GROUP,
+    postGroup: NO_GROUP,
+    adminGroup: NO_GROUP,
+    metadataCid: WAVE_DOC_CID,
+    ...patch,
+  });
+
+/** New waves both sides accept. */
+function waveCreateAccepted(): NetworkVector[] {
+  return [
+    typedVector("wave-create", signed(newWave()), ok("WaveCreate")),
+    // Chat off: the post group is the admin group.
+    typedVector(
+      "wave-create-groups",
+      signed(
+        newWave({
+          readGroup: { groupId: GROUP, version: 0 },
+          postGroup: { groupId: WAVE_ADMIN_GROUP, version: 0 },
+          adminGroup: { groupId: WAVE_ADMIN_GROUP, version: 0 },
+        })
+      ),
+      ok("WaveCreate")
+    ),
+  ];
+}
+
+/** New waves each rule refuses. */
+function waveCreateRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(newWave(), { body: (body) => ({ ...body, ...patch }) }),
+      rule
+    );
+  return [
+    refusedBody("wave-create-type-2", { waveType: "2" }),
+    refusedBody("wave-create-controller", { controller: TARGET }),
+    // The website's groups follow their latest version.
+    refusedBody("wave-create-pinned-group", {
+      readGroup: { groupId: GROUP, version: "3" },
+    }),
+    refusedBody("wave-create-version-of-no-group", {
+      adminGroup: { groupId: ZERO_WORD, version: "1" },
+    }),
+    refusedBody("wave-create-empty-document", { metadataCid: "0x" }),
+    // A CID with another codec (dag-pb): the website writes raw documents.
+    refusedBody("wave-create-dag-pb-document", {
+      metadataCid: `0x01701220${"e5".repeat(32)}`,
+    }),
+    typedVector(
+      "wave-create-no-identity",
+      signed(newWave(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "wave-create-join-lane-1",
+      signed(newWave(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "wave-create-session-key",
+      signed(newWave(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -1894,6 +2316,9 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...waveSettingsAccepted(),
     ...cancelAccepted(),
     ...decisionAdminAccepted(),
+    ...groupAccepted(),
+    ...moderationAccepted(),
+    ...waveCreateAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -2130,6 +2555,13 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...pauseRefusals(),
     ...resumeRefusals(),
     ...archiveRefusals(),
+    // Group rules (public, described, the form's limits and lists, lane 0).
+    ...groupRefusals(),
+    // Disqualify rules (one entry, action 1, a reason, no end, lane 0).
+    ...moderationRefusals(),
+    // New wave rules (chat, no controller, latest-version groups, a raw
+    // document CID, lane 0).
+    ...waveCreateRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

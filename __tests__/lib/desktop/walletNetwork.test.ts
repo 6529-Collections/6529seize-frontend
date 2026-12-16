@@ -1,3 +1,4 @@
+import networkMessages from "@/i18n/messages/browserWalletNetwork.en-US.json";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { sha256 } from "viem";
@@ -502,6 +503,132 @@ describe("6529 Network signatures", () => {
     }
   });
 
+  it("describes making and changing a group: for the identity, on lane 0", () => {
+    const made = describeVector(vector("group-create"));
+    if (!made.ok || made.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(made.value.network).toMatchObject({
+      operation: "GroupCreate",
+      title: "GroupCreate",
+      summary: {},
+      principal: `0x${"11".repeat(32)}`,
+      recipient: null,
+      wave: null,
+    });
+    const changed = describeVector(vector("group-replace"));
+    if (!changed.ok || changed.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(changed.value.network).toMatchObject({
+      operation: "GroupReplace",
+      title: "GroupReplace",
+      summary: { group: `0x${"6a".repeat(32)}` },
+      principal: `0x${"11".repeat(32)}`,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({
+      GroupCreate: 0,
+      GroupReplace: 0,
+    });
+    // Never a controller other than the signer's identity, a group that
+    // admits everyone, or a list entry that isn't a wallet.
+    for (const name of [
+      "group-create-controller",
+      "group-create-no-limits",
+      "group-create-identity-listed",
+      "group-replace-new-controller",
+      "group-replace-no-limits",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("signs a group's sets in the encoded order groupOps writes", () => {
+    const body = (
+      JSON.parse(vector("group-create").params[1]) as {
+        message: {
+          body: {
+            clauses: { metric: string }[];
+            includes: { kind: string; value: string }[];
+          };
+        };
+      }
+    ).message.body;
+    expect(body.clauses.map((clause) => clause.metric)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    const listed = body.includes.map((member) => member.value);
+    expect(listed).toEqual([...listed].sort());
+    expect(body.includes.every((member) => member.kind === "2")).toBe(true);
+  });
+
+  it("describes a disqualification: one entry of a wave, for the identity, on lane 0", () => {
+    const described = describeVector(vector("moderation-decide"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "ModerationDecide",
+      title: "ModerationDecide",
+      summary: { entry: `0x${"e1".repeat(32)}`, wave: `0x${"05".repeat(32)}` },
+      principal: `0x${"11".repeat(32)}`,
+      wave: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ ModerationDecide: 0 });
+    for (const name of [
+      "moderation-decide-action-2",
+      "moderation-decide-two-entries",
+      "moderation-decide-until",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("describes a new wave: for the identity, its groups following their latest version, on lane 0", () => {
+    const described = describeVector(vector("wave-create"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "WaveCreate",
+      title: "WaveCreate",
+      summary: {},
+      principal: `0x${"11".repeat(32)}`,
+      wave: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ WaveCreate: 0 });
+    for (const name of [
+      "wave-create-controller",
+      "wave-create-pinned-group",
+      "wave-create-dag-pb-document",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
+  });
+
+  it("has the page's sentence for every accepted vector", () => {
+    const messages: Readonly<Record<string, string>> = networkMessages;
+    for (const item of vectors) {
+      if (!item.expect.ok || item.method !== "eth_signTypedData_v4") {
+        continue;
+      }
+      expect(messages).toHaveProperty([
+        `browserConnector.network.title.${item.expect.title}`,
+      ]);
+    }
+  });
+
   it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
     const described = describeVector(vector("delegation-set-wallet-one-token"));
     if (!described.ok || described.value.kind !== "network") {
@@ -655,6 +782,10 @@ describe("6529 Network table", () => {
       "WavePauseSet",
       "WavePauseRemove",
       "DecisionArchive",
+      "GroupCreate",
+      "GroupReplace",
+      "ModerationDecide",
+      "WaveCreate",
     ]) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
       expect(networkOperationTypes(operation)).not.toBeNull();
@@ -675,10 +806,10 @@ describe("6529 Network table", () => {
     expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
   });
 
-  it("hashes as 6529 Desktop's table, as the entry edit's without the decision operations, and as rc.6's without both", () => {
+  it("matches the Desktop table and preserves the hashes of earlier releases", () => {
     // The hash 6529 Desktop reports as networkSignatures for this table.
     expect(walletNetworkHash(NETWORK_VECTOR_ID)).toBe(
-      "9e5d9aac61137518bc39d0ae5fdd2e2714b0243cc29597bd5f84e26e0af90e0c"
+      "90b60188e39b6072357fb14032343608afbd028a7ab212db850ee81e0acf93ea"
     );
     const table = JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)) as {
       operations: Record<string, unknown>;
@@ -686,6 +817,20 @@ describe("6529 Network table", () => {
     };
     const hashOfTable = () =>
       sha256(new TextEncoder().encode(canonicalJson(table))).slice(2);
+    for (const operation of [
+      "GroupCreate",
+      "GroupReplace",
+      "ModerationDecide",
+      "WaveCreate",
+    ]) {
+      expect(table.opLanes[operation]).toBe(0);
+      expect(Object.keys(table.operations)).toContain(operation);
+      delete table.operations[operation];
+      delete table.opLanes[operation];
+    }
+    expect(hashOfTable()).toBe(
+      "9e5d9aac61137518bc39d0ae5fdd2e2714b0243cc29597bd5f84e26e0af90e0c"
+    );
     for (const operation of [
       "WavePauseSet",
       "WavePauseRemove",

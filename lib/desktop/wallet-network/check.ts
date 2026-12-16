@@ -10,8 +10,10 @@
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
  * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
- * polls, entries, settles, wave settings), `checkDecisions.ts` (a
- * decision's pause, resume and archive), `checkTransfer.ts` and
+ * polls, entries, settles, wave settings, disqualifying an entry, making a
+ * wave),
+ * `checkDecisions.ts` (pause, resume and archive),
+ * `checkGroups.ts` (making and changing a group), `checkTransfer.ts` and
  * `checkDelegation.ts`. `checkValues.ts` holds the value readers and types
  * they share.
  */
@@ -41,6 +43,7 @@ import {
   wavePauseSet,
 } from "./checkDecisions";
 import { delegationRevoke, delegationSet } from "./checkDelegation";
+import { groupCreate, groupReplace } from "./checkGroups";
 import {
   capabilityGrant,
   capabilityRevoke,
@@ -54,12 +57,14 @@ import {
 } from "./checkIdentity";
 import { balanceTransfer } from "./checkTransfer";
 import {
+  moderationDecide,
   pollBallotSet,
   settlementRequest,
   submissionCreate,
   submissionEdit,
   submissionWithdraw,
   voteSet,
+  waveCreate,
   wavePolicyReplace,
 } from "./checkWaves";
 import {
@@ -241,6 +246,14 @@ function readBody(
       return wavePauseRemove(body);
     case "DecisionArchive":
       return decisionArchive(body);
+    case "GroupCreate":
+      return groupCreate(body);
+    case "GroupReplace":
+      return groupReplace(body);
+    case "ModerationDecide":
+      return moderationDecide(body);
+    case "WaveCreate":
+      return waveCreate(body);
   }
 }
 

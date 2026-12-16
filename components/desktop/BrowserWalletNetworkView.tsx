@@ -121,6 +121,10 @@ const AFTER_KEYS = {
   WavePauseSet: "browserConnector.network.after.WavePauseSet",
   WavePauseRemove: "browserConnector.network.after.WavePauseRemove",
   DecisionArchive: "browserConnector.network.after.DecisionArchive",
+  GroupCreate: "browserConnector.network.after.GroupCreate",
+  GroupReplace: "browserConnector.network.after.GroupReplace",
+  ModerationDecide: "browserConnector.network.after.ModerationDecide",
+  WaveCreate: "browserConnector.network.after.WaveCreate",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
