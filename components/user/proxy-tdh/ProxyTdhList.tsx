@@ -166,7 +166,7 @@ function GrantRows({
         >
           <p className="tw-m-0 tw-font-medium tw-text-iron-100">
             {t(locale, "proxyTdh.row.amount", {
-              amount: tdhText(grant.amount),
+              amount: tdhText(locale, grant.amount),
             })}{" "}
             <span className="tw-font-normal tw-text-iron-300">
               {sideWords(locale, side, grant, handleOf)}
@@ -178,7 +178,9 @@ function GrantRows({
             })}
           </p>
           <p className="tw-mb-0 tw-mt-1 tw-text-iron-400">
-            {t(locale, "proxyTdh.row.until", { date: dayText(grant.endDay) })}
+            {t(locale, "proxyTdh.row.until", {
+              date: dayText(locale, grant.endDay),
+            })}
             {" · "}
             <span data-testid="proxy-tdh-status">
               {statusWords(locale, grant, viewerIsGiver && side === "gave")}
@@ -208,7 +210,7 @@ function PartyName({
     return (
       <Link
         href={`/${encodeURIComponent(handle)}`}
-        className="tw-text-iron-100 tw-no-underline hover:tw-underline"
+        className="tw-text-iron-100 tw-underline tw-decoration-iron-500 tw-underline-offset-2 hover:tw-decoration-iron-100"
       >
         {handle}
       </Link>

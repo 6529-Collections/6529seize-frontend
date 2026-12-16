@@ -4,6 +4,7 @@ import {
   PTDH_PAGE_SIZE,
   PtdhAnswerError,
   ptdhGateway,
+  PtdhTooManyError,
   type PtdhGrant,
   type PtdhHolder,
 } from "@/lib/chain-ptdh/gateway";
@@ -126,6 +127,20 @@ describe("ptdhGateway.grantsByGiver", () => {
     await expect(ptdhGateway.grantsByGiver(ALICE)).rejects.toThrow(
       new PtdhAnswerError("The 6529 Network sent no answer.")
     );
+  });
+
+  it("says a list is longer than it reads, after 20 full pages", async () => {
+    gatewayGet.mockImplementation(
+      async (_path: string, options: { query: { after?: string } }) => {
+        const { after } = options.query;
+        const from = after === undefined ? 0 : Number(after) + 1;
+        return givenPage(from, PTDH_PAGE_SIZE);
+      }
+    );
+    const read = ptdhGateway.grantsByGiver(ALICE);
+    await expect(read).rejects.toBeInstanceOf(PtdhTooManyError);
+    await expect(read).rejects.toBeInstanceOf(PtdhAnswerError);
+    expect(gatewayGet).toHaveBeenCalledTimes(20);
   });
 
   const NOT_IN_FULL = new PtdhAnswerError(

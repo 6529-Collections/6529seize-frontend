@@ -115,4 +115,26 @@ describe("readProxyTdh", () => {
     const lists = await readProxyTdh({ handle: "alice" });
     expect(lists.holds).toEqual([held]);
   });
+
+  it("keeps the lists when a name fails to read, and names the rest", async () => {
+    findIdentity.mockResolvedValue({ principalId: ALICE, wallets: [] });
+    const toBob = grant({ grantId: word(1), index: 0 });
+    const toCarol = grant({
+      grantId: word(2),
+      index: 1,
+      grantee: { kind: "identity", principalId: CAROL, wallet: null },
+    });
+    byGiver.mockResolvedValue([toBob, toCarol]);
+    byHolder.mockResolvedValue([]);
+    getIdentity.mockImplementation(async (id: Hex) => {
+      if (id === CAROL) {
+        throw new Error("The 6529 Network gateway did not answer.");
+      }
+      return { handle: "bob" };
+    });
+
+    const lists = await readProxyTdh({ handle: "alice" });
+    expect(lists.gave).toEqual([toCarol, toBob]);
+    expect(lists.handles).toEqual({ [BOB]: "bob" });
+  });
 });
