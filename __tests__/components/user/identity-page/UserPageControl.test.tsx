@@ -20,6 +20,12 @@ import {
   settled,
 } from "./identityPageTestFixture";
 
+// Render the lazy section synchronously in the owner tests.
+jest.mock("@/components/user/identity-page/OwnTabToolsLazy", () => ({
+  OwnControlChanges: jest.requireActual<
+    typeof import("@/components/user/identity-page/OwnControlChanges")
+  >("@/components/user/identity-page/OwnControlChanges").default,
+}));
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: jest.fn(() => ({ address: undefined })),
@@ -61,6 +67,7 @@ const auth = jest.mocked(useAuth);
 const control = jest.mocked(useIdentityControl);
 
 beforeEach(() => {
+  jest.clearAllMocks();
   jest
     .mocked(useChainIdentityOf)
     .mockReturnValue(settled(chainIdentity("northlight")) as never);
@@ -202,6 +209,7 @@ describe("UserPageControl", () => {
     auth.mockReturnValue({ connectedProfile: null } as never);
     render(<UserPageControl profile={apiIdentity("northlight")} />);
     expect(control).toHaveBeenLastCalledWith(null);
+    expect(useChainIdentityData).not.toHaveBeenCalled();
     expect(
       screen.getByText("Not merged into another identity")
     ).toBeInTheDocument();

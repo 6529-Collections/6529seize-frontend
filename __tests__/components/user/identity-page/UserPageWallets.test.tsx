@@ -1,3 +1,4 @@
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -32,11 +33,19 @@ import {
   waiting,
 } from "./identityPageTestFixture";
 
+// Render the lazy section synchronously in the owner tests.
+jest.mock("@/components/user/identity-page/OwnTabToolsLazy", () => ({
+  OwnWalletTools: jest.requireActual<
+    typeof import("@/components/user/identity-page/OwnWalletTools")
+  >("@/components/user/identity-page/OwnWalletTools").default,
+}));
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: jest.fn(() => ({ address: undefined })),
 }));
-jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
+jest.mock("@/hooks/useHasHydrated", () => ({
+  useHasHydrated: jest.fn(() => true),
+}));
 jest.mock("@/lib/identity-page/switches", () => ({
   isTransactionsPageOn: jest.fn(() => false),
 }));
@@ -147,6 +156,7 @@ function signedInAs(which: "northlight" | "quietharbor" | null) {
 }
 
 beforeEach(() => {
+  jest.clearAllMocks();
   transactionsOn.mockReturnValue(false);
   jest
     .mocked(useChainIdentityOf)
@@ -660,13 +670,36 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     ).toHaveLength(1);
   });
 
+  it("waits for hydration and drops the owner tools when the profile changes", () => {
+    const profile = apiIdentity("northlight");
+    const hydrated = jest.mocked(useHasHydrated);
+    hydrated.mockReturnValue(false);
+    const { rerender } = render(<UserPageWallets profile={profile} />);
+    hydrated.mockReturnValue(true);
+    expect(useChainIdentityData).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+
+    rerender(<UserPageWallets profile={profile} />);
+    expect(screen.getByTestId("fees")).toBeInTheDocument();
+
+    signedInAs("quietharbor");
+    jest.mocked(useChainIdentityData).mockClear();
+    rerender(<UserPageWallets profile={profile} />);
+    expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
+    expect(useChainIdentityData).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-wallet-tag]")).toBeNull();
+    expect(screen.getByText("Runs 2 validators")).toBeInTheDocument();
+  });
+
   it("reads nothing for fees or joins on someone else's identity", () => {
     signedInAs("quietharbor");
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(screen.queryByTestId("fees")).not.toBeInTheDocument();
     expect(screen.queryByTestId("join-requests")).not.toBeInTheDocument();
     expect(document.getElementById("chain-identity-summary")).toBeNull();
-    expect(useChainIdentityData).toHaveBeenLastCalledWith(undefined);
+    expect(useChainIdentityData).not.toHaveBeenCalled();
+    expect(useIdentityPageDecision).not.toHaveBeenCalled();
+    expect(useChainControlOf).toHaveBeenLastCalledWith(null);
   });
 
   const tagsOf = (wallet: string) =>

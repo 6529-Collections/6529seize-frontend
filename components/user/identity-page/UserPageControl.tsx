@@ -1,10 +1,7 @@
 "use client";
 
-import { useCallback, type ReactElement } from "react";
-import { useConfig } from "wagmi";
+import type { ReactElement } from "react";
 import { useAuth } from "@/components/auth/Auth";
-import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySession";
-import { ChainDelegationsLink } from "@/components/chain-identity/ChainIdentitySummary";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type {
   IdentityControlRead,
@@ -25,16 +22,8 @@ import {
   IdentitySection,
 } from "./identityPageUi";
 import { identityName } from "./identityName";
-import OwnChainScope from "./OwnChainScope";
-import {
-  OwnToolsConnectLine,
-  OwnToolsReadState,
-  SigningWallet,
-  walletList,
-} from "./OwnToolsLines";
-import { useBringIntoView } from "./ownSections";
 import { readsChain, useIdentityControl } from "./useIdentityChain";
-import { useOwnChainTools } from "./useOwnChainTools";
+import { OwnControlChanges } from "./OwnTabToolsLazy";
 
 /** What the Control card says while the chain has no answer, else null. */
 function controlState({
@@ -171,57 +160,6 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
 }
 
 /**
- * Your own identity's changes on the Control tab, as /network/identity made
- * them: this browser's key, beside the devices, with the wallet that signs
- * under its heading, and the delegations link. While the chain's reads for
- * them come in, or after they failed, a line says so in their place;
- * signed in with a wallet that can't make them, a line names the wallets
- * to connect.
- */
-function OwnControlChanges({ profile }: { readonly profile: ApiIdentity }) {
-  const config = useConfig();
-  const locale = useBrowserLocale();
-  const { wallet, data, identity, readState, retry, connectTo } =
-    useOwnChainTools(profile);
-  const refresh = data.refresh;
-  const changed = useCallback(() => {
-    void refresh();
-  }, [refresh]);
-  const shown = wallet !== null && identity !== null;
-  useBringIntoView(shown, [
-    "chain-identity-session",
-    "chain-identity-delegations",
-  ]);
-  if (!shown) {
-    if (connectTo !== null) {
-      return (
-        <OwnToolsConnectLine
-          text={t(locale, "identityPage.own.connectForKey", {
-            name: identityName(profile),
-            wallets: walletList(connectTo),
-          })}
-        />
-      );
-    }
-    return <OwnToolsReadState state={readState} onRetry={retry} />;
-  }
-  return (
-    <OwnChainScope ruleVersion={data.ruleVersion}>
-      <ChainIdentitySession
-        wallet={wallet}
-        config={config}
-        principalId={identity.principalId}
-        sessionKey={data.session.data ?? null}
-        pendingKey={data.pendingSession.data ?? null}
-        note={<SigningWallet wallet={wallet} />}
-        onChanged={changed}
-      />
-      <ChainDelegationsLink />
-    </OwnChainScope>
-  );
-}
-
-/**
  * The Control tab: whether the identity is merged into another and its
  * groups for everyone; on your own identity also its signing rules,
  * recovery, devices and Auto-approve, read-only here, and this browser's
@@ -273,7 +211,9 @@ export default function UserPageControl({
             </p>
           ) : null}
         </div>
-        {isOwn ? <OwnControlChanges profile={profile} /> : null}
+        {isOwn && summary.ready ? (
+          <OwnControlChanges profile={profile} />
+        ) : null}
         <div className={IDENTITY_CARD_CLASS}>
           <ComingRow label={t(locale, "identityPage.control.groups")} />
           {isOwn ? (

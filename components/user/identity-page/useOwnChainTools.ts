@@ -1,46 +1,17 @@
 "use client";
 
-import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
-import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
-import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
-import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
 import {
   ownReadState,
   type OwnToolsState,
   walletsToConnect,
 } from "./OwnToolsLines";
+import { useManagedWallet } from "./useManagedWallet";
 import { readsChain } from "./useIdentityChain";
-
-/**
- * The wallet signed in, when the 6529 chain's own changes show on this
- * page: your identity on the chain, signed in with one of its wallets.
- */
-function useManagedWallet(
-  isOwn: boolean,
-  wallets: readonly string[],
-  identity: ChainIdentityRead | null
-): Hex | null {
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  const active = useChainIdentityActive();
-  const signedIn = address?.toLowerCase() ?? null;
-  const shows =
-    hydrated &&
-    isOwn &&
-    isChainIdentityEnabled() &&
-    active &&
-    identity !== null &&
-    signedIn !== null &&
-    wallets.includes(signedIn);
-  return shows ? (address as Hex) : null;
-}
 
 /**
  * Your own identity's changes on the 6529 chain, on its page, as
@@ -65,18 +36,7 @@ export function useOwnChainTools(profile: ApiIdentity) {
   const { connectedProfile } = useAuth();
   const isOwn = isOwnIdentity(connectedProfile, profile);
   const summary = useIdentityChainSummary(profile);
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  const active = useChainIdentityActive();
-  const wallet = useManagedWallet(
-    isOwn,
-    summary.wallets,
-    summary.chainIdentity
-  );
-  const chainOn = hydrated && isOwn && isChainIdentityEnabled() && active;
-  // The wallet signed in on your own page: the chain says which identity,
-  // if any, it is in.
-  const signedIn = chainOn && address ? (address as Hex) : null;
+  const { wallet, chainOn, signedIn } = useManagedWallet(isOwn, summary);
   const data = useChainIdentityData(signedIn ?? undefined);
   const read = data.identity.data ?? null;
   const joiner =
