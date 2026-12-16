@@ -52,6 +52,8 @@
   "identityPage.validators.notListed": "None of these validators is on this day’s list for the identity.",
   "identityPage.validators.kept": "The network kept the previous day’s list.",
   "identityPage.validators.noRoster": "This gateway cannot show which validators were on the list for this day.",
+  "identityPage.validators.refreshError": "The network could not refresh this record. You are seeing the last available result.",
+  "identityPage.validators.noDates": "None",
   "identityPage.validators.noDays": "This gateway has no daily signing records available. Missing records do not count as missed days.",
   "identityPage.validators.range": "Recorded award days from {from} to {to} UTC.",
   "identityPage.validators.partial": "Only part of the requested period from {from} to {to} is available. Missing records do not count as missed days.",

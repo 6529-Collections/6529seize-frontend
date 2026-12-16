@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger, formatUtcDateTime } from "@/i18n/format";
+import { formatInteger, formatUtcDateTime, formatList } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { unitsToDecimal } from "@/lib/identity-page/chainValues";
@@ -80,7 +81,10 @@ function Awards({ item }: { readonly item: ValidatorKey }) {
 function Coverage({ data }: { readonly data: Days }) {
   const locale = useBrowserLocale();
   const date = (d: number) => weekdayDate(locale, d * UTC_DAY);
-  const dates = (ds: number[]) => ds.map(date).join(" · ");
+  const dates = (ds: number[]) =>
+    ds.length
+      ? formatList(locale, ds.map(date), { type: "unit" })
+      : t(locale, "identityPage.validators.noDates");
   if (!data.held)
     return (
       <p className={text}>{t(locale, "identityPage.validators.noDays")}</p>
@@ -93,7 +97,7 @@ function Coverage({ data }: { readonly data: Days }) {
           to: date(data.held.to),
         })}
       </p>
-      {data.covered < data.to - data.from + 1 && (
+      {(data.held.from > data.from || data.held.to < data.to) && (
         <p className={text}>
           {t(locale, "identityPage.validators.partial", {
             from: date(data.from),
@@ -126,16 +130,45 @@ function Coverage({ data }: { readonly data: Days }) {
             </summary>
             <dl className="tw-m-0 tw-space-y-3">
               <IdentityFact label={t(locale, "identityPage.validators.signed")}>
-                {dates(k.signed) || "—"}
+                {dates(k.signed)}
               </IdentityFact>
               <IdentityFact label={t(locale, "identityPage.validators.missed")}>
-                {dates(k.missed) || "—"}
+                {dates(k.missed)}
               </IdentityFact>
             </dl>
           </details>
         )
       )}
     </>
+  );
+}
+
+export function useValidatorRetry(
+  success: boolean,
+  retry: () => void,
+  target: string
+) {
+  const requested = useRef(false);
+  useEffect(() => {
+    if (!success || !requested.current) return;
+    requested.current = false;
+    if (document.activeElement === document.body)
+      document.getElementById(target)?.focus();
+  }, [success, target]);
+  return () => {
+    const active = document.activeElement;
+    requested.current =
+      active instanceof HTMLButtonElement && active.matches(":focus-visible");
+    retry();
+  };
+}
+
+export function RefreshWarning() {
+  const locale = useBrowserLocale();
+  return (
+    <p className={text} role="status">
+      {t(locale, "identityPage.validators.refreshError")}
+    </p>
   );
 }
 
@@ -159,23 +192,49 @@ function ReadStatus({
 
 export default function ValidatorDetails({ record, cache, refresh }: Props) {
   const locale = useBrowserLocale();
+  // A new snapshot height alone must not close the dates someone is reading.
+  // The days route is not height-pinned. Reuse only the same identity's keys.
+  const scope = JSON.stringify([
+    ...cache,
+    record.read.network,
+    record.keys.map((k) => [k.keyId, k.code, k.status, k.wallet]),
+  ]);
   const options = { staleTime: 60000, retry: false };
   const roster = useQuery({
     ...options,
-    queryKey: [...cache, "roster", record.read.network, record.read.height],
-    queryFn: ({ signal }) => readDayRoster(record, signal),
+    queryKey: [...cache, "roster", scope, record.read.height],
+    queryFn: async ({ signal }) => ({
+      ...(await readDayRoster(record, signal)),
+      scope,
+    }),
+    placeholderData: (previous) =>
+      previous?.scope === scope && previous.day === record.day
+        ? previous
+        : undefined,
   });
   const days = useQuery({
     ...options,
-    queryKey: [
-      ...cache,
-      "days",
-      record.read.network,
-      record.read.height,
-      record.keys.map((k) => [k.keyId, k.status, k.wallet]),
-    ],
+    queryKey: [...cache, "days", scope],
     queryFn: ({ signal }) => readValidatorDays(record, signal),
+    refetchInterval: 300000,
   });
+  const retryRoster = useValidatorRetry(
+    roster.isSuccess,
+    () => {
+      if (
+        roster.error instanceof ChainGatewayError &&
+        roster.error.status === 409
+      )
+        refresh();
+      else void roster.refetch();
+    },
+    "validator-roster-result"
+  );
+  const retryDays = useValidatorRetry(
+    days.isSuccess,
+    () => void days.refetch(),
+    "validator-days-result"
+  );
   return (
     <>
       <IdentitySection
@@ -190,12 +249,17 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
               time: formatUtcDateTime(locale, record.read.time),
             })}
           </p>
-          {roster.data && !roster.error ? (
+          {roster.data && roster.isError && <RefreshWarning />}
+          {roster.data ? (
             <>
-              <p className={text}>
+              <p
+                tabIndex={-1}
+                id="validator-roster-result"
+                className={`${text} tw-scroll-mt-24 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
+              >
                 {roster.data.codes.length
                   ? t(locale, "identityPage.validators.listed", {
-                      codes: roster.data.codes.join(", "),
+                      codes: formatList(locale, roster.data.codes),
                     })
                   : t(locale, "identityPage.validators.notListed")}
               </p>
@@ -208,12 +272,7 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
           ) : (
             <ReadStatus
               error={roster.error}
-              retry={
-                roster.error instanceof ChainGatewayError &&
-                roster.error.status === 409
-                  ? refresh
-                  : () => void roster.refetch()
-              }
+              retry={retryRoster}
               unavailable={t(locale, "identityPage.validators.noRoster")}
             />
           )}
@@ -235,12 +294,19 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
         heading={t(locale, "identityPage.validators.days")}
       >
         <div className={`${IDENTITY_CARD_CLASS} tw-space-y-4`}>
-          {days.data && !days.error ? (
-            <Coverage data={days.data} />
+          {days.data && days.isError && <RefreshWarning />}
+          {days.data ? (
+            <div
+              id="validator-days-result"
+              tabIndex={-1}
+              className="tw-scroll-mt-24 tw-space-y-4 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            >
+              <Coverage data={days.data} />
+            </div>
           ) : (
             <ReadStatus
               error={days.error}
-              retry={() => void days.refetch()}
+              retry={retryDays}
               unavailable={t(locale, "identityPage.validators.noDays")}
             />
           )}

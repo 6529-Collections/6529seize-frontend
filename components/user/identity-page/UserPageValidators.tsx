@@ -11,7 +11,10 @@ import {
   unsupported,
   UTC_DAY,
 } from "@/lib/identity-page/validatorActivity";
-import ValidatorDetails from "./ValidatorDetails";
+import ValidatorDetails, {
+  RefreshWarning,
+  useValidatorRetry,
+} from "./ValidatorDetails";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
@@ -99,7 +102,9 @@ function ValidatorList({
   return (
     <div className="tw-space-y-4">
       <p
-        className="tw-m-0 tw-text-base tw-text-iron-200"
+        id="validator-count-result"
+        tabIndex={-1}
+        className="tw-m-0 tw-scroll-mt-24 tw-text-base tw-text-iron-200 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         data-validator-count={count}
       >
         {count === 0
@@ -203,8 +208,13 @@ function Activity({
     refetchInterval: 300000,
     retry: false,
   });
+  const retry = useValidatorRetry(
+    query.isSuccess,
+    () => void query.refetch(),
+    "validator-count-result"
+  );
   const record = query.data;
-  if (query.isError || !record)
+  if (!record)
     return (
       <>
         {fallback}
@@ -215,7 +225,7 @@ function Activity({
         ) : (
           <ChainReadState
             state={query.isError ? "error" : "reading"}
-            onRetry={() => void query.refetch()}
+            onRetry={retry}
           />
         )}
       </>
@@ -236,6 +246,7 @@ function Activity({
   return (
     <>
       <Overview>
+        {query.isError && <RefreshWarning />}
         <ValidatorList
           name={name}
           list={list}

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { render as mount, screen, within } from "@testing-library/react";
+import { act, render as mount, screen, within } from "@testing-library/react";
 import UserPageValidators from "@/components/user/identity-page/UserPageValidators";
 import {
   readsChain,
@@ -31,11 +31,14 @@ function render(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
-  return mount(ui, {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
-  });
+  return {
+    client,
+    ...mount(ui, {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }),
+  };
 }
 const identityOf = jest.mocked(useChainIdentityOf);
 const validatorsOf = jest.mocked(useIdentityValidators);
@@ -120,7 +123,7 @@ describe("UserPageValidators", () => {
         ],
       },
     });
-    const { container } = render(
+    const { container, client } = render(
       <UserPageValidators profile={apiIdentity("northlight")} />
     );
     expect(await screen.findByText("1,000.99")).toBeInTheDocument();
@@ -133,6 +136,82 @@ describe("UserPageValidators", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Missed 0/)).not.toBeInTheDocument();
     expect(container.querySelectorAll("[data-coming]")).toHaveLength(0);
+    get.mockRejectedValueOnce(new Error("refresh failed"));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(
+      await screen.findByText(/last available result/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("1,000.99")).toBeInTheDocument();
+  });
+
+  it("preserves an expanded record and keyboard focus when a finalized height advances", async () => {
+    const identity = chainIdentity("northlight");
+    identityOf.mockReturnValue(settled(identity) as never);
+    validatorsOf.mockReturnValue(settled(NORTH_VALIDATORS) as never);
+    const read = {
+      network: "0x" + "aa".repeat(32),
+      height: 700,
+      time: 1797405120000,
+    };
+    const key = {
+      keyId: "0x" + "bb".repeat(32),
+      code: "ab123456",
+      share: 10000,
+      namedDay: 20781,
+      status: "named",
+      awards: null,
+    };
+    const data = {
+      principalId: identity.principalId,
+      count: 1,
+      standsFor: null,
+      identityAccount: null,
+      wallets: [{ wallet: identity.primary, runs: true, keys: [key] }],
+    };
+    get
+      .mockResolvedValueOnce({ read, data })
+      .mockResolvedValue({ read: { ...read, height: 701 }, data });
+    days.mockResolvedValue({
+      read,
+      data: {
+        principalId: identity.principalId,
+        from: 20800,
+        to: 20802,
+        held: { from: 20800, to: 20802 },
+        gaps: [20801],
+        keys: [
+          {
+            ...key,
+            wallet: identity.primary,
+            listed: 1,
+            signed: [20800],
+            missed: [],
+          },
+        ],
+      },
+    });
+    roster.mockRejectedValue(
+      new ChainGatewayError(404, "not_found", "unsupported")
+    );
+    const { client } = render(
+      <UserPageValidators profile={apiIdentity("northlight")} />
+    );
+    const summary = await screen.findByText(/Signed 1/);
+    summary.click();
+    summary.focus();
+    expect(await screen.findByText("None")).toBeVisible();
+    expect(screen.queryByText(/Only part/)).not.toBeInTheDocument();
+    await act(async () => {
+      await client.refetchQueries({
+        predicate: (q) => q.queryKey.length === 5,
+      });
+    });
+    expect(summary).toHaveFocus();
+    expect(screen.getByText("None")).toBeVisible();
+    expect(days).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it("never substitutes a different wallet identity when the profile ID is known", async () => {
