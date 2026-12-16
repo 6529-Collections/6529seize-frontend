@@ -96,7 +96,7 @@ describe("XtdhRecordNotice", () => {
     expect(
       await screen.findByRole("region", { name: "Your xTDH record" })
     ).toBeInTheDocument();
-    expect(screen.getByText("xTDH is being retired.")).toBeInTheDocument();
+    expect(screen.getByText("xTDH is retired.")).toBeInTheDocument();
     expect(
       screen.getByText(
         "Your record lists your xTDH totals, the grants you made and the xTDH on each token you hold."
@@ -142,11 +142,25 @@ describe("XtdhRecordNotice", () => {
   );
 
   it("shows nothing when you have no xTDH", async () => {
-    mockedFetch.mockResolvedValue(zeroStats);
+    mockedFetch
+      .mockResolvedValueOnce(zeroStats)
+      .mockResolvedValueOnce({ count: 0 });
     renderNotice();
 
-    await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId("xtdh-record-notice")).not.toBeInTheDocument();
+  });
+
+  it("offers a grant history even when all totals are zero", async () => {
+    mockedFetch
+      .mockResolvedValueOnce(zeroStats)
+      .mockResolvedValueOnce({ count: 1 });
+    renderNotice();
+    expect(await screen.findByTestId("xtdh-record-notice")).toBeInTheDocument();
+    expect(mockedFetch).toHaveBeenLastCalledWith({
+      endpoint: "xtdh/grants",
+      params: { grantor: "alice", page: "1", page_size: "1" },
+    });
   });
 
   it("shows nothing when your xTDH stats can't load", async () => {
@@ -160,9 +174,7 @@ describe("XtdhRecordNotice", () => {
   it("hides again when a later read of your stats fails", async () => {
     mockedFetch.mockResolvedValue({ ...zeroStats, xtdh: 3 });
     const client = renderNotice();
-    expect(
-      await screen.findByTestId("xtdh-record-notice")
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId("xtdh-record-notice")).toBeInTheDocument();
 
     mockedFetch.mockRejectedValue(new Error("Not found"));
     await act(async () => {

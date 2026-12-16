@@ -10,8 +10,6 @@ export default function AppSidebarUserStats({
   handle,
   tdh,
   tdh_rate,
-  xtdh,
-  xtdh_rate,
   rep,
   cic,
   profileId,
@@ -19,8 +17,6 @@ export default function AppSidebarUserStats({
   readonly handle: string;
   readonly tdh: number;
   readonly tdh_rate: number;
-  readonly xtdh: number;
-  readonly xtdh_rate: number;
   readonly rep: number;
   readonly cic: number;
   readonly profileId: string | null | undefined;
@@ -48,8 +44,6 @@ export default function AppSidebarUserStats({
         handle={handle}
         tdh={tdh}
         tdh_rate={tdh_rate}
-        xtdh={xtdh}
-        xtdh_rate={xtdh_rate}
         rep={rep}
         cic={cic}
         followersCount={followers}

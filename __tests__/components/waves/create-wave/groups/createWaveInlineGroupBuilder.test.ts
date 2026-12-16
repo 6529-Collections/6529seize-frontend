@@ -126,12 +126,12 @@ describe("createWaveInlineGroupBuilder", () => {
     });
 
     expect(summary.parts).toEqual([
-      "TDH + xTDH at least 1,000",
+      "TDH at least 1,000",
       "xTDH grant for Art, Light and Life",
       "2 explicitly included users",
     ]);
     expect(summary.text).toBe(
-      "TDH + xTDH at least 1,000, xTDH grant for Art, Light and Life, and 2 explicitly included users"
+      "TDH at least 1,000, xTDH grant for Art, Light and Life, and 2 explicitly included users"
     );
   });
 

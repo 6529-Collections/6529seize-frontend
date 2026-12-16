@@ -38,9 +38,9 @@ no standalone Network Groups page.
 
 1. Open `/network` and select `Filter`.
 2. Choose `Identities`, `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`,
-   `Collection Access`, or `xTDH Grant` from the left-side list on desktop.
+   or `Collection Access` from the left-side list on desktop.
    On phones and touch tablets, the sheet opens with a vertical list of all
-   eight criteria. Scroll down the list if needed, then select a row to open
+   seven criteria. Scroll down the list if needed, then select a row to open
    its editor. `Back` returns to the list and preserves the draft; configured
    rows have a checkmark. The editor scrolls independently above the summary
    and primary action. `Close` dismisses the sheet.

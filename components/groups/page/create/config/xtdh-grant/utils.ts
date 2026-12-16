@@ -34,10 +34,6 @@ export const getGrantStatusLabel = ({
   return status;
 };
 
-export const isSelectableNonGrantedStatus = (
-  status: ApiXTdhGrantStatus
-): boolean => status !== ApiXTdhGrantStatus.Granted;
-
 export const toShortGrantId = (grantId: string): string => {
   const normalizedGrantId = grantId.trim();
   if (normalizedGrantId.length <= 16) {

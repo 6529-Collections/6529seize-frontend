@@ -98,7 +98,7 @@ beforeEach(() => {
   }));
 });
 
-it("opens the mobile list with all eight criteria and readiness guidance on demand", async () => {
+it("opens the mobile list with seven active criteria and readiness guidance on demand", async () => {
   const user = userEvent.setup();
   renderPanel();
   expect(screen.queryByText("Before editing")).not.toBeInTheDocument();
@@ -119,7 +119,6 @@ it("opens the mobile list with all eight criteria and readiness guidance on dema
     "Rep",
     "Required NFTs",
     "Collection Access",
-    "xTDH Grant",
   ]);
   expect(screen.queryByRole("region")).not.toBeInTheDocument();
   expect(
@@ -189,12 +188,13 @@ it("preserves common criteria while visiting advanced criteria and submits the e
     "10"
   );
   await openCriterion(user, "TDH");
+  expect(screen.queryByRole("tab", {name: /xTDH/})).toBeNull();
   await user.type(
-    screen.getByRole("spinbutton", { name: "TDH + xTDH at least" }),
+    screen.getByRole("spinbutton", { name: "TDH at least" }),
     "100"
   );
   expect(
-    screen.getByRole("spinbutton", { name: "TDH + xTDH at least" })
+    screen.getByRole("spinbutton", { name: "TDH at least" })
   ).toHaveValue(100);
   await openCriterion(user, "Identities");
   expect(screen.getByRole("region", { name: "Identities" })).toBeVisible();
@@ -239,7 +239,7 @@ it("preserves common criteria while visiting advanced criteria and submits the e
       is_private: false,
       group: expect.objectContaining({
         level: { min: 10, max: null },
-        tdh: { min: 100, max: null, inclusion_strategy: "BOTH" },
+        tdh: { min: 100, max: null, inclusion_strategy: "TDH" },
       }),
     })
   );

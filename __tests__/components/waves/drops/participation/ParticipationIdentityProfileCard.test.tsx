@@ -128,7 +128,7 @@ describe("ParticipationIdentityProfileCard", () => {
     expect(screen.queryByText("2 submissions")).not.toBeInTheDocument();
   });
 
-  it("keeps the four stat links with their existing destinations", () => {
+  it("keeps TDH, NIC and Rep links without a retired xTDH link", () => {
     render(
       <ParticipationIdentityProfileCard profile={buildProfile() as any} />
     );
@@ -149,10 +149,7 @@ describe("ParticipationIdentityProfileCard", () => {
       "href",
       "/simo/collected"
     );
-    expect(getStatLink("xTDH")).toHaveAttribute(
-      "href",
-      "/simo/xtdh"
-    );
+    expect(screen.queryByRole("link", { name: /xTDH/ })).toBeNull();
     expect(getStatLink("NIC")).toHaveAttribute(
       "href",
       "/simo"
