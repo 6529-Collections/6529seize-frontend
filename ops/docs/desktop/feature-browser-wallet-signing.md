@@ -87,7 +87,7 @@ your browser wallet too:
   later. See below.
 - Pausing a decision's results, resuming them (which also cancels a pause that
   hasn't started) and archiving a decision, by a manager of the decision's
-  wave on the 6529 Network, in 6529 Desktop 0.1.0-rc.7 and later. See below.
+  wave on the 6529 Network, in 6529 Desktop 0.1.0-rc.8 and later. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change, the browser page shows:
@@ -272,19 +272,10 @@ signed. 6529 Desktop says the browser page would not sign it, and the decision
 page says this version of 6529 Desktop can't sign the request: update 6529
 Desktop, or open the decision on 6529.io in a web browser.
 
-Ship order for these three:
-
-1. This website change merges. It removes the decision page's refusal in 6529
-   Desktop in its own commit.
-2. The 6529 Desktop change that forwards them merges. It builds on the 6529
-   Desktop entry edit change, since this table also holds `SubmissionEdit`.
-3. After both merge, 0.1.0-rc.7 is built with the website pinned at a 6529.io
-   production commit that has both.
-
-Released 6529 Desktop builds keep their own website copy and table, so they
-don't send these: use 6529.io in a web browser. 6529.io can deploy at any
-time. If 0.1.0-rc.7 ships without them, the lines here and in the help that
-say they go to the browser page from 0.1.0-rc.7 come out.
+The combined 0.1.0-rc.8 release candidate needs both the website and 6529
+Desktop to list the same signatures. Older builds keep their own website
+copy and cannot send these requests. Open 6529.io in a web browser to sign
+them instead.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and group or decision settings are not sent this way: they show
