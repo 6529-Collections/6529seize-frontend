@@ -314,6 +314,11 @@ export async function writeChainPollCreate(
       MAX_OPEN_POLLS,
       signal
     ));
+  if (open === null) {
+    return refuse(
+      "We couldn't verify how many polls are open in this wave. Nothing was signed."
+    );
+  }
   if (open >= MAX_OPEN_POLLS) {
     refuse(TOO_MANY_OPEN);
   }
