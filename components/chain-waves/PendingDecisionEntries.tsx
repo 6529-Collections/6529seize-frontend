@@ -96,7 +96,7 @@ function syncListedEntries({
           controller.signal.aborted ||
           drop.wave.id !== waveId ||
           drop.id.toLowerCase() !== id ||
-          drop.chain_id?.toLowerCase() !== id
+          (drop.chain_id !== null && drop.chain_id?.toLowerCase() !== id)
         )
           return;
         await processIncomingDrop(drop, ProcessIncomingDropType.DROP_INSERT, {

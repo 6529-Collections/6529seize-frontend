@@ -105,21 +105,40 @@ it.each(["sender", "third-party"])(
   }
 );
 
-it("recovers exactly one authorized official row when the socket is late", async () => {
+it.each([entry.chain_id, null])(
+  "recovers exactly one authorized official row when the socket is late (chain_id %s)",
+  async (chainId) => {
+    mockRead.mockResolvedValueOnce(block).mockResolvedValue(replacement);
+    const drop = {
+      id: entry.chain_id,
+      chain_id: chainId,
+      wave: { id: "wave" },
+    };
+    expect(pendingEntries(block, "wave", "decision", [drop])).toEqual([]);
+    mockDrop.mockResolvedValueOnce(drop);
+    const view = setup();
+    await screen.findByText("Blue");
+    await view.refresh();
+    await waitFor(() => expect(mockInsert).toHaveBeenCalledTimes(1));
+    await view.refresh();
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Blue")).toBeNull();
+    view.dispose();
+  }
+);
+
+it.each([
+  { id: entry.chain_id, chain_id: id("ce"), wave: { id: "wave" } },
+  { id: id("ce"), chain_id: null, wave: { id: "wave" } },
+  { id: entry.chain_id, chain_id: null, wave: { id: "other" } },
+])("rejects an inconsistent official row %j", async (drop) => {
   mockRead.mockResolvedValueOnce(block).mockResolvedValue(replacement);
-  const drop = {
-    id: entry.chain_id,
-    chain_id: entry.chain_id,
-    wave: { id: "wave" },
-  };
   mockDrop.mockResolvedValueOnce(drop);
   const view = setup();
   await screen.findByText("Blue");
   await view.refresh();
-  await waitFor(() => expect(mockInsert).toHaveBeenCalledTimes(1));
-  await view.refresh();
-  expect(mockInsert).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText("Blue")).toBeNull();
+  await waitFor(() => expect(mockDrop).toHaveBeenCalledTimes(1));
+  expect(mockInsert).not.toHaveBeenCalled();
   view.dispose();
 });
 

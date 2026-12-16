@@ -103,7 +103,7 @@ export const WaveLeaderboardDrops: React.FC<WaveLeaderboardDropsProps> = ({
   }, [refetch]);
 
   const preview =
-    wave.chain_id &&
+    Boolean(wave.chain_id) &&
     !additionalActionOnly &&
     minPrice === undefined &&
     maxPrice === undefined;

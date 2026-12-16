@@ -99,7 +99,7 @@ export const WaveLeaderboardGrid: React.FC<WaveLeaderboardGridProps> = ({
     useWaveLeaderboardVotingModal(drops, scrollContainerRef);
 
   const preview =
-    wave.chain_id && minPrice === undefined && maxPrice === undefined;
+    Boolean(wave.chain_id) && minPrice === undefined && maxPrice === undefined;
   const pending = preview ? (
     <PendingDecisionEntries waveId={wave.id} listed={drops} />
   ) : null;
