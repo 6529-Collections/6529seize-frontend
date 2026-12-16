@@ -70,6 +70,18 @@ export function useProxyTdhWrite(principalId: Hex | null) {
   }, [queryClient]);
   const action = useChainAction(reread, { onMove: reread, wallet: address });
   const { prepare } = action;
+  const returnTo = useRef<HTMLElement | null>(null);
+  const locked =
+    action.busy ||
+    mayStillGoIn(action.state) ||
+    action.state.kind === "confirm";
+  useEffect(() => {
+    if (locked || !returnTo.current) return;
+    const trigger = returnTo.current;
+    returnTo.current = null;
+    if (document.activeElement === document.body && trigger.isConnected)
+      trigger.focus();
+  }, [locked]);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -85,6 +97,10 @@ export function useProxyTdhWrite(principalId: Hex | null) {
       next: ProxyTdhWriteTarget,
       build: (wallet: Hex) => Promise<ProxyTdhBuilt> | ProxyTdhBuilt
     ) => {
+      returnTo.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       setTarget(next);
       setNote([]);
       void prepare(async () => {
@@ -162,10 +178,7 @@ export function useProxyTdhWrite(principalId: Hex | null) {
     target,
     note,
     /** While a change is on its way or waits to be signed, nothing else starts. */
-    locked:
-      action.busy ||
-      mayStillGoIn(action.state) ||
-      action.state.kind === "confirm",
+    locked,
   } as const;
 }
 

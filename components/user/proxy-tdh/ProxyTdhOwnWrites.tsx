@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
@@ -12,7 +12,7 @@ import type { PtdhGrant } from "@/lib/chain-ptdh/gateway";
 import { readIdentityFacts } from "@/lib/chain-ptdh/grantReads";
 import { isLive, giverWords, partyWords } from "@/lib/chain-ptdh/words";
 import ProxyTdhGrantForm from "./ProxyTdhGrantForm";
-import ProxyTdhWriteStatus from "./ProxyTdhWriteStatus";
+import ProxyTdhWriteStatus, { ProxyTdhProgress } from "./ProxyTdhWriteStatus";
 import ProxyTdhRowActions from "./ProxyTdhRowActions";
 import { useProxyTdhWrite, type ProxyTdhWrite } from "./useProxyTdhWrite";
 
@@ -100,10 +100,7 @@ export default function ProxyTdhOwnWrites({
         wallet={wallet}
         write={write}
       />
-      {(rowMissing ||
-        (write.target?.op === "PTDH_REVOKE" &&
-          write.state.kind !== "confirm" &&
-          write.state.kind !== "preparing")) && (
+      {rowMissing && (
         <ProxyTdhWriteStatus
           locale={locale}
           op={write.target.op}
@@ -131,39 +128,57 @@ export function ProxyTdhGrantPanel({
   readonly write: ProxyTdhWrite;
 }) {
   const [open, setOpen] = useState(false);
-  if (open) {
-    return (
-      <>
-        <ProxyTdhGrantForm
-          locale={locale}
-          principalId={principalId}
-          wallet={wallet}
-          write={write}
-          onClose={() => setOpen(false)}
-        />
-        {write.target?.op === "PTDH_GRANT" && (
-          <ProxyTdhWriteStatus
-            locale={locale}
-            op="PTDH_GRANT"
-            state={write.state}
-            note={write.note}
-            onConfirm={() => void write.confirm()}
-            onCancel={write.cancel}
-          />
-        )}
-      </>
-    );
-  }
+  const toggle = useRef<HTMLButtonElement>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const changed = useRef(false);
+  useEffect(() => {
+    if (!changed.current) return;
+    changed.current = false;
+    if (open) container.current?.querySelector("h3")?.focus();
+    else toggle.current?.focus();
+  }, [open]);
+  const change = (next: boolean) => {
+    changed.current = true;
+    setOpen(next);
+  };
   return (
-    <div>
-      <Button
-        variant="primary"
-        size="sm"
-        disabled={write.locked}
-        onClick={() => setOpen(true)}
-      >
-        {t(locale, "proxyTdh.grant.open")}
-      </Button>
+    <div ref={container}>
+      <ProxyTdhProgress
+        locale={locale}
+        op={write.target?.op}
+        state={write.state}
+      />
+      {open ? (
+        <>
+          <ProxyTdhGrantForm
+            locale={locale}
+            principalId={principalId}
+            wallet={wallet}
+            write={write}
+            onClose={() => change(false)}
+          />
+          {write.target?.op === "PTDH_GRANT" && (
+            <ProxyTdhWriteStatus
+              locale={locale}
+              op="PTDH_GRANT"
+              state={write.state}
+              note={write.note}
+              onConfirm={() => void write.confirm()}
+              onCancel={write.cancel}
+            />
+          )}
+        </>
+      ) : (
+        <Button
+          ref={toggle}
+          variant="primary"
+          size="sm"
+          disabled={write.locked}
+          onClick={() => change(true)}
+        >
+          {t(locale, "proxyTdh.grant.open")}
+        </Button>
+      )}
     </div>
   );
 }

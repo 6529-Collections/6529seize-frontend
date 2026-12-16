@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { formatInteger } from "@/i18n/format";
 import { useId, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import {
@@ -220,19 +221,13 @@ export default function ProxyTdhGrantForm({
               aria-describedby={toNote === null ? undefined : ids.toNote}
               onChange={(event) => setToText(event.target.value)}
             />
-            {toNote !== null && (
-              <p
-                id={ids.toNote}
-                className={CHAIN_HINT_CLASS}
-                aria-live="polite"
-              >
-                {toNote}
-              </p>
-            )}
+            <p id={ids.toNote} className={CHAIN_HINT_CLASS} aria-live="polite">
+              {toNote}
+            </p>
             {read?.instead !== undefined && (
               <button
                 type="button"
-                className="tw-mt-1.5 tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
+                className="tw-mt-1.5 tw-min-h-6 tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
                 onClick={() => setToText(read.instead ?? "")}
               >
                 {t(locale, "proxyTdh.grant.toInstead", { name: read.instead })}
@@ -264,7 +259,7 @@ export default function ProxyTdhGrantForm({
             {!more && (
               <button
                 type="button"
-                className="tw-mt-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
+                className="tw-mt-2 tw-min-h-6 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
                 onClick={() => setMore(true)}
               >
                 {t(locale, "proxyTdh.grant.more")}
@@ -297,15 +292,13 @@ export default function ProxyTdhGrantForm({
                   }
                   onChange={(event) => setObjectText(event.target.value)}
                 />
-                {objectNote !== null && (
-                  <p
-                    id={ids.objectNote}
-                    className={CHAIN_HINT_CLASS}
-                    aria-live="polite"
-                  >
-                    {objectNote}
-                  </p>
-                )}
+                <p
+                  id={ids.objectNote}
+                  className={CHAIN_HINT_CLASS}
+                  aria-live="polite"
+                >
+                  {objectNote}
+                </p>
               </div>
             )}
             {kind === "everything" && (
@@ -331,7 +324,10 @@ export default function ProxyTdhGrantForm({
                   tooMany.kind === "grants"
                     ? "proxyTdh.grant.tooManyGrants"
                     : "proxyTdh.grant.tooManyNarrow",
-                  { have: tooMany.have, most: tooMany.most }
+                  {
+                    have: formatInteger(locale, tooMany.have),
+                    most: formatInteger(locale, tooMany.most),
+                  }
                 )}
               </p>
             )}
@@ -456,6 +452,7 @@ function Panel({
         <div>
           <h3
             id={headingId}
+            tabIndex={-1}
             className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100"
           >
             {t(locale, "proxyTdh.grant.heading")}

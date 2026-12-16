@@ -59,6 +59,8 @@ test("whole amounts never pass through a floating point number", () => {
   expect(parseTdhAmount("9,007,199,254,740,993")).toEqual({
     value: 9007199254740993n,
   });
+  expect(parseTdhAmount("12.000", "de-DE")).toEqual({ value: 12000n });
+  expect(parseTdhAmount("12,000", "de-DE")).toEqual({ problem: "format" });
   expect(parseTdhAmount("0")).toEqual({ problem: "least" });
   expect(parseTdhAmount("18446744073709551616")).toEqual({ problem: "most" });
   for (const text of ["1e6", "12,34", "5.9", "-1"])

@@ -130,7 +130,7 @@ const refused = (
   message: string,
   values: Readonly<Record<string, string>> = {}
 ): ChainOperationError =>
-  new ChainOperationError("rejected", message, null, values);
+  new ChainOperationError("rejected", message, "PTDH_INVALID", values);
 
 /** Code-unit order, which is byte order for lowercase hex of one length. */
 const byBytes = (a: string, b: string): number => {
@@ -452,10 +452,8 @@ export interface PtdhEndSetInput {
 
 /**
  * Whether `actor` is the proxy: the identity that holds the grant, or the
- * wallet that holds it on its own, signing as itself. A wallet that holds
- * it and is bound to the actor's identity is the proxy as well; the
- * caller lists only grants this identity's wallets hold, and the chain
- * checks the binding.
+ * wallet that holds it on its own. For wallet grants require the exact
+ * holding wallet to sign, including when it belongs to an identity.
  */
 function isProxy(actor: PtdhActor, grantee: PtdhParty): boolean {
   if (grantee.kind === "identity") {
@@ -463,9 +461,6 @@ function isProxy(actor: PtdhActor, grantee: PtdhParty): boolean {
       actor.principal !== null &&
       idOf(grantee.principalId) === idOf(actor.principal)
     );
-  }
-  if (actor.principal !== null) {
-    return true;
   }
   return (
     actor.signer.kind === "wallet" &&

@@ -23,6 +23,7 @@ import { dayText, listWords, scopeWords, shortOf, tdhText } from "./words";
 
 /** The chain's proxy TDH refusals this page words itself. */
 const REFUSALS: ReadonlySet<string> = new Set([
+  "PTDH_INVALID",
   "PTDH_RATE_INVALID",
   "PTDH_RATE_CATEGORY",
   "PTDH_RATE_TARGET",
@@ -98,16 +99,8 @@ export function signStopText(
   }
 }
 
-/** The rating families a scope counts in, in words: "REP and NIC". */
-function ratingWords(
-  locale: SupportedLocale,
-  families: PtdhScope["families"]
-): string[] {
-  return [
-    families.rep ? t(locale, "proxyTdh.words.rep") : null,
-    families.nic ? t(locale, "proxyTdh.words.nic") : null,
-    families.waveRep ? t(locale, "proxyTdh.words.waveRep") : null,
-  ].filter((word): word is string => word !== null);
+function coversRatings(families: PtdhScope["families"]): boolean {
+  return families.rep || families.nic || families.waveRep;
 }
 
 /**
@@ -136,31 +129,10 @@ export function grantSentences(
   if (input.scope.families.decisions) {
     out.push(t(locale, "proxyTdh.grant.doesVotes", { amount }));
   }
-  const rates = ratingWords(locale, input.scope.families);
-  if (rates.length > 0) {
-    out.push(
-      t(
-        locale,
-        rates.length > 1
-          ? "proxyTdh.grant.doesRatesMany"
-          : "proxyTdh.grant.doesRatesOne",
-        { matters: listWords(locale, rates), amount }
-      )
-    );
-  }
+  if (coversRatings(input.scope.families))
+    out.push(t(locale, "proxyTdh.grant.doesRates", { amount }));
   out.push(t(locale, "proxyTdh.grant.doesEnd"));
   return out;
-}
-
-/** What the proxy can no longer do with a grant: vote, rate, or both. */
-function lostVerbs(locale: SupportedLocale, grant: PtdhGrant): string {
-  const { families } = grant.scope;
-  const vote = families.decisions;
-  const rate = families.rep || families.nic || families.waveRep;
-  if (vote && rate) {
-    return t(locale, "proxyTdh.end.verb.voteOrRate");
-  }
-  return t(locale, vote ? "proxyTdh.end.verb.vote" : "proxyTdh.end.verb.rate");
 }
 
 /**
@@ -181,21 +153,19 @@ export function endSentences(
   const { grant, name } = input;
   const amount = tdhText(locale, grant.amount);
   const scope = scopeWords(locale, grant.scope);
-  const verbs = lostVerbs(locale, grant);
+
   const { families } = grant.scope;
-  const rates = ratingWords(locale, families);
+  const rates = coversRatings(families);
   if (input.side === "held") {
     return [
       t(locale, "proxyTdh.end.held", { amount, name, scope }),
-      t(locale, "proxyTdh.end.heldLoses", { verbs }),
-      ...(rates.length > 0
-        ? [t(locale, "proxyTdh.end.heldRatingsStay", { name })]
-        : []),
+      t(locale, "proxyTdh.end.heldLoses"),
+      ...(rates ? [t(locale, "proxyTdh.end.heldRatingsStay", { name })] : []),
     ];
   }
   const out = [
     t(locale, "proxyTdh.end.granted", { amount, name, scope }),
-    t(locale, "proxyTdh.end.grantedLoses", { name, verbs }),
+    t(locale, "proxyTdh.end.grantedLoses", { name }),
   ];
   if (families.decisions && !grant.votesEnded) {
     out.push(
@@ -207,16 +177,8 @@ export function endSentences(
       )
     );
   }
-  if (rates.length > 0) {
-    out.push(
-      t(
-        locale,
-        rates.length > 1
-          ? "proxyTdh.end.ratesBackMany"
-          : "proxyTdh.end.ratesBackOne",
-        { matters: listWords(locale, rates) }
-      )
-    );
+  if (rates) {
+    out.push(t(locale, "proxyTdh.end.ratesBack"));
     out.push(t(locale, "proxyTdh.end.ratingsStay"));
   }
   return out;

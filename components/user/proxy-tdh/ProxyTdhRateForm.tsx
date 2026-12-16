@@ -20,7 +20,11 @@ import {
   readRecipient,
   readScopeObject,
 } from "@/lib/chain-ptdh/grantReads";
-import { objectRefOf, recipientOf } from "@/lib/chain-ptdh/grantRules";
+import {
+  objectRefOf,
+  recipientOf,
+  parseTdhAmount,
+} from "@/lib/chain-ptdh/grantRules";
 import type { PtdhActor } from "@/lib/chain-ptdh/ops";
 import {
   ptdhRateRequest,
@@ -30,6 +34,19 @@ import {
 import { assertPtdhRateValue, readPtdhRate } from "@/lib/chain-ptdh/rateReads";
 import { ptdhFailureText } from "@/lib/chain-ptdh/writeWords";
 import type { ProxyTdhWrite } from "./useProxyTdhWrite";
+
+function ratingProblem(value: bigint | null, current: bigint) {
+  if (value === null) return "proxyTdh.rate.invalid";
+  if (value === current) return "proxyTdh.refused.PTDH_RATE_UNCHANGED";
+  return "proxyTdh.refused.PTDH_RATE_VALUE";
+}
+
+function parseRating(text: string, locale: SupportedLocale) {
+  const normalized = text.trim().replace(/^−/, "-");
+  const parsed = parseTdhAmount(normalized.replace(/^-/, ""), locale);
+  if ("problem" in parsed) return parsed.problem === "least" ? 0n : null;
+  return normalized.startsWith("-") ? -parsed.value : parsed.value;
+}
 
 type Matter = PtdhRateTarget["matter"];
 interface Selection {
@@ -118,9 +135,7 @@ export default function ProxyTdhRateForm({
     retry: false,
   });
   const shown = result.isError || result.isFetching ? null : result.data;
-  const value = /^-?\d{1,16}$/.test(amount.trim())
-    ? BigInt(amount.trim())
-    : null;
+  const value = parseRating(amount, locale);
   const n = (v: bigint) => formatDecimalString(locale, v.toString());
   const valid =
     shown &&
@@ -149,9 +164,9 @@ export default function ProxyTdhRateForm({
           value,
         }),
         note: [
-          t(locale, "proxyTdh.rate.confirm", {
+          t(locale, `proxyTdh.rate.confirm.${target.matter}`, {
             name,
-            matter: t(locale, `proxyTdh.grant.kind.${target.matter}`),
+
             target: selection.text,
             was: n(facts.current),
             value: n(value),
@@ -279,7 +294,7 @@ export default function ProxyTdhRateForm({
                   className={CHAIN_INPUT_CLASS}
                   id={id}
                   type="text"
-                  maxLength={17}
+                  maxLength={22}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   aria-invalid={amount !== "" && !valid}
@@ -288,8 +303,14 @@ export default function ProxyTdhRateForm({
                 <p id={`${id}-hint`} className={CHAIN_HINT_CLASS}>
                   {t(locale, "proxyTdh.rate.range", {
                     current: n(shown.facts.current),
+                    min: n(-shown.facts.maxMagnitude),
                     max: n(shown.facts.maxMagnitude),
                   })}
+                  <span className="tw-block tw-text-error" aria-live="polite">
+                    {amount !== "" &&
+                      !valid &&
+                      t(locale, ratingProblem(value, shown.facts.current))}
+                  </span>
                 </p>
               </>
             )}

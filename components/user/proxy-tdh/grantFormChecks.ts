@@ -1,3 +1,4 @@
+import { formatInteger } from "@/i18n/format";
 import type { Hex } from "viem";
 import type { GrantScope } from "@/lib/chain/codec/ops";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -244,12 +245,14 @@ export function checkAmount(
   room: bigint | null
 ) {
   // How much.
-  const amount = parseTdhAmount(amountText);
+  const amount = parseTdhAmount(amountText, locale);
   let amountNote: string | null = null;
   let amountValue: bigint | null = null;
   if ("problem" in amount) {
     if (amount.problem !== "empty") {
-      amountNote = t(locale, AMOUNT_PROBLEM[amount.problem]);
+      amountNote = t(locale, AMOUNT_PROBLEM[amount.problem], {
+        example: formatInteger(locale, 5000),
+      });
     }
   } else if (room !== null && amount.value > room) {
     amountNote = t(locale, "proxyTdh.grant.amountOver", {

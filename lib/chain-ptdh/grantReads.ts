@@ -58,7 +58,8 @@ export async function readIdentityFacts(
   if (identity?.principalId.toLowerCase() !== principalId.toLowerCase()) {
     throw new ChainOperationError(
       "rejected",
-      "The 6529 Network didn't answer for this identity. Try again."
+      "The 6529 Network didn't answer for this identity. Try again.",
+      "PTDH_CHANGED"
     );
   }
   return {

@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { Hex } from "viem";
 import { GRANT_SCOPE_FLAG, type GrantScope } from "@/lib/chain/codec/ops";
 import { normalizeHandle } from "@/lib/chain-identity/identityOps";
@@ -323,9 +324,10 @@ export function dayOfDate(text: string): number | null {
     : null;
 }
 
-/** An amount of TDH as typed: a whole number, thousands commas allowed. */
+/** An amount of TDH as typed: a whole number, localized grouping allowed. */
 export function parseTdhAmount(
-  text: string
+  text: string,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ):
   | { readonly value: bigint }
   | { readonly problem: "empty" | "format" | "least" | "most" } {
@@ -333,7 +335,10 @@ export function parseTdhAmount(
   if (typed === "") {
     return { problem: "empty" };
   }
-  const groups = typed.split(",");
+  const separator = new Intl.NumberFormat(locale)
+    .formatToParts(10000)
+    .find((part) => part.type === "group")?.value;
+  const groups = separator ? typed.split(separator) : [typed];
   if (
     !groups.every((part, index) => {
       if (groups.length === 1) return /^\d+$/.test(part);
@@ -342,7 +347,7 @@ export function parseTdhAmount(
   ) {
     return { problem: "format" };
   }
-  const value = BigInt(typed.replaceAll(",", ""));
+  const value = BigInt(groups.join(""));
   if (value < 1n) {
     return { problem: "least" };
   }

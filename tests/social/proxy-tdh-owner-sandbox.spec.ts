@@ -11,6 +11,8 @@ test.skip(
   "Needs the local identity signing build."
 );
 
+test.use({ devRoutes: ["/playwright/proxy"] });
+
 const gateway = "http://localhost:4397";
 const wallet = (
   process.env["DEV_MODE_WALLET_ADDRESS"] ??

@@ -229,19 +229,16 @@ export default function ProxyTdhRowActions({
           </div>
         </form>
       )}
-      {mine &&
-        (write.target.op !== "PTDH_REVOKE" ||
-          write.state.kind === "confirm" ||
-          write.state.kind === "preparing") && (
-          <ProxyTdhWriteStatus
-            locale={locale}
-            op={write.target.op}
-            state={write.state}
-            note={write.note}
-            onConfirm={() => void write.confirm()}
-            onCancel={write.cancel}
-          />
-        )}
+      {mine && (
+        <ProxyTdhWriteStatus
+          locale={locale}
+          op={write.target.op}
+          state={write.state}
+          note={write.note}
+          onConfirm={() => void write.confirm()}
+          onCancel={write.cancel}
+        />
+      )}
     </div>
   );
 }

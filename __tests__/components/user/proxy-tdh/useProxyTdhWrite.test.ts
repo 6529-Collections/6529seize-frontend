@@ -3,7 +3,11 @@ import { useProxyTdhWrite } from "@/components/user/proxy-tdh/useProxyTdhWrite";
 import { ptdhRevokeRequest } from "@/lib/chain-ptdh/ops";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
-import { ptdhSignStop, walletRulesOf } from "@/lib/chain-ptdh/signRules";
+import {
+  identityRulesOf,
+  ptdhSignStop,
+  walletRulesOf,
+} from "@/lib/chain-ptdh/signRules";
 import type { Hex } from "viem";
 
 const mockWallet: Hex = ("0x" + "11".repeat(20)) as Hex;
@@ -138,4 +142,38 @@ test("a helper cannot end a grant and everyday permission cannot extend one", ()
   expect(ptdhSignStop("PTDH_END_SET", rules(1), mockWallet)).toEqual({
     kind: "walletRules",
   });
+});
+
+test("money policy stops missing rules and respects bound membership", () => {
+  const member = { address: mockWallet, index: 1, bound: true };
+  const another = { address: "0x" + "ff".repeat(20), index: 2, bound: true };
+  const stop = (rules: unknown[], bound = true) =>
+    ptdhSignStop(
+      "PTDH_GRANT",
+      {
+        walletRules: null,
+        ruleVersion: 17,
+        identityRules: identityRulesOf({
+          policy: { members: [{ ...member, bound }, another], rules },
+        }),
+      },
+      mockWallet
+    );
+  expect(stop([])).toEqual({ kind: "identityNoRule" });
+  expect(stop([{ class: "money", alone: [2] }])).toEqual({
+    kind: "identityRules",
+    alone: [another.address],
+  });
+  expect(stop([{ class: "money", alone: [1] }], false)).toEqual({
+    kind: "identityRules",
+    alone: [],
+  });
+  expect(
+    stop([
+      {
+        class: "money",
+        tree: { op: "any", of: [{ op: "member", member: 1 }] },
+      },
+    ])
+  ).toBeNull();
 });

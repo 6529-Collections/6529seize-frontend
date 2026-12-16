@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import { useChainRuleVersion } from "@/components/chain-identity/chainRuleVersion";
@@ -40,36 +41,10 @@ export default function ProxyTdhWriteStatus({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
-  // One live region, present from the first render, so each step is read out.
-  return (
-    <div aria-live="polite" aria-atomic="true">
-      <StatusContent
-        locale={locale}
-        op={op}
-        state={state}
-        note={note}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-      />
-    </div>
-  );
-}
-
-function StatusContent({
-  locale,
-  op,
-  state,
-  note,
-  onConfirm,
-  onCancel,
-}: {
-  readonly locale: SupportedLocale;
-  readonly op: PtdhWriteOp;
-  readonly state: ChainActionState;
-  readonly note: readonly string[];
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
-}) {
+  const confirmation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state.kind === "confirm") confirmation.current?.focus();
+  }, [state.kind]);
   const ruleVersion = useChainRuleVersion();
   if (state.kind === "idle") {
     return null;
@@ -83,7 +58,13 @@ function StatusContent({
       ruleVersion,
     });
     return (
-      <div className="tw-mt-3 tw-space-y-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-3">
+      <div
+        ref={confirmation}
+        tabIndex={-1}
+        role="group"
+        aria-label={t(locale, "proxyTdh.write.review")}
+        className="tw-mt-3 tw-space-y-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-3 focus:tw-outline focus:tw-outline-primary-400"
+      >
         <div className="tw-space-y-1 tw-break-words [overflow-wrap:anywhere]">
           {note.map((part) => (
             <p
@@ -150,4 +131,29 @@ function progressText(
     case "unfollowed":
       return t(locale, "chainIdentity.action.unfollowed");
   }
+}
+
+/** One permanent live region, including when a revoked row disappears. */
+export function ProxyTdhProgress({
+  locale,
+  op,
+  state,
+}: {
+  readonly locale: SupportedLocale;
+  readonly op: PtdhWriteOp | undefined;
+  readonly state: ChainActionState;
+}) {
+  let progress = "";
+  if (
+    op &&
+    state.kind !== "idle" &&
+    state.kind !== "confirm" &&
+    state.kind !== "failed"
+  )
+    progress = progressText(locale, op, state);
+  return (
+    <div aria-live="polite" aria-atomic="true" className="tw-sr-only">
+      {progress}
+    </div>
+  );
 }
