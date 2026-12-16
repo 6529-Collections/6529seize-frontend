@@ -23241,6 +23241,12 @@ paths:
       tags:
         - Profiles
       summary: Set explicit profile wave
+      description: >-
+        After the Network move the owner must select a curation on their public
+        native wave. Send both expected fields from the most recent profile wave
+        GET, using null for absent values. Confirm replacement of any existing
+        preference before creating the new wave. The previous wave and its
+        content are preserved.
       operationId: setProfileWave
       parameters:
         - name: identity
@@ -23268,10 +23274,19 @@ paths:
           description: Forbidden
         "404":
           description: Profile or wave not found
+        "409":
+          description: >-
+            The profile wave or curation selection changed. Refresh before
+            replacing it.
+        "423":
+          description: Profile wave changes are frozen.
     delete:
       tags:
         - Profiles
       summary: Clear explicit profile wave
+      description: >-
+        After the Network move only the owner can clear a native wave
+        preference. This leaves the wave and its content intact.
       operationId: clearProfileWave
       parameters:
         - name: identity
@@ -55623,6 +55638,22 @@ components:
       required:
         - wave_id
       properties:
+        expected_profile_wave_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+          description: >-
+            Current profile_wave_id from GET, including null. Required after the
+            Network move.
+        expected_profile_curation_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 50
+          description: >-
+            Current profile_curation_id from GET, including null. Required after
+            the Network move.
         wave_id:
           type: string
           minLength: 1

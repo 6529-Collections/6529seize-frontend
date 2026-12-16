@@ -175,3 +175,66 @@ test.describe("Waves writes in a block @auth @local-only", () => {
       .toBeNull();
   });
 });
+
+test.describe("Profile Curation on the network @auth @local-only", () => {
+  useLocalSandboxMutationGuard(
+    test,
+    "PLAYWRIGHT_AUTH_SANDBOX",
+    "Use only the local profile fixture."
+  );
+  test.skip(
+    process.env["PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX"] !== "1",
+    "Requires the local post-switch network sandbox."
+  );
+  test.use({ devRoutes: ["/playwright/curations"] });
+  test("opens the profile Curation setup and restores the same signed request after a reload", async ({
+    page,
+  }) => {
+    const writes: string[] = [];
+    await page.route(`${GATEWAY}/**`, (route) => {
+      if (route.request().method() === "POST")
+        writes.push(route.request().url());
+      return route.fulfill({ status: 404, headers: CORS, json: {} });
+    });
+    await page.route("**/api/profiles/*/wave", (route) =>
+      route.fulfill({
+        json: { profile_wave_id: null, profile_curation_id: null },
+      })
+    );
+    await page.route("**/api/waves?**", (route) => route.fulfill({ json: [] }));
+    await page.goto("/playwright/curations");
+    const open = page.getByRole("button", {
+      name: "Create Curation",
+      exact: true,
+    });
+    await open.click();
+    await expect(
+      page.getByText(/Each costs a fee in \$fake6529/)
+    ).toBeVisible();
+    const input = page.getByLabel("Curation name");
+    await expect(input).toBeEditable();
+    const network = `0x${"0".repeat(60)}6529`;
+    const profileId = "00000000-0000-4000-8000-000000000531";
+    await page.evaluate(
+      ({ key, receipt }) => {
+        localStorage.setItem(key, JSON.stringify(receipt));
+      },
+      {
+        key: `profile-curation:v1:${network}:${profileId}`,
+        receipt: {
+          name: "My saved picks",
+          primary: WALLET,
+          group: { txId: ENTRY_TX, expiresAt: Date.now() + 60000 },
+        },
+      }
+    );
+    await page.reload();
+    await open.click();
+    await expect(input).toHaveValue("My saved picks");
+    await expect(input).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Continue setup" })
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+});

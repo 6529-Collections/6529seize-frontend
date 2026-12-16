@@ -1,5 +1,7 @@
 "use client";
 
+import { isChainId } from "@/lib/chain-waves/ids";
+import { useWaveCreationOnChain } from "@/hooks/useWavesMovePhase";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import { useAuth } from "@/components/auth/Auth";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
@@ -23,7 +25,9 @@ export default function WaveProfileWaveAction({
     useProfileWaveMutation(connectedProfile);
 
   const isSelectedProfileWave = connectedProfile?.profile_wave_id === wave.id;
+  const onChain = useWaveCreationOnChain();
   const canManageProfileWave =
+    (!onChain || (isSelectedProfileWave && isChainId(wave.id))) &&
     Boolean(connectedProfile) &&
     !activeProfileProxy &&
     areSameProfileIdentity({

@@ -154,7 +154,7 @@ export function useWaveCreationPaused(): boolean {
 /**
  * Whether new waves and subwaves are made on the 6529 Network now: from the
  * switch-on, in builds with the chain flows on, wherever the form opens.
- * Curation waves on a profile stay closed (`useWaveCreationPaused`).
+ * This includes the public source wave for a profile Curation.
  */
 export function useWaveCreationOnChain(): boolean {
   const phase = useWavesMovePhase();

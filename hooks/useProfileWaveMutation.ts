@@ -1,11 +1,13 @@
 "use client";
 
+import { isChainId } from "@/lib/chain-waves/ids";
 import { useAuth } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
   type ApiProfileWaveResponse,
   clearProfileWave,
+  getProfileWave,
   setProfileWave,
 } from "@/services/api/profile-wave-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +23,8 @@ import {
 type ProfileWaveAction =
   | {
       readonly type: "set";
+      readonly expected?: ApiProfileWaveResponse | undefined;
+      readonly assertCurrent?: (() => void) | undefined;
       readonly waveId: string;
       readonly profileCurationId?: string | null | undefined;
       readonly suppressSuccessToast?: boolean | undefined;
@@ -44,8 +48,10 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
       }
 
       if (action.type === "set") {
+        action.assertCurrent?.();
         return await setProfileWave({
           identity,
+          expected: action.expected,
           waveId: action.waveId,
           profileCurationId: action.profileCurationId,
         });
@@ -111,6 +117,31 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
     }
 
     try {
+      if (action.type === "set" && isChainId(action.waveId)) {
+        const expected = await getProfileWave({
+          identity: getProfileWaveIdentity(profile),
+        }).catch(() => null);
+        if (!expected) {
+          setToast({
+            type: "error",
+            message: t(locale, "profileCuration.toast.updateFailed"),
+          });
+          return null;
+        }
+        const { profile_wave_id: wave, profile_curation_id: curation } =
+          expected;
+        if (
+          wave &&
+          wave !== action.waveId &&
+          !window.confirm(
+            curation
+              ? t(locale, "profileCuration.setup.replace", { wave, curation })
+              : t(locale, "profileCuration.setup.replaceWave", { wave })
+          )
+        )
+          return null;
+        return await mutation.mutateAsync({ ...action, expected });
+      }
       return await mutation.mutateAsync(action);
     } catch {
       return null;
@@ -132,7 +163,11 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
   const updateProfileWaveOrThrow = async (
     waveId: string,
     profileCurationId?: string | null,
-    options?: { readonly suppressSuccessToast?: boolean | undefined }
+    options?: {
+      readonly suppressSuccessToast?: boolean | undefined;
+      readonly expected?: ApiProfileWaveResponse | undefined;
+      readonly assertCurrent?: (() => void) | undefined;
+    }
   ): Promise<ApiIdentity> => {
     if (!(await ensureAuthenticated())) {
       throw new Error("Authentication was cancelled.");
@@ -140,6 +175,8 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
 
     return await mutation.mutateAsync({
       type: "set",
+      expected: options?.expected,
+      assertCurrent: options?.assertCurrent,
       waveId,
       profileCurationId,
       suppressSuccessToast: options?.suppressSuccessToast,

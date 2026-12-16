@@ -411,8 +411,10 @@ browser key), from Create Wave and from New subwave:
 - In a compatible version of 6529 Desktop, your browser wallet signs a new
   wave or subwave. If the app cannot sign this request, the form tells you
   before sign-in. Update 6529 Desktop or open 6529.io in your browser.
-- A profile curation wave stays closed: New waves aren't open yet while
-  waves move to the 6529 Network.
+- On [Profile Curation](../profiles/tabs/feature-curation-tab.md), your
+  wallet signs once for a group containing your primary wallet and once
+  for the public source Wave. Each request costs a fee. Return to the same
+  browser to finish an interrupted setup with `Continue setup`.
 
 Making a poll, signed by the connected wallet (never by the browser key),
 from the composer's poll button. This needs a build with
@@ -491,7 +493,7 @@ decisions made outside 6529.io show here once their documents reach the
 6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
-and archive, new decisions and profile curation waves stay paused until
+and archive, and new decisions stay paused until
 their own changes reach this site. So does deleting someone else's entry: a
 wave manager or moderator disqualifies it instead. New polls stay paused
 until their flag is on, as above.
