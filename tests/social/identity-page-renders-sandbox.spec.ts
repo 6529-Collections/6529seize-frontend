@@ -574,17 +574,16 @@ for (const width of WIDTHS) {
                 });
 
                 // The page draws no validator mark of its own: the header's
-                // "Validator since" line says when an identity validates.
+                // validator date comes from the profile.
                 await expect(
                   page.getByRole("main").locator("[data-validator-mark]")
                 ).toHaveCount(0);
-                // 6529.io's date for each identity, the day the chain named
-                // its first key. The header takes it from 6529.io, so it
-                // reads the same whatever the gateway answers.
+                // The earliest record 6529.io has for the identity stays
+                // the same whatever the gateway answers.
                 const validatorSince =
                   scenario.handle === north.handle
-                    ? "Validator since Nov 20, 2026"
-                    : "Validator since Nov 18, 2026";
+                    ? "Validator on record since Nov 20, 2026"
+                    : "Validator on record since Nov 18, 2026";
                 await expect(
                   page
                     .getByRole("main")

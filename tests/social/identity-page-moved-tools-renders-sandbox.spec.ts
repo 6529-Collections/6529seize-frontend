@@ -1450,7 +1450,7 @@ async function ownChangesFacts(page: Page): Promise<string[]> {
 }
 
 /**
- * The header's two dates, the 6529 Network's and "Validator since": each
+ * The header's two dates, the 6529 Network's and "Validator on record since": each
  * line's text and how many lines it takes, and the chain date's box, the
  * width its placeholder holds before the date comes.
  */
@@ -1487,7 +1487,7 @@ async function headerDateFacts(page: Page): Promise<string[]> {
     )),
     ...(await measure(
       page
-        .getByText(/^Validator since /)
+        .getByText(/^Validator on record since /)
         .filter({ visible: true })
         .first(),
       "validator_date"
