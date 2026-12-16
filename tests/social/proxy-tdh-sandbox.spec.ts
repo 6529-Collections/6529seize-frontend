@@ -275,7 +275,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       live.getByText("For votes in every wave decision", { exact: true })
     ).toBeVisible();
-    await expect(live.getByText(/Until 9 Jan 2027/)).toBeVisible();
+    await expect(live.getByText(/Until Jan 9, 2027/)).toBeVisible();
     await expect(live.getByTestId("proxy-tdh-status")).toHaveText("Active");
 
     const toggle = gave.getByRole("button", { name: "Show ended (1)" });
@@ -396,7 +396,18 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Proxy TDH" })
     ).toBeVisible();
-    await expect(page.getByTestId("proxy-tdh-diagram")).toBeVisible();
+    const diagram = page.getByTestId("proxy-tdh-diagram");
+    const wide = diagram.getByTestId("proxy-tdh-diagram-wide");
+    const stacked = diagram.getByTestId("proxy-tdh-diagram-stacked");
+    await expect(diagram).toBeVisible();
+    await expect(wide).toBeVisible();
+    await expect(stacked).toBeHidden();
+    await expectNoHorizontalOverflow(page);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(wide).toBeHidden();
+    await expect(stacked).toBeVisible();
+    await expect(diagram).toHaveAccessibleName(/\S/);
     await expectNoHorizontalOverflow(page);
   });
 });

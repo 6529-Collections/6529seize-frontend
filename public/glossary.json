@@ -545,7 +545,8 @@
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
         "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
-        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
+        "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],
       "canonical_path": "/network/proxy-tdh",
       "related_paths": [

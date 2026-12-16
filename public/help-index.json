@@ -1039,6 +1039,8 @@
         "provenance registry",
         "provenance protocol",
         "registry explorer",
+        "independent registries",
+        "AB5D",
         "deploy a registry",
         "deploy wizard",
         "run your own registry",
@@ -1074,6 +1076,7 @@
         "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
         "Status: the 6529 Network Museum's registry runs on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707, and 6529's test registries run on the Sepolia test network. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
         "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; without a chain and address it opens the 6529 Network Museum's registry on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
+        "On /provenance/explore, choose AB5D under Independent registries to read the collector-led archive of the first 500 Art Blocks projects. Who runs AB5D? opens the operator's site. The operator maintains the records. Listing a registry does not imply endorsement by the 6529 Network Museum.",
         "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
         "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
         "After deployment, /provenance/governance builds the owner Safe's transactions for the new registry, including a button that adds the profile registrations the Museum's registry holds."
@@ -1095,6 +1098,7 @@
         "app/provenance/deploy/wizard/page.tsx",
         "app/provenance/governance/page.tsx",
         "lib/provenance-deploy/checks.ts",
+        "lib/provenance-site/knownRegistries.ts",
         "lib/provenance-site/networks.ts",
         "ops/docs/provenance/README.md"
       ]
@@ -1216,6 +1220,8 @@
         "The /stream home shows the 1/1 auctions running now. When none is running, it says No auctions running right now and shows the most recent sale. An edition sale closes after its 1/1, so an edition sale still open after its 1/1 has ended is listed on /stream/editions as Edition sale open.",
         "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
+        "Stream opens on Sepolia r13 unless you chose another instance in this browser. If a work link offers See it on r12, use that button to switch to r12 and open the work in the developer tools. Choose Back to r13 to return.",
+        "Why this many explains how an edition sale picks the count. With a zero margin, the count that raises the most ETH wins. The largest count wins a tie. With a positive margin, a larger count can win within the stated percentage of the best revenue.",
         "In an edition sale, every winner pays the same price, the lowest winning price. Winners claim their editions and take back anything they sent above that price. Bidders who win nothing claim back their full bid. If an edition sale is called off, every bidder takes back their full bid.",
         "If someone outbids you on a 1/1, your bid becomes a credit. Claim it from your activity page at /stream/developers/tools/me. A credit left unclaimed for 180 days, the network's setting at launch and one it can change, can go to the network.",
         "6529 Independent Stream works come from artists' own contracts. The network does not curate them. They sell the same way as 6529 Stream works. Recent Independent sales have their own section on the /stream home, and every Independent work is listed on /stream/works.",
@@ -1471,6 +1477,7 @@
       "facts": [
         "Find the 6529 Desktop test release at /desktop, from the 6529 Apps page or by searching 6529 Desktop in Pages.",
         "The download page offers what the newest release lists. Up to 0.1.0-rc.5 that is Windows x64 and Apple silicon Macs. A release that lists a universal Mac image (_macos-universal.dmg) also runs on Intel Macs. The Mac app needs macOS 13.5 or later. On an older macOS, an installed release that works there can install a newer one by itself, which macOS then does not open: update macOS first, or turn off Install updates automatically in About 6529 Desktop. A release that lists a Linux AppImage (_linux-x86_64.AppImage) runs on 64-bit Linux (Intel or AMD), without calls. The download page links to the install guide, known issues, and release history.",
+        "When the newest release lists a universal Mac installer without the older _macos-arm64.dmg file, 6529 Desktop 0.1.0-rc.4 and earlier cannot install it automatically. On macOS 13.5 or later, download and install the universal Mac app manually once. On older versions, keep your current app until you update macOS.",
         "Once the download page offers it, the Linux version has no calls, does not install updates itself (download the new AppImage and replace the old file), is not code-signed (check its SHA-256), and needs a running Secret Service credential store, such as GNOME Keyring or KWallet, to sign in. The guide's Install on Linux section covers FUSE 2 (libfuse2 on Ubuntu 22.04, libfuse2t64 on 24.04 and later) and chmod +x.",
         "The guide's Find the logs section names web-server.log and web-server.previous.log, in %LOCALAPPDATA%\\io.6529.desktop\\logs on Windows, ~/Library/Logs/io.6529.desktop on a Mac, and ~/.local/share/io.6529.desktop/logs on Linux. Read a log before sharing it.",
         "Use a browser wallet opens the sign-in page in the default browser. For a wallet in another browser, copy the address of that page from the default browser and paste it into the other one; it works once, for that sign-in, within the two minutes. From 6529 Desktop 0.1.0-rc.6, the dialog also offers Copy link for another browser while it waits.",
@@ -2819,6 +2826,21 @@
       ],
       "tags": ["network", "tdh", "consolidation", "delegation"],
       "source_refs": ["ops/docs/network/feature-tdh-consolidation.md"]
+    },
+    {
+      "id": "network.transactions-do",
+      "kind": "workflow",
+      "title": "Review a change on the 6529 Network",
+      "aliases": ["transaction form", "Sign and send", "review a transaction"],
+      "keywords": ["transactions", "wallet", "fee", "sign", "continue"],
+      "facts": [
+        "Where Transactions is available, select a row with a form and fill in the required fields. If an item lookup fails, select Try again.",
+        "Check the wallet and fee. Continue opens the review without signing. Check the values, enter any confirmation text the form requests and select Sign and send to ask your wallet to sign.",
+        "If a network update changes what you would sign, the page returns to the form for another review."
+      ],
+      "canonical_path": "/transactions",
+      "tags": ["network", "transactions", "wallet"],
+      "source_refs": ["ops/docs/network/feature-transactions.md"]
     },
     {
       "id": "network.approvals",
@@ -4504,6 +4526,7 @@
         "validator hexagon",
         "purple hexagon",
         "validator since",
+        "validator on record since",
         "network validator badge",
         "node badge"
       ],
@@ -4519,12 +4542,12 @@
       "facts": [
         "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
         "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
-        "Hovering, tapping or focusing the badge with the keyboard shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
-        "The profile header metadata row shows Validator since and the date after Profile enabled, on every device.",
-        "The date is the first UTC day any of the identity's consolidated wallets was on the validator roster, printed as a UTC calendar day. Pausing and returning does not reset it.",
-        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator since text.",
+        "Hovering, tapping or focusing the badge with the keyboard shows the earliest validator record 6529 has for that identity, for example Validator on record since November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
+        "The profile header also shows the validator date. It follows On 6529.io since and On the chain since when those dates are available.",
+        "The date is the earliest UTC day 6529 has on record for the identity or its linked wallets. Pausing and returning does not reset it.",
+        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator on record since text.",
         "An identity that stops validating keeps the badge until the 6529 Network removes its wallet from the roster, up to 7 days after its last vote. Identities that are not validators and anonymous competition authors show no validator badge.",
-        "6529 reads the validator roster once an hour. Wallets that were already validating when 6529 started reading it show the day the network authorized the wallet; those authorized when the network started show 13 November 2026."
+        "6529 reads the validator roster once an hour. A key can be registered before the first vote. If the validator replaced a key before 6529 began tracking it, the date can also be later than the first vote."
       ],
       "canonical_path": "/{user}",
       "related_paths": ["/{user}", "/waves", "/messages"],
@@ -12276,7 +12299,7 @@
         "For a settle the browser page names the decision, which of its results it counts and the most entries this request counts. Settling only counts the votes already on the 6529 Network; you choose no score, winner or position. If someone settles the same result first, the network refuses your request and still charges its fee. A settle on any nonce lane but its decision's own, or one signed by a session key or any key other than the wallet's, is refused and nothing is signed.",
         "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
         "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
-        "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
+        "Since rule version 7, the 6529 Network refuses transfers of $fake6529 to your identity. If an older app still shows Move to identity, don't use it. A failed transfer can still cost a fee. Keep $fake6529 in your wallet. For REP and NIC, your identity pays if its remaining balance covers the whole fee. Otherwise the signing wallet pays, or the identity's first wallet if you use a session key.",
         "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
         "From 6529 Desktop 0.1.0-rc.6, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
         "Once 6529.io sends a moved wave's settings to the 6529 Network, its name, chat links, slow mode, replies and Admins can delete posts are sent from 6529 Desktop 0.1.0-rc.6 and later, by the wave's controller or a member of its admin group there: the page checks the wave on the 6529 Network and lists what changes before it offers Sign.",
@@ -12441,7 +12464,8 @@
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
         "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
-        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
+        "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],
       "canonical_path": "/network/proxy-tdh",
       "related_paths": ["/{user}/proxy"],
@@ -12475,11 +12499,12 @@
       ],
       "facts": [
         "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The proxy TDH section needs a chain gateway. Where the build has none, the Proxy tab shows only on your own identity, with your older proxies alone.",
         "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
-        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
+        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date as a UTC day and the status. Amounts and dates follow the reader's locale, such as 12,000 TDH and Until Jan 9, 2027 in US English.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",
-        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
+        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets, its primary wallet included, have no identity on the 6529 Network yet, the tab says so. If one list is longer than the tab reads (20 pages of 500), it says so with no Try again. A name that fails to read shows as a short identity id, and the lists still show."
       ],
       "canonical_path": "/{user}/proxy",
       "related_paths": ["/network/proxy-tdh"],

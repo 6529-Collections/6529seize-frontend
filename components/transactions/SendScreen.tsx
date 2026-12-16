@@ -55,7 +55,6 @@ import {
   WalletCheckCard,
 } from "./SendParts";
 import {
-  answerOf,
   pickFrom,
   planCheck,
   SEND_IDLE,
@@ -76,7 +75,13 @@ import {
   TxSignIn,
   TxStatus,
 } from "./txUi";
-import { txKey, useEarlierWaiting, useHeld, useTxBase } from "./useTxBase";
+import {
+  answerOf,
+  txKey,
+  useEarlierWaiting,
+  useHeld,
+  useTxBase,
+} from "./useTxBase";
 
 type HeldRead = UseQueryResult<HeldFacts | "unknown" | null>;
 

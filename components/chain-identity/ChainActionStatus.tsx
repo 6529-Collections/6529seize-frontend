@@ -11,6 +11,7 @@ import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { formatFake6529 } from "./chainAmount";
 import { chainFailureText, isFeeShortfall } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
+import ChainSignCheck from "./ChainSignCheck";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import type { ChainActionState } from "./useChainAction";
 
@@ -46,17 +47,24 @@ export default function ChainActionStatus({
    */
   readonly feeText?: ((amount: string) => string) | undefined;
 }) {
-  // One live region, present from the first render, so each step is read out.
+  // One live region, present from the first render, so each step is read
+  // out. The check before signing sits outside it, on the confirm step only,
+  // so its lines are read when the person reaches them, not at every step.
   return (
-    <div aria-live="polite" aria-atomic="true">
-      <ChainActionStatusContent
-        state={state}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-        note={note}
-        feeText={feeText}
-      />
-    </div>
+    <>
+      {state.kind === "confirm" && (
+        <ChainSignCheck draft={state.draft} keyType={state.keyType} />
+      )}
+      <div aria-live="polite" aria-atomic="true">
+        <ChainActionStatusContent
+          state={state}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          note={note}
+          feeText={feeText}
+        />
+      </div>
+    </>
   );
 }
 

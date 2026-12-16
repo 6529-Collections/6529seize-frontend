@@ -28,6 +28,7 @@
   "desktopPage.systems.macos": "Macs (Apple silicon) with macOS 13.5 or later",
   "desktopPage.systems.macosUniversal": "Macs (Apple silicon or Intel) with macOS 13.5 or later",
   "desktopPage.systems.linux": "64-bit Linux (Intel or AMD), without calls",
+  "desktopPage.download.manualMac": "Upgrading from 6529 Desktop 0.1.0-rc.4 or earlier on a Mac? Check your version of macOS in the Apple menu under About This Mac. On macOS 13.5 or later, download and install the universal Mac app manually once. On older versions, keep your current app until you update macOS.",
   "desktopPage.download.section": "Download",
   "desktopPage.download.notOutYet": "No release is published yet. When one is, its downloads appear here.",
   "desktopPage.download.unavailable": "The release list could not be loaded. Reload the page in a minute.",

@@ -10,7 +10,7 @@ import { pickItemsProblems, takesFound } from "./pickRules";
  */
 
 /** The largest file a file field reads: 1 MB, 1,048,576 bytes. */
-export const DO_FILE_MAX_BYTES = 1024 * 1024;
+const DO_FILE_MAX_BYTES = 1024 * 1024;
 
 /**
  * A file's items; or the words the screen shows instead of any, for what

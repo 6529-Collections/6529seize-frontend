@@ -8,7 +8,7 @@ import {
 } from "@/lib/provenance-core/config/registries";
 
 /**
- * The registries the explorer lists by name: the registry the Museum's pages read, then the
+ * The registries 6529 deployed: the registry the Museum's pages read, then the
  * toolkit's pins and its earlier test registries, in the toolkit's order, each listed once. Each
  * note comes from the contract repository's docs/deployments.md. The
  * explorer reads every other fact, such as the build or whether a registry is frozen, from the
@@ -20,6 +20,22 @@ export interface KnownRegistry {
   readonly name: MessageKey;
   readonly note: MessageKey;
 }
+
+export interface IndependentRegistry extends KnownRegistry {
+  readonly operatorUrl: string;
+  readonly operatorLabel: MessageKey;
+}
+
+export const INDEPENDENT_REGISTRIES: readonly IndependentRegistry[] = [
+  {
+    chainId: 1,
+    registry: getAddress("0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62"),
+    name: "provenance.explorer.independent.ab5d.name",
+    note: "provenance.explorer.independent.ab5d.note",
+    operatorUrl: "https://ab5d.xyz/about/who/",
+    operatorLabel: "provenance.explorer.independent.ab5d.operator",
+  },
+];
 
 const COPY: Readonly<
   Record<string, { readonly name: MessageKey; readonly note: MessageKey }>
