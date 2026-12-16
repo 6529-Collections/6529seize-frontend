@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { formatDecimalString, formatUtcDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
@@ -7,26 +8,12 @@ import type { PtdhGrant, PtdhParty, PtdhScope } from "./gateway";
 /**
  * Proxy TDH in words, as the validator's own screens say it: ported from
  * 6529validator crates/node-ui/assets/ptdh.js at d46013b1 (tdhText,
- * listWords, scopeParts, statusWords, partyWords), with one change the
- * validator's screens are taking too: a grant starts, and votes count
- * again, "after the next daily TDH update". End dates are UTC days, shown
- * without the weekday ("9 Jan 2027").
+ * listWords, scopeParts, statusWords, partyWords), with two changes. A grant
+ * starts, and votes count again, "after the next daily TDH update", as the
+ * validator's screens are taking too. Amounts and end dates follow the
+ * reader's locale. End dates are UTC days, shown without the weekday.
  */
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
 const DAY_MS = 86_400_000;
 
 const lower = (value: string): string => value.toLowerCase();
@@ -35,21 +22,12 @@ const lower = (value: string): string => value.toLowerCase();
 export const shortOf = (id: string): string =>
   id.length > 12 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id;
 
-/** A whole TDH amount with thousands commas; "–" for one that won't parse. */
-export function tdhText(amount: string): string {
-  let value: bigint;
-  try {
-    value = BigInt(amount);
-  } catch {
-    return "–";
-  }
-  const negative = value < 0n;
-  const whole = (negative ? -value : value).toString();
-  const groups: string[] = [];
-  for (let end = whole.length; end > 0; end -= 3) {
-    groups.unshift(whole.slice(Math.max(0, end - 3), end));
-  }
-  return `${negative ? "−" : ""}${groups.join(",")}`;
+/**
+ * A whole TDH amount in the reader's locale: 12,000 in US English, 12.000 in
+ * German. "–" for one that isn't a whole number.
+ */
+export function tdhText(locale: SupportedLocale, amount: string): string {
+  return /^\d+$/.test(amount) ? formatDecimalString(locale, amount) : "–";
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -63,13 +41,16 @@ export function listWords(locale: SupportedLocale, items: readonly string[]) {
   });
 }
 
-/** A TDH day as its UTC date: 9 Jan 2027. */
-export function dayText(day: number): string {
-  const date = new Date(day * DAY_MS);
-  if (!Number.isFinite(date.getTime())) {
+/**
+ * A TDH day as its UTC date in the reader's locale, with no weekday: Jan 9,
+ * 2027 in US English, 9 Jan 2027 in UK English. "–" for a day past any date.
+ */
+export function dayText(locale: SupportedLocale, day: number): string {
+  const time = day * DAY_MS;
+  if (!Number.isFinite(new Date(time).getTime())) {
     return "–";
   }
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()] ?? ""} ${date.getUTCFullYear()}`;
+  return formatUtcDate(locale, time);
 }
 
 /**

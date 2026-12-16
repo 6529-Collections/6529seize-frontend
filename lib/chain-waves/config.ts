@@ -38,7 +38,8 @@ export function isChainPollsEnabled(): boolean {
  * The writes that go through the 6529 Network once waves have moved, each
  * opened by the change that sends it there: votes, poll ballots and wave REP;
  * entries and their withdrawal; wave, group, role and decision settings
- * with pauses and moderation; and new polls, with their own flag.
+ * with pauses and moderation; new waves and subwaves; and new polls, with
+ * their own flag.
  */
 export type WavesChainWrite =
   | "votes"
@@ -47,12 +48,13 @@ export type WavesChainWrite =
   | "entries"
   | "settings"
   | "decisions"
+  | "newWaves"
   | "newPolls";
 
 /**
  * Whether a write is closed in `phase`: paused for the move, with no chain
- * path for it. Without `kind` (a write not yet sent to the 6529 Network,
- * such as new waves) every paused phase closes it.
+ * path for it. Without `kind` (a write not yet sent to the 6529 Network)
+ * every paused phase closes it.
  */
 export function isWavesWriteClosed(
   phase: WavesMovePhase,

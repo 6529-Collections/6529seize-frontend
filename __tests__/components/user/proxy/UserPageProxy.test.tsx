@@ -118,6 +118,16 @@ describe("UserPageProxy", () => {
     ]);
   });
 
+  it("says what an older proxy lets an identity do, without naming waves only", () => {
+    answer([MIXED]);
+    renderOlder();
+    expect(
+      screen.getByText(
+        "Proxies made on 6529.io before proxy TDH. Each lets one identity take the actions it lists for another. You can still accept, reject or revoke them."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("before the freeze, keeps REP and NIC actions, which Assign Proxy still makes", () => {
     answer([MIXED, RATINGS_ONLY]);
     renderOlder();

@@ -141,7 +141,11 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/rememes/{contract}/{id}`, `/meme-calendar`
 - 6529 Stream on Sepolia: `/stream`, `/stream/works`, `/stream/editions`,
   `/stream/about`, `/stream/developers`. Former `/reviews/6529-stream` links
-  redirect to `/stream`.
+  redirect to `/stream`. Stream opens on r13 unless you chose an older
+  instance in this browser. If a work link offers **See it on r12**, use
+  that button to open the work in the developer tools. Choose **Back to r13**
+  to return. In an r13 edition sale with a zero margin, the edition count
+  that raises the most ETH wins. The largest count wins a tie.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to

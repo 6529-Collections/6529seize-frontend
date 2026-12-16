@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactElement } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -24,6 +23,7 @@ import {
 } from "./identityPageUi";
 import { identityName } from "./identityName";
 import { readsChain, useIdentityControl } from "./useIdentityChain";
+import { OwnControlChanges } from "./OwnTabToolsLazy";
 
 /** What the Control card says while the chain has no answer, else null. */
 function controlState({
@@ -160,9 +160,10 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
 }
 
 /**
- * The Control tab, read-only on 6529.io: whether the identity is merged
- * into another and its groups for everyone; on your own identity also its
- * signing rules, recovery, devices and Auto-approve.
+ * The Control tab: whether the identity is merged into another and its
+ * groups for everyone; on your own identity also its signing rules,
+ * recovery, devices and Auto-approve, read-only here, and this browser's
+ * key and the delegations link.
  */
 export default function UserPageControl({
   profile,
@@ -206,16 +207,13 @@ export default function UserPageControl({
           ) : null}
           {isOwn ? (
             <p className="tw-m-0 tw-text-[13px] tw-leading-5 tw-text-iron-400">
-              {t(locale, "identityPage.control.readOnly")}{" "}
-              <Link
-                href="/network/identity"
-                className="desktop-hover:hover:tw-text-primary-200 tw-font-medium tw-text-primary-300 tw-no-underline"
-              >
-                {t(locale, "identityPage.control.changeLink")}
-              </Link>
+              {t(locale, "identityPage.control.readOnly")}
             </p>
           ) : null}
         </div>
+        {isOwn && summary.ready ? (
+          <OwnControlChanges profile={profile} />
+        ) : null}
         <div className={IDENTITY_CARD_CLASS}>
           <ComingRow label={t(locale, "identityPage.control.groups")} />
           {isOwn ? (

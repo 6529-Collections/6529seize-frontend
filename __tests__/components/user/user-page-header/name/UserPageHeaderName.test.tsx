@@ -180,7 +180,9 @@ describe("UserPageHeaderName", () => {
       );
 
       const enabled = screen.getByText(/^On 6529\.io since /);
-      const validator = screen.getByText("Validator since November 13, 2026");
+      const validator = screen.getByText(
+        "Validator on record since Nov 13, 2026"
+      );
       expect(
         enabled.compareDocumentPosition(validator) &
           Node.DOCUMENT_POSITION_FOLLOWING
@@ -207,14 +209,16 @@ describe("UserPageHeaderName", () => {
           mainAddress="0x123"
           level={0}
           profileEnabledAt="2024-01-01T00:00:00.000Z"
-          metaAccessory={<p>On the chain since November 13, 2026</p>}
+          metaAccessory={<p>On the 6529 Network since Nov 13, 2026</p>}
         />
       );
 
-      expect(screen.getAllByText(/Validator since/)).toHaveLength(1);
+      expect(screen.getAllByText(/Validator on record since/)).toHaveLength(1);
       const site = screen.getByText(/^On 6529\.io since /);
-      const validator = screen.getByText("Validator since November 20, 2026");
-      const chain = screen.getByText("On the chain since November 13, 2026");
+      const validator = screen.getByText(
+        "Validator on record since Nov 20, 2026"
+      );
+      const chain = screen.getByText("On the 6529 Network since Nov 13, 2026");
       // The two "On … since" dates sit together; the role follows them.
       expect(
         site.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -229,14 +233,28 @@ describe("UserPageHeaderName", () => {
       renderComponent({ handle: "Alice", validator_since: VALIDATOR_SINCE });
 
       expect(
-        screen.getByText("Validator since November 13, 2026")
+        screen.getByText("Validator on record since Nov 13, 2026")
       ).toBeInTheDocument();
+    });
+
+    // One header, one date format: short, as the 6529 Network date is.
+    it("writes the month short, September too", () => {
+      renderComponent({
+        handle: "Alice",
+        validator_since: Date.UTC(2026, 8, 30),
+      });
+
+      expect(screen.getByText(/^Validator on record since /).textContent).toBe(
+        "Validator on record since Sep 30, 2026"
+      );
     });
 
     it("shows nothing for an identity that is not a validator", () => {
       renderComponent({ handle: "Alice" }, "0x123", "2024-01-01T00:00:00.000Z");
 
-      expect(screen.queryByText(/Validator since/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Validator on record since/)
+      ).not.toBeInTheDocument();
     });
 
     it("leaves the line out of the title-only variant", () => {
@@ -251,7 +269,9 @@ describe("UserPageHeaderName", () => {
         />
       );
 
-      expect(screen.queryByText(/Validator since/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Validator on record since/)
+      ).not.toBeInTheDocument();
     });
 
     // The date is the UTC day the API names: November 13 for every viewer.
@@ -266,7 +286,7 @@ describe("UserPageHeaderName", () => {
           });
 
           expect(
-            screen.getByText("Validator since November 13, 2026")
+            screen.getByText("Validator on record since Nov 13, 2026")
           ).toBeInTheDocument();
         } finally {
           restoreTimeZone();

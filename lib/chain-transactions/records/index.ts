@@ -65,6 +65,8 @@ export const recordKey = (op: string, part: string): MessageKey =>
 export const SHARED_REFUSALS: readonly string[] = [
   "IDENTITY_HELD",
   "WALLET_LOCKED",
+  "SIGNER_THRESHOLD",
+  "KEY_NOT_BOUND",
   "FEE_UNCOVERED",
   "INSUFFICIENT_BALANCE",
   "STALE_VERSION",
@@ -127,6 +129,8 @@ const NAMES_BY_CODE: Readonly<Record<string, string>> = {
   "0x2103": "HANDLE_TAKEN",
   "0x2109": "IDENTITY_HELD",
   "0x0216": "WALLET_LOCKED",
+  "0x0212": "SIGNER_THRESHOLD",
+  "0x0205": "KEY_NOT_BOUND",
 };
 
 /**

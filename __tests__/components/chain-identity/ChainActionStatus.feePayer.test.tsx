@@ -3,6 +3,7 @@ import ChainActionStatus from "@/components/chain-identity/ChainActionStatus";
 import { ChainRuleVersionContext } from "@/components/chain-identity/chainRuleVersion";
 import type { ChainActionState } from "@/components/chain-identity/useChainAction";
 import type { ChainDraftPayer } from "@/lib/chain-identity/feePayer";
+import { ratingDraft } from "@/__tests__/lib/chain-identity/chainDraftFixture";
 
 const IDENTITY_LINE =
   "Fee: at most 0.000001 $fake6529, from your identity's balance.";
@@ -37,6 +38,7 @@ const confirm = (
   payer,
   draftPayer,
   keyType,
+  draft: ratingDraft({ keyType }),
 });
 
 function show(

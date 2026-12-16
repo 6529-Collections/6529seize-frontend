@@ -1039,6 +1039,8 @@
         "provenance registry",
         "provenance protocol",
         "registry explorer",
+        "independent registries",
+        "AB5D",
         "deploy a registry",
         "deploy wizard",
         "run your own registry",
@@ -1074,6 +1076,7 @@
         "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
         "Status: the 6529 Network Museum's registry runs on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707, and 6529's test registries run on the Sepolia test network. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
         "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; without a chain and address it opens the 6529 Network Museum's registry on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
+        "On /provenance/explore, choose AB5D under Independent registries to read the collector-led archive of the first 500 Art Blocks projects. Who runs AB5D? opens the operator's site. The operator maintains the records. Listing a registry does not imply endorsement by the 6529 Network Museum.",
         "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
         "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
         "After deployment, /provenance/governance builds the owner Safe's transactions for the new registry, including a button that adds the profile registrations the Museum's registry holds."
@@ -1095,6 +1098,7 @@
         "app/provenance/deploy/wizard/page.tsx",
         "app/provenance/governance/page.tsx",
         "lib/provenance-deploy/checks.ts",
+        "lib/provenance-site/knownRegistries.ts",
         "lib/provenance-site/networks.ts",
         "ops/docs/provenance/README.md"
       ]
@@ -1216,6 +1220,8 @@
         "The /stream home shows the 1/1 auctions running now. When none is running, it says No auctions running right now and shows the most recent sale. An edition sale closes after its 1/1, so an edition sale still open after its 1/1 has ended is listed on /stream/editions as Edition sale open.",
         "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
+        "Stream opens on Sepolia r13 unless you chose another instance in this browser. If a work link offers See it on r12, use that button to switch to r12 and open the work in the developer tools. Choose Back to r13 to return.",
+        "Why this many explains how an edition sale picks the count. With a zero margin, the count that raises the most ETH wins. The largest count wins a tie. With a positive margin, a larger count can win within the stated percentage of the best revenue.",
         "In an edition sale, every winner pays the same price, the lowest winning price. Winners claim their editions and take back anything they sent above that price. Bidders who win nothing claim back their full bid. If an edition sale is called off, every bidder takes back their full bid.",
         "If someone outbids you on a 1/1, your bid becomes a credit. Claim it from your activity page at /stream/developers/tools/me. A credit left unclaimed for 180 days, the network's setting at launch and one it can change, can go to the network.",
         "6529 Independent Stream works come from artists' own contracts. The network does not curate them. They sell the same way as 6529 Stream works. Recent Independent sales have their own section on the /stream home, and every Independent work is listed on /stream/works.",
@@ -1474,6 +1480,7 @@
       "facts": [
         "Find the 6529 Desktop test release at /desktop, from the 6529 Apps page or by searching 6529 Desktop in Pages.",
         "The download page offers what the newest release lists. Up to 0.1.0-rc.5 that is Windows x64 and Apple silicon Macs. A release that lists a universal Mac image (_macos-universal.dmg) also runs on Intel Macs. The Mac app needs macOS 13.5 or later. On an older macOS, an installed release that works there can install a newer one by itself, which macOS then does not open: update macOS first, or turn off Install updates automatically in About 6529 Desktop. A release that lists a Linux AppImage (_linux-x86_64.AppImage) runs on 64-bit Linux (Intel or AMD), without calls. The download page links to the install guide, known issues, and release history.",
+        "When the newest release lists a universal Mac installer without the older _macos-arm64.dmg file, 6529 Desktop 0.1.0-rc.4 and earlier cannot install it automatically. On macOS 13.5 or later, download and install the universal Mac app manually once. On older versions, keep your current app until you update macOS.",
         "Once the download page offers it, the Linux version has no calls, does not install updates itself (download the new AppImage and replace the old file), is not code-signed (check its SHA-256), and needs a running Secret Service credential store, such as GNOME Keyring or KWallet, to sign in. The guide's Install on Linux section covers FUSE 2 (libfuse2 on Ubuntu 22.04, libfuse2t64 on 24.04 and later) and chmod +x.",
         "The guide's Find the logs section names web-server.log and web-server.previous.log, in %LOCALAPPDATA%\\io.6529.desktop\\logs on Windows, ~/Library/Logs/io.6529.desktop on a Mac, and ~/.local/share/io.6529.desktop/logs on Linux. Read a log before sharing it.",
         "Use a browser wallet opens the sign-in page in the default browser. For a wallet in another browser, copy the address of that page from the default browser and paste it into the other one; it works once, for that sign-in, within the two minutes. From 6529 Desktop 0.1.0-rc.6, the dialog also offers Copy link for another browser while it waits.",
@@ -2556,7 +2563,7 @@
     {
       "id": "profiles.network-identity",
       "kind": "route",
-      "environments": ["local", "staging"],
+      "environments": ["local", "staging", "production"],
       "title": "Your identity on the 6529 Network",
       "aliases": [
         "6529 Network identity",
@@ -2581,23 +2588,32 @@
         "delegation"
       ],
       "facts": [
-        "/network/identity shows the connected wallet's identity on the 6529 Network: create an identity, get $fake6529 for fees, move $fake6529 to the identity, see the REP and NIC left to give, claim a handle, save the profile, add wallets or let the connected wallet leave, and give this browser a key.",
-        "Each change shows the most it can cost in $fake6529 before the wallet is asked, then waits until the 6529 Network has made it final. The identity pays for its own changes; the wallet pays for creating an identity and for moving $fake6529.",
+        "Open /network/identity to create an identity or review a request to join one. If the connected wallet belongs to the same identity on 6529.io and the 6529 Network and you have a handle, the site opens your identity page. Links to a section open its tab. If the site cannot confirm a match, the page stays open.",
+        "On your own Identity tab, choose Edit your details to change your classification, About, website, picture or banner colors. Use Change your handle or Claim a handle. The header also offers handle changes.",
+        "Open Wallets on your own identity page to check balances, get $fake6529 for fees, add a wallet or leave. Open Control to manage this browser's key and find the link to delegations. Other visitors cannot use these tools.",
+        "Before signing, check the fee. From rule version 7, the identity pays if its remaining balance covers the whole fee. Otherwise the signing wallet pays, or the identity's first wallet for a browser key. Keep $fake6529 in the paying wallet. If an older app still shows Move to identity, do not use it. The network refuses the move and can still charge a fee.",
         "Your TDH is the most REP you can give across everyone, and the most NIC. The page and the REP and NIC forms on profile pages show what is left, read from the 6529 Network.",
         "Sign on this browser: the wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt each time. The key signs a change on its own only when its fee is at most 20 times the change's cost at the 6529 Network's lowest fees; above that it signs no change, and the page says the fee so the wallet can sign it.",
-        "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. The new wallet then signs in to 6529.io, on any device, opens /network/identity and signs the request there. An added wallet can sign for the identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow, so add only a wallet you control.",
+        "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. Sign in to 6529.io with the new wallet on any device. Open /network/identity and sign the request. An added wallet can sign for the identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow, so add only a wallet you control.",
         "A wallet can leave its identity, unless it is the last one. /network/identity can't remove an identity's other wallets. When the 6529 Network gives a wait, leaving shows its end date before signing: until then that wallet can't join another identity or create one. It can rejoin the same identity at any time.",
-        "Sometimes an added wallet waits a number of days before it joins. /network/identity then says so before signing, and gives the number of days and the earliest day it joins, after 00:00 UTC. It gives the reason too: how many long-standing wallets the identity has. The wallet list marks each of them Long-standing.",
-        "The Waiting changes list on /network/identity shows the identity's changes that wait, each with the day it applies, after 00:00 UTC. Any long-standing wallet of the identity can cancel one there until 23:59 UTC the day before. The identity pays the cancel's fee. In 6529 Desktop 0.1.0-rc.6 and later, a browser wallet signs the cancel on its browser page. A change that couldn't apply on its day is listed under Changes that didn't apply, with the reason.",
-        "When a join waits, the join's line under Add a wallet on /network/identity, in the browser that started it, says the day it applies, after 00:00 UTC, or that the wallet wasn't added. Before the new wallet signs, the request to add it gives the earliest day. After it signs, the request shows the day, or that the wallet wasn't added, only while the page it signed on stays open. If the new wallet joins or creates another identity before then, the join doesn't apply.",
+        "Sometimes an added wallet waits a number of days before it joins. The Wallets tab then says so before signing, and gives the number of days and the earliest day it joins, after 00:00 UTC. It gives the reason too: how many long-standing wallets the identity has. The wallet list marks each of them Long-standing.",
+        "The Waiting changes list on the Wallets tab shows the identity's changes that wait, each with the day it applies, after 00:00 UTC. Any long-standing wallet of the identity can cancel one there until 23:59 UTC the day before. Check the fee before cancelling. In 6529 Desktop 0.1.0-rc.6 and later, a browser wallet signs the cancel on its browser page. A change that couldn't apply on its day is listed under Changes that didn't apply, with the reason.",
+        "When a join waits, the join's line under Add a wallet on the Wallets tab, in the browser that started it, says the day it applies, after 00:00 UTC, or that the wallet wasn't added. Before the new wallet signs, the request to add it gives the earliest day. After it signs, the request shows the day, or that the wallet wasn't added, only while the page it signed on stays open. If the new wallet joins or creates another identity before then, the join doesn't apply.",
         "The Delegation Center landing page lists, registers and revokes delegations on the 6529 Network."
       ],
       "canonical_path": "/network/identity",
-      "related_paths": ["/network/identity", "/safe-collecting"],
+      "related_paths": [
+        "/network/identity",
+        "/{user}",
+        "/{user}/wallets",
+        "/{user}/control",
+        "/safe-collecting"
+      ],
       "tags": ["profiles", "identity", "delegation"],
       "source_refs": [
         "ops/docs/profiles/feature-identity-on-6529-network.md",
-        "lib/chain-identity/identityOps.ts"
+        "lib/chain-identity/identityOps.ts",
+        "lib/chain-identity/identityPageTarget.ts"
       ]
     },
     {
@@ -2701,6 +2717,37 @@
       ]
     },
     {
+      "id": "network.transactions.wallet",
+      "kind": "workflow",
+      "title": "Wallet safety and shared wallets",
+      "aliases": [
+        "lock a wallet",
+        "recover a wallet",
+        "signing rules and daily limit",
+        "wallet permissions"
+      ],
+      "keywords": [
+        "transactions",
+        "wallet",
+        "recovery",
+        "shared wallet",
+        "proposal",
+        "permission"
+      ],
+      "facts": [
+        "Open Transactions and find Wallet safety and shared wallets. The network determines which actions appear. A wallet needs its own signing rules before you can lock it.",
+        "Choose Signing rules and daily limit to set who signs. Check the member addresses and when the change takes effect. The rules determine who can stop a waiting change or start a recovery.",
+        "You can create a shared wallet or carry out an approved proposal. Propose payments and approve proposals in the 6529 validator app.",
+        "Check which wallet can act for your identity and what it can sign before granting permission. Open a permission link to accept it."
+      ],
+      "canonical_path": "/transactions",
+      "source_refs": [
+        "ops/docs/network/feature-transactions.md",
+        "lib/chain-transactions/do/entries/wallet.ts",
+        "lib/chain-transactions/do/entries/wallet-permissions.ts"
+      ]
+    },
+    {
       "id": "network.tdh",
       "kind": "glossary",
       "title": "TDH",
@@ -2784,6 +2831,27 @@
       "source_refs": [
         "ops/docs/network/feature-tdh-boost-rules.md",
         "ops/docs/network/feature-network-definitions.md"
+      ]
+    },
+    {
+      "id": "network.transactions.burn",
+      "kind": "workflow",
+      "title": "Burn a token or an NFT",
+      "aliases": ["burn tokens", "burn NFTs", "destroy an NFT"],
+      "keywords": ["transactions", "burn", "token", "NFT", "class"],
+      "facts": [
+        "In Transactions, choose Burn a token or Burn an NFT under NFTs, tokens and the market. Pick the token or the work and class held by the selected wallet and enter the quantity.",
+        "The website supports tokens without decimal places and NFT units without individual numbers. Cancel a listing before burning any units it covers.",
+        "Check the full ID, quantity and fee before signing. A burn permanently destroys the selected units."
+      ],
+      "canonical_path": "/transactions",
+      "related_paths": [
+        "/transactions/do/burn-tokens",
+        "/transactions/do/burn-nfts"
+      ],
+      "source_refs": [
+        "ops/docs/network/feature-transactions.md",
+        "lib/chain-transactions/do/entries/assets.ts"
       ]
     },
     {
@@ -2875,6 +2943,21 @@
       ],
       "tags": ["network", "tdh", "consolidation", "delegation"],
       "source_refs": ["ops/docs/network/feature-tdh-consolidation.md"]
+    },
+    {
+      "id": "network.transactions-do",
+      "kind": "workflow",
+      "title": "Review a change on the 6529 Network",
+      "aliases": ["transaction form", "Sign and send", "review a transaction"],
+      "keywords": ["transactions", "wallet", "fee", "sign", "continue"],
+      "facts": [
+        "Where Transactions is available, select a row with a form and fill in the required fields. If an item lookup fails, select Try again.",
+        "Check the wallet and fee. Continue opens the review without signing. Check the values, enter any confirmation text the form requests and select Sign and send to ask your wallet to sign.",
+        "If a network update changes what you would sign, the page returns to the form for another review."
+      ],
+      "canonical_path": "/transactions",
+      "tags": ["network", "transactions", "wallet"],
+      "source_refs": ["ops/docs/network/feature-transactions.md"]
     },
     {
       "id": "network.approvals",
@@ -4028,12 +4111,13 @@
         "From the freeze until the switch-on, at the times the notice gives, you can't change them. Vote buttons are disabled, submissions show Submissions Paused, poll ballots show results only, the Wave REP dialog can't save, wave and decision settings have no edit controls, and new waves and decisions can't be created. A request sent anyway shows Paused for the move to the 6529 Network.",
         "Chat keeps working: posts, replies, edits and deletions of chat posts without a poll, reactions and direct messages are not affected. Curations, pins, boosts, bookmarks and notification settings are not affected either. Changing a group that a wave, a decision or a curation uses, and editing an entry post, are refused from the freeze; after the switch-on they stay closed on this site, like the rest.",
         "After the switch-on these changes are made on the 6529 Network; each one opens again on this site as it moves there.",
-        "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
+        "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new profile curation waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
         "After the switch-on, in a wave that moved, you remove your own entry by withdrawing it on the 6529 Network: open the delete action in the entry's menu, or Withdraw Entry on the entry's own page, then confirm Withdraw. Your wallet signs the withdrawal, which costs a fee in $fake6529. A winner can't be withdrawn, and deleting someone else's entry stays paused: a wave manager or moderator disqualifies it instead.",
         "Once the 6529 Network takes entry edits, in a wave that moved, you can edit your own entry for 15 minutes after you first submitted it: Edit on the entry's own page opens its form. Your wallet signs the edit, which costs a fee in $fake6529. The new version takes the entry's place and keeps its first submission time; every vote on it is reset, and its voters get those votes back the next time they vote in that decision. The page offers Edit only on your own entry made on the 6529 Network, while it is in the running and inside its 15 minutes. An entry brought over from 6529.io never shows it. Before any wallet prompt, saving reads the entry and its decision on the 6529 Network again. If the entry has left the running or its 15 minutes are over, the form says so and nothing is signed.",
         "After the switch-on, in a wave that moved, this site lets the wave's controller and the members of its admin group on the 6529 Network rename the wave from its header, and change chat links, slow mode, replies and Admins can delete posts in the wave's Configuration panel. The wallet signs the change, which costs a fee in $fake6529. 6529.io shows it once it has copied the change from the 6529 Network. The wave's groups, chat on or off and picture can't be changed on 6529.io yet.",
         "After the switch-on, in a wave that moved, a wave manager pauses and resumes a decision's results, and archives a draft, from the decision's Settings on the 6529 Network. Archiving a published or ended decision needs the wave's controller. Each takes one wallet signature with a fee. A new pause asks for no written reason and starts 2 minutes after you confirm, and Pause history shows the pauses the 6529 Network holds. While a result is being counted, or due within a few minutes, Pause and Resume wait, and the page says when the next result is counted. These actions don't work in 6529 Desktop yet: use 6529.io in a web browser.",
-        "After the switch-on, in a wave that moved, a wave manager or moderator disqualifies someone else's entry in the running from the entry's menu: choose Disqualify, write a reason of up to 500 characters, then confirm. The entry can't win, and its voters get those votes back the next time they vote in that decision. The reason is saved in the 6529 Network's document store, and the network's record keeps only its fingerprint. The page doesn't show the reason to anyone yet: not the entrant, and not the moderator once the dialog closes. An entry can't be disqualified in the last minute before its decision's next result, or while a result is being counted. Your wallet signs the disqualification, which costs a fee in $fake6529. Disqualifying doesn't work in 6529 Desktop yet: use 6529.io in a web browser."
+        "After the switch-on, in a wave that moved, a wave manager or moderator disqualifies someone else's entry in the running from the entry's menu: choose Disqualify, write a reason of up to 500 characters, then confirm. The entry can't win, and its voters get those votes back the next time they vote in that decision. The reason is saved in the 6529 Network's document store, and the network's record keeps only its fingerprint. The page doesn't show the reason to anyone yet: not the entrant, and not the moderator once the dialog closes. An entry can't be disqualified in the last minute before its decision's next result, or while a result is being counted. Your wallet signs the disqualification, which costs a fee in $fake6529. Disqualifying doesn't work in 6529 Desktop yet: use 6529.io in a web browser.",
+        "After the switch-on, Create Wave and New subwave make the wave on the 6529 Network. Your wallet signs it, which costs a fee in $fake6529. The wave can use groups already on the 6529 Network, or none. With chat off, only the admin group can post, so the wave needs an admin group. New groups can't be made in the form yet. The description holds text and media only. A subwave's parent must be on the 6529 Network and managed there by your identity, and a subwave can't have subwaves. The wave opens once 6529.io has copied it, usually within a few minutes. Making a wave doesn't work in 6529 Desktop yet: use 6529.io in a web browser. New profile curation waves stay paused."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves", "/waves/create"],
@@ -4562,6 +4646,7 @@
         "validator hexagon",
         "purple hexagon",
         "validator since",
+        "validator on record since",
         "network validator badge",
         "node badge"
       ],
@@ -4577,12 +4662,12 @@
       "facts": [
         "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
         "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
-        "Hovering, tapping or focusing the badge with the keyboard shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
-        "The profile header metadata row shows Validator since and the date after Profile enabled, on every device.",
-        "The date is the first UTC day any of the identity's consolidated wallets was on the validator roster, printed as a UTC calendar day. Pausing and returning does not reset it.",
-        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator since text.",
+        "Hovering, tapping or focusing the badge with the keyboard shows the earliest validator record 6529 has for that identity, for example Validator on record since November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
+        "The profile header also shows the validator date. It follows On 6529.io since and On the chain since when those dates are available.",
+        "The date is the earliest UTC day 6529 has on record for the identity or its linked wallets. Pausing and returning does not reset it.",
+        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator on record since text.",
         "An identity that stops validating keeps the badge until the 6529 Network removes its wallet from the roster, up to 7 days after its last vote. Identities that are not validators and anonymous competition authors show no validator badge.",
-        "6529 reads the validator roster once an hour. Wallets that were already validating when 6529 started reading it show the day the network authorized the wallet; those authorized when the network started show 13 November 2026."
+        "6529 reads the validator roster once an hour. A key can be registered before the first vote. If the validator replaced a key before 6529 began tracking it, the date can also be later than the first vote."
       ],
       "canonical_path": "/{user}",
       "related_paths": [
@@ -12354,7 +12439,7 @@
         "For a settle the browser page names the decision, which of its results it counts and the most entries this request counts. Settling only counts the votes already on the 6529 Network; you choose no score, winner or position. If someone settles the same result first, the network refuses your request and still charges its fee. A settle on any nonce lane but its decision's own, or one signed by a session key or any key other than the wallet's, is refused and nothing is signed.",
         "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
         "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
-        "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
+        "Since rule version 7, the 6529 Network refuses transfers of $fake6529 to your identity. If an older app still shows Move to identity, don't use it. A failed transfer can still cost a fee. Keep $fake6529 in your wallet. For REP and NIC, your identity pays if its remaining balance covers the whole fee. Otherwise the signing wallet pays, or the identity's first wallet if you use a session key.",
         "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
         "From 6529 Desktop 0.1.0-rc.6, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
         "Once 6529.io sends a moved wave's settings to the 6529 Network, its name, chat links, slow mode, replies and Admins can delete posts are sent from 6529 Desktop 0.1.0-rc.6 and later, by the wave's controller or a member of its admin group there: the page checks the wave on the 6529 Network and lists what changes before it offers Sign.",
@@ -12519,7 +12604,8 @@
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
         "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
-        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
+        "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],
       "canonical_path": "/network/proxy-tdh",
       "related_paths": [
@@ -12545,7 +12631,11 @@
         "proxy tdh i gave",
         "proxy tdh i granted",
         "proxy tdh i hold",
-        "who holds my tdh"
+        "who holds my tdh",
+        "grant proxy tdh",
+        "end a proxy",
+        "change when a proxy ends",
+        "rate with proxy tdh"
       ],
       "keywords": [
         "profile",
@@ -12558,12 +12648,17 @@
         "ended"
       ],
       "facts": [
-        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section. You can manage grants on your own tab. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The proxy TDH section needs a chain gateway. Where the build has none, the Proxy tab shows only on your own identity, with your older proxies alone.",
         "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
-        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
+        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date as a UTC day and the status. Amounts and dates follow the reader's locale, such as 12,000 TDH and Until Jan 9, 2027 in US English.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",
-        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
+        "Where network signing is enabled, sign in with a wallet of your identity and turn off any active profile proxy. Use Grant proxy TDH here or on /network/proxy-tdh. Enter a handle or wallet, scope, whole amount and an end date 3 to 366 TDH days ahead.",
+        "Use End a proxy or Change when a proxy ends on a running grant. Either side can shorten it. Only the grantor can extend it. Existing ratings stay with the grantor.",
+        "Choose Rate on proxy TDH you hold for REP, NIC or wave REP. Enter the handle, linked wallet or wave and any required category, then Check rating. Enter a new total or zero to clear a rating from this grant. Review rating shows the details before you sign. You pay the fee.",
+        "Connect the exact wallet for a wallet-held grant. Review the change and fee before signing. The page cannot collect multiple signatures.",
+        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets, its primary wallet included, have no identity on the 6529 Network yet, the tab says so. If one list is longer than the tab reads (20 pages of 500), it says so with no Try again. A name that fails to read shows as a short identity id, and the lists still show."
       ],
       "canonical_path": "/{user}/proxy",
       "related_paths": [

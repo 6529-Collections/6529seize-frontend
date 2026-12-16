@@ -1,5 +1,7 @@
 import type { Hex } from "viem";
 
+import type { CeType } from "@/lib/chain/codec/schema";
+
 import type { DoBody, DoChoice, DoMany, DoPickItem, DoSigner } from "./entry";
 
 /**
@@ -32,6 +34,8 @@ export function pickItemsProblems(
   for (const item of items) {
     if (item.key === "") {
       problems.push("an item with no key");
+    } else if (item.key.trim() !== item.key) {
+      problems.push("an item key starts or ends with whitespace");
     } else if (keys.has(item.key)) {
       problems.push(`key ${item.key} twice`);
     }
@@ -133,6 +137,13 @@ const oneBit = (value: number): boolean =>
   Number.isSafeInteger(value) &&
   value > 0 &&
   (BigInt(value) & (BigInt(value) - 1n)) === 0n;
+
+/**
+ * How many bits a flags field of `type` holds: a uint's size (a u8's is
+ * 8); none for any other type, so every bit is too big for it.
+ */
+export const flagsWidth = (type: CeType): number =>
+  type.kind === "uint" ? type.bits : 0;
 
 /**
  * The entry's own mistakes in a flags field's bits: none given, a value

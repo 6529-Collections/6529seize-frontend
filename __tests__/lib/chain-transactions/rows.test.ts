@@ -4,6 +4,7 @@
 import messages from "@/i18n/messages/transactions.en-US.json";
 import { opsFacts } from "@/lib/chain-transactions/reads";
 import { offeredGroups } from "@/lib/chain-transactions/rows";
+import { identityPagePath } from "@/lib/chain-identity/identityPageTarget";
 import { CHAIN_OPS } from "@/tests/support/chainOps";
 
 /**
@@ -185,6 +186,32 @@ describe("every row", () => {
     }
   });
 
+  it("opens each identity change at the tab and section that make it", () => {
+    const href = (op: string) => {
+      const where = rows.find((r) => r.op === op)?.where;
+      return where?.kind === "link" ? where.href : null;
+    };
+    // /network/identity opens your identity page; the fragment picks the tab.
+    const opened = (op: string) => {
+      const link = href(op) ?? "";
+      return identityPagePath("northlight", link.slice(link.indexOf("#")));
+    };
+    expect(href("IDENTITY_CREATE")).toBe("/network/identity");
+    expect(opened("HANDLE_CLAIM")).toBe("/northlight#chain-identity-handle");
+    expect(opened("PROFILE_REPLACE")).toBe(
+      "/northlight#chain-identity-profile"
+    );
+    expect(opened("IDENTITY_JOIN")).toBe(
+      "/northlight/wallets#chain-identity-wallets"
+    );
+    expect(opened("IDENTITY_REMOVE")).toBe(
+      "/northlight/wallets#chain-identity-wallets"
+    );
+    expect(opened("DELEGATION_SET")).toBe(
+      "/northlight/control#chain-identity-delegations"
+    );
+  });
+
   it("sends a person to the validator app only for what its pages sign", () => {
     // chain.js NEVER_SIGNED at the 6529 validator's release/0.31.10: the
     // operations no page of the validator app signs.
@@ -241,6 +268,14 @@ describe("every row", () => {
         href: "/waves",
       });
     }
+  });
+
+  it("sends a person making a wave to the waves page", () => {
+    // Create Wave signs WAVE_CREATE (lib/chain-waves/waveCreateWriters.ts).
+    expect(rows.find((r) => r.op === "WAVE_CREATE")?.where).toEqual({
+      kind: "link",
+      href: "/waves",
+    });
   });
 
   it("words a count of a result as its screens and its record do", () => {

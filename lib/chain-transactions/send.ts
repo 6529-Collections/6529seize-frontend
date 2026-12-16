@@ -46,7 +46,7 @@ export function plainAmount(units: bigint): string {
 }
 
 /** "1,234,567": groups of three after the first, which has one to three. */
-function groupsOk(text: string): boolean {
+export function groupsOk(text: string): boolean {
   const [head = "", ...tail] = text.split(",");
   return (
     /^\d{1,3}$/.test(head) &&

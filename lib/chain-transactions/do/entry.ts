@@ -71,8 +71,9 @@ export interface DoEntry<R = unknown> {
   /**
    * Where the chain decides the form and the person doesn't (an answer to
    * a proposal signs the form of the proposal picked): the form, by its
-   * `op`, once the body and what was found say it; null until then. The
-   * screen shows no choice of form for it.
+   * `op`, once the body (`DoBody`: no fixed field is in it) and what was
+   * found say it; null until then. The screen shows no choice of form for
+   * it.
    */
   readonly formOf?: (
     body: DoBody,
@@ -87,7 +88,11 @@ export interface DoEntry<R = unknown> {
    * and nothing is read with it (linkParams.ts).
    */
   readonly query?: Readonly<Record<string, (value: string) => boolean>>;
-  /** The chain state the screen reads before the form shows. */
+  /**
+   * The chain state the screen reads before the form shows. Plain data
+   * (JSON values and bigints): the check is keyed on it, and a change
+   * inside a Map or Set would not run it again.
+   */
   readonly reads?: (ctx: DoContext) => Promise<R>;
   /** The values the form starts with, by body field. */
   readonly prefill?: (reads: R, ctx: DoContext) => DoBody;
@@ -121,13 +126,14 @@ export interface DoEntry<R = unknown> {
   ) => DoSay | null;
   /**
    * A refusal only a read can find (whether a work still takes offers):
-   * run once at review, after the reads, the link's params and each pick's
-   * own read, and before the draft is asked for; null when it finds
-   * nothing, else its refusal in words. Nothing is signed until it gives
-   * null: a read that fails means the change couldn't be checked, and the
-   * screen says so and doesn't sign. A change to the body stops it
-   * (`ctx.signal`) and runs it again, so no answer about an older body
-   * shows (reviewCheck.ts).
+   * run when the form is filled in and the guard says nothing, after the
+   * reads, the link's params and each pick's own read, and before the
+   * draft is asked for; null when it finds nothing, else its refusal in
+   * words. Nothing is signed until it gives null: a read that fails means
+   * the change couldn't be checked, and the screen says so and doesn't
+   * sign. A change to the body, to what the picks found or to what the
+   * screen read stops it (`ctx.signal`) and runs it again, so no answer
+   * about an older one shows (useDoCheck.ts).
    */
   readonly check?: (
     body: DoBody,
@@ -165,8 +171,34 @@ export interface DoEntry<R = unknown> {
   readonly signers?: readonly DoSigner<R>[];
 }
 
-/** The body as the form holds it, by field name. */
+/**
+ * The body as the form holds it, by field name, with what the items
+ * picked set (`DoPickItem.sets`) and without the fixed fields: the screen
+ * sets those only when it asks for the change, from the finished body of
+ * the form that signs. `formOf`, `guard`, `notes`, `check`, `actor`,
+ * `signers` and a field's `when` and `otherwise` are given this body, so
+ * none of them reads a fixed field. The request gives `actor` and
+ * `signers` the body asked for too, so one that read a fixed field would
+ * answer the screen and the request apart. `lane`, `signsAs`, `confirm`'s
+ * text and `beforeSign` get the body asked for, with the fixed fields set.
+ */
 export type DoBody = Readonly<Record<string, unknown>>;
+
+/**
+ * A value as the body holds it, which its JSON carries as it is: an
+ * integer of up to 32 bits as a number and a wider one as its decimal
+ * string (leafValues.ts `intValue`), never a bigint, at any depth. Every
+ * value an entry writes into the body is one: a pick item's value and
+ * what it sets (`DoPickItem`), a hidden field's `otherwise`, and a fixed
+ * field's value (`DoField` "fixed").
+ */
+export type DoJson =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly DoJson[]
+  | { readonly [name: string]: DoJson };
 
 /** Whom a change acts for: the person's identity, or the wallet itself. */
 export type DoActor = "identity" | "wallet";
@@ -339,14 +371,14 @@ export interface DoPickItem {
    * signed.
    */
   readonly key: string;
-  readonly value: unknown;
+  readonly value: DoJson;
   readonly say: DoSay;
   /** More lines under its words: its amount, its dates, its state. */
   readonly lines?: readonly DoSay[];
   /** Why it can't be picked now, when it can't: it shows, and says this. */
   readonly unavailable?: DoSay;
   /** The other body fields this choice sets, by name. */
-  readonly sets?: DoBody;
+  readonly sets?: Readonly<Record<string, DoJson>>;
   /**
    * What the item already holds that the screen would otherwise read once
    * it is picked (a file's wallet, its network and who signs for it): it
@@ -416,9 +448,10 @@ type DoFills = readonly string[];
  * - fixed: set by the screen, never typed, from what the person filled in
  *   and picked, just before the draft is asked for.
  *
- * Any field may be typed only when the body says so (`when`), and set
- * from the body otherwise (`otherwise`): a fixed-supply token's initial
- * supply is its cap, so no one types the cap twice.
+ * Any field may be typed only when the body (`DoBody`: no fixed field is
+ * in it) says so (`when`), and set from the body otherwise (`otherwise`):
+ * a fixed-supply token's initial supply is its cap, so no one types the
+ * cap twice.
  *
  * Into the body's bytes, as the 6529 validator's own vectors write them
  * (fieldBytes.test.ts holds both rules to them):
@@ -448,7 +481,7 @@ type DoWhen =
   | { readonly when?: undefined; readonly otherwise?: undefined }
   | {
       readonly when: (body: DoBody) => boolean;
-      readonly otherwise: (body: DoBody) => unknown;
+      readonly otherwise: (body: DoBody) => DoJson;
     };
 
 type DoFieldHow<R> =
@@ -571,7 +604,7 @@ type DoFieldHow<R> =
     }
   | {
       readonly kind: "fixed";
-      readonly value: (body: DoBody, reads: R, ctx: DoContext) => unknown;
+      readonly value: (body: DoBody, reads: R, ctx: DoContext) => DoJson;
     };
 
 /**
@@ -596,7 +629,8 @@ export interface DoForm<R = unknown> {
 
 /**
  * A step before signing a change that can't be undone: a tick, or the
- * person types `text` (a handle being given up, say) to go on.
+ * person types `text` (a handle being given up, say) to go on. A `text`
+ * that reads empty keeps Sign off.
  */
 export type DoConfirm<R = unknown> =
   | { readonly kind: "tick"; readonly words: MessageKey }
