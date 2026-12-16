@@ -267,7 +267,13 @@ function pickedGrantVersion(
 const feeBudgets = ({ currencyAsset }: GrantScreenReads) =>
   currencyAsset === null
     ? []
-    : [{ kind: BUDGET_FEE, assetId: currencyAsset, limit: FEE_LIMIT }];
+    : [
+        {
+          kind: BUDGET_FEE,
+          assetId: currencyAsset,
+          limit: FEE_LIMIT.toString(),
+        },
+      ];
 
 const GRANT_FIELDS: Readonly<Record<string, DoField<GrantScreenReads>>> = {
   // For now a permission goes to another wallet, by its address.
@@ -279,7 +285,7 @@ const GRANT_FIELDS: Readonly<Record<string, DoField<GrantScreenReads>>> = {
   flags: { kind: "fixed", value: () => 0 },
   scopes: { kind: "fixed", value: () => [] },
   budgets: { kind: "fixed", value: (_body, reads) => feeBudgets(reads) },
-  notBefore: { kind: "fixed", value: () => 0n },
+  notBefore: { kind: "fixed", value: () => "0" },
   expiresAt: { kind: "timeMs" },
   acceptMode: { kind: "fixed", value: () => 0 },
 };

@@ -61,7 +61,7 @@ import {
  * change to its rules. Each rule names each member, then needs all of
  * them; one member's rule is that member alone.
  */
-function everyMemberNodes(body: DoBody): readonly unknown[] {
+function everyMemberNodes(body: DoBody) {
   const members = body["members"];
   const count = Array.isArray(members) ? members.length : 0;
   const run = (ruleClass: number) => [

@@ -1186,8 +1186,9 @@ describe("the screens of an identity's permissions", () => {
       ops: [0x0102],
       expiresAt: BigInt(T + 30 * DAY),
     };
+    expect(fixed("give-permission", "notBefore", body, reads)).toBe("0");
     expect(fixed("give-permission", "budgets", body, reads)).toEqual([
-      { kind: 4, assetId: currency, limit: 10n ** 18n },
+      { kind: 4, assetId: currency, limit: "1000000000000000000" },
     ]);
     expect(guard("give-permission", body, reads)).toBeNull();
     expect(guard("give-permission", { ...body, ops: [0x0701] }, reads)).toEqual(
@@ -1500,7 +1501,7 @@ describe("what each screen's opening words promise", () => {
     const reads = { keys: null, wallets: [], currencyAsset: ZERO32 };
     expect(fixed("give-permission", "granteeKeyType", {}, reads)).toBe(1);
     expect(fixed("give-permission", "budgets", {}, reads)).toEqual([
-      { kind: 4, assetId: ZERO32, limit: 10n ** 18n },
+      { kind: 4, assetId: ZERO32, limit: "1000000000000000000" },
     ]);
     // Nothing on the screen adds a rating limit, so none is asked for.
     expect(messages["transactions.do.permit.refused.ratingLimit"]).not.toMatch(

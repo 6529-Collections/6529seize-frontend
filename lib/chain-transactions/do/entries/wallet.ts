@@ -7,6 +7,7 @@ import {
   CANCEL_KIND,
   LOCK_ACTION,
   POLICY_SET_2_BODY,
+  type PolicySet2Body,
   RECOVERY_START_2_BODY,
 } from "@/lib/chain/codec/walletOps";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -111,8 +112,8 @@ const MEMBER_NODE = 1;
  * The first rules of a wallet with none: the wallet alone signs its
  * payments and changes to its rules, and no one stops a recovery alone.
  */
-function firstRules(wallet: Hex | null): DoBody {
-  const first = { op: MEMBER_NODE, inputs: [], arg: "0x00" };
+function firstRules(wallet: Hex | null): PolicySet2Body {
+  const first = { op: MEMBER_NODE, inputs: [], arg: "0x00" as const };
   return {
     version: WALLET_POLICY_LIMITS.VERSION,
     members: [
@@ -136,7 +137,10 @@ function firstRules(wallet: Hex | null): DoBody {
  * wallet with none. Null where a member of the rules in force has an id
  * that holds no address: the page can't show it, so it changes nothing.
  */
-function rulesBody({ rules, wallet }: OwnRules, nowMs: number): DoBody | null {
+function rulesBody(
+  { rules, wallet }: OwnRules,
+  nowMs: number
+): PolicySet2Body | null {
   if (rules === null || rules === "unknown") {
     return firstRules(wallet);
   }
@@ -169,10 +173,8 @@ function rulesUnread(reads: OwnRules, nowMs: number): DoSay | null {
 }
 
 /** The members the rules in force at `nowMs` name, in their places. */
-const membersNow = (reads: OwnRules, nowMs: number): readonly unknown[] => {
-  const members = rulesBody(reads, nowMs)?.["members"];
-  return Array.isArray(members) ? members : [];
-};
+const membersNow = (reads: OwnRules, nowMs: number) =>
+  rulesBody(reads, nowMs)?.members ?? [];
 
 /**
  * The rules name members by their place in the list, and keep their
@@ -352,10 +354,8 @@ async function firstRulesCheck(
 function soloStopItems(reads: OwnRules): readonly DoPickItem[] {
   const items: DoPickItem[] = [];
   for (const [index, member] of membersNow(reads, Date.now()).entries()) {
-    const kind = isRecord(member) ? member["kind"] : null;
-    const id = isRecord(member) ? member["id"] : null;
-    const address = typeof id === "string" ? wordAddress(id) : null;
-    if (kind === MEMBER_KIND.WALLET && address !== null) {
+    const address = wordAddress(member.id);
+    if (member.kind === MEMBER_KIND.WALLET && address !== null) {
       items.push({
         key: address,
         value: index,
@@ -422,7 +422,7 @@ const rulesFields = (
   // The rules' shape stays as it is in force; its members change in place.
   nodes: {
     kind: "fixed",
-    value: (_body, reads) => rulesBody(reads, clock())?.["nodes"] ?? [],
+    value: (_body, reads) => rulesBody(reads, clock())?.nodes ?? [],
   },
   dailyLimit: { kind: "amount" },
   recoveryDelayDays: {
