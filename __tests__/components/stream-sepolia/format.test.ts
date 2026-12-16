@@ -7,8 +7,14 @@ describe("editionCountRule", () => {
     );
   });
 
-  it("states a margin as a percentage of the best revenue", () => {
-    expect(editionCountRule(10_000, "en-US")).toContain("within 10% of that amount");
+  it.each([
+    [1, "0.001%"],
+    [1_000, "1%"],
+    [1_500, "1.5%"],
+    [10_000, "10%"],
+    [10_250, "10.25%"],
+  ] as const)("shows the exact margin for %i shares", (shares, expected) => {
+    expect(editionCountRule(shares, "en-US")).toContain(`within ${expected} of that amount`);
   });
 
   it("keeps the decimals of a margin under 1%, so it never reads as 0%", () => {
