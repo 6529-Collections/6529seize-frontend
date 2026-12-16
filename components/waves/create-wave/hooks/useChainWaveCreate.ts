@@ -22,7 +22,7 @@ import {
   checkedWaveName,
 } from "@/lib/chain-waves/waveCreateDocument";
 import {
-  assertNotInDesktop,
+  desktopWaveUnavailable,
   createChainWave,
   waveListed,
   LastWaveMadeError,
@@ -224,8 +224,9 @@ export function useChainWaveCreate() {
           t(locale, "chainIdentity.waves.create.noWallet")
         );
       }
-      // Before the gateway check and the uploads: Desktop can't sign it.
-      assertNotInDesktop(inDesktop);
+      if (desktopWaveUnavailable(inDesktop)) {
+        throw rejected(t(locale, "chainIdentity.waves.create.inDesktop"));
+      }
       const wallet = signer(wagmiConfig);
       // A restored older draft can carry another type.
       if (config.overview.type !== ApiWaveType.Chat) {

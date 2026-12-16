@@ -64,6 +64,11 @@ jest.mock("@/lib/chain-identity/signers", () => ({
   sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
 }));
 
+const mockSignsNetwork = jest.fn(() => false);
+jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
+  desktopWalletSignsNetwork: () => mockSignsNetwork(),
+}));
+
 const config = {} as Config;
 const NOW = 1_765_540_000_000;
 const TX: Hex = `0x${"c3".repeat(32)}`;
@@ -787,10 +792,21 @@ describe("createChainWave", () => {
     }
   );
 
-  it("refuses in 6529 Desktop before anything is read, uploaded or signed", async () => {
+  it("allows Desktop signing when the tables match", async () => {
+    mockSignsNetwork.mockReturnValueOnce(true);
+    run.mockResolvedValueOnce(inBlock);
     await expect(
       createChainWave(config, WALLET, input({ inDesktop: true }))
-    ).rejects.toThrow("Making a wave doesn't work in 6529 Desktop yet.");
+    ).resolves.toMatchObject({ txId: TX });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an incompatible Desktop before anything is read, uploaded or signed", async () => {
+    await expect(
+      createChainWave(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toThrow(
+      "This version of 6529 Desktop can't sign a new wave. Update 6529 Desktop or open 6529.io in your browser."
+    );
     expect(identityByWallet).not.toHaveBeenCalled();
     expect(uploads).not.toHaveBeenCalled();
     expect(uploadDoc).not.toHaveBeenCalled();

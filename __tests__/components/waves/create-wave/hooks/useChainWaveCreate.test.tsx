@@ -36,6 +36,10 @@ const TX = `0x${"c3".repeat(32)}` as const;
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
+const mockSignsNetwork = jest.fn(() => false);
+jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
+  desktopWalletSignsNetwork: () => mockSignsNetwork(),
+}));
 const mockInDesktop = jest.fn(() => false);
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => mockInDesktop(),
@@ -154,6 +158,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   contentGiven = null;
   mockInDesktop.mockReturnValue(false);
+  mockSignsNetwork.mockReturnValue(false);
   hold.mockResolvedValue(undefined);
   describeDrop.mockResolvedValue(uploaded);
   upload.mockResolvedValue({ url: "https://cdn.example/card-talk.png" });
@@ -319,7 +324,19 @@ describe("useChainWaveCreate", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
-  it("says in 6529 Desktop that it doesn't work there, before anything is read or uploaded", async () => {
+  it("sends a wave to a compatible Desktop browser wallet", async () => {
+    mockInDesktop.mockReturnValue(true);
+    mockSignsNetwork.mockReturnValue(true);
+    const made = await createWith({ config: withImage() });
+    expect(made).toEqual({ kind: "made", waveId: WAVE, opened: true });
+    expect(write).toHaveBeenCalledWith(
+      wagmiConfig,
+      WALLET,
+      expect.objectContaining({ inDesktop: true })
+    );
+  });
+
+  it("stops before uploading when Desktop cannot sign this request", async () => {
     mockInDesktop.mockReturnValue(true);
     const made = await createWith({
       config: withImage(),
@@ -328,7 +345,7 @@ describe("useChainWaveCreate", () => {
     expect(made).toEqual({
       kind: "failed",
       message:
-        "Making a wave doesn't work in 6529 Desktop yet. Nothing was signed. Open 6529.io in your web browser to make it.",
+        "This version of 6529 Desktop can't sign a new wave. Update 6529 Desktop or open 6529.io in your browser.",
     });
     expect(hold).not.toHaveBeenCalled();
     expect(apiGet).not.toHaveBeenCalled();

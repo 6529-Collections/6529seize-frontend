@@ -297,8 +297,8 @@ by the browser key), from the decision's Settings:
 - Before the wallet prompt, the page reads the decision, its pauses and the
   wallet's rights on the network. A wallet that doesn't manage the wave, a
   result being counted, a pause that already runs until resumed, or 16
-  pauses not ended gets a line saying so, and nothing is signed. In 6529
-  Desktop the three actions say they don't work there yet.
+  pauses not ended gets a line saying so, and nothing is signed. In a
+  compatible version of 6529 Desktop, your browser wallet signs these changes.
 - A refusal in a block that only becomes final after the dialog has closed
   shows as `Your pause: Failed` or, for a resume or an archive,
   `Your decision change: Failed`, with the same reasons.
@@ -408,9 +408,9 @@ browser key), from Create Wave and from New subwave:
 - A refusal in a block after the form closed shows as
   `Your new wave: Failed`, naming a group the network doesn't have, an
   admin group that lets everyone in, or an identity that isn't active.
-- In 6529 Desktop, the form's footer says from the first step: Making a
-  wave doesn't work in 6529 Desktop yet. Open 6529.io in your web browser to
-  make it. Create says the same before the sign-in or any read.
+- In a compatible version of 6529 Desktop, your browser wallet signs a new
+  wave or subwave. If the app cannot sign this request, the form tells you
+  before sign-in. Update 6529 Desktop or open 6529.io in your browser.
 - A profile curation wave stays closed: New waves aren't open yet while
   waves move to the 6529 Network.
 
