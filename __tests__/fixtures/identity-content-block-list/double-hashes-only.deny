@@ -1,0 +1,15 @@
+version: 1
+name: made-up list, double hashes only
+sequence: 1
+---
+# modern: no CID of the content appears in this file
+//QmUAyYDaaV29FqeWNtNGcXMahMxGw3N4JPwkEqg6YWXbKp
+//QmR4o7Nnmr1Ht2m5XH7uNa9VUP4v3gVFKYhQjU9rnjNRke
+# IPIP-383's own example
+//QmX9dhRcQcKUw3Ws8485T5a9dtjrSCQaUAHnG4iK9i4ceM
+# legacy, made from the raw CID of e's digest: blocks it
+//c25e0a0858e9ecb8f89763e6acc3b14f31c3edd1b100c10b949966ee2b2f0f73
+# legacy, made from IPIP-383's dag-pb CID: blocks no raw CID
+//d9d295bde21f422d471a90f2a37ec53049fdf3e5fa3ee2e8f20e10003da429e7
+# h unblocked again
+!//QmR4o7Nnmr1Ht2m5XH7uNa9VUP4v3gVFKYhQjU9rnjNRke

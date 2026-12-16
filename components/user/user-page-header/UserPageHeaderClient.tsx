@@ -15,8 +15,6 @@ import type { CicStatement } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { amIUser } from "@/helpers/Helpers";
 import { PROFILE_PREFERENCES_HREF } from "@/helpers/preferences-navigation";
-import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
-import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
@@ -36,6 +34,9 @@ import UserPageHeaderBanner from "./banner/UserPageHeaderBanner";
 import UserPageHeaderName from "./name/UserPageHeaderName";
 import UserPageHeaderPfp from "./pfp/UserPageHeaderPfp";
 import UserPageHeaderPfpWrapper from "./pfp/UserPageHeaderPfpWrapper";
+import type { HeaderContent } from "../identity-page/useIdentityContent";
+import type { IdentityContent } from "@/lib/identity-content/profileContent";
+import { useHeaderDocument } from "./useHeaderDocument";
 import UserPageHeaderStats from "./stats/UserPageHeaderStats";
 import UserPageHeaderSubscriptionStatus from "./UserPageHeaderSubscriptionStatus";
 import UserPageHeaderEditProfile from "./UserPageHeaderEditProfile";
@@ -49,7 +50,7 @@ import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
 import { ChainSinceLine } from "../identity-page/IdentityHeaderChain";
 import IdentityHandleLinksLazy from "../identity-page/IdentityHandleLinksLazy";
 import HeaderRingSlot from "./HeaderRingSlot";
-import HeaderWebsite, { getWebsiteStatement } from "./HeaderWebsite";
+import HeaderWebsite from "./HeaderWebsite";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
   PROFILE_MOBILE_ACTION_CLASS,
@@ -68,28 +69,17 @@ type Props = {
   readonly profileEnabledAt: string | null;
   readonly followersCount: number | null;
   readonly cmsWebsiteHref?: string | null | undefined;
+  /** The identity's profile document as the server read it, if it did. */
+  readonly initialDocument?: IdentityContent | null;
 };
 
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
 const PROFILE_MOBILE_ONLY_CLASS = "lg:tw-hidden";
-const ABOUT_STATEMENT_TYPE: CicStatement["statement_type"] = STATEMENT_TYPE.BIO;
 
 type WebsiteAction = Readonly<{
   href: string;
   handle: string;
 }>;
-
-function getAboutStatement(
-  statements: CicStatement[] | null | undefined
-): CicStatement | null {
-  return (
-    statements?.find(
-      (statement) =>
-        statement.statement_type === ABOUT_STATEMENT_TYPE &&
-        statement.statement_group === STATEMENT_GROUP.GENERAL
-    ) ?? null
-  );
-}
 
 function ProfilePreferencesButton({
   iconOnly = false,
@@ -212,12 +202,11 @@ type ProfileHeaderContentProps = Readonly<{
   moderationControls: ProfileModerationControls;
   normalizedHandleOrWallet: string;
   profile: ApiIdentity;
+  documentContent: HeaderContent;
   profileEnabledAt: string | null;
   profileLabel: string;
-  showAbout: boolean;
   showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
-  websiteStatement: CicStatement | null;
 }>;
 
 function ProfileHeaderContent({
@@ -232,14 +221,14 @@ function ProfileHeaderContent({
   mainAddress,
   moderationControls,
   normalizedHandleOrWallet,
+  documentContent,
   profile,
   profileEnabledAt,
   profileLabel,
-  showAbout,
   showSubscriptionStatus,
   websiteAction,
-  websiteStatement,
 }: ProfileHeaderContentProps) {
+  const { showAbout, website } = documentContent;
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
@@ -265,6 +254,7 @@ function ProfileHeaderContent({
                   profileLabel={profileLabel}
                   defaultBanner1={banner1Color}
                   defaultBanner2={banner2Color}
+                  content={documentContent.picture}
                 />
               </UserPageHeaderPfpWrapper>
             </div>
@@ -329,12 +319,12 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        {websiteStatement ? (
+        {website ? (
           <div
             className={`tw-mb-4 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
             data-header-website-phone=""
           >
-            <HeaderWebsite statement={websiteStatement} />
+            <HeaderWebsite value={website} />
           </div>
         ) : null}
 
@@ -349,7 +339,10 @@ function ProfileHeaderContent({
 
         {showAbout ? (
           <div className="lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-self-start lg:tw-pt-4">
-            <UserPageHeaderAbout statement={aboutStatement} />
+            <UserPageHeaderAbout
+              statement={aboutStatement}
+              documentText={documentContent.about}
+            />
           </div>
         ) : null}
 
@@ -361,14 +354,12 @@ function ProfileHeaderContent({
           />
         </div>
 
-        {!isApp && (websiteStatement || showSubscriptionStatus) ? (
+        {!isApp && (website || showSubscriptionStatus) ? (
           <div
             className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-4 lg:tw-self-start lg:tw-pt-5"
             data-header-details=""
           >
-            {websiteStatement ? (
-              <HeaderWebsite statement={websiteStatement} />
-            ) : null}
+            {website ? <HeaderWebsite value={website} /> : null}
             {showSubscriptionStatus ? (
               <UserPageHeaderSubscriptionStatus
                 profile={profile}
@@ -472,6 +463,7 @@ export default function UserPageHeaderClient({
   profileEnabledAt: initialProfileEnabledAt,
   followersCount: initialFollowersCount,
   cmsWebsiteHref: initialCmsWebsiteHref,
+  initialDocument = null,
 }: Readonly<Props>) {
   const params = useParams();
   const router = useRouter();
@@ -495,9 +487,6 @@ export default function UserPageHeaderClient({
     () => hydratedProfile ?? initialProfile,
     [hydratedProfile, initialProfile]
   );
-
-  const banner1Color = getBannerColorValue(profile.banner1) ?? defaultBanner1;
-  const banner2Color = getBannerColorValue(profile.banner2) ?? defaultBanner2;
 
   const mainAddress = useMemo(() => {
     const primaryWallet = profile.primary_wallet;
@@ -544,16 +533,13 @@ export default function UserPageHeaderClient({
       initialFollowersCount,
     });
 
-  const aboutStatement = useMemo(
-    () => getAboutStatement(statements),
-    [statements]
+  const { aboutStatement, documentContent } = useHeaderDocument(
+    profile,
+    statements,
+    { defaultBanner1, defaultBanner2 },
+    initialDocument
   );
-
-  const showAbout = aboutStatement !== null;
-  const websiteStatement = useMemo(
-    () => getWebsiteStatement(statements),
-    [statements]
-  );
+  const { banner1Color, banner2Color } = documentContent;
 
   const websiteAction =
     cmsWebsiteHref && profile.handle
@@ -742,6 +728,7 @@ export default function UserPageHeaderClient({
             defaultBanner2={banner2Color}
             canEdit={false}
             profileLabel={profileLabel}
+            content={documentContent.banner}
           />
           {mobileOwnerControls ? (
             <div
@@ -764,13 +751,12 @@ export default function UserPageHeaderClient({
           mainAddress={mainAddress}
           moderationControls={moderationControls}
           normalizedHandleOrWallet={normalizedHandleOrWallet}
+          documentContent={documentContent}
           profile={profile}
           profileEnabledAt={profileEnabledAt}
           profileLabel={profileLabel}
-          showAbout={showAbout}
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
-          websiteStatement={websiteStatement}
         />
       </section>
       <MobileWrapperConfirmationDialog
