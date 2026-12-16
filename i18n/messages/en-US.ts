@@ -4085,6 +4085,8 @@ export const EN_US_ROOT_MESSAGES = {
   "desktop.appInfo.environment": "Environment",
   "desktop.appInfo.checkUpdates": "Check for updates",
   "desktop.titleStrip.appInfoState": "App info ({label})",
+  "desktop.home.playArtwork": "Play artwork",
+  "desktop.home.stopArtwork": "Stop artwork",
   "desktop.update.heading": "Updates",
   "desktop.update.lastChecked": "Last checked {time}.",
   "desktop.update.checkNow": "Check now",

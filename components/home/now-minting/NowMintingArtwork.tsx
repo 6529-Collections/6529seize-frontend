@@ -5,6 +5,8 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import NFTImage from "@/components/nft-image/NFTImage";
 import { getMediaType } from "@/components/nft-image/utils/media-type";
 import { toMemeArtwork } from "@/components/the-memes/memeArtwork";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { isDesktopApp } from "@/helpers/desktop-shell";
 import type { LatestMeme } from "@/services/api/memes-latest";
@@ -34,8 +36,12 @@ function Artwork({ nft }: NowMintingArtworkProps) {
     serverSnapshot
   );
   const desktop = hasMounted && isDesktopApp();
-  const shouldGate = isHtml && (hasTouchScreen || desktop);
+  const shouldGate = isHtml && hasTouchScreen;
   const [interactiveEnabled, setInteractiveEnabled] = useState(false);
+
+  if (desktop && isHtml) {
+    return <DesktopArtwork nft={mediaNft} />;
+  }
 
   let shouldAnimate = true;
   if (isHtml) {
@@ -47,8 +53,7 @@ function Artwork({ nft }: NowMintingArtworkProps) {
       {shouldGate && !interactiveEnabled ? (
         <InteractiveMediaLoadGate
           onLoad={() => setInteractiveEnabled(true)}
-          ariaLabel={desktop ? "Play artwork" : "Load interactive artwork"}
-          buttonLabel={desktop ? "Play artwork" : undefined}
+          ariaLabel="Load interactive artwork"
           className="tw-w-full"
         >
           <NFTImage
@@ -70,6 +75,43 @@ function Artwork({ nft }: NowMintingArtworkProps) {
           />
         </div>
       )}
+    </div>
+  );
+}
+
+function DesktopArtwork({
+  nft,
+}: {
+  readonly nft: ReturnType<typeof toMemeArtwork>;
+}) {
+  const locale = useBrowserLocale();
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <div className="tw-relative tw-w-full">
+      <button
+        type="button"
+        onClick={() => setPlaying((current) => !current)}
+        className="tw-absolute tw-bottom-3 tw-right-3 tw-z-10 tw-inline-flex tw-min-h-11 tw-max-w-[calc(100%-1.5rem)] tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-white/30 tw-bg-iron-950 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-white tw-shadow-lg hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-white"
+      >
+        <svg
+          aria-hidden="true"
+          className="tw-size-4 tw-shrink-0 tw-fill-current"
+          viewBox="0 0 16 16"
+        >
+          <path d={playing ? "M2 2h12v12H2z" : "M3 1l12 7-12 7z"} />
+        </svg>
+        {playing
+          ? t(locale, "desktop.home.stopArtwork")
+          : t(locale, "desktop.home.playArtwork")}
+      </button>
+      <NFTImage
+        nft={nft}
+        animation={playing}
+        height={650}
+        transparentBG
+        showBalance={false}
+      />
     </div>
   );
 }
