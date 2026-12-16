@@ -478,7 +478,7 @@
   "chainIdentity.waves.create.stage.wallet": "Confirm in your wallet",
   "chainIdentity.waves.create.stage.sending": "Sending…",
   "chainIdentity.waves.create.stage.inBlock": "In a block. Waiting for confirmation.",
-  "chainIdentity.waves.revision.new": "The network shows wave version {version} as of block {height}. Its contents will appear here once 6529.io lists it and confirms access.",
+  "chainIdentity.waves.revision.new": "The network shows wave version {version} as of block {height}. Its contents appear here once 6529.io lists it and confirms access.",
   "chainIdentity.waves.revision.changed": "The network shows updated settings (version {version}) as of block {height}. You’re seeing the last published settings while 6529.io checks the update.",
   "chainIdentity.waves.create.receipt.waiting": "Your wave is in a block. Waiting for 6529.io to list it.",
   "chainIdentity.waves.create.receipt.checking": "Checking whether your wave is still in a block. Don't sign again.",
