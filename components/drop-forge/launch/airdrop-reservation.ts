@@ -112,7 +112,7 @@ export function canDismissReservation(id: string) {
   return !openPrompts.has(id) && !saved(id);
 }
 
-export async function registerAirdrop(send: Send, id: string, hash: Hash) {
+async function registerAirdrop(send: Send, id: string, hash: Hash) {
   remember(id, hash);
   const result = await send({
     operation: Op.RecordAirdrop,

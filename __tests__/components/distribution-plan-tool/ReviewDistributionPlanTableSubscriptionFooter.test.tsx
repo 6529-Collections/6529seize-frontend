@@ -1174,6 +1174,40 @@ test("shows both choices after resetting subscriptions", async () => {
   expect(post).toHaveBeenCalledTimes(1);
 });
 
+it.each([0, 1])(
+  "keeps the Epoch 1 policy with %i saved Network Museum copies and blocks conflicting writes",
+  async (count) => {
+    jest
+      .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+      .mockResolvedValue(
+        createOverview({
+          airdrop_policy: ApiMemesAirdropPolicy.Epoch1,
+          network_museum_airdrops_count: count,
+          artist_airdrops_count: 1,
+          is_normalized: true,
+          photos_count: 1,
+        })
+      );
+    render(<TestWrapper initialTokenId="594" />);
+    expect(await screen.findByText("Airdrop Policy: Epoch 1")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Upload Artist Airdrops" })
+    ).toBeEnabled();
+    const team = screen.getByRole("button", { name: "Upload Team Airdrops" });
+    const publish = screen.getByRole("button", { name: "Publish to GitHub" });
+    if (count === 0) {
+      expect(team).toBeEnabled();
+      expect(publish).toBeEnabled();
+    } else {
+      expect(team).toBeDisabled();
+      expect(publish).toBeDisabled();
+      expect(
+        screen.getByText(/Check the Network Museum allocation/)
+      ).toBeVisible();
+    }
+  }
+);
+
 it("shows the Network Museum as a fixed allocation with no Team upload", async () => {
   jest
     .spyOn(require("@/services/api/common-api"), "commonApiFetch")

@@ -351,7 +351,12 @@ export function SubscriptionFooterMain({
 }>) {
   const locale = useBrowserLocale();
   const publishStatusId = useId();
-  const publishBlockReason = getPublishBlockReason(overview);
+  const conflictingMuseumAllocation =
+    overview?.airdrop_policy === ApiMemesAirdropPolicy.Epoch1 &&
+    (overview.network_museum_airdrops_count ?? 0) > 0;
+  const publishBlockReason = conflictingMuseumAllocation
+    ? "emma.review.epochOneMuseumConflict"
+    : getPublishBlockReason(overview);
   const publishStatusKey = isLoadingOverview
     ? "emma.review.checkingDistribution"
     : publishBlockReason;
@@ -400,7 +405,10 @@ export function SubscriptionFooterMain({
             loadingCount={isLoadingOverview}
             viewing={viewingAirdropsPhase === phase}
             uploading={uploadingAirdropsPhase === phase}
-            uploadDisabled={uploadingAirdropsPhase !== null}
+            uploadDisabled={
+              uploadingAirdropsPhase !== null ||
+              (phase === "team" && conflictingMuseumAllocation)
+            }
             downloading={downloadingAirdropsPhases[phase]}
             onView={() => onShowViewAirdrops(phase)}
             onUpload={() => onShowUploadAirdrops(phase)}
