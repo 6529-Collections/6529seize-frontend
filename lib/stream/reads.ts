@@ -66,6 +66,17 @@ function needsSmallerPages(error: unknown): boolean {
   return /block range (?:is )?too large/i.test(`${error.message} ${details}`);
 }
 
+/** Retry a throttled page once without repeating the earlier pages. */
+async function readHistoryPage<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof Error) || !/rate limit|too many requests|\b429\b/i.test(error.message)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return read();
+  }
+}
+
 /** Keep one head for the whole scan. The cache advances only after every page succeeds. */
 async function scanRange<TEvent extends AbiEvent>(
   scan: (range: { fromBlock: bigint; toBlock: bigint }) => Promise<ScannedLogs<TEvent>>,
@@ -81,7 +92,9 @@ async function scanRange<TEvent extends AbiEvent>(
   const logs: EventLogs<TEvent> = [];
   for (let start = fromBlock; start <= toBlock; start += HISTORY_PAGE) {
     const end = start + HISTORY_PAGE - 1n;
-    const page = await scan({ fromBlock: start, toBlock: end < toBlock ? end : toBlock });
+    const range = { fromBlock: start, toBlock: end < toBlock ? end : toBlock };
+    const page = await readHistoryPage(() => scan(range));
+    if (page.toBlock !== range.toBlock) throw new Error("Incomplete Stream history page");
     for (const log of page.logs) logs.push(log);
   }
   return { logs, toBlock };

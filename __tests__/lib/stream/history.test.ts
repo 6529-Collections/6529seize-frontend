@@ -126,15 +126,43 @@ describe("wide log scans on public Sepolia providers", () => {
     expect(mockGetLogs).toHaveBeenCalledTimes(4);
   });
 
+  it("does not split a request for exactly 1,400 blocks", async () => {
+    mockGetBlockNumber.mockResolvedValue(start + 1_401n);
+    mockGetLogs.mockRejectedValue(new Error("Block range too large"));
+    await expect(scanLogs({ address: nextAddress(), event: SEEN })).rejects.toThrow("Block range too large");
+    expect(mockGetLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not split a wide request on a rate limit alone", async () => {
+    mockGetLogs.mockRejectedValue(new Error("rate limited"));
+    await expect(scanLogs({ address: nextAddress(), event: SEEN })).rejects.toThrow("rate limited");
+    expect(mockGetLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries only the throttled page and keeps the earlier logs", async () => {
+    const contract = nextAddress();
+    mockGetLogs
+      .mockRejectedValueOnce(new Error("Block range too large"))
+      .mockResolvedValueOnce([seenLog(contract, start, 1)])
+      .mockRejectedValueOnce(new Error("Too many requests"))
+      .mockResolvedValueOnce([seenLog(contract, start + 1_400n, 2)])
+      .mockResolvedValueOnce([]);
+    const logs = await scanLogs({ address: contract, event: SEEN });
+    expect(logs.map((log) => log.args.id)).toEqual([1n, 2n]);
+    expect(mockGetLogs).toHaveBeenCalledTimes(5);
+    expect(mockGetLogs.mock.calls[3]).toEqual(mockGetLogs.mock.calls[2]);
+  });
+
   it("discards partial reads and starts from the first block again after a failed page", async () => {
     const contract = nextAddress();
     mockGetLogs
       .mockRejectedValueOnce(new Error("Block range too large"))
       .mockResolvedValueOnce([seenLog(contract, start, 1)])
       .mockRejectedValueOnce(new Error("rate limited"))
+      .mockRejectedValueOnce(new Error("rate limited"))
       .mockResolvedValueOnce([seenLog(contract, start, 2)]);
     await expect(scanLogs({ address: contract, event: SEEN })).rejects.toThrow("rate limited");
-    expect(mockGetLogs).toHaveBeenCalledTimes(3);
+    expect(mockGetLogs).toHaveBeenCalledTimes(4);
     const logs = await scanLogs({ address: contract, event: SEEN });
     expect(logs.map((log) => log.args.id)).toEqual([2n]);
     expect(mockGetLogs).toHaveBeenLastCalledWith(expect.objectContaining({ fromBlock: numberToHex(start) }));
