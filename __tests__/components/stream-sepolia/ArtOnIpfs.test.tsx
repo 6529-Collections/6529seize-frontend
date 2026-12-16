@@ -167,6 +167,15 @@ describe("ArtOnIpfs", () => {
     expect(mockStore.mock.calls[1]![0].progress).toBe(mockStore.mock.calls[0]![0].progress);
   });
 
+  it("offers a retry before the wallet step if the pin service could not read the full file", async () => {
+    mockStore.mockRejectedValueOnce(new IpfsArtError("node", "the pin request failed (status 502)"));
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Store the art" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You won’t need to upload it again.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    expect(screen.queryByTestId("run")).not.toBeInTheDocument();
+  });
+
   it("shows the upload's own sentence when the upload was refused", async () => {
     mockStore.mockRejectedValue(new IpfsArtError("refused", "You have reached today's upload limit."));
     show();

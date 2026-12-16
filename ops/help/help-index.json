@@ -1204,6 +1204,8 @@
         "stream",
         "stream auctions",
         "stream editions",
+        "stream create",
+        "link the art",
         "6529 independent stream"
       ],
       "keywords": [
@@ -1228,6 +1230,9 @@
         "Bidding needs a wallet on Sepolia. When the wallet is on another network, the page shows a Switch to Sepolia button and sends nothing.",
         "In the iOS app, Stream pages show works and results without bid or raise actions.",
         "/stream/about explains how sales work. /stream/developers lists the contracts and links the Sepolia test tools under /stream/developers/tools.",
+        "Create a test work at /stream/developers/tools/create. The page shows the signatures and transactions left. Large files stored on chain can take several transactions.",
+        "On IPFS requires a signed-in 6529 profile and accepts PNG, JPEG, GIF and WebP. SVG uses On chain. The upload removes hidden details such as photo locations. The page checks the published file against its fingerprint before you sign. If the check fails, try again without uploading the file again.",
+        "Link the art records the IPFS address in a separate transaction after the sale starts. If someone else starts the sale, open the work with the artist wallet to link its art.",
         "NFTs > 6529 Stream in the sidebar opens /stream. On screens narrower than 1200 px (1280 px on ReMemes), 6529 Stream is also in the dropdown on the page title of The Memes, 6529 Gradient, NextGen, Meme Lab and ReMemes. Old /reviews/6529-stream links redirect to /stream."
       ],
       "canonical_path": "/stream",
@@ -1257,6 +1262,9 @@
         "components/stream/StreamEditionsView.tsx",
         "components/stream-sepolia/RefundBanner.tsx",
         "components/stream-sepolia/MyActivity.tsx",
+        "components/stream-sepolia/CreateWork.tsx",
+        "components/stream-sepolia/ArtOnIpfs.tsx",
+        "components/stream-sepolia/LinkArt.tsx",
         "app/(stream-sepolia)/stream/developers/tools/me/page.tsx",
         "components/the-memes/TheMemes.tsx",
         "components/6529Gradient/6529Gradient.tsx",

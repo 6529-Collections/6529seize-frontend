@@ -1,9 +1,10 @@
 /**
  * @jest-environment node
  */
-import { BaseError, ContractFunctionRevertedError, decodeFunctionData, zeroAddress, type Abi, type Hex } from "viem";
+import { BaseError, ContractFunctionRevertedError, decodeFunctionData, encodeFunctionData, sha256, zeroAddress, type Abi, type Hex } from "viem";
 
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
+import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import { contentStoreAbi, packageRegistryAbi, saleStarterAbi, workFactsAbi } from "@/lib/stream/abis";
 import { MULTICALL3 } from "@/lib/stream/batch";
 import { toStoredFile } from "@/lib/stream/content";
@@ -12,7 +13,14 @@ import * as curatedCreate from "@/lib/stream/curatedCreate";
 import type { CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { prepareCuratedPackage } from "@/lib/stream/curatedPackage";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { singleBlockIpfsUri } from "@/lib/stream/ipfs";
+import { storeArtOnIpfs } from "@/lib/stream/ipfsArt";
+import { itemHashOf, startsFromCalldata } from "@/lib/stream/item";
 import type { StreamTxRequest } from "@/lib/stream/streamTx";
+import { commonApiPost } from "@/services/api/common-api";
+
+jest.mock("@/components/waves/create-wave/services/multiPartUpload", () => ({ multiPartUpload: jest.fn() }));
+jest.mock("@/services/api/common-api", () => ({ commonApiPost: jest.fn(), getStructuredApiErrorStatus: (error: { status: number }) => error.status }));
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
 jest.mock("@/lib/stream/clientSource", () => ({
@@ -322,6 +330,50 @@ describe("a curated run that stops before the start", () => {
 });
 
 describe("a curated run with art on IPFS", () => {
+  it("retries a partial read without uploading again and starts the r13 sale with the published bytes", async () => {
+    const published = Uint8Array.from([1, 2, 3, 4]);
+    const digest = sha256(published);
+    const uri = singleBlockIpfsUri(digest);
+    const mediaUrl = "https://media.example/drops/artist/work.png";
+    const upload = jest.mocked(multiPartUpload).mockResolvedValueOnce({ url: mediaUrl } as never);
+    const pin = jest.mocked(commonApiPost)
+      .mockRejectedValueOnce({ status: 502, code: "DROP_MEDIA_IPFS_PIN_READ_FAILED" })
+      .mockResolvedValueOnce({ ipfs_url: uri, cid: uri.slice(7), sha256: digest.slice(2), size_bytes: published.length, mime_type: "image/png" } as never);
+    const input = {
+      file: { bytes: Uint8Array.from([0, ...published]), name: "work.png", mimeType: "image/png" },
+      progress: {},
+      fetch: jest.fn(async () => new Response(published)),
+    };
+    const chain = newChain();
+    serve(chain);
+    const runs: CuratedWorkContext[] = [];
+    const { io, sent } = wallet(chain, runs);
+    await expect(storeArtOnIpfs(input)).rejects.toMatchObject({ problem: "node" });
+    expect(input.fetch).not.toHaveBeenCalled();
+    expect(io.signTypedData).not.toHaveBeenCalled();
+    const art = await storeArtOnIpfs(input);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(pin).toHaveBeenCalledTimes(2);
+    expect(pin).toHaveBeenLastCalledWith(expect.objectContaining({ body: { media_url: mediaUrl } }));
+    const run = { ...(await work(7, 3)), media: await toStoredFile(art.bytes, art.mimeType), artUri: art.uri };
+    runs.push(run);
+    await prepareCuratedPackage(runs, ARTIST);
+    expect(getStreamInstance().name).toBe("r13");
+    await signCurated(runs, io, { start: true });
+    await sendCurated(runs, io, { start: true });
+    expect(io.signTypedData).toHaveBeenCalledTimes(2);
+    const [request] = io.send.mock.calls[0]!;
+    expect(request.address).toBe(MULTICALL3);
+    const calldata = encodeFunctionData({ abi: request.abi, functionName: request.functionName, args: request.args ?? [] });
+    const starts = startsFromCalldata(calldata, true);
+    expect(starts).toHaveLength(1);
+    expect(starts[0]!.item.contentHash).toBe(digest);
+    expect(itemHashOf(starts[0]!.item)).toBe(run.itemHash);
+    await linkCuratedArt(runs, io);
+    expect(chain.links.get(TOTAL_MINTED + 1n)).toEqual([uri]);
+    expect(sent).toHaveLength(2);
+  });
+
   const URI = "ipfs://bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku";
   // Twelve pieces: on chain this art would take eleven transactions of its own.
   const ART_BYTES = 12 * FULL_PIECE;

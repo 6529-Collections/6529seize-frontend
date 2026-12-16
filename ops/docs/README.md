@@ -146,6 +146,14 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   that button to open the work in the developer tools. Choose **Back to r13**
   to return. In an r13 edition sale with a zero margin, the edition count
   that raises the most ETH wins. The largest count wins a tie.
+  To create a test work, open `/stream/developers/tools/create`. For PNG,
+  JPEG, GIF or WebP, choose **On IPFS** or **On chain**. SVG uses on-chain
+  storage. Sign in with a 6529 profile to pin an image. The site removes
+  hidden details such as photo locations and checks the published file
+  before you sign. Review the remaining signatures and transactions in
+  your wallet. After the sale starts, use **Link the art** to record its
+  IPFS address. If someone else starts the sale, open the work with the
+  artist wallet to finish linking the art.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to

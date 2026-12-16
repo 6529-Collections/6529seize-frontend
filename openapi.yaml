@@ -11966,7 +11966,9 @@ paths:
         "429":
           description: API rate limit exceeded
         "502":
-          description: The IPFS node answered with an unexpected address
+          description: >-
+            The published file could not be read in full or the IPFS node
+            returned an unexpected address
   /drop-media/prep:
     post:
       tags:
