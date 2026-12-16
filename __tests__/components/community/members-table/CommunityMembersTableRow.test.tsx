@@ -83,7 +83,8 @@ describe("CommunityMembersTableRow", () => {
       "group-focus-within:tw-no-underline"
     );
     expect(screen.getByText("10M")).toBeInTheDocument();
-    expect(screen.getByText("5M")).toBeInTheDocument();
+    expect(screen.queryByText("5M")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("cell")).toHaveLength(7);
     expect(screen.getByText("#5")).toBeInTheDocument();
     expect(screen.getByText("#2")).toBeInTheDocument();
     expect(screen.getByTestId("level")).toBeInTheDocument();

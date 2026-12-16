@@ -316,6 +316,32 @@ describe("CommunityMembers", () => {
     );
   });
 
+  it.each([
+    ["xtdh", "level"],
+    ["XTDH", "level"],
+    ["rep", "rep"],
+  ])("reads sort-by=%s as the %s sort", (sortBy, expectedSort) => {
+    searchParamsMock.set("sort-by", sortBy);
+    let queryKey: readonly unknown[] | undefined;
+    (useQuery as jest.Mock).mockImplementation(
+      (options: { readonly queryKey: readonly unknown[] }) => {
+        queryKey = options.queryKey;
+        return {
+          isError: false,
+          isLoading: true,
+          isFetching: true,
+          data: undefined,
+        };
+      }
+    );
+
+    renderComponent();
+
+    expect(queryKey?.[1]).toEqual(
+      expect.objectContaining({ sort: expectedSort })
+    );
+  });
+
   it("only preserves previous results for the same group and viewer", () => {
     searchParamsMock.set("group", "group-1");
     (useAuth as jest.Mock).mockReturnValue({

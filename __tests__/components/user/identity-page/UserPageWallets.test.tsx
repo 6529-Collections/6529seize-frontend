@@ -31,7 +31,6 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
 jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
 jest.mock("@/lib/identity-page/switches", () => ({
   isTransactionsPageOn: jest.fn(() => false),
-  isIdentityPageXtdhHidden: jest.fn(() => false),
 }));
 jest.mock("wagmi", () => ({
   useAccount: jest.fn(() => ({ address: undefined })),

@@ -12,8 +12,8 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiXTdhCollectionsPage } from "@/generated/models/ApiXTdhCollectionsPage";
 import { commonApiFetch } from "@/services/api/common-api";
 
-export type XtdhCollectionsSortField = "xtdh" | "xtdh_rate";
-export type XtdhCollectionsOrder = "ASC" | "DESC";
+type XtdhCollectionsSortField = "xtdh" | "xtdh_rate";
+type XtdhCollectionsOrder = "ASC" | "DESC";
 
 interface UseXtdhCollectionsQueryParams {
   readonly identity?: string | null | undefined;

@@ -169,8 +169,6 @@ export default function UserProfileTooltip({
           handle={profile?.handle ?? user}
           tdh={profile?.tdh ?? 0}
           tdh_rate={profile?.tdh_rate ?? 0}
-          xtdh={profile?.xtdh ?? 0}
-          xtdh_rate={profile?.xtdh_rate ?? 0}
           rep={profile?.rep ?? 0}
           cic={profile?.cic ?? 0}
           followersCount={followersCount}

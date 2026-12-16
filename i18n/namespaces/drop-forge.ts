@@ -22,7 +22,7 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.actionPending": "Pending",
   "dropForge.manualHash": "Manual transaction hash",
   "dropForge.recordTransaction": "Record transaction",
-  "dropForge.cancelManual": "Cancel unsubmitted manual operation",
+  "dropForge.cancelManual": "Clear wallet hold",
   "dropForge.supply.verified": "RPC and database mint counts agree",
   "dropForge.supply.waiting": "Waiting for verified mint accounting",
   "dropForge.supply.unknown": "Unavailable",
@@ -99,5 +99,5 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
     "Increase transaction fees while preserving the original nonce, recipients and quantities. The backend enforces the execution window and gas budget.",
   "dropForge.retryOutstandingExplanation":
     "Request delivery of outstanding work only after the backend verifies finalized cancellation or revert evidence. Previously delivered allocations are not replayed.",
-  "dropForge.transaction": "View transaction",
+  "dropForge.transaction": "View Tx",
 });

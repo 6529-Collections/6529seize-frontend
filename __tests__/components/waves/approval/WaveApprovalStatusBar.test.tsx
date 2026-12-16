@@ -285,8 +285,8 @@ describe("WaveApprovalStatusBar", () => {
       "Approved drops",
       "Approval window",
     ]);
-    expect(screen.getByText("10 TDH + XTDH")).toBeInTheDocument();
-    expect(screen.getByText("10 TDH + XTDH")).not.toHaveClass("tw-text-sm");
+    expect(screen.getByText("10 TDH")).toBeInTheDocument();
+    expect(screen.getByText("10 TDH")).not.toHaveClass("tw-text-sm");
     expect(
       within(statusGroup).getByRole("button", { name: "Approval rules" })
     ).toBeInTheDocument();
@@ -416,7 +416,7 @@ describe("WaveApprovalStatusBar", () => {
 
     expect(
       screen.getByText(
-        "This wave uses TDH + XTDH credit. A drop is approved as soon as it reaches 10 TDH + XTDH credit."
+        "This wave uses TDH credit. A drop is approved as soon as it reaches 10 TDH credit."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/for Immediate/)).not.toBeInTheDocument();
@@ -446,7 +446,7 @@ describe("WaveApprovalStatusBar", () => {
     const dialog = screen.getByRole("dialog", { name: "Approval rules" });
     expect(
       within(dialog).getByText(
-        "This wave uses TDH + XTDH credit. A drop is approved when its time-weighted score reaches 10 TDH + XTDH credit."
+        "This wave uses TDH credit. A drop is approved when its time-weighted score reaches 10 TDH credit."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/for Immediate/)).not.toBeInTheDocument();
