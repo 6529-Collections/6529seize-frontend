@@ -86,14 +86,13 @@ pagination, and profile links.
 - `Nerd view` opens `/network/nerd`.
 - URL/state sync rules:
   - First mount: `group` in the URL is copied into active Network group scope.
-  - After first mount: active group scope is the source of truth and syncs back into the URL.
+  - After the page loads, the URL updates when you change the group.
   - Shared URLs preserve sort and scope query values.
 
-## User Journey
+## Filter and sort identities
 
 1. Open `/network`.
-2. (Optional) open `Filter` and choose any of the eight criteria from the
-   visible list. All criteria can be combined.
+2. Open `Filter` to combine any of the seven criteria.
 3. Select `Create and use new group` to save and apply the criteria.
 4. (Optional) use the REP or NIC criteria action in the selected-group summary
    to grant credits to every matching member.
