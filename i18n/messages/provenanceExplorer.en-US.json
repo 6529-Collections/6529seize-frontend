@@ -26,8 +26,8 @@
   "provenance.explorer.independent.ab5d.name": "AB5D · The first 500 Art Blocks projects",
   "provenance.explorer.independent.ab5d.note": "An independent, collector-led archive on Ethereum.",
   "provenance.explorer.independent.ab5d.operator": "Who runs AB5D?",
+  "provenance.explorer.known.choose": "Choose a registry",
   "provenance.explorer.known.heading": "Known registries",
-  "provenance.explorer.known.intro": "Registries deployed by 6529: the Museum's registry on Ethereum mainnet, then those the 6529 Provenance toolkit lists.",
   "provenance.explorer.known.chain": "Chain {chainId}",
   "provenance.explorer.known.museumMainnet.name": "6529 Network Museum",
   "provenance.explorer.known.museumMainnet.note": "The Museum's pages on 6529.io read this registry.",
@@ -53,10 +53,7 @@
   "provenance.explorer.summary.networkValue": "{name}, chain {chainId}",
   "provenance.explorer.summary.networkCustom": "Chain {chainId}",
   "provenance.explorer.summary.endpoint": "RPC endpoint",
-  "provenance.explorer.summary.block": "Read at block",
-  "provenance.explorer.summary.blockFinalized": "{block}, finalized",
-  "provenance.explorer.summary.blockLatest": "{block}, the newest block the endpoint knows. The endpoint reports no finalized block, so a reorganization can still change what this page shows.",
-  "provenance.explorer.summary.address": "Address",
+  "provenance.explorer.summary.blockLatest": "{network} · Newest block {block}. The finalized block was unavailable, so a reorganization can still change what this page shows.",
   "provenance.explorer.summary.viewOn": "View on {explorer}",
   "provenance.explorer.summary.build": "Build",
   "provenance.explorer.summary.buildUnknown": "Code that matches no known build",
@@ -174,7 +171,8 @@
   "provenance.explorer.summary.copy": "Copy address",
   "provenance.explorer.summary.copied": "Copied",
   "provenance.explorer.summary.copyError": "Select the address to copy it manually.",
+  "provenance.explorer.summary.customEndpoint": "Custom RPC endpoint: {host}. Every value, including the hashes used for checks, comes through this endpoint.",
   "provenance.explorer.summary.custom": "Custom registry",
   "provenance.explorer.summary.details": "Registry details",
-  "provenance.explorer.summary.finalized": "Finalized block {block}"
+  "provenance.explorer.summary.finalized": "{network} · Finalized block {block}"
 }

@@ -9,8 +9,8 @@ import {
   CheckIcon,
   ArrowUpRightIcon,
 } from "@heroicons/react/24/outline";
-import { BUTTON, H2, LINK, MONO, SMALL } from "../../_components/ui";
-import { integer, pluralKey, tr, utcTime } from "./explorerText";
+import { BUTTON, CAUTION, H2, LINK, MONO, SMALL } from "../../_components/ui";
+import { hostOf, integer, pluralKey, tr, utcTime } from "./explorerText";
 
 const CONTRACT_REPOSITORY =
   "https://github.com/6529-Collections/6529-provenance";
@@ -112,10 +112,10 @@ function RegistryAddress({ view }: Readonly<{ view: RegistryView }>) {
           <ArrowUpRightIcon aria-hidden="true" className="tw-size-3" />
         </a>
       )}
-      <span role="status" className="tw-text-xs tw-text-iron-200">
+      <output className="tw-text-xs tw-text-iron-200">
         {copy === "done" && tr("provenance.explorer.summary.copied")}
         {copy === "failed" && tr("provenance.explorer.summary.copyError")}
-      </span>
+      </output>
     </div>
   );
 }
@@ -137,7 +137,10 @@ export default function RegistrySummary({
   const tag = releaseTag(check.build?.name);
   const blockText = integer(block.number);
   const hasSuccessor = overview.successor !== zeroAddress;
-  const selected = listedRegistry(chainId, registry);
+  const customEndpoint = rpcUrl !== preset?.rpcUrl;
+  const selected = customEndpoint
+    ? undefined
+    : listedRegistry(chainId, registry);
   return (
     <section
       aria-label={tr("provenance.explorer.summary.heading")}
@@ -149,16 +152,25 @@ export default function RegistrySummary({
             {tr(selected?.name ?? "provenance.explorer.summary.custom")}
           </h2>
           <p className={SMALL}>
-            {preset?.name ?? tr("provenance.explorer.known.chain", { chainId })}{" "}
-            ·{" "}
-            {block.finalized
-              ? tr("provenance.explorer.summary.finalized", {
-                  block: blockText,
-                })
-              : tr("provenance.explorer.summary.blockLatest", {
-                  block: blockText,
-                })}
+            {tr(
+              block.finalized
+                ? "provenance.explorer.summary.finalized"
+                : "provenance.explorer.summary.blockLatest",
+              {
+                network:
+                  preset?.name ??
+                  tr("provenance.explorer.known.chain", { chainId }),
+                block: blockText,
+              }
+            )}
           </p>
+          {customEndpoint && (
+            <p className={`${CAUTION} tw-[overflow-wrap:anywhere]`}>
+              {tr("provenance.explorer.summary.customEndpoint", {
+                host: hostOf(rpcUrl),
+              })}
+            </p>
+          )}
           <RegistryAddress key={registry} view={view} />
         </div>
         <dl className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-3 tw-gap-y-2 sm:tw-gap-x-6">

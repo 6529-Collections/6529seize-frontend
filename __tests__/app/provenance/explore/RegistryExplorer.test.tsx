@@ -301,6 +301,25 @@ describe("RegistryExplorer", () => {
     );
   });
 
+  it("labels a non-finalized block and preserves the live region after loading", async () => {
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: view({ block: { number: 12_300_000n, finalized: false } }),
+    });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    const status = screen
+      .getByText("Reading the registry…")
+      .closest('[aria-live="polite"]');
+    expect(status).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Ethereum · Newest block 12,300,000.*reorganization/u
+      )
+    ).toBeVisible();
+    expect(status).toBeInTheDocument();
+    expect(status).not.toHaveClass("empty:tw-hidden");
+  });
+
   it("says when the endpoint serves another chain", async () => {
     jest
       .mocked(readRegistryView)
@@ -311,6 +330,7 @@ describe("RegistryExplorer", () => {
         "The endpoint serves chain 11155111, and the network chosen is chain 1. Enter an endpoint for chain 1 and read again."
       )
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("Registry address")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Read again" })
     ).toBeInTheDocument();
@@ -361,9 +381,9 @@ describe("RegistryExplorer", () => {
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Safe, 2 of 3 signers");
 
-    const known = screen.getByRole("region", { name: "Known registries" });
+    const known = screen.getByRole("group", { name: "Known registries" });
     const independent = within(
-      screen.getByRole("region", { name: "Independent registries" })
+      screen.getByRole("group", { name: "Independent registries" })
     );
     expect(within(known).queryByText(/AB5D/u)).not.toBeInTheDocument();
     expect(independent.getByText(/does not imply endorsement/u)).toBeVisible();
@@ -415,6 +435,41 @@ describe("RegistryExplorer", () => {
       { scroll: false }
     );
   });
+  it("identifies the custom endpoint after opting into a link's mainnet RPC", async () => {
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          rpc: "https://rpc.example.org/mainnet",
+        })}
+      />
+    );
+    expect(
+      await screen.findByRole("heading", { name: "6529 Network Museum" })
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Read through rpc.example.org instead",
+      })
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Custom registry" })
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Custom RPC endpoint: rpc.example.org/u)
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "Known registries" })).getByRole(
+        "button",
+        { name: /^6529 Network Museum/u }
+      )
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("reads a named network through its own endpoint and offers the link's", async () => {
     jest.mocked(readRegistryView).mockResolvedValue({
       status: "ok",

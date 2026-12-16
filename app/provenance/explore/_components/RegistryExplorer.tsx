@@ -311,6 +311,7 @@ function RegistryForm({
 
   return (
     <form
+      aria-label={tr("provenance.explorer.form.heading")}
       className="tw-flex tw-flex-col tw-gap-4"
       noValidate
       onSubmit={(event) => {
@@ -502,6 +503,11 @@ export default function RegistryExplorer({
     initial.rpcUrl !== null && initial.linkRpcUrl !== null
   );
   const state = useRegistryRead(request);
+  const selected =
+    state.status !== "idle" &&
+    state.target.rpcUrl === presetFor(state.target.chainId)?.rpcUrl
+      ? state.target
+      : null;
 
   // The address bar follows each registry the visitor opens, so the page can be shared. The read
   // made on arrival keeps the link the visitor came with.
@@ -542,10 +548,7 @@ export default function RegistryExplorer({
 
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-4">
-      <KnownRegistries
-        current={state.status === "idle" ? null : state.target}
-        onOpen={openKnown}
-      />
+      <KnownRegistries current={selected} onOpen={openKnown} />
       {initial.invalid.length > 0 ? (
         <p className={CAUTION}>{tr("provenance.explorer.form.linkInvalid")}</p>
       ) : null}
@@ -565,11 +568,11 @@ export default function RegistryExplorer({
         />
       ) : null}
       <div className="tw-grid tw-min-w-0 tw-gap-x-3 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-1 sm:tw-grid-cols-2">
-        <TestRegistries
-          current={state.status === "idle" ? null : state.target}
-          onOpen={openKnown}
-        />
-        <details open={custom} className="tw-min-w-0">
+        <TestRegistries current={selected} onOpen={openKnown} />
+        <details
+          open={custom || state.status === "error"}
+          className="tw-min-w-0"
+        >
           <summary className={DISCLOSURE}>
             {tr("provenance.explorer.form.heading")}
           </summary>
@@ -585,7 +588,7 @@ export default function RegistryExplorer({
       </div>
       <div
         aria-live="polite"
-        className="tw-flex tw-flex-col tw-gap-3 empty:tw-hidden"
+        className="tw-flex tw-flex-col tw-gap-3 empty:tw-sr-only"
       >
         <ReadStatus state={state} onRetry={retry} />
       </div>

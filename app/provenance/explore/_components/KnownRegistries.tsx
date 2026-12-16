@@ -7,7 +7,7 @@ import {
 } from "@/lib/provenance-site/knownRegistries";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { LINK } from "../../_components/ui";
-import { tr } from "./explorerText";
+import { integer, tr } from "./explorerText";
 
 type Selection = Readonly<{
   current: { chainId: number; registry: string } | null;
@@ -84,16 +84,23 @@ function Choice({
 export default function KnownRegistries(props: Selection) {
   return (
     <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
-      <section aria-label={tr("provenance.explorer.known.heading")}>
+      <h2 className="tw-sr-only">{tr("provenance.explorer.known.choose")}</h2>
+      <fieldset
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
+        aria-label={tr("provenance.explorer.known.heading")}
+      >
         {mainnet.map((known) => (
           <Choice key={known.registry} known={known} {...props} />
         ))}
-      </section>
-      <section aria-label={tr("provenance.explorer.independent.heading")}>
+      </fieldset>
+      <fieldset
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
+        aria-label={tr("provenance.explorer.independent.heading")}
+      >
         {INDEPENDENT_REGISTRIES.map((known) => (
           <Choice key={known.registry} known={known} {...props} />
         ))}
-      </section>
+      </fieldset>
     </div>
   );
 }
@@ -102,7 +109,9 @@ export function TestRegistries(props: Selection) {
   return (
     <details className="tw-min-w-0">
       <summary className={DISCLOSURE}>
-        {tr("provenance.explorer.known.tests", { count: tests.length })}
+        {tr("provenance.explorer.known.tests", {
+          count: integer(tests.length),
+        })}
       </summary>
       <div className="tw-grid tw-gap-2 tw-pb-3">
         {tests.map((known) => (

@@ -18,9 +18,9 @@ export default function ReleaseTable({
       aria-labelledby="explorer-releases-heading"
       className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-3`}
     >
-      <h2 id="explorer-releases-heading" className={H2}>
+      <h3 id="explorer-releases-heading" className={H2}>
         {tr("provenance.explorer.releases.heading")}
-      </h2>
+      </h3>
       {releases.length < total ? (
         <p className={HINT}>
           {tr("provenance.explorer.list.newest", {

@@ -48,6 +48,8 @@ endpoint. It takes a network and a registry address, and a link can fill them in
 only after the visitor presses a button. When the page has its own endpoint for the link's network,
 it reads through that endpoint and offers a button to read through the link's endpoint instead.
 Otherwise it fills in the endpoint field and waits for the visitor to press "Read the registry".
+When you use a custom endpoint, the summary shows **Custom registry** and the endpoint host.
+The endpoint supplies every value, including the hashes used for checks.
 Without a query string it reads the Museum's registry on Ethereum mainnet,
 `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, the first registry the toolkit pins. Choose **Custom registry or RPC endpoint** to enter another address or change the endpoint.
 

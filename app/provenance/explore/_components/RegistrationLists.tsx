@@ -33,12 +33,12 @@ function Group({
 }>) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
-      <h3 className={H3}>
+      <h4 className={H3}>
         {heading}{" "}
         <span className="tw-font-normal tw-tabular-nums tw-text-iron-400">
           {integer(total)}
         </span>
-      </h3>
+      </h4>
       {shown < total ? (
         <p className={HINT}>
           {tr("provenance.explorer.list.first", {
@@ -74,9 +74,9 @@ export default function RegistrationLists({
       className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-5`}
     >
       <div className="tw-flex tw-flex-col tw-gap-1">
-        <h2 id="explorer-registrations-heading" className={H2}>
+        <h3 id="explorer-registrations-heading" className={H2}>
           {tr("provenance.explorer.registrations.heading")}
-        </h2>
+        </h3>
         <p className={SMALL}>{tr("provenance.explorer.registrations.intro")}</p>
       </div>
       <Group

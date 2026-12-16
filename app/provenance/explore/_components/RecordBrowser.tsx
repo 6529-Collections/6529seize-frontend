@@ -254,9 +254,9 @@ function VersionHistory({
         {tr("provenance.explorer.history.heading")}
       </h4>
       {load.status === "loading" ? (
-        <p className={`${SMALL} empty:tw-hidden`} role="status">
+        <output className={`${SMALL} empty:tw-sr-only`}>
           {tr("provenance.explorer.history.loading")}
-        </p>
+        </output>
       ) : null}
       {load.status === "error" ? (
         <RetryRow
@@ -340,11 +340,12 @@ function RecordRow({
             {tr("provenance.explorer.records.type")}:{" "}
           </span>
           <span className="tw-break-all tw-font-mono tw-text-xs">{type}</span>
-          {" · "}
-          {tr("provenance.explorer.records.version", {
-            version: integer(latest?.version ?? subject.versionCount),
-            count: integer(subject.versionCount),
-          })}
+          <span className="tw-ms-2">
+            {tr("provenance.explorer.records.version", {
+              version: integer(latest?.version ?? subject.versionCount),
+              count: integer(subject.versionCount),
+            })}
+          </span>
           {deletion === null ? null : (
             <span className="tw-text-red-200 tw-ml-2 tw-font-semibold">
               {tr(deletion)}
@@ -379,7 +380,7 @@ function RecordRow({
           )}
         </button>
       </div>
-      <div aria-live="polite" className="tw-col-span-full empty:tw-hidden">
+      <div aria-live="polite" className="tw-col-span-full empty:tw-sr-only">
         <CheckDetail state={state} />
       </div>
       <div
@@ -544,9 +545,9 @@ function PageCheck({
       >
         {tr("provenance.explorer.records.checkPage")}
       </button>
-      <p className={`${SMALL} empty:tw-hidden`} role="status">
+      <output className={`${SMALL} empty:tw-sr-only`}>
         {batchText(batch)}
-      </p>
+      </output>
     </div>
   );
 }
@@ -610,9 +611,9 @@ function ListStatus({
 }>) {
   if (load.status === "loading") {
     return (
-      <p className={`${SMALL} empty:tw-hidden`} role="status">
+      <output className={`${SMALL} empty:tw-sr-only`}>
         {tr("provenance.explorer.records.loading")}
-      </p>
+      </output>
     );
   }
   if (load.status === "error") {
@@ -625,9 +626,9 @@ function ListStatus({
   }
   if (searching && load.value.length === 0) {
     return (
-      <p role="status" className={SMALL}>
+      <output className={SMALL}>
         {tr("provenance.explorer.records.findNone")}
-      </p>
+      </output>
     );
   }
   return null;
