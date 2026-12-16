@@ -1,7 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/chain-identity";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { useCompetition } from "@/contexts/CompetitionContext";
@@ -19,6 +19,7 @@ import { competitionScope } from "@/services/api/competitions-api";
 import { stageWords } from "./chainDecisionSteps";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 import { useChainResultCount } from "./useChainResultCount";
+import { FOCUS_TARGET_CLASS, useFocusFallback } from "./useFocusFallback";
 
 /**
  * A decision's result that is waiting to be counted on the 6529 Network,
@@ -103,6 +104,12 @@ export default function ChainResultCount({
   const action = t(locale, "chainIdentity.waves.settle.action");
   const progress = countProgress(locale, head);
   const more = countsNeeded(locale, head);
+  const firstLine = useRef<HTMLParagraphElement>(null);
+  const countButton = useRef<HTMLButtonElement>(null);
+  const waitLine = useRef<HTMLParagraphElement>(null);
+  const keepFocus = useFocusFallback();
+  // Set when a count closes the dialog, until the focus after it is done.
+  const countClosed = useRef(false);
 
   const begin = () => {
     state.clear();
@@ -113,13 +120,37 @@ export default function ChainResultCount({
   const run = async () => {
     // Counted, or sent and still able to land: the dialog closes either way.
     if ((await state.count(shown)) !== "failed") {
+      countClosed.current = true;
       setOpen(false);
     }
   };
 
+  // Once a count closes its dialog, Headless UI gives focus back to where
+  // it was before the dialog opened. When the count took the count button
+  // away, focus moves on from there a frame later: to the wait line, or to
+  // the first line.
+  useEffect(() => {
+    if (open || !countClosed.current) {
+      return;
+    }
+    countClosed.current = false;
+    const frame = requestAnimationFrame(() => {
+      if (countButton.current?.isConnected !== true) {
+        (waitLine.current ?? firstLine.current)?.focus();
+      }
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [open]);
+
   return (
     <div className="tw-flex tw-max-w-xs tw-flex-col tw-items-start tw-gap-2">
-      <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
+      <p
+        ref={firstLine}
+        tabIndex={-1}
+        className={`tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 ${FOCUS_TARGET_CLASS}`}
+      >
         {t(locale, "chainIdentity.waves.decisionAdmin.waitCounting")}
         {progress !== null && ` ${progress}`}
       </p>
@@ -133,25 +164,65 @@ export default function ChainResultCount({
           </p>
           <button
             type="button"
-            className={COMPETITION_BUTTON}
+            className={`${COMPETITION_BUTTON} aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-50`}
             disabled={busy}
+            // While the read again is out, it says so and takes no press.
+            // It isn't disabled, so it keeps focus.
+            aria-disabled={state.rereading ? true : undefined}
+            aria-busy={state.rereading ? true : undefined}
             onClick={state.reread}
+            // Once a read again succeeds, this goes: focus moves to the
+            // count, or, when none is offered, to the first line. When it
+            // fails, this stays, with focus.
+            onFocus={(event) => {
+              keepFocus(event.currentTarget, [countButton, firstLine]);
+            }}
           >
-            {t(locale, "chainIdentity.retry")}
+            {t(
+              locale,
+              state.rereading
+                ? "chainIdentity.waves.settle.retrying"
+                : "chainIdentity.retry"
+            )}
           </button>
+          {/* On the page with "Try again", so a screen reader says the line
+              when a read again fails too. Empty, it takes no place in the
+              layout. */}
+          <p
+            role="status"
+            className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 empty:tw-absolute"
+          >
+            {state.readFailedAgain &&
+              t(locale, "chainIdentity.waves.settle.readFailedAgain")}
+          </p>
         </>
       )}
-      {sentUntil !== null && (
-        <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-          {countSentLine(locale, sentUntil)}
-        </p>
-      )}
+      {/* Always on the page, so a screen reader says the line once it
+          appears, even when a count sent from another page holds this one.
+          Empty, it takes no place in the layout. */}
+      <div role="status" className="empty:tw-absolute">
+        {sentUntil !== null && (
+          <p
+            ref={waitLine}
+            tabIndex={-1}
+            className={`tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400 ${FOCUS_TARGET_CLASS}`}
+          >
+            {countSentLine(locale, sentUntil)}
+          </p>
+        )}
+      </div>
       {state.canCount && (
         <button
+          ref={countButton}
           type="button"
           className={COMPETITION_BUTTON}
           disabled={busy}
           onClick={begin}
+          // When this goes while it has focus, as a hold takes it away,
+          // focus moves to the wait line, or, with none, to the first line.
+          onFocus={(event) => {
+            keepFocus(event.currentTarget, [waitLine, firstLine]);
+          }}
         >
           {action}
         </button>
