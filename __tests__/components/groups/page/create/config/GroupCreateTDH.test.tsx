@@ -77,7 +77,7 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
     );
     expect(
       getByText(
-        "This limit counts more than TDH. On the 6529 Network it can count TDH alone."
+        "This saved limit counts TDH and xTDH. Switching to TDH alone may change who qualifies."
       )
     ).toBeInTheDocument();
     expect(setTDH).not.toHaveBeenCalled();
@@ -85,6 +85,28 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
     expect(setTDH).toHaveBeenCalledWith({
       min: 1000,
       max: null,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
+    });
+  });
+
+  it("requires explicit conversion before editing an xTDH-only limit", () => {
+    const setTDH = jest.fn();
+    const { getByRole, queryByTestId } = render(
+      <GroupCreateTDH
+        tdh={{
+          min: 5,
+          max: 50,
+          inclusion_strategy: ApiGroupTdhInclusionStrategy.Xtdh,
+        }}
+        setTDH={setTDH}
+      />
+    );
+    expect(queryByTestId("numeric")).toBeNull();
+    expect(setTDH).not.toHaveBeenCalled();
+    fireEvent.click(getByRole("button", { name: "Count TDH alone" }));
+    expect(setTDH).toHaveBeenCalledWith({
+      min: 5,
+      max: 50,
       inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
     });
   });

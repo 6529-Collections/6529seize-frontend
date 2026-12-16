@@ -403,11 +403,9 @@ with the content while only the create action remains fixed. Desktop keeps the
 summary beside the action. Create Wave uses the matching mobile summary card
 in the form's scroll flow. The top summary appears only for a selected group.
 Both identity tabs omit repeated empty-selection and import messages, and the
-bottom summary retains the combined counts. The xTDH grant
-search shows Clear filters only when a collection name or grantor is set;
-clearing preserves the active status tab without removing a selected grant.
-On mobile, grant search fields and cards share one scroll area, with Load more
-after the last loaded card and sheet navigation and the bottom action accessible. Desktop retains
+bottom summary retains the combined counts. New groups count TDH alone. The
+editor preserves existing xTDH rules until the user removes the grant
+rule or converts a limit to TDH. Desktop retains
 the left-side criteria list, and saving still creates and applies a new group.
 
 The `the-memes.list-sorting` record explains the phone's sticky, horizontally

@@ -7,6 +7,7 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import IdentityMoveCallout from "@/components/identity-move/IdentityMoveCallout";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import type { ApiXTdhGrantsPage } from "@/generated/models/ApiXTdhGrantsPage";
 import type { ApiXTdhStats } from "@/generated/models/ApiXTdhStats";
 import { amIUser } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -17,21 +18,30 @@ import { commonApiFetch } from "@/services/api/common-api";
 
 import XtdhRecordDownload from "./XtdhRecordDownload";
 
-/** Whether an identity has any xTDH to keep a record of. */
-function hasXtdhRecord(stats: ApiXTdhStats): boolean {
-  return [
-    stats.xtdh,
-    stats.generated_total,
-    stats.outgoing_total,
-    stats.incoming_total,
-  ].some((value) => Number.isFinite(value) && value > 0);
+async function hasXtdhRecord(identity: string): Promise<boolean> {
+  const stats = await commonApiFetch<ApiXTdhStats>({
+    endpoint: `xtdh/stats/${encodeURIComponent(identity)}`,
+  });
+  if (
+    [
+      stats.xtdh,
+      stats.generated_total,
+      stats.outgoing_total,
+      stats.incoming_total,
+      stats.outgoing_collections_count,
+      stats.outgoing_tokens_count,
+    ].some((value) => Number.isFinite(value) && value > 0)
+  ) {
+    return true;
+  }
+  // A grant can end before its first daily calculation.
+  const grants = await commonApiFetch<ApiXTdhGrantsPage>({
+    endpoint: "xtdh/grants",
+    params: { grantor: identity, page: "1", page_size: "1" },
+  });
+  return grants.count > 0;
 }
 
-/**
- * On your own identity page: xTDH is being retired, with a button to
- * download your xTDH record. It shows only once your xTDH stats load and hold
- * any xTDH, so it leaves by itself when the xTDH API does.
- */
 export default function XtdhRecordNotice({
   profile,
   className = "",
@@ -55,12 +65,13 @@ export default function XtdhRecordNotice({
   const primaryAddress = connectedProfile?.primary_wallet ?? address ?? "";
   const identity = connectedProfile?.handle ?? (primaryAddress || null);
 
-  const { data: stats, isError } = useQuery({
-    queryKey: [QueryKey.IDENTITY_TDH_STATS, identity?.toLowerCase()],
-    queryFn: () =>
-      commonApiFetch<ApiXTdhStats>({
-        endpoint: `xtdh/stats/${encodeURIComponent(identity ?? "")}`,
-      }),
+  const { data: hasRecord, isError } = useQuery({
+    queryKey: [
+      QueryKey.IDENTITY_TDH_STATS,
+      identity?.toLowerCase(),
+      "hasXtdhRecord",
+    ],
+    queryFn: () => hasXtdhRecord(identity ?? ""),
     enabled: isMyProfile && identity !== null,
     staleTime: 5 * 60_000,
     retry: 1,
@@ -69,13 +80,7 @@ export default function XtdhRecordNotice({
 
   // isError too: a failed refetch keeps the last stats, and once xTDH reads
   // stop answering the download would fail.
-  if (
-    !isMyProfile ||
-    identity === null ||
-    isError ||
-    !stats ||
-    !hasXtdhRecord(stats)
-  ) {
+  if (!isMyProfile || identity === null || isError || !hasRecord) {
     return null;
   }
 

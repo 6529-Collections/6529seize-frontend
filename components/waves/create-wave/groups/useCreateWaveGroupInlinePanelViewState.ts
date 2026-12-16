@@ -11,6 +11,7 @@ import { validateGroupPayload } from "@/services/groups/groupMutations";
 import {
   getInlineGroupDraftSummaryDetails,
   getInlineGroupRuleCount,
+  hasRetiredGroupRule,
 } from "./createWaveInlineGroupBuilder";
 import type { CreateWaveInlineGroupBuilderState } from "./createWaveInlineGroupBuilder";
 import {
@@ -77,8 +78,10 @@ export function useCreateWaveGroupInlinePanelViewState({
       locale,
     ]
   );
-  const validation = validateGroupPayload(builder.draft);
-  const canCreateDraft = validation.valid && !disabled && !isCreating;
+  const isDraftValid =
+    validateGroupPayload(builder.draft).valid &&
+    !hasRetiredGroupRule(builder.draft);
+  const canCreateDraft = isDraftValid && !disabled && !isCreating;
   const ruleCount = getInlineGroupRuleCount(builder.draft);
   const defaultWallet = defaultIncludedIdentity?.wallet ?? "";
   const includedAddresses = builder.draft.group.identity_addresses ?? [];
@@ -124,7 +127,7 @@ export function useCreateWaveGroupInlinePanelViewState({
     draftSummaryParts,
     hasUnsavedGroup,
     isCriteriaReplacementActive: builder.criteriaReplacementActive,
-    isDraftValid: validation.valid,
+    isDraftValid,
     isExpandedPanel: displayedBuilder.panel !== PANEL_ACTIONS,
     isIdentityPanel,
     isRulePanel,
