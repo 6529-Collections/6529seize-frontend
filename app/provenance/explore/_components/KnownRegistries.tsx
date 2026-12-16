@@ -5,111 +5,119 @@ import {
   type IndependentRegistry,
   type KnownRegistry,
 } from "@/lib/provenance-site/knownRegistries";
-import { presetFor } from "@/lib/provenance-site/networks";
-import { CARD, H2, LINK, SMALL } from "../../_components/ui";
-import { tr } from "./explorerText";
-
-const ITEM =
-  "tw-flex tw-w-full tw-flex-col tw-items-start tw-gap-1 tw-rounded-lg tw-border tw-border-solid tw-px-3 tw-py-3 tw-text-left focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+import { CheckCircleIcon } from "@heroicons/react/24/solid";
+import { LINK } from "../../_components/ui";
+import { integer, tr } from "./explorerText";
 
 type Selection = Readonly<{
   current: { chainId: number; registry: string } | null;
   onOpen: (known: KnownRegistry) => void;
 }>;
 
-export default function KnownRegistries(props: Selection) {
-  return (
-    <>
-      <RegistryGroup
-        {...props}
-        headingId="explorer-known-heading"
-        heading={tr("provenance.explorer.known.heading")}
-        intro={tr("provenance.explorer.known.intro")}
-        registries={KNOWN_REGISTRIES}
-      />
-      <RegistryGroup
-        {...props}
-        headingId="explorer-independent-heading"
-        heading={tr("provenance.explorer.independent.heading")}
-        intro={tr("provenance.explorer.independent.intro")}
-        registries={INDEPENDENT_REGISTRIES}
-      />
-    </>
+const mainnet = KNOWN_REGISTRIES.filter(({ chainId }) => chainId === 1);
+const tests = KNOWN_REGISTRIES.filter(({ chainId }) => chainId !== 1);
+export const DISCLOSURE =
+  "tw-min-h-10 tw-cursor-pointer tw-content-center tw-rounded-sm tw-py-2 tw-text-sm tw-font-medium tw-text-iron-200 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+
+export function listedRegistry(chainId: number, address: string) {
+  return [...KNOWN_REGISTRIES, ...INDEPENDENT_REGISTRIES].find(
+    (item) =>
+      item.chainId === chainId &&
+      item.registry.toLowerCase() === address.toLowerCase()
   );
 }
 
-function RegistryGroup({
+function Choice({
+  known,
   current,
   onOpen,
-  headingId,
-  heading,
-  intro,
-  registries,
-}: Selection &
-  Readonly<{
-    headingId: string;
-    heading: string;
-    intro: string;
-    registries: readonly (KnownRegistry | IndependentRegistry)[];
-  }>) {
+}: Selection & Readonly<{ known: KnownRegistry | IndependentRegistry }>) {
+  const active =
+    current !== null &&
+    current.chainId === known.chainId &&
+    current.registry.toLowerCase() === known.registry.toLowerCase();
+  const independent = "operatorUrl" in known;
   return (
-    <section
-      aria-labelledby={headingId}
-      className={`${CARD} tw-flex tw-flex-col tw-gap-3`}
-    >
-      <div className="tw-flex tw-flex-col tw-gap-1">
-        <h2 id={headingId} className={H2}>
-          {heading}
-        </h2>
-        <p className={SMALL}>{intro}</p>
-      </div>
-      <ul className="tw-m-0 tw-grid tw-list-none tw-gap-2 tw-p-0 md:tw-grid-cols-2">
-        {registries.map((known) => {
-          const active =
-            current !== null &&
-            current.chainId === known.chainId &&
-            current.registry.toLowerCase() === known.registry.toLowerCase();
-          const network =
-            presetFor(known.chainId)?.name ??
-            tr("provenance.explorer.known.chain", { chainId: known.chainId });
-          return (
-            <li
-              key={`${known.chainId}:${known.registry}`}
-              className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2 only:tw-col-span-full"
-            >
-              <button
-                type="button"
-                aria-pressed={active}
-                onClick={() => onOpen(known)}
-                className={`${ITEM} tw-flex-1 ${
-                  active
-                    ? "tw-border-primary-400/70 tw-bg-primary-500/10"
-                    : "tw-border-white/10 tw-bg-iron-900/40 hover:tw-bg-iron-900"
-                }`}
-              >
-                <span className="tw-text-sm tw-font-semibold tw-text-iron-50">
-                  {tr(known.name)}
-                </span>
-                <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
-                  {tr(known.note)}
-                </span>
-                <span className="tw-break-all tw-font-mono tw-text-xs tw-text-iron-400">
-                  {network} · {known.registry}
-                </span>
-              </button>
-              {"operatorUrl" in known && (
-                <a
-                  href={known.operatorUrl}
-                  rel="noreferrer"
-                  className={`${LINK} tw-self-start tw-text-sm tw-leading-6`}
-                >
-                  {tr(known.operatorLabel)}
-                </a>
-              )}
-            </li>
-          );
+    <div className="tw-flex tw-min-w-0 tw-flex-col">
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={() => onOpen(known)}
+        className={`tw-flex tw-w-full tw-flex-1 tw-items-start tw-justify-between tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-p-3 tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-px-4 ${active ? "tw-border-primary-400 tw-bg-primary-500/10" : "tw-border-iron-700 tw-bg-iron-950 hover:tw-border-iron-500 hover:tw-bg-iron-900"}`}
+      >
+        <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
+          <span className="tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50">
+            {tr(known.name)}
+          </span>
+          <span className="tw-text-xs tw-leading-5 tw-text-iron-300">
+            {tr(known.note)}
+          </span>
+          {known.chainId !== 1 && (
+            <span className="tw-break-all tw-font-mono tw-text-xs tw-text-iron-400">
+              {known.registry}
+            </span>
+          )}
+        </span>
+        {active && (
+          <CheckCircleIcon
+            aria-hidden="true"
+            className="tw-size-5 tw-shrink-0 tw-text-primary-300"
+          />
+        )}
+      </button>
+      {independent && (
+        <p className="tw-m-0 tw-mt-1 tw-text-xs tw-leading-6 tw-text-iron-400">
+          {tr("provenance.explorer.independent.intro")}{" "}
+          <a
+            href={known.operatorUrl}
+            rel="noreferrer"
+            className={`${LINK} tw-inline-block`}
+          >
+            {tr(known.operatorLabel)}
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function KnownRegistries(props: Selection) {
+  return (
+    <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
+      <h2 className="tw-sr-only">{tr("provenance.explorer.known.choose")}</h2>
+      <fieldset
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
+        aria-label={tr("provenance.explorer.known.heading")}
+      >
+        {mainnet.map((known) => (
+          <Choice key={known.registry} known={known} {...props} />
+        ))}
+      </fieldset>
+      <fieldset
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
+        aria-label={tr("provenance.explorer.independent.heading")}
+      >
+        {INDEPENDENT_REGISTRIES.map((known) => (
+          <Choice key={known.registry} known={known} {...props} />
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+export function TestRegistries(props: Selection) {
+  return (
+    <details className="tw-min-w-0">
+      <summary className={DISCLOSURE}>
+        {tr("provenance.explorer.known.tests", {
+          count: integer(tests.length),
         })}
-      </ul>
-    </section>
+      </summary>
+      <div className="tw-grid tw-gap-2 tw-pb-3">
+        {tests.map((known) => (
+          <Choice key={known.registry} known={known} {...props} />
+        ))}
+      </div>
+    </details>
   );
 }
