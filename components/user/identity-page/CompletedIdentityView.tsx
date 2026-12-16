@@ -20,6 +20,28 @@ import {
   ChainReadState,
 } from "./identityPageUi";
 
+function CompletedHistory({ read }: { readonly read: CompletedIdentity }) {
+  const hydrated = useHasHydrated();
+  if (!hydrated) {
+    return <ChainReadState state="reading" />;
+  }
+  if (!getChainGatewayUrl()) {
+    return <ChainReadState state="no-gateway" />;
+  }
+  return (
+    <HistoryList
+      key={read.root}
+      principal={read.chain_id}
+      own={false}
+      snapshot={{
+        network: read.network,
+        height: read.height,
+        root: read.root,
+      }}
+    />
+  );
+}
+
 export default function CompletedIdentityView({
   user,
   snapshot,
@@ -31,7 +53,6 @@ export default function CompletedIdentityView({
 }) {
   const locale = useBrowserLocale();
   const router = useRouter();
-  const hydrated = useHasHydrated();
   const query = useQuery({
     queryKey: [
       QueryKey.CHAIN_IDENTITY,
@@ -121,22 +142,7 @@ export default function CompletedIdentityView({
               id="identity-history"
               heading={t(locale, "identityPage.history.chainTransactions")}
             >
-              {!hydrated ? (
-                <ChainReadState state="reading" />
-              ) : !getChainGatewayUrl() ? (
-                <ChainReadState state="no-gateway" />
-              ) : (
-                <HistoryList
-                  key={read.root}
-                  principal={read.chain_id}
-                  own={false}
-                  snapshot={{
-                    network: read.network,
-                    height: read.height,
-                    root: read.root,
-                  }}
-                />
-              )}
+              <CompletedHistory read={read} />
             </IdentitySection>
           ) : (
             <a
