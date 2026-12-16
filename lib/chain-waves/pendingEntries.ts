@@ -3,6 +3,15 @@ import type { ApiWavePendingEntries as PendingSnapshot } from "@/generated/model
 const isId = (value: unknown): value is string =>
   typeof value === "string" && /^0x[0-9a-f]{64}$/i.test(value);
 
+function hasEntryId(row: unknown): boolean {
+  return (
+    typeof row === "object" &&
+    row !== null &&
+    "chain_id" in row &&
+    isId(row.chain_id)
+  );
+}
+
 export type ListedEntry = {
   readonly id: string;
   readonly chain_id?: string | null | undefined;
@@ -17,8 +26,7 @@ export function pendingEntries(
   listed: readonly ListedEntry[] = []
 ): PendingEntry[] {
   if (
-    !snapshot ||
-    snapshot.wave_id !== waveId ||
+    snapshot?.wave_id !== waveId ||
     !Number.isSafeInteger(snapshot.height) ||
     snapshot.height < 0 ||
     !isId(snapshot.root) ||
@@ -32,7 +40,7 @@ export function pendingEntries(
   }
   return snapshot.data.filter((row) => {
     if (
-      !isId(row?.chain_id) ||
+      !hasEntryId(row) ||
       !row.competition_id ||
       (competitionId !== undefined && competitionId !== row.competition_id)
     )

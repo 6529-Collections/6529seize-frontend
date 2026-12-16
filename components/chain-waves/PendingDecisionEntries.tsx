@@ -4,7 +4,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
-import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUpdater.helpers";
+import {
+  ProcessIncomingDropType,
+  type ProcessIncomingDropFn,
+} from "@/contexts/wave/hooks/useWaveRealtimeUpdater.helpers";
 import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import {
   useMyStreamActions,
@@ -56,6 +59,59 @@ export function PendingWaveChatEntries({
   );
 }
 
+function syncListedEntries({
+  waveId,
+  snapshot,
+  listed,
+  processIncomingDrop,
+  before,
+  active,
+}: {
+  readonly waveId: string;
+  readonly snapshot: PendingSnapshot;
+  readonly listed: readonly ListedEntry[];
+  readonly processIncomingDrop: ProcessIncomingDropFn;
+  readonly before: ReadonlySet<string>;
+  readonly active: Map<string, AbortController>;
+}) {
+  const current = new Set(
+    pendingEntries(snapshot, waveId).map((row) => row.chain_id.toLowerCase())
+  );
+  const posted = new Set(
+    listed.flatMap((row) => [row.id.toLowerCase(), row.chain_id?.toLowerCase()])
+  );
+  for (const [id, controller] of active) {
+    if (posted.has(id) || current.has(id)) {
+      controller.abort();
+      active.delete(id);
+    }
+  }
+  for (const id of before) {
+    if (current.has(id) || posted.has(id) || active.has(id)) continue;
+    const controller = new AbortController();
+    active.set(id, controller);
+    void fetchDropV2ById(id, controller.signal)
+      .then(async (drop) => {
+        if (
+          controller.signal.aborted ||
+          drop.wave.id !== waveId ||
+          drop.id.toLowerCase() !== id ||
+          drop.chain_id?.toLowerCase() !== id
+        )
+          return;
+        await processIncomingDrop(drop, ProcessIncomingDropType.DROP_INSERT, {
+          canonicalDrop: drop,
+        });
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active.get(id) === controller) active.delete(id);
+      });
+  }
+
+  return current;
+}
+
 // An entry can disappear because of a replacement block or because the
 // normal feed can now serve it. Only an authorized, matching site read may
 // fill a gap left by a delayed WebSocket. A missing drop is never invented.
@@ -79,46 +135,14 @@ function ReconcileChat({
     };
   }, []);
   useEffect(() => {
-    const current = new Set(
-      pendingEntries(snapshot, waveId).map((row) => row.chain_id.toLowerCase())
-    );
-    const posted = new Set(
-      listed.flatMap((row) => [
-        row.id.toLowerCase(),
-        row.chain_id?.toLowerCase(),
-      ])
-    );
-    const active = requests.current;
-    for (const [id, controller] of active) {
-      if (posted.has(id) || current.has(id)) {
-        controller.abort();
-        active.delete(id);
-      }
-    }
-    const before = previous.current;
-    previous.current = current;
-    for (const id of before) {
-      if (current.has(id) || posted.has(id) || active.has(id)) continue;
-      const controller = new AbortController();
-      active.set(id, controller);
-      void fetchDropV2ById(id, controller.signal)
-        .then(async (drop) => {
-          if (
-            controller.signal.aborted ||
-            drop.wave.id !== waveId ||
-            drop.id.toLowerCase() !== id ||
-            drop.chain_id?.toLowerCase() !== id
-          )
-            return;
-          await processIncomingDrop(drop, ProcessIncomingDropType.DROP_INSERT, {
-            canonicalDrop: drop,
-          });
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          if (active.get(id) === controller) active.delete(id);
-        });
-    }
+    previous.current = syncListedEntries({
+      waveId,
+      snapshot,
+      listed,
+      processIncomingDrop,
+      before: previous.current,
+      active: requests.current,
+    });
   }, [waveId, snapshot, listed, processIncomingDrop]);
   return null;
 }

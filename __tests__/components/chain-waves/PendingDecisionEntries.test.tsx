@@ -1,8 +1,15 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
+import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
 import { pendingEntries } from "@/lib/chain-waves/pendingEntries";
 
+jest.mock("@/lib/chain-identity/config", () => ({
+  getChainGatewayUrl: () => "https://gateway.example.test",
+}));
+jest.mock("@/config/env", () => ({
+  publicEnv: { NEXT_PUBLIC_CHAIN_NETWORK_ID: "0x" + "aa".repeat(32) },
+}));
 const mockRead = jest.fn();
 const mockDrop = jest.fn();
 const mockInsert = jest.fn();
@@ -49,6 +56,7 @@ function setup() {
   );
   const view = render(element);
   return {
+    client,
     refresh: async () => {
       await act(async () => {
         await client.refetchQueries();
@@ -142,4 +150,41 @@ it("deduplicates by chain ID, keeping a second same-name entry sent 930 seconds 
   expect(pendingEntries(page, "wave", "another")).toEqual([]);
   expect(pendingEntries(page, "another")).toEqual([]);
   expect(pendingEntries({ ...page, root: "invalid" }, "wave")).toEqual([]);
+});
+
+it("tracks a completed block in an already-open Wave without a submit callback or finality change", async () => {
+  jest.useFakeTimers();
+  mockViewer = "observer";
+  const before = { ...block, height: 80, root: id("bc"), data: [] };
+  let current: typeof block = before;
+  mockRead.mockImplementation(async () => current);
+  mockDrop.mockRejectedValue(new Error("No official row"));
+  const view = setup();
+  const stop = followCanonicalDisplay(view.client, async () => ({
+    ready: true,
+    head: { network: id("aa"), height: current.height, root: current.root },
+    finalized: { height: 76, root: id("cc") },
+  }));
+  const advance = async (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  try {
+    await advance(2100);
+    const reads = mockRead.mock.calls.length;
+    await advance(2000);
+    expect(mockRead).toHaveBeenCalledTimes(reads);
+    expect(screen.queryByText("Blue")).toBeNull();
+    current = block;
+    await advance(2000);
+    expect(screen.getAllByText("Blue")).toHaveLength(1);
+    current = replacement;
+    await advance(2000);
+    expect(screen.queryByText("Blue")).toBeNull();
+    expect(mockInsert).not.toHaveBeenCalled();
+  } finally {
+    stop?.();
+    view.dispose();
+    jest.useRealTimers();
+  }
 });

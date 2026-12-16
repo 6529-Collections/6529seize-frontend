@@ -415,7 +415,10 @@ export default function CompetitionLeaderboard({
           <PendingDecisionEntries
             waveId={wave.id}
             competitionId={competition.id}
-            listed={entries}
+            listed={entries.map(({ drop_id, chain_id }) => ({
+              id: drop_id,
+              chain_id,
+            }))}
           />
         )}
       {/* Edit forms live above the rows: a save can move its entry. */}
