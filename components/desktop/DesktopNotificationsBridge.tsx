@@ -8,7 +8,7 @@ import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { useEmoji } from "@/contexts/EmojiContext";
 import type { ApiNotification } from "@/generated/models/ApiNotification";
 import type { ApiNotificationsResponse } from "@/generated/models/ApiNotificationsResponse";
-import { buildDesktopNotification } from "@/helpers/desktop-notification-text";
+import type { buildDesktopNotification } from "@/helpers/desktop-notification-text";
 import {
   getDesktopNotifications,
   getDesktopShellApi,
@@ -470,7 +470,11 @@ export default function DesktopNotificationsBridge() {
   }, [router, switchToTargetProfile]);
 
   const showNotification = useCallback(
-    (account: ConnectedWalletAccount, notification: ApiNotification) => {
+    (
+      account: ConnectedWalletAccount,
+      notification: ApiNotification,
+      formatNotification: typeof buildDesktopNotification
+    ) => {
       const notifications = getDesktopNotifications();
       if (!notifications) return;
       const connected = latest.current.connectedAccounts.find(
@@ -479,7 +483,7 @@ export default function DesktopNotificationsBridge() {
       const profileHandle =
         connected?.profileHandle ?? account.profileHandle ?? null;
       const profileId = connected?.profileId ?? account.profileId ?? null;
-      const content = buildDesktopNotification(
+      const content = formatNotification(
         notification,
         latest.current.emoji,
         latest.current.locale,
@@ -519,6 +523,7 @@ export default function DesktopNotificationsBridge() {
     pollController.current = controller;
     try {
       const accounts = getConnectedWalletAccounts();
+      if (!accounts.length) return;
       const results = await Promise.allSettled(
         accounts.map((account) =>
           withDeadline(
@@ -532,6 +537,10 @@ export default function DesktopNotificationsBridge() {
           )
         )
       );
+      // Only a signed-in Desktop poll needs the message formatter. Keep the
+      // navigation listener synchronous and recheck the session after loading.
+      if (controller.signal.aborted) return;
+      const formatter = await import("@/helpers/desktop-notification-text");
       // Unmounted meanwhile: show nothing.
       if (controller.signal.aborted) return;
       // Only profiles still signed in (one may have signed out meanwhile).
@@ -545,7 +554,11 @@ export default function DesktopNotificationsBridge() {
         const key = account.address.toLowerCase();
         if (!signedIn.has(key) || !result.value) return;
         for (const notification of result.value.show) {
-          showNotification(account, notification);
+          showNotification(
+            account,
+            notification,
+            formatter.buildDesktopNotification
+          );
         }
         cursors.current.set(key, result.value.cursor);
       });
