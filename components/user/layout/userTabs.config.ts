@@ -1,5 +1,4 @@
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
-import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { getUserProfileTabsMessage } from "./user-tabs.messages";
 
 export type UserPageVisibilityContext = {
@@ -59,13 +58,6 @@ const TAB_DEFINITIONS = [
     route: "subscriptions",
     isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
       !hideSubscriptions,
-  },
-  {
-    id: "xtdh",
-    titleKey: "user.profile.tabs.xtdh",
-    route: "xtdh",
-    badgeKey: "user.profile.tabs.badges.beta",
-    isVisible: () => !isIdentityPageXtdhHidden(),
   },
   {
     id: "proxy",

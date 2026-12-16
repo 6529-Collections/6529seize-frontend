@@ -11,7 +11,6 @@ const SORT_BUTTON_CLASS_NAME = `tw-group tw-flex tw-min-h-6 tw-w-full tw-cursor-
 const SORTABLE_COLUMNS = [
   { sort: ApiCommunityMembersSortOption.Level, centered: true },
   { sort: ApiCommunityMembersSortOption.Tdh, centered: false },
-  { sort: ApiCommunityMembersSortOption.Xtdh, centered: false },
   { sort: ApiCommunityMembersSortOption.Rep, centered: false },
   { sort: ApiCommunityMembersSortOption.Cic, centered: false },
 ] as const;
