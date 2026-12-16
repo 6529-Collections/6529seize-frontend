@@ -6,7 +6,6 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
@@ -26,16 +25,13 @@ import {
 } from "@/lib/chain-transactions/flow";
 import {
   pickCover,
-  readAccountKind,
   readCovers,
-  readIdentityByHandle,
   readWalletRules,
   type OpsFacts,
 } from "@/lib/chain-transactions/reads";
 import {
   addressFacts,
   checkRecipient,
-  handleOf,
   signedCheck,
   transferAsk,
   walletCheck,
@@ -51,7 +47,7 @@ import {
 } from "@/lib/chain-transactions/status";
 
 import { signErrorText, unanswered } from "./txErrors";
-import { txKey, useHeld } from "./useTxBase";
+import { txKey, useAccountLookup, useHeld } from "./useTxBase";
 
 /**
  * What Send reads and does, apart from its screen: the request a link
@@ -69,18 +65,6 @@ export type SendPhase =
 export const SEND_IDLE: SendPhase = { kind: "idle" };
 
 const TRANSFER = "0x0901";
-
-/** A read as the checks take it: undefined while asked, "unknown" if it failed. */
-export function answerOf<T>(read: {
-  readonly isPending: boolean;
-  readonly isError: boolean;
-  readonly data: T | undefined;
-}): T | "unknown" | undefined {
-  if (read.isPending) {
-    return undefined;
-  }
-  return read.isError ? "unknown" : read.data;
-}
 
 /** The first of `wanted` that holds some, else the first wallet that does. */
 export function pickFrom(
@@ -180,31 +164,11 @@ export function useRecipient(
   from: Hex | null,
   ownWallets: readonly Hex[]
 ) {
-  const settled = useDebouncedValue(typed.trim(), 300);
-  const handle = /^0x/i.test(settled) ? null : handleOf(settled);
-  const handleRead = useQuery({
-    queryKey: txKey("handle", handle),
-    queryFn: ({ signal }) => readIdentityByHandle(handle as string, signal),
-    enabled: handle !== null,
-    staleTime: 30_000,
-  });
-  const account = /^0x[0-9a-fA-F]{64}$/.test(settled)
-    ? settled.toLowerCase()
-    : null;
-  const accountRead = useQuery({
-    queryKey: txKey("account", account),
-    queryFn: ({ signal }) => readAccountKind(account as string, signal),
-    enabled: account !== null,
-    staleTime: 30_000,
-  });
-  const typedHandle = /^0x/i.test(typed.trim()) ? null : handleOf(typed);
-  const recipient: Recipient = checkRecipient(typed, from, {
-    handle:
-      typedHandle === null || typedHandle !== handle
-        ? undefined
-        : answerOf(handleRead),
-    accountKind: accountRead.data,
-  });
+  const recipient: Recipient = checkRecipient(
+    typed,
+    from,
+    useAccountLookup(typed)
+  );
   const to = recipient.ok ? (recipient.to as Hex) : null;
   const toHeld = useHeld(to);
   const address =

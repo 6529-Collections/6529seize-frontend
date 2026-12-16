@@ -552,6 +552,7 @@ const PACKS = [
     "The Transactions page: Send, Claim, Ask and a transaction's record, on the mock chain gateway.",
     [
       "tests/social/transactions-sandbox.spec.ts",
+      "tests/social/identity-confirm-renders-sandbox.spec.ts",
       "tests/social/transactions-do-burn.spec.ts",
     ],
     {
