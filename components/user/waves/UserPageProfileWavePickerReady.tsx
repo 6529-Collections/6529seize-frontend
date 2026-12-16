@@ -246,6 +246,9 @@ export default function UserPageProfileWavePickerReady({
     return (
       <div className="tw-px-4 sm:tw-px-6">
         <div className="tw-flex tw-flex-col tw-gap-2">
+          <Button variant="primary" size="md" onClick={onCreateProfileCuration}>
+            {t(locale, "profileCuration.entry.create")}
+          </Button>
           {state.waves.map(renderCandidateWaveRow)}
         </div>
       </div>

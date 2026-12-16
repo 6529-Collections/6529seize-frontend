@@ -250,6 +250,9 @@ export interface ChainWaveCreateInput {
   readonly groups: NewWaveGroups;
   /** The wallet signs through 6529 Desktop's browser forwarding. */
   readonly inDesktop?: boolean | undefined;
+  readonly beforeSubmit?:
+    | ((txId: Hex, expiresAt: number | null) => void)
+    | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }
 
@@ -418,6 +421,7 @@ async function createChainWaveOnce(
       }),
     walletSigning(config, wallet),
     {
+      beforeSubmit: input.beforeSubmit,
       onSigned: (txId, expiresAt) => {
         // A draft that gives no end gets none, not one from this computer's
         // clock. A block, the chain's refusal or a reload ends the wait.

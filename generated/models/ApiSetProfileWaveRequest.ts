@@ -15,6 +15,14 @@ import { HttpFile } from '../http/http';
 
 export class ApiSetProfileWaveRequest {
     /**
+    * Current profile_wave_id from GET, including null. Required after the Network move.
+    */
+    'expected_profile_wave_id'?: string | null;
+    /**
+    * Current profile_curation_id from GET, including null. Required after the Network move.
+    */
+    'expected_profile_curation_id'?: string | null;
+    /**
     * In a request, also takes the chain id (0x + 64 hex digits) of the wave.
     */
     'wave_id': string;
@@ -25,6 +33,18 @@ export class ApiSetProfileWaveRequest {
     static readonly mapping: {[index: string]: string} | undefined = undefined;
 
     static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
+        {
+            "name": "expected_profile_wave_id",
+            "baseName": "expected_profile_wave_id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "expected_profile_curation_id",
+            "baseName": "expected_profile_curation_id",
+            "type": "string",
+            "format": ""
+        },
         {
             "name": "wave_id",
             "baseName": "wave_id",

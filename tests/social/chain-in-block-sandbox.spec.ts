@@ -205,3 +205,155 @@ test.describe("Waves writes in a block @auth @local-only", () => {
       .toBeNull();
   });
 });
+
+test.describe("Profile Curation on the network @auth @local-only", () => {
+  useLocalSandboxMutationGuard(
+    test,
+    "PLAYWRIGHT_AUTH_SANDBOX",
+    "Use only the local profile fixture."
+  );
+  test.skip(
+    process.env["PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX"] !== "1",
+    "Requires the local post-switch network sandbox."
+  );
+  test.use({ devRoutes: ["/playwright/curations"] });
+  test("choosing an existing Network Wave opens its Curation picker before any assignment", async ({
+    page,
+  }) => {
+    const candidate = `0x${"ab".repeat(32)}`;
+    const writes: string[] = [];
+    const requests: unknown[] = [];
+    await page.route("**/api/profiles/*/wave", (route) => {
+      if (route.request().method() === "POST") {
+        writes.push(route.request().method());
+        requests.push(route.request().postDataJSON());
+        return route.fulfill({
+          status: 409,
+          json: { code: "PROFILE_WAVE_CHANGED", error: "Selection changed" },
+        });
+      }
+      return route.fulfill({
+        json: {
+          profile_wave_id: writes.length ? WAVE : null,
+          profile_curation_id: null,
+        },
+      });
+    });
+    const source = {
+      id: candidate,
+      name: "My Network Wave",
+      picture: null,
+      visibility: { scope: { group: null } },
+      chat: { scope: { group: null } },
+      metrics: { drops_count: 2, subscribers_count: 1 },
+    };
+    await page.route("**/api/waves?**", (route) =>
+      route.fulfill({
+        json: [source, { ...source, id: WAVE, name: "Older Wave" }],
+      })
+    );
+    await page.route(`**/api/waves/${candidate}/curations`, (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "network-picks",
+            name: "My Network picks",
+            wave_id: candidate,
+            priority_order: 1,
+          },
+        ],
+      })
+    );
+    await page.goto("/playwright/curations");
+    await page
+      .getByRole("button", { name: "Use an existing Wave instead" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "My Network Wave" })
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Older Wave" })).toHaveCount(
+      0
+    );
+    await page.getByRole("button", { name: "Set active", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose a Curation" });
+    await expect(
+      dialog.getByRole("button", { name: "My Network picks" })
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+    await dialog.getByRole("button", { name: "My Network picks" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(requests).toEqual([
+      {
+        wave_id: candidate,
+        profile_curation_id: "network-picks",
+        expected_profile_wave_id: null,
+        expected_profile_curation_id: null,
+      },
+    ]);
+    expect(writes).toEqual(["POST"]);
+    await page.getByRole("button", { name: "Set active", exact: true }).click();
+    const replacement = page.getByRole("dialog", {
+      name: "Replace your profile selection?",
+    });
+    await expect(
+      replacement.getByRole("heading", {
+        name: "Replace your profile selection?",
+      })
+    ).toBeVisible();
+    await expect(replacement.getByText(/ending in 000529/)).toBeVisible();
+    await replacement.getByRole("button", { name: "Cancel" }).click();
+    await expect(replacement).toHaveCount(0);
+    expect(writes).toEqual(["POST"]);
+  });
+
+  test("opens the profile Curation setup and restores the same signed request after a reload", async ({
+    page,
+  }) => {
+    const writes: string[] = [];
+    await page.route(`${GATEWAY}/**`, (route) => {
+      if (route.request().method() === "POST")
+        writes.push(route.request().url());
+      return route.fulfill({ status: 404, headers: CORS, json: {} });
+    });
+    await page.route("**/api/profiles/*/wave", (route) =>
+      route.fulfill({
+        json: { profile_wave_id: null, profile_curation_id: null },
+      })
+    );
+    await page.route("**/api/waves?**", (route) => route.fulfill({ json: [] }));
+    await page.goto("/playwright/curations");
+    const open = page.getByRole("button", {
+      name: "Create Curation",
+      exact: true,
+    });
+    await open.click();
+    await expect(
+      page.getByText(/Each costs a fee in \$fake6529/)
+    ).toBeVisible();
+    const input = page.getByLabel("Curation name");
+    await expect(input).toBeEditable();
+    const network = `0x${"0".repeat(60)}6529`;
+    const profileId = "00000000-0000-4000-8000-000000000531";
+    await page.evaluate(
+      ({ key, receipt }) => {
+        localStorage.setItem(key, JSON.stringify(receipt));
+      },
+      {
+        key: `profile-curation:v1:${network}:${profileId}`,
+        receipt: {
+          name: "My saved picks",
+          primary: WALLET,
+          group: { txId: ENTRY_TX, expiresAt: Date.now() + 60000 },
+        },
+      }
+    );
+    await page.reload();
+    await open.click();
+    await expect(input).toHaveValue("My saved picks");
+    await expect(input).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Continue setup" })
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+});

@@ -5,6 +5,7 @@ import {
   commonApiPostForm,
   commonApiPut,
 } from "@/services/api/common-api";
+import { setProfileWave } from "@/services/api/profile-wave-api";
 import { setIdentityFreezeAt } from "@/__tests__/helpers/identityFreeze";
 
 jest.mock("@/config/env", () => {
@@ -14,6 +15,12 @@ jest.mock("@/config/env", () => {
     get publicEnv() {
       return {
         ...actual.publicEnv,
+        NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-25T00:00:00Z",
+        NEXT_PUBLIC_WAVES_FREEZE_AT: "2026-11-24T00:00:00Z",
+        NEXT_PUBLIC_WAVES_SWITCH_ON_AT: "2026-11-26T00:00:00Z",
+        NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test",
+        NEXT_PUBLIC_CHAIN_NETWORK_ID: "test-network",
+        NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
         NEXT_PUBLIC_IDENTITY_FREEZE_AT: (
           globalThis as { __identityFreezeAt?: string }
         ).__identityFreezeAt,
@@ -93,6 +100,59 @@ describe("identity edits through the API helpers during the move", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  const nativeWave = `0x${"2a".repeat(32)}`;
+  const target = {
+    wave_id: nativeWave,
+    profile_curation_id: "picks",
+    expected_profile_wave_id: null,
+    expected_profile_curation_id: null,
+  };
+  it.each([24, 47])("waits for both moves at hour %s", async (hours) => {
+    jest.setSystemTime(FREEZE + hours * 3600000);
+    await expect(
+      commonApiPost({ endpoint: "profiles/alice/wave", body: target })
+    ).rejects.toThrow("Paused");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("sends only a confirmed native assignment via the real profile API after both moves", async () => {
+    jest.setSystemTime(FREEZE + 48 * 3600000);
+    await expect(
+      setProfileWave({
+        identity: "alice",
+        waveId: nativeWave,
+        profileCurationId: "picks",
+        expected: { profile_wave_id: null, profile_curation_id: null },
+      })
+    ).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).toEqual(target);
+  });
+  it.each([
+    ["legacy target", { ...target, wave_id: "legacy" }],
+    ["missing curation", { ...target, profile_curation_id: null }],
+    ["unchecked wave", { ...target, expected_profile_wave_id: undefined }],
+    [
+      "unchecked curation",
+      { ...target, expected_profile_curation_id: undefined },
+    ],
+    ["unrelated edit", { ...target, handle: "changed" }],
+  ])("keeps %s closed after both moves", async (_label, body) => {
+    jest.setSystemTime(FREEZE + 48 * 3600000);
+    await expect(
+      commonApiPost({ endpoint: "profiles/alice/wave", body })
+    ).rejects.toThrow("Paused");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("does not open other profile routes or methods", async () => {
+    jest.setSystemTime(FREEZE + 48 * 3600000);
+    await expect(
+      commonApiPost({ endpoint: "profiles/alice", body: target })
+    ).rejects.toThrow("Paused");
+    await expect(
+      commonApiPut({ endpoint: "profiles/alice/wave", body: target })
+    ).rejects.toThrow("Paused");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("sends the same edit before the freeze", async () => {
     jest.setSystemTime(FREEZE - 1);
     await expect(
