@@ -101,8 +101,22 @@ export async function readCurrentProfile(
 }
 
 /**
+ * Whether an edit changes a field. An edit typed back to the current value
+ * doesn't, nor does one that the save trims to it, so spaces alone are no
+ * change. A field the document doesn't have reads as empty.
+ */
+export function changesProfileField(
+  value: string,
+  current: string | undefined
+): boolean {
+  const now = current ?? "";
+  return value !== now && value.trim() !== now;
+}
+
+/**
  * The next version's fields: every current field exactly as it is, with the
- * edited ones over them, trimmed. An edit to an empty value removes the key.
+ * edited ones over them, trimmed. An edit to an empty value sets it empty,
+ * and the document leaves it out.
  */
 export function nextProfileFields(
   current: ProfileDoc | null,
@@ -110,8 +124,8 @@ export function nextProfileFields(
 ): Map<string, string> {
   const fields = new Map(current?.fields ?? []);
   for (const [key, value] of Object.entries(edits)) {
-    // An edit typed back to the current value leaves that value untouched.
-    if (value !== undefined && value !== fields.get(key)) {
+    // An edit that is no change leaves the current value untouched.
+    if (value !== undefined && changesProfileField(value, fields.get(key))) {
       fields.set(key, value.trim());
     }
   }

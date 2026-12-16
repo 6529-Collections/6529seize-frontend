@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
+import { HANDLE_RELEASE_HREF } from "./handleLinks";
+import { HANDLE_SECTION, openOwnSection } from "./ownSections";
+import { useOwnChainTools } from "./useOwnChainTools";
+
+const LINK_CLASS =
+  "tw-font-medium tw-text-primary-300 tw-no-underline desktop-hover:hover:tw-text-primary-200";
+
+/**
+ * Under the name, on your own identity: "Change your handle" (or "Claim a
+ * handle" while it has none), which opens the handle section on the
+ * Identity tab, and "Release your handle" once its screen exists. Shown
+ * signed in with one of the identity's wallets on the chain;
+ * IdentityHandleLinksLazy loads it on your own identity alone.
+ */
+export default function IdentityHandleLinks({
+  profile,
+}: {
+  readonly profile: ApiIdentity;
+}) {
+  const locale = useBrowserLocale();
+  // Null outside the App Router's tree, though its type doesn't say so.
+  const params = useParams() as ReturnType<typeof useParams> | null;
+  const user = (
+    params?.["user"]?.toString() ??
+    profile.handle ??
+    ""
+  ).toLowerCase();
+  const { wallet, identity } = useOwnChainTools(profile);
+  if (wallet === null || identity === null || user === "") {
+    return null;
+  }
+  const hasHandle = identity.handle !== null;
+  return (
+    <p
+      className="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-[13px] tw-leading-5"
+      data-handle-links=""
+    >
+      <Link
+        href={`/${encodeURIComponent(user)}#${HANDLE_SECTION}`}
+        onClick={() => openOwnSection(HANDLE_SECTION)}
+        className={LINK_CLASS}
+      >
+        {t(
+          locale,
+          hasHandle
+            ? "identityPage.own.changeHandle"
+            : "identityPage.own.claimHandle"
+        )}
+      </Link>
+      {hasHandle && HANDLE_RELEASE_HREF !== null ? (
+        <>
+          <span aria-hidden="true" className="tw-text-iron-500">
+            ·
+          </span>
+          <Link href={HANDLE_RELEASE_HREF} className={LINK_CLASS}>
+            {t(locale, "identityPage.own.releaseHandle")}
+          </Link>
+        </>
+      ) : null}
+    </p>
+  );
+}

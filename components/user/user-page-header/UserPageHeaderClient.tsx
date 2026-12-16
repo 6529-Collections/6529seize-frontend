@@ -47,6 +47,7 @@ import ProfileHeaderRelationshipActions, {
 } from "./ProfileHeaderRelationshipActions";
 import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
 import { ChainSinceLine } from "../identity-page/IdentityHeaderChain";
+import IdentityHandleLinksLazy from "../identity-page/IdentityHandleLinksLazy";
 import HeaderRingSlot from "./HeaderRingSlot";
 import HeaderWebsite, { getWebsiteStatement } from "./HeaderWebsite";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
@@ -293,6 +294,7 @@ function ProfileHeaderContent({
                   ) : undefined
                 }
               />
+              <IdentityHandleLinksLazy profile={profile} />
             </div>
           </div>
 

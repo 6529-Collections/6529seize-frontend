@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
+import {
+  moneyRulesOf,
+  type ChainMoneyRules,
+} from "@/lib/chain-identity/feePayer";
+import type { ChainIdentity } from "@/lib/chain-identity/gateway";
+import { formatFake6529Money } from "./chainAmount";
+import { ChainSection, shortHex } from "./chainIdentityUi";
+
+/**
+ * What the two balances are for, by the chain's fee rules. While identities
+ * hold money each pays its own changes. After that, what is left on the
+ * identity pays only when it covers the whole fee, otherwise the signing
+ * wallet does; a wallet with no identity pays for creating one and for its
+ * own delegations either way. Nothing is said while the rules are unknown.
+ */
+const BALANCE_HINTS: Record<
+  ChainMoneyRules,
+  { readonly identity: MessageKey | null; readonly wallet: MessageKey | null }
+> = {
+  identity: {
+    identity: "chainIdentity.summary.identityBalanceHint",
+    wallet: "chainIdentity.summary.walletBalanceHint",
+  },
+  wallets: {
+    identity: "chainIdentity.summary.identityLeftoverHint",
+    wallet: "chainIdentity.summary.walletPaysHint",
+  },
+  unknown: { identity: null, wallet: null },
+};
+
+function SummaryRow({
+  label,
+  value,
+  hint,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly hint?: string | undefined;
+}) {
+  return (
+    <div className="tw-min-w-0">
+      <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
+        {label}
+      </dt>
+      <dd className="tw-m-0 tw-mt-1 tw-break-all tw-text-sm tw-text-iron-100">
+        {value}
+      </dd>
+      {hint && (
+        <dd className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-400">{hint}</dd>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The identity's handle and ID, what is left on it, and the connected
+ * wallet's balance, each with what it pays for under the chain's fee rules.
+ * A wallet with no identity shows its own balance only.
+ */
+export function ChainIdentityBalances({
+  identity,
+  balances,
+  ruleVersion,
+  showHandle = true,
+  showId = true,
+  heading,
+}: {
+  readonly identity: ChainIdentity | null;
+  readonly balances:
+    | {
+        readonly identity: bigint | null;
+        readonly wallet: bigint | null;
+      }
+    | undefined;
+  readonly ruleVersion: number | null;
+  /** Off where the page shows the handle itself. */
+  readonly showHandle?: boolean | undefined;
+  /** Off on the identity page, which shows no identity ID. */
+  readonly showId?: boolean | undefined;
+  /** In place of "Identity", where the page names the section itself. */
+  readonly heading?: string | undefined;
+}) {
+  const locale = useBrowserLocale();
+  const rules = moneyRulesOf(ruleVersion);
+  const hints = BALANCE_HINTS[rules];
+  const hint = (key: MessageKey | null) =>
+    key === null ? undefined : t(locale, key);
+  const amount = (value: bigint | null | undefined) =>
+    value === null || value === undefined
+      ? "—"
+      : t(locale, "chainIdentity.amount", {
+          amount: formatFake6529Money(locale, value),
+        });
+  return (
+    <ChainSection
+      id="chain-identity-summary"
+      heading={heading ?? t(locale, "chainIdentity.summary.heading")}
+    >
+      <dl className="tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2">
+        {identity && (
+          <>
+            {showHandle && (
+              <SummaryRow
+                label={t(locale, "chainIdentity.summary.handle")}
+                value={
+                  identity.handle ?? t(locale, "chainIdentity.summary.noHandle")
+                }
+              />
+            )}
+            {showId && (
+              <SummaryRow
+                label={t(locale, "chainIdentity.summary.id")}
+                value={shortHex(identity.principalId)}
+              />
+            )}
+            <SummaryRow
+              label={t(locale, "chainIdentity.summary.identityBalance")}
+              value={amount(balances?.identity)}
+              hint={hint(hints.identity)}
+            />
+          </>
+        )}
+        <SummaryRow
+          label={t(locale, "chainIdentity.summary.walletBalance")}
+          value={amount(balances?.wallet)}
+          hint={hint(
+            // A wallet with no identity has no leftover to mention.
+            !identity && rules !== "identity"
+              ? "chainIdentity.summary.walletNoIdentityHint"
+              : hints.wallet
+          )}
+        />
+      </dl>
+    </ChainSection>
+  );
+}
+
+const DECIMAL = /^\d+$/;
+
+/**
+ * REP and NIC left to give: the identity's TDH (its `level.tdh`, the cap the
+ * chain checks) less what it has given in each, both from the chain.
+ */
+export function ChainRatingSummary({
+  locale,
+  identity,
+  given,
+}: {
+  readonly locale: SupportedLocale;
+  readonly identity: ChainIdentity;
+  readonly given: { readonly rep: bigint; readonly nic: bigint } | undefined;
+}) {
+  const raw = identity.level?.tdh;
+  const tdh = raw !== undefined && DECIMAL.test(raw) ? BigInt(raw) : null;
+  const shown = (value: bigint) => formatInteger(locale, Number(value));
+  const left = (spent: bigint | undefined) => {
+    if (tdh === null || spent === undefined) {
+      return t(locale, "chainIdentity.rating.unknown");
+    }
+    return t(locale, "chainIdentity.rating.left", {
+      left: shown(tdh > spent ? tdh - spent : 0n),
+      tdh: shown(tdh),
+    });
+  };
+  return (
+    <ChainSection
+      id="chain-identity-rating"
+      heading={t(locale, "chainIdentity.rating.heading")}
+      body={
+        tdh === null
+          ? t(locale, "chainIdentity.rating.bodyNoTdh")
+          : t(locale, "chainIdentity.rating.body", { tdh: shown(tdh) })
+      }
+    >
+      <dl className="tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2">
+        <SummaryRow
+          label={t(locale, "chainIdentity.rating.rep")}
+          value={left(given?.rep)}
+        />
+        <SummaryRow
+          label={t(locale, "chainIdentity.rating.nic")}
+          value={left(given?.nic)}
+        />
+      </dl>
+    </ChainSection>
+  );
+}
+
+/** Delegations and the primary address: on the chain, managed in the Delegation Center. */
+export function ChainDelegationsLink() {
+  const locale = useBrowserLocale();
+  return (
+    <ChainSection
+      id="chain-identity-delegations"
+      heading={t(locale, "chainIdentity.delegations.heading")}
+      body={t(locale, "chainIdentity.delegations.body")}
+    >
+      <Link
+        href="/safe-collecting"
+        className="hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300"
+      >
+        {t(locale, "chainIdentity.delegations.link")}
+      </Link>
+    </ChainSection>
+  );
+}

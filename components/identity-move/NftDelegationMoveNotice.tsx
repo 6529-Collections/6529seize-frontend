@@ -71,7 +71,7 @@ export default function NftDelegationMoveNotice({
         chainActive
           ? {
               href: "/network/identity",
-              label: t(locale, "identityMove.movedChainLink"),
+              label: t(locale, "identityMove.nftDelegation.link"),
             }
           : undefined
       }

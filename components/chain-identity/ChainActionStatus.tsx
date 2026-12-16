@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createContext, useContext } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -21,6 +22,12 @@ const CONFIRM_FEE_COPY = {
   otherWallet: "chainIdentity.action.confirmOtherWallet",
   unnamed: "chainIdentity.action.confirmFee",
 } as const;
+
+/**
+ * Where "$fake6529 for fees" is, for a change its fee stopped: the same
+ * page's section, or the tab that holds it on the identity page.
+ */
+export const ChainFeesHrefContext = createContext("#chain-identity-fees");
 
 /**
  * Where a change stands: the fee to confirm, the wallet prompt, the wait for
@@ -83,6 +90,7 @@ function ChainActionStatusContent({
 }) {
   const locale = useBrowserLocale();
   const ruleVersion = useChainRuleVersion();
+  const feesHref = useContext(ChainFeesHrefContext);
 
   if (state.kind === "idle") {
     return null;
@@ -143,7 +151,7 @@ function ChainActionStatusContent({
           <>
             {" "}
             <Link
-              href="#chain-identity-fees"
+              href={feesHref}
               className="hover:tw-text-primary-200 tw-font-semibold tw-text-primary-300"
             >
               {t(locale, "chainIdentity.action.feeHint")}

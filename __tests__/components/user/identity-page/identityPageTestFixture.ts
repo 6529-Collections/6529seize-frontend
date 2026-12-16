@@ -57,6 +57,28 @@ export function chainIdentity(
   };
 }
 
+/**
+ * The chain at one height after northlight's made wallet moved into
+ * quietharbor's identity: northlight's identity no longer lists it, and
+ * quietharbor's does.
+ */
+export function madeWalletInQuietharbor() {
+  const northlight = chainIdentity("northlight");
+  const quietharbor = chainIdentity("quietharbor");
+  return {
+    northlight: {
+      ...northlight,
+      wallets: northlight.wallets.filter(
+        (wallet) => wallet.toLowerCase() !== north.madeWallet.toLowerCase()
+      ),
+    },
+    quietharbor: {
+      ...quietharbor,
+      wallets: [...quietharbor.wallets, hex(north.madeWallet)],
+    },
+  };
+}
+
 export const NORTH_VALIDATORS: Awaited<
   ReturnType<typeof readIdentityValidators>
 > = {
@@ -139,8 +161,64 @@ export function settled<T>(data: T) {
   return {
     data,
     isPending: false,
+    isLoading: false,
     isSuccess: true,
     isError: false,
     refetch: jest.fn(),
+  };
+}
+
+/** A react-query result still waiting, for a mocked hook. */
+export function waiting() {
+  return {
+    data: undefined,
+    isPending: true,
+    isLoading: true,
+    isSuccess: false,
+    isError: false,
+    refetch: jest.fn(),
+  };
+}
+
+/** A react-query result whose read failed, for a mocked hook. */
+export function failed() {
+  return {
+    data: undefined,
+    isPending: true,
+    isLoading: false,
+    isSuccess: false,
+    isError: true,
+    refetch: jest.fn(),
+  };
+}
+
+/** Made-up fee settings: the currency asset and the rejoin wait. */
+export const OPS = {
+  currencyAsset: hex("0x00000000000000000000000000000000000000c1"),
+  rejoinWaitMs: 86_400_000,
+};
+
+/**
+ * What useChainIdentityData gives for the wallet signed in: the identity
+ * the chain has it in (null: none; undefined: still read), and the rest.
+ */
+export function chainData(
+  identity: ChainIdentityRead | null | undefined,
+  extra: { readonly refresh?: jest.Mock } = {}
+) {
+  const read = identity === undefined ? waiting() : settled(identity);
+  const has = identity !== undefined && identity !== null;
+  return {
+    identity: read,
+    ops: settled(OPS),
+    ruleVersion: 3,
+    balances: settled({
+      wallet: 2_000_000_000_000_000_000n,
+      identity: has ? 5_000_000_000_000_000_000n : null,
+    }),
+    given: settled({ rep: 0n, nic: 0n }),
+    session: settled(null),
+    pendingSession: settled(null),
+    refresh: extra.refresh ?? jest.fn(() => Promise.resolve()),
   };
 }

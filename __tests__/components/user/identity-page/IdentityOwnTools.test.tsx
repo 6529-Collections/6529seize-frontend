@@ -1,0 +1,442 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { getAddress, type Hex } from "viem";
+import { useAuth } from "@/components/auth/Auth";
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
+import IdentityOwnTools from "@/components/user/identity-page/IdentityOwnTools";
+import IdentityOwnToolsLazy from "@/components/user/identity-page/IdentityOwnToolsLazy";
+import { getButtonClasses } from "@/components/utils/button/buttonStyles";
+import {
+  HANDLE_SECTION,
+  openOwnSection,
+} from "@/components/user/identity-page/ownSections";
+import {
+  useChainIdentityOf,
+  useIdentityValidators,
+} from "@/components/user/identity-page/useIdentityChain";
+import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  NORTH_VALIDATORS,
+  apiIdentity,
+  chainData,
+  chainIdentity,
+  failed,
+  madeWalletInQuietharbor,
+  north,
+  settled,
+  waiting,
+} from "./identityPageTestFixture";
+
+jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: jest.fn(() => ({ address: undefined })),
+}));
+jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  useChainIdentityActive: () => true,
+}));
+jest.mock("@/lib/chain-identity/config", () => ({
+  ...jest.requireActual("@/lib/chain-identity/config"),
+  isChainIdentityEnabled: jest.fn(() => true),
+}));
+jest.mock("next/navigation", () => ({
+  useParams: () => ({ user: "northlight" }),
+}));
+jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
+  ...jest.requireActual("@/components/user/identity-page/useIdentityChain"),
+  readsChain: () => true,
+  useChainIdentityOf: jest.fn(),
+  useIdentityValidators: jest.fn(),
+}));
+jest.mock("@/components/chain-identity/useChainIdentityData", () => ({
+  useChainIdentityData: jest.fn(),
+}));
+// The details and the handle have their own tests; here they show what
+// they are given.
+let mockDetails: Record<string, unknown> | null = null;
+jest.mock("@/components/chain-identity/ChainIdentityProfile", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    mockDetails = props;
+    return <section id="chain-identity-profile" data-testid="details" />;
+  },
+}));
+let mockHandle: Record<string, unknown> | null = null;
+jest.mock("@/components/chain-identity/ChainIdentityHandle", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    mockHandle = props;
+    return <section id="chain-identity-handle" data-testid="handle" />;
+  },
+}));
+
+const auth = jest.mocked(useAuth);
+
+function signedIn(
+  who: "northlight" | "quietharbor" | null,
+  address: string | undefined = north.primary
+) {
+  auth.mockReturnValue({
+    connectedProfile: who ? apiIdentity(who) : null,
+  } as never);
+  jest.mocked(useSeizeConnectContext).mockReturnValue({ address } as never);
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockDetails = null;
+  mockHandle = null;
+  globalThis.history.replaceState(null, "", "/northlight");
+  jest.mocked(isChainIdentityEnabled).mockReturnValue(true);
+  jest
+    .mocked(useChainIdentityOf)
+    .mockReturnValue(settled(chainIdentity("northlight")) as never);
+  jest
+    .mocked(useIdentityValidators)
+    .mockReturnValue(settled(NORTH_VALIDATORS) as never);
+  jest
+    .mocked(useChainIdentityData)
+    .mockReturnValue(chainData(chainIdentity("northlight")) as never);
+  signedIn("northlight");
+});
+
+describe("IdentityOwnTools on the Identity tab", () => {
+  it("offers Edit your details and Change your handle, and shows the REP and NIC left to give", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(useChainIdentityData).toHaveBeenLastCalledWith(north.primary);
+    const details = screen.getByRole("button", { name: "Edit your details" });
+    const handle = screen.getByRole("button", { name: "Change your handle" });
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(handle).toHaveAttribute("aria-expanded", "false");
+    // Closed until asked for.
+    expect(screen.queryByTestId("details")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("handle")).not.toBeInTheDocument();
+    const rating = document.getElementById("chain-identity-rating");
+    expect(rating).not.toBeNull();
+    expect(rating).toHaveTextContent("REP and NIC");
+  });
+
+  it("opens and closes your details with the wallet signed in and this browser's key", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    const button = screen.getByRole("button", { name: "Edit your details" });
+    fireEvent.click(button);
+    expect(screen.getByTestId("details")).toBeInTheDocument();
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveAttribute("aria-controls", "chain-identity-profile");
+    expect(mockDetails).toMatchObject({
+      wallet: north.primary,
+      identity: expect.objectContaining({ principalId: north.principalId }),
+      sessionKey: null,
+    });
+    fireEvent.click(button);
+    expect(screen.queryByTestId("details")).not.toBeInTheDocument();
+  });
+
+  it("shows an open toggle selected, as a chosen filter is, and a closed one as before", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    const details = screen.getByRole("button", { name: "Edit your details" });
+    const handle = screen.getByRole("button", { name: "Change your handle" });
+    const closed = details.className;
+    expect(handle.className).toBe(closed);
+    fireEvent.click(details);
+    expect(details.className).toBe(
+      getButtonClasses({ variant: "filterSelected", size: "sm" })
+    );
+    expect(details.className).not.toBe(closed);
+    expect(handle.className).toBe(closed);
+    fireEvent.click(details);
+    expect(details.className).toBe(closed);
+  });
+
+  it("opens the handle with the identity's handle and its claim", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Change your handle" }));
+    expect(screen.getByTestId("handle")).toBeInTheDocument();
+    expect(mockHandle).toMatchObject({
+      wallet: north.primary,
+      principalId: north.principalId,
+      currentHandle: "northlight",
+      claim: null,
+    });
+  });
+
+  it("says Claim a handle while the identity has none", () => {
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData({ ...chainIdentity("northlight"), handle: null }) as never
+      );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(
+      screen.getByRole("button", { name: "Claim a handle" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Change your handle" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("refreshes the chain's reads after a change", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(chainIdentity("northlight"), { refresh }) as never
+      );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit your details" }));
+    act(() => (mockDetails?.["onChanged"] as () => void)());
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the section a link's fragment names and brings it into view", () => {
+    globalThis.history.replaceState(
+      null,
+      "",
+      "/northlight#chain-identity-handle"
+    );
+    const scroll = jest.spyOn(Element.prototype, "scrollIntoView");
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByTestId("handle")).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(
+      document.getElementById("chain-identity-handle")
+    );
+    scroll.mockRestore();
+  });
+
+  it("opens the handle when the header's link asks, on the tab already shown", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    act(() => openOwnSection(HANDLE_SECTION));
+    expect(screen.getByTestId("handle")).toBeInTheDocument();
+  });
+
+  it("closes what was open once the tab is left", () => {
+    const { unmount } = render(
+      <IdentityOwnTools profile={apiIdentity("northlight")} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit your details" }));
+    unmount();
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.queryByTestId("details")).not.toBeInTheDocument();
+  });
+
+  it("loads on your own identity, after hydration", async () => {
+    render(<IdentityOwnToolsLazy profile={apiIdentity("northlight")} />);
+    expect(
+      await screen.findByRole("button", { name: "Edit your details" })
+    ).toBeInTheDocument();
+  });
+
+  it("loads nothing and reads nothing on someone else's identity", async () => {
+    signedIn("quietharbor");
+    const { container } = render(
+      <IdentityOwnToolsLazy profile={apiIdentity("northlight")} />
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container).toBeEmptyDOMElement();
+    expect(useChainIdentityData).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing signed out", () => {
+    signedIn(null, undefined);
+    const { container } = render(
+      <IdentityOwnTools profile={apiIdentity("northlight")} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("names northlight's wallets to connect, signed in with a wallet the chain has in another identity", () => {
+    const chain = madeWalletInQuietharbor();
+    signedIn("northlight", north.madeWallet);
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chain.northlight) as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(chain.quietharbor) as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(
+      document.querySelector("[data-own-tools-connect]")
+    ).toHaveTextContent(
+      "To change northlight's details or handle, connect one of its wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+    expect(
+      screen.queryByRole("button", { name: "Edit your details" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves out the wallet signed in, though a read at another height still lists it under northlight", () => {
+    signedIn("northlight", north.madeWallet);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(madeWalletInQuietharbor().quietharbor) as never
+      );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(
+      document.querySelector("[data-own-tools-connect]")
+    ).toHaveTextContent(
+      "To change northlight's details or handle, connect one of its wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+  });
+
+  it("names northlight's wallets to connect, signed in with a wallet the chain has in no identity", () => {
+    const chain = madeWalletInQuietharbor();
+    signedIn("northlight", north.madeWallet);
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chain.northlight) as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(
+      document.querySelector("[data-own-tools-connect]")
+    ).toHaveTextContent(
+      "To change northlight's details or handle, connect one of its wallets on the 6529 Network: 0x5eed…a1b2, 0xa1c4…9f02."
+    );
+  });
+
+  it("names no wallets while northlight isn't on the chain: none of them can make changes there", () => {
+    signedIn("northlight", north.madeWallet);
+    jest.mocked(useChainIdentityOf).mockReturnValue(settled(null) as never);
+    jest.mocked(useChainIdentityData).mockReturnValue(chainData(null) as never);
+    const { container } = render(
+      <IdentityOwnTools profile={apiIdentity("northlight")} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("names the wallet that signs its changes", () => {
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(
+      document.querySelector(
+        `[data-signing-wallet="${north.primary.toLowerCase()}"]`
+      )
+    ).toHaveTextContent("Signs with 0x5eed…a1b2");
+  });
+
+  it("names the signing wallet in lower case when the wallet reports its checksum case", () => {
+    signedIn("northlight", getAddress(north.primary));
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    const line = document.querySelector("[data-signing-wallet]");
+    expect(line).toHaveAttribute(
+      "data-signing-wallet",
+      north.primary.toLowerCase()
+    );
+    expect(line).toHaveTextContent("Signs with 0x5eed…a1b2");
+  });
+
+  it("says the chain's reads for your changes are coming, in their place", () => {
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(chainIdentity("northlight")),
+      identity: waiting(),
+    } as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reading the 6529 Network"
+    );
+    expect(
+      screen.queryByRole("button", { name: "Edit your details" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("says the read failed, with Try again, when the identity's read did", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    const refetch = jest.fn();
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue({ ...failed(), refetch } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(
+        chainData(chainIdentity("northlight"), { refresh }) as never
+      );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't reach the 6529 Network, so you can't change your identity here right now."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("says the chain is slow to answer once a try failed, with Try again at once", () => {
+    const refresh = jest.fn(() => Promise.resolve());
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...chainData(chainIdentity("northlight"), { refresh }),
+      identity: { ...waiting(), failureCount: 1 },
+    } as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "The 6529 Network is slow to answer. Still trying…"
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit your details" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("reads the chain again when it opens after a read that failed elsewhere, rather than showing that failure", async () => {
+    const data = jest.requireActual(
+      "@/components/chain-identity/useChainIdentityData"
+    );
+    jest
+      .mocked(useChainIdentityData)
+      .mockImplementation(data.useChainIdentityData);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const byWallet = jest
+      .spyOn(chainGateway, "getIdentityByWallet")
+      .mockRejectedValueOnce(new Error("gateway down"))
+      // The read made when the tab opens doesn't answer yet.
+      .mockReturnValue(new Promise(() => undefined) as never);
+    const ops = jest
+      .spyOn(chainGateway, "getOps")
+      .mockReturnValue(new Promise(() => undefined) as never);
+    const status = jest
+      .spyOn(chainGateway, "getStatus")
+      .mockReturnValue(new Promise(() => undefined) as never);
+    try {
+      // The wallet's read failed on another page, as on /network/identity.
+      await client.prefetchQuery(
+        data.chainIdentityByWalletQuery(north.primary as Hex)
+      );
+      expect(byWallet).toHaveBeenCalledTimes(1);
+      render(
+        <QueryClientProvider client={client}>
+          <IdentityOwnTools profile={apiIdentity("northlight")} />
+        </QueryClientProvider>
+      );
+      await waitFor(() => expect(byWallet).toHaveBeenCalledTimes(2));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Reading the 6529 Network"
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    } finally {
+      byWallet.mockRestore();
+      ops.mockRestore();
+      status.mockRestore();
+      client.clear();
+    }
+  });
+
+  it("shows nothing before the switch-on", () => {
+    jest.mocked(isChainIdentityEnabled).mockReturnValue(false);
+    const { container } = render(
+      <IdentityOwnTools profile={apiIdentity("northlight")} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+});

@@ -33,11 +33,11 @@ describe("UserPageValidators", () => {
     render(<UserPageValidators profile={apiIdentity("northlight")} />);
 
     expect(
-      screen.getByText("northlight runs 2 validators on the 6529 chain.")
+      screen.getByText("northlight runs 2 validators on the 6529 Network.")
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The wallet that stands for northlight on the 6529 chain"
+        "The wallet that stands for northlight on the 6529 Network"
       )
     ).toBeInTheDocument();
     expect(screen.getByText("0xa1c4…9f02")).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("UserPageValidators", () => {
     );
     render(<UserPageValidators profile={apiIdentity("quietharbor")} />);
     expect(
-      screen.getByText("quietharbor runs no validator on the 6529 chain.")
+      screen.getByText("quietharbor runs no validator on the 6529 Network.")
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(document.querySelector("[data-validator-mark]")).toBeNull();
@@ -87,12 +87,12 @@ describe("UserPageValidators", () => {
       <UserPageValidators profile={apiIdentity("quietharbor")} />
     );
     expect(
-      screen.getByText("quietharbor has no identity on the 6529 chain yet.")
+      screen.getByText("quietharbor has no identity on the 6529 Network yet.")
     ).toBeInTheDocument();
     jest.mocked(readsChain).mockReturnValue(false);
     rerender(<UserPageValidators profile={apiIdentity("quietharbor")} />);
     expect(
-      screen.getByText("This site doesn't read the 6529 chain yet.")
+      screen.getByText("This site doesn't read the 6529 Network yet.")
     ).toBeInTheDocument();
   });
 

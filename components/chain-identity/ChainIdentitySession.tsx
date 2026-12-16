@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -57,6 +57,7 @@ export default function ChainIdentitySession({
   principalId,
   sessionKey,
   pendingKey,
+  note,
   onChanged,
 }: {
   readonly wallet: Hex;
@@ -65,6 +66,8 @@ export default function ChainIdentitySession({
   readonly sessionKey: StoredSessionKey | null;
   /** A new key whose grant a block holds, not final yet: it signs nothing. */
   readonly pendingKey?: PendingSessionKey | null | undefined;
+  /** A line under the heading: on the identity page, the wallet that signs. */
+  readonly note?: ReactNode;
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -161,6 +164,7 @@ export default function ChainIdentitySession({
       <ChainSection
         id="chain-identity-session"
         heading={t(locale, "chainIdentity.session.heading")}
+        note={note}
         body={t(locale, "chainIdentity.session.unsupported")}
       />
     );
@@ -178,6 +182,7 @@ export default function ChainIdentitySession({
       <ChainSection
         id="chain-identity-session"
         heading={t(locale, "chainIdentity.session.heading")}
+        note={note}
         body={t(locale, "chainIdentity.session.onBody", {
           date: formatDate(locale, sessionKey.expiresAtMs, {
             dateStyle: "medium",
@@ -222,6 +227,7 @@ export default function ChainIdentitySession({
     <ChainSection
       id="chain-identity-session"
       heading={t(locale, "chainIdentity.session.heading")}
+      note={note}
       body={t(locale, "chainIdentity.session.offBody", {
         days: SESSION_LIFETIME_DAYS,
       })}

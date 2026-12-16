@@ -32,6 +32,23 @@ export function formatFake6529(
   );
 }
 
+/**
+ * A balance in base units as money: two decimals, rounded down, as cards
+ * and rows show amounts ("12,480.50", "0.00"). Rounding down never shows a
+ * cent the balance doesn't hold.
+ */
+export function formatFake6529Money(
+  locale: SupportedLocale,
+  amount: bigint
+): string {
+  const cents = amount / 10n ** BigInt(DECIMALS - 2);
+  const fraction = (cents % 100n).toString().padStart(2, "0");
+  return formatDecimalString(
+    locale,
+    `${(cents / 100n).toString()}.${fraction}`
+  );
+}
+
 /** A typed decimal amount in base units, or null when it isn't one. */
 const DIGITS = /^\d+$/;
 

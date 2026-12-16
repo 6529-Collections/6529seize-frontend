@@ -53,7 +53,7 @@ export default function UserPageLayout({
             />
           </Suspense>
           <div className="tw-mx-auto tw-px-4 sm:tw-px-6 md:tw-px-8">
-            <IdentityMoveNotice className="tw-mb-4" />
+            <IdentityMoveNotice className="tw-mb-4" profile={initialProfile} />
             <XtdhRecordNotice profile={initialProfile} className="tw-mb-4" />
             <IdentityNeedsYou profile={initialProfile} />
             <Suspense fallback={<UserPageTabsFallback />}>

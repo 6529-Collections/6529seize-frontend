@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { type Hex, hexToBytes, sha256 } from "viem";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import {
   keyAuthAtKey,
@@ -63,6 +64,39 @@ const chainIdentity = (
   ...extra,
 });
 
+/**
+ * northlight's details document, as the import writes one: version 1, at
+ * the identity's creation height, unsigned (its signature is the 4-byte
+ * zero length). Its fields are the ones this sandbox gives northlight
+ * elsewhere: the About and website 6529.io shows, its classification, and
+ * the banner colors the validator app shows. It has no name or picture.
+ *
+ * Its bytes are written out, so this file loads without the app's
+ * environment, as Playwright's runner does; a Jest test writes the same
+ * document with the page's own writer and compares.
+ */
+const NORTH_DETAILS_BYTES = `0x${[
+  "00000012363532392e50726f66696c65446f632e76316e0f3a9c3a9c3a9c3a9c",
+  "3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c00000001000000000000",
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "00050000000762616e6e65723100000007233166336138610000000762616e6e",
+  "65723200000007233066373636650000000362696f00000039436f6c6c656374",
+  "696e672073696e636520323032312e204d6f73746c79204d656d65732c20736f",
+  "6d652067656e65726174697665206172742e0000000e636c6173736966696361",
+  "74696f6e0000000950534555444f4e594d00000007776562736974650000001a",
+  "68747470733a2f2f6e6f7274686c696768742e6578616d706c6500000000",
+].join("")}` as Hex;
+
+export const NORTH_DETAILS = (() => {
+  const bytes = hexToBytes(NORTH_DETAILS_BYTES);
+  const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
+  return {
+    bytes,
+    cid,
+    profile: { docCid: cid, version: 1, updatedHeight: north.createdHeight },
+  };
+})();
+
 const NORTHLIGHT = chainIdentity(
   north.principalId,
   north.handle,
@@ -70,6 +104,7 @@ const NORTHLIGHT = chainIdentity(
   {
     createdHeight: north.createdHeight,
     createdMs: north.createdMs,
+    profile: NORTH_DETAILS.profile,
     hasPolicy: true,
     validatorSeat: { account: north.validatorWallet, setHeight: 1810 },
     seatDefault: { account: north.validatorWallet },
@@ -761,6 +796,17 @@ export async function routeIdentityPageGateway(
         : { read: READ, data },
     });
   });
+  // The document store: northlight's details document, by its CID. A
+  // route added later answers first, so this one takes that path alone.
+  await page.route(
+    `${fixture.gateway}/v1/docs/${NORTH_DETAILS.cid}`,
+    async (route: Route) => {
+      await route.fulfill({
+        headers: { ...CORS, "content-type": "application/octet-stream" },
+        body: Buffer.from(NORTH_DETAILS.bytes),
+      });
+    }
+  );
 }
 
 export const IDENTITY_PAGE_FIXTURE = fixture;

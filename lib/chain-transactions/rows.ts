@@ -52,6 +52,12 @@ const VALIDATORS: RowWhere = { kind: "validators" };
 const NOT_YET: RowWhere = { kind: "notYet" };
 
 const IDENTITY_PAGE = "/network/identity";
+/**
+ * A part of /network/identity by its section: with your identity on the
+ * chain, it opens your identity page at the tab that holds the section.
+ */
+const identitySection = (section: string) =>
+  link(`${IDENTITY_PAGE}#${section}`);
 const PROXY_TDH = "/network/proxy-tdh";
 const WAVES = "/waves";
 
@@ -94,11 +100,36 @@ const TX_GROUPS: readonly TxGroup[] = [
   ]),
   group("identity", [
     row("identity", "create", "IDENTITY_CREATE", link(IDENTITY_PAGE)),
-    row("identity", "handle", "HANDLE_CLAIM", link(IDENTITY_PAGE)),
-    row("identity", "edit", "PROFILE_REPLACE", link(IDENTITY_PAGE)),
-    row("identity", "join", "IDENTITY_JOIN", link(IDENTITY_PAGE)),
-    row("identity", "remove", "IDENTITY_REMOVE", link(IDENTITY_PAGE)),
-    row("identity", "delegate", "DELEGATION_SET", link(IDENTITY_PAGE)),
+    row(
+      "identity",
+      "handle",
+      "HANDLE_CLAIM",
+      identitySection("chain-identity-handle")
+    ),
+    row(
+      "identity",
+      "edit",
+      "PROFILE_REPLACE",
+      identitySection("chain-identity-profile")
+    ),
+    row(
+      "identity",
+      "join",
+      "IDENTITY_JOIN",
+      identitySection("chain-identity-wallets")
+    ),
+    row(
+      "identity",
+      "remove",
+      "IDENTITY_REMOVE",
+      identitySection("chain-identity-wallets")
+    ),
+    row(
+      "identity",
+      "delegate",
+      "DELEGATION_SET",
+      identitySection("chain-identity-delegations")
+    ),
     row("identity", "leave", "IDENTITY_EXIT", APP),
     row("identity", "revoke", "DELEGATION_REVOKE", APP),
     row("identity", "manager", "DELEGATION_MANAGER_SET", APP),

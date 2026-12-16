@@ -1,6 +1,11 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type Query,
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -20,21 +25,58 @@ import { useChainRuleVersionQuery } from "./chainRuleVersion";
 /** How often a key waiting for its grant to be final is checked. */
 const PENDING_KEY_POLL_MS = 15_000;
 
+/** A read with no answer whose last try failed: it is between tries, or done. */
+const tryFailed = (query: Query) =>
+  query.state.data === undefined && query.state.fetchFailureCount > 0;
+
+/**
+ * Reads the 6529 chain's identity reads again. A read with no answer whose
+ * try failed starts over now: read again in the usual way, it would only
+ * wait out the delay before its next try.
+ */
+export function readChainIdentityAgain(queryClient: QueryClient) {
+  const queryKey = [QueryKey.CHAIN_IDENTITY];
+  return Promise.all([
+    queryClient.resetQueries({ queryKey, predicate: tryFailed }),
+    queryClient.invalidateQueries({
+      queryKey,
+      predicate: (query) => !tryFailed(query),
+    }),
+  ]);
+}
+
+/**
+ * The wallet's identity at the head, as one read: the page and the
+ * redirect to the identity page share it.
+ */
+export const chainIdentityByWalletQuery = (wallet: Hex | undefined) => ({
+  queryKey: [QueryKey.CHAIN_IDENTITY, "by-wallet", wallet?.toLowerCase()],
+  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+    chainGateway.getIdentityByWallet(wallet as Hex, signal),
+  enabled: !!wallet,
+  staleTime: 5_000,
+});
+
 /**
  * The connected wallet's identity, balances and session key, read at the
  * head, the key waiting for its grant to be final, and the chain's rule
  * version (null while unknown).
+ *
+ * A read of the identity that failed after its tries is read again when a
+ * reader opens. `retryOnMount: false` opens on the failure instead:
+ * /network/identity opens its page once the redirect's read has failed,
+ * and that page shows the failure at once, with Try again.
  */
-export function useChainIdentityData(wallet: Hex | undefined) {
+export function useChainIdentityData(
+  wallet: Hex | undefined,
+  { retryOnMount = true }: { readonly retryOnMount?: boolean } = {}
+) {
   const queryClient = useQueryClient();
   const walletKey = wallet?.toLowerCase();
 
   const identity = useQuery({
-    queryKey: [QueryKey.CHAIN_IDENTITY, "by-wallet", walletKey],
-    queryFn: ({ signal }) =>
-      chainGateway.getIdentityByWallet(wallet as Hex, signal),
-    enabled: !!wallet,
-    staleTime: 5_000,
+    ...chainIdentityByWalletQuery(wallet),
+    retryOnMount,
   });
 
   const ops = useQuery({
@@ -107,8 +149,7 @@ export function useChainIdentityData(wallet: Hex | undefined) {
   });
 
   const refresh = useCallback(
-    () =>
-      queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_IDENTITY] }),
+    () => readChainIdentityAgain(queryClient),
     [queryClient]
   );
 
