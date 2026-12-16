@@ -91,6 +91,14 @@ describe("GET /v1/assets/by-wallet/{a}", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it("accepts the largest uint128 balance and refuses one unit more", async () => {
+    const limit = 1n << 128n;
+    get.mockResolvedValue([heldRow(MADE, (limit - 1n).toString())]);
+    expect(await readHeldTokens(WALLET)).not.toBe("unknown");
+    get.mockResolvedValue([heldRow(MADE, limit.toString())]);
+    expect(await readHeldTokens(WALLET)).toBe("unknown");
+  });
+
   it("is unknown for a list that names one token twice, in any case", async () => {
     get.mockResolvedValue([heldRow(MADE, "95"), heldRow(OTHER, "7")]);
     expect(await readHeldTokens(WALLET)).not.toBe("unknown");

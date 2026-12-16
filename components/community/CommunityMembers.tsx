@@ -139,12 +139,13 @@ export default function CommunityMembers() {
   const convertSortBy = useCallback(
     (sort: string | null): ApiCommunityMembersSortOption => {
       if (!sort) return defaultSortBy;
+      const normalized = sort.toLowerCase() as ApiCommunityMembersSortOption;
+      // The xTDH column is gone, so an old xTDH sort link falls back to the default.
       if (
-        Object.values(ApiCommunityMembersSortOption).includes(
-          sort.toLowerCase() as ApiCommunityMembersSortOption
-        )
+        normalized !== ApiCommunityMembersSortOption.Xtdh &&
+        Object.values(ApiCommunityMembersSortOption).includes(normalized)
       ) {
-        return sort.toLowerCase() as ApiCommunityMembersSortOption;
+        return normalized;
       }
       return defaultSortBy;
     },

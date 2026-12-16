@@ -247,6 +247,10 @@ describe("a wallet's holdings rows", () => {
   });
 
   it.each([
+    ["omits holdings", { "page-2": { more: false } }],
+    ["omits more", { "page-2": { holdings: [] } }],
+    ["has a nonboolean more", { "page-2": { holdings: [], more: 0 } }],
+    ["has no holdings array", { "page-2": { holdings: {}, more: false } }],
     ["fails", { "page-2": new Error("The gateway did not answer.") }],
     ["isn't found", {}],
     ["answers nothing", { "page-2": null }],

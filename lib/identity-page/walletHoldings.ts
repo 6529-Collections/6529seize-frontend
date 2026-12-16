@@ -91,8 +91,14 @@ async function readAllHoldings(
         "The 6529 Network gave no answer for a later page of this wallet's NFTs."
       );
     }
-    rows.push(...(answer?.holdings ?? []));
-    if (answer?.more !== true) {
+    if (answer === null) {
+      return { rows, partial: false };
+    }
+    if (!Array.isArray(answer.holdings) || typeof answer.more !== "boolean") {
+      throw new Error("The wallet's NFT holdings page is incomplete.");
+    }
+    rows.push(...answer.holdings);
+    if (!answer.more) {
       return { rows, partial: false };
     }
     const next = asText(answer.next);

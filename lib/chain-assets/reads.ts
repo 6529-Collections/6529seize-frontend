@@ -31,8 +31,13 @@ const isWord = (value: unknown): value is string =>
   typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value);
 const isAddress = (value: unknown): value is string =>
   typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value);
-const units = (value: unknown): bigint | null =>
-  typeof value === "string" && /^\d{1,39}$/.test(value) ? BigInt(value) : null;
+const units = (value: unknown): bigint | null => {
+  if (typeof value !== "string" || !/^\d{1,39}$/.test(value)) {
+    return null;
+  }
+  const amount = BigInt(value);
+  return amount < 1n << 128n ? amount : null;
+};
 const small = (value: unknown): number | null =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0
     ? value

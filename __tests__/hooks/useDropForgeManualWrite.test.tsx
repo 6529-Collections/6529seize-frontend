@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   beginForgeManual,
   finishForgeManual,
@@ -31,8 +32,9 @@ jest.mock("@/services/api/drop-forge-api", () => ({
   beginForgeManual: jest.fn(),
   finishForgeManual: jest.fn(),
 }));
+let mockLocale: SupportedLocale = "en-US";
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: () => mockLocale,
 }));
 const key = "drop-forge-manual:creator:123";
 type Props = { hash: string | undefined; error: unknown; fingerprint: string };
@@ -50,6 +52,7 @@ function setup(initialHash?: string) {
   );
 }
 beforeEach(() => {
+  mockLocale = "en-US";
   localStorage.clear();
   jest.clearAllMocks();
   jest.mocked(beginForgeManual).mockResolvedValue({ lease_id: "lease" });
@@ -412,6 +415,213 @@ it("keeps a submitted hash in memory and retries the same proof if browser persi
   expect(localStorage.getItem(key)).toBeNull();
   hook.unmount();
 });
+
+it("replaces a failed recording on the same wallet hold and stops retrying the old hash", async () => {
+  jest.useFakeTimers();
+  const hook = setup();
+  await act(async () => {
+    await hook.result.current.execute(jest.fn(), "phase0");
+  });
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("Hash rejected"));
+  await act(async () => {
+    hook.rerender({ hash: "old-hash", error: null, fingerprint: "original" });
+  });
+  expect(hook.result.current.recording?.failed).toBe(true);
+
+  await act(async () => {
+    await hook.result.current.recording?.replace(
+      "corrected-hash",
+      "PHASE0_AIRDROP"
+    );
+    jest.advanceTimersByTime(5000);
+  });
+
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
+  expect(finishForgeManual).toHaveBeenLastCalledWith(
+    "creator",
+    123,
+    "lease",
+    "corrected-hash",
+    "PHASE0_AIRDROP"
+  );
+  expect(beginForgeManual).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem(key)).toBeNull();
+  hook.unmount();
+});
+
+it.each([false, true])(
+  "serializes a correction behind a retry that succeeds: %s",
+  async (succeeds) => {
+    jest.useFakeTimers();
+    const hook = setup();
+    await act(async () => {
+      await hook.result.current.execute(jest.fn(), "phase0");
+    });
+    let finishRetry!: () => void;
+    const pendingRetry = new Promise<{ lease_id: null }>((resolve, reject) => {
+      finishRetry = () => {
+        if (succeeds) resolve({ lease_id: null });
+        else reject(new Error("Hash still rejected"));
+      };
+    });
+    jest
+      .mocked(finishForgeManual)
+      .mockRejectedValueOnce(new Error("Hash rejected"))
+      .mockReturnValueOnce(pendingRetry);
+    await act(async () => {
+      hook.rerender({ hash: "old-hash", error: null, fingerprint: "original" });
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(finishForgeManual).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.recording).toMatchObject({
+      failed: true,
+      busy: true,
+    });
+    await act(async () => {
+      const recording = hook.result.current.recording!;
+      const replacement = recording.replace("corrected-hash", "PHASE0_AIRDROP");
+      expect(finishForgeManual).toHaveBeenCalledTimes(2);
+      finishRetry();
+      await replacement;
+    });
+    if (succeeds) {
+      expect(finishForgeManual).toHaveBeenCalledTimes(2);
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            "already recorded the original transaction"
+          ),
+        })
+      );
+    } else {
+      expect(finishForgeManual).toHaveBeenCalledTimes(3);
+      expect(finishForgeManual).toHaveBeenLastCalledWith(
+        "creator",
+        123,
+        "lease",
+        "corrected-hash",
+        "PHASE0_AIRDROP"
+      );
+    }
+    expect(beginForgeManual).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(key)).toBeNull();
+    hook.unmount();
+  }
+);
+
+it("rejects a stale hash correction after the launch context changes", async () => {
+  localStorage.setItem(
+    key,
+    JSON.stringify({ hash: "first-hash", lease: "first-lease" })
+  );
+  localStorage.setItem(
+    "drop-forge-manual:other:123",
+    JSON.stringify({ hash: "other-hash", lease: "other-lease" })
+  );
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("First hash rejected"))
+    .mockRejectedValueOnce(new Error("Other hash rejected"));
+  const hook = renderHook(
+    ({ contract }) =>
+      useDropForgeManualWrite(contract, 123, undefined, null, "original"),
+    { initialProps: { contract: "creator" } }
+  );
+  await waitFor(() => expect(hook.result.current.recording?.failed).toBe(true));
+  const staleRecording = hook.result.current.recording!;
+  hook.rerender({ contract: "other" });
+  await waitFor(() => expect(hook.result.current.recording?.failed).toBe(true));
+  await expect(staleRecording.replace("first-correction")).rejects.toThrow(
+    "Manual operation requires recovery"
+  );
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
+  expect(finishForgeManual).toHaveBeenLastCalledWith(
+    "other",
+    123,
+    "other-lease",
+    "other-hash",
+    undefined
+  );
+});
+
+it("clears the original proof when a correction succeeds after the locale changes", async () => {
+  localStorage.setItem(
+    key,
+    JSON.stringify({ hash: "old-hash", lease: "lease" })
+  );
+  let accept!: () => void;
+  const pending = new Promise<{ lease_id: null }>((resolve) => {
+    accept = () => resolve({ lease_id: null });
+  });
+  jest
+    .mocked(finishForgeManual)
+    .mockRejectedValueOnce(new Error("Hash rejected"))
+    .mockReturnValueOnce(pending);
+  const hook = setup();
+  await waitFor(() => expect(hook.result.current.recording?.failed).toBe(true));
+  let correction!: Promise<void>;
+  act(() => {
+    correction = hook.result.current.recording!.replace("corrected-hash");
+  });
+  mockLocale = "de-DE";
+  hook.rerender({ hash: undefined, error: null, fingerprint: "original" });
+  await act(async () => {
+    accept();
+    await correction;
+  });
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(finishForgeManual).toHaveBeenCalledTimes(2);
+});
+
+it.each(["switch away", "switch back", "remount"])(
+  "clears the original recording when operators %s during a correction",
+  async (navigation) => {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ hash: "old-hash", lease: "lease" })
+    );
+    let accept!: () => void;
+    const pending = new Promise<{ lease_id: null }>((resolve) => {
+      accept = () => resolve({ lease_id: null });
+    });
+    jest
+      .mocked(finishForgeManual)
+      .mockRejectedValueOnce(new Error("Hash rejected"))
+      .mockReturnValueOnce(pending);
+    const renderLaunch = () =>
+      renderHook(
+        ({ contract }) =>
+          useDropForgeManualWrite(contract, 123, undefined, null, "original"),
+        { initialProps: { contract: "creator" } }
+      );
+    const hook = renderLaunch();
+    await waitFor(() =>
+      expect(hook.result.current.recording?.failed).toBe(true)
+    );
+    let correction!: Promise<void>;
+    act(() => {
+      correction = hook.result.current.recording!.replace("corrected-hash");
+    });
+    expect(hook.result.current.recording?.busy).toBe(true);
+    hook.rerender({ contract: "other" });
+    if (navigation === "switch back") hook.rerender({ contract: "creator" });
+    if (navigation === "remount") hook.unmount();
+    const returned = navigation === "remount" ? renderLaunch() : hook;
+    expect(finishForgeManual).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      accept();
+      await correction;
+    });
+    if (navigation === "switch away") hook.rerender({ contract: "creator" });
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(returned.result.current.recording).toBeNull();
+    expect(finishForgeManual).toHaveBeenCalledTimes(2);
+  }
+);
 
 it("keeps payment evidence separate from an existing contract-write proof", async () => {
   const otherProof = JSON.stringify({
