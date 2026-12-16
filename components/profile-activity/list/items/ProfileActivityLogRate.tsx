@@ -147,7 +147,7 @@ export default function ProfileActivityLogRate({
       {(log.contents.rating_matter === RateMatter.REP ||
         log.contents.rating_matter === RateMatter.WAVE_REP) && (
         <span
-          className={`${compact ? "tw-break-words" : "tw-whitespace-nowrap"} tw-text-sm tw-font-medium tw-text-iron-300 sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
+          className={`${compact ? "tw-min-w-0 tw-break-words" : "tw-whitespace-nowrap"} tw-text-sm tw-font-medium tw-text-iron-300 sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
         >
           {log.contents.rating_category}
         </span>
@@ -167,7 +167,7 @@ export default function ProfileActivityLogRate({
       />
 
       {compact && (
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-400">
+        <span className="tw-text-sm tw-font-normal tw-text-iron-400">
           {t(locale, "profileActivity.rate.runningTotal", {
             total: newRatingStr,
           })}

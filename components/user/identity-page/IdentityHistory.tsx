@@ -139,6 +139,19 @@ function HistoryList({
     refetchOnWindowFocus: false,
     retry: false,
   });
+  const focusAfterRetry = useRef(false);
+  const retryRead = () => {
+    focusAfterRetry.current =
+      document.activeElement instanceof HTMLButtonElement;
+    void query.refetch();
+  };
+  useEffect(() => {
+    if (!focusAfterRetry.current || query.isFetching) return;
+    focusAfterRetry.current = false;
+    if (query.isSuccess && document.activeElement === document.body) {
+      document.getElementById("identity-history-scope")?.focus();
+    }
+  }, [query.isFetching, query.isSuccess]);
   if (!query.data) {
     if (
       query.error instanceof ChainGatewayError &&
@@ -152,7 +165,7 @@ function HistoryList({
     return (
       <ChainReadState
         state={query.isError ? "error" : "reading"}
-        onRetry={() => void query.refetch()}
+        onRetry={retryRead}
       />
     );
   }
@@ -163,7 +176,13 @@ function HistoryList({
     <div
       className={`${IDENTITY_CARD_CLASS} tw-min-w-0 tw-space-y-3 tw-break-words`}
     >
-      <p className={TEXT}>{t(locale, "identityPage.history.scope")}</p>
+      <p
+        id="identity-history-scope"
+        tabIndex={-1}
+        className={`${TEXT} tw-scroll-mt-24`}
+      >
+        {t(locale, "identityPage.history.scope")}
+      </p>
       {partial ? (
         <p className={TEXT}>{t(locale, "identityPage.history.partial")}</p>
       ) : null}
@@ -186,7 +205,7 @@ function HistoryList({
         error={query.isError}
         nextError={query.isFetchNextPageError}
         next={() => void query.fetchNextPage()}
-        refresh={() => void query.refetch()}
+        refresh={retryRead}
       />
     </div>
   );

@@ -209,7 +209,27 @@ it("removes the initial error only after a successful retry", async () => {
   show();
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.queryByText("No transactions yet.")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  const retry = screen.getByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
   expect(await screen.findByText("No transactions yet.")).toBeInTheDocument();
+  expect(
+    screen.getByText(/This identity and its linked wallets/)
+  ).toHaveFocus();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("respects focus moved elsewhere while retrying the first page", async () => {
+  get
+    .mockRejectedValueOnce(new Error("busy"))
+    .mockResolvedValueOnce(page({ transactions: [rating] }));
+  show();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  render(<button type="button">Outside history</button>);
+  const outside = screen.getByRole("button", { name: "Outside history" });
+  retry.focus();
+  fireEvent.click(retry);
+  outside.focus();
+  expect(await screen.findByText("Received")).toBeInTheDocument();
+  expect(outside).toHaveFocus();
 });

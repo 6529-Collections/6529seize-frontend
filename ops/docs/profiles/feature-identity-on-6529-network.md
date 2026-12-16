@@ -94,8 +94,12 @@ Check the result before treating a rating as final. Failed changes did not
 apply. A transaction waiting for a final result can still change.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
-answer, the separate Activity Log remains available below. Its filters
-apply only to that log.
+answer, choose **Try again** if the button appears. After a successful
+keyboard retry, focus returns to the transaction list unless you moved it.
+
+The separate Activity Log stays available below. Its filters apply only to
+that log. On a narrow screen, look below **All**, **REP** and **NIC** for
+the direction filters **All**, **Incoming** and **Outgoing**.
 
 ## Rules to Know
 

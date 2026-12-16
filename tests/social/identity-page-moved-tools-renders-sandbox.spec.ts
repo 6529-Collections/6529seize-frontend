@@ -1508,6 +1508,63 @@ async function expectHeaderLinks(page: Page) {
   await expect(page.getByText("Release your handle")).toHaveCount(0);
 }
 
+test("History retry returns keyboard focus to the loaded records", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(PAGE_TIMEOUT * 3);
+  await page.setViewportSize({ width: 390, height: 835 });
+  const watched = await watch(page, baseURL, {});
+  await hideNextDevOverlay(context);
+  await seedSession(context, north.primary);
+  let attempts = 0;
+  await page.route(
+    (url) =>
+      url.origin === fixture.gateway &&
+      url.pathname === `/v1/identities/${north.principalId}/txs`,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      attempts += 1;
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json:
+          attempts === 1
+            ? {}
+            : {
+                read: { ...OPS_READ, network: fixture.networkId },
+                next: null,
+                data: {
+                  principalId: north.principalId,
+                  wallets: [north.primary],
+                  complete: true,
+                  more: false,
+                  ratingsReceivedFrom: null,
+                  transactions: [],
+                },
+              },
+      });
+    }
+  );
+  await page.goto(`/${north.handle}/history`, { timeout: PAGE_TIMEOUT });
+  await settleIdentityPage(page);
+  const history = page.getByRole("region", {
+    name: "Transactions on the 6529 Network",
+  });
+  await history.getByRole("button", { name: "Try again" }).press("Enter");
+  await expect(history.getByText("No transactions yet.")).toBeVisible();
+  await expect(
+    history.getByText(/This identity and its linked wallets/)
+  ).toBeFocused();
+  expect(attempts).toBe(2);
+  await expect(
+    page
+      .getByText("GenerativeArtCommunityContributions", { exact: true })
+      .filter({ visible: true })
+  ).toBeVisible();
+  await shoot(page, "history-retry-390", [], watched);
+});
+
 for (const width of WIDTHS) {
   test.describe(`at ${width.name}`, () => {
     test.use({
@@ -1624,7 +1681,41 @@ for (const width of WIDTHS) {
       await expect(
         page.getByRole("heading", { name: "Activity Log", exact: true })
       ).toBeVisible();
+      const direction = page.getByRole("tablist", { name: "Filter direction" });
+      const matter = page.getByRole("tablist", { name: "Filter matter" });
+      const category = page
+        .getByText("GenerativeArtCommunityContributions", { exact: true })
+        .filter({ visible: true });
+      await expect(category).toBeVisible();
+      const recipient = page.getByRole("link", {
+        name: "generative_art_collector_6529",
+      });
+      await expect(recipient).toBeVisible();
+      for (const item of [matter, direction, category, recipient]) {
+        const fits = await item.evaluate((node) => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.left >= 0 &&
+            bounds.right <= window.innerWidth &&
+            node.scrollWidth <= node.clientWidth + 1
+          );
+        });
+        expect(fits, await item.innerText()).toBe(true);
+      }
+      await expect(
+        page.getByText(/total 1,249,999/).filter({ visible: true })
+      ).toBeVisible();
       await shoot(page, `history-${width.name}`, [], watched);
+      await direction.getByRole("tab", { name: "Outgoing" }).click();
+      await expect(
+        direction.getByRole("tab", { name: "Outgoing" })
+      ).toHaveAttribute("aria-selected", "true");
+      await matter.getByRole("tab", { name: "NIC" }).click();
+      await expect(matter.getByRole("tab", { name: "NIC" })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      );
+      await expect.poll(() => overflowPx(page)).toBeLessThanOrEqual(2);
     });
 
     for (const redirect of REDIRECTS) {
