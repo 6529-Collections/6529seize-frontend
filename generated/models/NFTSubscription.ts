@@ -24,7 +24,7 @@ export class NFTSubscription {
     */
     'eligibility_count'?: number | null;
     /**
-    * Whether eligibility_count projects current-season sets from the cards indexed so far.
+    * True for estimates and pending counts. Before the closing card is indexed, cards 1–3 of the next season use sets from the closing season so far. Card 4 onward uses indexed opening cards when available.
     */
     'eligibility_is_estimate'?: boolean;
 
