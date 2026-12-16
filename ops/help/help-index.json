@@ -8210,6 +8210,7 @@
       "aliases": ["wave header", "wave settings", "wave controls", "edit wave"],
       "keywords": ["waves", "header", "controls", "permissions", "settings"],
       "facts": [
+        "In Desktop test builds, sign in as yourself and open More wave actions > Open private peer chat (test) on an enabled wave. The chat has two or three paired devices. Joining or leaving the wave does not change the paired devices. Test messages stay separate from wave posts and submissions. This action is unavailable on 6529.io, in ordinary Desktop builds, in proxy sessions and in direct messages or group chats.",
         "Wave header controls are documented in the Wave Header area.",
         "Available controls depend on permissions and the current wave state.",
         "Unavailable submission actions use a lock icon. Hover, focus, or select the lock for the existing restriction reason. On phones, choose the available submission action or How to Submit from More wave actions. The Main Stage helper opens the existing nomination and eligibility guidance. On wider screens, submission controls and Add/Edit REP keep their normal placement.",

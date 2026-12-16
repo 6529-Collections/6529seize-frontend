@@ -4,6 +4,7 @@ import {
   getDesktopShellApi,
   getDesktopStore,
   getDesktopUpdater,
+  getDesktopWavePilot,
   isDesktopApp,
   isDesktopShell,
 } from "@/helpers/desktop-shell";
@@ -58,6 +59,26 @@ describe("desktop-shell", () => {
     expect(getDesktopNotifications()).toBeNull();
     expect(getDesktopUpdater()).toBeNull();
     expect(getDesktopStore()).toBeNull();
+  });
+
+  it("requires the native pilot method and an exact enabled Wave UUID", () => {
+    const id = "d71772ea-4419-4477-8c64-3a79ebd5fc0a";
+    const pilot = jest.fn();
+    const api = { openExternal: jest.fn(), wavePilot: pilot };
+    setBridge("api", { ...api, wavePilotWaves: [id] });
+    expect(getDesktopWavePilot(id)).toBeNull();
+    setBridge("nativeAuth", { sessionLogin: jest.fn() });
+    expect(getDesktopWavePilot(id)).toBe(pilot);
+    expect(
+      getDesktopWavePilot("d71772ea-4419-4477-8c64-3a79ebd5fc0b")
+    ).toBeNull();
+    setBridge("api", { ...api, wavePilotWaves: id });
+    expect(getDesktopWavePilot(id)).toBeNull();
+    setBridge("api", { ...api, wavePilotWaves: ["*"] });
+    expect(getDesktopWavePilot("*")).toBeNull();
+    setBridge("api", { openExternal: jest.fn(), wavePilotWaves: [id] });
+    expect(getDesktopWavePilot(id)).toBeNull();
+    expect(pilot).not.toHaveBeenCalled();
   });
 
   it("ignores an Electron user agent without the bridge", () => {

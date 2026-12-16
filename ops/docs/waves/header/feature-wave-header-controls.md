@@ -51,6 +51,22 @@ information content. A short or cancelled horizontal swipe keeps the view open.
 The header shows `About` and the wave name. It has no Close control or drag
 handle. Back inside an editor returns to its parent information view.
 
+## Private peer chat in Desktop test builds
+
+On a Desktop test build with this wave enabled, sign in as yourself. Open
+`More wave actions` and choose `Open private peer chat (test)`. The test
+chat is separate from the wave. Its messages never become wave posts or
+submissions. Use test data only.
+
+One person starts the chat. One or two guests join by invitation. Compare
+the pairing details over a separate channel you trust before confirming.
+The paired devices stay fixed. Joining or leaving the wave does not change
+which devices can read the test chat. Relays can observe connection details
+and timing even though the devices encrypt messages.
+
+This action is unavailable on 6529.io, in ordinary Desktop builds, in proxy
+sessions and in [direct messages and group chats](../../encrypted-messages.md).
+
 ## Conversation Header
 
 At desktop and tablet widths (768px and above), the conversation header groups

@@ -54,8 +54,50 @@ export interface DesktopShellInfo {
   readonly [key: string]: unknown;
 }
 
+/** Commands available only in the Desktop private peer chat pilot. */
+export type WavePilotRequest =
+  | { readonly op: "status" | "package" | "sync" }
+  | { readonly op: "found"; readonly packages: readonly string[] }
+  | { readonly op: "join"; readonly welcome: string }
+  | {
+      readonly op: "confirm";
+      readonly fingerprint: string;
+      readonly index: number;
+      readonly count: number;
+    }
+  | { readonly op: "relays"; readonly contacts: readonly string[] }
+  | { readonly op: "send"; readonly text: string };
+
+export interface WavePilotResponse {
+  readonly ok: boolean;
+  readonly error?: string | undefined;
+  readonly pin: string;
+  readonly phase: "new" | "joining" | "verify" | "ready";
+  readonly package: string;
+  readonly welcome: string;
+  readonly fingerprint: string;
+  readonly index: number;
+  readonly count: number;
+  readonly contacts: readonly string[];
+  readonly reachable: number;
+  readonly messages: readonly {
+    readonly sender: number;
+    readonly text: string;
+    readonly copies: number;
+    readonly pending: boolean;
+  }[];
+}
+
 /** Shell services: navigation, external links and deep links. */
 export interface DesktopShellApi {
+  readonly wavePilotWaves?: readonly string[] | undefined;
+  readonly wavePilot?:
+    | ((
+        waveId: string,
+        address: string,
+        request: WavePilotRequest
+      ) => Promise<WavePilotResponse>)
+    | undefined;
   readonly openExternal: (url: string) => void;
   readonly openExternalChrome?: ((url: string) => void) | undefined;
   readonly openExternalFirefox?: ((url: string) => void) | undefined;
