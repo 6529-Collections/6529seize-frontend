@@ -30,6 +30,7 @@ import {
   waitingChangeLine,
 } from "./BrowserWalletNetworkNotices";
 import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
+import { afterKey } from "./networkAfterKey";
 import type { DecisionAdminState } from "./useDecisionAdminCheck";
 import {
   hasNameableIds,
@@ -99,45 +100,6 @@ function exactFake6529(locale: Locale, baseUnits: string): string {
 }
 
 /** Whether (and how) each change can be changed afterwards (chain rules). */
-const RATING_AFTER = "browserConnector.network.after.RatingSet";
-const AFTER_KEYS = {
-  VoteSet: "browserConnector.network.after.VoteSet",
-  "RatingSet.rep": RATING_AFTER,
-  "RatingSet.nic": RATING_AFTER,
-  "RatingSet.waveRep": RATING_AFTER,
-  "RatingSet.waveRepNoCategory": RATING_AFTER,
-  PollBallotSet: "browserConnector.network.after.PollBallotSet",
-  HandleClaim: "browserConnector.network.after.HandleClaim",
-  "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
-  SettlementRequest: "browserConnector.network.after.SettlementRequest",
-  "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
-  BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
-  IdentityRemove: "browserConnector.network.after.IdentityRemove",
-  IdentityJoin: "browserConnector.network.after.IdentityJoin",
-  "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
-  "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
-  DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
-  WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
-  PolicyCancel: "browserConnector.network.after.PolicyCancel",
-  WavePauseSet: "browserConnector.network.after.WavePauseSet",
-  WavePauseRemove: "browserConnector.network.after.WavePauseRemove",
-  DecisionArchive: "browserConnector.network.after.DecisionArchive",
-  GroupCreate: "browserConnector.network.after.GroupCreate",
-  GroupReplace: "browserConnector.network.after.GroupReplace",
-  ModerationDecide: "browserConnector.network.after.ModerationDecide",
-  WaveCreate: "browserConnector.network.after.WaveCreate",
-  "PtdhGrant.identity": "browserConnector.network.after.PtdhGrant",
-  "PtdhGrant.wallet": "browserConnector.network.after.PtdhGrant",
-  "PtdhGrant.many": "browserConnector.network.after.PtdhGrant",
-  PtdhRevoke: "browserConnector.network.after.PtdhRevoke",
-  PtdhEndSet: "browserConnector.network.after.PtdhEndSet",
-  "PtdhRate.rep": "browserConnector.network.after.PtdhRate",
-  "PtdhRate.nic": "browserConnector.network.after.PtdhRate",
-  "PtdhRate.waveRep": "browserConnector.network.after.PtdhRate",
-  "PtdhRate.waveRepNoCategory": "browserConnector.network.after.PtdhRate",
-  "PtdhRevoke.one": "browserConnector.network.after.PtdhRevoke",
-} as const;
-
 /** Numbers in a sentence, written in the reader's locale. */
 const NUMBER_KEYS = new Set([
   "value",
@@ -186,11 +148,6 @@ const NAMES_MIN_HEIGHT = [
 const namesMinHeight = (network: NetworkSignature): string =>
   NAMES_MIN_HEIGHT[Math.min(expectedNameLines(network), 4)] ??
   NAMES_MIN_HEIGHT[4];
-
-const afterKey = (network: NetworkSignature) =>
-  Object.hasOwn(AFTER_KEYS, network.title)
-    ? AFTER_KEYS[network.title as keyof typeof AFTER_KEYS]
-    : null;
 
 /** Operation codes a session key's grant may list, and their names. */
 const GRANT_OP_KEYS = {

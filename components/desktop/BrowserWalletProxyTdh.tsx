@@ -36,7 +36,7 @@ const shortId = (id: string): string => `${id.slice(0, 6)}…${id.slice(-4)}`;
  * NIC; wave REP in any or listed waves. Listed ids are shortened; every one
  * is in full among the signed fields.
  */
-export function proxyTdhScopeParts(
+function proxyTdhScopeParts(
   locale: Locale,
   scope: NetworkProxyTdhScope
 ): string[] {
