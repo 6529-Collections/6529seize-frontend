@@ -163,7 +163,7 @@ describe("airdrop transaction summaries", () => {
     }
   );
 
-  it("restores a confirmed Museum receipt after remounting when completion fails", async () => {
+  it("recognizes a Museum receipt after a transient wait error and restores it after remounting", async () => {
     updateMintingClaimAction.mockRejectedValueOnce(
       new Error("Could not save completion")
     );
@@ -178,6 +178,13 @@ describe("airdrop transaction summaries", () => {
       });
     });
     const hash = `0x${"12".repeat(32)}` as const;
+    act(() => {
+      rerender({
+        data: hash,
+        receiptError: new Error("Receipt RPC unavailable"),
+      });
+    });
+    expect(updateMintingClaimAction).not.toHaveBeenCalled();
     await act(async () => {
       rerender({ data: hash, receiptHash: hash, receiptSuccess: true });
     });

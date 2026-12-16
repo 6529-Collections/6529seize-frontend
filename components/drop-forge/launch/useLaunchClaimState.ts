@@ -10,15 +10,11 @@ import type {
 import type { ApiMemesMintStat } from "@/generated/models/ApiMemesMintStat";
 import type { ApiMintingClaimActionsResponse } from "@/generated/models/ApiMintingClaimActionsResponse";
 import type { MintingClaim } from "@/generated/models/MintingClaim";
-import type { LaunchMuseumReceipt } from "@/components/drop-forge/launch/view/types";
 import type { MintingClaimsRootItem } from "@/generated/models/MintingClaimsRootItem";
 import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 
 export function useLaunchClaimState(claimId: number) {
   const [claim, setClaim] = useState<MintingClaim | null>(null);
-  const [confirmedMuseumReceipt, setConfirmedMuseumReceipt] = useState<
-    (LaunchMuseumReceipt & { claim: string }) | undefined
-  >();
   const [roots, setRoots] = useState<MintingClaimsRootItem[] | null>(null);
   const [rootsLoading, setRootsLoading] = useState(false);
   const [rootsError, setRootsError] = useState<string | null>(null);
@@ -101,8 +97,6 @@ export function useLaunchClaimState(claimId: number) {
   > | null>(null);
 
   return {
-    confirmedMuseumReceipt,
-    setConfirmedMuseumReceipt,
     claim,
     setClaim,
     roots,

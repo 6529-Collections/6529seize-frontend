@@ -1,5 +1,6 @@
 {
   "dropForge.saveMuseumCompletion": "Save Museum completion",
+  "dropForge.museumCompletionSaveFailed": "Could not save Museum completion. {message}",
   "dropForge.networkMuseumAirdrop": "Airdrop - Network Museum",
   "dropForge.artistAndTeam": "Artist and Team",
   "dropForge.distributionArtist": "Artist",

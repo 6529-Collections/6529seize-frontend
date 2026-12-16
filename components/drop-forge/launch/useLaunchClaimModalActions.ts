@@ -20,6 +20,9 @@ import {
   upsertMemesMintingClaimAction,
 } from "@/services/api/memes-minting-claims-api";
 import { getAuthJwt } from "@/services/auth/auth.utils";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 
 type AuthContextValue = ReturnType<typeof useAuth>;
 
@@ -78,6 +81,7 @@ export function useLaunchClaimModalActions({
   runConnectedAction,
   state,
 }: Readonly<UseLaunchClaimModalActionsParams>) {
+  const locale = useBrowserLocale();
   const {
     claim,
     setClaim,
@@ -273,8 +277,10 @@ export function useLaunchClaimModalActions({
         }
         const msg = getErrorMessage(e, `Failed to update ${action}`);
         showErrorToast(
-          completed && action === NETWORK_MUSEUM_AIRDROP_ACTION
-            ? `Could not save Museum completion. ${msg}`
+          completed && action === String(NETWORK_MUSEUM_AIRDROP_ACTION)
+            ? t(locale, "dropForge.museumCompletionSaveFailed", {
+                message: msg,
+              })
             : msg
         );
       } finally {
@@ -289,6 +295,7 @@ export function useLaunchClaimModalActions({
       claimId,
       forgeMintingContract,
       isClaimsAdmin,
+      locale,
       mintingClaimActionTypes,
       requestAuth,
       showErrorToast,

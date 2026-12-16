@@ -54,6 +54,7 @@ function useTestCompletionAction() {
 }
 
 const transactionHash = `0x${"12".repeat(32)}` as const;
+const recordedTransactionHash = `0x${"34".repeat(32)}` as const;
 
 const allocation = {
   wallet: "0xbECfa2bA5a782D11E1a0e821E8F2e30b6684178c",
@@ -64,15 +65,20 @@ function openPhase0(
   policy: ApiMemesAirdropPolicy,
   completed = false,
   receiptConfirmed = false,
-  recordedConfirmation: "completedManually" | "reverted" | false = false
+  recordedConfirmation:
+    | "completedManually"
+    | "needsReview"
+    | "transactionVerified"
+    | "reverted"
+    | false = false
 ) {
   const runAirdropWrite = jest.fn();
   function Phase0() {
     const { handleMintingClaimActionToggle, state } = useTestCompletionAction();
     const recordedHash =
-      recordedConfirmation === "reverted"
-        ? (`0x${"34".repeat(32)}` as const)
-        : transactionHash;
+      recordedConfirmation === "completedManually"
+        ? transactionHash
+        : recordedTransactionHash;
     return (
       <DropForgePhase0AirdropsSection
         visible
@@ -250,4 +256,33 @@ it("offers completion retry with a confirmed receipt after an earlier transfer r
   fireEvent.click(save);
   await waitFor(() => expect(save).not.toBeInTheDocument());
   expect(runAirdropWrite).not.toHaveBeenCalled();
+});
+
+it("keeps sending disabled while the recorded Museum transaction needs review", () => {
+  const { runAirdropWrite } = openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    false,
+    "needsReview"
+  );
+  expect(screen.getByText("Needs review")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+  ).toBeDisabled();
+  expect(runAirdropWrite).not.toHaveBeenCalled();
+});
+
+it("uses the settled backend hash even when this browser remembers a different receipt", () => {
+  openPhase0(
+    ApiMemesAirdropPolicy.NetworkMuseum,
+    false,
+    true,
+    "transactionVerified"
+  );
+  expect(
+    screen.getByRole("link", { name: /^View Tx .* on Etherscan/ })
+  ).toHaveAttribute(
+    "href",
+    `https://etherscan.io/tx/${recordedTransactionHash}`
+  );
 });

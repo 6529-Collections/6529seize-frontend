@@ -117,8 +117,11 @@ function getMuseumAirdropStatus(
   const sameHash = status?.hash?.toLowerCase() === receipt.hash.toLowerCase();
   if (status?.key === "needsReview" || (status?.key === "reverted" && sameHash))
     return status;
-  if (status?.key === "completedManually" && (!status.hash || sameHash))
-    return { ...status, ...receipt };
+  if (
+    status?.key === "completedManually" ||
+    status?.key === "transactionVerified"
+  )
+    return status.hash ? status : { ...status, ...receipt };
   return { key: "transactionVerified", ...receipt };
 }
 
@@ -168,8 +171,13 @@ export function DropForgePhase0AirdropsSection({
   }
 
   const networkMuseum = airdropPolicy === ApiMemesAirdropPolicy.NetworkMuseum;
-  const savedMuseumStatus = inlineStatuses?.museum;
-  const museumStatus = getMuseumAirdropStatus(savedMuseumStatus, museumReceipt);
+  const museumAction =
+    mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null;
+  const unsavedReceipt = museumAction?.completed ? undefined : museumReceipt;
+  const museumStatus = getMuseumAirdropStatus(
+    inlineStatuses?.museum,
+    unsavedReceipt
+  );
   const museumSettled =
     museumStatus?.key === "completedManually" ||
     museumStatus?.key === "transactionVerified";
@@ -177,9 +185,7 @@ export function DropForgePhase0AirdropsSection({
     museumSettled ||
     museumStatus?.key === "submitted" ||
     museumStatus?.key === "mined" ||
-    (museumReceipt !== undefined && museumStatus?.key !== "reverted");
-  const museumAction =
-    mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null;
+    museumStatus?.key === "needsReview";
   const museumCompletionControl =
     museumSettled && museumAction?.completed !== true ? (
       <button
@@ -277,7 +283,9 @@ export function DropForgePhase0AirdropsSection({
           claimWritePending={claimWritePending}
           actionPending={mintingClaimActionPending}
           onActionToggle={onMintingClaimActionToggle}
-          showCompletionToggle={museumStatus === undefined}
+          showCompletionToggle={
+            museumStatus === undefined && museumReceipt === undefined
+          }
           recipient={museumAirdrop?.wallet}
         />
       ) : (

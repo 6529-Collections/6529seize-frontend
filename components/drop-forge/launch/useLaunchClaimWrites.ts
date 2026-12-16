@@ -1,12 +1,6 @@
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useSyncExternalStore,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useEffectEvent, type RefObject } from "react";
 import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
-import { getAddress, isAddress, isHash, parseEther, type Hash } from "viem";
+import { getAddress, isAddress, parseEther, type Hash } from "viem";
 import type {
   useSendTransaction,
   UseWaitForTransactionReceiptReturnType,
@@ -33,6 +27,7 @@ import {
   type RepricedClaimTransaction,
 } from "@/components/drop-forge/launch/launchClaimHelpers";
 import type { LaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
+import { useMuseumAirdropReceipt } from "@/components/drop-forge/launch/useMuseumAirdropReceipt";
 import {
   MANIFOLD_LAZY_CLAIM_CONTRACT,
   MEMES_DEPLOYER,
@@ -51,28 +46,6 @@ type WaitReceiptResult = Pick<
 >;
 
 const FAILED_SUBMIT_TRANSACTION_MESSAGE = "Failed to submit transaction";
-
-function subscribeToMuseumReceiptStorage(onChange: () => void) {
-  globalThis.addEventListener("storage", onChange);
-  return () => globalThis.removeEventListener("storage", onChange);
-}
-
-function readStoredMuseumReceipt(key: string): Hash | null {
-  try {
-    const hash = globalThis.localStorage.getItem(key);
-    return hash && isHash(hash) ? hash : null;
-  } catch {
-    return null;
-  }
-}
-
-function storeMuseumReceipt(key: string, hash: Hash) {
-  try {
-    globalThis.localStorage.setItem(key, hash);
-  } catch {
-    // The verified receipt remains available on the current page.
-  }
-}
 
 interface UseLaunchClaimWritesParams {
   claimId: number;
@@ -140,16 +113,13 @@ export function useLaunchClaimWrites({
 }: Readonly<UseLaunchClaimWritesParams>) {
   const claimReceipt = waitClaimWrite.data;
   const claimWriteReverted = claimReceipt?.status === "reverted";
-  const museumClaim = `${forgeMintingChain.id}:${forgeMintingContract}:${claimId}`;
-  const museumReceiptStorageKey = `drop-forge:museum-receipt:${museumClaim}`;
-  const storedMuseumHash = useSyncExternalStore(
-    subscribeToMuseumReceiptStorage,
-    () => readStoredMuseumReceipt(museumReceiptStorageKey),
-    () => null
-  );
+  const { receipt: museumReceipt, rememberReceipt: rememberMuseumReceipt } =
+    useMuseumAirdropReceipt(
+      forgeMintingChain.id,
+      forgeMintingContract,
+      claimId
+    );
   const {
-    confirmedMuseumReceipt,
-    setConfirmedMuseumReceipt,
     claim,
     selectedPhase,
     setSelectedPhase,
@@ -703,14 +673,7 @@ export function useLaunchClaimWrites({
       txHash: isMuseum ? confirmedHash : txHash,
       actionLabel: prev?.actionLabel,
     }));
-    if (isMuseum && confirmedHash) {
-      storeMuseumReceipt(museumReceiptStorageKey, confirmedHash);
-      setConfirmedMuseumReceipt({
-        claim: museumClaim,
-        hash: confirmedHash,
-        chainId: forgeMintingChain.id,
-      });
-    }
+    if (isMuseum && confirmedHash) rememberMuseumReceipt(confirmedHash);
     if (pendingMintingClaimAction) {
       updateMintingClaimAction({
         action: pendingMintingClaimAction,
@@ -756,9 +719,14 @@ export function useLaunchClaimWrites({
   useEffect(() => {
     const txHash = claimWrite.data;
     if (!txHash || (!waitClaimWrite.error && !claimWriteReverted)) return;
+    if (
+      claimWriteReverted ||
+      pendingMintingClaimActionRef.current !==
+        String(NETWORK_MUSEUM_AIRDROP_ACTION)
+    )
+      pendingMintingClaimActionRef.current = null;
     if (handledClaimWriteErrorTxHashRef.current === txHash) return;
     handledClaimWriteErrorTxHashRef.current = txHash;
-    pendingMintingClaimActionRef.current = null;
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "error",
@@ -788,13 +756,6 @@ export function useLaunchClaimWrites({
       actionLabel: prev?.actionLabel,
     }));
   }, [payArtistWrite.data, waitPayArtistWrite.error]);
-
-  let museumReceipt;
-  if (confirmedMuseumReceipt?.claim === museumClaim) {
-    museumReceipt = confirmedMuseumReceipt;
-  } else if (storedMuseumHash) {
-    museumReceipt = { hash: storedMuseumHash, chainId: forgeMintingChain.id };
-  }
 
   return {
     museumReceipt,
