@@ -111,25 +111,64 @@ function useDoReading(input: {
   readonly typed: Readonly<Record<string, Typed>>;
   readonly reads: unknown;
   readonly ctx: DoContext;
-  readonly values: ValueContext;
+  readonly values: Omit<ValueContext, "lookup">;
 }) {
   const { entry, shapes, start, chosen, typed, reads, ctx, values } = input;
-  const first = bodyOf(start.form.fields, typed, values);
-  const found = usePickFound(
+  const firstAccounts = useAccountLookups(
+    accountTexts(start.form.fields, typed)
+  );
+  const first = bodyOf(start.form.fields, typed, {
+    ...values,
+    lookup: (text) => firstAccounts.get(text.trim()),
+  });
+  const initial = usePickFound(
     entry.slug,
-    start.form,
+    start.form.fields,
     first.body,
     ctx,
     first.found
   );
   const firstSeen = withPickSets(start.form, first.body, first.sets);
-  const signed = formSigned(entry, chosen, firstSeen, reads, found.found);
+  const signed = formSigned(entry, chosen, firstSeen, reads, initial.found);
   const decidedShape = signed === null ? null : shapeOf(shapes, signed);
   const shape = decidedShape ?? start;
+  // Only the selected form can request extra account and pick reads.
+  const extra = shape === start ? [] : shape.form.fields;
+  const accounts = useAccountLookups(
+    accountTexts(extra, typed).filter((text) => !firstAccounts.has(text))
+  );
+  const lookup = (text: string) =>
+    firstAccounts.get(text.trim()) ?? accounts.get(text.trim());
   const reading =
-    shape === start ? first : bodyOf(shape.form.fields, typed, values);
+    shape === start ? first : bodyOf(extra, typed, { ...values, lookup });
+  const selected = usePickFound(
+    entry.slug,
+    extra,
+    reading.body,
+    ctx,
+    reading.found
+  );
+  const found =
+    shape === start
+      ? initial
+      : {
+          found: { ...initial.found, ...selected.found },
+          ready: initial.ready && selected.ready,
+          failed: initial.failed || selected.failed,
+          retry: () => {
+            initial.retry();
+            selected.retry();
+          },
+        };
   const seen = withPickSets(shape.form, reading.body, reading.sets);
-  return { shape, reading, seen, found, decided: decidedShape !== null };
+  return {
+    shape,
+    reading,
+    seen,
+    found,
+    lookup,
+    decided: decidedShape !== null,
+  };
 }
 
 /**
@@ -270,14 +309,7 @@ export function useDoForm(input: {
   const [phase, setPhase] = useState<DoPhase>(DO_FORM);
   const [signerPicks, setSignerPicks] = useState<SignerPicks>({});
   const start = (chosen === null ? null : shapeOf(shapes, chosen)) ?? base;
-  const answers = useAccountLookups(accountTexts(start.form.fields, typed));
-  const lookup = (text: string) => answers.get(text.trim());
-  const values: ValueContext = {
-    currency,
-    lookup,
-    picks: (at) => picksAt(pathOf(at)),
-  };
-  const { shape, reading, seen, found, decided } = useDoReading({
+  const { shape, reading, seen, found, lookup, decided } = useDoReading({
     entry,
     shapes,
     start,
@@ -285,7 +317,7 @@ export function useDoForm(input: {
     typed,
     reads,
     ctx,
-    values,
+    values: { currency, picks: (at) => picksAt(pathOf(at)) },
   });
   useChainSwitch({ entry, shapes, shape, start, setTyped });
   const current = shape.entry;

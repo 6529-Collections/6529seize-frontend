@@ -165,6 +165,52 @@ describe("doAsk", () => {
     expect("ask" in result && othersSign(result.ask)).toBe(false);
   });
 
+  it("sets fixed fields in each list row without editing the draft inputs", () => {
+    const entry: DoEntry = {
+      ...PROFILE_TEST_ENTRY,
+      op: "PTDH_GRANT",
+      fields: {
+        scope: { kind: "fixed", value: () => ({ flags: 1 }) },
+        endDay: { kind: "number" },
+        grantees: {
+          kind: "list",
+          item: {
+            kind: "struct",
+            fields: {
+              kind: { kind: "fixed", value: () => 1 },
+              id: { kind: "account" },
+            },
+          },
+        },
+        amounts: { kind: "list", item: { kind: "fixed", value: () => "7" } },
+      },
+    };
+    const grantees = [{ id: DO_FROM_ID }, { id: DO_IDENTITY_ID }];
+    const result = doAsk({
+      entry,
+      form: formOf(entry),
+      body: { endDay: 21000, grantees, amounts: [undefined, undefined] },
+      sets: {},
+      reads: {},
+      ctx: CTX,
+      found: {},
+      picks: {},
+      cover: null,
+    });
+    expect(result).toMatchObject({
+      ask: {
+        body: {
+          grantees: [
+            { id: DO_FROM_ID, kind: 1 },
+            { id: DO_IDENTITY_ID, kind: 1 },
+          ],
+          amounts: ["7", "7"],
+        },
+      },
+    });
+    expect(grantees).toEqual([{ id: DO_FROM_ID }, { id: DO_IDENTITY_ID }]);
+  });
+
   it("sets a fixed field from the entry's reads", () => {
     const result = doAsk({
       entry: PROFILE_TEST_ENTRY,

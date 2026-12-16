@@ -142,7 +142,15 @@ function LeafInput({
   readonly env: FieldEnv;
 }) {
   const { locale, busy } = env;
-  const base = { locale, id, busy, describedBy, typed, onChange };
+  const base = {
+    locale,
+    id,
+    busy,
+    describedBy,
+    typed,
+    onChange,
+    required: !field.optional,
+  };
   const { how } = field;
   switch (how.kind) {
     case "identity":
@@ -220,6 +228,7 @@ function LeafInput({
     case "word":
       return (
         <DoTextInput
+          required={!field.optional}
           id={id}
           busy={busy}
           describedBy={describedBy}

@@ -12,6 +12,7 @@ import { DO_TOKEN, DO_WALLET } from "@/tests/support/doScreenEntries";
 import {
   ALL_FIXED,
   entryWith,
+  fixed,
   named,
   ONLY,
   renderScreen,
@@ -68,6 +69,12 @@ const mockBase = {
     refetch: jest.fn(),
   },
 };
+
+const mockHandle = jest.fn();
+jest.mock("@/lib/chain-transactions/reads", () => ({
+  ...jest.requireActual("@/lib/chain-transactions/reads"),
+  readIdentityByHandle: (...args: unknown[]) => mockHandle(...args),
+}));
 
 jest.mock("next/navigation", () => ({
   useSearchParams: () => mockSearch,
@@ -406,6 +413,75 @@ describe("DoScreen: choosing the form", () => {
 });
 
 describe("DoScreen: the form the chain decides", () => {
+  it("waits for a pick read on the form the chain chooses", async () => {
+    const read = jest.fn(() => Promise.resolve("verified"));
+    const guard = jest.fn(() => NO);
+    renderScreen(
+      entryWith({
+        forms: [
+          {
+            op: "DELEGATION_REVOKE",
+            say: ONLY,
+            fields: {
+              scope: fixed(1),
+              holder: {
+                kind: "pick",
+                items: () => [named("owner", DO_TOKEN)],
+                read,
+              },
+            },
+            guard,
+          },
+        ],
+        formOf: () => "DELEGATION_REVOKE",
+      })
+    );
+    const owner = await screen.findByLabelText("Chosen: owner");
+    expect(read).not.toHaveBeenCalled();
+    expect(guard).not.toHaveBeenCalled();
+    fireEvent.click(owner);
+    await waitFor(() =>
+      expect(guard).toHaveBeenCalledWith(
+        expect.objectContaining({ holder: DO_TOKEN }),
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ holder: "verified" })
+      )
+    );
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(lastQuoteKey()).toBeNull();
+  });
+
+  it("looks up a handle on the form the chain chooses", async () => {
+    mockHandle.mockResolvedValue({ principalId: DO_TOKEN, handle: "tester" });
+    const guard = jest.fn(() => NO);
+    renderScreen(
+      entryWith({
+        forms: [
+          {
+            op: "DELEGATION_REVOKE",
+            say: ONLY,
+            fields: { scope: fixed(1), holder: { kind: "identity" } },
+            guard,
+          },
+        ],
+        formOf: () => "DELEGATION_REVOKE",
+      })
+    );
+    const holder = await screen.findByRole("textbox");
+    expect(holder).toBeRequired();
+    fireEvent.change(holder, { target: { value: "tester" } });
+    await waitFor(() =>
+      expect(guard).toHaveBeenCalledWith(
+        expect.objectContaining({ holder: DO_TOKEN }),
+        expect.anything(),
+        expect.anything(),
+        expect.anything()
+      )
+    );
+    expect(mockHandle).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a pick the form it switches to lacks, and keeps the pick that decided it", async () => {
     renderScreen(
       entryWith({

@@ -15,6 +15,7 @@ import type {
   DoSay,
   DoSigner,
 } from "./entry";
+import { hasFixed, setOrder } from "./fieldValues";
 import type { Form, FormField } from "./form";
 import { actorOf } from "./forms";
 import { signerWallets } from "./pickRules";
@@ -87,17 +88,50 @@ function withFixed(
     if (field.how.when?.(body) === false) {
       continue;
     }
-    if (field.how.kind === "fixed") {
-      body[field.name] = field.how.value(top, reads, ctx);
-    } else if (field.fields !== undefined) {
-      const own = body[field.name];
-      if (typeof own === "object" && own !== null && !Array.isArray(own)) {
-        const inner = { ...(own as DoBody) };
-        withFixed(field.fields, inner, top, reads, ctx);
-        body[field.name] = inner;
-      }
+    if (hasFixed(field)) {
+      body[field.name] = fixedValue(field, body[field.name], body, {
+        top,
+        reads,
+        ctx,
+      });
     }
   }
+}
+
+function fixedValue(
+  field: FormField,
+  value: unknown,
+  siblings: DoBody,
+  input: {
+    readonly top: DoBody;
+    readonly reads: unknown;
+    readonly ctx: DoContext;
+  }
+): unknown {
+  const { top, reads, ctx } = input;
+  if (field.how.kind === "fixed") {
+    return field.how.value(top, reads, ctx);
+  }
+  const { item, fields } = field;
+  if (item !== undefined && Array.isArray(value)) {
+    const rows = value.map((row: unknown) =>
+      item.how.when?.(siblings) === false
+        ? row
+        : fixedValue(item, row, siblings, input)
+    );
+    return setOrder(field.type, rows);
+  }
+  if (
+    fields !== undefined &&
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  ) {
+    const inner = { ...(value as DoBody) };
+    withFixed(fields, inner, top, reads, ctx);
+    return inner;
+  }
+  return value;
 }
 
 /** The wallets a role's signers pick, by role; a role with no pick isn't here. */
