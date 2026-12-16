@@ -2631,6 +2631,20 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   nfts: "Required NFTs",
   collections: "Collection Access",
   xtdhGrant: "xTDH Grant",
+  retiredRules:
+    "xTDH is retired. To save this draft, remove any xTDH grant rule and switch any xTDH limit to TDH.",
+  tdhDescription: "Set the minimum TDH for group members.",
+  xtdhLimit:
+    "This saved limit counts xTDH only. Switching to TDH may change who qualifies.",
+  combinedLimit:
+    "This saved limit counts TDH and xTDH. Switching to TDH alone may change who qualifies.",
+  countTdh: "Count TDH alone",
+  minimumTdh: "TDH at least",
+  grantId: "Grant ID",
+  grantRemoved: "You removed the xTDH grant rule from this draft.",
+  allTokens: "Members must hold every token in this xTDH grant.",
+  anyToken: "Members must hold at least one token in this xTDH grant.",
+  removeGrantRule: "Remove grant rule",
   title: "Filter Network",
   suggestedName: "Network filter",
   defaultLabel: "All Network members",
