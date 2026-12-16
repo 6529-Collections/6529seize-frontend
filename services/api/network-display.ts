@@ -33,7 +33,10 @@ export function reportNetworkDisplay(
   if (detail) {
     const detailKey = encodeURIComponent(("profiles/" + detail).toLowerCase());
     if (subscribers.has(detailKey)) {
-      setDisplaySource(detailKey, "details", value);
+      // Pages render together. A fresh second page must not clear a first
+      // page that is still on finalized data. Retain only a page number.
+      const page = /[?&]page=([1-9][0-9]{0,8})(?:&|$)/.exec(url)?.[1] ?? "1";
+      setDisplaySource(detailKey, page, value);
       return;
     }
   }
