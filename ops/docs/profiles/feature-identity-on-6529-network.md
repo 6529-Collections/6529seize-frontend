@@ -5,8 +5,8 @@
 From the switch-on, identities, handles, profiles, wallets, REP (peer-given
 reputation), NIC and delegations change on the 6529 Network. The switch-on is
 when the 6529 Network starts taking these changes, a day or more after 6529.io
-stops taking them. `/network/identity` shows the connected wallet's identity
-on the 6529 Network and makes each change in four steps:
+stops taking them. Open your own identity page and connect one of its wallets.
+Each change follows four steps:
 
 1. The site asks 6529's chain gateway for a draft of the transaction.
 2. The site checks the draft.
@@ -24,8 +24,21 @@ that, the page says when changes open.
 
 ## Location in the Site
 
-- `/network/identity`
-- The notice above the profile tabs links here once identities have moved.
+- **Identity** (`/{handle}`). Choose **Edit your details**, **Change your
+  handle** or **Claim a handle**. You can also see the REP and NIC you have
+  left to give. The header lets you change your handle from any tab.
+- **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
+  add a wallet, review join requests or leave the identity.
+- **Control** (`/{handle}/control`). Manage this browser's key and follow
+  the link to delegations.
+- **Create or join** (`/network/identity`). Connect a wallet that has
+  no identity yet. If the connected wallet belongs to the same
+  identity on 6529.io and the 6529 Network and you have a handle, the site
+  opens your identity page instead. Links to specific sections open their
+  tabs. If the site cannot confirm a match, you stay on `/network/identity`.
+  If a read fails, choose **Try again**.
+- Other visitors can see your public identity details. Only you see the
+  tools for changing them.
 - The Delegation Center landing page (`/safe-collecting`) shows
   `Delegations on the 6529 Network`.
 
@@ -35,20 +48,23 @@ that, the page says when changes open.
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Create your identity        | The wallet becomes the first wallet of a new identity, with an optional handle                                                                             | The wallet                              |
 | $fake6529 for fees          | 6529 sends some $fake6529 once per wallet and identity; the wallet signs a message, which costs nothing                                                    | No one                                  |
-| Move to identity            | Sends $fake6529 from the wallet to its identity                                                                                                            | The wallet                              |
-| Handle                      | Claims a free handle in place of the current one                                                                                                           | The identity                            |
-| Profile                     | Saves classification, about, website, picture URL and banner colors as a new profile document                                                              | The identity                            |
+| Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                                                            | The wallet                              |
+| Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                |
+| Profile                     | Saves classification, about, website, picture URL and banner colors as a new profile document                                                              | See the fee rules below                |
 | REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
-| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | The identity                            |
-| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | The asking identity                     |
-| Sign on this browser        | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt                               | The identity, within the budget shown   |
+| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                |
+| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                |
+| Sign on this browser        | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt                               | Within the budget shown                 |
 | Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
+
+From rule version 7, a change for an identity uses its remaining balance
+if that covers the full fee. Otherwise the signing wallet pays. When you use
+a browser key, the identity's first wallet covers any fee the identity's
+balance cannot cover in full.
 
 Before a transaction is signed, the page shows the most it can cost, and
 then waits until the 6529 Network has made the change final. Signing the
-profile document and signing in to 6529.io cost nothing. REP and NIC given
-on profile pages show no fee step: the form says that the fee comes from the
-identity's $fake6529.
+profile document and signing in to 6529.io cost nothing.
 
 The profile site builder saves its site's place in the same profile document
 of the signed-in profile's identity. It changes only the site's two fields
@@ -56,7 +72,7 @@ and keeps every other field. It signs with this browser's key when there is
 one, without a wallet prompt, and otherwise asks a wallet of that identity
 to sign twice. When the fee is above what the key signs on its own, the
 builder sends no change. It says the fee: save with the
-wallet instead. Each save costs a $fake6529 fee from the identity's balance,
+wallet instead. Each save costs a $fake6529 fee,
 as a profile save on this page does, but the site builder doesn't show the
 fee before the wallet asks. If someone saved the profile in the meantime,
 the network refuses the save and still takes its fee; the builder then tries
@@ -82,8 +98,8 @@ can't read.
   wallets your identity has. The wallet list marks each of them Long-standing.
 - The Waiting changes list shows your identity's changes that wait, each with
   the day it applies, after 00:00 UTC. Any long-standing wallet of your
-  identity can cancel one there until 23:59 UTC the day before. Your identity
-  pays the cancel's fee. In 6529 Desktop 0.1.0-rc.6 and later, a browser
+  identity can cancel one there until 23:59 UTC the day before. The fee rules above
+  apply when you cancel. In 6529 Desktop 0.1.0-rc.6 and later, a browser
   wallet signs the cancel on its browser page. A change that couldn't apply
   on its day is listed under Changes that didn't apply, with the reason.
 - When a join waits, the join's line under Add a wallet, in the browser that
@@ -95,7 +111,7 @@ can't read.
   apply.
 - The browser's key is kept in this browser's IndexedDB, and the browser won't
   let it be copied out. Code on this site, in this browser, can still sign
-  with it while it is on. Turn it off on `/network/identity` to end it on the
+  with it while it is on. Turn it off on the **Control** tab to end it on the
   6529 Network.
 - The browser's key signs a change on its own only when its fee is at most
   20 times what the change costs at the 6529 Network's lowest fees. This
@@ -113,14 +129,14 @@ can't read.
 ## Troubleshooting
 
 - `Not enough $fake6529 to pay the fee.`: get $fake6529 for fees, and move
-  some to your identity for its own changes.
+  some to your identity only if **Move to identity** appears.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `Your wallet is on …, which isn't one of …'s wallets.`: REP, NIC, votes,
   poll answers, wave REP and entries are signed for the identity you are
   signed in as, so the wallet must be on one of that identity's wallets.
-  Leaving, adding a wallet and cancelling a waiting change on
-  `/network/identity` check the same before anything is drafted. Switch the
+  The **Wallets** tab checks this before you leave, add a wallet or cancel
+  a waiting change. Switch the
   wallet to one of them and try again. Nothing was signed.
 - `A proxy can't act on the 6529 Network.`: switch back to your own identity
   to give REP or NIC, vote or enter there, or to leave, add a wallet, cancel
