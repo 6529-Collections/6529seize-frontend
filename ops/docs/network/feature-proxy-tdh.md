@@ -12,7 +12,7 @@ short sections.
 ## Location in the Site
 
 - Route: `/network/proxy-tdh`
-- Menu: `Network -> Proxy TDH`, after the xTDH pages.
+- Menu: `Network -> Proxy TDH`, after `TDH`.
 - Every build has `/network/proxy-tdh`. The Proxy tab lists proxy TDH only
   where the site has a chain gateway (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`).
 

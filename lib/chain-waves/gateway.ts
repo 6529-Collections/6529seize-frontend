@@ -14,6 +14,11 @@ export interface ChainWave {
   readonly controller: Hex;
   readonly status: "open" | "closed";
   readonly policyVersion: number;
+  /**
+   * The wave's open polls (PollCount.open), which POLL_CREATE checks.
+   * Absent from gateways that don't say.
+   */
+  readonly openPolls?: number;
 }
 
 export interface ChainDecision {
@@ -22,6 +27,11 @@ export interface ChainDecision {
   readonly waveId: Hex;
   readonly configVersion: number;
   readonly status: "draft" | "published" | "ended" | "archived";
+  /**
+   * "settling" for a decision archived while a result was due, until that
+   * result is counted. Absent from gateways that don't say.
+   */
+  readonly phase?: "open" | "settling";
   readonly kind: "rank" | "approve";
   /** DecisionConfig by field name; 64-bit values as decimal strings. */
   readonly config: Readonly<Record<string, unknown>>;
@@ -122,6 +132,11 @@ interface ChainWaveRights {
   readonly active: boolean;
   readonly waveOpen: boolean;
   readonly isManager: boolean;
+  /**
+   * A manager, or the holder of a live MODERATOR grant in the wave: who
+   * may disqualify its entries. Absent from gateways that don't say.
+   */
+  readonly isModerator?: boolean;
 }
 
 /** A group on the 6529 Network: its id and current version. */
@@ -129,6 +144,43 @@ export interface ChainGroup {
   readonly groupId: Hex;
   readonly legacyId: string | null;
   readonly version: number;
+}
+
+/** A clause of a group's current definition, as the gateway spells it. */
+export interface ChainGroupRecordClause {
+  /** "tdh", "rep" or "nic". */
+  readonly metric: string;
+  readonly category?:
+    | { readonly id?: string | null }
+    | string
+    | null
+    | undefined;
+  readonly rater?: string | null | undefined;
+  /** A decimal string or a safe integer. */
+  readonly min: string | number;
+  readonly max: string | number;
+}
+
+/** A person a group lists, as the gateway spells it. */
+export interface ChainGroupRecordMember {
+  /** "principal" (a 32-byte id) or "address" (a wallet). */
+  readonly kind: string | number;
+  readonly value: string;
+}
+
+/** A group with what a GROUP_REPLACE checks: its controller and lists. */
+export interface ChainGroupRecord extends ChainGroup {
+  readonly controller: Hex;
+  readonly definition: {
+    /** People listed in the chain's stored list, not inline: import only. */
+    readonly storedIncludes: number;
+    readonly storedExcludes: number;
+    /** "LIST_ONLY" or "ALL_CLAUSES", or the mode's number. */
+    readonly predicateMode?: string | number | undefined;
+    readonly clauses?: readonly ChainGroupRecordClause[] | undefined;
+    readonly includes?: readonly ChainGroupRecordMember[] | undefined;
+    readonly excludes?: readonly ChainGroupRecordMember[] | undefined;
+  };
 }
 
 interface ChainPollBallot {
@@ -165,6 +217,10 @@ const HEAD = { at: "head" } as const;
 const lower = (value: string): string => value.toLowerCase();
 // chain-state `family::POLL_BALLOT`, as a ballots page's cursor starts.
 const POLL_BALLOT_FAMILY = "060c";
+/** A wave's polls a page of GET /v1/waves/{id}/polls holds, at most. */
+const WAVE_POLL_PAGE = 100;
+/** Pages read for a wave's open polls, at most. */
+const WAVE_POLL_PAGES = 50;
 
 export const wavesGateway = {
   getWave: (waveId: Hex, signal?: AbortSignal) =>
@@ -188,6 +244,13 @@ export const wavesGateway = {
 
   getGroup: (groupId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainGroup | null>(`/v1/groups/${lower(groupId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
+
+  getGroupRecord: (groupId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainGroupRecord | null>(`/v1/groups/${lower(groupId)}`, {
       signal,
       query: HEAD,
       nullOn404: true,
@@ -237,6 +300,45 @@ export const wavesGateway = {
       `/v1/polls/by-legacy/${encodeURIComponent(lower(uuid))}`,
       { signal, query: HEAD, nullOn404: true }
     ),
+
+  /**
+   * How many of the wave's polls are open, counting up to `limit`: the
+   * chain takes a new poll only while fewer than 16 are. The wave's polls
+   * page by poll id, a hundred at a time, open and closed alike.
+   */
+  countOpenWavePolls: async (
+    waveId: Hex,
+    limit: number,
+    signal?: AbortSignal
+  ): Promise<number> => {
+    let open = 0;
+    let after: string | undefined;
+    for (let page = 0; page < WAVE_POLL_PAGES; page++) {
+      const rows = await chainGatewayGet<readonly ChainPoll[]>(
+        `/v1/waves/${lower(waveId)}/polls`,
+        { signal, query: { ...HEAD, limit: WAVE_POLL_PAGE, after } }
+      );
+      open += rows.filter((poll) => poll.status === "open").length;
+      const last = rows.at(-1);
+      if (open >= limit || rows.length < WAVE_POLL_PAGE || !last) {
+        return open;
+      }
+      after = lower(last.pollId);
+    }
+    return open;
+  },
+
+  /**
+   * The TDH day in force on the chain (its Meta.tdhCycleCurrent), which a
+   * new poll names; null before the first.
+   */
+  getTdhDay: async (signal?: AbortSignal): Promise<number | null> => {
+    const day = await chainGatewayGet<{ readonly day: number } | null>(
+      "/v1/tdh",
+      { signal, query: HEAD, nullOn404: true }
+    );
+    return day?.day ?? null;
+  },
 
   /**
    * The cluster's ballot in the poll, or null when it has none yet. The

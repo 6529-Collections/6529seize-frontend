@@ -59,6 +59,7 @@ and honours `stale-while-revalidate`:
 | `/_next/image*`                 | `url`, `w`, `q`, `Accept`                                                                                                                            | Moves sharp image resizing off the app servers. No cookies.                                                              |
 | `/api/og-metadata/*`            | path, every query string, cookie `x-6529-auth`                                                                                                       | Crawler cards. Max 1 day.                                                                                                |
 | `/validator*`, `/my-stream*`    | not cached                                                                                                                                           | The validator password gate and the user-agent based `/my-stream` redirect run in `proxy.ts` and must see every request. |
+| `/ai/models/pinned/files/*`     | not cached (production only)                                                                                                                         | The files route offers three models by the visitor's country, so `CloudFront-Viewer-Country` reaches the origin here.    |
 | `/.well-known/acme-challenge/*` | not cached (staging only)                                                                                                                            | Plain HTTP to nginx port 80 so certbot renewals keep working.                                                            |
 
 Why the page key looks like this:
@@ -163,19 +164,21 @@ aws cloudfront create-cache-policy --cache-policy-config file://cache-policy-sta
 aws cloudfront create-cache-policy --cache-policy-config file://cache-policy-image.json
 aws cloudfront create-cache-policy --cache-policy-config file://cache-policy-og.json
 aws cloudfront create-origin-request-policy --origin-request-policy-config file://origin-request-policy-host.json
+aws cloudfront create-origin-request-policy --origin-request-policy-config file://origin-request-policy-viewer-country.json
 aws cloudfront create-response-headers-policy --response-headers-policy-config file://response-headers-policy.json
 ```
 
-| Policy                                     | ID                                     |
-| ------------------------------------------ | -------------------------------------- |
-| `frontend-html-origin-controlled` (pages)  | `3d5e2933-ef97-4ca2-b075-14d8de39deff` |
-| `frontend-next-static`                     | `1ecaa93f-7a0c-42f7-8775-0700dadbda9c` |
-| `frontend-next-image`                      | `62848582-2076-4e33-894e-f6c575a59a64` |
-| `frontend-og-metadata`                     | `d1fd2602-5e5a-4a50-ac66-82af1ad19c52` |
-| `frontend-host-only` (origin request)      | `afacd8ea-6f91-46f3-8fb3-b0fec7c4d1fb` |
-| `frontend-edge-headers` (response headers) | `523c541d-ef9e-4d82-8b4f-11a94b76d5c8` |
-| `Managed-AllViewer` (origin request, AWS)  | `216adef6-5c7f-47e4-b989-5492eafa07d3` |
-| `Managed-CachingDisabled` (AWS)            | `4135ea2d-6df8-44a3-9df3-4b5a84be39ad` |
+| Policy                                                                            | ID                                     |
+| --------------------------------------------------------------------------------- | -------------------------------------- |
+| `frontend-html-origin-controlled` (pages)                                         | `3d5e2933-ef97-4ca2-b075-14d8de39deff` |
+| `frontend-next-static`                                                            | `1ecaa93f-7a0c-42f7-8775-0700dadbda9c` |
+| `frontend-next-image`                                                             | `62848582-2076-4e33-894e-f6c575a59a64` |
+| `frontend-og-metadata`                                                            | `d1fd2602-5e5a-4a50-ac66-82af1ad19c52` |
+| `frontend-host-only` (origin request)                                             | `afacd8ea-6f91-46f3-8fb3-b0fec7c4d1fb` |
+| `frontend-edge-headers` (response headers)                                        | `523c541d-ef9e-4d82-8b4f-11a94b76d5c8` |
+| `Managed-AllViewer` (origin request, AWS)                                         | `216adef6-5c7f-47e4-b989-5492eafa07d3` |
+| `Managed-CachingDisabled` (AWS)                                                   | `4135ea2d-6df8-44a3-9df3-4b5a84be39ad` |
+| `frontend-viewer-country` (origin request, adds only `CloudFront-Viewer-Country`) | `94e7794e-8f1a-4c38-963e-8257cc9e57a9` |
 
 To change a policy, edit its file, then run `aws cloudfront get-cache-policy
 --id <id>` for the current ETag and `aws cloudfront update-cache-policy --id <id>
@@ -465,8 +468,8 @@ uncompressed instead. This was checked against production on 2026-11-06:
   encoding and no `Content-Length`. CloudFront passes those through
   uncompressed, whether it caches them or not. Only prerendered pages and
   static files carry a `Content-Length`.
-- Behaviours that use `Managed-CachingDisabled` (`/validator*`, `/my-stream*`)
-  are never compressed at the edge.
+- Behaviours that use `Managed-CachingDisabled` (`/validator*`, `/my-stream*`,
+  `/ai/models/pinned/files/*`) are never compressed at the edge.
 
 Measured through CloudFront. The right-hand column used
 `Accept-Encoding: br`. Node does not send Brotli, so it answered those requests

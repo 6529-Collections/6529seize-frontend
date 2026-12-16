@@ -1,0 +1,30 @@
+{
+  "format": "6529-ai chain draft 1",
+  "op": "MODEL_REGISTER",
+  "network": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+  "account": "0x6813eb9362372eef6200f3b1dbc3f819671cba69",
+  "draft": {
+    "opType": "0x1001",
+    "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "keyType": 1,
+    "signer": "0x6813eb9362372eef6200f3b1dbc3f819671cba69",
+    "body": {
+      "kind": 1,
+      "inputs": 1,
+      "outputs": 1,
+      "filesCid": "0x017012201e4b2c281a3a7afa0cdf9c83f8aa9d68bd7b468462f2fc6288e408372e6207f4",
+      "cidProfile": 2,
+      "filesRoot": "0x26a76a45266e46f9651254193b0d0d16d6343b23322fab8dcce37b3021c52041",
+      "totalBytes": "2497281344",
+      "licenseId": 1,
+      "licenseClass": 1,
+      "conditions": 1,
+      "engines": 1,
+      "manifestCid": "0x01551220adeb410c6a8d7bec141b231d8e19ca68e1251c638ea218dc3c17c784e22264b9",
+      "manifestSha256": "0xadeb410c6a8d7bec141b231d8e19ca68e1251c638ea218dc3c17c784e22264b9",
+      "baseModelId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "relation": 0,
+      "auditRef": []
+    }
+  }
+}

@@ -999,6 +999,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
             read_at: Date.now(),
             related_identity: {
               id: users.bob.profileId,
+              chain_id: null,
               handle: "bob",
               primary_address: users.bob.wallet,
               pfp: "/favicon.png",

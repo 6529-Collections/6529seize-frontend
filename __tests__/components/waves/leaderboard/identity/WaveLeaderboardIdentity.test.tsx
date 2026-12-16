@@ -23,6 +23,7 @@ jest.mock("@/components/waves/drops/DropAuthorBadges", () => ({
 describe("WaveLeaderboardIdentity", () => {
   const resolvedProfile: ApiDropResolvedIdentityProfile = {
     id: "p1",
+    chain_id: null,
     handle: "alice",
     primary_address: "0xabc",
     pfp: null,

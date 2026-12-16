@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { registryPins } from "@/lib/provenance-core/config/registries";
+import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import {
   DEFAULT_EXPLORER_CHAIN_ID,
   DEFAULT_EXPLORER_REGISTRY,
@@ -11,37 +12,46 @@ import {
 } from "@/lib/provenance-site/explorerParams";
 
 const SEPOLIA_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+const MAINNET_RPC = "https://ethereum-rpc.publicnode.com";
+const BETA3 = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
 const BASE_RPC = "https://base-rpc.publicnode.com";
 const BETA1 = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
 
 describe("explorer link parameters", () => {
-  it("opens the Museum's Sepolia registry when the link names nothing", () => {
-    expect(DEFAULT_EXPLORER_CHAIN_ID).toBe(11155111);
+  it("opens the Museum's mainnet registry when the link names nothing", () => {
+    expect(DEFAULT_EXPLORER_CHAIN_ID).toBe(1);
     expect(DEFAULT_EXPLORER_REGISTRY).toBe(
-      "0xD21b24aE64D82685B0752db11Fe6af473999A55C"
+      "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707"
     );
-    // The default is the toolkit's first pin, the registry the Museum's pages read.
-    expect(registryPins[0]?.registry).toBe(DEFAULT_EXPLORER_REGISTRY);
-    expect(initialFromSearchParams({})).toEqual({
-      chainId: 11155111,
+    // The default is the toolkit's first pin and the registry the Museum's pages read.
+    expect(registryPins[0]).toMatchObject({
+      chainId: DEFAULT_EXPLORER_CHAIN_ID,
       registry: DEFAULT_EXPLORER_REGISTRY,
-      rpcUrl: SEPOLIA_RPC,
+    });
+    expect(ONCHAIN_MUSEUM_SOURCE).toMatchObject({
+      chainId: DEFAULT_EXPLORER_CHAIN_ID,
+      registry: DEFAULT_EXPLORER_REGISTRY,
+    });
+    expect(initialFromSearchParams({})).toEqual({
+      chainId: 1,
+      registry: DEFAULT_EXPLORER_REGISTRY,
+      rpcUrl: MAINNET_RPC,
       linkRpcUrl: null,
       invalid: [],
     });
   });
 
   it("reads a named network through its preset and only offers the link's endpoint", () => {
-    // A link that would show the Museum's registry through a host of the link's choosing.
+    // A link that would show the Museum's Sepolia test registry through a host of its choosing.
     expect(
       initialFromSearchParams({
         chain: "11155111",
-        registry: DEFAULT_EXPLORER_REGISTRY,
+        registry: BETA3,
         rpc: "https://rpc.example.org/sepolia",
       })
     ).toEqual({
       chainId: 11155111,
-      registry: DEFAULT_EXPLORER_REGISTRY,
+      registry: BETA3,
       rpcUrl: SEPOLIA_RPC,
       linkRpcUrl: "https://rpc.example.org/sepolia",
       invalid: [],
@@ -101,9 +111,9 @@ describe("explorer link parameters", () => {
       rpc: "http://rpc.example.org",
     });
     expect(initial).toEqual({
-      chainId: 11155111,
+      chainId: 1,
       registry: DEFAULT_EXPLORER_REGISTRY,
-      rpcUrl: SEPOLIA_RPC,
+      rpcUrl: MAINNET_RPC,
       linkRpcUrl: null,
       invalid: ["chain", "registry", "rpc"],
     });

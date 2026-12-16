@@ -56,6 +56,7 @@ jest.mock("react-tooltip", () => ({
 
 const user: ApiProfileMin = {
   id: "profile-id",
+  chain_id: null,
   handle: "kristopher",
   pfp: null,
   banner1_color: null,

@@ -24,6 +24,10 @@ export class ApiGroupDetails {
     */
     'stays_on_site': boolean;
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'name': string;
     'group': ApiGroupDescription;
     /**
@@ -49,6 +53,12 @@ export class ApiGroupDetails {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

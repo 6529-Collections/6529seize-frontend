@@ -33,7 +33,7 @@ export class ApiRegisterPushNotificationTokenRequest {
     */
     'installation_revision'?: number;
     /**
-    * Optional profile_id
+    * Optional profile_id. In a request, also takes the chain id (0x + 64 hex digits) of the identity.
     */
     'profile_id'?: string;
     /**

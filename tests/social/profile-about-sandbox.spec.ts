@@ -226,7 +226,7 @@ async function openOwnProfile(page: Page, expectOwnerAction = true) {
     timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   });
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible();
   if (expectOwnerAction) {
     await expect(
@@ -1093,7 +1093,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           .getByRole("heading", { name: title, exact: true })
           .locator("span");
         const sections = page.getByRole("navigation", {
-          name: "Profile sections",
+          name: "Identity sections",
         });
         const ownerControls = owner ? [manage, add, stats] : [];
         for (const width of widths) {
@@ -1596,7 +1596,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(guidance).toHaveCount(0);
     await page.reload();
     await expect(
-      page.getByRole("navigation", { name: "Profile sections" })
+      page.getByRole("navigation", { name: "Identity sections" })
     ).toBeVisible();
     await expect(guidance).toHaveCount(0);
   });
@@ -1762,7 +1762,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
       name: "Edit profile",
       exact: true,
     });
-    const tabs = page.getByRole("navigation", { name: "Profile sections" });
+    const tabs = page.getByRole("navigation", { name: "Identity sections" });
     for (const load of ["direct", "reload"]) {
       if (load === "reload") {
         await finishHostedWalletInitialization(page, () => page.reload());
@@ -2657,7 +2657,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         );
       }
       await expect(
-        page.getByRole("navigation", { name: "Profile sections" })
+        page.getByRole("navigation", { name: "Identity sections" })
       ).toBeVisible();
       if (viewer === "visitor") {
         await expect(
@@ -2910,7 +2910,7 @@ async function installCollectedTransferWallet(page: Page) {
 async function openOwnCollected(page: Page) {
   await openOwnProfile(page);
   await page
-    .getByRole("navigation", { name: "Profile sections" })
+    .getByRole("navigation", { name: "Identity sections" })
     .getByRole("link", { name: "Collected", exact: true })
     .click();
   await expect(
@@ -3221,9 +3221,18 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await chooseFilter("View", "Network");
       await expectUrlState(
         page,
-        (url) => url.searchParams.get("collection") === "network"
+        (url) =>
+          url.searchParams.get("collection") === "network" &&
+          !url.searchParams.has("sort-by")
       );
       await expect(summary.getByText("Memes", { exact: true })).toBeVisible();
+      // Network view offers no sort: xTDH sorting was removed.
+      await expect(
+        filters.getByRole("tablist", { name: "Sort By", exact: true })
+      ).toHaveCount(0);
+      await expect(
+        filters.getByRole("button", { name: /^Sort By:/ })
+      ).toHaveCount(0);
       await expect(
         filters.getByRole("button", { name: /^Address:/ })
       ).toHaveCount(0);

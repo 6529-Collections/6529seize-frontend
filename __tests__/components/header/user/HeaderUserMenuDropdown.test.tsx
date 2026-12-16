@@ -120,6 +120,7 @@ const mockUseChainSwitcher = jest.mocked(useChainSwitcher);
 
 const profileBase: ApiIdentity = {
   id: "profile-1",
+  chain_id: null,
   handle: "alice",
   normalised_handle: "alice",
   pfp: null,
@@ -147,6 +148,7 @@ const profileBase: ApiIdentity = {
 
 const profileMin: ApiProfileMin = {
   id: "profile-min-1",
+  chain_id: null,
   handle: "proxy",
   pfp: null,
   banner1_color: null,

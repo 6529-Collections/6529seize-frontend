@@ -31,8 +31,8 @@ import {
 import { AboutSigners } from "./AboutSigners";
 import {
   CHECK_SECTION,
-  HELD_SECTION,
   IMAGES_SECTION,
+  isHeldSection,
   linkedPages,
   statementLayout,
   TAKE_PART_SECTION,
@@ -306,8 +306,11 @@ function DraftAbout({
   catalogue,
   safe,
 }: Readonly<{ catalogue: Catalogue | null; safe: Address | null }>) {
-  // The section is left out when the records file no text it can link.
-  const worksGroups = catalogue === null ? [] : howTheMuseumWorks(catalogue);
+  // The Questions line needs no records, so the section shows even when the
+  // registry could not be read.
+  const worksGroups = howTheMuseumWorks(
+    catalogue ?? { aboutTexts: [], policies: [] }
+  );
   return (
     <>
       <header className="tw-max-w-3xl">
@@ -683,7 +686,7 @@ function StatementAbout({
             className={IDEA_MARKDOWN}
             reading={reading}
           />
-          {section.id === HELD_SECTION ? <Signers safe={safe} /> : null}
+          {isHeldSection(section.id) ? <Signers safe={safe} /> : null}
         </IdeaFrame>
       ))}
       {layout.invitation === null ? null : (

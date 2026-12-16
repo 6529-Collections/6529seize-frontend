@@ -45,11 +45,11 @@ jest.mock("next/link", () => ({
   ),
 }));
 /** Build a signed-submission fixture with the audience under test. */
-function makeWave(group: ApiGroup | null = null): ApiWave {
+function makeWave(group: Omit<ApiGroup, "chain_id"> | null = null): ApiWave {
   return Object.assign(new ApiWave(), {
     id: "wave-1",
     participation: {
-      scope: { group },
+      scope: { group: group && { ...group, chain_id: null } },
       signature_required: true,
     },
   });

@@ -46,6 +46,10 @@ jest.mock("@/hooks/groups/useGroupMutations", () => ({
   useGroupMutations: () => ({ submit: jest.fn() }),
 }));
 
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => ({ onChain: false }),
+}));
+
 jest.mock(
   "@/components/waves/specs/groups/group/edit/buttons/utils/waveGroupCloneRecovery",
   () => ({

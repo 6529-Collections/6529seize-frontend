@@ -300,6 +300,7 @@ export type ProfileActivityLog =
 
 export interface CommunityMemberMinimal {
   readonly profile_id: string | null;
+  readonly chain_id?: string | null;
   readonly handle: string | null;
   readonly normalised_handle: string | null;
   readonly primary_wallet: string | null;
@@ -381,8 +382,6 @@ export enum CollectionSort {
   TOKEN_ID = "TOKEN_ID",
   TDH = "TDH",
   RANK = "RANK",
-  XTDH = "XTDH",
-  XTDH_DAY = "XTDH_DAY",
 }
 
 export type CollectedCard = Readonly<Omit<ApiCollectedCard, "collection">> & {

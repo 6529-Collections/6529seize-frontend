@@ -1,0 +1,17 @@
+{
+  "Name": "frontend-viewer-country",
+  "Comment": "6529.io /ai/models/pinned/files/*: every viewer value, plus the visitor's country",
+  "HeadersConfig": {
+    "HeaderBehavior": "allViewerAndWhitelistCloudFront",
+    "Headers": {
+      "Quantity": 1,
+      "Items": ["CloudFront-Viewer-Country"]
+    }
+  },
+  "CookiesConfig": {
+    "CookieBehavior": "all"
+  },
+  "QueryStringsConfig": {
+    "QueryStringBehavior": "all"
+  }
+}

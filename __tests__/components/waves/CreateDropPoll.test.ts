@@ -6,6 +6,16 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 
+let mockChainPolls = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useChainPollsActive: () => mockChainPolls,
+}));
+
+afterEach(() => {
+  mockChainPolls = false;
+});
+
 describe("CreateDropPoll helpers", () => {
   it("creates a runtime JSON array for poll options", () => {
     const draft = {
@@ -105,6 +115,66 @@ describe("CreateDropPoll helpers", () => {
       ...draft,
       onlyDroppersCanRespond: true,
     });
+  });
+
+  it("keeps a poll made on the 6529 Network within its bounds, and says its answers are public", () => {
+    mockChainPolls = true;
+    const DAY = 24 * 60 * 60 * 1000;
+    const before = Date.now();
+    render(
+      React.createElement(CreateDropPoll, {
+        draft: {
+          ...createDefaultDropPollDraft(),
+          options: Array.from({ length: 32 }, (_, index) => `Choice ${index}`),
+        },
+        disabled: false,
+        validationError: null,
+        onChange: jest.fn(),
+        onRemove: jest.fn(),
+      })
+    );
+
+    expect(screen.getByRole("button", { name: "Add option" })).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Answers are public on the 6529 Network. This hides who answered on 6529.io only."
+      )
+    ).toBeInTheDocument();
+    const closing = screen.getByLabelText("Closing time", {
+      selector: "input",
+    });
+    const local = (value: string) => new Date(value).getTime();
+    const minimum = local(closing.getAttribute("min") ?? "");
+    const maximum = local(closing.getAttribute("max") ?? "");
+    // datetime-local is to the minute; its earliest choice is still at
+    // least 10 minutes away.
+    expect(minimum).toBeGreaterThanOrEqual(before + 10 * 60 * 1000);
+    expect(minimum).toBeLessThanOrEqual(Date.now() + 11 * 60 * 1000);
+    expect(maximum).toBeGreaterThan(before + 30 * DAY - 2 * 60 * 1000);
+    expect(maximum).toBeLessThanOrEqual(Date.now() + 30 * DAY);
+  });
+
+  it("leaves a poll made on 6529.io as it was", () => {
+    render(
+      React.createElement(CreateDropPoll, {
+        draft: {
+          ...createDefaultDropPollDraft(),
+          options: Array.from({ length: 32 }, (_, index) => `Choice ${index}`),
+        },
+        disabled: false,
+        validationError: null,
+        onChange: jest.fn(),
+        onRemove: jest.fn(),
+      })
+    );
+
+    expect(screen.getByRole("button", { name: "Add option" })).toBeEnabled();
+    expect(
+      screen.queryByText(/Answers are public on the 6529 Network/)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Closing time", { selector: "input" })
+    ).not.toHaveAttribute("max");
   });
 
   it("rejects duplicate options", () => {

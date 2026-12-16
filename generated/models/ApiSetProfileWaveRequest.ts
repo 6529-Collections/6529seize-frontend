@@ -14,6 +14,9 @@
 import { HttpFile } from '../http/http';
 
 export class ApiSetProfileWaveRequest {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the wave.
+    */
     'wave_id': string;
     'profile_curation_id'?: string | null;
 

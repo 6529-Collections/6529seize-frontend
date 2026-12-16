@@ -467,10 +467,11 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   "labels.rep": "Rep",
   "labels.followers.one": "Follower",
   "labels.followers.other": "Followers",
+  "raters.one": "from {count} rater",
+  "raters.other": "from {count} raters",
+  rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
-  "links.xtdh": "View {handle}'s xTDH: {value}",
-  "links.xtdhWithRate": "View {handle}'s xTDH: {value}, +{rate}",
   "links.nic": "View {handle}'s NIC: {value}",
   "links.rep": "View {handle}'s Rep: {value}",
   "links.followers": "View {handle}'s followers: {value} {followersLabel}",
@@ -492,6 +493,7 @@ const NAVIGATION_MESSAGES = objectMessages("navigation", {
   "primary.join6529": "Join 6529",
   "primary.validator": "Validator",
   "primary.ai": "6529 AI",
+  "primary.transactions": "Transactions",
   "primary.about": "About",
   "primary.museum": "Museum",
   "about.overview": "Overview",
@@ -1203,17 +1205,20 @@ const USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES = objectMessages(
 );
 
 const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
-  navigationLabel: "Profile sections",
-  loading: "Loading profile section…",
-  scrollLeft: "Scroll profile sections left",
-  scrollRight: "Scroll profile sections right",
+  navigationLabel: "Identity sections",
+  loading: "Loading identity section…",
+  scrollLeft: "Scroll identity sections left",
+  scrollRight: "Scroll identity sections right",
   identity: "Identity",
   brain: "Brain",
   curation: "Curation",
+  wallets: "Wallets",
+  validators: "Validators",
   collected: "Collected",
-  xtdh: "xTDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
+  control: "Control",
+  history: "History",
   "badges.beta": "Beta",
 } as const);
 
@@ -1441,7 +1446,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "classification.edit": "Edit {name}'s classification",
   "dm.createFailed.title": "Couldn't create this direct message.",
   "dm.createFailed.description": PLEASE_TRY_AGAIN,
-  "name.profileEnabled": "Profile enabled: {date}",
+  "name.validatorSince": "Validator since {date}",
   "pfp.alt": "{name}'s profile picture",
   "pfp.edit": "Edit {name}'s profile picture",
   "banner.edit": "Edit {name}'s profile banner",
@@ -1806,6 +1811,9 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   enableChat: "Enable chat",
   allowAdminsToDeletePosts: "Allow admins to delete posts",
   defaultGroupName: "Wave Group",
+  replaceFailedTitle: "Couldn't change this group.",
+  replaceFailedDescription:
+    "Nothing changed. Check the group setup and try again.",
   notAppliedYet: "Not applied yet.",
   hideCriteriaAndMembers: "Hide criteria and members",
   hideCriteriaAndMembersTooltip:
@@ -1851,10 +1859,24 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "draft.createTitle": "Create this new group",
   "draft.discard": "Discard draft",
   "draft.creating": "Creating group...",
+  "draft.saving": "Saving...",
   "draft.createAndUse": "Create and use new group",
   "draft.saveChanges": "Save changes",
+  "draft.saveModeLabel": "How to save",
+  "draft.saveAsNew": "Save as a new group",
+  "draft.saveAsNewDescription":
+    "This wave uses the new group. Other waves that use this group keep it as it is.",
+  "draft.replaceEverywhere": "Change this group everywhere it's used",
+  "draft.replaceEverywhereDescription":
+    "Every wave that uses this group follows the change, including waves other people run.",
+  "draft.replaceUnchanged":
+    "Change the criteria or members to save the group here.",
+  "draft.networkHidden":
+    "A group on the 6529 Network shows its criteria and members. Turn off hiding to save the group.",
   "draft.afterEditing": "After editing",
   "rules.configured": "Configured",
+  "rules.networkCantHold":
+    "A group on the 6529 Network can't hold this yet. Remove it to save the group.",
   "validation.checking": "Checking group access…",
   "validation.unavailableTitle": "Couldn't verify group access.",
   "validation.unavailable":
@@ -3052,34 +3074,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   title: "Filter by identity",
 } as const);
 
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  createAction: "Grant",
-  createHeading: "Create New Grant",
-  actions: "Grant actions",
-  stopAction: "Stop Grant",
-  revokeAction: "Revoke Grant",
-  "lastGrant.label": "Last grant",
-  statusTabsLabel: "Select tab",
-} as const);
-
-const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
-  generating: "Generating",
-  inbound: "Inbound",
-  outbound: "Outbound",
-  net: "Net",
-  perDay: "/day",
-  grantedRate: "Granted rate",
-  grantedRateLabel: "Granted Rate",
-  actionTitle: "Action",
-} as const);
-
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
   cooldown: "Slow mode: send again in {countdown}",
   interval: "Slow mode: one message every {interval}",
@@ -3753,9 +3747,6 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
-  ...XTDH_STATS_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
   ...COLLECTION_DELEGATION_MESSAGES,
   ...DELEGATION_EXPIRY_MESSAGES,
@@ -5177,8 +5168,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.filters.sort.tokenId": "Token ID",
   "user.collected.filters.sort.tdh": "TDH",
   "user.collected.filters.sort.rank": "Rank",
-  "user.collected.filters.sort.xtdh": "xTDH",
-  "user.collected.filters.sort.xtdhDay": "xTDH/day",
   "user.collected.filters.seized": "Seized",
   "user.collected.filters.seized.all": "All",
   "user.collected.filters.seized.allCards": "All Cards",
@@ -5586,8 +5575,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.networkCards.defaultTokenName": TOKEN_NUMBER_MESSAGE,
   "user.collected.networkCards.imageAlt": "Network token image for {name}",
   "user.collected.networkCards.tokenLabel": "#{tokenId}",
-  "user.collected.networkCards.xtdh": "xTDH",
-  "user.collected.networkCards.xtdhPerDay": "xTDH/day",
   "profile.mute.action.mute": "Mute notifications",
   "profile.mute.action.unmute": "Unmute notifications",
   "profile.mute.action.muteAriaLabel": "Mute notifications from this profile",
@@ -5711,6 +5698,7 @@ export const EN_US_ROOT_MESSAGES = {
   "drops.additionalActionBadge.label": "Additional Action",
   "drops.additionalActionBadge.tooltip":
     "The creator marked this submission as promising an extra action beyond the artwork, such as an event, donation, physical item, airdrop, or future deliverable.",
+  "drops.validatorBadge.label": "Validator since: {date}",
   ...USER_PROFILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_STATEMENT_MESSAGES,

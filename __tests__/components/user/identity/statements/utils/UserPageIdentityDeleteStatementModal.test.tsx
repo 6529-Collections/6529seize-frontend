@@ -47,6 +47,7 @@ const mockStatement: CicStatement = {
 
 const mockProfile: ApiIdentity = {
   id: "profile-1",
+  chain_id: null,
   query: "test-profile",
   handle: "testhandle",
   normalised_handle: "testhandle",

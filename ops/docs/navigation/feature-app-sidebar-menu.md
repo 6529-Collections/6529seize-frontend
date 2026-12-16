@@ -25,6 +25,9 @@ everyone, signed in or not. It sits beside the validator because both are
 because the `/ai` pages are. It uses the same styling as the other rows, is
 active on every `/ai` page, and is under `Pages` in page search.
 
+Where the build has the Transactions page, `Transactions` follows `6529 AI`
+and links to `/transactions`. It is active on every `/transactions` page.
+
 ## Location in the Site
 
 - App routes rendered with `AppLayout`, when header left control is menu/avatar
@@ -93,12 +96,11 @@ active on every `/ai` page, and is under `Pages` in page search.
   for signed-in members with a profile.
 - Open `About > Network & Reputation`:
   `/network`, `/network/activity`, `/network/tdh`,
-  `/network/xtdh` (`xTDH Overview`), `/xtdh` (`xTDH Allocations Dashboard`),
   `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
-  `/network/nerd`, `/network/tdh/historic-boosts`, and
-  `/network/tdh/consolidation` (`Wallet Consolidation`).
+  `/network/nerd`, `/network/tdh/historic-boosts`,
+  `/network/tdh/consolidation` (`Wallet Consolidation`), and `/network/approvals`.
 - Open `Drop Forge`:
   use the standalone row after `About` when the current wallet can access the
   landing route.

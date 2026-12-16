@@ -103,6 +103,7 @@ test("renders a native Decision vote change with a wallet fallback for the voter
     created_at: 1,
     voter: {
       id: "native-voter",
+      chain_id: null,
       level: 0,
       classification: ApiProfileClassification.Pseudonym,
       badges: { artist_of_main_stage_submissions: 0, artist_of_memes: 0 },

@@ -16,6 +16,9 @@ import { HttpFile } from '../http/http';
 
 export class ApiMarketBatchPrepareRequest {
     'kind': ApiMarketBatchPrepareRequestKindEnum;
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'profile_id': string;
     'wallet': string;
     'currency': ApiMarketBatchPrepareRequestCurrencyEnum;

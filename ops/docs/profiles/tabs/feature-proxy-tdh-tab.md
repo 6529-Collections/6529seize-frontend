@@ -12,7 +12,7 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 ## Location in the Site
 
 - Route: `/{user}/proxy`. The old route `/{user}/proxy-tdh` redirects there.
-- Tab label: `Proxy`, after `xTDH`.
+- Tab label: `Proxy`.
 - The section shows only in builds with a chain gateway
   (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`). Without one, the `Proxy` tab shows only
   on your own identity, with your older proxies alone.
@@ -31,9 +31,9 @@ sees it. It only reads; nothing is signed here. On your own identity, the
     US English or `12.000 TDH` in German;
   - `to <holder>` or `from <grantor>`. A known handle links to its identity
     page, underlined, so color isn't its only mark. Otherwise the row says
-    `identity 0x1234…abcd` or
-    `wallet 0x1234…abcd`. Proxy TDH that one of the identity's wallets holds
-    on its own adds `held by wallet 0x1234…abcd`;
+    `identity 0x1234â€¦abcd` or
+    `wallet 0x1234â€¦abcd`. Proxy TDH that one of the identity's wallets holds
+    on its own adds `held by wallet 0x1234â€¦abcd`;
   - `For <what it covers>`, such as `For votes in every wave decision`;
   - `Until <end date>`, a UTC day in the reader's locale, such as
     `Until Jan 9, 2027` in US English or `Until 9 Jan 2027` in UK English;
@@ -55,19 +55,19 @@ sees it. It only reads; nothing is signed here. On your own identity, the
   that identity also holds one of the page's wallets, else by the page's
   wallets. The page's primary wallet counts too, when the wallet list lacks
   it.
-- It reads, at the chain head, every page of the proxy TDH the identity
+- It reads, at the latest block, every page of the proxy TDH the identity
   granted, the proxy TDH it holds, and the proxy TDH each of its wallets
   holds on its own. Each row is checked against the identity or wallet it
   was read for.
 - It reads at most 20 pages of 500 for one list. A longer list isn't cut
   short: the tab says so instead.
 - It then reads the handles of up to 50 other identities in the lists. A
-  handle that fails to read leaves that identity as `identity 0x1234…abcd`,
+  handle that fails to read leaves that identity as `identity 0x1234â€¦abcd`,
   and the lists still show.
 
 ## States
 
-- Loading: `Reading proxy TDH from the 6529 Network…`
+- Loading: `Reading proxy TDH from the 6529 Networkâ€¦`
 - A failed read: `Couldn't read proxy TDH from the 6529 Network.` with
   `Try again`. It never shows an empty list in place of an error.
 - A list longer than 20 pages:
