@@ -161,6 +161,11 @@ function CreateFlow({
           {t(locale, "streamSepolia.create.reviewTitle", { title: draft.title.trim() })}
         </h2>
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{reviewLine(draft, locale)}</p>
+        {!curated && (
+          <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-200">
+            {t(locale, "streamSepolia.create.independentCustody")}
+          </p>
+        )}
         <div className="tw-mt-4">
           <WalletGate reason={t(locale, "streamSepolia.create.connectToStart")}>
             {viewer ? run({ draft, viewer, onDone: setDone }) : null}

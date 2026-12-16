@@ -146,6 +146,13 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   that button to open the work in the developer tools. Choose **Back to r13**
   to return. In an r13 edition sale with a zero margin, the edition count
   that raises the most ETH wins. The largest count wins a tie.
+  At `/stream/developers/tools/me`, withdraw credits separately for each
+  auction. The date beside a credit is the earliest time someone can send
+  its oldest part to the network under the current rules. On r13 the
+  network can reduce the original 180 days to 30 days, including for
+  credits you already have. A withdrawal pays your wallet.
+  See `/stream/about` for how settlement and delivery differ, and what
+  happens if an Independent Stream work gets no bids.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
