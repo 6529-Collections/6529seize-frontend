@@ -1258,6 +1258,11 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       const notice = await screen.findByText(
         /This resume stays valid too close to the decision's next result, at \S/
       );
+      expect(notice).toHaveTextContent(
+        new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
+          NETWORK_VECTOR_NOW + 300_000
+        )
+      );
       expect(notice.closest('[role="alert"]')).not.toBeNull();
       expect(
         screen.queryByRole("button", { name: "Sign in wallet" })
@@ -1366,13 +1371,16 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
           /couldn't check this change against the decision/
         )
       ).toBeInTheDocument();
-      await userEvent.click(
-        screen.getByRole("button", { name: "Check again" })
-      );
+      const retry = screen.getByRole("button", { name: "Check again" });
+      const notice = retry.closest('[role="alert"]');
+      retry.focus();
+      await userEvent.keyboard("{Enter}");
       const sign = await screen.findByRole("button", {
         name: "Sign in wallet",
       });
       await waitFor(() => expect(sign).not.toBeDisabled());
+      expect(notice).toHaveFocus();
+      expect(notice).toHaveAttribute("role", "status");
       expect(read).toHaveBeenCalledTimes(2);
       await userEvent.click(sign);
       await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));

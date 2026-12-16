@@ -773,7 +773,7 @@ export default function BrowserWalletNetworkView({
         state={decisionAdmin.state}
         check={decisionAdmin.check}
         alertClassName={ALERT_BOX_CLASS}
-        retry={<RetryButton locale={locale} onRetry={onRetryDecisionAdmin} />}
+        onRetry={onRetryDecisionAdmin}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
