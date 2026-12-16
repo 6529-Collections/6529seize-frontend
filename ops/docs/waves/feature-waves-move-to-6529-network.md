@@ -416,9 +416,10 @@ browser key), from Create Wave and from New subwave:
 
 Making a poll, signed by the connected wallet (never by the browser key),
 from the composer's poll button. This needs a build with
-`NEXT_PUBLIC_FEATURE_CHAIN_POLLS=true`, which is off by default. It goes on
-only once 6529.io's API takes messages naming such polls (its
-`FEATURE_WAVES_CHAIN_POLLS`).
+`NEXT_PUBLIC_FEATURE_CHAIN_POLLS=true`, enabled for production after the API
+can take messages naming such polls (`FEATURE_WAVES_CHAIN_POLLS`). The move
+notice tells managers they can create polls from chat on 6529.io. The composer
+explains the signature and fee before posting.
 
 - A wave manager writes the question as the message and adds 2 to 32
   choices of up to 500 characters each. The manager picks one or many
@@ -439,7 +440,8 @@ only once 6529.io's API takes messages naming such polls (its
   doesn't work there yet. While the page is still checking whether the wave
   moved, or couldn't check, a poll is refused as every other change is.
 - Before the wallet prompt, the page reads the wave, with its count of open
-  polls, the wallet's rights and the TDH day in force. A closed wave, a
+  polls, the wallet's rights and the TDH day in force. If the gateway omits
+  the count and 50 full pages cannot establish it, signing stops. A closed wave, a
   wallet that doesn't manage the wave, a wave with 16 open polls, or a
   document over 256 KiB gets a line saying so, and nothing is signed. So
   does a poll sent in the 5 minutes before 00:00 UTC, when the next TDH day
@@ -490,11 +492,16 @@ wave settings can't be changed here yet. Chat keeps working. Waves and
 decisions made outside 6529.io show here once their documents reach the
 6529 Network.
 
-The other wave settings, decision settings other than a decision's pauses
-and archive, new decisions and profile curation waves stay paused until
-their own changes reach this site. So does deleting someone else's entry: a
-wave manager or moderator disqualifies it instead. New polls stay paused
-until their flag is on, as above.
+Chat polls and Decisions have separate workflows. Wave administrators start
+a Decision from **Decisions → + Decision**. On the 6529 Network, publishing
+creates the draft and then opens it in two steps. Participants submit entries
+to that Decision. When a result is due, **Count the result** asks the network
+to settle it. A chat poll neither opens nor settles a Decision.
+
+Other wave settings, unsupported decision settings and profile curation waves
+stay paused until their own changes reach this site. A wave manager or
+moderator disqualifies an entry instead of deleting it. New polls stay
+paused until their flag is on, as above.
 
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
@@ -552,6 +559,11 @@ freeze setting (6529seize-backend #2553), so the site and the API pause the
 same writes at the same instant.
 
 ## Localization
+
+The Waves team tracks the poll composer’s fee, public-ballot and count-check
+messages under `wavesMove.*` with en-US fallback. The remaining poll creation
+checks still return English sentences. Move those checks to reason codes
+and map each one to a localized message in the poll sender.
 
 The notice and the paused line are in en-US only. Other locales fall back to
 en-US until `wavesMove.*` is added to their dictionaries. The same holds for
