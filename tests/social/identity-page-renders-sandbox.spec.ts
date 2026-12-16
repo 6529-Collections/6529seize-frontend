@@ -1208,7 +1208,11 @@ test.describe("the page's first HTML", () => {
       // On a cold read a browser gets the tags after </head>, streamed once
       // they are ready, so its whole first HTML is checked. The tags must be
       // in it, so the check below never passes with nothing to check.
-      const markup = html.replaceAll(/<script[\s\S]*?<\/script>/g, "");
+      const markup = await page.evaluate(() => {
+        const copy = document.documentElement.cloneNode(true) as HTMLElement;
+        for (const script of copy.querySelectorAll("script")) script.remove();
+        return copy.outerHTML;
+      });
       expect(markup).toContain('property="og:description"');
       expect(markup).not.toContain(SITE_VALUES.about);
 
