@@ -1179,12 +1179,19 @@ test.describe("the page's first HTML", () => {
         html
       );
       // The header's About in the HTML is the document's, not 6529.io's.
-      const about = page.getByRole("main").locator("#profile-about");
-      await expect(about).toContainText(IDENTITY_PAGE_DOCUMENT.about);
-      await expect(about).not.toContainText(SITE_VALUES.about);
-      await expect(
-        page.getByRole("main").locator("a[data-header-website]").first()
-      ).toHaveAttribute("href", new URL(IDENTITY_PAGE_DOCUMENT.website).href);
+      // With scripts disabled a streamed Suspense segment stays outside
+      // the main landmark. Read the actual HTML nodes before hydration.
+      const rendered = await page.evaluate(() => ({
+        about: document.getElementById("profile-about")?.textContent,
+        website: document
+          .querySelector("a[data-header-website]")
+          ?.getAttribute("href"),
+      }));
+      expect(rendered.about).toContain(IDENTITY_PAGE_DOCUMENT.about);
+      expect(rendered.about).not.toContain(SITE_VALUES.about);
+      expect(rendered.website).toBe(
+        new URL(IDENTITY_PAGE_DOCUMENT.website).href
+      );
       // The tags link previews read follow the page. The description is the
       // document's About; the site adds its domain after it. The document
       // names its picture as an https URL, which the page doesn't read, so
