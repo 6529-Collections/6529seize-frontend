@@ -29722,6 +29722,41 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
+  /v2/waves/{id}/completed:
+    get:
+      tags:
+        - WavesV2
+      summary: Read a public Wave revision at the latest completed block
+      description: >-
+        Replace on every read and discard on failure or rollback. This status
+        grants no rights and includes no unpublished Wave content.
+      operationId: getCompletedWaveV2
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-revision.handler"
+          name: handleGetCompletedWaveV2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read-only Wave revision status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCompletedWave"
+        "404":
+          description: Wave unavailable
+        "503":
+          description: A complete Network view is temporarily unavailable
   /v2/waves/{id}/pending-entries:
     get:
       tags:
@@ -59335,6 +59370,34 @@ components:
       type: string
       enum:
         - IDENTITY
+    ApiCompletedWave:
+      type: object
+      required:
+        - wave_id
+        - chain_id
+        - root
+        - height
+        - policy_version
+        - site_state
+      properties:
+        wave_id:
+          type: string
+        chain_id:
+          type: string
+        root:
+          type: string
+        height:
+          type: integer
+          format: int64
+        policy_version:
+          type: integer
+          format: int64
+        site_state:
+          type: string
+          enum:
+            - CREATING
+            - UPDATING
+            - CURRENT
     ApiWavePendingEntries:
       type: object
       required:
