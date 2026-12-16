@@ -38,7 +38,7 @@ test.use({
       : [
           `/${PROFILE_HANDLE}`,
           `/${PROFILE_HANDLE}/collected`,
-          `/${PROFILE_HANDLE}/xtdh?tab=granted`,
+          `/${PROFILE_HANDLE}/history`,
         ],
 });
 
@@ -165,14 +165,15 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
         .last()
     ).toHaveCSS("opacity", "1");
 
-    const xtdh = navigation.getByRole("link", { name: /xTDH/ });
-    await xtdh.click();
-    await expect(xtdh).toHaveAttribute("aria-current", "page");
+    const history = navigation.getByRole("link", {
+      name: "History",
+      exact: true,
+    });
+    await history.click();
+    await expect(history).toHaveAttribute("aria-current", "page");
     await expectUrlState(
       page,
-      (url) =>
-        url.pathname === `/${PROFILE_HANDLE}/xtdh` &&
-        url.searchParams.get("tab") === "granted"
+      (url) => url.pathname === `/${PROFILE_HANDLE}/history`
     );
     await expect(content).toHaveAttribute("aria-busy", "false");
     const destination = page
@@ -210,7 +211,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
         )
       )
       .toBeLessThanOrEqual(2);
-    if (!isMobile) await expect(xtdh).toBeFocused();
+    if (!isMobile) await expect(history).toBeFocused();
   } finally {
     releaseCollected();
     await Promise.all(heldRequests);

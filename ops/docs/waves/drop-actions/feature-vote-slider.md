@@ -5,8 +5,9 @@
 This page covers vote value entry controls: slider mode and numeric mode.
 Both modes edit one shared value for the same drop.
 The value respects the current voting limits and shows the wave credit label
-(`TDH`, `XTDH`, `TDH + XTDH`, or `Rep`). Decision entries use their decision's
-current voting budget; other drops use their own allowed range.
+(`TDH` or `Rep`; xTDH is retired, so `XTDH` and `TDH + XTDH` waves show `TDH`).
+Decision entries use their decision's current voting budget; other drops use
+their own allowed range.
 
 ## Location in the Site
 

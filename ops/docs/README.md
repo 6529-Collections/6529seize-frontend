@@ -91,7 +91,7 @@ March 19, 2026.
 - [6529 Desktop Download Page](desktop-download-page.md): unlinked
   `/desktop`, `/desktop/guide`, `/desktop/known-issues`, `/desktop/releases`;
   public `/desktop/releases.json` and `/desktop/releases.json.sig`
-- [Network](network/README.md): `/network/*`, `/network/xtdh`, `/xtdh`
+- [Network](network/README.md): `/network/*`
 - [Safe Collecting](delegation/README.md): `/safe-collecting` and `/safe-collecting/{param+}`
 - [NextGen](nextgen/README.md): `/nextgen` and `/nextgen/{param*}`
 - [API Tool](api-tool/README.md): `/tools`, `/tools/api`, `/tools/block-finder`,
@@ -128,7 +128,8 @@ Route patterns use normalized placeholders: `{param}` for one segment,
 - Profiles:
   `/{user}`, `/{user}/brain`, `/{user}/collected`, `/{user}/followers`,
   `/{user}/groups`, `/{user}/identity`, `/{user}/proxy`,
-  `/{user}/subscriptions`, `/{user}/waves`, `/{user}/xtdh`,
+  `/{user}/subscriptions`, `/{user}/waves`, `/{user}/xtdh` (redirects to
+  `/{user}`),
   `/{user}/cms/builder` for the website studio when enabled, custom published
   pages such as `/{user}/studio`,
   `/about/primary-address`
@@ -156,7 +157,7 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/network/definitions`,
   `/network/health`, `/network/health/network-tdh`, `/network/levels`,
   `/network/nerd/{param*}`, `/network/tdh`,
-  `/network/tdh/historic-boosts`, `/network/xtdh`, `/xtdh`
+  `/network/tdh/historic-boosts`
 - Safe Collecting:
   `/safe-collecting` and `/safe-collecting/{param+}`
 - NextGen:

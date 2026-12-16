@@ -3221,9 +3221,18 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await chooseFilter("View", "Network");
       await expectUrlState(
         page,
-        (url) => url.searchParams.get("collection") === "network"
+        (url) =>
+          url.searchParams.get("collection") === "network" &&
+          !url.searchParams.has("sort-by")
       );
       await expect(summary.getByText("Memes", { exact: true })).toBeVisible();
+      // Network view offers no sort: xTDH sorting was removed.
+      await expect(
+        filters.getByRole("tablist", { name: "Sort By", exact: true })
+      ).toHaveCount(0);
+      await expect(
+        filters.getByRole("button", { name: /^Sort By:/ })
+      ).toHaveCount(0);
       await expect(
         filters.getByRole("button", { name: /^Address:/ })
       ).toHaveCount(0);

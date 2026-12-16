@@ -6,6 +6,7 @@ import type { ApiDropForgeSettings } from "@/generated/models/ApiDropForgeSettin
 import Button from "@/components/utils/button/Button";
 import OnchainTransactionModal from "@/components/common/OnchainTransactionModal";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import { useWalletFunding } from "./useWalletFunding";
@@ -29,7 +30,10 @@ export default function WalletFunding({
           <strong>
             {settings.balance_wei === null
               ? t(locale, "dropForge.settings.unavailableBalance")
-              : formatEther(BigInt(settings.balance_wei))}
+              : formatDecimalString(
+                  locale,
+                  formatEther(BigInt(settings.balance_wei))
+                )}
           </strong>
         </p>
         {settings.can_top_up && (
@@ -85,10 +89,12 @@ export default function WalletFunding({
               </label>
               {funding.review ? (
                 <div className="tw-space-y-3">
-                  <p className="tw-text-sm tw-text-iron-300">{amount} ETH</p>
+                  <p className="tw-text-sm tw-text-iron-300">
+                    {formatDecimalString(locale, amount)} ETH
+                  </p>
                   <p className="tw-text-xs tw-text-iron-400">
                     {t(locale, "dropForge.funding.fee", {
-                      amount: funding.review.fee,
+                      amount: formatDecimalString(locale, funding.review.fee),
                     })}
                   </p>
                   <div className="tw-flex tw-flex-wrap tw-gap-2">

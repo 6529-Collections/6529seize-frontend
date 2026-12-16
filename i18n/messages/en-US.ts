@@ -472,8 +472,6 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
-  "links.xtdh": "View {handle}'s xTDH: {value}",
-  "links.xtdhWithRate": "View {handle}'s xTDH: {value}, +{rate}",
   "links.nic": "View {handle}'s NIC: {value}",
   "links.rep": "View {handle}'s Rep: {value}",
   "links.followers": "View {handle}'s followers: {value} {followersLabel}",
@@ -1217,7 +1215,6 @@ const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
   wallets: "Wallets",
   validators: "Validators",
   collected: "Collected",
-  xtdh: "xTDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
   control: "Control",
@@ -3077,34 +3074,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   title: "Filter by identity",
 } as const);
 
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  createAction: "Grant",
-  createHeading: "Create New Grant",
-  actions: "Grant actions",
-  stopAction: "Stop Grant",
-  revokeAction: "Revoke Grant",
-  "lastGrant.label": "Last grant",
-  statusTabsLabel: "Select tab",
-} as const);
-
-const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
-  generating: "Generating",
-  inbound: "Inbound",
-  outbound: "Outbound",
-  net: "Net",
-  perDay: "/day",
-  grantedRate: "Granted rate",
-  grantedRateLabel: "Granted Rate",
-  actionTitle: "Action",
-} as const);
-
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
   cooldown: "Slow mode: send again in {countdown}",
   interval: "Slow mode: one message every {interval}",
@@ -3778,9 +3747,6 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
-  ...XTDH_STATS_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
   ...COLLECTION_DELEGATION_MESSAGES,
   ...DELEGATION_EXPIRY_MESSAGES,
@@ -5202,8 +5168,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.filters.sort.tokenId": "Token ID",
   "user.collected.filters.sort.tdh": "TDH",
   "user.collected.filters.sort.rank": "Rank",
-  "user.collected.filters.sort.xtdh": "xTDH",
-  "user.collected.filters.sort.xtdhDay": "xTDH/day",
   "user.collected.filters.seized": "Seized",
   "user.collected.filters.seized.all": "All",
   "user.collected.filters.seized.allCards": "All Cards",
@@ -5611,8 +5575,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.networkCards.defaultTokenName": TOKEN_NUMBER_MESSAGE,
   "user.collected.networkCards.imageAlt": "Network token image for {name}",
   "user.collected.networkCards.tokenLabel": "#{tokenId}",
-  "user.collected.networkCards.xtdh": "xTDH",
-  "user.collected.networkCards.xtdhPerDay": "xTDH/day",
   "profile.mute.action.mute": "Mute notifications",
   "profile.mute.action.unmute": "Unmute notifications",
   "profile.mute.action.muteAriaLabel": "Mute notifications from this profile",
