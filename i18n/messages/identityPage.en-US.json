@@ -125,6 +125,7 @@
   "identityPage.history.unknown": "Result unknown",
   "identityPage.history.record": "Record",
   "identityPage.history.recordLabel": "Record for {label} at {date}, {id}",
+  "identityPage.history.shown": "Transactions shown: {count}",
   "identityPage.history.more": "Show older transactions",
   "identityPage.history.loadingMore": "Reading older transactions…",
   "identityPage.history.loadError": "Couldn't load older transactions.",

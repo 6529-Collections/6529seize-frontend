@@ -33,8 +33,8 @@ that, the page says when changes open.
   the link to delegations.
 - **History** (`/{handle}/history`). See transactions for the identity and
   its linked wallets above the Activity Log. Select **Show older transactions**
-  to read the next page. Where transaction records are enabled, **Record**
-  opens the individual transaction.
+  to read the next page. Choose **Record** to open a transaction. If you
+  don’t see **Record**, this version of the site cannot show the full record.
 - **Create or join** (`/network/identity`). Connect a wallet that has
   no identity yet. If the connected wallet belongs to the same
   identity on 6529.io and the 6529 Network and you have a handle, the site

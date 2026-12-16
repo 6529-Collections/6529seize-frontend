@@ -182,3 +182,54 @@ it("stops on broken and repeating cursors without claiming all rows were read", 
     rows: [{ id: edit.id }],
   });
 });
+
+it("matches mixed-case public principals and targets", async () => {
+  const owner = id("af");
+  const outgoing = { ...edit, principal: id("AF"), via: [owner] };
+  const incoming = {
+    ...rating(id("dd"), "100", true),
+    via: [owner],
+    op: { ...edit.op, target: id("AF") },
+  };
+  const page = response([outgoing, incoming]);
+  get.mockResolvedValueOnce({
+    ...page,
+    data: { ...page.data, principalId: id("AF") },
+  });
+  expect(
+    (await readHistory(owner, null)).rows.map((row) => row.direction)
+  ).toEqual(["given", "received"]);
+});
+
+it("rejects a rating between two other identities even when via names the page", async () => {
+  const wrong = {
+    ...edit,
+    principal: other,
+    via: [principal],
+    op: { ...edit.op, target: id("ee") },
+  };
+  get.mockResolvedValueOnce(response([wrong]));
+  expect(await readHistory(principal, null)).toMatchObject({
+    partial: true,
+    rows: [],
+  });
+});
+
+it("keeps a record link when the node has not decoded a body", async () => {
+  get.mockResolvedValueOnce(
+    response([{ ...edit, op: null, principal: other }])
+  );
+  const page = await readHistory(principal, null);
+  expect(page.rows).toMatchObject([
+    { id: edit.id, direction: null, source: { body: null } },
+  ]);
+});
+
+it("stops on an empty page with a cursor and reports partial coverage", async () => {
+  get.mockResolvedValueOnce(response([], edit.id));
+  expect(await readHistory(principal, null)).toMatchObject({
+    partial: true,
+    next: null,
+    rows: [],
+  });
+});

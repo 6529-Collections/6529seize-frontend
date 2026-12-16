@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -78,7 +79,11 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
   const date = formatUtcDateTime(locale, row.time);
   const label = t(locale, model.label);
   return (
-    <li className="tw-space-y-1.5 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 last:tw-pb-0">
+    <li
+      id={`history-${row.id}`}
+      tabIndex={-1}
+      className="tw-scroll-mt-24 tw-space-y-1.5 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 last:tw-pb-0 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+    >
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-sm">
         <span className="tw-font-semibold tw-text-iron-100">{label}</span>
         {row.direction && row.state === "final" ? (
@@ -131,6 +136,7 @@ function HistoryList({
     initialPageParam: null as HistoryCursor | null,
     getNextPageParam: (_, pages) => historyView(pages).next,
     staleTime: 30000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
   if (!query.data) {
@@ -166,14 +172,16 @@ function HistoryList({
         <p className={TEXT}>{t(locale, "identityPage.history.empty")}</p>
       ) : null}
       {rows.length ? (
-        <ol className="tw-m-0 tw-list-none tw-p-0">
+        <ol role="list" className="tw-m-0 tw-list-none tw-p-0">
           {rows.map((row) => (
             <HistoryEntry key={row.id} row={row} />
           ))}
         </ol>
       ) : null}
       <HistoryControls
-        pending={query.isFetching}
+        rows={rows}
+        pages={query.data.pages.length}
+        pending={query.isFetchingNextPage}
         more={query.hasNextPage}
         error={query.isError}
         nextError={query.isFetchNextPageError}
@@ -185,6 +193,8 @@ function HistoryList({
 }
 
 function HistoryControls({
+  rows,
+  pages,
   pending,
   more,
   error,
@@ -192,6 +202,8 @@ function HistoryControls({
   next,
   refresh,
 }: {
+  readonly rows: readonly HistoryRow[];
+  readonly pages: number;
   readonly pending: boolean;
   readonly more: boolean;
   readonly error: boolean;
@@ -200,31 +212,67 @@ function HistoryControls({
   readonly refresh: () => void;
 }) {
   const locale = useBrowserLocale();
-  if (error)
-    return (
-      <ChainReadState
-        state="error"
-        errorText={
-          nextError ? t(locale, "identityPage.history.loadError") : undefined
-        }
-        onRetry={nextError ? next : refresh}
-      />
-    );
-  if (!more) return null;
+  const request = useRef<{
+    button: HTMLButtonElement;
+    index: number;
+    pages: number;
+  } | null>(null);
+  useEffect(() => {
+    const previous = request.current;
+    if (!previous || pending) return;
+    if (error) {
+      request.current = null;
+      return;
+    }
+    if (pages <= previous.pages) return;
+    request.current = null;
+    const active = document.activeElement;
+    if (active !== previous.button && active !== document.body) return;
+    const first = rows[previous.index] ?? rows.at(-1);
+    const id = first ? `history-${first.id}` : "history-status";
+    document.getElementById(id)?.focus();
+  }, [error, pages, pending, rows]);
+  const normal = pending
+    ? "identityPage.history.loadingMore"
+    : "identityPage.history.more";
+  const message = nextError
+    ? "identityPage.history.loadError"
+    : "identityPage.common.readError";
   return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={next}
-      className="tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 disabled:tw-opacity-60 desktop-hover:hover:tw-bg-iron-800"
-    >
-      {t(
-        locale,
-        pending
-          ? "identityPage.history.loadingMore"
-          : "identityPage.history.more"
-      )}
-    </button>
+    <>
+      <p role="status" id="history-status" tabIndex={-1} className="tw-sr-only">
+        {pages > 1
+          ? t(locale, "identityPage.history.shown", {
+              count: formatInteger(locale, rows.length),
+            })
+          : null}
+      </p>
+      {error ? (
+        <p className={TEXT} role="alert">
+          {t(locale, message)}
+        </p>
+      ) : null}
+      {more || error ? (
+        <button
+          type="button"
+          aria-disabled={pending}
+          onClick={(event) => {
+            if (pending) return;
+            if (error && !nextError) {
+              refresh();
+              return;
+            }
+            const button = event.currentTarget;
+            if (document.activeElement === button)
+              request.current = { button, index: rows.length, pages };
+            next();
+          }}
+          className="tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 aria-disabled:tw-opacity-60 desktop-hover:hover:tw-bg-iron-800"
+        >
+          {t(locale, error ? "identityPage.common.retry" : normal)}
+        </button>
+      ) : null}
+    </>
   );
 }
 

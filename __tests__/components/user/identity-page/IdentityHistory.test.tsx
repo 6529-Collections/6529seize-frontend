@@ -68,7 +68,7 @@ const get = jest.spyOn(chainGateway, "getIdentityHistory");
 const identity = jest.spyOn(chainGateway, "getIdentity");
 beforeEach(() => {
   get.mockReset();
-  identity.mockResolvedValue(null);
+  identity.mockReset().mockResolvedValue(null);
   jest.mocked(readBlockTime).mockResolvedValue(null);
 });
 afterAll(() => {
@@ -158,17 +158,21 @@ it("retains earlier records through a page failure and retries the same cursor",
     .mockRejectedValueOnce(new Error("busy"))
     .mockResolvedValueOnce(page());
   show();
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Show older transactions" })
-  );
+  const more = await screen.findByRole("button", {
+    name: "Show older transactions",
+  });
+  more.focus();
+  fireEvent.click(more);
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Couldn't load older transactions."
   );
   expect(screen.getByText("Received")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Try again" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   );
+  await waitFor(() => expect(screen.getByRole("listitem")).toHaveFocus());
   expect(get.mock.calls.map((args) => args[1])).toEqual([undefined, tx, tx]);
 });
 it("keeps an unavailable gateway distinct from an empty history", async () => {
@@ -181,4 +185,31 @@ it("does not infer history from a login or a previously linked wallet", () => {
   show("north", null);
   expect(screen.getByText(/isn't available/)).toBeInTheDocument();
   expect(get).not.toHaveBeenCalled();
+  expect(identity).not.toHaveBeenCalled();
+});
+
+it("keeps keyboard focus on the first new transaction even with another page to load", async () => {
+  const older = { ...rating, id: id("ef") };
+  get
+    .mockResolvedValueOnce(page({ transactions: [rating] }, tx))
+    .mockResolvedValueOnce(page({ transactions: [older] }, older.id));
+  show();
+  const more = await screen.findByRole("button", {
+    name: "Show older transactions",
+  });
+  more.focus();
+  fireEvent.click(more);
+  await waitFor(() => expect(screen.getAllByRole("listitem")[1]).toHaveFocus());
+  expect(screen.getByRole("status")).toHaveTextContent("Transactions shown: 2");
+  expect(more).toHaveAccessibleName("Show older transactions");
+});
+
+it("removes the initial error only after a successful retry", async () => {
+  get.mockRejectedValueOnce(new Error("busy")).mockResolvedValueOnce(page());
+  show();
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.queryByText("No transactions yet.")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("No transactions yet.")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

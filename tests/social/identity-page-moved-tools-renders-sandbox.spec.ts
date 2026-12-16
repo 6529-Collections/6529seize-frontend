@@ -1548,6 +1548,7 @@ for (const width of WIDTHS) {
       });
       const newer = rating("cb", "50000");
       const older = rating("ab", "40000");
+      const cursors: URLSearchParams[] = [];
       await page.route(
         (url) =>
           url.origin === fixture.gateway &&
@@ -1571,10 +1572,7 @@ for (const width of WIDTHS) {
           if (route.request().method() !== "GET") return route.fallback();
           const params = new URL(route.request().url()).searchParams;
           const more = !params.has("after");
-          if (!more) {
-            expect(params.get("after")).toBe(newer.id);
-            expect(params.get("height")).toBe(String(read.height));
-          }
+          if (!more) cursors.push(params);
           await route.fulfill({
             headers,
             json: {
@@ -1607,8 +1605,15 @@ for (const width of WIDTHS) {
       await expect(history).toContainText("50,000");
       await history
         .getByRole("button", { name: "Show older transactions" })
-        .click();
+        .press("Enter");
       await expect(history).toContainText("40,000");
+      expect(cursors).toHaveLength(1);
+      expect(cursors[0]?.get("after")).toBe(newer.id);
+      expect(cursors[0]?.get("height")).toBe(String(read.height));
+      await expect(history.getByRole("listitem").last()).toBeFocused();
+      await expect(history.getByRole("status")).toHaveText(
+        "Transactions shown: 3"
+      );
       await expect(history.getByRole("listitem")).toHaveCount(3);
       await expect(
         history.getByText("Some transactions may be missing from this list.")
