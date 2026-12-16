@@ -294,7 +294,7 @@ describe("a waves write after a block took it", () => {
     expect(words.finalSoon).toBe("Final in a few minutes");
     expect(words.note).toBe("Final in a few minutes.");
     expect(words.entryNote).toBe(
-      "Final in a few minutes. It shows up here once it's final."
+      "In a block. The network can still replace it."
     );
     expect(words.stageDone).toBe("Done. Final in a few minutes.");
     expect(words.stageWaiting).toBe("Waiting for a block.");

@@ -29722,6 +29722,42 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
+  /v2/waves/{id}/pending-entries:
+    get:
+      tags:
+        - WavesV2
+      summary: List completed Network submissions awaiting the Wave feed
+      description: >-
+        Replace this read-only view on every refresh. Entries may disappear
+        after a branch change or when the site publishes the corresponding drop.
+        Match by chain_id. The view grants no rights.
+      operationId: getWavePendingEntriesV2
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-pending-entries.handler"
+          name: handleGetWavePendingEntriesV2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current completed submissions visible to this viewer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePendingEntries"
+        "404":
+          description: Wave unavailable
+        "503":
+          description: A complete Network view is temporarily unavailable
   /v2/waves/{id}/polls:
     get:
       tags:
@@ -59299,6 +59335,56 @@ components:
       type: string
       enum:
         - IDENTITY
+    ApiWavePendingEntries:
+      type: object
+      required:
+        - wave_id
+        - height
+        - root
+        - data
+      properties:
+        wave_id:
+          type: string
+        height:
+          type: integer
+          format: int64
+        root:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiWavePendingEntry"
+    ApiWavePendingEntry:
+      type: object
+      required:
+        - chain_id
+        - competition_id
+        - created_at
+        - title
+        - text
+        - image_url
+        - author_handle
+      properties:
+        chain_id:
+          type: string
+        competition_id:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+          description: Network creation time in Unix milliseconds
+        title:
+          type: string
+          nullable: true
+        text:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        author_handle:
+          type: string
+          nullable: true
     ApiWavePoll:
       type: object
       required:

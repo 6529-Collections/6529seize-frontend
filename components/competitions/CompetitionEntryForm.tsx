@@ -16,6 +16,7 @@ import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecy
 import { getMentionedGroupsFromText } from "@/helpers/waves/drop-group-mentions";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
 import { useCompetition } from "@/contexts/CompetitionContext";
@@ -430,9 +431,16 @@ export default function CompetitionEntryForm({
           terms: null,
           onStage: setChainStage,
         });
-        // A block holds it; 6529.io lists it once its block is final. The
-        // form says so, sends nothing more, and opens the competition once
-        // its list likely has the entry; it can be closed meanwhile.
+        // Refresh the visible entry now. Keep the signature hold until the
+        // original transaction settles and the site can open the listed entry.
+        void client
+          .invalidateQueries({
+            queryKey: [
+              QueryKey.DROPS,
+              { waveId: wave.id, context: "network-pending-entries" },
+            ],
+          })
+          .catch(() => undefined);
         setToast({
           title: inBlockWords(locale).done,
           description: inBlockWords(locale).entryNote,

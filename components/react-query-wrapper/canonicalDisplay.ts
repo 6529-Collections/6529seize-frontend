@@ -64,6 +64,13 @@ export function isNetworkDisplay(query: Pick<Query, "queryKey" | "state">) {
       "rating-allowance",
     ].includes(String(group));
   }
+  if (kind === QueryKey.DROPS)
+    return (
+      typeof group === "object" &&
+      group !== null &&
+      "context" in group &&
+      group.context === "network-pending-entries"
+    );
   if (kind === QueryKey.COMPETITION_RESOURCE)
     return part === "leaderboard" || part === "activity";
   if (kind === QueryKey.PROXY_TDH)

@@ -170,8 +170,15 @@ Votes, poll ballots and wave REP:
   network doesn't hold, gets a message saying so; nothing is sent. Once the
   identity page takes changes, the no-identity message links to it.
 
-Entries, signed by the connected wallet (never by the browser key) and shown
-once 6529.io's index lists them:
+The connected wallet signs entries. The browser key cannot sign them.
+
+- Look for **In a block · awaiting listing** in the wave or on the leaderboard.
+  It shows submissions the site can share with you before it lists them.
+  You can read the available details there. Voting and replies belong to the
+  listed drop. Anonymous or restricted entries can stay hidden.
+- A replacement block can remove a submission. Once the site lists it, its
+  regular drop takes the place of the preview. Wait for confirmation before
+  you send another entry.
 
 - A submission (the composer's drop mode, the Memes submission form, a
   decision's entry form) keeps its consent signature step, then stores the

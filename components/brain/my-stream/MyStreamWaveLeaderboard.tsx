@@ -1,5 +1,6 @@
 "use client";
 
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import React, {
   useContext,
   useMemo,
@@ -667,6 +668,12 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
             />
           )}
 
+          {wave.chain_id &&
+            !additionalActionOnly &&
+            minPrice === undefined &&
+            maxPrice === undefined && (
+              <PendingDecisionEntries waveId={wave.id} />
+            )}
           <EntryEditFormOwner>
             <LeaderboardContent
               additionalActionOnly={additionalActionOnly}
