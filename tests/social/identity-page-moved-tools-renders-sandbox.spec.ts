@@ -1188,6 +1188,33 @@ async function expectDetailsFilled(page: Page) {
   await expect(
     page.getByRole("main").locator("#chain-profile-website")
   ).toHaveValue("https://northlight.example");
+  const editor = page.getByRole("main").locator("#chain-identity-profile");
+  const writes: string[] = [];
+  await page.route("**/api/identity-content/**", async (route) => {
+    if (route.request().method() === "POST") {
+      writes.push(route.request().url());
+      await route.abort();
+    } else await route.fallback();
+  });
+  const image = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2;
+    canvas.height = 2;
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  await editor.getByLabel("Identity picture", { exact: true }).setInputFiles({
+    name: "preview.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  await expect(
+    editor.getByRole("button", { name: "Upload picture to IPFS" })
+  ).toBeVisible();
+  await editor.getByRole("button", { name: "Discard preview" }).click();
+  await expect(
+    editor.getByRole("button", { name: "Upload picture to IPFS" })
+  ).toHaveCount(0);
+  expect(writes).toEqual([]);
   return "details_form=filled_from_document";
 }
 
@@ -1580,6 +1607,39 @@ for (const width of WIDTHS) {
       isMobile: width.mobile,
       hasTouch: width.mobile,
       deviceScaleFactor: 1,
+    });
+
+    test("Validators separate a place on the daily list from recorded signatures", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT * 3);
+      const watched = await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      if (width.mobile) await seedSession(context, north.primary);
+      await page.goto(`/${north.handle}/validators`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      await expect(
+        page.getByText("northlight runs 2 validators on the 6529 Network.")
+      ).toBeVisible();
+      await expect(
+        page.getByText(/On the list for this identity: 9f3a2c71\./)
+      ).toBeVisible();
+      const awards = page.getByRole("region", { name: "Awards" });
+      await expect(awards.getByText("122,050.99")).toBeVisible();
+      await expect(awards.getByText("8,508,709.25")).toBeVisible();
+      const days = page.getByRole("region", { name: "Days signed and missed" });
+      await expect(days.getByText(/Days without records/)).toBeVisible();
+      const summary = days.getByText(/Signed 2 · Missed 1/);
+      await summary.press("Enter");
+      await expect(
+        days.getByText("Days missed", { exact: true })
+      ).toBeVisible();
+      await expect(
+        days.getByText(/Not listed on any recorded day/)
+      ).toBeVisible();
+      await shoot(page, `validators-${width.name}`, [], watched);
     });
 
     test("History keeps both REP edits beside the Activity Log", async ({

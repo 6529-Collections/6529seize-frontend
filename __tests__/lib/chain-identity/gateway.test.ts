@@ -101,6 +101,35 @@ describe("gateway requests", () => {
     );
   });
 
+  it("reads public validators, finalized days and a pinned one-key roster page without wallet credentials", async () => {
+    const principal = `0x${"AB".repeat(32)}` as const;
+    const after = `0x${"00".repeat(31)}01` as const;
+    const response = { read: { height: 700 }, data: {} };
+    fetchMock.mockResolvedValue(answer(200, response));
+    await expect(
+      chainGateway.getIdentityValidators(principal)
+    ).resolves.toEqual(response);
+    await expect(chainGateway.getValidatorDays(principal)).resolves.toEqual(
+      response
+    );
+    await expect(chainGateway.getDayRoster(20803, 700, after)).resolves.toEqual(
+      response
+    );
+    const path = `${BASE}/v1/identities/${principal.toLowerCase()}/validators`;
+    const init = expect.objectContaining({
+      method: "GET",
+      credentials: "omit",
+      body: null,
+      headers: { Accept: "application/json" },
+    });
+    expect(fetchMock).toHaveBeenCalledWith(path, init);
+    expect(fetchMock).toHaveBeenCalledWith(path + "/days", init);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BASE}/v1/validators/days/20803?height=700&after=${after}&limit=1`,
+      init
+    );
+  });
+
   it("reads 404 as no identity", async () => {
     fetchMock.mockResolvedValue(answer(404, { error: { code: "not_found" } }));
     await expect(chainGateway.getIdentityByWallet(WALLET)).resolves.toBeNull();

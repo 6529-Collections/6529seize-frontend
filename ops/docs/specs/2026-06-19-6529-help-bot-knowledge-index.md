@@ -90,7 +90,8 @@ those tabs and when it stays open to create or join an identity.
 It separates the public History tab's network transactions from the Activity
 Log and explains that past rating changes can differ from current REP.
 It describes retrying a network read and locating direction filters on
-narrow screens.
+narrow screens. It distinguishes running validators from daily selection,
+settled awards from vesting and missing records from missed signing days.
 
 The `profiles.identity-tab` record covers the existing-category Rep editor,
 its desktop inline panel and mobile sheet, pinned You contribution, owner Given

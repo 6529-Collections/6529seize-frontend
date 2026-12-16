@@ -573,6 +573,31 @@ export const chainGateway = {
       query: { limit: 10, after, height },
     }),
 
+  getIdentityValidators: (principalId: Hex, signal?: AbortSignal) =>
+    request<unknown>("GET", `/v1/identities/${lower(principalId)}/validators`, {
+      signal,
+      bare: true,
+    }),
+
+  getValidatorDays: (principalId: Hex, signal?: AbortSignal) =>
+    request<unknown>(
+      "GET",
+      `/v1/identities/${lower(principalId)}/validators/days`,
+      { signal, bare: true }
+    ),
+
+  getDayRoster: (
+    day: number,
+    height: number,
+    after: Hex | undefined,
+    signal?: AbortSignal
+  ) =>
+    request<unknown>("GET", `/v1/validators/days/${day}`, {
+      signal,
+      bare: true,
+      query: { height, after, limit: 1 },
+    }),
+
   getIdentity: (principalId: Hex, signal?: AbortSignal) =>
     request<ChainIdentity | null>(
       "GET",

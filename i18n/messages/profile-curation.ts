@@ -27,6 +27,46 @@ export const PROFILE_CURATION_MESSAGES = {
   "profileCuration.editor.criteriaRequired": "No criteria set",
   "profileCuration.editor.criteriaUnavailable": "Current criteria unavailable",
   "profileCuration.setup.title": "Create a Curation",
+  "profileCuration.replaceDialog.title": "Replace your profile selection?",
+  "profileCuration.replaceDialog.message":
+    "Replace Wave “{wave}” and Curation “{curation}” on your profile? Your old Wave and posts will remain. You cannot select a pre-move Wave again.",
+  "profileCuration.replaceDialog.messageWave":
+    "Replace Wave “{wave}” on your profile? Your old Wave and posts will remain. You cannot select a pre-move Wave again.",
+  "profileCuration.replaceDialog.confirm": "Continue",
+  "profileCuration.replaceDialog.cancel": "Cancel",
+  "profileCuration.picker.choose": "Choose a Curation",
+  "profileCuration.picker.loading": "Loading Curations…",
+  "profileCuration.picker.error": "Unable to load Curations.",
+  "profileCuration.picker.empty": "This Wave has no Curations yet.",
+  "profileCuration.picker.heading": "Profile Curation",
+  "profileCuration.wave.loading": "Loading featured Wave…",
+  "profileCuration.wave.error": "Unable to load featured Wave",
+  "profileCuration.wave.retry":
+    "There was a temporary problem loading this profile Curation.",
+  "profileCuration.setup.unavailableName":
+    "Name unavailable, ID ending in {ending}",
+  "profileCuration.setup.replace":
+    "Replace Wave “{wave}” and Curation “{curation}” on my profile. The old Wave and posts will remain. You cannot select a pre-move Wave again.",
+  "profileCuration.setup.replaceWave":
+    "Replace Wave “{wave}” on my profile. The old Wave and posts will remain. You cannot select a pre-move Wave again.",
+  "profileCuration.setup.network":
+    "Your wallet signs two requests on the 6529 Network. Each costs a fee in $fake6529. The first creates a group for your primary wallet. The second creates a public Wave where anyone can post. Only you can curate at first.",
+  "profileCuration.setup.resume":
+    "Continue here with the same profile. Setup checks saved requests before asking for another signature.",
+  "profileCuration.setup.issue.pending":
+    "Waiting for the 6529 Network or for 6529.io to copy your changes. You can close this dialog and continue here in a few minutes.",
+  "profileCuration.setup.issue.retry":
+    "The network refused the last request or it expired. Continue to try that step again. A new signature can cost another fee.",
+  "profileCuration.setup.issue.storage":
+    "This browser cannot save or read your setup progress. Use the original browser with site storage enabled before continuing.",
+  "profileCuration.setup.issue.paused":
+    "Profile Curation setup can start once both profiles and Waves have moved to the 6529 Network.",
+  "profileCuration.setup.issue.changed":
+    "The profile, wallet or permissions changed. Reconnect the original wallet and check your profile before continuing.",
+  "profileCuration.setup.issue.busy":
+    "Setup is already running. Finish it in the other tab.",
+  "profileCuration.setup.issue.desktop":
+    "Update 6529 Desktop or open 6529.io in your browser to sign these requests.",
   "profileCuration.setup.intro": "Give your Curation a name to get started.",
   "profileCuration.setup.nameLabel": "Curation name",
   "profileCuration.setup.nameHelp": "You can change this later.",

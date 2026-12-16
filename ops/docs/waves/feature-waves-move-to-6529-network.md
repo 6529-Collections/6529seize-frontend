@@ -411,8 +411,10 @@ browser key), from Create Wave and from New subwave:
 - In a compatible version of 6529 Desktop, your browser wallet signs a new
   wave or subwave. If the app cannot sign this request, the form tells you
   before sign-in. Update 6529 Desktop or open 6529.io in your browser.
-- A profile curation wave stays closed: New waves aren't open yet while
-  waves move to the 6529 Network.
+- On [Profile Curation](../profiles/tabs/feature-curation-tab.md), your
+  wallet signs once for a group containing your primary wallet and once
+  for the public source Wave. Each request costs a fee. Return to the same
+  browser to finish an interrupted setup with `Continue setup`.
 
 Making a poll, signed by the connected wallet (never by the browser key),
 from the composer's poll button. This needs a build with
@@ -498,8 +500,8 @@ creates the draft and then opens it in two steps. Participants submit entries
 to that Decision. When a result is due, **Count the result** asks the network
 to settle it. A chat poll neither opens nor settles a Decision.
 
-Other wave settings, unsupported decision settings and profile curation waves
-stay paused until their own changes reach this site. A wave manager or
+Other wave settings and unsupported decision settings stay paused until
+their own changes reach this site. A wave manager or
 moderator disqualifies an entry instead of deleting it. New polls stay
 paused until their flag is on, as above.
 
@@ -509,9 +511,9 @@ a wave that moved:
 - Until new polls go to the 6529 Network, the poll button stays and says:
   New polls aren't open yet. Polls made on the 6529 Network don't show on
   6529.io yet. The Polls tab says the second sentence too.
-- Creating a profile curation says: New waves aren't open yet while waves
-  move to the 6529 Network. From the freeze until the switch-on, creating a
-  wave or a subwave says the same.
+- From the freeze until the switch-on, creating a profile Curation, a Wave
+  or a subwave says: New waves aren't open yet while waves move to the
+  6529 Network.
 - Delete my chat history says: In this wave, delete your posts one at a
   time. Each delete is signed by your device.
 - Adding a drop to a curation says: Curations stay on 6529.io for now.

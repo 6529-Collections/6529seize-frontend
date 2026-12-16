@@ -824,6 +824,33 @@ describe("createChainWave", () => {
     expect(uploads).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the signature local if its required setup checkpoint cannot be saved", async () => {
+    const sent = jest.fn();
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock.draft);
+        sent();
+        return inBlock;
+      }
+    );
+    const beforeSubmit = jest.fn(() => {
+      throw new Error("storage unavailable");
+    });
+    await expect(
+      createChainWave(config, WALLET, { ...input(), beforeSubmit })
+    ).rejects.toThrow("storage unavailable");
+    expect(beforeSubmit).toHaveBeenCalledWith(TX, expect.any(Number));
+    expect(sent).not.toHaveBeenCalled();
+    run.mockResolvedValueOnce(inBlock);
+    await expect(
+      createChainWave(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+  });
+
   /** A first wave the wallet signed that no block held in time. */
   const sendPending = async (
     signed: unknown = inBlock.draft,

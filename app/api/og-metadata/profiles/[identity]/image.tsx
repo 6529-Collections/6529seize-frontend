@@ -1,6 +1,8 @@
 import { publicEnv } from "@/config/env";
 import { CLASSIFICATIONS } from "@/entities/IProfile";
 import type { ApiOgMetadataProfile } from "@/generated/models/ApiOgMetadataProfile";
+import { drawnContentOf } from "@/lib/identity-content/headerContent";
+import type { ServerIdentityContent } from "@/lib/identity-content/serverContent";
 import {
   getFirstMediaUrl,
   getMediaProxyUrl,
@@ -90,6 +92,45 @@ const getFallbackBannerColors = (
   return {
     primary: `hsl(${primaryHue}, 48%, 58%)`,
     secondary: `hsl(${secondaryHue}, 48%, 50%)`,
+  };
+};
+
+/**
+ * The card's values as the identity page shows them. Where the identity
+ * has a profile document, the About and banner colours follow the page,
+ * and 6529.io's picture stays only where the page shows it; otherwise the
+ * card has no picture. The card reads no image from the document: a banner
+ * the document gives only as an image is the card's plain background, and
+ * the page's default colours are the card's own. With no document, or no
+ * read, the card shows 6529.io's values.
+ */
+export const cardProfileOf = (
+  profile: ApiOgMetadataProfile | undefined,
+  read: ServerIdentityContent | null
+): ApiOgMetadataProfile | undefined => {
+  if (profile === undefined || !read?.content) {
+    return profile;
+  }
+  const drawn = drawnContentOf(
+    read.profile,
+    getUsableText(profile.description),
+    read.content
+  );
+  let banner = profile.banner;
+  if (drawn.banner.kind === "default") {
+    banner = { primary: null, secondary: null, media: [] };
+  } else if (drawn.banner.kind === "document") {
+    const [primary, secondary] = drawn.banner.colors ?? [
+      PROFILE_MAIN_BACKGROUND,
+      PROFILE_MAIN_BACKGROUND,
+    ];
+    banner = { primary, secondary, media: [] };
+  }
+  return {
+    ...profile,
+    description: drawn.about,
+    media: drawn.sitePicture ? (profile.media ?? []) : [],
+    ...(banner === undefined ? {} : { banner }),
   };
 };
 

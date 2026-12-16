@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { createServer, type Server } from "node:http";
 import type { Page, Route } from "@playwright/test";
 import { type Hex, hexToBytes, sha256 } from "viem";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
@@ -9,13 +11,21 @@ import {
 import fixture from "./identityPageFixture.json";
 
 /**
- * The identity page sandbox's 6529 chain gateway, answered in the browser:
+ * The identity page sandbox's 6529 chain gateway, answered in the browser,
+ * and to the page's server where a test serves it:
  * "northlight" with three wallets, two validators, $fake6529 waiting and a
  * shared wallet's payment; "quietharbor" with two wallets and two
  * validators. Every handle, wallet, key and id is made up.
  */
 
 const CORS = { "access-control-allow-origin": "*" };
+/**
+ * The gateway's address: the fixture's, or the run's own, so runs side by
+ * side don't answer each other's server reads.
+ */
+const GATEWAY =
+  process.env["PLAYWRIGHT_IDENTITY_PAGE_GATEWAY_URL"]?.trim() ||
+  fixture.gateway;
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 const ONE = 10n ** 18n;
@@ -139,6 +149,93 @@ const NORTHLIGHT_EIGHT_WALLETS = {
     ...NORTHLIGHT.wallets,
     ...[1, 2, 3, 4, 5].map((i) => `0x${String(i).padStart(40, "0")}`),
   ],
+};
+
+/**
+ * northlight's profile document, version 2, which the holder signed after the
+ * import: its own About, banner colours and website, and its 6529.io picture
+ * as a URL, which 6529.io doesn't fetch. Its bytes end in an empty signature
+ * (4 zero bytes).
+ */
+export const IDENTITY_PAGE_DOCUMENT = {
+  about:
+    "Northern skies, the Memes since season 2, and a few generative pieces.",
+  banner1: "#312e81",
+  banner2: "#be185d",
+  website: "https://northlight.example/skies",
+} as const;
+/**
+ * northlight's version-1 document as the import wrote it, at height 2000,
+ * before the import finished at 2100: a copy of 6529.io that 6529.io has
+ * since moved on from. 6529.io's own values win over it.
+ */
+export const IDENTITY_PAGE_IMPORTED_DOCUMENT = {
+  about: "An older About, from before the move.",
+  banner1: "#4c1d95",
+  banner2: "#9d174d",
+  website: "https://older.example",
+} as const;
+const IMPORT_DONE_HEIGHT = 2100;
+
+// ProfileDoc.v1 bytes, written here so the page's own reader checks them:
+// each string after its u32 length, the fields in key order.
+const u32 = (n: number) => n.toString(16).padStart(8, "0");
+const text = (value: string) => {
+  const hex = Buffer.from(value, "utf8").toString("hex");
+  return u32(hex.length / 2) + hex;
+};
+const cidOf = (bytes: Buffer) =>
+  `0x01551220${createHash("sha256").update(bytes).digest("hex")}`;
+function documentBytes(
+  version: number,
+  prev: string | null,
+  values: {
+    readonly about: string;
+    readonly banner1: string;
+    readonly banner2: string;
+    readonly website: string;
+  }
+): Buffer {
+  const fields: readonly (readonly [string, string])[] = [
+    ["avatar", "https://pictures.example/northlight.webp"],
+    ["banner1", values.banner1],
+    ["banner2", values.banner2],
+    ["bio", values.about],
+    ["displayName", north.handle],
+    ["website", values.website],
+  ];
+  return Buffer.from(
+    text("6529.ProfileDoc.v1") +
+      north.principalId.slice(2) +
+      u32(version) +
+      (prev === null ? u32(0) : u32(36) + prev.slice(2)) +
+      "5d".repeat(32) + // nonce
+      u32(fields.length) +
+      fields.map(([key, value]) => text(key) + text(value)).join("") +
+      u32(0), // sig: none
+    "hex"
+  );
+}
+const IMPORTED_BYTES = documentBytes(1, null, IDENTITY_PAGE_IMPORTED_DOCUMENT);
+/** CIDv1, raw, sha2-256, in hex, as the chain names it. */
+const IMPORTED_CID = cidOf(IMPORTED_BYTES);
+const DOCUMENT_BYTES = documentBytes(2, IMPORTED_CID, IDENTITY_PAGE_DOCUMENT);
+const DOCUMENT_CID = cidOf(DOCUMENT_BYTES);
+/** The bytes the gateway's document store serves, by CID. */
+const DOCUMENTS = new Map([
+  [DOCUMENT_CID, DOCUMENT_BYTES],
+  [IMPORTED_CID, IMPORTED_BYTES],
+]);
+
+/** northlight with that profile document named on the chain. */
+const NORTHLIGHT_WITH_DOCUMENT = {
+  ...NORTHLIGHT,
+  profile: { docCid: DOCUMENT_CID, version: 2, updatedHeight: 2300 },
+};
+/** northlight still on the import's own document. */
+const NORTHLIGHT_WITH_IMPORTED = {
+  ...NORTHLIGHT,
+  profile: { docCid: IMPORTED_CID, version: 1, updatedHeight: 2000 },
 };
 
 /** northlight with only its primary wallet on the chain. */
@@ -645,7 +742,9 @@ const LIST_ROUTES =
  * anywhere, with nothing waiting for anyone, with northlight under no
  * signing rules, with northlight's rules needing both its members, with
  * northlight's control read failing while the rest answers, or with
- * northlight holding eight wallets, or one, on the chain.
+ * northlight holding eight wallets, or one, on the chain, or with northlight's
+ * profile document named on the chain: one the holder signed, or the
+ * import's own.
  */
 export type GatewayState =
   | "fixture"
@@ -657,7 +756,9 @@ export type GatewayState =
   | "rules-need-two"
   | "control-down"
   | "eight-wallets"
-  | "one-wallet";
+  | "one-wallet"
+  | "profile-document"
+  | "imported-document";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
   // northlight with no signing rules: the wallets' standing decides.
@@ -720,6 +821,19 @@ function stateAnswer(state: GatewayState, path: string): unknown {
     const identity = gatewayAnswer(path);
     return identity === NORTHLIGHT ? NORTHLIGHT_ONE_WALLET : identity;
   }
+  if (state === "profile-document" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT ? NORTHLIGHT_WITH_DOCUMENT : identity;
+  }
+  if (state === "imported-document") {
+    if (path.startsWith("/v1/identities/by-")) {
+      const identity = gatewayAnswer(path);
+      return identity === NORTHLIGHT ? NORTHLIGHT_WITH_IMPORTED : identity;
+    }
+    if (path === "/v1/membership") {
+      return { import: { completed: true, doneHeight: IMPORT_DONE_HEIGHT } };
+    }
+  }
   if (state === "no-validators" && path.startsWith("/v1/state/0x0c12")) {
     return {
       key: path.slice("/v1/state/".length),
@@ -736,70 +850,199 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   return gatewayAnswer(path);
 }
 
+function validatorAnswer(url: URL, state: GatewayState) {
+  const { pathname } = url;
+  const day = Math.floor(READ.time / 86400000);
+  const northKeys = state === "no-validators" ? [] : VALIDATOR_KEYS;
+  const quietKeys = state === "no-validators" ? [] : QUIET_KEYS;
+  const identities = [
+    {
+      principalId: north.principalId,
+      wallet: north.validatorWallet,
+      keys: northKeys,
+    },
+    {
+      principalId: quiet.principalId,
+      wallet: quiet.wallets[0]!,
+      keys: quietKeys,
+    },
+  ];
+  if (pathname === `/v1/validators/days/${day}`) {
+    const after = url.searchParams.get("after") ?? "";
+    const rows = identities
+      .flatMap(({ keys, principalId }) =>
+        keys
+          .slice(0, 1)
+          .map((k) => ({ keyId: k.id, code: k.code, principalId }))
+      )
+      .sort((a, b) => a.keyId.localeCompare(b.keyId));
+    return {
+      day,
+      keys: rows.length,
+      rosterRoot: keyId(900),
+      kept: false,
+      rows: rows.filter((r) => r.keyId > after).slice(0, 1),
+    };
+  }
+  for (const { principalId, wallet, keys } of identities) {
+    const path = `/v1/identities/${principalId}/validators`;
+    const named = keys.map((k) => ({
+      keyId: k.id,
+      code: k.code,
+      status: "named",
+      share: k.share,
+      namedDay: k.day,
+    }));
+    if (pathname === path)
+      return {
+        principalId,
+        count: keys.length,
+        standsFor: { wallet, account: `0x${"0".repeat(24)}${wallet.slice(2)}` },
+        identityAccount: null,
+        wallets: [
+          {
+            wallet,
+            runs: keys.length > 0,
+            keys: named.map((k, i) => ({
+              ...k,
+              awards: i
+                ? null
+                : {
+                    lastAmount: units("122050.999"),
+                    vesting: units("8508709.25"),
+                    lastDay: day - 1,
+                    settledDay: day - 2,
+                  },
+            })),
+          },
+        ],
+      };
+    if (pathname === path + "/days")
+      return {
+        principalId,
+        from: day - 41,
+        to: day - 1,
+        held: { from: day - 5, to: day - 1 },
+        gaps: [day - 3],
+        keys: named.map((k, i) => ({
+          ...k,
+          wallet,
+          listed: i ? 0 : 3,
+          signed: i ? [] : [day - 5, day - 1],
+          missed: i ? [] : [day - 2],
+        })),
+      };
+  }
+  return undefined;
+}
+
+interface GatewayReply {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: Buffer | string;
+}
+
+const jsonReply = (status: number, data: unknown): GatewayReply => ({
+  status,
+  headers: { ...CORS, "content-type": "application/json" },
+  body: JSON.stringify(data),
+});
+
+/** The gateway's answer, in a state, to one request. */
+function gatewayReply(
+  state: GatewayState,
+  method: string,
+  url: URL,
+  unknownPaths: string[]
+): GatewayReply {
+  if (method === "OPTIONS") {
+    return {
+      status: 204,
+      headers: {
+        ...CORS,
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+      },
+      body: "",
+    };
+  }
+  const path = url.pathname.toLowerCase();
+  if (
+    state === "down" ||
+    (state === "control-down" &&
+      path === `/v1/identities/${north.principalId}/control`)
+  ) {
+    return jsonReply(503, { error: "unavailable" });
+  }
+  // A document's bytes, as the gateway serves them: raw, not in JSON.
+  const document = path.startsWith("/v1/docs/")
+    ? DOCUMENTS.get(path.slice("/v1/docs/".length))
+    : undefined;
+  if (
+    document !== undefined &&
+    (state === "profile-document" || state === "imported-document")
+  ) {
+    return {
+      status: 200,
+      headers: { ...CORS, "content-type": "application/octet-stream" },
+      body: document,
+    };
+  }
+  const validator = validatorAnswer(url, state);
+  if (validator !== undefined) {
+    return jsonReply(200, {
+      read: {
+        ...READ,
+        network: fixture.networkId,
+        at: "finalized",
+        height: READ.finalizedHeight,
+      },
+      data: validator,
+    });
+  }
+  // A state that changes a control read answers it first.
+  const control = state === "no-rules" ? undefined : controlAnswer(path);
+  const data = control === undefined ? stateAnswer(state, path) : control;
+  if (data === undefined) {
+    unknownPaths.push(`${method} ${url.pathname}`);
+  }
+  // As the chain answers: a read that finds nothing is a 404 with the
+  // route's code; one that finds something is its data with the read
+  // stamp, and a page of rows says where the next one starts.
+  if (data === undefined || data === null) {
+    return jsonReply(404, {
+      read: READ,
+      error: { code: notFoundCode(path), message: "nothing at this path" },
+    });
+  }
+  return jsonReply(
+    200,
+    LIST_ROUTES.test(path)
+      ? { read: READ, data, next: null }
+      : { read: READ, data }
+  );
+}
+
+/** Answers the browser's gateway reads in the page. */
 export async function routeIdentityPageGateway(
   page: Page,
   unknownPaths: string[],
   state: GatewayState = "fixture"
 ): Promise<void> {
-  await page.route(`${fixture.gateway}/**`, async (route: Route) => {
+  await page.route(`${GATEWAY}/**`, async (route: Route) => {
     const request = route.request();
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({
-        status: 204,
-        headers: {
-          ...CORS,
-          "access-control-allow-headers": "*",
-          "access-control-allow-methods": "GET, POST, OPTIONS",
-        },
-      });
-      return;
-    }
-    if (
-      state === "down" ||
-      (state === "control-down" &&
-        new URL(request.url()).pathname.toLowerCase() ===
-          `/v1/identities/${north.principalId}/control`)
-    ) {
-      await route.fulfill({
-        status: 503,
-        headers: CORS,
-        json: { error: "unavailable" },
-      });
-      return;
-    }
-    const url = new URL(request.url());
-    const path = url.pathname.toLowerCase();
-    // A state that changes a control read answers it first.
-    const control = state === "no-rules" ? undefined : controlAnswer(path);
-    const data = control === undefined ? stateAnswer(state, path) : control;
-    if (data === undefined) {
-      unknownPaths.push(`${request.method()} ${url.pathname}`);
-    }
-    // As the chain answers: a read that finds nothing is a 404 with the
-    // route's code; one that finds something is its data with the read
-    // stamp, and a page of rows says where the next one starts.
-    if (data === undefined || data === null) {
-      await route.fulfill({
-        status: 404,
-        headers: CORS,
-        json: {
-          read: READ,
-          error: { code: notFoundCode(path), message: "nothing at this path" },
-        },
-      });
-      return;
-    }
-    await route.fulfill({
-      headers: CORS,
-      json: LIST_ROUTES.test(path)
-        ? { read: READ, data, next: null }
-        : { read: READ, data },
-    });
+    const reply = gatewayReply(
+      state,
+      request.method(),
+      new URL(request.url()),
+      unknownPaths
+    );
+    await route.fulfill(reply);
   });
   // The document store: northlight's details document, by its CID. A
   // route added later answers first, so this one takes that path alone.
   await page.route(
-    `${fixture.gateway}/v1/docs/${NORTH_DETAILS.cid}`,
+    `${GATEWAY}/v1/docs/${NORTH_DETAILS.cid}`,
     async (route: Route) => {
       await route.fulfill({
         headers: { ...CORS, "content-type": "application/octet-stream" },
@@ -809,4 +1052,50 @@ export async function routeIdentityPageGateway(
   );
 }
 
-export const IDENTITY_PAGE_FIXTURE = fixture;
+/**
+ * Answers the gateway reads the page's own server makes, at the gateway's
+ * address, in a state, until the returned close is called. The browser's
+ * reads never reach it: the page answers those.
+ */
+export async function serveIdentityPageGateway(
+  state: GatewayState,
+  unknownPaths: string[]
+): Promise<() => Promise<void>> {
+  const port = Number(new URL(GATEWAY).port);
+  const listen = (host: string) =>
+    new Promise<Server | null>((resolve, reject) => {
+      const server = createServer((request, response) => {
+        const reply = gatewayReply(
+          state,
+          request.method ?? "GET",
+          new URL(request.url ?? "/", GATEWAY),
+          unknownPaths
+        );
+        response.writeHead(reply.status, reply.headers);
+        response.end(reply.body);
+      });
+      server.once("error", (error: NodeJS.ErrnoException) =>
+        // A machine without IPv6 answers on 127.0.0.1 alone.
+        host === "::1" && error.code === "EADDRNOTAVAIL"
+          ? resolve(null)
+          : reject(error)
+      );
+      server.listen(port, host, () => resolve(server));
+    });
+  const servers = (
+    await Promise.all([listen("127.0.0.1"), listen("::1")])
+  ).filter((server): server is Server => server !== null);
+  return async () => {
+    await Promise.all(
+      servers.map(
+        (server) =>
+          new Promise<void>((resolve) => {
+            server.closeAllConnections();
+            server.close(() => resolve());
+          })
+      )
+    );
+  };
+}
+
+export const IDENTITY_PAGE_FIXTURE = { ...fixture, gateway: GATEWAY };

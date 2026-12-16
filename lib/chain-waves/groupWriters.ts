@@ -150,6 +150,9 @@ async function raterOf(
 
 interface ChainGroupWriteInput {
   readonly payload: ApiCreateGroup;
+  readonly beforeSubmit?:
+    | ((txId: Hex, expiresAt: number | null) => void)
+    | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }
 
@@ -225,6 +228,7 @@ export async function writeChainGroupCreate(
     (actor) => groupCreate(author.principalId, actor, definition),
     walletSigning(config, wallet),
     {
+      beforeSubmit: input.beforeSubmit,
       pending: () => new ChainEntryPendingError(GROUP_PENDING, null),
       onStage: input.onStage,
       signal,
@@ -298,6 +302,7 @@ export async function writeChainGroupReplace(
       }),
     walletSigning(config, wallet),
     {
+      beforeSubmit: input.beforeSubmit,
       pending: () => new ChainEntryPendingError(GROUP_PENDING, null),
       onStage: input.onStage,
       signal,
