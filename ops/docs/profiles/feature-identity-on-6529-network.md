@@ -128,8 +128,10 @@ can't read.
 
 ## Troubleshooting
 
-- `Not enough $fake6529 to pay the fee.`: get $fake6529 for fees, and move
-  some to your identity only if **Move to identity** appears.
+- `Not enough $fake6529 to pay the fee.` From rule version 7, keep
+  $fake6529 in the wallet that pays the fee. If an older app still shows
+  **Move to identity**, do not use it. The network refuses the move and
+  can still charge a fee.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `Your wallet is on …, which isn't one of …'s wallets.`: REP, NIC, votes,
