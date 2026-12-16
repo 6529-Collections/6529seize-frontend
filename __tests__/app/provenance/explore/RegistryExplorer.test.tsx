@@ -298,6 +298,43 @@ describe("RegistryExplorer", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("opens AB5D from the independent list without adding it to 6529's deployments", async () => {
+    const registry: Address = "0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62";
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValueOnce({ status: "ok", view: view() })
+      .mockResolvedValue({ status: "ok", view: view({ registry }) });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByText("Safe, 2 of 3 signers");
+
+    const known = screen.getByRole("region", { name: "Known registries" });
+    const independent = within(
+      screen.getByRole("region", { name: "Independent registries" })
+    );
+    expect(within(known).queryByText(/AB5D/u)).not.toBeInTheDocument();
+    expect(independent.getByText(/does not imply endorsement/u)).toBeVisible();
+    const operator = independent.getByRole("link", { name: "Who runs AB5D?" });
+    expect(operator).toHaveAttribute("href", "https://ab5d.xyz/about/who/");
+    expect(operator).not.toHaveAttribute("target");
+    const entry = independent.getByRole("button", {
+      name: /^AB5D · The first 500 Art Blocks projects/u,
+    });
+    expect(entry).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(entry);
+    await waitFor(() =>
+      expect(readRegistryView).toHaveBeenLastCalledWith(
+        expect.anything(),
+        1,
+        registry
+      )
+    );
+    expect(entry).toHaveAttribute("aria-pressed", "true");
+    expect(replace).toHaveBeenCalledWith(
+      `/provenance/explore?chain=1&registry=${registry}`,
+      { scroll: false }
+    );
+  });
+
   it("lists the known registries and opens one", async () => {
     jest
       .mocked(readRegistryView)

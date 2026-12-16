@@ -71,9 +71,12 @@ registries starts with the same registry.
   does not show that what the record says is true. A second button, "Check every record on this
   page", checks the newest version of each record listed. It counts the versions that match, the
   versions that do not match, and those whose fetch failed or that the page cannot check.
-- Known registries come from `registryPins` and `legacyRegistries` in the toolkit copy. The Museum's
+- **Known registries** shows registries that 6529 deployed. The Museum's
   Sepolia test registry deployed from `v1.0.0-beta.1` is frozen and names the one deployed from
   `v1.0.0-beta.3` as its successor.
+- Under **Independent registries**, choose **AB5D** to explore the first 500 Art Blocks projects
+  on Ethereum. **Who runs AB5D?** opens the operator's site. Each operator maintains its own
+  records. A listing does not imply endorsement by the 6529 Network Museum.
 - When a read fails, the page says what failed. It names a missing contract, a contract that is not
   a registry it can read, or a failed read of the registry, its records or a record's versions. When
   the endpoint serves a chain other than the chosen network, the page stops the read and asks for an
