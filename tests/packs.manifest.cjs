@@ -553,6 +553,7 @@ const PACKS = [
     [
       "tests/social/transactions-sandbox.spec.ts",
       "tests/social/identity-confirm-renders-sandbox.spec.ts",
+      "tests/social/transactions-do-burn.spec.ts",
     ],
     {
       ...AUTH_SANDBOX_ENV,
