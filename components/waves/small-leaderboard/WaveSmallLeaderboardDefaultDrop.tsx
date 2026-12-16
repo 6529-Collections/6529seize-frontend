@@ -143,7 +143,9 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                       </span>
                     </UserProfileTooltipWrapper>
                     <div className="tw-relative">
-                      <div className="tw-flex tw-size-4 tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700">
+                      <div
+                        className={`tw-flex tw-h-4 ${drop.author.level >= 100 ? "tw-min-w-4 tw-px-[3px]" : "tw-w-4"} tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700`}
+                      >
                         <span className="tw-text-[9px] tw-text-iron-200">
                           {drop.author.level}
                         </span>

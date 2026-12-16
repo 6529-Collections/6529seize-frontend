@@ -25,6 +25,9 @@ export interface ShareImageInclude {
 /** Width in CSS pixels; the PNG is rendered at twice this. */
 export const SHARE_IMAGE_WIDTH = 540;
 const MAX_TEXT_CHARS = 1200;
+// Levels have no top. From level 100 the digits don't fit the level circle,
+// so the badge keeps its height and font and grows sideways into a pill.
+const WIDE_LEVEL_BADGE_CLASSES = "tw-min-w-[19px] tw-px-1";
 
 function firstImage(drop: ExtendedDrop) {
   for (const part of drop.parts) {
@@ -142,7 +145,13 @@ const ShareDropsImageCard = forwardRef<
               <div className="tw-min-w-0 tw-flex-1">
                 <p className="tw-m-0 tw-flex tw-items-center tw-gap-1.5 tw-text-sm">
                   <span className="tw-truncate tw-font-semibold">{handle}</span>
-                  <span className="tw-flex tw-size-[19px] tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-[1.5px] tw-border-solid tw-border-[#3CCB7F] tw-text-[9px] tw-font-bold tw-text-[#3CCB7F]">
+                  <span
+                    className={`tw-flex tw-h-[19px] tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-[1.5px] tw-border-solid tw-border-[#3CCB7F] tw-text-[9px] tw-font-bold tw-text-[#3CCB7F] ${
+                      drop.author.level >= 100
+                        ? WIDE_LEVEL_BADGE_CLASSES
+                        : "tw-w-[19px]"
+                    }`}
+                  >
                     {drop.author.level}
                   </span>
                   {timeLabel && (
