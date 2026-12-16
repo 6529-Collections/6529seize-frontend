@@ -137,13 +137,19 @@ as missed. If a read fails, choose **Try again** when available.
 ## Read the History tab
 
 The History tab lists network transactions from newest to oldest. Each
-final rating shows the value set at that time. For example, changing
+successful rating shows the value set at that time. For example, changing
 40,000 REP to 50,000 REP leaves two transactions. The current rating is
 50,000 REP. On the Identity tab, use **REP**, then **Received** or
 **Given**, for current ratings.
 
-Check the result before treating a rating as final. Failed changes did not
-apply. A transaction waiting for a final result can still change.
+**In a block** means the network has applied the transaction. You can see
+its effect on REP and NIC without reloading the page. **Failed in this block**
+means the network refused the change. Both results can change if the network
+replaces the block. The open page checks for updates every two seconds and
+rereads the totals and details when the block changes. **Final** means the
+network has confirmed the result. If a read fails, the last figures can
+remain on screen until the next successful read. When the profile shows
+totals from the last final block, newer ratings may be missing.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
 answer, choose **Try again** if the button appears. After a successful

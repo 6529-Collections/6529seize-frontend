@@ -61,6 +61,13 @@ export function useProxyTdhWrite(principalId: Hex | null) {
     for (const key of [
       QueryKey.PROXY_TDH,
       QueryKey.CHAIN_IDENTITY,
+      QueryKey.PROFILE,
+      QueryKey.PROFILE_LOGS,
+      QueryKey.REP_OVERVIEW,
+      QueryKey.CIC_OVERVIEW,
+      QueryKey.REP_CATEGORIES,
+      QueryKey.PROFILE_REP_CATEGORY_CONTRIBUTORS,
+      "REP_CONTRIBUTORS",
       QueryKey.PROFILE_REP_RATINGS,
       QueryKey.WAVE_REP_RATING,
       QueryKey.PROFILE_RATING_LIST,

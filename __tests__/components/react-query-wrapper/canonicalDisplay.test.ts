@@ -1,0 +1,87 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+jest.mock("@/lib/chain-identity/config", () => ({
+  getChainGatewayUrl: () => "https://gateway.example.test",
+}));
+jest.mock("@/config/env", () => ({
+  publicEnv: { NEXT_PUBLIC_CHAIN_NETWORK_ID: "0x" + "aa".repeat(32) },
+}));
+const status = (root: string, finalized = 12) => ({
+  ready: true,
+  head: {
+    network: "0x" + "aa".repeat(32),
+    height: 15,
+    root: "0x" + root.repeat(32),
+  },
+  finalized: { height: finalized },
+});
+const tick = () => jest.advanceTimersByTimeAsync(2000);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+it("updates the open recipient and visitor views without an outgoing write, then rolls back a replacement block", async () => {
+  const client = new QueryClient();
+  let value = 5;
+  const read = jest.fn().mockResolvedValue(status("bb"));
+  const keys = [
+    [QueryKey.PROFILE, "alice"],
+    [QueryKey.CIC_OVERVIEW, "alice"],
+    [QueryKey.REP_OVERVIEW, "alice"],
+    [QueryKey.PROFILE_LOGS, "alice"],
+    [QueryKey.REP_CATEGORIES, "alice"],
+    [QueryKey.CHAIN_IDENTITY, "identity-page", "history", "alice"],
+    [QueryKey.CHAIN_IDENTITY, "rating-allowance", "alice"],
+    [QueryKey.WAVE_POLLS, "abc"],
+  ];
+  const observe = (queryKey: readonly unknown[]) =>
+    new QueryObserver(client, {
+      queryKey,
+      queryFn: async () => value,
+      initialData: 5,
+      staleTime: Infinity,
+      gcTime: Infinity,
+    }).subscribe(() => undefined);
+  const off = keys.map(observe);
+  client.setQueryData([QueryKey.PROFILE, "inactive"], 5);
+  const unrelated = observe(["ethereum"]);
+  const stop = followCanonicalDisplay(client, read);
+  await tick();
+  value = 125;
+  await tick();
+  expect(client.getQueryData(keys[0]!)).toBe(5);
+  read.mockResolvedValue(status("cc"));
+  await tick();
+  for (const key of keys) expect(client.getQueryData(key)).toBe(125);
+  expect(client.getQueryData(["ethereum"])).toBe(5);
+  expect(client.getQueryData([QueryKey.PROFILE, "inactive"])).toBe(5);
+  value = 5;
+  read
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ ...status("dd"), ready: false })
+    .mockResolvedValueOnce({
+      ...status("dd"),
+      head: { ...status("dd").head, network: "0x" + "ff".repeat(32) },
+    });
+  await tick();
+  await tick();
+  await tick();
+  for (const key of keys) expect(client.getQueryData(key)).toBe(125);
+  read.mockResolvedValue(status("dd"));
+  await tick();
+  for (const key of keys) expect(client.getQueryData(key)).toBe(5);
+  value = 6;
+  read.mockResolvedValue(status("dd", 13));
+  await tick();
+  for (const key of keys) expect(client.getQueryData(key)).toBe(6);
+  off.forEach((dispose) => dispose());
+  read.mockClear();
+  await tick();
+  expect(read).not.toHaveBeenCalled();
+  unrelated();
+  stop?.();
+  client.clear();
+});

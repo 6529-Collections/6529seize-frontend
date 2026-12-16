@@ -220,3 +220,15 @@ describe("what the page shows until 6529.io's index reads the block", () => {
     }
   });
 });
+
+it("rereads a linked Wave immediately without waiting on the index", async () => {
+  jest.useFakeTimers();
+  try {
+    const refresh = jest.fn();
+    scheduleIndexRefresh(refresh);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});

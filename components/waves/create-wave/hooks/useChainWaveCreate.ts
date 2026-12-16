@@ -2,6 +2,7 @@
 
 import "@/i18n/namespaces/chain-identity";
 import { useContext, useEffect, useRef, useState } from "react";
+import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
@@ -166,6 +167,7 @@ export function useChainWaveCreate() {
   const wagmiConfig = useContext(WagmiContext);
   const signer = useChainSigner();
   const inDesktop = useIsDesktopBrowserWallet();
+  const [waveReceipt, setWaveReceipt] = useState<Hex | null>(null);
   const [stage, setFormStage] = useState<ChainWaveCreateStage | null>(null);
   const mounted = useRef(true);
   const listing = useRef<AbortController | null>(null);
@@ -305,15 +307,17 @@ export function useChainWaveCreate() {
         inDesktop,
         onStage: (next) => setStage(formStage(next)),
       });
+      if (mounted.current) setWaveReceipt(receipt.waveId);
       setStage("in_block");
       const opened = await waitForWave(receipt.waveId);
       return { kind: "made", waveId: receipt.waveId, opened };
     } catch (caught) {
       return await unmadeResult(locale, caught);
     } finally {
+      if (mounted.current) setWaveReceipt(null);
       setStage(null);
     }
   };
 
-  return { create, stage };
+  return { create, stage, waveReceipt };
 }

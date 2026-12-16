@@ -323,7 +323,7 @@ export default function RepCategoryDetails({
         signal,
       }),
     initialPageParam: 1,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
     getNextPageParam: (page) => (page.next ? page.page + 1 : undefined),
   });
   const items = useMemo(
@@ -474,7 +474,7 @@ export default function RepCategoryDetails({
                       handleOrWallet:
                         row.profile.handle ?? row.profile.primary_address,
                     }),
-                    staleTime: 5 * 60 * 1000,
+                    staleTime: 0,
                   }),
                   row.profile.handle ?? row.profile.primary_address
                 ),

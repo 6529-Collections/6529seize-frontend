@@ -55,6 +55,7 @@ jest.mock("@/services/api/wave-drops-v2-api", () => ({
 
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: jest.fn(() => false),
+  useChainWavesActive: jest.fn(() => false),
   usePollClosedByMove: jest.fn(() => null),
 }));
 jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({

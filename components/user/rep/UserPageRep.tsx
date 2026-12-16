@@ -100,7 +100,7 @@ export default function UserPageRep({
     !!profile.id && !!user && viewer !== PENDING_PROFILE_QUERY_VIEWER;
   const canLoadGivenRep = canLoadRatings && repDirection === "given";
 
-  const { data: repOverview, isFetching: isFetchingOverview } = useQuery({
+  const { data: repOverview, isLoading: isLoadingOverview } = useQuery({
     ...repOverviewQueryOptions(user, "incoming", viewer),
     enabled: canLoadRatings,
   });
@@ -109,7 +109,7 @@ export default function UserPageRep({
     enabled: canLoadRatings,
   });
 
-  const { data: repOverviewGiven, isFetching: isFetchingOverviewGiven } =
+  const { data: repOverviewGiven, isLoading: isLoadingOverviewGiven } =
     useQuery({
       ...repOverviewQueryOptions(user, "outgoing", viewer),
       enabled: canLoadGivenRep,
@@ -153,8 +153,8 @@ export default function UserPageRep({
   const activeLoading =
     viewer === PENDING_PROFILE_QUERY_VIEWER ||
     (repDirection === "received"
-      ? isFetchingOverview || repCategoriesQuery.isFetching
-      : isFetchingOverviewGiven || repCategoriesGivenQuery.isFetching);
+      ? isLoadingOverview || repCategoriesQuery.isLoading
+      : isLoadingOverviewGiven || repCategoriesGivenQuery.isLoading);
 
   const handleShowMore = useCallback(() => {
     const nextVisibleCounts = {

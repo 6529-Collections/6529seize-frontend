@@ -1,3 +1,4 @@
+import { reportNetworkDisplay } from "./network-display";
 import { publicEnv } from "@/config/env";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { recordMobileLaunchApiRequest } from "@/utils/monitoring/mobileLaunchTiming";
@@ -417,7 +418,11 @@ const executeApiRequest = async <T>({
       return handleApiError(res, errorMode);
     }
 
-    return await parseApiResponse<T>(res, url, parseJson);
+    const data = await parseApiResponse<T>(res, url, parseJson);
+    if (method === "GET" && typeof window !== "undefined") {
+      reportNetworkDisplay(url, res.headers?.get?.("X-6529-Display"));
+    }
+    return data;
   } catch (error) {
     status = getErrorStatus(status, error);
     throw normalizeFetchError(error, url);
@@ -437,6 +442,26 @@ function getRequestTimingNow(): number {
     return globalThis.performance.now();
   }
   return Date.now();
+}
+
+// A cached GET can outlive its block, even if the next block has the same height.
+export function isCanonicalDisplayEndpoint(endpoint: string): boolean {
+  const path = endpoint.split("?")[0] ?? "";
+  return (
+    path === "profile-logs" ||
+    /^identities\/[^/]+(?:\/activity)?$/.test(path) ||
+    /^profiles\/[^/]+\/(rep|cic)\//.test(path) ||
+    /^(?:v[23]\/)?waves\/[^/]+\/(?:polls|leaderboard|voters|decisions|rep)(?:\/|$)/.test(
+      path
+    ) ||
+    /^v2\/waves\/(?:active-votes|profile-activity\/[^/]+)$/.test(path) ||
+    /^v3\/waves\/[^/]+\/competitions\/[^/]+\/(?:leaderboard|activity)$/.test(
+      path
+    ) ||
+    /^v2\/drops\/[^/]+(?:\/(?:poll\/voters|votes(?:\/logs)?|vote-summary))?$/.test(
+      path
+    )
+  );
 }
 
 export const commonApiFetch = async <T, U = Record<string, string>>(param: {
@@ -473,7 +498,9 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
     ),
     signal: param.signal,
     errorMode: param.errorMode ?? "legacy-string",
-    cache: param.cache,
+    cache: isCanonicalDisplayEndpoint(param.endpoint)
+      ? "no-store"
+      : param.cache,
   });
 };
 

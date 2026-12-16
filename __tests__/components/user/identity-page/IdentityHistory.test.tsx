@@ -233,3 +233,23 @@ it("respects focus moved elsewhere while retrying the first page", async () => {
   expect(await screen.findByText("Received")).toBeInTheDocument();
   expect(outside).toHaveFocus();
 });
+
+it("shows the received rating before finality and distinguishes a refused edit", async () => {
+  const success = {
+    ...rating,
+    state: "in_block",
+    block: { ...rating.block, final: false },
+  };
+  get.mockResolvedValue(
+    page({
+      transactions: [
+        success,
+        { ...success, id: id("ee"), result: { ok: false }, state: "failed" },
+      ],
+    })
+  );
+  show();
+  expect(await screen.findByText("In a block")).toBeInTheDocument();
+  expect(screen.getByText("Received")).toBeInTheDocument();
+  expect(screen.getByText("Failed in this block")).toBeInTheDocument();
+});

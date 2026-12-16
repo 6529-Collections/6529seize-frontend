@@ -18,14 +18,18 @@ import { preserveAuthenticatedPollVote } from "@/helpers/waves/poll-vote-reconci
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   usePollClosedByMove,
+  useChainWavesActive,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { t } from "@/i18n/messages";
-import { voteDropPollV2 } from "@/services/api/wave-drops-v2-api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchDropV2ById,
+  voteDropPollV2,
+} from "@/services/api/wave-drops-v2-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type SyntheticEvent,
   useCallback,
@@ -200,7 +204,27 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   const [localPollOverride, setLocalPollOverride] =
     useState<LocalPollOverride | null>(null);
   const localPoll = getLocalPoll(localPollOverride, drop.poll);
-  const shownPoll = localPoll ?? drop.poll;
+  const live = useChainWavesActive();
+  const totals = useQuery({
+    queryKey: [
+      QueryKey.DROP,
+      "chain-poll",
+      drop.id,
+      connectedProfile?.id,
+      activeProfileProxy?.id,
+    ],
+    queryFn: async ({ signal }) =>
+      (await fetchDropV2ById(drop.id, signal)).poll ?? null,
+    enabled: live && !!drop.poll && !drop.id.startsWith("temp-"),
+    retry: false,
+  });
+  // The site controls eligibility. Only replace counts for the same poll.
+  const shownPoll = useMemo(() => {
+    const base = localPoll ?? drop.poll;
+    const fresh = totals.data;
+    if (!live || !base || !fresh || base.id !== fresh.id) return base;
+    return { ...base, options: fresh.options };
+  }, [live, localPoll, drop.poll, totals.data]);
   // A poll still open when its wave moved was closed then on the 6529
   // Network, whatever 6529.io's copy says: it shows as closed at the freeze.
   const closedByMoveMs = usePollClosedByMove(shownPoll, drop.created_at);
@@ -277,6 +301,13 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
       );
       const refresh = () =>
         Promise.all([
+          ...(chainWriters
+            ? [
+                queryClient.invalidateQueries({
+                  queryKey: [QueryKey.DROP, "chain-poll", drop.id],
+                }),
+              ]
+            : []),
           queryClient.invalidateQueries({
             queryKey: [QueryKey.DROP_POLL_VOTERS],
           }),
@@ -284,8 +315,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
             queryKey: [QueryKey.WAVE_POLLS],
           }),
         ]);
-      // On the 6529 Network, 6529.io's index shows the ballot once it has
-      // read the block; a refetch now would show the old counts.
+      // Read counts immediately. Attribution may follow later.
       if (chainWriters) {
         scheduleIndexRefresh(refresh);
       } else {

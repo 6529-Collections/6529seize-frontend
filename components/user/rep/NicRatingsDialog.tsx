@@ -181,7 +181,7 @@ function RatingsList({
   const identities = useQueries({
     queries: targets.map((target) => ({
       ...getIdentityQueryOptions({ handleOrWallet: target.identity }),
-      staleTime: 5 * 60 * 1000,
+      staleTime: 0,
     })),
   });
   // The allowance belongs to the rater, so changing list order needs no new read.
@@ -281,7 +281,7 @@ function RatingsList({
           profile: withRatingRecipientIdentity(
             await queryClient.fetchQuery({
               ...getIdentityQueryOptions({ handleOrWallet: draft.identity }),
-              staleTime: 5 * 60 * 1000,
+              staleTime: 0,
             }),
             draft.identity
           ),

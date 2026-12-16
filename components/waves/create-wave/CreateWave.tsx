@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import WaveReceipt from "./WaveReceipt";
 import isEqual from "lodash/isEqual";
 import { usePathname } from "next/navigation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -232,6 +233,7 @@ export default function CreateWave({
   const {
     submitting,
     chainStage,
+    waveReceipt,
     desktopUnsupported,
     showDropError,
     onHaveDropToSubmitChange,
@@ -386,9 +388,13 @@ export default function CreateWave({
   ) {
     footerNote = (
       <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
-        {chainStage === null
-          ? t(locale, "chainIdentity.waves.create.onChainNote")
-          : chainWaveCreateStageWords(locale, chainStage)}
+        {waveReceipt ? (
+          <WaveReceipt waveId={waveReceipt} />
+        ) : chainStage === null ? (
+          t(locale, "chainIdentity.waves.create.onChainNote")
+        ) : (
+          chainWaveCreateStageWords(locale, chainStage)
+        )}
       </output>
     );
   }

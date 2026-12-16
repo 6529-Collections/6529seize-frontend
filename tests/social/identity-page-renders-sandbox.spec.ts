@@ -394,7 +394,11 @@ async function smallText(page: Page, selector: string): Promise<string[]> {
   }, selector);
 }
 
-async function routeIdentityPageApi(page: Page, baseURL: string | undefined) {
+async function routeIdentityPageApi(
+  page: Page,
+  baseURL: string | undefined,
+  transform?: (url: URL, body: unknown) => unknown
+) {
   const origin = getSandboxApiOrigin(baseURL);
   await page.route(`${origin}/api/**`, async (route) => {
     const request = route.request();
@@ -422,7 +426,7 @@ async function routeIdentityPageApi(page: Page, baseURL: string | undefined) {
         "access-control-allow-origin": new URL(baseURL!).origin,
         "access-control-allow-credentials": "true",
       },
-      json: body,
+      json: transform ? transform(url, body) : body,
     });
   });
 }
@@ -1273,3 +1277,109 @@ test.describe("the page's first HTML", () => {
     }
   });
 });
+
+for (const viewer of ["recipient", "visitor"]) {
+  test(`canonical block updates the open profile for a ${viewer}`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.route("**/*", (route) =>
+      LOCAL_HOSTS.has(new URL(route.request().url()).hostname)
+        ? route.fallback()
+        : route.abort("blockedbyclient")
+    );
+    let root = "aa";
+    let delta = 0;
+    let samples = 0;
+    await routeIdentityPageApi(page, baseURL, (url, payload) => {
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        url.searchParams.get("direction") === "outgoing"
+      )
+        return payload;
+      const body = payload as Record<string, unknown>;
+      if (
+        url.pathname.startsWith("/api/identities/") &&
+        body["handle"] === north.handle
+      )
+        return { ...body, rep: 4952507 + delta, cic: 2818500 + delta };
+      if (url.pathname.endsWith("/rep/overview"))
+        return { ...body, total_rep: 4952507 + delta };
+      if (url.pathname.endsWith("/cic/overview"))
+        return { ...body, total_cic: 2818500 + delta };
+      if (
+        delta &&
+        url.pathname.endsWith("/rep/categories") &&
+        Array.isArray(body["data"])
+      )
+        return {
+          ...body,
+          data: [
+            {
+              category: "Block example",
+              total_rep: delta,
+              contributor_count: 1,
+              authenticated_user_contribution: null,
+              top_contributors: [],
+            },
+            ...body["data"],
+          ],
+        };
+      return body;
+    });
+    await routeIdentityPageGateway(page, []);
+    await page.route(fixture.gateway + "/v1/status", (route) => {
+      samples++;
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          data: {
+            ready: true,
+            head: {
+              network: fixture.networkId,
+              height: 2411,
+              root: "0x" + root.repeat(32),
+            },
+            finalized: { height: 2408 },
+          },
+        },
+      });
+    });
+    await hideNextDevOverlay(context);
+    if (viewer === "recipient") await seedSession(context, north.primary);
+    else await seedSignedOut(context);
+    await page.goto("/" + north.handle, { timeout: 240_000 });
+    await settle(page);
+    const header = page.locator('[aria-labelledby="profile-heading"]');
+    await expect(header).toContainText("4,952,507");
+    await expect.poll(() => samples, { timeout: 10000 }).toBeGreaterThan(0);
+    const detail = page.getByRole("button", {
+      name: "Open REP category Block example",
+      exact: true,
+    });
+    await expect(detail).toHaveCount(0);
+    for (const change of [
+      { key: "bb", value: 125 },
+      { key: "cc", value: 0 },
+    ]) {
+      const started = Date.now();
+      root = change.key;
+      delta = change.value;
+      await expect(header).toContainText(delta ? "4,952,632" : "4,952,507", {
+        timeout: 10000,
+      });
+      await expect(header).toContainText(delta ? "2,818,625" : "2,818,500");
+      await expect(detail).toBeVisible({ visible: delta !== 0 });
+      writeIndex(
+        `canonical ${viewer} delta=${delta} visible in ${Date.now() - started}ms`
+      );
+      await page.screenshot({
+        path: path.join(RENDER_DIR, `canonical-${viewer}-${delta}.png`),
+      });
+    }
+  });
+}

@@ -71,7 +71,7 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
   const locale = useBrowserLocale();
   const model = recordModel({
     source: row.source,
-    state: row.state,
+    state: row.state === "refused" ? "failed" : row.state,
     locale,
     schemas: [],
     currency: row.currency,
@@ -86,7 +86,8 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
     >
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-sm">
         <span className="tw-font-semibold tw-text-iron-100">{label}</span>
-        {row.direction && row.state === "final" ? (
+        {row.direction &&
+        (row.state === "final" || row.state === "in_block") ? (
           <span className="tw-rounded-md tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-200">
             {t(locale, `identityPage.history.${row.direction}`)}
           </span>
@@ -112,7 +113,11 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-[13px] tw-text-iron-400">
         <time dateTime={new Date(row.time).toISOString()}>{date}</time>
         <span
-          className={row.state === "failed" ? "tw-text-red-300" : undefined}
+          className={
+            row.state === "failed" || row.state === "refused"
+              ? "tw-text-red-300"
+              : undefined
+          }
         >
           {t(locale, `identityPage.history.${row.state}`)}
         </span>
@@ -135,8 +140,8 @@ function HistoryList({
       readHistory(principal, pageParam, signal),
     initialPageParam: null as HistoryCursor | null,
     getNextPageParam: (_, pages) => historyView(pages).next,
-    staleTime: 30000,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: false,
   });
   const focusAfterRetry = useRef(false);

@@ -531,8 +531,17 @@ export const chainGateway = {
   getStatus: (signal?: AbortSignal) =>
     request<
       | {
-          readonly finalized?: { readonly network?: Hex };
-          readonly head?: { readonly network?: Hex };
+          readonly ready?: boolean;
+          readonly finalized?: {
+            readonly network?: Hex;
+            readonly height?: number;
+            readonly root?: Hex;
+          };
+          readonly head?: {
+            readonly network?: Hex;
+            readonly height?: number;
+            readonly root?: Hex;
+          };
           readonly ruleVersion?: number | null;
         }
       | undefined
@@ -570,7 +579,12 @@ export const chainGateway = {
     request<unknown>("GET", `/v1/identities/${lower(principalId)}/txs`, {
       signal,
       bare: true,
-      query: { limit: 10, after, height },
+      query: {
+        at: height === undefined ? "head" : undefined,
+        limit: 10,
+        after,
+        height,
+      },
     }),
 
   getIdentityValidators: (principalId: Hex, signal?: AbortSignal) =>

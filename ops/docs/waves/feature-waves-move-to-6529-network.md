@@ -159,8 +159,13 @@ Votes, poll ballots and wave REP:
 - The key signs a change on its own only when its fee is at most 20 times
   what the change costs at the 6529 Network's lowest fees. Above that, a
   toast says the fee and the wallet signs the change instead.
-- The control waits until a block holds the change, then shows it. Totals on
-  the page follow once 6529.io's index reads the block.
+- A completed block can change the totals on an open leaderboard or poll
+  before the block is final. If the network replaces the block, the page
+  reads the totals again. Voter names can appear later, when 6529.io links
+  the votes to profiles.
+- When you create a wave, the form shows its network ID while 6529.io
+  prepares the listing. A receipt alone does not open the wave or grant
+  access to its contents.
 - A wallet with no identity on the 6529 Network, or an entry, wave or poll the
   network doesn't hold, gets a message saying so; nothing is sent. Once the
   identity page takes changes, the no-identity message links to it.

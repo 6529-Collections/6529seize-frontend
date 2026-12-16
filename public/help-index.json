@@ -4662,6 +4662,7 @@
         "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
         "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
         "Hovering, tapping or focusing the badge with the keyboard shows the earliest validator record 6529 has for that identity, for example Validator on record since November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
+        "On a profile, History shows successful 6529 Network transactions as In a block before they are final. Failed in this block means the network refused the change. If the network replaces a block, the latest REP and NIC totals and details can change. Open profiles check for changes automatically.",
         "The profile header also shows the validator date. It follows On 6529.io since and On the chain since when those dates are available.",
         "The date is the earliest UTC day 6529 has on record for the identity or its linked wallets. Pausing and returning does not reset it.",
         "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator on record since text.",
