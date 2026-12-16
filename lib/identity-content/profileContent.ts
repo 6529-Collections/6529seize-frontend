@@ -283,6 +283,35 @@ async function readCapped(
   return out;
 }
 
+// REST API Gateway delivers JSON. Bound both the transport envelope
+// and the decoded image, including when there is no Content-Length.
+const MAX_BASE64 = 4 * Math.ceil(IMAGE_MAX_BYTES / 3);
+async function readImageEnvelope(
+  response: Response
+): Promise<Uint8Array | null> {
+  const bytes = await readCapped(response, MAX_BASE64 + 64);
+  if (!bytes) return null;
+  try {
+    const result: unknown = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+    );
+    if (typeof result !== "object" || result === null || !("data" in result))
+      return null;
+    const data = result.data;
+    if (
+      typeof data !== "string" ||
+      data.length > MAX_BASE64 ||
+      data.length % 4 !== 0
+    )
+      return null;
+    const raw = atob(data);
+    if (raw.length > IMAGE_MAX_BYTES || btoa(raw) !== data) return null;
+    return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reads a document image from 6529's identity content service, and
  * keeps it only when it is at most 1 MiB, its sha256 is the CID's and its
@@ -302,10 +331,10 @@ export async function readContentImage(
     return { kind: "missing" };
   }
   const response = await fetch(
-    `${IDENTITY_IMAGE_BASE}/${cid.text}?format=raw`,
+    `${IDENTITY_IMAGE_BASE}/${cid.text}?format=base64`,
     {
       credentials: "omit",
-      headers: { Accept: "application/octet-stream" },
+      headers: { Accept: "application/json" },
       redirect: "error",
       cache: "no-store",
       signal: signal ?? null,
@@ -317,7 +346,7 @@ export async function readContentImage(
   if (!response.ok) {
     return { kind: "missing" };
   }
-  const bytes = await readCapped(response, IMAGE_MAX_BYTES);
+  const bytes = await readImageEnvelope(response);
   const type = bytes === null ? null : imageTypeOf(bytes);
   if (bytes === null || type === null || !bytesMatchCid(bytes, cid)) {
     return { kind: "missing" };

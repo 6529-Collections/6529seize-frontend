@@ -372,13 +372,20 @@ describe("readIdentityContent", () => {
 
 describe("document images", () => {
   const fetchMock = jest.fn();
-  const answer = (status: number, body: Uint8Array = new Uint8Array()) => ({
-    ok: status >= 200 && status < 300,
-    status,
-    headers: { get: () => String(body.length) },
-    body: null,
-    arrayBuffer: async () => body.slice().buffer,
-  });
+  const envelope = (bytes: Uint8Array) =>
+    new TextEncoder().encode(
+      JSON.stringify({ data: Buffer.from(bytes).toString("base64") })
+    );
+  const answer = (status: number, bytes: Uint8Array = new Uint8Array()) => {
+    const body = envelope(bytes);
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      headers: { get: () => String(body.length) },
+      body: null,
+      arrayBuffer: async () => body.slice().buffer,
+    };
+  };
 
   beforeEach(() => {
     globalThis.fetch = fetchMock;
@@ -395,7 +402,7 @@ describe("document images", () => {
     expect(image.kind).toBe("shown");
     expect(image.kind === "shown" && image.blob.type).toBe("image/png");
     expect(fetchMock).toHaveBeenCalledWith(
-      `https://api.example/api/identity-content/${PICTURE.text}?format=raw`,
+      `https://api.example/api/identity-content/${PICTURE.text}?format=base64`,
       expect.objectContaining({ credentials: "omit" })
     );
   });
@@ -485,7 +492,7 @@ describe("document images", () => {
 
   it("reads a streamed image of exactly 1 MiB with no length given", async () => {
     const exact = pngOf(1_048_576);
-    fetchMock.mockResolvedValue(streamed(exact).response);
+    fetchMock.mockResolvedValue(streamed(envelope(exact)).response);
     const image = await readContentImage(contentCidOf(exact), EMPTY_BLOCK_LIST);
     expect(image.kind).toBe("shown");
     expect(image.kind === "shown" && image.blob.size).toBe(1_048_576);
@@ -493,20 +500,29 @@ describe("document images", () => {
 
   it("stops reading a streamed image at one byte over 1 MiB, with no length given", async () => {
     const over = pngOf(1_048_577);
-    const { response, cancel } = streamed(over);
+    const { response } = streamed(envelope(over));
     fetchMock.mockResolvedValue(response);
     await expect(
       readContentImage(contentCidOf(over), EMPTY_BLOCK_LIST)
     ).resolves.toEqual({ kind: "missing" });
+  });
+  it("stops an oversized JSON stream before decoding", async () => {
+    const { response, cancel } = streamed(
+      new Uint8Array(4 * Math.ceil(1048576 / 3) + 65)
+    );
+    fetchMock.mockResolvedValue(response);
+    await expect(readContentImage(PICTURE, EMPTY_BLOCK_LIST)).resolves.toEqual({
+      kind: "missing",
+    });
     expect(cancel).toHaveBeenCalled();
   });
 
-  it("refuses an image whose declared length is over 1 MiB before reading it", async () => {
+  it("refuses an image whose declared length exceeds the JSON limit before reading it", async () => {
     const read = jest.fn();
     fetchMock.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: { get: () => "1048577" },
+      headers: { get: () => String(4 * Math.ceil(1048576 / 3) + 65) },
       body: { getReader: read },
     });
     await expect(readContentImage(PICTURE, EMPTY_BLOCK_LIST)).resolves.toEqual({
