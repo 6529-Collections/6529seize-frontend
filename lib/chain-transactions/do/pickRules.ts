@@ -1,5 +1,7 @@
 import type { Hex } from "viem";
 
+import type { CeType } from "@/lib/chain/codec/schema";
+
 import type { DoBody, DoChoice, DoMany, DoPickItem, DoSigner } from "./entry";
 
 /**
@@ -133,6 +135,13 @@ const oneBit = (value: number): boolean =>
   Number.isSafeInteger(value) &&
   value > 0 &&
   (BigInt(value) & (BigInt(value) - 1n)) === 0n;
+
+/**
+ * How many bits a flags field of `type` holds: a uint's size (a u8's is
+ * 8); none for any other type, so every bit is too big for it.
+ */
+export const flagsWidth = (type: CeType): number =>
+  type.kind === "uint" ? type.bits : 0;
 
 /**
  * The entry's own mistakes in a flags field's bits: none given, a value
