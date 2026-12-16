@@ -6,6 +6,7 @@ import {
   getProfileWave,
   type ApiProfileWaveResponse,
 } from "@/services/api/profile-wave-api";
+import { nativeProfileCurationAvailable } from "@/lib/identity-move/editGuard";
 import { checkedWaveName } from "@/lib/chain-waves/waveCreateDocument";
 import { getOnlyMeGroupDescription } from "@/components/waves/create-wave/services/waveGroupService";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -40,6 +41,7 @@ export class CurationSetupIssue extends Error {
       | "storage"
       | "changed"
       | "busy"
+      | "paused"
       | "desktop"
   ) {
     super(issue);
@@ -298,6 +300,7 @@ async function checkSelection(
 async function complete(setup: Setup) {
   const { assertCurrent, step, profile } = setup;
   assertCurrent();
+  if (!nativeProfileCurationAvailable()) throw new CurationSetupIssue("paused");
   step("permissions");
   const prior = loadCurationProgress(profile);
   await checkSelection(setup, prior);

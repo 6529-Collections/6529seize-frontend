@@ -222,11 +222,21 @@ test.describe("Profile Curation on the network @auth @local-only", () => {
   }) => {
     const candidate = `0x${"ab".repeat(32)}`;
     const writes: string[] = [];
+    const requests: unknown[] = [];
     await page.route("**/api/profiles/*/wave", (route) => {
-      if (route.request().method() !== "GET")
+      if (route.request().method() === "POST") {
         writes.push(route.request().method());
+        requests.push(route.request().postDataJSON());
+        return route.fulfill({
+          status: 409,
+          json: { code: "PROFILE_WAVE_CHANGED", error: "Selection changed" },
+        });
+      }
       return route.fulfill({
-        json: { profile_wave_id: null, profile_curation_id: null },
+        json: {
+          profile_wave_id: writes.length ? WAVE : null,
+          profile_curation_id: null,
+        },
       });
     });
     const source = {
@@ -270,6 +280,30 @@ test.describe("Profile Curation on the network @auth @local-only", () => {
       dialog.getByRole("button", { name: "My Network picks" })
     ).toBeVisible();
     expect(writes).toEqual([]);
+    await dialog.getByRole("button", { name: "My Network picks" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(requests).toEqual([
+      {
+        wave_id: candidate,
+        profile_curation_id: "network-picks",
+        expected_profile_wave_id: null,
+        expected_profile_curation_id: null,
+      },
+    ]);
+    expect(writes).toEqual(["POST"]);
+    await page.getByRole("button", { name: "Set active", exact: true }).click();
+    const replacement = page.getByRole("dialog", {
+      name: "Replace your profile selection?",
+    });
+    await expect(
+      replacement.getByRole("heading", {
+        name: "Replace your profile selection?",
+      })
+    ).toBeVisible();
+    await expect(replacement.getByText(/ending in 000529/)).toBeVisible();
+    await replacement.getByRole("button", { name: "Cancel" }).click();
+    await expect(replacement).toHaveCount(0);
+    expect(writes).toEqual(["POST"]);
   });
 
   test("opens the profile Curation setup and restores the same signed request after a reload", async ({

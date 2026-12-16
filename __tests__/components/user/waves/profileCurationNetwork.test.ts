@@ -15,8 +15,12 @@ import {
 import { createdWaveId } from "@/lib/chain-waves/waveCreateOps";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
 import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
+import { nativeProfileCurationAvailable } from "@/lib/identity-move/editGuard";
 import { getProfileWave } from "@/services/api/profile-wave-api";
 
+jest.mock("@/lib/identity-move/editGuard", () => ({
+  nativeProfileCurationAvailable: jest.fn(),
+}));
 jest.mock("@/services/api/common-api", () => ({
   commonApiFetch: jest.fn(),
   getStructuredApiErrorStatus: (error: { status?: number }) => error.status,
@@ -96,6 +100,7 @@ const post = commonApiPost as jest.Mock;
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(nativeProfileCurationAvailable).mockReturnValue(true);
   localStorage.clear();
   (identityOfWallet as jest.Mock).mockResolvedValue({ principalId: principal });
   jest.mocked(getProfileWave).mockResolvedValue(empty);
@@ -243,6 +248,13 @@ it("preserves a different tab's Wave receipt when signing overlaps", async () =>
   await expect(run()).rejects.toMatchObject({ issue: "busy" });
   expect(loadCurationProgress(profile)?.wave?.txId).toBe(concurrent);
   expect(setup.finish).not.toHaveBeenCalled();
+});
+
+it("charges nothing when the Network profile preference is not open", async () => {
+  jest.mocked(nativeProfileCurationAvailable).mockReturnValueOnce(false);
+  await expect(run()).rejects.toMatchObject({ issue: "paused" });
+  expect(createGroup).not.toHaveBeenCalled();
+  expect(createWave).not.toHaveBeenCalled();
 });
 
 it("stops before any fees if the profile selection changed", async () => {

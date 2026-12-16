@@ -59,6 +59,8 @@ export const PROFILE_CURATION_MESSAGES = {
     "The network refused the last request or it expired. Continue to try that step again. A new signature can cost another fee.",
   "profileCuration.setup.issue.storage":
     "This browser cannot save or read your setup progress. Use the original browser with site storage enabled before continuing.",
+  "profileCuration.setup.issue.paused":
+    "Profile Curation setup can start once both profiles and Waves have moved to the 6529 Network.",
   "profileCuration.setup.issue.changed":
     "The profile, wallet or permissions changed. Reconnect the original wallet and check your profile before continuing.",
   "profileCuration.setup.issue.busy":

@@ -407,13 +407,15 @@ export default function UserPageProfileWave({
       const updatedProfile = await updateProfileWave(target, curationId, {
         expected: candidate?.expected,
       });
-      if (updatedProfile) {
-        setIsChangeCurationOpen(false);
-        setCandidate(null);
-        return true;
-      }
-      return false;
+      if (updatedProfile) setIsChangeCurationOpen(false);
+      return Boolean(updatedProfile);
     } finally {
+      // A candidate confirmation is good for one attempt. A conflict must
+      // return to the source picker and read the new selection before retry.
+      if (candidate) {
+        setIsCreateCurationOpen(false);
+        setCandidate(null);
+      }
       setSubmittingCurationId(null);
     }
   };
