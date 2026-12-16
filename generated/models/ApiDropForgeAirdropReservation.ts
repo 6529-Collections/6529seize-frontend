@@ -12,7 +12,6 @@
  */
 
 import { ApiDropForgeAirdropBatch } from '../models/ApiDropForgeAirdropBatch';
-import { HttpFile } from '../http/http';
 
 export class ApiDropForgeAirdropReservation {
     'id': string;

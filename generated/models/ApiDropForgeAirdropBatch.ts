@@ -12,13 +12,12 @@
  */
 
 import { PhaseAirdrop } from '../models/PhaseAirdrop';
-import { HttpFile } from '../http/http';
 
 export class ApiDropForgeAirdropBatch {
-    /**
-    * Airdrop action from the manual request, including the subscription phase.
-    */
     'action': string;
+    /**
+    * Each amount must be an integer from 1 through 4294967295.
+    */
     'recipients': Array<PhaseAirdrop>;
 
     static readonly discriminator: string | undefined = undefined;

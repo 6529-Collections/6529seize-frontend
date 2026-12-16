@@ -14,6 +14,9 @@
 import { ApiDropForgeAirdropBatch } from '../models/ApiDropForgeAirdropBatch';
 import { HttpFile } from '../http/http';
 
+/**
+* Only RESERVE_AIRDROP accepts batches and requires at least one. RECORD_AIRDROP requires lease_id and hash. REJECT_AIRDROP requires lease_id. SUBMIT requires hash.
+*/
 export class ApiDropForgeManualRequest {
     'action'?: ApiDropForgeManualRequestActionEnum;
     'operation': ApiDropForgeManualRequestOperationEnum;

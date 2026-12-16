@@ -302,7 +302,7 @@ it("uses the settled backend hash even when this browser remembers a different r
 it.each([
   [State.Reserved, "Awaiting wallet"],
   [State.Submitted, "Submitted"],
-  [State.Confirmed, "Completed manually"],
+  [State.Confirmed, "Transaction verified"],
 ] as const)(
   "shows a %s manual batch after reload without blocking Artist",
   (state, label) => {
@@ -324,6 +324,10 @@ it.each([
       ]
     );
     expect(screen.getByText(label)).toBeVisible();
+    if (state === State.Confirmed)
+      expect(
+        screen.getByRole("link", { name: /^View Tx .* on Etherscan/ })
+      ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
     expect(
       screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
     ).toBeDisabled();

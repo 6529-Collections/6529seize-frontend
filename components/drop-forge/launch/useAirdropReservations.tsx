@@ -70,7 +70,7 @@ export function useAirdropReservations({
   const { data: rows = empty } = useQuery({
     queryKey: key,
     enabled: enabled && !!address,
-    queryFn: () => recoverAirdrops(send),
+    queryFn: () => recoverAirdrops(send, t(locale, "dropForge.airdrop.retry")),
     refetchInterval: (query) =>
       query.state.data?.some((row) => row.state !== State.Confirmed)
         ? 4500
@@ -182,7 +182,14 @@ export function useAirdropRow(action: string, wallets?: string[]) {
   if (!row) return undefined;
   const status = { chainId: context.chainId, hash: row.hash };
   if (row.state === State.Confirmed)
-    return { status: { ...status, key: "completedManually" as const } };
+    return {
+      status: {
+        ...status,
+        key: row.hash
+          ? ("transactionVerified" as const)
+          : ("completedManually" as const),
+      },
+    };
   if (row.hash && !row.error)
     return { status: { ...status, key: "submitted" as const } };
   return {

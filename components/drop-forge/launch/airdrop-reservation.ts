@@ -31,17 +31,48 @@ export function findAirdropReservation(
   return matches.find((row) => row.state !== State.Confirmed) ?? matches[0];
 }
 
-function rejectedByWallet(error: unknown): boolean {
+// A generic write error can also mean the wallet sent the transaction
+// and lost the response. Only release for a known failure before submission.
+const beforeSubmission = new Set([
+  "UserRejectedRequestError",
+  "ChainMismatchError",
+  "ConnectorChainMismatchError",
+  "ChainNotConfiguredError",
+  "ClientChainNotConfiguredError",
+  "ConnectorNotConnectedError",
+  "ConnectorNotFoundError",
+  "ConnectorAccountNotFoundError",
+  "ConnectorUnavailableReconnectingError",
+  "ProviderNotFoundError",
+  "SwitchChainError",
+  "SwitchChainNotSupportedError",
+  "EstimateGasExecutionError",
+  "ContractFunctionRevertedError",
+]);
+
+function definitelyNotSent(error: unknown): boolean {
   let current = error;
+  let rejected = false;
   for (
     let depth = 0;
     depth < 8 && current !== null && typeof current === "object";
     depth++
   ) {
-    if ("code" in current && current.code === 4001) return true;
+    if (
+      ("hash" in current && Boolean(current.hash)) ||
+      ("transactionHash" in current && Boolean(current.transactionHash))
+    )
+      return false;
+    if (
+      ("code" in current && current.code === 4001) ||
+      ("name" in current &&
+        typeof current.name === "string" &&
+        beforeSubmission.has(current.name))
+    )
+      rejected = true;
     current = "cause" in current ? current.cause : null;
   }
-  return false;
+  return rejected && (current === null || typeof current !== "object");
 }
 
 // A separate key per reservation keeps concurrent operators and tabs independent.
@@ -79,15 +110,24 @@ export async function registerAirdrop(send: Send, id: string, hash: Hash) {
   return result;
 }
 
-export async function recoverAirdrops(send: Send) {
+export async function recoverAirdrops(send: Send, retryMessage: string) {
+  const failed = new Set<string>();
   let response = await send({ operation: Op.AirdropStatus });
   for (const row of response.reservations ?? []) {
     if (!row.owned || row.hash) continue;
     const hash = saved(row.id);
-    if (hash && isHash(hash))
+    if (!hash || !isHash(hash)) continue;
+    try {
       response = await registerAirdrop(send, row.id, hash);
+    } catch {
+      failed.add(row.id);
+    }
   }
-  return response.reservations ?? [];
+  return (response.reservations ?? []).map((row) =>
+    failed.has(row.id) && !row.hash && !row.error
+      ? { ...row, error: retryMessage }
+      : row
+  );
 }
 
 export async function sendReservedAirdrop({
@@ -122,7 +162,7 @@ export async function sendReservedAirdrop({
   try {
     hash = await write();
   } catch (error) {
-    if (rejectedByWallet(error)) await reject();
+    if (definitelyNotSent(error)) await reject();
     throw error;
   }
   try {

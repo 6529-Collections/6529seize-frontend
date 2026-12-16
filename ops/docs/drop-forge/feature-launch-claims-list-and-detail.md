@@ -193,10 +193,14 @@ plan; Launch exposes progress and transaction recovery controls.
     different batch while yours is pending.
   - **Awaiting wallet** means a batch is reserved. If you already sent it
     and the hash is missing, use **Register transaction** with the sending
-    wallet. After a reload, Launch retries any locally saved submission.
-  - **Submitted** means Launch is verifying the transaction. A confirmed send
-    stays protected even if you change the **Completed** toggle. You can try
-    again after rejecting the wallet prompt or after a verified revert.
+    wallet. After a reload, Launch retries each locally saved hash. If one
+    registration fails, that batch stays reserved and the others keep updating.
+  - **Submitted** means Launch is verifying the transaction. After confirmation,
+    **Transaction verified** appears with an explorer link. The batch stays
+    protected even if you change the **Completed** toggle.
+  - You can retry after rejecting the wallet prompt, a known failure before
+    submission (such as a network mismatch), or a verified revert. If the
+    outcome is uncertain, recover the transaction hash first.
   - `Airdrop to Research` uses the target edition-size delta to compute the
     research quantity.
   - The research target field defaults to `310` unless the claim max is lower;

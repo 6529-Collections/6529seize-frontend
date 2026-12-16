@@ -20,13 +20,17 @@ const contractModelsWithUnusedImports = new Set([
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
+  "ApiDropForgeAirdropBatch.ts",
+  "ApiDropForgeAirdropReservation.ts",
   "ApiDropForgeManualProgress.ts",
   "ApiMemesAirdropPolicy.ts",
 ]);
 const dropForgeSerializerImports = new Set([
   "../models/ApiDropForgeAction",
+  "../models/ApiDropForgeAirdropReservation",
   "../models/ApiDropForgeLaunch",
   "../models/ApiDropForgeManualProgress",
+  "../models/ApiDropForgeManualRequest",
   "../models/ApiMemesAirdropPolicy",
 ]);
 
