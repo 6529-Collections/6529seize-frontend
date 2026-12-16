@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import CreateWave from "@/components/waves/create-wave/CreateWave";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 
-let mockInDesktop = false;
+let mockDesktopUnsupported = false;
 const mockSubmissionParams = jest.fn();
 const mockStepProps = jest.fn();
 
@@ -48,7 +48,7 @@ jest.mock(
       return {
         submitting: false,
         chainStage: null,
-        chainInDesktop: mockInDesktop,
+        desktopUnsupported: mockDesktopUnsupported,
         onComplete: jest.fn(),
         onInlineGroupCreate: jest.fn(),
         subwaveAccessConfirmation: { isOpen: false },
@@ -104,15 +104,15 @@ const profile = {
 beforeEach(() => {
   jest.clearAllMocks();
   localStorage.clear();
-  mockInDesktop = false;
+  mockDesktopUnsupported = false;
 });
 
 describe("CreateWave once new waves are made on the 6529 Network", () => {
-  it("says on the first step, in 6529 Desktop, that making a wave doesn't work there", () => {
-    mockInDesktop = true;
+  it("explains on the first step when Desktop cannot sign this request", () => {
+    mockDesktopUnsupported = true;
     render(<CreateWave profile={profile} onBack={jest.fn()} />);
     expect(screen.getByTestId("footer-note")).toHaveTextContent(
-      "Making a wave doesn't work in 6529 Desktop yet. Open 6529.io in your web browser to make it."
+      "This version of 6529 Desktop can't sign a new wave. Update 6529 Desktop or open 6529.io in your browser."
     );
     expect(screen.getByTestId("footer-note")).not.toHaveTextContent(
       "Your wallet signs it"

@@ -352,10 +352,9 @@ A new group in a moved wave's group editor is set on the wave next, which
 changes the wave's groups, and 6529 Desktop doesn't send that. So the editor
 still makes no group in 6529 Desktop: before anything is read or signed, it
 says that 6529 Desktop can't change a wave's groups yet and to use 6529.io in
-a web browser. Making a wave stops in 6529 Desktop until the website change
-that makes new waves on the 6529 Network drops its own stop. Whichever of this
-change and the decision change above lands second regenerates the fixtures and
-the table hash.
+a web browser. For a new wave or subwave, the form checks that the app
+can sign the request before asking you to sign in or upload anything.
+If it cannot, update 6529 Desktop or open 6529.io in your browser.
 
 Other transfers, the added wallet's own signature, a wave's groups or
 controller, and decision settings are not sent this way: they show

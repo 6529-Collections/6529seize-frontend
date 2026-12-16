@@ -421,7 +421,7 @@
   "chainIdentity.waves.inBlock.write.group": "Your group",
   "chainIdentity.waves.inBlock.write.poll": "Your poll",
   "chainIdentity.waves.create.onChainNote": "This wave is made on the 6529 Network. Your wallet signs it, and it has a fee.",
-  "chainIdentity.waves.create.inDesktop": "Making a wave doesn't work in 6529 Desktop yet. Open 6529.io in your web browser to make it.",
+  "chainIdentity.waves.create.inDesktop": "This version of 6529 Desktop can't sign a new wave. Update 6529 Desktop or open 6529.io in your browser.",
   "chainIdentity.waves.create.groupCreateOff": "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.",
   "chainIdentity.waves.create.noWallet": "Connect your wallet to make a wave.",
   "chainIdentity.waves.create.chatOnly": "This draft is for a type of wave the 6529 Network can't make yet. Start a new wave instead.",
