@@ -1165,7 +1165,6 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
         },
         PRINCIPAL,
         1_800_000_220_000n,
-        NETWORK_VECTOR_NOW,
         expect.anything()
       );
       const sign = screen.getByRole("button", { name: "Sign in wallet" });
