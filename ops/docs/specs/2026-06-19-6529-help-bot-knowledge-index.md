@@ -7,10 +7,6 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
-The `stream.collection` record distinguishes a credit from a wallet payment.
-It covers the current date for each auction, the r13 minimum waiting period,
-settlement, unsold works and the effects of a wallet or registry change.
-
 The `waves.leaderboard` record covers phone action placement. Approval rules sits
 beside the first status row, and the footer holds the available create and My
 submissions actions. Rank and Curation group these actions above the view and
@@ -33,6 +29,10 @@ media, visible Worth Checking Out edges and minimum artwork tint, full-height Ac
 Votes artwork, wrapping metrics and neutral zero-submission status without a
 decorative count marker. Discovery
 links, eligibility and pagination retain their existing behavior.
+
+The `stream.collection` record distinguishes a credit from a wallet payment.
+It covers the current date for each auction, the r13 minimum waiting period,
+settlement, unsold works and the effects of a wallet or registry change.
 
 The `profiles.collected-tab` record explains that Complete my set and Manage
 orders are personal shortcuts shown only on the signed-in owner's own profile,
