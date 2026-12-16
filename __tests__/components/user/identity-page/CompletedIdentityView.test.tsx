@@ -184,3 +184,26 @@ it("keeps only public fields in the server snapshot", async () => {
   });
   await expect(readCompletedIdentity("Alice")).resolves.toEqual(first);
 });
+
+it("withdraws the preview when only site visibility changes", async () => {
+  jest.useFakeTimers();
+  fetchPublic
+    .mockResolvedValueOnce(first)
+    .mockRejectedValue(new Error("withdrawn"));
+  const client = new QueryClient();
+  const view = render(
+    <QueryClientProvider client={client}>
+      <CompletedIdentityView user="alice" snapshot={first} history={false} />
+    </QueryClientProvider>
+  );
+  try {
+    expect(await screen.findByText(first.chain_id)).toBeVisible();
+    await act(() => jest.advanceTimersByTimeAsync(10_050));
+    expect(await screen.findByText(/could not be verified/)).toBeVisible();
+    expect(screen.queryByText(first.chain_id)).toBeNull();
+  } finally {
+    view.unmount();
+    client.clear();
+    jest.useRealTimers();
+  }
+});

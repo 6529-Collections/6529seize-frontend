@@ -207,3 +207,22 @@ it("tracks a completed block in an already-open Wave without a submit callback o
     jest.useRealTimers();
   }
 });
+
+it("withdraws the preview when only site visibility changes", async () => {
+  jest.useFakeTimers();
+  mockRead
+    .mockResolvedValueOnce(block)
+    .mockResolvedValue({ ...block, data: [] });
+  mockDrop.mockRejectedValue(new Error("unlisted"));
+  const view = setup();
+  try {
+    expect(await screen.findByText("Blue")).toBeVisible();
+    await act(() => jest.advanceTimersByTimeAsync(10_050));
+    await waitFor(() => expect(screen.queryByText("Blue")).toBeNull());
+    await act(() => jest.advanceTimersByTimeAsync(20_000));
+    expect(mockRead).toHaveBeenCalledTimes(2);
+  } finally {
+    view.dispose();
+    jest.useRealTimers();
+  }
+});

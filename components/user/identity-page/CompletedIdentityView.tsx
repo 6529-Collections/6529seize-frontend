@@ -65,6 +65,9 @@ export default function CompletedIdentityView({
     queryFn: ({ signal }) => readCompletedIdentity(user, signal),
     initialData: snapshot,
     gcTime: 0,
+    // The site can withdraw an alias independently of the current block.
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
   // A route alias may be reassigned. Discard the old display instead of

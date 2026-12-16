@@ -227,3 +227,20 @@ it.each([
   expect(notice.querySelector("img")).toBeNull();
   view.close();
 });
+
+it("withdraws the preview when only site visibility changes", async () => {
+  jest.useFakeTimers();
+  mockRead
+    .mockResolvedValueOnce({ ...snapshot, name: "Withdrawn" })
+    .mockRejectedValue(new Error("withdrawn"));
+  const view = setup();
+  try {
+    expect(await screen.findByText("Withdrawn")).toBeVisible();
+    await act(() => jest.advanceTimersByTimeAsync(10_050));
+    await waitFor(() => expect(screen.queryByText("Withdrawn")).toBeNull());
+    expect(mockRead).toHaveBeenCalledTimes(2);
+  } finally {
+    view.close();
+    jest.useRealTimers();
+  }
+});

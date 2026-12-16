@@ -43,6 +43,10 @@ export default function CompletedWaveNotice({
     retry: false,
     staleTime: 0,
     gcTime: 0,
+    // Publication can change without the network producing another block.
+    refetchInterval: ({ state }) =>
+      state.data && state.data.state !== State.Current ? 10_000 : false,
+    refetchIntervalInBackground: false,
   });
   const data =
     active && query.isSuccess && !query.isPlaceholderData ? query.data : null;
