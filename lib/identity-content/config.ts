@@ -8,8 +8,8 @@ import { apiUrl } from "@/services/api/api-endpoints";
 
 /**
  * 6529's identity content service on the 6529.io API
- * (`{API_ENDPOINT}/api/identity-content`). `GET {base}/{cid}?format=raw`
- * answers with an image's exact bytes only when 6529 has screened it or has
+ * (`{API_ENDPOINT}/api/identity-content`). `GET {base}/{cid}?format=base64`
+ * answers with an image's bytes in padded base64 only when 6529 has screened it or has
  * pinned it for a chain document, and 451 when the CID is on 6529's block
  * list. Null: no document image is read, and the page keeps 6529.io's own
  * picture and banner.

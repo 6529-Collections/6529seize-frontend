@@ -16501,8 +16501,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentityContentCapabilities"
-        "503":
-          description: Identity content service unavailable.
   /identity-content/blocked.deny:
     get:
       tags:
@@ -16528,12 +16526,16 @@ paths:
                 type: string
         "503":
           description: Identity content service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identity-content/{cid}:
     get:
       tags:
         - Identity Content
       summary: getIdentityContentImage
-      description: A screened and pinned raw image matching the supplied CID.
+      description: A screened and pinned image matching the supplied CID, encoded in base64.
       operationId: getIdentityContentImage
       security: []
       x-6529-router:
@@ -16556,23 +16558,38 @@ paths:
           schema:
             type: string
             enum:
-              - raw
+              - base64
       responses:
         "200":
-          description: A screened and pinned raw image matching the supplied CID.
+          description: A screened and pinned image matching the supplied CID, encoded in base64.
           content:
-            application/octet-stream:
+            application/json:
               schema:
-                type: string
-                format: binary
+                $ref: "#/components/schemas/ApiIdentityContentImage"
         "400":
           description: Invalid CID or format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: No screened image is available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "451":
           description: The content has been blocked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           description: Identity content service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identity-content/blocks:
     get:
       tags:
@@ -46195,6 +46212,15 @@ components:
           type: string
           format: byte
           description: The document's bytes, base64.
+    ApiIdentityContentImage:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: string
+          format: byte
+          description: The verified image bytes, encoded in padded base64.
     ApiIdentityContentImageUpload:
       type: object
       required:

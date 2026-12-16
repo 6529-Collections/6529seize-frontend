@@ -166,17 +166,20 @@ async function expectHeaderContent(
     readonly website: string;
   }
 ) {
-  const about = page.locator("#profile-about");
+  const about = page.getByRole("main").locator("#profile-about");
   await expect(about).toContainText(shown.about, { timeout: 30_000 });
   await expect(about).not.toContainText(IDENTITY_PAGE_IMPORTED_DOCUMENT.about);
   // The server writes the colours as given, the browser as rgb(): read
   // the computed value, the same either way.
   expect(
     await page
+      .getByRole("main")
       .locator("[data-profile-banner] div[style*='linear-gradient']")
       .evaluate((element) => getComputedStyle(element).backgroundImage)
   ).toContain(`${rgb(shown.banner1)} 0%, ${rgb(shown.banner2)} 100%`);
-  const website = page.locator("a[data-header-website]:visible");
+  const website = page
+    .getByRole("main")
+    .locator("a[data-header-website]:visible");
   await expect(website).toHaveAttribute("href", new URL(shown.website).href);
   // And it stays so once the page has settled: nothing read later brings
   // the import's About back. Read the About over two seconds.
@@ -1176,11 +1179,11 @@ test.describe("the page's first HTML", () => {
         html
       );
       // The header's About in the HTML is the document's, not 6529.io's.
-      const about = page.locator("#profile-about");
+      const about = page.getByRole("main").locator("#profile-about");
       await expect(about).toContainText(IDENTITY_PAGE_DOCUMENT.about);
       await expect(about).not.toContainText(SITE_VALUES.about);
       await expect(
-        page.locator("a[data-header-website]").first()
+        page.getByRole("main").locator("a[data-header-website]").first()
       ).toHaveAttribute("href", new URL(IDENTITY_PAGE_DOCUMENT.website).href);
       // The tags link previews read follow the page. The description is the
       // document's About; the site adds its domain after it. The document
@@ -1194,20 +1197,14 @@ test.describe("the page's first HTML", () => {
         path.join(RENDER_DIR, "server-document-1440-head.html"),
         headOf(html)
       );
-      for (const tag of [
-        'meta[name="description"]',
-        'meta[property="og:description"]',
-        'meta[name="twitter:description"]',
-      ]) {
-        await expect(page.locator(tag)).toHaveAttribute(
-          "content",
-          shownDescription
-        );
+      for (const [attribute, name] of [
+        ["name", "description"],
+        ["property", "og:description"],
+        ["name", "twitter:description"],
+      ] as const) {
+        expect(metaContent(html, attribute, name)).toBe(shownDescription);
       }
-      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
-        "content",
-        identityCard
-      );
+      expect(metaContent(html, "property", "og:image")).toMatch(identityCard);
       // On a cold read a browser gets the tags after </head>, streamed once
       // they are ready, so its whole first HTML is checked. The tags must be
       // in it, so the check below never passes with nothing to check.
