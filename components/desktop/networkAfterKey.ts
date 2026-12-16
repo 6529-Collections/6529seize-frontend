@@ -1,6 +1,8 @@
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 
 const RATING_AFTER = "browserConnector.network.after.RatingSet";
+const PROXY_RATING_AFTER = "browserConnector.network.after.PtdhRate";
+const PROXY_GRANT_AFTER = "browserConnector.network.after.PtdhGrant";
 const AFTER_KEYS = {
   VoteSet: "browserConnector.network.after.VoteSet",
   "RatingSet.rep": RATING_AFTER,
@@ -27,15 +29,15 @@ const AFTER_KEYS = {
   GroupReplace: "browserConnector.network.after.GroupReplace",
   ModerationDecide: "browserConnector.network.after.ModerationDecide",
   WaveCreate: "browserConnector.network.after.WaveCreate",
-  "PtdhGrant.identity": "browserConnector.network.after.PtdhGrant",
-  "PtdhGrant.wallet": "browserConnector.network.after.PtdhGrant",
-  "PtdhGrant.many": "browserConnector.network.after.PtdhGrant",
+  "PtdhGrant.identity": PROXY_GRANT_AFTER,
+  "PtdhGrant.wallet": PROXY_GRANT_AFTER,
+  "PtdhGrant.many": PROXY_GRANT_AFTER,
   PtdhRevoke: "browserConnector.network.after.PtdhRevoke",
   PtdhEndSet: "browserConnector.network.after.PtdhEndSet",
-  "PtdhRate.rep": "browserConnector.network.after.PtdhRate",
-  "PtdhRate.nic": "browserConnector.network.after.PtdhRate",
-  "PtdhRate.waveRep": "browserConnector.network.after.PtdhRate",
-  "PtdhRate.waveRepNoCategory": "browserConnector.network.after.PtdhRate",
+  "PtdhRate.rep": PROXY_RATING_AFTER,
+  "PtdhRate.nic": PROXY_RATING_AFTER,
+  "PtdhRate.waveRep": PROXY_RATING_AFTER,
+  "PtdhRate.waveRepNoCategory": PROXY_RATING_AFTER,
   "PtdhRevoke.one": "browserConnector.network.after.PtdhRevoke",
 } as const;
 
