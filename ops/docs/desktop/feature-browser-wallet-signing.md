@@ -227,36 +227,30 @@ WavePauseRemove and DecisionArchive to the same table. The two land in either
 order: whichever lands second regenerates the fixtures and the table hash, and
 the 6529 Desktop host changes follow the same order.
 
-A proxy TDH grant shows each holder in full (an identity's id, or a wallet's
-address) with the TDH it holds, what the grant covers (all votes and ratings,
-or votes in every wave decision or in listed waves or decisions, REP in any or
-listed categories, NIC, wave REP in any or listed waves) and the day it ends,
-in UTC. It says that the TDH stays your identity's, that each holder can use
-its proxy TDH only for what the grant covers until it ends, that your identity
-or the holder can end it sooner, and that a grant covering votes starts after
-the next daily TDH update. The page signs a grant only for your identity,
-signed by this wallet's own key, on nonce lane 0, as 6529.io drafts it:
+For a proxy TDH grant, check each holder's full identity ID or wallet
+address, the amount, the scope and the end date in UTC. Your identity keeps
+its TDH. Holders can use it only within the scope of the grant. Voting
+rights start after the next daily TDH update.
 
-- what it covers is a scope the 6529 Network takes: not empty, at most 8 listed
-  waves, decisions and categories in all, each list in order with no id twice,
-  and no list beside the flag that already covers all of it;
-- 1 to 20 holders, or at most 18 once any holder is a wallet, none named twice,
-  none your own identity or this wallet;
-- one amount for every holder or one each, each at least 1 TDH;
-- an end day from tomorrow to 366 days ahead (UTC), by the page's clock.
+The browser page checks these limits before asking your wallet to sign.
 
-The 6529 Network checks the end day against the TDH day in force (2 to 366 days
-after it) and that no holder is another of your identity's wallets; 6529.io
-checks both before it asks your wallet.
+- Choose at least one use. A grant can cover votes, REP, NIC and wave REP.
+  You can limit it to specific waves, decisions or categories.
+- List up to eight IDs across those limits. Each list must be in order,
+  without duplicates. Leave a list empty if the grant covers every item
+  of that kind.
+- Name 1 to 20 holders, or at most 18 if any holder is a wallet.
+  Your identity and its wallets cannot hold your own grants.
+- Grant at least 1 TDH to each holder. You can use one amount for all
+  holders or set each amount separately.
+- The page accepts end dates from tomorrow through 366 days ahead in UTC.
+  The network requires a new grant to end 2 to 366 days after the current
+  TDH day.
 
-Ending proxy TDH grants lists every grant it ends in full, 1 to 16 of them, in
-order with none twice. It is signed for your identity (grants it made or
-holds), or with no identity for grants this wallet holds on its own, and the
-page then says that this wallet pays the fee from its own $fake6529. It is
-signed by this wallet's own key on nonce lane 0. The page says that when a
-grant covering votes ends, the votes of the identity that made it count again
-after the next daily TDH update. The 6529 Network checks that each grant is
-still live and that you may end it.
+To end grants, check each grant ID in the list. You can end up to 16
+grants at once. Your identity can end grants it made or holds. A wallet
+holding a grant directly pays its own fee in $fake6529. When a voting
+grant ends, the grantor's votes count again after the next daily TDH update.
 
 When you change an end date, check the full grant ID and the new date in
 UTC. Both parties can shorten a grant. Only the identity that made it can
