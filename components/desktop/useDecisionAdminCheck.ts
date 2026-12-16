@@ -55,7 +55,6 @@ export function useDecisionAdminCheck(network: NetworkSignature | null): {
       admin,
       change.principal,
       change.expiresAtMs,
-      Date.now(),
       controller.signal
     )
       .then((check) => {
