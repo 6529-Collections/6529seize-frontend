@@ -31,6 +31,8 @@ that, the page says when changes open.
   add a wallet, review join requests or leave the identity.
 - **Control** (`/{handle}/control`). Manage this browser's key and follow
   the link to delegations.
+- **Validators** (`/{handle}/validators`). See the validators this identity
+  runs, their awards and the daily records the network can show.
 - **History** (`/{handle}/history`). See transactions for the identity and
   its linked wallets above the Activity Log. Select **Show older transactions**
   to read the next page. Choose **Record** to open a transaction. If you
@@ -82,6 +84,25 @@ fee before the wallet asks. If someone saved the profile in the meantime,
 the network refuses the save and still takes its fee; the builder then tries
 once more on the newer document. It never saves over a profile document it
 can't read.
+
+## Check validator activity
+
+Open **Validators** to see the code, share and first day for each validator
+the identity runs. A running validator can be off the daily list. The
+dated list shows which keys the network included for this identity. A place
+on the list alone cannot tell you whether a validator signed.
+
+**Awards** shows the last settled amount, how much is still vesting and
+the dates the network last credited and settled each key. Settlement can
+cover several days. Amounts use the network currency and round down to two
+decimal places.
+
+In **Days signed and missed**, select a validator to see its dates in UTC.
+The network counts a signature for any result on a recorded award day.
+An abstention counts as missed. A day off the list counts toward neither
+total. This record covers up to 41 days and identifies gaps. Some gateways
+cannot show the daily list or signing records. A missing day never counts
+as missed. If a read fails, choose **Try again** when available.
 
 ## Read the History tab
 

@@ -736,6 +736,92 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   return gatewayAnswer(path);
 }
 
+function validatorAnswer(url: URL, state: GatewayState) {
+  const { pathname } = url;
+  const day = Math.floor(READ.time / 86400000);
+  const northKeys = state === "no-validators" ? [] : VALIDATOR_KEYS;
+  const quietKeys = state === "no-validators" ? [] : QUIET_KEYS;
+  const identities = [
+    {
+      principalId: north.principalId,
+      wallet: north.validatorWallet,
+      keys: northKeys,
+    },
+    {
+      principalId: quiet.principalId,
+      wallet: quiet.wallets[0]!,
+      keys: quietKeys,
+    },
+  ];
+  if (pathname === `/v1/validators/days/${day}`) {
+    const after = url.searchParams.get("after") ?? "";
+    const rows = identities
+      .flatMap(({ keys, principalId }) =>
+        keys
+          .slice(0, 1)
+          .map((k) => ({ keyId: k.id, code: k.code, principalId }))
+      )
+      .sort((a, b) => a.keyId.localeCompare(b.keyId));
+    return {
+      day,
+      keys: rows.length,
+      rosterRoot: keyId(900),
+      kept: false,
+      rows: rows.filter((r) => r.keyId > after).slice(0, 1),
+    };
+  }
+  for (const { principalId, wallet, keys } of identities) {
+    const path = `/v1/identities/${principalId}/validators`;
+    const named = keys.map((k) => ({
+      keyId: k.id,
+      code: k.code,
+      status: "named",
+      share: k.share,
+      namedDay: k.day,
+    }));
+    if (pathname === path)
+      return {
+        principalId,
+        count: keys.length,
+        standsFor: { wallet, account: `0x${"0".repeat(24)}${wallet.slice(2)}` },
+        identityAccount: null,
+        wallets: [
+          {
+            wallet,
+            runs: keys.length > 0,
+            keys: named.map((k, i) => ({
+              ...k,
+              awards: i
+                ? null
+                : {
+                    lastAmount: units("122050.999"),
+                    vesting: units("8508709.25"),
+                    lastDay: day - 1,
+                    settledDay: day - 2,
+                  },
+            })),
+          },
+        ],
+      };
+    if (pathname === path + "/days")
+      return {
+        principalId,
+        from: day - 41,
+        to: day - 1,
+        held: { from: day - 5, to: day - 1 },
+        gaps: [day - 3],
+        keys: named.map((k, i) => ({
+          ...k,
+          wallet,
+          listed: i ? 0 : 3,
+          signed: i ? [] : [day - 5, day - 1],
+          missed: i ? [] : [day - 2],
+        })),
+      };
+  }
+  return undefined;
+}
+
 export async function routeIdentityPageGateway(
   page: Page,
   unknownPaths: string[],
@@ -769,6 +855,22 @@ export async function routeIdentityPageGateway(
     }
     const url = new URL(request.url());
     const path = url.pathname.toLowerCase();
+    const validator = validatorAnswer(url, state);
+    if (validator !== undefined) {
+      await route.fulfill({
+        headers: CORS,
+        json: {
+          read: {
+            ...READ,
+            network: fixture.networkId,
+            at: "finalized",
+            height: READ.finalizedHeight,
+          },
+          data: validator,
+        },
+      });
+      return;
+    }
     // A state that changes a control read answers it first.
     const control = state === "no-rules" ? undefined : controlAnswer(path);
     const data = control === undefined ? stateAnswer(state, path) : control;
