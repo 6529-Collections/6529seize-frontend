@@ -148,13 +148,9 @@ export function typedForSwitch(
   typed: Readonly<Record<string, Typed>>
 ): Record<string, Typed> {
   const still = new Set(kept.flatMap((fields) => fields.map((f) => f.name)));
-  const gone = new Set(
-    left
-      .filter((field) => holdsPick(field) && !still.has(field.name))
-      .map((field) => field.name)
-  );
-  return Object.fromEntries(
-    Object.entries(typed).filter(([name]) => !gone.has(name))
+  return typedForChoice(
+    left.filter((field) => !still.has(field.name)),
+    typed
   );
 }
 

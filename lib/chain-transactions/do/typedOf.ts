@@ -140,17 +140,20 @@ function amountTyped(
   return scale === null ? null : exactAmount(n, scale.places);
 }
 
-const opCode = (n: bigint): string => `0x${n.toString(16).padStart(4, "0")}`;
-
-function opsTyped(value: unknown): Typed {
-  if (Array.isArray(value)) {
-    return value.flatMap((v) => {
-      const n = whole(v);
-      return n === null ? [] : [opCode(n)];
-    });
-  }
+function opCode(value: unknown): string | null {
   const n = whole(value);
-  return n === null ? null : opCode(n);
+  return n === null || n < 0n || n > 0xffffn
+    ? null
+    : `0x${n.toString(16).padStart(4, "0")}`;
+}
+
+/** A single invalid code invalidates the entire selection. */
+export function opsTyped(value: unknown): Typed {
+  if (!Array.isArray(value)) {
+    return opCode(value);
+  }
+  const codes = Array.from(value, opCode);
+  return codes.every((code) => code !== null) ? codes : null;
 }
 
 /**

@@ -78,6 +78,15 @@ describe("typedForChoice", () => {
 });
 
 describe("typedForSwitch", () => {
+  it("clears just the picks inside fields the new form lacks", () => {
+    expect(
+      typedForSwitch([scope, rows], [[], []], {
+        scope: { who: "first", note: "kept" },
+        rows: ["first", "second"],
+      })
+    ).toEqual({ scope: { who: null, note: "kept" }, rows: [null, null] });
+  });
+
   it("drops a pick neither the form now signing nor the form first read has", () => {
     const typed = { who: "first", grants: null, note: "hello" };
     expect(

@@ -34,6 +34,8 @@ export function pickItemsProblems(
   for (const item of items) {
     if (item.key === "") {
       problems.push("an item with no key");
+    } else if (item.key.trim() !== item.key) {
+      problems.push("an item key starts or ends with whitespace");
     } else if (keys.has(item.key)) {
       problems.push(`key ${item.key} twice`);
     }

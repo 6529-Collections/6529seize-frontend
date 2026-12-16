@@ -2842,6 +2842,21 @@
       "source_refs": ["ops/docs/network/feature-tdh-consolidation.md"]
     },
     {
+      "id": "network.transactions-do",
+      "kind": "workflow",
+      "title": "Review a change on the 6529 Network",
+      "aliases": ["transaction form", "Sign and send", "review a transaction"],
+      "keywords": ["transactions", "wallet", "fee", "sign", "continue"],
+      "facts": [
+        "Where Transactions is available, select a row with a form and fill in the required fields. If an item lookup fails, select Try again.",
+        "Check the wallet and fee. Continue opens the review without signing. Check the values, enter any confirmation text the form requests and select Sign and send to ask your wallet to sign.",
+        "If a network update changes what you would sign, the page returns to the form for another review."
+      ],
+      "canonical_path": "/transactions",
+      "tags": ["network", "transactions", "wallet"],
+      "source_refs": ["ops/docs/network/feature-transactions.md"]
+    },
+    {
       "id": "network.approvals",
       "kind": "route",
       "title": "6529 Approvals",

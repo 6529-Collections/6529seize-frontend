@@ -222,12 +222,12 @@ interface PickFound {
  */
 export function usePickFound(
   slug: string,
-  form: Form,
+  fields: Form["fields"],
   body: DoBody,
   ctx: DoContext,
   carried: DoFound
 ): PickFound {
-  const asked = form.fields.flatMap((field) => {
+  const asked = fields.flatMap((field) => {
     const { how } = field;
     const value = body[field.name];
     return how.kind === "pick" &&

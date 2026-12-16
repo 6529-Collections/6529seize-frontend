@@ -127,6 +127,7 @@ export function DoFlagsInput({
  * only where the field is at the body's top (`top`).
  */
 export function DoFileInput({
+  required = false,
   locale,
   id,
   busy,
@@ -178,6 +179,7 @@ export function DoFileInput({
       <input
         id={id}
         type="file"
+        aria-required={required}
         className="tw-text-sm tw-text-iron-200"
         disabled={busy}
         aria-describedby={`${id}-local ${describedBy}`}
@@ -201,6 +203,7 @@ export function DoFileInput({
       )}
       {file !== null && "items" in file && (
         <DoPickInput
+          required={required}
           locale={locale}
           id={`${id}-items`}
           busy={busy}

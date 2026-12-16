@@ -5,11 +5,10 @@ Parent: [Network Index](README.md)
 ## Overview
 
 `/transactions` lists every transaction the 6529 Network runs, grouped, one
-line each. A wallet signs each one. Three have their own screens here:
-Send, Claim and Ask for $fake6529. Each one opens a screen of its own, links
-to the page on 6529.io that makes the change, or says where it is done
-instead ("In the 6529 validator app", "Coming", "On each identity's page",
-"Sent by validators" or "Not on 6529.io yet"), with no button.
+line each. You can send, claim and ask for $fake6529 here. Other rows link
+to a form or to the page where you make the change. If a row has no
+button, its label tells you where to go or whether the transaction is
+available.
 
 The page is behind the build switch `NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE`.
 Without it, every `/transactions` route is not found and the menus don't show
@@ -18,7 +17,7 @@ it.
 ## Location in the Site
 
 - Routes: `/transactions`, `/transactions/send`, `/transactions/claim`,
-  `/transactions/ask` and `/transactions/{txId}`.
+  `/transactions/ask`, `/transactions/do/{slug}` and `/transactions/{txId}`.
 - Menu: `Transactions`, after `6529 AI`, where the build has the page.
 
 ## The Page
@@ -38,6 +37,18 @@ it.
 - `Transactions sent from this browser` lists the last transactions this
   browser signed, each linking to its record.
 - The page signs nothing itself.
+
+## Review a change
+
+When a row opens a form at `/transactions/do/{slug}`, fill in the required
+fields. If the page cannot look up an item you picked, select **Try again**.
+Check the wallet and fee before you select **Continue**. This opens the
+review. Your wallet has yet to sign.
+
+Check the values in the review. If the change needs a typed confirmation,
+enter the text shown. Select **Sign and send** to ask your wallet to sign.
+If a network update changes what you would sign, the page returns to the
+form so you can review the new values.
 
 ## Send
 

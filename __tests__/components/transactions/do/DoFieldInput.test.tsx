@@ -67,6 +67,18 @@ function show(field: FormField, typed: Typed, env: FieldEnv = ENV) {
 }
 
 describe("a field of the change screen", () => {
+  it("marks required inputs and leaves optional fields and boolean choices free", () => {
+    const wallet = leaf("delegate", address, { kind: "wallet" });
+    const first = show(wallet, null);
+    expect(screen.getByRole("textbox")).toBeRequired();
+    first.unmount();
+    const second = show({ ...wallet, optional: true }, null);
+    expect(screen.getByRole("textbox")).not.toBeRequired();
+    second.unmount();
+    show(leaf("flag", bool, { kind: "yesNo" }), false);
+    expect(screen.getByRole("checkbox")).not.toBeRequired();
+  });
+
   it("takes a date and time to the second, and shows one it was given with its seconds", () => {
     show(leaf("expiresAt", u64, { kind: "timeS" }), "2027-01-01T00:00:05");
     const input = screen.getByLabelText("Ends") as HTMLInputElement;
