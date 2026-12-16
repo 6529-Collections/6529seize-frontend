@@ -155,8 +155,7 @@ export function messageNamingPoll(
  * message by that author, so a poll made is kept for its own wallet.
  */
 function signingWalletOf(config: Config | undefined): string | null {
-  const address =
-    config === undefined ? undefined : getAccount(config).address;
+  const address = config === undefined ? undefined : getAccount(config).address;
   return address?.toLowerCase() ?? null;
 }
 
@@ -204,10 +203,8 @@ const refusedPolls = new Set<MadePoll>();
  * its message not posted yet. The draft's next send posts that message and
  * signs nothing.
  */
-const hasKeptChainPoll = (
-  drop: PollDraft,
-  wallet: string | null
-): boolean => keptPolls.has(pollKeyOf(drop, wallet));
+const hasKeptChainPoll = (drop: PollDraft, wallet: string | null): boolean =>
+  keptPolls.has(pollKeyOf(drop, wallet));
 
 /** @api Resets the shared store between tests. */
 export function resetChainPollsForTests(): void {
@@ -401,7 +398,11 @@ function failureToast(
     return null;
   }
   const pointer = chainIdentityPointer(locale, error);
-  const reason = chainWriteFailure(locale, error, "", "poll");
+  const reason = chainWriteFailure(locale, error, "", "poll", (name) =>
+    name === "POLL_COUNT_UNVERIFIED"
+      ? t(locale, "wavesMove.pollCountUnverified")
+      : undefined
+  );
   const kept =
     sent || SAYS_NOTHING_WENT.test(reason) ? POLL_STILL_HERE : POLL_KEPT;
   return {
