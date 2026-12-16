@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useCallback, useRef, useId, useState } from "react";
 import type { Hex } from "viem";
 import {
   CHAIN_HINT_CLASS,
@@ -55,6 +55,14 @@ interface Selection {
   readonly text: string;
 }
 
+async function ratingPrincipal(text: string, signal?: AbortSignal) {
+  const named = recipientOf(text);
+  if (!named || named.kind === "invalid") return null;
+  const found = await readRecipient(named, signal);
+  if (found.kind === "identity") return found.identity.principalId;
+  return found.kind === "wallet" ? (found.of?.principalId ?? null) : null;
+}
+
 async function resolveTarget(
   { matter, category, text }: Selection,
   signal?: AbortSignal
@@ -63,15 +71,10 @@ async function resolveTarget(
     const ref = objectRefOf(text);
     const wave =
       ref === null ? null : await readScopeObject("wave", ref, signal);
-    if (wave && wave.found && wave.open)
-      return { matter, category, target: wave.id };
+    if (wave?.found) return { matter, category, target: wave.id };
   } else {
-    const named = recipientOf(text);
-    if (named?.kind === "handle") {
-      const found = await readRecipient(named, signal);
-      if (found.kind === "identity")
-        return { matter, category, target: found.identity.principalId };
-    }
+    const target = await ratingPrincipal(text, signal);
+    if (target) return { matter, category, target };
   }
   throw rateError("PTDH_RATE_TARGET", "Check the rating target.");
 }
@@ -108,6 +111,12 @@ export default function ProxyTdhRateForm({
   readonly onClose: () => void;
 }) {
   const id = useId();
+  const pendingFocus = useRef(false);
+  const focusStep = useCallback((element: HTMLElement | null) => {
+    if (!element || !pendingFocus.current) return;
+    pendingFocus.current = false;
+    element.focus();
+  }, []);
   const choices = (["rep", "nic", "waveRep"] as const).filter(
     (matter) => grant.scope.families[matter]
   );
@@ -185,7 +194,7 @@ export default function ProxyTdhRateForm({
     });
   };
   const nextAction = result.isError
-    ? "proxyTdh.tab.retry"
+    ? "proxyTdh.rate.retry"
     : "proxyTdh.rate.review";
   return (
     <form
@@ -194,12 +203,14 @@ export default function ProxyTdhRateForm({
         event.preventDefault();
         if (write.locked) return;
         if (!selection) {
+          pendingFocus.current = true;
           setSelection({
             matter,
             category: matter === "nic" ? "" : category.trim(),
             text: text.trim(),
           });
         } else if (result.isError) {
+          pendingFocus.current = true;
           void result.refetch();
         } else review();
       }}
@@ -245,6 +256,7 @@ export default function ProxyTdhRateForm({
                 autoComplete="off"
                 spellCheck={false}
                 required
+                ref={focusStep}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
@@ -280,10 +292,12 @@ export default function ProxyTdhRateForm({
                 .join(" · ")}
             </p>
             {result.isFetching && (
-              <p role="status">{t(locale, "proxyTdh.grant.checking")}</p>
+              <p role="status">{t(locale, "proxyTdh.rate.checking")}</p>
             )}
             {result.isError && (
-              <p role="alert">{ptdhFailureText(locale, result.error)}</p>
+              <p tabIndex={-1} ref={focusStep} role="alert">
+                {ptdhFailureText(locale, result.error)}
+              </p>
             )}
             {shown && (
               <>
@@ -295,6 +309,7 @@ export default function ProxyTdhRateForm({
                   id={id}
                   type="text"
                   maxLength={22}
+                  ref={focusStep}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   aria-invalid={amount !== "" && !valid}
@@ -334,6 +349,7 @@ export default function ProxyTdhRateForm({
             size="sm"
             onClick={() => {
               if (selection) {
+                pendingFocus.current = true;
                 setSelection(null);
                 setAmount("");
               } else onClose();
@@ -341,7 +357,7 @@ export default function ProxyTdhRateForm({
           >
             {t(
               locale,
-              selection ? "proxyTdh.rate.back" : "proxyTdh.endSet.cancel"
+              selection ? "proxyTdh.rate.back" : "proxyTdh.rate.cancel"
             )}
           </Button>
         </div>

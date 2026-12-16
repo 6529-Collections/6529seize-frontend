@@ -3,6 +3,7 @@ import ProxyTdhOwnWrites from "@/components/user/proxy-tdh/ProxyTdhOwnWrites";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   readRecipient,
+  readScopeObject,
   readGrantFacts,
   readIdentityFacts,
 } from "@/lib/chain-ptdh/grantReads";
@@ -27,6 +28,7 @@ jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
 jest.mock("@/lib/chain-ptdh/grantReads", () => ({
   ...jest.requireActual("@/lib/chain-ptdh/grantReads"),
   readRecipient: jest.fn(),
+  readScopeObject: jest.fn(),
   readGrantFacts: jest.fn(),
   readIdentityFacts: jest.fn(),
 }));
@@ -110,7 +112,7 @@ const facts = {
   spent: { nic: 0n },
 };
 const rating = { current: 0n, maxMagnitude: 40n, priorVersion: 0n };
-function owner() {
+function owner(held = grant) {
   (readIdentityFacts as jest.Mock).mockResolvedValue(facts);
   (readGrantFacts as jest.Mock).mockResolvedValue(facts);
   (readRecipient as jest.Mock).mockResolvedValue({
@@ -122,7 +124,7 @@ function owner() {
       status: "active",
     },
   });
-  (ptdhGateway.grantsByHolder as jest.Mock).mockResolvedValue([grant]);
+  (ptdhGateway.grantsByHolder as jest.Mock).mockResolvedValue([held]);
   (readPtdhRate as jest.Mock).mockResolvedValue(rating);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -133,9 +135,9 @@ function owner() {
         locale="en-US"
         wallet={mockWallet}
         principalId={principal}
-        lists={{ gave: [], holds: [grant], handles: { [other]: "simo" } }}
+        lists={{ gave: [], holds: [held], handles: { [other]: "simo" } }}
       >
-        {(actions) => actions("held")(grant)}
+        {(actions) => actions("held")(held)}
       </ProxyTdhOwnWrites>
     </QueryClientProvider>
   );
@@ -198,12 +200,58 @@ test("revoke rechecks that the grant is still active", async () => {
     ])
   );
 });
+test("can clear wave REP on a closed wave", async () => {
+  const waveScope = scopeOfKind("waveRep");
+  if (!waveScope) throw new Error("Missing scope");
+  owner({ ...grant, scope: scopeViewOf(waveScope) });
+  (readScopeObject as jest.Mock).mockResolvedValue({
+    found: true,
+    id: target,
+    open: false,
+  });
+  (readPtdhRate as jest.Mock).mockResolvedValue({ ...rating, current: 9n });
+  fireEvent.click(button(/Rate on behalf/));
+  fill("Wave link or ID", target);
+  fireEvent.click(button("Check rating"));
+  expect(await screen.findByLabelText("New rating")).toHaveFocus();
+  fill("New rating", "0");
+  fireEvent.click(button("Review rating"));
+  await screen.findByRole("button", { name: "Sign with wallet" });
+  expect(draftOperation).toHaveBeenCalledWith(
+    expect.objectContaining({
+      opType: "PTDH_RATE",
+      body: expect.objectContaining({ value: "0" }),
+    }),
+    expect.any(String)
+  );
+  expect(mockSign).not.toHaveBeenCalled();
+});
+
+test("rates an identity through a linked wallet", async () => {
+  owner();
+  (readRecipient as jest.Mock).mockResolvedValue({
+    kind: "wallet",
+    wallet: mockWallet,
+    of: { principalId: target },
+  });
+  fireEvent.click(button(/Rate on behalf/));
+  fill("Identity handle or wallet address", mockWallet);
+  fireEvent.click(button("Check rating"));
+  expect(await screen.findByLabelText("New rating")).toHaveFocus();
+  expect(readPtdhRate).toHaveBeenCalledWith(
+    expect.anything(),
+    grant,
+    expect.objectContaining({ target }),
+    expect.anything()
+  );
+});
+
 test("rate accepts localized minus and refuses a changed rating version", async () => {
   owner();
   fireEvent.click(button(/Rate on behalf/));
-  fill("Identity handle", "alice");
+  fill("Identity handle or wallet address", "alice");
   fireEvent.click(button("Check rating"));
-  await screen.findByLabelText("New rating");
+  expect(await screen.findByLabelText("New rating")).toHaveFocus();
   fill("New rating", "−10");
   fireEvent.click(button("Review rating"));
   await confirmChanged(() =>

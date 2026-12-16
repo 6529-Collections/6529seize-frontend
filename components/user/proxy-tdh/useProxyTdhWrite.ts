@@ -29,14 +29,14 @@ import type { ChainOperationRequest } from "@/lib/chain-waves/ops";
 import { useProxyTdhSigner } from "./useProxyTdhSigner";
 
 /** Which change runs: its operation, and the form or row that started it. */
-export interface ProxyTdhWriteTarget {
+interface ProxyTdhWriteTarget {
   readonly op: PtdhWriteOp;
   /** "grant", or the grant id of the row. */
   readonly key: string;
 }
 
 /** A change, built for the wallet that signs it, with what it does. */
-export interface ProxyTdhBuilt {
+interface ProxyTdhBuilt {
   readonly operation: ChainOperationRequest;
   /** Said before the wallet signs, as short paragraphs. */
   readonly note: readonly string[];
@@ -89,6 +89,7 @@ export function useProxyTdhWrite(principalId: Hex | null) {
       mounted.current = false;
     };
   }, []);
+  const [completedGrants, setCompletedGrants] = useState(0);
   const [target, setTarget] = useState<ProxyTdhWriteTarget | null>(null);
   const [note, setNote] = useState<readonly string[]>([]);
 
@@ -161,6 +162,8 @@ export function useProxyTdhWrite(principalId: Hex | null) {
             built.operation.request.principal === null ? "wallet" : "identity",
           afterFinal: (_draft, outcome) => {
             if (outcome === "final") {
+              if (mounted.current && next.op === "PTDH_GRANT")
+                setCompletedGrants((count) => count + 1);
               reread();
             }
           },
@@ -171,6 +174,7 @@ export function useProxyTdhWrite(principalId: Hex | null) {
   );
 
   return {
+    completedGrants,
     state: action.state,
     confirm: action.confirm,
     cancel: action.cancel,

@@ -12486,7 +12486,7 @@
         "Ended proxies sit behind Show ended (N).",
         "Where network signing is enabled, sign in with a wallet of your identity and turn off any active profile proxy. Use Grant proxy TDH here or on /network/proxy-tdh. Enter a handle or wallet, scope, whole amount and an end date 3 to 366 TDH days ahead.",
         "Use End a proxy or Change when a proxy ends on a running grant. Either side can shorten it. Only the grantor can extend it. Existing ratings stay with the grantor.",
-        "Choose Rate on proxy TDH you hold for REP, NIC or wave REP. Enter the handle or wave and any required category, then Check rating. Enter a new total or zero to clear a rating from this grant. Review rating shows the details before you sign. You pay the fee.",
+        "Choose Rate on proxy TDH you hold for REP, NIC or wave REP. Enter the handle, linked wallet or wave and any required category, then Check rating. Enter a new total or zero to clear a rating from this grant. Review rating shows the details before you sign. You pay the fee.",
         "Connect the exact wallet for a wallet-held grant. Review the change and fee before signing. The page cannot collect multiple signatures.",
         "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets, its primary wallet included, have no identity on the 6529 Network yet, the tab says so. If one list is longer than the tab reads (20 pages of 500), it says so with no Try again. A name that fails to read shows as a short identity id, and the lists still show."
       ],

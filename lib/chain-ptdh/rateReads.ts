@@ -7,7 +7,7 @@ import type { PtdhGrant, PtdhScope } from "./gateway";
 import type { PtdhActor } from "./ops";
 import { rateError, rateFields, rateId, type PtdhRateTarget } from "./rate";
 
-export interface PtdhRateFacts {
+interface PtdhRateFacts {
   readonly current: bigint;
   readonly priorVersion: bigint;
   readonly maxMagnitude: bigint;

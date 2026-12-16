@@ -438,7 +438,7 @@ export type PtdhEndSetGrant = Pick<
   "grantId" | "grantor" | "grantee" | "endDay" | "status"
 >;
 
-export interface PtdhEndSetInput {
+interface PtdhEndSetInput {
   readonly grant: PtdhEndSetGrant;
   /** The grant's new end day, as a TDH day number. */
   readonly endDay: number;

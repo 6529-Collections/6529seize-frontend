@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useRef, useId, useState } from "react";
 import type { Hex } from "viem";
 import {
   CHAIN_HINT_CLASS,
@@ -53,6 +53,8 @@ export default function ProxyTdhRowActions({
   readonly write: ProxyTdhWrite;
 }) {
   const formId = useId();
+  const rateToggle = useRef<HTMLButtonElement>(null);
+  const dateToggle = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const [rating, setRating] = useState(false);
   const { rep, nic, waveRep } = grant.scope.families;
@@ -144,6 +146,7 @@ export default function ProxyTdhRowActions({
           variant="secondary"
           size="sm"
           disabled={write.locked}
+          ref={dateToggle}
           aria-expanded={editing}
           aria-label={t(locale, "proxyTdh.endSet.actionLabel", { party: name })}
           onClick={() => {
@@ -159,6 +162,7 @@ export default function ProxyTdhRowActions({
             variant="secondary"
             size="sm"
             disabled={write.locked}
+            ref={rateToggle}
             aria-expanded={rating}
             aria-label={t(locale, "proxyTdh.rate.label", { name })}
             onClick={() => {
@@ -178,7 +182,10 @@ export default function ProxyTdhRowActions({
           grant={grant}
           name={name}
           write={write}
-          onClose={() => setRating(false)}
+          onClose={() => {
+            setRating(false);
+            rateToggle.current?.focus();
+          }}
         />
       )}
       {editing && (
@@ -222,7 +229,10 @@ export default function ProxyTdhRowActions({
               variant="secondary"
               size="sm"
               disabled={write.locked}
-              onClick={() => setEditing(false)}
+              onClick={() => {
+                setEditing(false);
+                dateToggle.current?.focus();
+              }}
             >
               {t(locale, "proxyTdh.endSet.cancel")}
             </Button>

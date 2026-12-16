@@ -151,6 +151,7 @@ export function ProxyTdhGrantPanel({
       {open ? (
         <>
           <ProxyTdhGrantForm
+            key={write.completedGrants}
             locale={locale}
             principalId={principalId}
             wallet={wallet}

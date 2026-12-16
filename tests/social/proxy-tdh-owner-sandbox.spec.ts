@@ -100,7 +100,7 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
   await expect(submit).toBeEnabled();
   await held.getByRole("button", { name: /Rate on behalf of/ }).click();
   await expect(date).toHaveCount(0);
-  await held.getByLabel("Identity handle").fill("alice");
+  await held.getByLabel("Identity handle or wallet address").fill("alice");
   await expect(
     held.getByRole("button", { name: "Check rating" })
   ).toBeEnabled();

@@ -32,7 +32,7 @@ const decimal = (value: string | undefined): bigint | null => {
 };
 
 /** The TDH day in force as the identity read gives it, or null. */
-export const tdhDayOf = (identity: ChainIdentity | null): number | null => {
+const tdhDayOf = (identity: ChainIdentity | null): number | null => {
   const day = identity?.level?.tdhDay;
   return typeof day === "number" && Number.isInteger(day) && day > 0
     ? day
@@ -40,7 +40,7 @@ export const tdhDayOf = (identity: ChainIdentity | null): number | null => {
 };
 
 /** An identity as the change reads it: its TDH day, TDH and wallets. */
-export interface PtdhIdentityFacts {
+interface PtdhIdentityFacts {
   readonly principalId: Hex;
   readonly status: string;
   /** Its TDH: the most it can grant in all. Null when the read didn't say. */

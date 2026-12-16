@@ -89,7 +89,7 @@ const has = (scope: GrantScope, flag: number): boolean =>
   (scope.flags & flag) !== 0;
 
 /** The families a scope counts in (P65 2): REP, NIC, wave REP, decisions. */
-export function familiesOfScope(scope: GrantScope): PtdhScope["families"] {
+function familiesOfScope(scope: GrantScope): PtdhScope["families"] {
   const all = has(scope, GRANT_SCOPE_FLAG.UNLIMITED);
   return {
     rep: all || has(scope, GRANT_SCOPE_FLAG.REP) || scope.categories.length > 0,

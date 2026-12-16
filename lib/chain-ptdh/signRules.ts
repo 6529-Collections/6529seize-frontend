@@ -24,7 +24,7 @@ export type PtdhWriteOp =
   | "PTDH_RATE";
 
 /** The rule version from which these rules read proxy TDH as above. */
-export const PTDH_RULES_FROM = 12;
+const PTDH_RULES_FROM = 12;
 
 /** Wallet or account members can sign on their own. Helpers cannot. */
 const SIGNING_KINDS: ReadonlySet<unknown> = new Set([1, 2]);
@@ -38,7 +38,7 @@ interface RuleTree {
 }
 
 /** The identity's signing rules in force, as far as these checks read them. */
-export interface PtdhIdentityRules {
+interface PtdhIdentityRules {
   readonly members: readonly {
     readonly address: string;
     readonly index: number;
@@ -52,7 +52,7 @@ export interface PtdhIdentityRules {
 }
 
 /** The connected wallet's own rules, as far as these checks read them. */
-export interface PtdhWalletRules {
+interface PtdhWalletRules {
   /** The wallet's place among its members, or -1 when it isn't one. */
   readonly own: number;
   /** Its member kind; a helper never signs alone. */
@@ -62,7 +62,7 @@ export interface PtdhWalletRules {
   readonly everydayAlone: boolean;
 }
 
-export interface PtdhSigningFacts {
+interface PtdhSigningFacts {
   readonly ruleVersion: number | null;
   /** Null: no rules in force. */
   readonly identityRules: PtdhIdentityRules | null | "unread";

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { formatInteger } from "@/i18n/format";
-import { useId, useState, type ReactNode } from "react";
+import { useRef, useCallback, useId, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import {
   CHAIN_HINT_CLASS,
@@ -75,6 +75,12 @@ export default function ProxyTdhGrantForm({
   const [toText, setToText] = useState("");
   const [kind, setKind] = useState<PtdhScopeKind | null>(null);
   const [more, setMore] = useState(false);
+  const firstExtra = useCallback(
+    (input: HTMLInputElement | null) => input?.focus(),
+    []
+  );
+  const recipientInput = useRef<HTMLInputElement>(null);
+
   const [objectText, setObjectText] = useState("");
   const [amountText, setAmountText] = useState("");
   const [until, setUntil] = useState<Until>({
@@ -212,6 +218,7 @@ export default function ProxyTdhGrantForm({
               {t(locale, "proxyTdh.grant.to")}
             </label>
             <input
+              ref={recipientInput}
               id={ids.to}
               className={CHAIN_INPUT_CLASS}
               value={toText}
@@ -228,7 +235,10 @@ export default function ProxyTdhGrantForm({
               <button
                 type="button"
                 className="tw-mt-1.5 tw-min-h-6 tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
-                onClick={() => setToText(read.instead ?? "")}
+                onClick={() => {
+                  setToText(read.instead ?? "");
+                  recipientInput.current?.focus();
+                }}
               >
                 {t(locale, "proxyTdh.grant.toInstead", { name: read.instead })}
               </button>
@@ -249,6 +259,11 @@ export default function ProxyTdhGrantForm({
                     type="radio"
                     name={`${formId}-kind`}
                     value={choice}
+                    ref={
+                      choice === PTDH_SCOPE_KINDS_MORE[0]
+                        ? firstExtra
+                        : undefined
+                    }
                     checked={kind === choice}
                     onChange={() => setKind(choice)}
                   />
@@ -420,7 +435,16 @@ export default function ProxyTdhGrantForm({
             </p>
           </fieldset>
 
-          <Button type="submit" variant="primary" size="sm" disabled={!ready}>
+          <p id={formId + "-requirements"} className={CHAIN_HINT_CLASS}>
+            {t(locale, "proxyTdh.grant.requirements")}
+          </p>
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            aria-describedby={formId + "-requirements"}
+            disabled={!ready}
+          >
             {t(locale, "proxyTdh.grant.submit")}
           </Button>
         </fieldset>

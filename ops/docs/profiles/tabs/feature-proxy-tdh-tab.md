@@ -35,7 +35,7 @@ For a grant held by a particular wallet, connect that wallet.
   Only the identity that granted it can extend it. Ratings already made stay
   with that identity.
 - Select `Rate` on a grant you hold that covers ratings. Choose REP, NIC or
-  wave REP as available. Enter a handle or wave, and a category for REP.
+  wave REP as available. Enter a handle, a wallet linked to an identity or a wave. REP needs a category.
   Select `Check rating`, then enter the new total within the limits shown.
   Zero clears a rating made with this grant. Select `Review rating`.
   The rating uses the grantor's TDH. You pay the network fee.
