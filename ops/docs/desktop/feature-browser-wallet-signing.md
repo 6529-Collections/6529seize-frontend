@@ -231,7 +231,11 @@ It signs only what the decision page writes, on nonce lane 0, for an identity,
 signed by this wallet's own key. A pause is a new one with no end and reason
 OTHER. It starts exactly when its signature stops being valid, so no block can
 include it after it starts. A resume removes one pause by its id and version.
-An archive has disposition ARCHIVE.
+An archive has disposition ARCHIVE. When you choose **Sign in wallet**, the
+browser checks the decision again. If its status has changed since the preview,
+start over on the decision page. The app also checks the status and settings
+version after you sign. If it can't confirm both still match what you approved,
+it doesn't send the archive.
 
 The decision page sends these three in 6529 Desktop as it does on the web. If
 6529 Desktop doesn't sign this website's table of 6529 Network signatures (an

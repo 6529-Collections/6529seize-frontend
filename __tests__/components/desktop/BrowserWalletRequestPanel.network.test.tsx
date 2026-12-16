@@ -1333,6 +1333,40 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       ).toBeInTheDocument();
     });
 
+    it.each([
+      [
+        "the draft was published",
+        OK_ARCHIVE,
+        /Review the current status and settings/,
+      ],
+      [
+        "the read failed",
+        { kind: "unavailable" },
+        /couldn't check this change against the decision/,
+      ],
+    ] as const)(
+      "withholds the wallet prompt when %s since the archive preview",
+      async (_, fresh, line) => {
+        jest
+          .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+          .mockResolvedValueOnce({ ...OK_ARCHIVE, status: "draft" })
+          .mockResolvedValueOnce(fresh);
+        render(
+          <BrowserWalletRequestPanel
+            hash={await fragmentFor("decision-archive")}
+          />
+        );
+        const sign = await screen.findByRole("button", {
+          name: "Sign in wallet",
+        });
+        await waitFor(() => expect(sign).not.toBeDisabled());
+        await userEvent.click(sign);
+        expect(await screen.findByText(line)).toBeInTheDocument();
+        expect(signTypedDataAsync).not.toHaveBeenCalled();
+        expect(assign).not.toHaveBeenCalled();
+      }
+    );
+
     it("keeps Sign off while it checks, and checks again after a failure", async () => {
       let finish: (
         value: decisionAdminChecks.DecisionAdminCheck
@@ -1344,7 +1378,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
             finish = resolve;
           })
         )
-        .mockResolvedValueOnce(OK_ARCHIVE);
+        .mockResolvedValue(OK_ARCHIVE);
       render(
         <BrowserWalletRequestPanel
           hash={await fragmentFor("decision-archive")}

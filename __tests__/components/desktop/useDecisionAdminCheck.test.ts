@@ -1,5 +1,8 @@
 import { renderHook } from "@testing-library/react";
-import { useDecisionAdminCheck } from "@/components/desktop/useDecisionAdminCheck";
+import {
+  useArchiveGuard,
+  useDecisionAdminCheck,
+} from "@/components/desktop/useDecisionAdminCheck";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import * as decisionAdminChecks from "@/lib/desktop/wallet-network/decisionAdmin";
 
@@ -21,6 +24,26 @@ const signature = (
   }) as unknown as NetworkSignature;
 
 afterEach(() => jest.restoreAllMocks());
+
+describe("useArchiveGuard", () => {
+  it("invalidates a fresh read when the connected account changes", async () => {
+    const { result, rerender } = renderHook(
+      (address: string) =>
+        useArchiveGuard(async () => true, "request", address, 1),
+      { initialProps: "account-A" }
+    );
+    const ready = result.current?.(Date.now() + 60_000);
+    rerender("account-B");
+    await expect(ready).resolves.toBe(false);
+  });
+
+  it("stops a request that expired during the read", async () => {
+    const { result } = renderHook(() =>
+      useArchiveGuard(async () => true, "request", "account", 1)
+    );
+    await expect(result.current?.(Date.now())).resolves.toBe(false);
+  });
+});
 
 describe("useDecisionAdminCheck", () => {
   it("reads nothing for another change", () => {
