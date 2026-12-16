@@ -141,8 +141,9 @@ function HistoryList({
   });
   const focusAfterRetry = useRef(false);
   const retryRead = () => {
+    const active = document.activeElement;
     focusAfterRetry.current =
-      document.activeElement instanceof HTMLButtonElement;
+      active instanceof HTMLButtonElement && active.matches(":focus-visible");
     void query.refetch();
   };
   useEffect(() => {
@@ -179,7 +180,7 @@ function HistoryList({
       <p
         id="identity-history-scope"
         tabIndex={-1}
-        className={`${TEXT} tw-scroll-mt-24`}
+        className={`${TEXT} tw-scroll-mt-24 tw-rounded focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
       >
         {t(locale, "identityPage.history.scope")}
       </p>

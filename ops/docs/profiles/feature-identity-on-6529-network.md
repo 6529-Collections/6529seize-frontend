@@ -85,17 +85,19 @@ can't read.
 
 ## Read the History tab
 
-Read network transactions from newest to oldest. Each final rating shows the
-value set at that time. For example, changing 40,000 REP to 50,000 REP
-leaves two transactions. The current rating is 50,000 REP. On the Identity
-tab, use **REP**, then **Received** or **Given**, for current ratings.
+The History tab lists network transactions from newest to oldest. Each
+final rating shows the value set at that time. For example, changing
+40,000 REP to 50,000 REP leaves two transactions. The current rating is
+50,000 REP. On the Identity tab, use **REP**, then **Received** or
+**Given**, for current ratings.
 
 Check the result before treating a rating as final. Failed changes did not
 apply. A transaction waiting for a final result can still change.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
 answer, choose **Try again** if the button appears. After a successful
-keyboard retry, focus returns to the transaction list unless you moved it.
+keyboard retry, focus moves to the summary above the transactions unless
+you moved focus elsewhere.
 
 The separate Activity Log stays available below. Its filters apply only to
 that log. On a narrow screen, look below **All**, **REP** and **NIC** for
