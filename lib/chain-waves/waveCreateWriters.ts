@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
+import { desktopWalletSignsNetwork } from "@/services/desktop/desktopBrowserWallet";
 import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
@@ -38,9 +39,8 @@ import { createdWaveId, NO_GROUP, waveCreate } from "./waveCreateOps";
  * 6529.io shows the wave once its mirror has copied it.
  */
 
-/** Said when a wave would be made in 6529 Desktop, before anything else. */
-export const WAVE_CREATE_IN_DESKTOP =
-  "Making a wave doesn't work in 6529 Desktop yet. Nothing was signed. Open 6529.io in your web browser to make it.";
+const DESKTOP_UPDATE_REQUIRED =
+  "This version of 6529 Desktop can't sign a new wave. Update 6529 Desktop or open 6529.io in your browser.";
 const PARENT_NOT_ON_CHAIN =
   "This wave isn't on the 6529 Network, so a subwave can't be made in it here.";
 const PARENT_CLOSED = "This wave is closed, so it can't get a new subwave.";
@@ -131,14 +131,11 @@ const pendingWaves = new Map<
   { readonly txId: Hex; readonly until: number }
 >();
 
-/**
- * Refuses in 6529 Desktop, whose wallet forwarding doesn't list
- * WAVE_CREATE yet, before anything is uploaded or signed.
- */
-export function assertNotInDesktop(inDesktop: boolean | undefined): void {
-  if (inDesktop === true) {
-    refuse(WAVE_CREATE_IN_DESKTOP);
-  }
+/** Desktop must support the same signing requests as this website. */
+export function desktopWaveUnavailable(
+  inDesktop: boolean | undefined
+): boolean {
+  return inDesktop === true && !desktopWalletSignsNetwork();
 }
 
 /** A late listing must never release a newer transaction. */
@@ -363,7 +360,9 @@ async function createChainWaveOnce(
   signal?: AbortSignal
 ): Promise<ChainWaveCreateReceipt> {
   input.onStage?.("preparing");
-  assertNotInDesktop(input.inDesktop);
+  if (desktopWaveUnavailable(input.inDesktop)) {
+    refuse(DESKTOP_UPDATE_REQUIRED);
+  }
   const walletId = lower(wallet);
   checkedWaveName(input.name);
   const subwave = input.parentWaveId !== null;
@@ -471,9 +470,8 @@ function once<T>(make: () => Promise<T>): () => Promise<T> {
  * that lets everyone in, and for a subwave a parent that isn't on the 6529
  * Network, is closed, is itself a subwave, or that the identity doesn't
  * manage. It also refuses chat off with no admin group, whose post group
- * would let anyone post, before anything is read. In 6529 Desktop, whose
- * wallet forwarding doesn't list the operation, it stops before anything
- * is read or uploaded. While this wallet's last new wave may still land,
+ * would let anyone post, before anything is read. Older Desktop versions
+ * stop before any upload. While this wallet's last new wave may still land,
  * it refuses another.
  */
 export async function createChainWave(

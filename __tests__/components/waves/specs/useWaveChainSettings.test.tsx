@@ -352,7 +352,7 @@ describe("useWaveChainSettings's group writers", () => {
     expect(writeChainGroupCreate).toHaveBeenCalledWith(
       expect.anything(),
       viewer.wallet,
-      { payload, inDesktop: false }
+      { payload }
     );
   });
 
@@ -367,7 +367,7 @@ describe("useWaveChainSettings's group writers", () => {
     expect(writeChainGroupReplace).toHaveBeenCalledWith(
       expect.anything(),
       viewer.wallet,
-      { payload, groupId: "garden", inDesktop: false }
+      { payload, groupId: "garden" }
     );
     expect(writeChainGroupCreate).not.toHaveBeenCalled();
   });
@@ -395,18 +395,31 @@ describe("useWaveChainSettings's group writers", () => {
     });
   });
 
-  it("tells the group change when the wallet is 6529 Desktop's", async () => {
+  it("changes a group in place in 6529 Desktop, whose browser page signs it", async () => {
     mockAccount.connector = { id: "desktopBrowserWallet" };
     jest.mocked(writeChainGroupReplace).mockResolvedValue(receipt as never);
     const { result } = setup();
     await act(async () => {
-      await result.current.replaceGroup("garden", payload);
+      await expect(
+        result.current.replaceGroup("garden", payload)
+      ).resolves.toBe(receipt);
     });
     expect(writeChainGroupReplace).toHaveBeenCalledWith(
       expect.anything(),
       viewer.wallet,
-      expect.objectContaining({ inDesktop: true })
+      { payload, groupId: "garden" }
     );
+  });
+
+  it("makes no group in 6529 Desktop, where the wave's change can't follow", async () => {
+    mockAccount.connector = { id: "desktopBrowserWallet" };
+    const { result } = setup();
+    await act(async () => {
+      await expect(result.current.createGroup(payload)).rejects.toMatchObject({
+        code: "inDesktop",
+      });
+    });
+    expect(writeChainGroupCreate).not.toHaveBeenCalled();
   });
 
   it("asks for a wallet before it makes or changes a group", async () => {

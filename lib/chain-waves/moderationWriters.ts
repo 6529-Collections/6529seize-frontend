@@ -35,8 +35,6 @@ import {
 /** The longest reason the dialog takes, in UTF-16 code units. */
 export const MAX_REASON_LENGTH = 500;
 
-const IN_DESKTOP =
-  "Disqualifying an entry doesn't work in 6529 Desktop yet. Nothing was signed. Open this entry on 6529.io in your web browser to do it.";
 const NO_REASON = "Write the reason for the disqualification.";
 const LONG_REASON = `The reason can be at most ${MAX_REASON_LENGTH} characters.`;
 const NOT_MODERATOR =
@@ -219,8 +217,6 @@ interface ChainDisqualifyInput {
   readonly dropId: string;
   /** The moderator's reason, which the reason document keeps. */
   readonly reason: string;
-  /** The wallet signs through 6529 Desktop's browser forwarding. */
-  readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }
 
@@ -243,8 +239,10 @@ interface ChainDisqualifyReceipt {
  * at that time or after the gateway's usual hour, whichever comes first
  * (disqualifyExpiresAt), and a later drafted expiry is refused before the
  * wallet signs. One entry an action; the operation itself takes up to 16
- * (moderationOps.ts). In 6529 Desktop, whose wallet forwarding doesn't
- * list the operation, it stops before anything is read or signed.
+ * (moderationOps.ts). In 6529 Desktop the browser page signs it, as its
+ * network table lists it; a 6529 Desktop that doesn't report this
+ * website's table refuses the wallet request before anything is signed
+ * (walletForwardingPrecheck.ts).
  */
 export async function disqualifyChainEntry(
   config: Config,
@@ -253,9 +251,6 @@ export async function disqualifyChainEntry(
   signal?: AbortSignal
 ): Promise<ChainDisqualifyReceipt> {
   input.onStage?.("preparing");
-  if (input.inDesktop === true) {
-    refuse(IN_DESKTOP);
-  }
   const reason = checkedReason(input.reason);
   // Before any read, and before the reason document is stored.
   await assertGatewayReady(signal);

@@ -14,6 +14,10 @@ const mockSubmitGroup = jest.fn();
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
 const mockConfirmSubwaveAccess = jest.fn(async () => true);
 let mockOnChain = true;
+const mockSignsNetwork = jest.fn(() => false);
+jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
+  desktopWalletSignsNetwork: () => mockSignsNetwork(),
+}));
 let mockInDesktop = false;
 let mockTransactionsPage = true;
 
@@ -130,6 +134,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockOnChain = true;
   mockInDesktop = false;
+  mockSignsNetwork.mockReturnValue(false);
   mockTransactionsPage = true;
 });
 
@@ -211,7 +216,19 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     );
   });
 
-  it("says in 6529 Desktop that it doesn't work there, before the sign-in or any read", async () => {
+  it("creates a wave in Desktop when the wallet supports this table", async () => {
+    mockInDesktop = true;
+    mockSignsNetwork.mockReturnValue(true);
+    mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: true });
+    const { result } = render();
+    expect(result.current.desktopUnsupported).toBe(false);
+    await act(() => result.current.onComplete());
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(commonApiPost).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it("stops before sign-in when Desktop cannot sign this request", async () => {
     mockInDesktop = true;
     const { result } = render({
       config: {
@@ -222,12 +239,12 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
 
     await act(() => result.current.onComplete());
 
-    expect(result.current.chainInDesktop).toBe(true);
+    expect(result.current.desktopUnsupported).toBe(true);
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
       title: "Couldn't create this wave.",
       description:
-        "Making a wave doesn't work in 6529 Desktop yet. Nothing was signed. Open 6529.io in your web browser to make it.",
+        "This version of 6529 Desktop can't sign a new wave. Update 6529 Desktop or open 6529.io in your browser.",
     });
     expect(requestAuth).not.toHaveBeenCalled();
     expect(validateWaveGroups).not.toHaveBeenCalled();
@@ -242,7 +259,7 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     (getAdminGroupId as jest.Mock).mockResolvedValue(null);
     const { result } = render();
     await act(() => result.current.onComplete());
-    expect(result.current.chainInDesktop).toBe(false);
+    expect(result.current.desktopUnsupported).toBe(false);
     expect(requestAuth).toHaveBeenCalled();
   });
 
