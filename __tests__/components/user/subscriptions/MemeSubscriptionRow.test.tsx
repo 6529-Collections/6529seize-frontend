@@ -783,6 +783,7 @@ describe("Upcoming Drops allocation message", () => {
 });
 
 describe("Upcoming quantity eligibility changes", () => {
+  const quantityName = "Requested quantity for The Memes #558";
   const subscription = {
     consolidation_key: "test-key",
     contract: "0x123",
@@ -842,11 +843,12 @@ describe("Upcoming quantity eligibility changes", () => {
   it("restores the saved manual quantity after eligibility drops and recovers without posting", () => {
     const { rerender } = render(row(24));
     const selector = screen.getByRole("combobox", {
-      name: "Select subscription quantity for The Memes",
+      name: quantityName,
     });
     expect(selector).toHaveValue("11");
     expect(screen.getByText("/ 24")).toBeVisible();
     rerender(row(10));
+    expect(selector).toHaveAccessibleName(quantityName);
     expect(selector).toHaveValue("11");
     expect(screen.getByRole("option", { name: "11" })).toBeDisabled();
     expect(screen.getByText("Requested")).toBeVisible();
@@ -864,8 +866,7 @@ describe("Upcoming quantity eligibility changes", () => {
       const update = createDeferredPromise<{ count: number }>();
       jest.mocked(commonApiPost).mockReturnValue(update.promise);
       const { rerender } = render(row(limit, 7));
-      const name = "Select subscription quantity for The Memes";
-      const selector = screen.getByRole("combobox", { name });
+      const selector = screen.getByRole("combobox", { name: quantityName });
       expect(selector).toHaveValue("7");
       expect(selector).toBeEnabled();
       expect(screen.getByText("Requested")).toBeVisible();
@@ -874,7 +875,7 @@ describe("Upcoming quantity eligibility changes", () => {
       expect(commonApiPost).not.toHaveBeenCalled();
 
       fireEvent.change(selector, { target: { value: String(limit) } });
-      expect(selector).toHaveAccessibleName(name);
+      expect(selector).toHaveAccessibleName(quantityName);
       await waitFor(() =>
         expect(commonApiPost).toHaveBeenCalledWith({
           endpoint: "subscriptions/test-key/subscription-count",
@@ -887,6 +888,7 @@ describe("Upcoming quantity eligibility changes", () => {
         expect(screen.queryByText("Requested")).not.toBeInTheDocument()
       );
       rerender(row(10, 7));
+      expect(selector).toHaveAccessibleName(quantityName);
       expect(selector).toHaveValue(String(limit));
       expect(commonApiPost).toHaveBeenCalledTimes(1);
     }

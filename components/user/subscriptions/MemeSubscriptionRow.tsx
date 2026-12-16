@@ -406,7 +406,7 @@ export default function MemeSubscriptionRow(
               handleCountChange(e.target.value).catch(() => undefined);
             }}
             aria-label={
-              hasForecast && showFullRequest
+              showFullRequest
                 ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
                     title: props.title,
                     token: formatInteger(locale, props.subscription.token_id),

@@ -460,7 +460,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     );
     await page.setViewportSize({ width: 390, height: 900 });
     await loadSubscriptions();
-    const cardFour = upcoming.getByRole("combobox").nth(1);
+    const cardFour = upcoming.getByRole("combobox", {
+      name: "Requested quantity for The Memes #598",
+      exact: true,
+    });
     await expect(cardFour).toHaveValue("10", { timeout: RESPONSE_TIMEOUT_MS });
     await expect(cardFour.getByRole("option", { name: "10" })).toBeDisabled();
     expect(writes).toEqual([]);
