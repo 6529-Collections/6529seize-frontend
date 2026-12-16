@@ -20,6 +20,14 @@ export class ApiCompletedWave {
     'height': number;
     'policy_version': number;
     'site_state': ApiCompletedWaveSiteStateEnum;
+    /**
+    * Validated public Wave name for display as plain text.
+    */
+    'name'?: string;
+    /**
+    * Verified ready Wave image on the platform media origin.
+    */
+    'picture'?: string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -61,6 +69,18 @@ export class ApiCompletedWave {
             "baseName": "site_state",
             "type": "ApiCompletedWaveSiteStateEnum",
             "format": ""
+        },
+        {
+            "name": "name",
+            "baseName": "name",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "picture",
+            "baseName": "picture",
+            "type": "string",
+            "format": "uri"
         }    ];
 
     static getAttributeTypeMap() {

@@ -29729,7 +29729,7 @@ paths:
       summary: Read a public Wave revision at the latest completed block
       description: >-
         Replace on every read and discard on failure or rollback. This status
-        grants no rights and includes no unpublished Wave content.
+        grants no rights. Only validated public display fields may be present.
       operationId: getCompletedWaveV2
       security:
         - bearerAuth: []
@@ -59398,6 +59398,15 @@ components:
             - CREATING
             - UPDATING
             - CURRENT
+        name:
+          type: string
+          minLength: 1
+          maxLength: 250
+          description: Validated public Wave name for display as plain text.
+        picture:
+          type: string
+          format: uri
+          description: Verified ready Wave image on the platform media origin.
     ApiWavePendingEntries:
       type: object
       required:

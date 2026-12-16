@@ -358,7 +358,8 @@ key), from the drop menu and the mobile menu:
 
 A direct link to a new public wave can show a read-only receipt before
 6529.io lists it. The receipt shows the wave ID, version and latest checked
-block. No unpublished name, picture or description appears. For a settings
+block. A name or picture appears only when 6529.io has cleared that field
+for display. The description waits for the listed wave. For a settings
 edit, the published wave stays visible with a version notice while the update
 is checked. An open page checks again after a replacement block. An unavailable
 or withdrawn receipt disappears. Only the regular site response can open the

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiCompletedWaveSiteStateEnum as State } from "@/generated/models/ApiCompletedWave";
@@ -69,6 +70,29 @@ export default function CompletedWaveNotice({
       role="status"
       className="tw-mx-2 tw-my-2 tw-break-words tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200 sm:tw-mx-4"
     >
+      {(data.name || data.picture) && (
+        <div className="tw-mb-2 tw-flex tw-items-center tw-gap-3">
+          {data.picture && (
+            <Image
+              src={data.picture}
+              unoptimized
+              width={44}
+              height={44}
+              className="tw-size-11 tw-shrink-0 tw-rounded-lg tw-object-cover"
+              alt={
+                data.name
+                  ? ""
+                  : t(locale, "chainIdentity.waves.revision.picture")
+              }
+            />
+          )}
+          {data.name && (
+            <bdi className="tw-min-w-0 tw-break-words tw-font-semibold tw-text-iron-50">
+              {data.name}
+            </bdi>
+          )}
+        </div>
+      )}
       {t(locale, label, {
         version: data.version.toLocaleString(locale),
         height: data.height.toLocaleString(locale),

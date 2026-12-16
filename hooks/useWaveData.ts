@@ -26,6 +26,7 @@ export const useWaveData = ({
       return await commonApiFetch<ApiWave>({
         endpoint: `waves/${waveId}`,
         errorMode: "structured",
+        cache: "no-store",
       });
     },
 

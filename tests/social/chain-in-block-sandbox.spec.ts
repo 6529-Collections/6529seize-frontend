@@ -101,6 +101,8 @@ test.describe("Waves writes in a block @auth @local-only", () => {
           wave_id: id,
           policy_version: phase < 4 ? 1 : 2,
           site_state: state,
+          ...(phase === 0 ? { name: "Wave name preview" } : {}),
+          ...(phase === 4 ? { name: "Wave edit preview" } : {}),
         },
       });
     });
@@ -113,6 +115,7 @@ test.describe("Waves writes in a block @auth @local-only", () => {
       .filter({ hasText: "as of block 101" });
     await expect(receipt).toContainText(id, { timeout: 60_000 });
     await expect(receipt).toHaveCount(1);
+    await expect(receipt).toContainText("Wave name preview");
     await expect(receipt.getByRole("button")).toHaveCount(0);
     await expect(receipt.getByRole("link")).toHaveCount(0);
     await expect(
@@ -122,6 +125,7 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     await expect(receipt).toHaveCount(0, { timeout: 10_000 });
     phase = 2;
     await expect(receipt).toContainText(id, { timeout: 10_000 });
+    await expect(receipt).not.toContainText("Wave name preview");
     phase = 3;
     const title = page.getByRole("heading", { name: /Published wave title$/ });
     await expect(title).toBeVisible({ timeout: 15_000 });
@@ -130,6 +134,7 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     await expect(receipt).toContainText("updated settings", {
       timeout: 10_000,
     });
+    await expect(receipt).toContainText("Wave edit preview");
     await expect(title).toBeVisible();
     await expect(
       page.getByText("Published wave edit", { exact: true })

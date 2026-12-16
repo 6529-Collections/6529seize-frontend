@@ -5,6 +5,33 @@ import { isChainId } from "@/helpers/chain-id.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 
+import { isFirstPartyMediaOrigin } from "@/lib/media/first-party-media";
+
+const UUID = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+const WAVE_IMAGE = new RegExp(
+  `^/waves/author_(?:${UUID}|0x[a-f0-9]{64})/${UUID}\\.(?:jpg|jpeg|png|gif|webp)$`
+);
+
+function clearedPicture(value: unknown) {
+  if (typeof value !== "string" || !URL.canParse(value)) return null;
+  const image = new URL(value);
+  return isFirstPartyMediaOrigin(image.origin) &&
+    value === image.origin + image.pathname &&
+    WAVE_IMAGE.test(image.pathname)
+    ? value
+    : null;
+}
+
+function clearedName(value: unknown) {
+  if (
+    typeof value !== "string" ||
+    [...value].length > 250 ||
+    /[\p{Cc}\p{Bidi_Control}]/u.test(value)
+  )
+    return null;
+  return value.trim() || null;
+}
+
 /** The site verifies publication and access. A gateway lookup alone cannot do so. */
 export async function readWaveRevision(
   waveId: string,
@@ -43,6 +70,12 @@ export async function readWaveRevision(
       return null;
   }
   return {
+    name:
+      revision.site_state === State.Current ? null : clearedName(revision.name),
+    picture:
+      revision.site_state === State.Current
+        ? null
+        : clearedPicture(revision.picture),
     state: revision.site_state,
     version: revision.policy_version,
     height: revision.height,

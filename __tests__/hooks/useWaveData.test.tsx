@@ -63,6 +63,7 @@ describe("useWaveData", () => {
     expect(mockFetch).toHaveBeenCalledWith({
       endpoint: "waves/1",
       errorMode: "structured",
+      cache: "no-store",
     });
   });
 

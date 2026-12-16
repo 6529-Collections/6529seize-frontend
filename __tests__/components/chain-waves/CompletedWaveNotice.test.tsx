@@ -18,7 +18,7 @@ const snapshot = {
   root,
   site_state: "CREATING",
   policy_version: 2,
-  name: "UNPUBLISHED",
+  raw_name: "UNPUBLISHED",
   photo: "PRIVATE URL",
 };
 const mockRead = jest.fn();
@@ -190,4 +190,40 @@ it("observes a new Wave and a replacement without finality or a sender callback"
     view.close();
     jest.useRealTimers();
   }
+});
+
+const uuid = "00000000-0000-4000-8000-000000000529";
+const picture = `https://d3lqz0a4bldqgf.cloudfront.net/waves/author_${uuid}/${uuid}.webp`;
+it("shows only the public name as text and the validated Wave upload, then clears both on replacement", async () => {
+  mockRead
+    .mockResolvedValueOnce({ ...snapshot, name: "<b>North</b>", picture })
+    .mockResolvedValue({ ...snapshot, root: key("ca") });
+  const view = setup();
+  const notice = await screen.findByRole("status");
+  expect(notice).toHaveTextContent("<b>North</b>");
+  expect(notice.querySelector("b")).toBeNull();
+  expect(notice.querySelector("img")).toHaveAttribute("src", picture);
+  await view.read();
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  view.close();
+});
+it.each([
+  picture + "?private=1",
+  picture + "#part",
+  picture.replace("d3lqz0a4bldqgf.cloudfront.net", "other.example"),
+  picture.replace(".webp", ".svg"),
+  picture.replace("/waves/", "/drops/"),
+  "invalid",
+])("keeps the receipt without a refused picture %s", async (url) => {
+  mockRead.mockResolvedValue({
+    ...snapshot,
+    name: "x".repeat(251),
+    picture: url,
+  });
+  const view = setup();
+  const notice = await screen.findByRole("status");
+  expect(notice).toHaveTextContent(id);
+  expect(notice).not.toHaveTextContent("xx");
+  expect(notice.querySelector("img")).toBeNull();
+  view.close();
 });
