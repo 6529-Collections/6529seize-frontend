@@ -21,6 +21,12 @@ jest.mock("@/lib/chain-identity/profileSave", () => ({
   prepareProfileReplace: jest.fn(),
 }));
 
+jest.mock("@/lib/identity-content/publication", () => ({
+  profileCapabilities: async () => ({ images: true, documents: true }),
+  checkCurrentProfile: jest.fn(),
+  pinProfile: jest.fn(),
+}));
+
 const WALLET = "0x00000000000000000000000000000000000000aa" as const;
 const identity = {
   principalId: `0x${"0a".repeat(32)}`,
@@ -262,4 +268,69 @@ it("says the wallet signs when the fee is above what this browser's key signs on
   expect(
     screen.getByRole("button", { name: "Sign with wallet" })
   ).toBeInTheDocument();
+});
+
+it("preserves unedited statements and requires separate opt-in to pin", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      fields: new Map([
+        ["statement.CONTACT.EMAIL.0", "alice@example.test"],
+        ["statement.CONTACT.EMAIL.0.comment", "work"],
+        ["statement.NFT_ACCOUNTS.LINK.2", "art.example"],
+        ["cms.archive", "archive"],
+      ]),
+    },
+    unreadable: false,
+  });
+  renderProfile();
+  const pin = await screen.findByRole("checkbox", { name: /Also pin/ });
+  expect(pin).not.toBeChecked();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Remove alice@example.test" })
+  );
+  fireEvent.change(screen.getByLabelText("Account or link"), {
+    target: { value: "northlight" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add to draft" }));
+  expect(prepareProfileReplace).not.toHaveBeenCalled();
+  fireEvent.click(pin);
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
+  const [, fields, options] = (prepareProfileReplace as jest.Mock).mock
+    .calls[0];
+  expect(Object.fromEntries(fields)).toEqual({
+    "statement.CONTACT.EMAIL.0": "",
+    "statement.CONTACT.EMAIL.0.comment": "",
+    "statement.NFT_ACCOUNTS.LINK.2": "art.example",
+    "cms.archive": "archive",
+    "statement.SOCIAL_MEDIA_ACCOUNT.X.0": "northlight",
+  });
+  expect(options.pin).toEqual(expect.any(Function));
+});
+
+it("never overwrites an unreadable document", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: null,
+    unreadable: true,
+  });
+  renderProfile();
+  expect(await screen.findByText(/could not be verified/)).toBeVisible();
+  expect(screen.getByLabelText("About")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+});
+
+it("does not sign or store an invalid website", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: null,
+    unreadable: false,
+  });
+  renderProfile();
+  const website = screen.getByLabelText("Website");
+  await waitFor(() => expect(website).toBeEnabled());
+  fireEvent.change(website, { target: { value: "javascript:alert(1)" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter an http");
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  expect(prepareProfileReplace).not.toHaveBeenCalled();
 });

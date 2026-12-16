@@ -1188,6 +1188,33 @@ async function expectDetailsFilled(page: Page) {
   await expect(
     page.getByRole("main").locator("#chain-profile-website")
   ).toHaveValue("https://northlight.example");
+  const editor = page.getByRole("main").locator("#chain-identity-profile");
+  const writes: string[] = [];
+  await page.route("**/api/identity-content/**", async (route) => {
+    if (route.request().method() === "POST") {
+      writes.push(route.request().url());
+      await route.abort();
+    } else await route.fallback();
+  });
+  const image = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2;
+    canvas.height = 2;
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  await editor.getByLabel("Profile picture", { exact: true }).setInputFiles({
+    name: "preview.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  await expect(
+    editor.getByRole("button", { name: "Upload picture to IPFS" })
+  ).toBeVisible();
+  await editor.getByRole("button", { name: "Discard preview" }).click();
+  await expect(
+    editor.getByRole("button", { name: "Upload picture to IPFS" })
+  ).toHaveCount(0);
+  expect(writes).toEqual([]);
   return "details_form=filled_from_document";
 }
 
