@@ -1417,6 +1417,20 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("groups every digit of the largest grant in the title and holder row", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("ptdh-grant-largest-amount")}
+      />
+    );
+    expect(
+      await screen.findByText(/Grant 18,446,744,073,709,551,615 proxy TDH/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Identity .*: 18,446,744,073,709,551,615 TDH/)
+    ).toBeInTheDocument();
+  });
+
   it("shows a grant of everything to one wallet, checksummed", async () => {
     render(
       <BrowserWalletRequestPanel
