@@ -2,7 +2,7 @@
 
 ## Overview
 
-xTDH is being retired. On your own identity page, a notice says so and has a
+xTDH is retired. On your own identity page, a notice says so and has a
 `Download my xTDH record` button. The button saves a CSV file of your
 identity's xTDH: its totals, the grants it made and the xTDH on each token it
 holds.
@@ -20,11 +20,11 @@ All of these must hold:
 - You are signed in, on your own identity page (by its handle or one of its
   wallets).
 - You are not acting as another identity's proxy.
-- Your identity's xTDH stats load from 6529.io and show some xTDH: a balance,
-  or xTDH generated, given or received.
+- Your xTDH stats load and show a balance or activity, or you made a grant.
+  Even if your totals are zero, the page checks for past grants.
 
-With no xTDH, or when the stats don't load, the page shows no notice. The
-notice has no end date: it stays while 6529.io serves the xTDH stats.
+If the stats fail to load, the page hides the notice. The notice stays
+available while 6529.io serves these records.
 
 ## What the File Holds
 

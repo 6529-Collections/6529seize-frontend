@@ -6,6 +6,7 @@ import {
   NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES,
   NETWORK_REFERENCE_SECTION_HEADING_CLASSES,
 } from "@/components/network/networkPageLayoutClasses";
+import ProxyTdhGrantEntry from "@/components/user/proxy-tdh/ProxyTdhGrantEntry";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -51,6 +52,7 @@ export default function ProxyTdhNetworkPage() {
           <p className="tw-m-0 tw-mt-6 tw-text-base tw-leading-7 tw-text-iron-200">
             {t(locale, "proxyTdh.tab.intro")}
           </p>
+          <ProxyTdhGrantEntry />
           {SECTIONS.map(([heading, body]) => (
             <section key={heading} className="tw-mt-8">
               <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">

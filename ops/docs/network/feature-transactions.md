@@ -102,6 +102,19 @@ form so you can review the new values.
   order the wallet shows them, and the draft's `maxFee`.
 - Nothing waiting is one sentence.
 
+## Burn a token or an NFT
+
+Open `Transactions` and find `NFTs, tokens and the market`. Choose `Burn a token`
+or `Burn an NFT`. The selected wallet must hold the units you want to burn.
+
+- Tokens must have no decimal places. Pick a token and enter a whole amount.
+- For NFTs, choose the work and class, then enter how many units to burn.
+  You cannot burn individually numbered NFTs here. Cancel a listing before
+  burning any units it covers.
+- Review the full token ID or the work ID and class, the quantity and the fee.
+  A burn permanently destroys the selected units. Confirm that you understand
+  this before signing.
+
 ## Ask for $fake6529
 
 - An amount and a note of up to 80 characters. The wallet approves the
@@ -109,6 +122,22 @@ form so you can review the new values.
 - The result is a link and a QR code, with the note read back from the link.
   The link opens Send filled in and locked. Send says when the request ended, or when it wasn't signed by the
   wallet it names.
+
+## Wallet safety and shared wallets
+
+On `/transactions`, open `Wallet safety and shared wallets`. Each action appears
+only when the network lists it.
+
+- Choose `Lock a wallet` to lock or unlock a wallet with signing rules.
+  A wallet without rules cannot be locked.
+- Use `Signing rules and daily limit` to choose who signs and set a spending
+  limit. Check the member addresses and when the change takes effect.
+  You can also start a recovery or stop a waiting change if the rules allow it.
+- Create a shared wallet or carry out an approved proposal. Use the 6529
+  validator app to propose a payment or approve a proposal.
+- Give another wallet permission to act for your identity, accept a permission
+  from its link or end one. Check the wallet and the actions it can sign
+  before you continue.
 
 ## The Record
 

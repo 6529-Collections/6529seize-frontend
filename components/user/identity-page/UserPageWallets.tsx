@@ -1,21 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
-import { useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import ChainIdentityWallets, {
-  type PolicyGate,
-} from "@/components/chain-identity/ChainIdentityWallets";
-import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
-import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -23,11 +14,7 @@ import "@/i18n/namespaces/identity-page";
 import "@/i18n/namespaces/chain-identity";
 import { isSenior } from "@/lib/chain-identity/controlChanges";
 import type { ChainIdentityControl } from "@/lib/chain-identity/gateway";
-import type {
-  ChainIdentityRead,
-  IdentityControlRead,
-  WalletRules,
-} from "@/lib/identity-page/chainReads";
+import type { WalletRules } from "@/lib/identity-page/chainReads";
 import type { WalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { formatMoney } from "@/lib/identity-page/formatMoney";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
@@ -37,17 +24,15 @@ import {
   IDENTITY_CARD_CLASS,
   IdentitySection,
 } from "./identityPageUi";
-import { identityName } from "./identityName";
 import {
   readsChain,
   useChainControlOf,
-  useIdentityControl,
   useWalletHoldings,
   useWalletRules,
 } from "./useIdentityChain";
+import { OwnWalletTools } from "./OwnTabToolsLazy";
+import { useManagedWallet } from "./useManagedWallet";
 import WalletShortcuts from "./WalletShortcuts";
-
-const MANAGE_HREF = "/network/identity#chain-identity-wallets";
 
 /**
  * "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL". A count
@@ -190,150 +175,6 @@ function WalletRulesDetails({
   );
 }
 
-function ManageLinks() {
-  const locale = useBrowserLocale();
-  return (
-    <div className="tw-flex tw-flex-wrap tw-gap-2" data-manage-wallets="">
-      {(["add", "leave"] as const).map((action) => (
-        <Link
-          key={action}
-          href={MANAGE_HREF}
-          className="tw-inline-flex tw-min-h-9 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-3.5 tw-text-sm tw-font-semibold tw-text-iron-100 tw-no-underline desktop-hover:hover:tw-bg-iron-800"
-        >
-          {t(locale, `identityPage.wallets.${action}`)}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-/** The policy read as Add a wallet and Leave take it. */
-function policyGateOf(read: {
-  readonly data?: IdentityControlRead | undefined;
-  readonly isError: boolean;
-}): PolicyGate {
-  // A failed read counts as failed even while an earlier one stays on
-  // screen: nothing is offered from a read that may be out of date.
-  if (read.isError) return { status: "error" };
-  if (read.data) {
-    return {
-      status: "read",
-      inForce: read.data.rulesInForce,
-      joinsAlone: read.data.joinsAlone,
-      members: read.data.policyMembers,
-      waitingNames: read.data.waitingNames,
-    };
-  }
-  return { status: "reading" };
-}
-
-/**
- * Add a wallet and Leave this identity: /network/identity's own flows.
- * Signed in with one of the identity's wallets, they are here; signed in
- * with another wallet, a line says which wallet to use.
- */
-function ManageWallets({
-  name,
-  wallets,
-  identity,
-  managed,
-  listedElsewhere,
-  onChanged,
-}: {
-  readonly name: string;
-  readonly wallets: readonly string[];
-  readonly identity: ChainIdentityRead | null;
-  /** The wallet signed in, when the 6529 chain's wallet changes show. */
-  readonly managed: Hex | null;
-  /** The wallets the "Each wallet" list shows, with their tags. */
-  readonly listedElsewhere: readonly string[];
-  readonly onChanged: () => void;
-}) {
-  const locale = useBrowserLocale();
-  const config = useConfig();
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  // The policy, from the read the Control tab makes: whether this wallet
-  // approves a new wallet alone.
-  const policy = useIdentityControl(
-    managed && identity ? identity.principalId : null
-  );
-  if (!hydrated) {
-    return null;
-  }
-  if (managed && identity) {
-    // Its own titled card: the wallets by short address with Leave, and
-    // Add a wallet; each wallet's details stay on its row above.
-    return (
-      <ChainIdentityWallets
-        wallet={managed}
-        config={config}
-        identity={identity}
-        rejoinWaitMs={null}
-        onChanged={onChanged}
-        policyRead={policyGateOf(policy)}
-        compact={{
-          heading: t(locale, "identityPage.wallets.manageHeading"),
-          listedElsewhere,
-        }}
-      />
-    );
-  }
-  const signedIn = address?.toLowerCase() ?? null;
-  const inIdentity = !!signedIn && wallets.includes(signedIn);
-  if (inIdentity) {
-    return (
-      <div
-        className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-      >
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "identityPage.wallets.manageHeading")}
-        </p>
-        <ManageLinks />
-      </div>
-    );
-  }
-  return (
-    <div
-      className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-    >
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "identityPage.wallets.manageConnect", { name })}
-      </p>
-      <Link
-        href={MANAGE_HREF}
-        className="desktop-hover:hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
-      >
-        {t(locale, "identityPage.wallets.manageLink")}
-      </Link>
-    </div>
-  );
-}
-
-/**
- * The wallet signed in, when the 6529 chain's own wallet changes show on
- * this page: your identity on the chain, signed in with one of its wallets.
- */
-function useManagedWallet(
-  isOwn: boolean,
-  wallets: readonly string[],
-  identity: ChainIdentityRead | null
-): Hex | null {
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  const active = useChainIdentityActive();
-  const signedIn = address?.toLowerCase() ?? null;
-  const shows =
-    hydrated &&
-    isOwn &&
-    isChainIdentityEnabled() &&
-    active &&
-    identity !== null &&
-    signedIn !== null &&
-    wallets.includes(signedIn);
-  return shows ? (address as Hex) : null;
-}
-
 /**
  * What an "Each wallet" row's head says beside its address: that it runs
  * the identity's validators, and, where the wallet changes show, "This
@@ -418,7 +259,6 @@ export default function UserPageWallets({
   const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
   const isOwn = isOwnIdentity(connectedProfile, profile);
-  const name = identityName(profile);
   const summary = useIdentityChainSummary(profile);
   const holdings = useWalletHoldings(summary.wallets);
   // Like the summary, the holdings show once the page has hydrated.
@@ -435,11 +275,7 @@ export default function UserPageWallets({
     summary.runsValidator && summary.standsFor
       ? summary.standsFor.toLowerCase()
       : null;
-  const managed = useManagedWallet(
-    isOwn,
-    summary.wallets,
-    summary.chainIdentity
-  );
+  const { wallet: managed } = useManagedWallet(isOwn, summary);
   const control = useChainControlOf(
     managed && summary.chainIdentity ? summary.chainIdentity.principalId : null
   );
@@ -512,17 +348,11 @@ export default function UserPageWallets({
             }
           />
         </div>
-        {isOwn ? (
-          <ManageWallets
-            name={name}
-            wallets={summary.wallets}
-            identity={summary.chainIdentity}
-            managed={managed}
-            listedElsewhere={listed}
-            onChanged={() => {
-              void summary.identity.refetch();
-              void holdings.refetch();
-            }}
+        {isOwn && summary.ready ? (
+          <OwnWalletTools
+            profile={profile}
+            byWallet={byWallet}
+            listed={listed}
           />
         ) : null}
       </IdentitySection>

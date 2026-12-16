@@ -16,7 +16,6 @@ reposition to stay visible in the viewport.
   `/waves/{waveId}`, `/messages/{waveId}`, and `/notifications`.
 - Wave mention hover cards on `#wave` links inside drop content on
   `/waves/{waveId}` and `/messages/{waveId}`.
-- Helper tooltips in group xTDH grant setup screens.
 - Helper tooltips in network health metric cards in the Network area.
 
 ## Entry Points
@@ -65,7 +64,7 @@ reposition to stay visible in the viewport.
   `Wave {waveId}`; author falls back to primary address; avatar follows the
   shared [Wave Avatar Fallbacks](feature-wave-avatar-fallbacks.md), including
   signed-in participant filtering before gradient art.
-- xTDH and network helper tooltips show short explanatory labels.
+- Network helper tooltips show short explanatory labels.
 
 ## Edge Cases
 

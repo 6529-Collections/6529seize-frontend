@@ -81,6 +81,7 @@ describe("AppSidebarUserInfo", () => {
         pfp: "/alice.png",
         level: 5,
         tdh: 10,
+        xtdh: 18,
         rep: 20,
       },
     };
@@ -95,6 +96,8 @@ describe("AppSidebarUserInfo", () => {
     const stats = JSON.parse(screen.getByTestId("stats").textContent as string);
     expect(stats.handle).toBe("alice");
     expect(stats.tdh).toBe(10);
+    expect(stats).not.toHaveProperty("xtdh");
+    expect(stats).not.toHaveProperty("xtdh_rate");
     expect(stats.rep).toBe(20);
     expect(stats.profileId).toBeNull();
     expect(

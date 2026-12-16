@@ -7,7 +7,9 @@ Parent: [Network Index](README.md)
 `/network/proxy-tdh` explains proxy TDH on the 6529 Network. An identity lets
 other identities use its TDH for votes or ratings until an end date, and
 either side can end it sooner. The page opens with one picture, then five
-short sections.
+short sections. When network signing is enabled, connect a wallet of your
+own identity to use `Grant proxy TDH` here or follow the link to manage
+grants and ratings in your Proxy tab.
 
 ## Location in the site
 

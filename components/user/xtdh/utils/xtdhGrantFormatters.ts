@@ -1,7 +1,3 @@
-const numberFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 0,
-});
-
 const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
   month: "short",
@@ -43,12 +39,4 @@ export const formatDateTime = (
   }
 
   return dateTimeFormatter.format(date);
-};
-
-export const formatAmount = (value: number) => {
-  if (!Number.isFinite(value)) {
-    return "0";
-  }
-
-  return numberFormatter.format(Math.trunc(value));
 };
