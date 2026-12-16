@@ -15,6 +15,10 @@ import { readProxyTdh } from "@/lib/chain-ptdh/reads";
 import { shortOf } from "@/lib/chain-ptdh/words";
 import ProxyTdhList from "./ProxyTdhList";
 import { proxyTdhRetry } from "./proxyTdhRetry";
+import ProxyTdhOwnWrites, {
+  type ProxyTdhRowActionsFor,
+} from "./ProxyTdhOwnWrites";
+import { useProxyTdhSigner } from "./useProxyTdhSigner";
 
 const lower = (value: string | null | undefined): string | null =>
   value ? value.toLowerCase() : null;
@@ -56,6 +60,54 @@ export default function UserPageProxyTdh({
   });
   // The lists, once read, of an identity; a wallet alone has none.
   const listed = lists.data?.principalId === null ? undefined : lists.data;
+  // Changes are offered only on the signed-in identity's own page, to one
+  // of its own connected wallets.
+  const { wallet: signer } = useProxyTdhSigner();
+  const principalId = listed?.principalId ?? null;
+  const ownWrites =
+    isOwn && signer !== null && principalId !== null ? principalId : null;
+
+  const renderLists = (actionsFor: ProxyTdhRowActionsFor | null) =>
+    listed && (
+      <>
+        <ProxyTdhList
+          locale={locale}
+          side="gave"
+          heading={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youGave")
+              : t(locale, "proxyTdh.tab.theyGave", { name })
+          }
+          empty={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youGaveNone")
+              : t(locale, "proxyTdh.tab.theyGaveNone", { name })
+          }
+          grants={listed.gave}
+          handles={listed.handles}
+          viewerIsGiver={isOwn}
+          actions={actionsFor?.("granted")}
+        />
+        <ProxyTdhList
+          locale={locale}
+          side="holds"
+          heading={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youHold")
+              : t(locale, "proxyTdh.tab.theyHold", { name })
+          }
+          empty={
+            isOwn
+              ? t(locale, "proxyTdh.tab.youHoldNone")
+              : t(locale, "proxyTdh.tab.theyHoldNone", { name })
+          }
+          grants={listed.holds}
+          handles={listed.handles}
+          viewerIsGiver={false}
+          actions={actionsFor?.("held")}
+        />
+      </>
+    );
 
   return (
     <div className="tw-space-y-6" data-testid="proxy-tdh-tab">
@@ -103,44 +155,20 @@ export default function UserPageProxyTdh({
             : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
         </p>
       )}
-      {listed && (
-        <>
-          <ProxyTdhList
+      {listed &&
+        (ownWrites !== null && signer !== null ? (
+          <ProxyTdhOwnWrites
+            key={`${ownWrites}:${signer}`}
             locale={locale}
-            side="gave"
-            heading={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youGave")
-                : t(locale, "proxyTdh.tab.theyGave", { name })
-            }
-            empty={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youGaveNone")
-                : t(locale, "proxyTdh.tab.theyGaveNone", { name })
-            }
-            grants={listed.gave}
+            principalId={ownWrites}
+            wallet={signer}
             handles={listed.handles}
-            viewerIsGiver={isOwn}
-          />
-          <ProxyTdhList
-            locale={locale}
-            side="holds"
-            heading={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youHold")
-                : t(locale, "proxyTdh.tab.theyHold", { name })
-            }
-            empty={
-              isOwn
-                ? t(locale, "proxyTdh.tab.youHoldNone")
-                : t(locale, "proxyTdh.tab.theyHoldNone", { name })
-            }
-            grants={listed.holds}
-            handles={listed.handles}
-            viewerIsGiver={false}
-          />
-        </>
-      )}
+          >
+            {renderLists}
+          </ProxyTdhOwnWrites>
+        ) : (
+          renderLists(null)
+        ))}
     </div>
   );
 }

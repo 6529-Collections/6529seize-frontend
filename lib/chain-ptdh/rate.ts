@@ -57,7 +57,7 @@ function signerFields({ principal, signer }: PtdhActor) {
     }
     return { keyType: 1, signer: signer.address.toLowerCase() as Hex } as const;
   }
-  if (principal === null || signer.kind !== "session") {
+  if (principal === null) {
     throw rateError(
       "PTDH_NOT_GRANTEE",
       "A wallet acting on its own must sign directly."

@@ -139,8 +139,8 @@ const TX_GROUPS: readonly TxGroup[] = [
   group("tdh", [
     row("tdh", "grant", "PTDH_GRANT", link(PROXY_TDH)),
     row("tdh", "revoke", "PTDH_REVOKE", link(PROXY_TDH)),
-    row("tdh", "endDate", "PTDH_END_SET", APP),
-    row("tdh", "rate", "PTDH_RATE", APP),
+    row("tdh", "endDate", "PTDH_END_SET", link(PROXY_TDH)),
+    row("tdh", "rate", "PTDH_RATE", link(PROXY_TDH)),
   ]),
   group("wallet", [
     row("wallet", "lock", "WALLET_LOCK", APP),

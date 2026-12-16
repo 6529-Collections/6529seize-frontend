@@ -6,7 +6,7 @@ Parent: [Profiles Tabs](README.md)
 
 The first section of the `Proxy` tab at `/{user}/proxy` lists the proxy TDH an
 identity granted and the proxy TDH it holds on the 6529 Network. Every visitor
-sees it. It only reads; nothing is signed here. On your own identity, the
+sees it. You can manage grants on your own identity, where the
 [older proxies](feature-proxy-tab.md) follow it.
 
 ## Location in the site
@@ -18,6 +18,32 @@ sees it. It only reads; nothing is signed here. On your own identity, the
   on your own identity, with your older proxies alone.
 - The network page [Proxy TDH](../../network/feature-proxy-tdh.md) explains
   what proxy TDH is.
+
+## Manage your proxy TDH
+
+Sign in with a wallet of your identity and turn off any active profile proxy.
+The controls appear on your own tab where network signing is enabled.
+For a grant held by a particular wallet, connect that wallet.
+
+- Select `Grant proxy TDH`. Enter a handle or wallet address, choose what it
+  covers, enter a whole amount within the limit shown and choose an end date.
+  For a single wave or decision, supply its link or ID. The form allows 3 to
+  366 days from the current network TDH day, leaving time for the day to
+  change while you sign.
+- On a running grant, either side can choose `End a proxy` or
+  `Change when a proxy ends`. Pick a date at least two TDH days ahead.
+  Only the identity that granted it can extend it. Ratings already made stay
+  with that identity.
+- Select `Rate` on a grant you hold that covers ratings. Choose REP, NIC or
+  wave REP as available. Enter a handle or wave, and a category for REP.
+  Select `Check rating`, then enter the new total within the limits shown.
+  Zero clears a rating made with this grant. Select `Review rating`.
+  The rating uses the grantor's TDH. You pay the network fee.
+
+Review the change and fee, then confirm in your wallet. If a network read
+fails, the grant changes or your wallet needs more signatures, the site stops
+before signing. Check the details again. The lists refresh as the transaction
+enters a block and when it becomes final.
 
 ## What the tab shows
 

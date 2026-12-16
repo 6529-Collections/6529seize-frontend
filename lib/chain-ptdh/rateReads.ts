@@ -47,7 +47,7 @@ function amount(value: unknown, signed = false): bigint {
 
 async function state(key: Hex, signal?: AbortSignal) {
   const row = await chainGateway.getState(key, signal);
-  if (row?.key !== key) {
+  if (row.key !== key) {
     throw unavailable();
   }
   if (row.value === null && row.valueFields === null) {
@@ -265,7 +265,7 @@ export async function readPtdhRate(
     throw selfRating();
   }
   const matter = wave ? 3 : body.matter;
-  const used = amount(grant.used?.[input.matter]);
+  const used = amount(grant.used[input.matter]);
   const limit = amount(grant.amount);
   const key: Hex = `0x0701${rater.slice(2)}0${matter}0${body.targetKind}${body.target.slice(2)}${body.category.slice(2)}`;
   const [giver, { current, priorVersion }, { spent, count }] =

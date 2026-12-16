@@ -8,7 +8,8 @@ import type { Hex } from "viem";
  * are here, as the file gives them:
  *
  * - `ptdhSigners.types` and `ptdhSigners.typeHashes`: the encodeType
- *   strings and type hashes of PtdhGrantBody and PtdhRevokeBody.
+ *   strings and type hashes of PtdhGrantBody, PtdhRevokeBody and
+ *   PtdhEndSetBody.
  * - `ptdhScope.encodings`: scopes with their CE bytes, the keccak256 of
  *   those bytes (ceHash) and their scopeId.
  * - `ptdhScope.step6` and `ptdhScope.rules`: PTDH_GRANT's and
@@ -37,6 +38,11 @@ export const PTDH_BODY_TYPES = {
     encodeType: "PtdhRevokeBody(bytes32[] grantIds)",
     typeHash:
       "0xbb475cb77fe95517a8bf194463001976313821e3511ea986c1348088c3ae9912" as Hex,
+  },
+  PtdhEndSetBody: {
+    encodeType: "PtdhEndSetBody(bytes32 grantId,uint32 endDay)",
+    typeHash:
+      "0x4e6493c8c1738dea631c0ffaa67377c16f06dfdf222ab82a7d01bbcf242497cd" as Hex,
   },
 } as const;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
@@ -29,6 +29,8 @@ interface ProxyTdhListProps {
   readonly handles: Readonly<Record<string, string>>;
   /** Whether the viewer made these grants, so ended ones say when votes return. */
   readonly viewerIsGiver: boolean;
+  /** What a running row offers its own identity: End a proxy and more. */
+  readonly actions?: ((grant: PtdhGrant) => ReactNode) | undefined;
 }
 
 /** One side of an identity's proxy TDH: live grants, then ended ones on request. */
@@ -40,6 +42,7 @@ export default function ProxyTdhList({
   grants,
   handles,
   viewerIsGiver,
+  actions,
 }: ProxyTdhListProps) {
   const headingId = useId();
   const endedId = useId();
@@ -70,6 +73,7 @@ export default function ProxyTdhList({
               grants={live}
               handles={handles}
               viewerIsGiver={viewerIsGiver}
+              actions={actions}
             />
           )}
           {ended.length > 0 && (
@@ -148,12 +152,14 @@ function GrantRows({
   grants,
   handles,
   viewerIsGiver,
+  actions,
 }: {
   readonly locale: SupportedLocale;
   readonly side: ProxyTdhSide;
   readonly grants: readonly PtdhGrant[];
   readonly handles: Readonly<Record<string, string>>;
   readonly viewerIsGiver: boolean;
+  readonly actions?: ((grant: PtdhGrant) => ReactNode) | undefined;
 }) {
   const handleOf = (id: Hex): string | null =>
     handles[id.toLowerCase()] ?? null;
@@ -186,6 +192,7 @@ function GrantRows({
               {statusWords(locale, grant, viewerIsGiver && side === "gave")}
             </span>
           </p>
+          {actions?.(grant)}
         </li>
       ))}
     </ul>

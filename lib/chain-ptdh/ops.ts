@@ -3,6 +3,7 @@ import { encodeCe } from "@/lib/chain/codec/ce";
 import { addressKeyId, taggedHash } from "@/lib/chain/codec/ids";
 import {
   GRANT_SCOPE,
+  PTDH_END_SET,
   PTDH_GRANT,
   PTDH_GRANTEE_KIND,
   PTDH_REVOKE,
@@ -16,13 +17,13 @@ import type { ChainDraftRequest } from "@/lib/chain-identity/gateway";
 import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { ChainOperationRequest } from "@/lib/chain-waves/ops";
-import type { PtdhParty, PtdhScope } from "./gateway";
+import type { PtdhGrant, PtdhParty, PtdhScope } from "./gateway";
 
 /**
  * Proxy TDH's changes as `/v1/draft` requests with the EIP-712 primary type
- * each draft must carry: PTDH_GRANT (0x0801), which grants proxy TDH, and
- * PTDH_REVOKE (0x0802), which ends grants. Field names follow chain-tx
- * `schema.rs`.
+ * each draft must carry: PTDH_GRANT (0x0801), which grants proxy TDH,
+ * PTDH_REVOKE (0x0802), which ends grants, and PTDH_END_SET (0x0803), which
+ * moves a grant's end day. Field names follow chain-tx `schema.rs`.
  *
  * Each request is refused here, before a wallet is asked to sign, when the
  * 6529 Network would refuse its body: a list past its limit, a malformed
@@ -41,10 +42,19 @@ import type { PtdhParty, PtdhScope } from "./gateway";
 const UINT32_MAX = 0xffff_ffff;
 /**
  * A grant's end day, in days after the TDH day in force N: from N + 2 to
- * N + 366 (chain-exec `ptdh/r2.rs` end_day_ok, chain-tx MAX_END_DAYS), else
- * the chain refuses it with 0x280C.
+ * N + 366 for a new grant, and from N + 1 to N + 366 for a new end day
+ * (chain-exec `ptdh/r2.rs` end_day_ok, chain-tx MAX_END_DAYS), else the
+ * chain refuses it with 0x280C.
  */
-const END_DAYS = { least: 2, most: 366 } as const;
+export const PTDH_END_DAYS = {
+  grantLeast: 2,
+  endSetLeast: 1,
+  most: 366,
+} as const;
+const END_DAYS = {
+  least: PTDH_END_DAYS.grantLeast,
+  most: PTDH_END_DAYS.most,
+} as const;
 const UINT64_MAX = (1n << 64n) - 1n;
 const WORD = /^0x[0-9a-f]{64}$/;
 const ADDRESS = /^0x[0-9a-f]{40}$/;
@@ -420,6 +430,113 @@ export function ptdhRevokeRequest(
     .sort(byBytes);
   checkStep6(PTDH_REVOKE, { grantIds }, principal);
   return draftRequest(PTDH_REVOKE, principal, actor.signer, { grantIds });
+}
+
+/** What PTDH_END_SET moves: a grant as the network read it. */
+export type PtdhEndSetGrant = Pick<
+  PtdhGrant,
+  "grantId" | "grantor" | "grantee" | "endDay" | "status"
+>;
+
+export interface PtdhEndSetInput {
+  readonly grant: PtdhEndSetGrant;
+  /** The grant's new end day, as a TDH day number. */
+  readonly endDay: number;
+  /**
+   * The TDH day in force, as read from the 6529 Network for this change.
+   * The new end day must be 1 to 366 days after it, and the grant's end day
+   * now must still be ahead of it.
+   */
+  readonly tdhDay: number;
+}
+
+/**
+ * Whether `actor` is the proxy: the identity that holds the grant, or the
+ * wallet that holds it on its own, signing as itself. A wallet that holds
+ * it and is bound to the actor's identity is the proxy as well; the
+ * caller lists only grants this identity's wallets hold, and the chain
+ * checks the binding.
+ */
+function isProxy(actor: PtdhActor, grantee: PtdhParty): boolean {
+  if (grantee.kind === "identity") {
+    return (
+      actor.principal !== null &&
+      idOf(grantee.principalId) === idOf(actor.principal)
+    );
+  }
+  if (actor.principal !== null) {
+    return true;
+  }
+  return (
+    actor.signer.kind === "wallet" &&
+    walletOf(actor.signer.address) === walletOf(grantee.wallet)
+  );
+}
+
+/**
+ * PTDH_END_SET (0x0803): a grant's new end day, from a wallet; the chain
+ * refuses it from a session key (0x020D). The identity that granted it
+ * sets any day from N + 1 to N + 366; the proxy can only make it earlier
+ * (0x2808). A grant that has ended (0x2807) or reached its end day
+ * (0x2805) can't move. Each is refused here, before a wallet is asked to
+ * sign, as is a day equal to the end day now, which changes nothing and
+ * still costs the fee. A wallet that holds the grant on its own signs with
+ * no identity (`principal` null). Step 6 refuses only a zero grant id.
+ */
+export function ptdhEndSetRequest(
+  actor: PtdhActor,
+  input: PtdhEndSetInput
+): ChainOperationRequest {
+  const principal = actor.principal === null ? null : idOf(actor.principal);
+  if (actor.principal !== null && principal === null) {
+    throw refused("That isn't an identity id.");
+  }
+  if (actor.signer.kind !== "wallet") {
+    throw refused(
+      "A proxy's end date is changed with a wallet. A session key can't change it."
+    );
+  }
+  const { grant, endDay, tdhDay } = input;
+  const grantId = idOf(grant.grantId);
+  if (grantId === null) {
+    throw refused("That isn't a grant id.");
+  }
+  if (!Number.isInteger(tdhDay) || tdhDay < 0 || tdhDay > UINT32_MAX) {
+    throw refused("Today's date on the 6529 Network isn't known yet.");
+  }
+  const granting = principal !== null && idOf(grant.grantor) === principal;
+  if (!granting && !isProxy(actor, grant.grantee)) {
+    throw refused(
+      "Only the proxy or the identity that granted it can change when it ends."
+    );
+  }
+  if (grant.status === "ended") {
+    throw refused("That proxy TDH has already ended.");
+  }
+  if (grant.endDay <= tdhDay) {
+    throw refused("That proxy TDH has reached its end date.");
+  }
+  if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
+    throw refused("That end date isn't one the 6529 Network takes.");
+  }
+  if (endDay === grant.endDay) {
+    throw refused("That's when it ends now.");
+  }
+  if (!granting && endDay > grant.endDay) {
+    throw refused("Only the identity that granted it can make it last longer.");
+  }
+  const least = tdhDay + PTDH_END_DAYS.endSetLeast;
+  const most = tdhDay + PTDH_END_DAYS.most;
+  if (endDay < least || endDay > most) {
+    throw refused(
+      `A new end date is ${PTDH_END_DAYS.endSetLeast} to ${PTDH_END_DAYS.most} days from today.`,
+      { least: String(least), most: String(most) }
+    );
+  }
+  return draftRequest(PTDH_END_SET, principal, actor.signer, {
+    grantId,
+    endDay,
+  });
 }
 
 /** A scope the network read (`PtdhScope`), in GrantScope's form. */

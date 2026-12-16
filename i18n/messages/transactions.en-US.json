@@ -176,7 +176,7 @@
   "transactions.rows.tdh.revoke.name": "End proxy TDH",
   "transactions.rows.tdh.revoke.line": "Ends proxy TDH you granted, or proxy TDH granted to you, at once. A wallet in your identity signs.",
   "transactions.rows.tdh.endDate.name": "Change when proxy TDH ends",
-  "transactions.rows.tdh.endDate.line": "Moves the end date of proxy TDH you granted. A wallet in your identity signs.",
+  "transactions.rows.tdh.endDate.line": "Either side can shorten a grant. Only the identity that granted proxy TDH can extend it.",
   "transactions.rows.tdh.rate.name": "Rate with proxy TDH",
   "transactions.rows.tdh.rate.line": "Rates for the identity that granted you proxy TDH. A wallet in your identity signs.",
 

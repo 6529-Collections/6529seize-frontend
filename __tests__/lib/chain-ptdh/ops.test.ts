@@ -1,4 +1,4 @@
-import { keccak256, stringToHex, type Hex } from "viem";
+import { keccak256, stringToHex, toHex, type Hex } from "viem";
 import {
   draftOf,
   VOTER,
@@ -6,8 +6,11 @@ import {
 } from "@/__tests__/lib/chain-waves/wavesDraftFixture";
 import { typeHash } from "@/lib/chain/codec/eip712";
 import { primaryStruct } from "@/lib/chain/codec/envelope";
+import { encodeCe } from "@/lib/chain/codec/ce";
 import {
   GRANT_SCOPE_FLAG,
+  PTDH_END_SET,
+  PTDH_END_SET_BODY,
   PTDH_GRANT,
   PTDH_REVOKE,
 } from "@/lib/chain/codec/ops";
@@ -24,9 +27,11 @@ import type { PtdhParty, PtdhScope } from "@/lib/chain-ptdh/gateway";
 import {
   grantScopeId,
   grantScopeOf,
+  ptdhEndSetRequest,
   ptdhGrantRequest,
   ptdhRevokeRequest,
   type PtdhActor,
+  type PtdhEndSetGrant,
   type PtdhGrantInput,
 } from "@/lib/chain-ptdh/ops";
 import { PTDH_BODY_TYPES, PTDH_SCOPE_ENCODINGS } from "./fixtures/ptdhVectors";
@@ -133,6 +138,7 @@ describe("proxy TDH's typed data, pinned to the validator's vectors", () => {
   it.each([
     ["PtdhGrant", "PtdhGrantBody"],
     ["PtdhRevoke", "PtdhRevokeBody"],
+    ["PtdhEndSet", "PtdhEndSetBody"],
   ] as const)("pins %s's body as the vectors give it", (primary, body) => {
     const encoded = encodeTypeOf(bodyTypes(primary), body);
     expect(encoded).toBe(PTDH_BODY_TYPES[body].encodeType);
@@ -142,7 +148,7 @@ describe("proxy TDH's typed data, pinned to the validator's vectors", () => {
   });
 
   it("gives the codec's type hash for the whole operation", () => {
-    for (const op of [PTDH_GRANT, PTDH_REVOKE]) {
+    for (const op of [PTDH_GRANT, PTDH_REVOKE, PTDH_END_SET]) {
       const types = pinnedTypes(op.primaryType) ?? {};
       const encoded = encodeTypeOf(types, op.primaryType);
       expect(keccak256(stringToHex(encoded))).toBe(typeHash(primaryStruct(op)));
@@ -671,6 +677,163 @@ describe("ptdhRevokeRequest", () => {
           { grantIds: ids(1) }
         ),
       "A session key acts only for an identity.",
+      {},
+    ],
+  ])("refuses %s", (_name, run, message, values) => {
+    expect(refusal(run)).toEqual({ reason: "rejected", message, values });
+  });
+});
+
+describe("ptdhEndSetRequest", () => {
+  /** A grant id from the vectors' logged PTDH_END_SET. */
+  const GRANT_ID: Hex =
+    "0x1c4a9c9e8404b971ad5740e8d81bb3240967e0222e58132f51593a0a44354465";
+  const HOLDER: Hex = `0x${"2b".repeat(32)}`;
+  const END_NOW = TDH_DAY + 60;
+  const grant = (patch: Partial<PtdhEndSetGrant> = {}): PtdhEndSetGrant => ({
+    grantId: GRANT_ID,
+    grantor: GRANTOR,
+    grantee: identity("2b"),
+    endDay: END_NOW,
+    status: "active",
+    ...patch,
+  });
+  const proxy: PtdhActor = { principal: HOLDER, signer: wallet };
+  const endSet = (
+    actor: PtdhActor,
+    endDay: number,
+    patch: Partial<PtdhEndSetGrant> = {},
+    tdhDay = TDH_DAY
+  ) => ptdhEndSetRequest(actor, { grant: grant(patch), endDay, tdhDay });
+
+  it("builds PTDH_END_SET as the chain drafts it, and the pinned types give its txId", () => {
+    const op = endSet(grantor, 20_779);
+    const body = { grantId: GRANT_ID, endDay: 20_779 };
+    expect(op.primaryType).toBe("PtdhEndSet");
+    expect(op.request).toEqual({
+      opType: "PTDH_END_SET",
+      principal: GRANTOR,
+      keyType: 1,
+      signer: WALLET,
+      body,
+    });
+    const draft = draftOf(PTDH_END_SET, {}, body, body);
+    expect(() => verifyDraft(draft, op.request, op.primaryType)).not.toThrow();
+  });
+
+  it("encodes its body as the grant id, then the end day as a big-endian uint32", () => {
+    const bytes = encodeCe(PTDH_END_SET_BODY, {
+      grantId: GRANT_ID,
+      endDay: 20_779,
+    });
+    expect(bytes).toHaveLength(36);
+    expect(toHex(bytes)).toBe(`${GRANT_ID}0000512b`);
+  });
+
+  it("lets the identity that granted it make the end earlier or later, 1 to 366 days from today", () => {
+    for (const day of [TDH_DAY + 1, END_NOW - 1, END_NOW + 1, TDH_DAY + 366]) {
+      expect(endSet(grantor, day).request.body["endDay"]).toBe(day);
+    }
+  });
+
+  it("lets the proxy make the end earlier, never later", () => {
+    expect(endSet(proxy, END_NOW - 10).request).toMatchObject({
+      principal: HOLDER,
+      body: { endDay: END_NOW - 10 },
+    });
+    expect(refusal(() => endSet(proxy, END_NOW + 1))).toEqual({
+      reason: "rejected",
+      message: "Only the identity that granted it can make it last longer.",
+      values: {},
+    });
+  });
+
+  it("lets a wallet that holds the grant on its own change it with no identity", () => {
+    const op = endSet({ principal: null, signer: wallet }, END_NOW - 5, {
+      grantee: holderWallet(WALLET.toUpperCase().replace("0X", "0x")),
+    });
+    expect(op.request.principal).toBeNull();
+    expect(op.request.body["endDay"]).toBe(END_NOW - 5);
+  });
+
+  it.each([
+    [
+      "a session key",
+      () => endSet({ principal: GRANTOR, signer: session }, END_NOW - 1),
+      "A proxy's end date is changed with a wallet. A session key can't change it.",
+      {},
+    ],
+    [
+      "an identity that is neither side",
+      () =>
+        endSet(
+          { principal: `0x${"3c".repeat(32)}`, signer: wallet },
+          END_NOW - 1
+        ),
+      "Only the proxy or the identity that granted it can change when it ends.",
+      {},
+    ],
+    [
+      "a wallet with no identity that doesn't hold it",
+      () =>
+        endSet({ principal: null, signer: wallet }, END_NOW - 1, {
+          grantee: holderWallet(HOLDER_WALLET),
+        }),
+      "Only the proxy or the identity that granted it can change when it ends.",
+      {},
+    ],
+    [
+      "a grant that has ended",
+      () => endSet(grantor, END_NOW - 1, { status: "ended" }),
+      "That proxy TDH has already ended.",
+      {},
+    ],
+    [
+      "a grant that has reached its end day",
+      () => endSet(grantor, TDH_DAY + 30, { endDay: TDH_DAY }),
+      "That proxy TDH has reached its end date.",
+      {},
+    ],
+    [
+      "the end day it has now",
+      () => endSet(grantor, END_NOW),
+      "That's when it ends now.",
+      {},
+    ],
+    [
+      "today",
+      () => endSet(grantor, TDH_DAY),
+      "A new end date is 1 to 366 days from today.",
+      { least: String(TDH_DAY + 1), most: String(TDH_DAY + 366) },
+    ],
+    [
+      "a day past a year from today",
+      () => endSet(grantor, TDH_DAY + 367),
+      "A new end date is 1 to 366 days from today.",
+      { least: String(TDH_DAY + 1), most: String(TDH_DAY + 366) },
+    ],
+    [
+      "day 0",
+      () => endSet(grantor, 0),
+      "That end date isn't one the 6529 Network takes.",
+      {},
+    ],
+    [
+      "a zero grant id, which step 6 refuses",
+      () => endSet(grantor, END_NOW - 1, { grantId: `0x${"00".repeat(32)}` }),
+      "That isn't a grant id.",
+      {},
+    ],
+    [
+      "a malformed identity",
+      () => endSet({ principal: "0x12", signer: wallet }, END_NOW - 1),
+      "That isn't an identity id.",
+      {},
+    ],
+    [
+      "an unknown TDH day",
+      () => endSet(grantor, END_NOW - 1, {}, -1),
+      "Today's date on the 6529 Network isn't known yet.",
       {},
     ],
   ])("refuses %s", (_name, run, message, values) => {
