@@ -34,8 +34,7 @@ behavior tuning are in an expandable section named for those controls.
 ## What You Can Set
 
 1. Choose one vote mode:
-   - `TDH + XTDH` (default)
-   - `TDH`
+   - `TDH` (default)
    - `Rep`
    - `Memes TDH`
 2. If `Rep` is selected, set at least one scope field:
@@ -59,9 +58,9 @@ behavior tuning are in an expandable section named for those controls.
 
 - `Rep` blocks forward navigation when both `Rep Category` and `Profile` are
   empty.
-- Switching from `Rep` to `TDH + XTDH`, `TDH`, or `Memes TDH` clears saved `Rep`
-  fields.
-- `XTDH` is not offered as a standalone selectable mode.
+- Switching from `Rep` to `TDH` or `Memes TDH` clears saved `Rep` fields.
+- `TDH + XTDH` and `XTDH` are not offered. xTDH is retired: waves made with
+  either mode count the voter's TDH alone and show `TDH`.
 - Time-weighted interval must stay between `5 minutes` and `24 hours`.
 - If interval is empty, invalid, or below minimum on blur, it resets to the
   selected-unit minimum (`5` minutes or `1` hour).
@@ -97,8 +96,7 @@ behavior tuning are in an expandable section named for those controls.
 
 ## Limitations / Notes
 
-- Creator-facing voting options are only `TDH + XTDH`, `TDH`, `Rep`, and
-  `Memes TDH`.
+- Creator-facing voting options are only `TDH`, `Rep`, and `Memes TDH`.
 - `Allow Negative Votes` is interactive for `Rank` and `Approve` decisions.
 - Time-weighted voting is available for `Rank` and `Approve` decisions.
 - Approval threshold and hold time are available for `Approve` decisions.

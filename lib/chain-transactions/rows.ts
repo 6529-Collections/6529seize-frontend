@@ -52,6 +52,12 @@ const VALIDATORS: RowWhere = { kind: "validators" };
 const NOT_YET: RowWhere = { kind: "notYet" };
 
 const IDENTITY_PAGE = "/network/identity";
+/**
+ * A part of /network/identity by its section: with your identity on the
+ * chain, it opens your identity page at the tab that holds the section.
+ */
+const identitySection = (section: string) =>
+  link(`${IDENTITY_PAGE}#${section}`);
 const PROXY_TDH = "/network/proxy-tdh";
 const WAVES = "/waves";
 
@@ -94,11 +100,36 @@ const TX_GROUPS: readonly TxGroup[] = [
   ]),
   group("identity", [
     row("identity", "create", "IDENTITY_CREATE", link(IDENTITY_PAGE)),
-    row("identity", "handle", "HANDLE_CLAIM", link(IDENTITY_PAGE)),
-    row("identity", "edit", "PROFILE_REPLACE", link(IDENTITY_PAGE)),
-    row("identity", "join", "IDENTITY_JOIN", link(IDENTITY_PAGE)),
-    row("identity", "remove", "IDENTITY_REMOVE", link(IDENTITY_PAGE)),
-    row("identity", "delegate", "DELEGATION_SET", link(IDENTITY_PAGE)),
+    row(
+      "identity",
+      "handle",
+      "HANDLE_CLAIM",
+      identitySection("chain-identity-handle")
+    ),
+    row(
+      "identity",
+      "edit",
+      "PROFILE_REPLACE",
+      identitySection("chain-identity-profile")
+    ),
+    row(
+      "identity",
+      "join",
+      "IDENTITY_JOIN",
+      identitySection("chain-identity-wallets")
+    ),
+    row(
+      "identity",
+      "remove",
+      "IDENTITY_REMOVE",
+      identitySection("chain-identity-wallets")
+    ),
+    row(
+      "identity",
+      "delegate",
+      "DELEGATION_SET",
+      identitySection("chain-identity-delegations")
+    ),
     row("identity", "leave", "IDENTITY_EXIT", APP),
     row("identity", "revoke", "DELEGATION_REVOKE", APP),
     row("identity", "manager", "DELEGATION_MANAGER_SET", APP),
@@ -127,7 +158,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("votes", "pause", "WAVE_PAUSE_SET", link(WAVES)),
     row("votes", "pauseEnd", "WAVE_PAUSE_REMOVE", link(WAVES)),
     row("votes", "decisionArchive", "DECISION_ARCHIVE", link(WAVES)),
-    row("votes", "wave", "WAVE_CREATE", NOT_YET),
+    row("votes", "wave", "WAVE_CREATE", link(WAVES)),
     row("votes", "waveRules", "WAVE_POLICY_REPLACE", link(WAVES)),
     row("votes", "waveClose", "WAVE_CLOSE", NOT_YET),
     row("votes", "moderate", "MODERATION_DECIDE", link(WAVES)),
@@ -139,21 +170,66 @@ const TX_GROUPS: readonly TxGroup[] = [
   group("tdh", [
     row("tdh", "grant", "PTDH_GRANT", link(PROXY_TDH)),
     row("tdh", "revoke", "PTDH_REVOKE", link(PROXY_TDH)),
-    row("tdh", "endDate", "PTDH_END_SET", APP),
-    row("tdh", "rate", "PTDH_RATE", APP),
+    row("tdh", "endDate", "PTDH_END_SET", link(PROXY_TDH)),
+    row("tdh", "rate", "PTDH_RATE", link(PROXY_TDH)),
   ]),
   group("wallet", [
-    row("wallet", "lock", "WALLET_LOCK", APP),
-    row("wallet", "rules", "POLICY_SET", APP),
-    row("wallet", "stop", "POLICY_CANCEL", APP),
-    row("wallet", "recovery", "RECOVERY_START", APP),
-    row("wallet", "shared", "SHARED_CREATE", APP),
+    row(
+      "wallet",
+      "lock",
+      "WALLET_LOCK",
+      screen("/transactions/do/lock-wallet")
+    ),
+    row(
+      "wallet",
+      "rules",
+      "POLICY_SET",
+      screen("/transactions/do/set-signing-rules")
+    ),
+    row(
+      "wallet",
+      "stop",
+      "POLICY_CANCEL",
+      screen("/transactions/do/cancel-waiting-change")
+    ),
+    row(
+      "wallet",
+      "recovery",
+      "RECOVERY_START",
+      screen("/transactions/do/start-recovery")
+    ),
+    row(
+      "wallet",
+      "shared",
+      "SHARED_CREATE",
+      screen("/transactions/do/create-shared-wallet")
+    ),
     row("wallet", "propose", "PROPOSAL_CREATE", APP),
     row("wallet", "approve", "PROPOSAL_APPROVE", APP),
-    row("wallet", "execute", "PROPOSAL_EXECUTE", APP),
-    row("wallet", "permit", "CAPABILITY_GRANT", NOT_YET),
-    row("wallet", "permitAccept", "CAPABILITY_ACCEPT", NOT_YET),
-    row("wallet", "permitEnd", "CAPABILITY_REVOKE", NOT_YET),
+    row(
+      "wallet",
+      "execute",
+      "PROPOSAL_EXECUTE",
+      screen("/transactions/do/carry-out-proposal")
+    ),
+    row(
+      "wallet",
+      "permit",
+      "CAPABILITY_GRANT",
+      screen("/transactions/do/give-permission")
+    ),
+    row(
+      "wallet",
+      "permitAccept",
+      "CAPABILITY_ACCEPT",
+      screen("/transactions/do/accept-permission")
+    ),
+    row(
+      "wallet",
+      "permitEnd",
+      "CAPABILITY_REVOKE",
+      screen("/transactions/do/end-permission")
+    ),
   ]),
   group("assets", [
     row("assets", "nftSend", "NFT_TRANSFER", APP),
@@ -161,7 +237,7 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("assets", "sell", "ORDER_CREATE", APP),
     row("assets", "buy", "ORDER_FILL", APP),
     row("assets", "sellCancel", "ORDER_CANCEL", APP),
-    row("assets", "nftBurn", "NFT_BURN", APP),
+    row("assets", "nftBurn", "NFT_BURN", screen("/transactions/do/burn-nfts")),
     row("assets", "collection", "COLLECTION_CREATE", APP),
     row("assets", "work", "WORK_CREATE", APP),
     row("assets", "accept", "CREATOR_ACCEPT", APP),
@@ -169,7 +245,12 @@ const TX_GROUPS: readonly TxGroup[] = [
     row("assets", "mint", "NFT_MINT", APP),
     row("assets", "token", "ASSET_CREATE", APP),
     row("assets", "tokenMint", "ASSET_MINT", APP),
-    row("assets", "tokenBurn", "ASSET_BURN", NOT_YET),
+    row(
+      "assets",
+      "tokenBurn",
+      "ASSET_BURN",
+      screen("/transactions/do/burn-tokens")
+    ),
   ]),
   group("ai", [
     row("ai", "pay", "CHANNEL_OPEN", COMING),

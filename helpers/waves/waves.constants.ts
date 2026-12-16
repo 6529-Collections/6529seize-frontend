@@ -27,10 +27,11 @@ export const getWaveVoteScopeMaxLabel = (
   WAVE_VOTE_SCOPE_MAX_LABELS[scope ?? ApiWaveCreditScope.Wave] ??
   WAVE_VOTE_SCOPE_MAX_LABELS[ApiWaveCreditScope.Wave];
 
+// xTDH is retired: XTDH and TDH + XTDH waves count the voter's TDH alone.
 export const WAVE_VOTING_LABELS: Record<ApiWaveCreditType, string> = {
   [ApiWaveCreditType.Tdh]: "TDH",
-  [ApiWaveCreditType.Xtdh]: "XTDH",
-  [ApiWaveCreditType.TdhPlusXtdh]: "TDH + XTDH",
+  [ApiWaveCreditType.Xtdh]: "TDH",
+  [ApiWaveCreditType.TdhPlusXtdh]: "TDH",
   [ApiWaveCreditType.Rep]: "Rep",
   [ApiWaveCreditType.CardSetTdh]: "Card Set TDH",
 };

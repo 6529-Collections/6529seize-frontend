@@ -211,13 +211,6 @@ export default function ParticipationIdentityProfileCard({
             compact={isChat}
           />
           <IdentityStatLink
-            href={`${rootHref}/xtdh`}
-            label="xTDH"
-            value={profile.xtdh}
-            rate={profile.xtdh_rate}
-            compact={isChat}
-          />
-          <IdentityStatLink
             href={rootHref}
             label="NIC"
             value={profile.cic}

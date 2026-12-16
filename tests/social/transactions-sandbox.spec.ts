@@ -1,36 +1,26 @@
-import fs from "node:fs";
-import path from "node:path";
-
-import type { BrowserContext, Page } from "@playwright/test";
 import type { Hex } from "viem";
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 
 import { encodeAsk, payAsk, requestDigest } from "@/lib/chain-transactions/ask";
-import { routeAppKitHostedReads } from "../support/appKitHostedReads";
+import { useLocalSandboxMutationGuard } from "../support/localSandbox";
 import {
-  hideNextDevOverlay,
-  useLocalSandboxMutationGuard,
-} from "../support/localSandbox";
-import {
-  installScriptedWallet,
-  SCRIPTED_WALLET_NAME,
-  SCRIPTED_WALLET_RDNS,
-  ScriptedWalletKey,
-  type InstalledScriptedWallet,
-} from "../support/scriptedWallet";
-import {
-  answerTxGateway,
   chainOpRead,
   FULL_ADDRESS,
   LISTED_OPS,
   NEW_ADDRESS,
   NORTHLIGHT,
   QUIETHARBOR,
-  txGatewayState,
   units,
-  type TxGatewayState,
 } from "../support/transactionsGateway";
-import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  checkPage,
+  connect,
+  render,
+  setUp,
+  UI_TIMEOUT,
+  WIDTHS,
+} from "../support/transactionsSandboxPage";
+import { expect, test } from "../testHelpers";
 
 /**
  * The Transactions page and its Send, Claim and Ask screens, on a made-up
@@ -56,157 +46,11 @@ test.skip(
   "The Transactions pages need the sandbox built with the page on."
 );
 
-const RENDER_DIR = process.env["TX_RENDER_DIR"] ?? null;
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const UI_TIMEOUT = 30_000;
 const DAY = 86_400_000;
-
-const WIDTHS = [
-  {
-    name: "1440",
-    viewport: { width: 1440, height: 900 },
-    mobile: false,
-    scale: 1,
-  },
-  {
-    name: "390",
-    viewport: { width: 390, height: 844 },
-    mobile: true,
-    scale: 3,
-  },
-] as const;
-
-const jwtFor = (wallet: string) =>
-  [
-    Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
-      "base64url"
-    ),
-    Buffer.from(
-      JSON.stringify({
-        sub: wallet,
-        role: "",
-        iat: 1760000000,
-        exp: 2000000000,
-      })
-    ).toString("base64url"),
-    "",
-  ].join(".");
-
-interface Setup {
-  readonly wallet: InstalledScriptedWallet;
-  readonly state: TxGatewayState;
-  readonly me: string;
-  readonly outside: Set<string>;
-}
-
-/**
- * A fresh throwaway wallet, signed in through the sandbox's per-browser dev
- * wallet and installed as an injected wallet; the gateway answered here;
- * every other host blocked.
- */
-async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
-  const key = ScriptedWalletKey.random();
-  const me = key.address.toLowerCase();
-  const wallet = await installScriptedWallet(context, key);
-  const state = txGatewayState(me);
-  const outside = new Set<string>();
-  await page.route("**/*", async (route) => {
-    const host = new URL(route.request().url()).hostname;
-    if (LOCAL_HOSTS.has(host)) {
-      await route.fallback();
-      return;
-    }
-    outside.add(host);
-    await route.abort("blockedbyclient");
-  });
-  await routeAppKitHostedReads(page);
-  await answerTxGateway(page, state);
-  await page.route("**/api/open-graph**", (route) =>
-    route.fulfill({ json: {} })
-  );
-  await hideNextDevOverlay(context);
-  await context.addInitScript(
-    ({ address, jwt }) => {
-      // about:blank, between two request links, has no cookies or storage.
-      if (!location.protocol.startsWith("http")) {
-        return;
-      }
-      document.cookie = "essential-cookies-consent=true; path=/";
-      document.cookie = "performance-cookies-consent=false; path=/";
-      localStorage.setItem("6529-dev-auth-test-wallet", address);
-      localStorage.setItem("6529-dev-auth-test-jwt", jwt);
-    },
-    { address: me, jwt: jwtFor(me) }
-  );
-  return { wallet, state, me, outside };
-}
-
-/** Connects the scripted wallet through the page's own Connect wallet. */
-async function connect(page: Page) {
-  const line = page.getByRole("main").locator("[data-connect-line]");
-  await expect(line).toBeVisible({ timeout: UI_TIMEOUT });
-  const option = page
-    .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
-    .or(page.getByRole("button", { name: SCRIPTED_WALLET_NAME }))
-    .first();
-  // The first click loads the wallet stack: click again only while the
-  // modal is still absent.
-  await expect(async () => {
-    if (!(await option.isVisible())) {
-      await line
-        .getByRole("button", { name: "Connect wallet" })
-        .click({ timeout: 10_000 });
-    }
-    await expect(option).toBeVisible({ timeout: 20_000 });
-  }, "the wallet modal did not list the scripted wallet").toPass({
-    timeout: 180_000,
-    intervals: [1_000],
-  });
-  await option.click();
-  await expect(line).toHaveCount(0, { timeout: UI_TIMEOUT });
-}
 
 /** An address as the pages shorten it (shortHex). */
 const short = (address: string) =>
   `${address.slice(0, 8)}…${address.slice(-6)}`;
-
-async function render(
-  page: Page,
-  width: string,
-  name: string,
-  caption: string
-) {
-  if (RENDER_DIR === null) {
-    return;
-  }
-  fs.mkdirSync(RENDER_DIR, { recursive: true });
-  // Let images and the QR code finish before the picture.
-  await page
-    .waitForLoadState("networkidle", { timeout: 10_000 })
-    .catch(() => {});
-  const file = `${name}-${width}.png`;
-  const first = `${name}-${width}-first.png`;
-  await page.screenshot({ path: path.join(RENDER_DIR, file), fullPage: true });
-  await page.screenshot({ path: path.join(RENDER_DIR, first) });
-  fs.appendFileSync(
-    path.join(RENDER_DIR, "INDEX.txt"),
-    `${file}: ${caption}\n${first}: Its first screen.\n`
-  );
-}
-
-async function checkPage(page: Page, setup: Setup, width: number) {
-  await expectNoHorizontalOverflow(page);
-  expect(await page.evaluate(() => window.innerWidth)).toBe(width);
-  expect(
-    [...setup.outside].filter(
-      (host) =>
-        !host.includes("walletconnect") &&
-        !host.includes("web3modal") &&
-        !host.includes("coinbase") &&
-        !host.includes("google")
-    )
-  ).toEqual([]);
-}
 
 for (const width of WIDTHS) {
   test.describe(`Transactions @auth @local-only at ${width.name}`, () => {
@@ -220,6 +64,7 @@ for (const width of WIDTHS) {
         "/transactions/send",
         "/transactions/claim",
         "/transactions/ask",
+        "/transactions/do/lock-wallet",
       ],
     });
 
@@ -323,6 +168,40 @@ for (const width of WIDTHS) {
       await expect(
         main.getByRole("link", { name: /^Claim transfers/ })
       ).toHaveCount(0);
+    });
+
+    test("Lock a wallet refuses a wallet without signing rules before requesting a draft", async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(300_000);
+      const setup = await setUp(page, context);
+      await page.goto("/transactions", { timeout: 240_000 });
+      const main = page.getByRole("main");
+      const lock = main.getByRole("link", { name: /^Lock a wallet/ });
+      await expect(lock).toHaveAttribute(
+        "href",
+        "/transactions/do/lock-wallet",
+        {
+          timeout: UI_TIMEOUT,
+        }
+      );
+      await lock.click();
+      await expect(
+        main.getByRole("heading", { name: "Lock a wallet", level: 1 })
+      ).toBeVisible({ timeout: UI_TIMEOUT });
+      await connect(page);
+      await expect(
+        main.getByText(
+          "This wallet has no signing rules of its own, so it can't be locked."
+        )
+      ).toBeVisible({ timeout: UI_TIMEOUT });
+      await expect(
+        main.getByRole("button", { name: "Continue" })
+      ).toBeDisabled();
+      await checkPage(page, setup, width.viewport.width);
+      expect(setup.state.drafts).toEqual([]);
+      expect(setup.state.submits).toEqual([]);
     });
 
     test("Send: checks the recipient, the hold and the amount before the wallet opens", async ({

@@ -16,7 +16,6 @@ interface CommunityMetricsSeriesData {
   readonly networkTdh: number[];
   readonly tdhOnMainStageSubmissions: number[];
   readonly consolidationsFormed: number[];
-  readonly xtdhGranted: number[];
   readonly activeIdentities: number[];
   readonly profileCount: number[];
   readonly tdhUtilizationPercentage: number[];
@@ -54,7 +53,6 @@ async function fetchCommunityMetricsSeries(): Promise<CommunityMetricsSeriesData
     networkTdh: response.network_tdh,
     tdhOnMainStageSubmissions: response.tdh_on_main_stage_submissions,
     consolidationsFormed: response.consolidations_formed,
-    xtdhGranted: response.xtdh_granted,
     activeIdentities: response.active_identities,
     profileCount: response.profile_count,
     tdhUtilizationPercentage: calculateTdhUtilizationPercentage(

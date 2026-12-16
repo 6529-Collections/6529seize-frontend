@@ -47,15 +47,15 @@ beforeEach(() => jest.clearAllMocks());
 it.each([
   [
     "import_running",
-    "The 6529 Network is still importing identities. You can change your profile once that is done.",
+    "The 6529 Network is still importing identities. You can change your details once that is done.",
   ],
   [
     "imported_doc_missing",
-    "Your imported profile isn't in 6529's document store yet, so it can't be changed. Try again later.",
+    "Your imported details aren't in 6529's document store yet, so they can't be changed. Try again later.",
   ],
   [
     "http_502",
-    "Your current profile couldn't be read, so it can't be changed yet. Try again in a minute.",
+    "Your current details couldn't be read, so they can't be changed yet. Try again in a minute.",
   ],
 ])("says why it can't save (%s) and keeps save off", async (code, text) => {
   (readCurrentProfile as jest.Mock).mockRejectedValue(
@@ -65,7 +65,7 @@ it.each([
   expect(
     await screen.findByText(text, {}, { timeout: 5_000 })
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
 });
 
 it("sends only the edited field over the current document", async () => {
@@ -88,7 +88,7 @@ it("sends only the edited field over the current document", async () => {
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
   fireEvent.change(website, { target: { value: " https://b.test " } });
-  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
   const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
     string,
@@ -98,6 +98,99 @@ it("sends only the edited field over the current document", async () => {
     bio: "gm\n",
     website: "https://b.test",
   });
+});
+
+it("picks the banner colours with a colour picker, the hex kept only as its value", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["banner1", "#1F3A8A"]]),
+    },
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+  const first = await screen.findByLabelText("Banner color 1");
+  const second = screen.getByLabelText("Banner color 2");
+  await waitFor(() => expect(first).toHaveValue("#1f3a8a"));
+  expect(first).toHaveAttribute("type", "color");
+  expect(second).toHaveAttribute("type", "color");
+  // No hex as text on the form; the unset colour says so.
+  expect(screen.queryByText(/#1f3a8a/i)).not.toBeInTheDocument();
+  expect(second).toHaveAccessibleDescription("Not set");
+  const save = screen.getByRole("button", { name: "Save details" });
+  // The saved colour picked again is no change.
+  fireEvent.change(first, { target: { value: "#1f3a8a" } });
+  expect(save).toBeDisabled();
+  fireEvent.change(second, { target: { value: "#223344" } });
+  expect(save).toBeEnabled();
+  expect(second).not.toHaveAccessibleDescription();
+  fireEvent.click(save);
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
+  const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
+    string,
+    string
+  >;
+  expect(Object.fromEntries(fields)).toEqual({
+    banner1: "#1F3A8A",
+    banner2: "#223344",
+  });
+});
+
+it("takes a banner colour off with Clear, and saves the field empty", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["banner1", "#1F3A8A"]]),
+    },
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+  const first = await screen.findByLabelText("Banner color 1");
+  const second = screen.getByLabelText("Banner color 2");
+  await waitFor(() => expect(first).toHaveValue("#1f3a8a"));
+  const save = screen.getByRole("button", { name: "Save details" });
+  // Only a colour that is set has Clear.
+  expect(
+    screen.queryByRole("button", { name: "Clear banner color 2" })
+  ).not.toBeInTheDocument();
+  // A colour picked here and cleared again is no change.
+  fireEvent.change(second, { target: { value: "#223344" } });
+  expect(save).toBeEnabled();
+  // A missing Clear fails as a count, not as a throw.
+  expect(
+    screen.queryAllByRole("button", { name: "Clear banner color 2" })
+  ).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Clear banner color 2" }));
+  expect(second).toHaveAccessibleDescription("Not set");
+  // Clear goes away with the colour, so focus moves to its swatch.
+  expect(second).toHaveFocus();
+  expect(save).toBeDisabled();
+  const clear = screen.getByRole("button", { name: "Clear banner color 1" });
+  expect(clear).toHaveTextContent("Clear");
+  fireEvent.click(clear);
+  expect(first).toHaveAccessibleDescription("Not set");
+  expect(first).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: "Clear banner color 1" })
+  ).not.toBeInTheDocument();
+  expect(save).toBeEnabled();
+  fireEvent.click(save);
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
+  const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
+    string,
+    string
+  >;
+  expect(Object.fromEntries(fields)).toEqual({ banner1: "" });
 });
 
 it("keeps save off until a field differs from the saved profile: it would still cost a fee", async () => {
@@ -113,13 +206,19 @@ it("keeps save off until a field differs from the saved profile: it would still 
   renderProfile();
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
-  const save = screen.getByRole("button", { name: "Save profile" });
+  const save = screen.getByRole("button", { name: "Save details" });
   expect(save).toBeDisabled();
   fireEvent.change(website, { target: { value: "https://b.test" } });
   expect(save).toBeEnabled();
   // Typed back to what is saved: nothing to save again.
   fireEvent.change(website, { target: { value: "https://a.test" } });
   expect(save).toBeDisabled();
+  // The save trims each edit, so spaces alone are no change either. These
+  // fail as a value, not as a bare "not disabled".
+  fireEvent.change(website, { target: { value: " https://a.test " } });
+  expect(save).toHaveProperty("disabled", true);
+  fireEvent.change(screen.getByLabelText("About"), { target: { value: "  " } });
+  expect(save).toHaveProperty("disabled", true);
 });
 
 it("says the wallet signs when the fee is above what this browser's key signs on its own", async () => {
@@ -149,7 +248,7 @@ it("says the wallet signs when the fee is above what this browser's key signs on
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
   fireEvent.change(website, { target: { value: "https://b.test" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   expect(
     await screen.findByText(
       "The fee is more than this browser's key signs on its own, so your wallet signs this change."

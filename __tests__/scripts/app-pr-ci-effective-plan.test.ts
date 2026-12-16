@@ -120,7 +120,6 @@ describe("effective App PR CI plan", () => {
     "tests/social/profile-proxy-sandbox.spec.ts",
     "components/user/proxy/proxy/list/ProxyActionRowDataMode.tsx",
     "components/user/xtdh/utils/xtdhGrantFormatters.ts",
-    "components/xtdh/received/index.tsx",
     "components/user/user-page-header/about/UserPageHeaderAbout.tsx",
     "components/user/user-page-header/UserPageHeaderClient.tsx",
     "components/user/brain/UserPageBrainSidebarMobileStrip.tsx",

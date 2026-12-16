@@ -12,11 +12,15 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type { DecisionAdminCheck } from "@/lib/desktop/wallet-network/decisionAdmin";
 import type {
+  NetworkDecisionName,
   NetworkWaitingChange,
   WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
+import BrowserWalletDecisionAdmin from "./BrowserWalletDecisionAdmin";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
+import BrowserWalletProxyTdh from "./BrowserWalletProxyTdh";
 import {
   ALERT_BOX_CLASS,
   FeeCurrencyNotice,
@@ -26,6 +30,8 @@ import {
   waitingChangeLine,
 } from "./BrowserWalletNetworkNotices";
 import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
+import { afterKey } from "./networkAfterKey";
+import type { DecisionAdminState } from "./useDecisionAdminCheck";
 import {
   hasNameableIds,
   isWaveTarget,
@@ -94,28 +100,6 @@ function exactFake6529(locale: Locale, baseUnits: string): string {
 }
 
 /** Whether (and how) each change can be changed afterwards (chain rules). */
-const RATING_AFTER = "browserConnector.network.after.RatingSet";
-const AFTER_KEYS = {
-  VoteSet: "browserConnector.network.after.VoteSet",
-  "RatingSet.rep": RATING_AFTER,
-  "RatingSet.nic": RATING_AFTER,
-  "RatingSet.waveRep": RATING_AFTER,
-  "RatingSet.waveRepNoCategory": RATING_AFTER,
-  PollBallotSet: "browserConnector.network.after.PollBallotSet",
-  HandleClaim: "browserConnector.network.after.HandleClaim",
-  "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
-  SettlementRequest: "browserConnector.network.after.SettlementRequest",
-  "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
-  BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
-  IdentityRemove: "browserConnector.network.after.IdentityRemove",
-  IdentityJoin: "browserConnector.network.after.IdentityJoin",
-  "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
-  "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
-  DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
-  WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
-  PolicyCancel: "browserConnector.network.after.PolicyCancel",
-} as const;
-
 /** Numbers in a sentence, written in the reader's locale. */
 const NUMBER_KEYS = new Set([
   "value",
@@ -123,6 +107,9 @@ const NUMBER_KEYS = new Set([
   "version",
   "result",
   "entries",
+  "pause",
+  "holders",
+  "grants",
 ]);
 
 /**
@@ -162,11 +149,6 @@ const namesMinHeight = (network: NetworkSignature): string =>
   NAMES_MIN_HEIGHT[Math.min(expectedNameLines(network), 4)] ??
   NAMES_MIN_HEIGHT[4];
 
-const afterKey = (network: NetworkSignature) =>
-  Object.hasOwn(AFTER_KEYS, network.title)
-    ? AFTER_KEYS[network.title as keyof typeof AFTER_KEYS]
-    : null;
-
 /** Operation codes a session key's grant may list, and their names. */
 const GRANT_OP_KEYS = {
   258: "browserConnector.network.grantOp.identity",
@@ -200,6 +182,9 @@ const collectionLabel = (address: string): string =>
     (item) => item.contract.toLowerCase() === address.toLowerCase()
   )?.title ?? getAddress(address);
 
+/** A wallet address's length as text: `0x` and 40 hex digits. */
+const WALLET_LENGTH = 42;
+
 /** The sentence's values, with ids shortened and numbers localized. */
 function sentenceValues(
   locale: Locale,
@@ -211,11 +196,18 @@ function sentenceValues(
       values[key] = formatDecimalString(locale, value);
     } else if (key === "tokens") {
       values[key] = exactFake6529(locale, value);
+    } else if (key === "start") {
+      // A pause's start, which is when its signature stops being valid.
+      values[key] = formatDate(locale, Number(value), DATE_TIME);
     } else if (key === "useCase") {
       values[key] = labelUseCase(locale, value);
     } else if (key === "collection") {
       values[key] = collectionLabel(value);
-    } else if (key === "delegate") {
+    } else if (
+      key === "delegate" ||
+      (key === "holder" && value.length === WALLET_LENGTH)
+    ) {
+      // A delegate, or a proxy TDH grant's wallet holder.
       values[key] = getAddress(value);
     } else if (key === "options") {
       values[key] = formatList(locale, value.split(", "));
@@ -238,13 +230,50 @@ export const networkTitle = (
   );
 
 /** A name from 6529 Network data, isolated from the text around it. */
-const nameNode = (name: string) => <bdi key="name">{name}</bdi>;
+const nameNode = (name: string, key = "name") => <bdi key={key}>{name}</bdi>;
+
+/**
+ * The decision a signature names, with its wave: by its title on 6529.io,
+ * else by its 6529 Network number, so two decisions of one wave read apart.
+ * A title read without its wave's name is still shown.
+ */
+function decisionLine(
+  locale: Locale,
+  decision: NetworkDecisionName
+): ReactNode {
+  const number =
+    decision.number === null
+      ? null
+      : formatDecimalString(locale, decision.number);
+  if (decision.wave === null) {
+    if (decision.title !== null) {
+      return tRich(locale, "browserConnector.network.names.decisionTitle", {
+        title: nameNode(decision.title, "title"),
+      });
+    }
+    return number === null
+      ? null
+      : t(locale, "browserConnector.network.names.decisionNumber", { number });
+  }
+  const name = nameNode(decision.wave);
+  if (decision.title !== null) {
+    return tRich(locale, "browserConnector.network.names.decisionTitled", {
+      title: nameNode(decision.title, "title"),
+      name,
+    });
+  }
+  return number === null
+    ? tRich(locale, "browserConnector.network.names.decision", { name })
+    : tRich(locale, "browserConnector.network.names.decisionNumbered", {
+        number,
+        name,
+      });
+}
 
 type NameKey =
   | "browserConnector.network.names.identity"
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
-  | "browserConnector.network.names.decision"
   | "browserConnector.network.names.recipient"
   | "browserConnector.network.names.settingsWave";
 
@@ -281,7 +310,9 @@ function nameLines(
             }),
     });
   }
-  add("browserConnector.network.names.decision", names.decisionWave);
+  const decision =
+    names.decision === null ? null : decisionLine(locale, names.decision);
+  if (decision !== null) lines.push({ key: "decision", node: decision });
   add("browserConnector.network.names.recipient", names.recipient);
   add("browserConnector.network.names.settingsWave", names.wave);
   if (change !== null) {
@@ -356,7 +387,8 @@ function DelegationRows({
 /**
  * Whose account the change is for: a settle and a transfer are paid from
  * the wallet's own $fake6529 (a transfer also names the identity it goes
- * to, in full); every other change names its identity.
+ * to, in full); every other change names its identity, or says it is the
+ * wallet's own (a delegation, or the end of grants it holds on its own).
  */
 function AccountRows({
   locale,
@@ -405,17 +437,24 @@ function AccountRows({
         {t(locale, "browserConnector.network.identity")}
       </dt>
       <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-        {network.principal ??
-          t(
-            locale,
-            // A delegation with no identity is the wallet's own record.
-            network.delegation === null
-              ? "browserConnector.network.newIdentity"
-              : "browserConnector.network.walletOnly"
-          )}
+        {network.principal ?? t(locale, noIdentityKey(network))}
       </dd>
     </div>
   );
+}
+
+/**
+ * What the identity row says for principal zero: a delegation is the
+ * wallet's own record, and the end of proxy TDH grants is for grants the
+ * wallet holds on its own; otherwise the change creates an identity.
+ */
+function noIdentityKey(network: NetworkSignature) {
+  if (network.delegation !== null) {
+    return "browserConnector.network.walletOnly";
+  }
+  return network.proxyTdh === null
+    ? "browserConnector.network.newIdentity"
+    : "browserConnector.network.ptdh.walletHolds";
 }
 
 /** How long "Copied" or the copy failure stays on screen. */
@@ -494,9 +533,10 @@ function GrantKey({
  * A 6529 Network change for the browser page: what it does in one sentence,
  * names for its ids from 6529 Network data, whether it can be changed later,
  * the identity (for a settle or a transfer, that the wallet itself pays),
- * the most fee it allows and how long the signature can be used, a notice
- * for a session-key grant, the check of a transfer's recipient, and every
- * signed field.
+ * a proxy TDH grant's holders, scope and end day or the grants an end
+ * names, the most fee it allows and how long the signature can be used, a
+ * notice for a session-key grant, the check of a transfer's recipient, and
+ * every signed field.
  */
 export default function BrowserWalletNetworkView({
   locale,
@@ -512,6 +552,8 @@ export default function BrowserWalletNetworkView({
   onRetryWavePolicy,
   waitingChange,
   onRetryWaitingChange,
+  decisionAdmin,
+  onRetryDecisionAdmin,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -537,6 +579,12 @@ export default function BrowserWalletNetworkView({
     readonly change: NetworkWaitingChange | null;
   };
   readonly onRetryWaitingChange: () => void;
+  /** For a decision's pause, resume or archive: its check against the decision. */
+  readonly decisionAdmin: {
+    readonly state: DecisionAdminState;
+    readonly check: DecisionAdminCheck | null;
+  };
+  readonly onRetryDecisionAdmin: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -582,6 +630,9 @@ export default function BrowserWalletNetworkView({
         <AccountRows locale={locale} network={network} />
         {network.delegation !== null && (
           <DelegationRows locale={locale} delegation={network.delegation} />
+        )}
+        {network.proxyTdh !== null && (
+          <BrowserWalletProxyTdh locale={locale} proxyTdh={network.proxyTdh} />
         )}
         {network.maxFee !== null && (
           <div>
@@ -672,6 +723,14 @@ export default function BrowserWalletNetworkView({
         state={waitingChange.state}
         change={waitingChange.change}
         onRetry={onRetryWaitingChange}
+      />
+      <BrowserWalletDecisionAdmin
+        locale={locale}
+        action={network.decisionAdmin?.action ?? null}
+        state={decisionAdmin.state}
+        check={decisionAdmin.check}
+        alertClassName={ALERT_BOX_CLASS}
+        onRetry={onRetryDecisionAdmin}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">

@@ -73,9 +73,8 @@ const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 
 /**
- * The page's two switches as the server was started: off as they ship
- * (xTDH shown, no Transactions shortcuts), or both on. The same variable
- * the server reads.
+ * The page's switch as the server was started: off as it ships (no
+ * Transactions shortcuts), or on. The same variable the server reads.
  */
 const SWITCHES_ON = process.env["PLAYWRIGHT_IDENTITY_PAGE_SWITCHES"] === "on";
 /** Only these tabs, when set (a comma list, "identity" for the first). */
@@ -327,7 +326,7 @@ async function settle(page: Page) {
   ).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+  await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
     timeout: 30_000,
   });
   // Let images and fonts finish before the pictures.
@@ -489,10 +488,8 @@ for (const width of WIDTHS) {
         );
         // Validators shows on every identity's page, for every visitor.
         expect(hrefs.some((href) => href.endsWith("/validators"))).toBe(true);
-        if (SWITCHES_ON) {
-          // The xTDH switch on: no xTDH tab or figure.
-          expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
-        }
+        // The identity page has no xTDH tab.
+        expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
         const tabsShown = scenario.tabs ?? (ONLY_TABS ? [...ONLY_TABS] : null);
 
         try {
@@ -509,9 +506,14 @@ for (const width of WIDTHS) {
                   await settle(page);
                   await expectNoErrorScreen(page, consoleErrors);
                 }
-                if (SWITCHES_ON) {
-                  await expect(page.locator("body")).not.toContainText("xTDH");
-                }
+                // The profile header shows no xTDH figure. It is there
+                // first, so a missing header can't pass the check.
+                const header = page
+                  .getByRole("main")
+                  .last()
+                  .locator('section[aria-labelledby="profile-heading"]');
+                await expect(header).toHaveCount(1);
+                await expect(header).not.toContainText("xTDH");
                 const validators = scenario.validators ?? {
                   wallets: 1,
                   count: "2",
@@ -529,7 +531,7 @@ for (const width of WIDTHS) {
                 }
                 if (scenario.gateway === "control-down" && tab === "control") {
                   await expect(
-                    page.getByText("Couldn't read the 6529 chain.")
+                    page.getByText("Couldn't read the 6529 Network.")
                   ).toBeVisible({ timeout: 30_000 });
                 }
                 if (tab === "wallets") {
@@ -572,17 +574,16 @@ for (const width of WIDTHS) {
                 });
 
                 // The page draws no validator mark of its own: the header's
-                // "Validator since" line says when an identity validates.
+                // validator date comes from the profile.
                 await expect(
                   page.getByRole("main").locator("[data-validator-mark]")
                 ).toHaveCount(0);
-                // 6529.io's date for each identity, the day the chain named
-                // its first key. The header takes it from 6529.io, so it
-                // reads the same whatever the gateway answers.
+                // The earliest record 6529.io has for the identity stays
+                // the same whatever the gateway answers.
                 const validatorSince =
                   scenario.handle === north.handle
-                    ? "Validator since November 20, 2026"
-                    : "Validator since November 18, 2026";
+                    ? "Validator on record since Nov 20, 2026"
+                    : "Validator on record since Nov 18, 2026";
                 await expect(
                   page
                     .getByRole("main")

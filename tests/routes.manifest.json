@@ -1830,10 +1830,6 @@
       "classification": "crawlable",
       "family": "network"
     },
-    "/network/xtdh": {
-      "classification": "crawlable",
-      "family": "network"
-    },
     "/news/introducing-om": {
       "classification": "crawlable",
       "family": "content-archive",
@@ -2248,10 +2244,6 @@
     "/waves/create": {
       "classification": "auth"
     },
-    "/xtdh": {
-      "classification": "crawlable",
-      "family": "info"
-    },
     "/transactions": {
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
@@ -2265,6 +2257,10 @@
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     },
     "/transactions/claim": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/do/[slug]": {
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     },

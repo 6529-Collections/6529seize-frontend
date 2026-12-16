@@ -5,6 +5,7 @@ import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-walle
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
 import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
+import { CHAIN_SIGN_CHECK_MESSAGES } from "@/i18n/namespaces/chain-sign-check";
 import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
@@ -38,6 +39,7 @@ import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-author
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
+import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
 
 /**
  * The complete en-US source dictionary: the root dictionary plus every feature
@@ -58,6 +60,7 @@ export const EN_US_MESSAGES = {
   ...BOT_GRANT_MESSAGES,
   ...BROWSER_WALLET_NETWORK_MESSAGES,
   ...CHAIN_IDENTITY_MESSAGES,
+  ...CHAIN_SIGN_CHECK_MESSAGES,
   ...DESKTOP_COPY_LINK_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,
@@ -91,6 +94,7 @@ export const EN_US_MESSAGES = {
   ...VALIDATOR_FILES_MESSAGES,
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
+  ...XTDH_RECORD_MESSAGES,
 } as const;
 
 export type MessageKey = keyof typeof EN_US_MESSAGES;

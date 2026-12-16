@@ -1,7 +1,7 @@
 /**
  * Body rules of the operations on waves and decisions: votes, poll
- * answers, entries, settling a decision's due result, and a moved wave's
- * settings.
+ * answers, entries, settling a decision's due result, a moved wave's
+ * settings, disqualifying an entry and making a wave.
  */
 
 import { networkSettleLane as settleLane } from "./rules";
@@ -236,4 +236,67 @@ export function wavePolicyReplace(body: Json): BodyResult {
     summary: { wave: waveId, document: metadataCid },
     wave,
   };
+}
+
+/** MODERATION_DECIDE's action 1, DISQUALIFY; 2 to 4 are reserved. */
+const DISQUALIFY = 1n;
+
+/**
+ * MODERATION_DECIDE (0x0504) as an entry's Disqualify writes it
+ * (`moderationDisqualify`, `disqualifyChainEntry`): action 1 on one entry,
+ * named with its version, in a named wave at the wave's policy version
+ * (each version 1 or more), with a non-zero commitment to the reason
+ * document and no end (`until` 0). The 6529 Network checks that the
+ * signer's identity manages or moderates the wave, that the entry is in
+ * the running and that its decision isn't counting a result.
+ */
+export function moderationDecide(body: Json): BodyResult {
+  const wave = word(body["waveId"]);
+  const policyVersion = uint(body["policyVersion"], 32);
+  const action = uint(body["action"], 8);
+  const subjects = list(body["subjects"]);
+  const reasonHash = word(body["reasonHash"]);
+  const until = uint(body["until"], 64);
+  if (subjects.length !== 1) return fail();
+  const subject = struct(subjects[0], ["subjectId", "version"]);
+  const entry = word(subject["subjectId"]);
+  const ok =
+    !isZeroWord(wave) &&
+    policyVersion >= 1n &&
+    action === DISQUALIFY &&
+    !isZeroWord(entry) &&
+    uint(subject["version"], 32) >= 1n &&
+    !isZeroWord(reasonHash) &&
+    until === 0n;
+  if (!ok) return fail();
+  return { title: "ModerationDecide", summary: { entry, wave } };
+}
+
+/** WAVE_CREATE's waveType 1, CHAT: the only type the chain takes. */
+const WAVE_TYPE_CHAT = 1n;
+
+/**
+ * WAVE_CREATE (0x0501) as Create Wave and New subwave write it
+ * (`waveCreate`): a chat wave with no controller named, which the chain
+ * reads as the signer's identity; three groups, each a group following
+ * its latest version or none (version 0 either way); and the new wave's
+ * document under a raw sha2-256 CIDv1. A subwave's parent is named in its
+ * document, not in the signed fields.
+ */
+export function waveCreate(body: Json): BodyResult {
+  const waveType = uint(body["waveType"], 8);
+  const controller = word(body["controller"]);
+  const groups = [
+    groupRef(body["readGroup"]),
+    groupRef(body["postGroup"]),
+    groupRef(body["adminGroup"]),
+  ];
+  const metadataCid = cid(body["metadataCid"]);
+  const ok =
+    waveType === WAVE_TYPE_CHAT &&
+    isZeroWord(controller) &&
+    groups.every((group) => group.version === 0) &&
+    RAW_SHA256_CID.test(metadataCid);
+  if (!ok) return fail();
+  return { title: "WaveCreate", summary: {} };
 }

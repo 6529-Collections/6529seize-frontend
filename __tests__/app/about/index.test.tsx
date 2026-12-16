@@ -62,14 +62,7 @@ describe("About index page", () => {
     expect(
       screen.getByRole("link", { name: "Open page: TDH" })
     ).toHaveAttribute("href", "/network/tdh");
-    expect(
-      screen.getByRole("link", { name: /open page: xtdh overview/i })
-    ).toHaveAttribute("href", "/network/xtdh");
-    expect(
-      screen.getByRole("link", {
-        name: /open page: xtdh allocations dashboard/i,
-      })
-    ).toHaveAttribute("href", "/xtdh");
+    expect(screen.queryByRole("link", { name: /xtdh/i })).toBeNull();
     expect(
       screen.getByRole("link", { name: /open page: network health/i })
     ).toHaveAttribute("href", "/network/health");

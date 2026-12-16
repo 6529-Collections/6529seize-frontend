@@ -61,20 +61,34 @@ describe("UserPageCollectedFiltersSortBy", () => {
   it("passes source-locale labels to the select", () => {
     render(
       <UserPageCollectedFiltersSortBy
-        selected={CollectionSort.XTDH_DAY}
+        selected={CollectionSort.TDH}
         direction={SortDirection.DESC}
-        collection={CollectedCollectionType.NETWORK}
+        collection={CollectedCollectionType.GRADIENTS}
         setSelected={jest.fn()}
       />
     );
 
     expect(capturedProps.filterLabel).toBe("Sort By");
     expect(capturedProps.items).toEqual([
-      expect.objectContaining({ label: "xTDH", value: CollectionSort.XTDH }),
       expect.objectContaining({
-        label: "xTDH/day",
-        value: CollectionSort.XTDH_DAY,
+        label: "Token ID",
+        value: CollectionSort.TOKEN_ID,
       }),
+      expect.objectContaining({ label: "TDH", value: CollectionSort.TDH }),
+      expect.objectContaining({ label: "Rank", value: CollectionSort.RANK }),
     ]);
+  });
+
+  it("offers no sorts in the Network view", () => {
+    render(
+      <UserPageCollectedFiltersSortBy
+        selected={CollectionSort.TOKEN_ID}
+        direction={SortDirection.DESC}
+        collection={CollectedCollectionType.NETWORK}
+        setSelected={jest.fn()}
+      />
+    );
+
+    expect(capturedProps.items).toEqual([]);
   });
 });

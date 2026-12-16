@@ -241,7 +241,6 @@ function GroupAssignmentCriteriaPanel({
           <GroupCriteriaRulePanel mobilePresentation={mobileNavigation}>
             <CreateWaveInlineGroupRuleEditor
               networkPresentation
-              scrollResultsWithEditor={mobileNavigation}
               draft={displayedBuilder.draft}
               activeRule={view}
               onDraftChange={setDraft}

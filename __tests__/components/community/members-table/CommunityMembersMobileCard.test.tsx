@@ -77,30 +77,29 @@ describe("CommunityMembersMobileCard", () => {
       render(<CommunityMembersMobileCard member={baseMember} rank={1} />);
 
       expect(screen.getByText("TDH")).toBeInTheDocument();
-      expect(screen.getByText("xTDH")).toBeInTheDocument();
+      expect(screen.queryByText("xTDH")).not.toBeInTheDocument();
       expect(screen.getByText("REP")).toBeInTheDocument();
       expect(screen.getByText("NIC")).toBeInTheDocument();
     });
   });
 
-  describe("TDH/xTDH formatting", () => {
+  describe("TDH formatting", () => {
     it("formats large numbers correctly", () => {
       render(<CommunityMembersMobileCard member={baseMember} rank={1} />);
 
       expect(screen.getByText("100M")).toBeInTheDocument();
-      expect(screen.getByText("55M")).toBeInTheDocument();
+      expect(screen.queryByText("55M")).not.toBeInTheDocument();
     });
 
     it("handles zero values with dash", () => {
       const zeroMember: ApiCommunityMemberOverview = {
         ...baseMember,
         tdh: 0,
-        xtdh: 0,
       };
       render(<CommunityMembersMobileCard member={zeroMember} rank={1} />);
 
       const dashValues = screen.getAllByText("-");
-      expect(dashValues).toHaveLength(2);
+      expect(dashValues).toHaveLength(1);
     });
   });
 

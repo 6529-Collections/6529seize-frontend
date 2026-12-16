@@ -10,7 +10,6 @@ const SORT_OPTIONS: { value: ApiCommunityMembersSortOption; label: string }[] =
   [
     { value: ApiCommunityMembersSortOption.Level, label: "Level" },
     { value: ApiCommunityMembersSortOption.Tdh, label: "TDH" },
-    { value: ApiCommunityMembersSortOption.Xtdh, label: "xTDH" },
     { value: ApiCommunityMembersSortOption.Rep, label: "REP" },
     { value: ApiCommunityMembersSortOption.Cic, label: "NIC" },
   ];

@@ -466,7 +466,7 @@ function LinkEndpointOffer({
 }
 
 /**
- * The explorer: a form for a network and a registry, the registries the toolkit lists, and what
+ * The explorer: a form for a network and a registry, the listed registries, and what
  * the chosen registry holds. Every read runs in the browser through the endpoint in the form.
  */
 export default function RegistryExplorer({

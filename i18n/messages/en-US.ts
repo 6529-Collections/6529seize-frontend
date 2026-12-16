@@ -1446,7 +1446,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "classification.edit": "Edit {name}'s classification",
   "dm.createFailed.title": "Couldn't create this direct message.",
   "dm.createFailed.description": PLEASE_TRY_AGAIN,
-  "name.validatorSince": "Validator since {date}",
+  "name.validatorSince": "Validator on record since {date}",
   "pfp.alt": "{name}'s profile picture",
   "pfp.edit": "Edit {name}'s profile picture",
   "banner.edit": "Edit {name}'s profile banner",
@@ -2614,6 +2614,20 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   nfts: "Required NFTs",
   collections: "Collection Access",
   xtdhGrant: "xTDH Grant",
+  retiredRules:
+    "xTDH is retired. To save this draft, remove any xTDH grant rule and switch any xTDH limit to TDH.",
+  tdhDescription: "Set the minimum TDH for group members.",
+  xtdhLimit:
+    "This saved limit counts xTDH only. Switching to TDH may change who qualifies.",
+  combinedLimit:
+    "This saved limit counts TDH and xTDH. Switching to TDH alone may change who qualifies.",
+  countTdh: "Count TDH alone",
+  minimumTdh: "TDH at least",
+  grantId: "Grant ID",
+  grantRemoved: "You removed the xTDH grant rule from this draft.",
+  allTokens: "Members must hold every token in this xTDH grant.",
+  anyToken: "Members must hold at least one token in this xTDH grant.",
+  removeGrantRule: "Remove grant rule",
   title: "Filter Network",
   suggestedName: "Network filter",
   defaultLabel: "All Network members",
@@ -3072,17 +3086,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   "selected.one": "{count} identity selected",
   "selected.other": "{count} identities selected",
   title: "Filter by identity",
-} as const);
-
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  "lastGrant.label": "Last grant",
 } as const);
 
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
@@ -3760,8 +3763,6 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
   ...COLLECTION_DELEGATION_MESSAGES,
   ...DELEGATION_EXPIRY_MESSAGES,
@@ -5183,8 +5184,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.filters.sort.tokenId": "Token ID",
   "user.collected.filters.sort.tdh": "TDH",
   "user.collected.filters.sort.rank": "Rank",
-  "user.collected.filters.sort.xtdh": "xTDH",
-  "user.collected.filters.sort.xtdhDay": "xTDH/day",
   "user.collected.filters.seized": "Seized",
   "user.collected.filters.seized.all": "All",
   "user.collected.filters.seized.allCards": "All Cards",
@@ -5592,8 +5591,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.networkCards.defaultTokenName": TOKEN_NUMBER_MESSAGE,
   "user.collected.networkCards.imageAlt": "Network token image for {name}",
   "user.collected.networkCards.tokenLabel": "#{tokenId}",
-  "user.collected.networkCards.xtdh": "xTDH",
-  "user.collected.networkCards.xtdhPerDay": "xTDH/day",
   "profile.mute.action.mute": "Mute notifications",
   "profile.mute.action.unmute": "Unmute notifications",
   "profile.mute.action.muteAriaLabel": "Mute notifications from this profile",
@@ -5717,7 +5714,7 @@ export const EN_US_ROOT_MESSAGES = {
   "drops.additionalActionBadge.label": "Additional Action",
   "drops.additionalActionBadge.tooltip":
     "The creator marked this submission as promising an extra action beyond the artwork, such as an event, donation, physical item, airdrop, or future deliverable.",
-  "drops.validatorBadge.label": "Validator since: {date}",
+  "drops.validatorBadge.label": "Validator on record since {date}",
   ...USER_PROFILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_STATEMENT_MESSAGES,

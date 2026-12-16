@@ -1039,6 +1039,8 @@
         "provenance registry",
         "provenance protocol",
         "registry explorer",
+        "independent registries",
+        "AB5D",
         "deploy a registry",
         "deploy wizard",
         "run your own registry",
@@ -1074,6 +1076,7 @@
         "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
         "Status: the 6529 Network Museum's registry runs on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707, and 6529's test registries run on the Sepolia test network. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
         "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; without a chain and address it opens the 6529 Network Museum's registry on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
+        "On /provenance/explore, choose AB5D under Independent registries to read the collector-led archive of the first 500 Art Blocks projects. Who runs AB5D? opens the operator's site. The operator maintains the records. Listing a registry does not imply endorsement by the 6529 Network Museum.",
         "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
         "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
         "After deployment, /provenance/governance builds the owner Safe's transactions for the new registry, including a button that adds the profile registrations the Museum's registry holds."
@@ -1095,6 +1098,7 @@
         "app/provenance/deploy/wizard/page.tsx",
         "app/provenance/governance/page.tsx",
         "lib/provenance-deploy/checks.ts",
+        "lib/provenance-site/knownRegistries.ts",
         "lib/provenance-site/networks.ts",
         "ops/docs/provenance/README.md"
       ]
@@ -1216,6 +1220,8 @@
         "The /stream home shows the 1/1 auctions running now. When none is running, it says No auctions running right now and shows the most recent sale. An edition sale closes after its 1/1, so an edition sale still open after its 1/1 has ended is listed on /stream/editions as Edition sale open.",
         "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
+        "Stream opens on Sepolia r13 unless you chose another instance in this browser. If a work link offers See it on r12, use that button to switch to r12 and open the work in the developer tools. Choose Back to r13 to return.",
+        "Why this many explains how an edition sale picks the count. With a zero margin, the count that raises the most ETH wins. The largest count wins a tie. With a positive margin, a larger count can win within the stated percentage of the best revenue.",
         "In an edition sale, every winner pays the same price, the lowest winning price. Winners claim their editions and take back anything they sent above that price. Bidders who win nothing claim back their full bid. If an edition sale is called off, every bidder takes back their full bid.",
         "If someone outbids you on a 1/1, your bid becomes a credit. Claim it from your activity page at /stream/developers/tools/me. A credit left unclaimed for 180 days, the network's setting at launch and one it can change, can go to the network.",
         "6529 Independent Stream works come from artists' own contracts. The network does not curate them. They sell the same way as 6529 Stream works. Recent Independent sales have their own section on the /stream home, and every Independent work is listed on /stream/works.",
@@ -1339,7 +1345,6 @@
         "open data",
         "legal",
         "tdh",
-        "xtdh",
         "network",
         "health",
         "definitions",
@@ -1349,7 +1354,7 @@
         "The About index page lives at /about.",
         "It groups About pages into About 6529, Collections & Minting, Network & Reputation, Safe Collecting, Data & Developer Tools, and Legal link cards with right-arrow affordances.",
         "Collections & Minting includes About The Memes, Subscription Minting, Meme Lab, 6529 Gradient, Minting and GDRC, with GDRC last. Safe Collecting contains Safe Collecting, TAP Guide, FAQ, Consolidation Use Cases, Wallet Checker, App Wallets when supported, and Primary Address last.",
-        "Network & Reputation includes TDH, xTDH Overview, xTDH Allocations Dashboard, Network Health, Network Definitions, Levels, Network TDH Stats, Network Nerd, and TDH Historic Boosts links.",
+        "Network & Reputation includes TDH, Network Health, Network Definitions, Levels, Network TDH Stats, Network Nerd, and TDH Historic Boosts links.",
         "Data & Developer Tools includes API, EMMA, Block Finder, Open Data, ReMemes Data, Team Data, royalties, network metrics, and subscription-gated data links.",
         "Use the About index when users want to browse all About pages or find the right policy, collection, minting, delegation, wallet, network, open-data, or technical page."
       ],
@@ -1361,8 +1366,6 @@
         "/about/tech",
         "/about/terms-of-service",
         "/network/tdh",
-        "/network/xtdh",
-        "/xtdh",
         "/network/health",
         "/network/definitions",
         "/network/levels",
@@ -1474,9 +1477,10 @@
       "facts": [
         "Find the 6529 Desktop test release at /desktop, from the 6529 Apps page or by searching 6529 Desktop in Pages.",
         "The download page offers what the newest release lists. Up to 0.1.0-rc.5 that is Windows x64 and Apple silicon Macs. A release that lists a universal Mac image (_macos-universal.dmg) also runs on Intel Macs. The Mac app needs macOS 13.5 or later. On an older macOS, an installed release that works there can install a newer one by itself, which macOS then does not open: update macOS first, or turn off Install updates automatically in About 6529 Desktop. A release that lists a Linux AppImage (_linux-x86_64.AppImage) runs on 64-bit Linux (Intel or AMD), without calls. The download page links to the install guide, known issues, and release history.",
+        "When the newest release lists a universal Mac installer without the older _macos-arm64.dmg file, 6529 Desktop 0.1.0-rc.4 and earlier cannot install it automatically. On macOS 13.5 or later, download and install the universal Mac app manually once. On older versions, keep your current app until you update macOS.",
         "Once the download page offers it, the Linux version has no calls, does not install updates itself (download the new AppImage and replace the old file), is not code-signed (check its SHA-256), and needs a running Secret Service credential store, such as GNOME Keyring or KWallet, to sign in. The guide's Install on Linux section covers FUSE 2 (libfuse2 on Ubuntu 22.04, libfuse2t64 on 24.04 and later) and chmod +x.",
         "The guide's Find the logs section names web-server.log and web-server.previous.log, in %LOCALAPPDATA%\\io.6529.desktop\\logs on Windows, ~/Library/Logs/io.6529.desktop on a Mac, and ~/.local/share/io.6529.desktop/logs on Linux. Read a log before sharing it.",
-        "Use a browser wallet opens the sign-in page in the default browser. For a wallet in another browser, copy the address of that page from the default browser and paste it into the other one; it works once, for that sign-in, within the two minutes. From 6529 Desktop 0.1.0-rc.6, the dialog also offers Copy link for another browser while it waits.",
+        "Use a browser wallet opens the sign-in page in the default browser. For a wallet in another browser, copy the address of that page from the default browser and paste it into the other one; it works once, for that sign-in, within the two minutes. From 6529 Desktop 0.1.0-rc.8, the dialog also offers Copy link for another browser while it waits.",
         "The known issues' Coming from 6529 Desktop Classic section lists what 6529 Desktop does not carry over: seed wallets (write down each one's recovery phrase or private key in Classic and import it into a wallet you control), the IPFS node and local indexers, and running in the background.",
         "On 6529.io, open Connect Device in the account menu and choose Desktop for a one-time connection link.",
         "A staging connection link opens Accept connection in 6529 Desktop. The installed app uses the production API and requires a code issued by 6529.io to sign in."
@@ -2267,7 +2271,7 @@
       ],
       "facts": [
         "Profile pages are opened from a real handle or wallet-like route target; use Network, Waves, groups, or a known handle to open the exact profile.",
-        "Profile pages organize Identity, Curation, Collected, Subscriptions, Proxy, Brain, and xTDH surfaces through tabs.",
+        "Profile pages organize Identity, Curation, Collected, Subscriptions, Proxy, and Brain surfaces through tabs.",
         "In the mobile app, the standard app header stays above the profile banner with Search, Share page, and its usual Back or account-menu control. There is no separate profile Back overlay. Owner Edit profile and Preferences stay at the banner's top right. The profile More button sits immediately to the right of Follow or Following on desktop, mobile web, and in the app.",
         "On mobile web and in the app, the profile's Direct Message and More icon buttons share the same 36px appearance and larger touch targets.",
         "On their own profile, owners select Edit beside Preferences on desktop to open all five profile fields together: Profile cover, Profile picture, Profile name, Classification, and About statement. The compact dark editor places name and classification alongside each other when space allows; classification options overlay the content without moving About. Image upload controls retain their upload icon. Smaller layouts keep the circular Edit profile button and its field menu; select a field to open its editor and Back to return.",
@@ -2548,6 +2552,95 @@
       ]
     },
     {
+      "id": "profiles.network-identity",
+      "kind": "route",
+      "title": "Your identity on the 6529 Network",
+      "aliases": [
+        "6529 Network identity",
+        "REP history",
+        "received ratings history",
+        "create identity",
+        "claim handle",
+        "add wallet",
+        "remove wallet",
+        "leave identity",
+        "sign on this browser",
+        "REP left to give",
+        "get fake6529",
+        "fees on the 6529 Network"
+      ],
+      "keywords": [
+        "identity",
+        "handle",
+        "profile",
+        "wallet",
+        "fees",
+        "fake6529",
+        "session key",
+        "delegation"
+      ],
+      "facts": [
+        "Open /network/identity to create an identity or review a request to join one. If the connected wallet belongs to the same identity on 6529.io and the 6529 Network and you have a handle, the site opens your identity page. Links to a section open its tab. If the site cannot confirm a match, the page stays open.",
+        "On your own Identity tab, choose Edit your details to change your classification, About, website, picture or banner colors. Use Change your handle or Claim a handle. The header also offers handle changes.",
+        "Open Wallets on your own identity page to check balances, get $fake6529 for fees, add a wallet or leave. Open Control to manage this browser's key and find the link to delegations. Other visitors cannot use these tools.",
+        "Before signing, check the fee. From rule version 7, the identity pays if its remaining balance covers the whole fee. Otherwise the signing wallet pays, or the identity's first wallet for a browser key. Keep $fake6529 in the paying wallet. If an older app still shows Move to identity, do not use it. The network refuses the move and can still charge a fee.",
+        "Open History on an identity page for network transactions and the separate Activity Log. Show older transactions loads the next page. Record opens a transaction where available. The network can have gaps, including older received ratings. Failed changes did not apply. Each final rating shows the value set at the time. For current REP, open Identity and choose Received or Given under REP.",
+        "Your TDH is the most REP you can give across everyone, and the most NIC. The page and the REP and NIC forms on profile pages show what is left, read from the 6529 Network.",
+        "Sign on this browser: the wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt each time. The key signs a change on its own only when its fee is at most 20 times the change's cost at the 6529 Network's lowest fees; above that it signs no change, and the page says the fee so the wallet can sign it.",
+        "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. Sign in to 6529.io with the new wallet on any device. Open /network/identity and sign the request. An added wallet can sign for the identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow, so add only a wallet you control.",
+        "A wallet can leave its identity, unless it is the last one. /network/identity can't remove an identity's other wallets. When the 6529 Network gives a wait, leaving shows its end date before signing: until then that wallet can't join another identity or create one. It can rejoin the same identity at any time.",
+        "Sometimes an added wallet waits a number of days before it joins. The Wallets tab then says so before signing, and gives the number of days and the earliest day it joins, after 00:00 UTC. It gives the reason too: how many long-standing wallets the identity has. The wallet list marks each of them Long-standing.",
+        "The Waiting changes list on the Wallets tab shows the identity's changes that wait, each with the day it applies, after 00:00 UTC. Any long-standing wallet of the identity can cancel one there until 23:59 UTC the day before. Check the fee before cancelling. In 6529 Desktop 0.1.0-rc.8 and later, a browser wallet signs the cancel on its browser page. A change that couldn't apply on its day is listed under Changes that didn't apply, with the reason.",
+        "When a join waits, the join's line under Add a wallet on the Wallets tab, in the browser that started it, says the day it applies, after 00:00 UTC, or that the wallet wasn't added. Before the new wallet signs, the request to add it gives the earliest day. After it signs, the request shows the day, or that the wallet wasn't added, only while the page it signed on stays open. If the new wallet joins or creates another identity before then, the join doesn't apply.",
+        "The Delegation Center landing page lists, registers and revokes delegations on the 6529 Network."
+      ],
+      "canonical_path": "/network/identity",
+      "related_paths": [
+        "/network/identity",
+        "/{user}",
+        "/{user}/wallets",
+        "/{user}/control",
+        "/{user}/history",
+        "/safe-collecting"
+      ],
+      "tags": ["profiles", "identity", "delegation"],
+      "source_refs": [
+        "ops/docs/profiles/feature-identity-on-6529-network.md",
+        "components/user/identity-page/IdentityHistory.tsx",
+        "lib/chain-identity/identityOps.ts",
+        "lib/chain-identity/identityPageTarget.ts"
+      ]
+    },
+    {
+      "id": "profiles.xtdh-record",
+      "kind": "business_rule",
+      "title": "Download your xTDH record",
+      "aliases": [
+        "download my xTDH",
+        "xTDH CSV",
+        "xTDH export",
+        "xTDH retired",
+        "keep my xTDH grants",
+        "xTDH record"
+      ],
+      "keywords": ["xTDH", "grant", "CSV", "download", "export", "identity"],
+      "facts": [
+        "xTDH is retired. On your own identity page, a notice above the tabs says so and has a Download my xTDH record button.",
+        "The notice shows only when you are signed in on your own identity page, not acting as another identity's proxy, and you have xTDH activity or made a grant, even if all totals are zero.",
+        "The button saves a CSV named xtdh-record-{handle or wallet}-{date}.csv. It has your xTDH totals (balance, generated, given, received), every grant you made with its status, rate, token count and dates, and each token you hold that has xTDH or an xTDH rate.",
+        "Grants you received are not listed one by one. They count in the received total and in each token's xTDH.",
+        "On the web the browser saves the file; in the 6529 app the share sheet opens. If the file can't be made, a message says so and nothing is saved."
+      ],
+      "canonical_path": "/{user}",
+      "related_paths": ["/{user}"],
+      "tags": ["profiles", "xtdh"],
+      "source_refs": [
+        "ops/docs/profiles/feature-xtdh-record-download.md",
+        "components/xtdh/record/XtdhRecordNotice.tsx",
+        "components/xtdh/record/xtdhRecord.ts"
+      ]
+    },
+    {
       "id": "profiles.brain-tab",
       "kind": "route",
       "title": "Profile Brain tab",
@@ -2616,6 +2709,37 @@
       "source_refs": [
         "ops/docs/profiles/navigation/feature-tabs.md",
         "ops/docs/waves/composer/feature-personal-mention-shortcuts.md"
+      ]
+    },
+    {
+      "id": "network.transactions.wallet",
+      "kind": "workflow",
+      "title": "Wallet safety and shared wallets",
+      "aliases": [
+        "lock a wallet",
+        "recover a wallet",
+        "signing rules and daily limit",
+        "wallet permissions"
+      ],
+      "keywords": [
+        "transactions",
+        "wallet",
+        "recovery",
+        "shared wallet",
+        "proposal",
+        "permission"
+      ],
+      "facts": [
+        "Open Transactions and find Wallet safety and shared wallets. The network determines which actions appear. A wallet needs its own signing rules before you can lock it.",
+        "Choose Signing rules and daily limit to set who signs. Check the member addresses and when the change takes effect. The rules determine who can stop a waiting change or start a recovery.",
+        "You can create a shared wallet or carry out an approved proposal. Propose payments and approve proposals in the 6529 validator app.",
+        "Check which wallet can act for your identity and what it can sign before granting permission. Open a permission link to accept it."
+      ],
+      "canonical_path": "/transactions",
+      "source_refs": [
+        "ops/docs/network/feature-transactions.md",
+        "lib/chain-transactions/do/entries/wallet.ts",
+        "lib/chain-transactions/do/entries/wallet-permissions.ts"
       ]
     },
     {
@@ -2702,6 +2826,27 @@
       "source_refs": [
         "ops/docs/network/feature-tdh-boost-rules.md",
         "ops/docs/network/feature-network-definitions.md"
+      ]
+    },
+    {
+      "id": "network.transactions.burn",
+      "kind": "workflow",
+      "title": "Burn a token or an NFT",
+      "aliases": ["burn tokens", "burn NFTs", "destroy an NFT"],
+      "keywords": ["transactions", "burn", "token", "NFT", "class"],
+      "facts": [
+        "In Transactions, choose Burn a token or Burn an NFT under NFTs, tokens and the market. Pick the token or the work and class held by the selected wallet and enter the quantity.",
+        "The website supports tokens without decimal places and NFT units without individual numbers. Cancel a listing before burning any units it covers.",
+        "Check the full ID, quantity and fee before signing. A burn permanently destroys the selected units."
+      ],
+      "canonical_path": "/transactions",
+      "related_paths": [
+        "/transactions/do/burn-tokens",
+        "/transactions/do/burn-nfts"
+      ],
+      "source_refs": [
+        "ops/docs/network/feature-transactions.md",
+        "lib/chain-transactions/do/entries/assets.ts"
       ]
     },
     {
@@ -2793,6 +2938,21 @@
       ],
       "tags": ["network", "tdh", "consolidation", "delegation"],
       "source_refs": ["ops/docs/network/feature-tdh-consolidation.md"]
+    },
+    {
+      "id": "network.transactions-do",
+      "kind": "workflow",
+      "title": "Review a change on the 6529 Network",
+      "aliases": ["transaction form", "Sign and send", "review a transaction"],
+      "keywords": ["transactions", "wallet", "fee", "sign", "continue"],
+      "facts": [
+        "Where Transactions is available, select a row with a form and fill in the required fields. If an item lookup fails, select Try again.",
+        "Check the wallet and fee. Continue opens the review without signing. Check the values, enter any confirmation text the form requests and select Sign and send to ask your wallet to sign.",
+        "If a network update changes what you would sign, the page returns to the form for another review."
+      ],
+      "canonical_path": "/transactions",
+      "tags": ["network", "transactions", "wallet"],
+      "source_refs": ["ops/docs/network/feature-transactions.md"]
     },
     {
       "id": "network.approvals",
@@ -3172,8 +3332,9 @@
       "keywords": ["levels", "level", "tdh", "rep", "network", "thresholds"],
       "facts": [
         "Network Levels are an integrated signal based on TDH and REP.",
-        "The levels page presents its explanation above a full-width table of all Level 0 through 100 thresholds.",
-        "When a signed-in active profile is available, the levels page shows its current Level, combined TDH and REP, next Level, and additional amount needed; an active proxy profile takes precedence.",
+        "The levels page presents its explanation above a full-width table of Level 0 through 200 thresholds.",
+        "There is no top level. Levels 0 to 100 use set thresholds. Above Level 100, each level needs 4% more TDH + REP than the one before, rounded down: Level 101 needs 26,000,000 and Level 150 needs 177,667,015.",
+        "When a signed-in active profile is available, the levels page shows its current Level, combined TDH and REP, next Level, and additional amount needed. The remaining amount rounds up to a whole point. An active proxy profile takes precedence.",
         "Signed-out users and users whose profile data is unavailable see the general reference page without a personalized empty state or calculator.",
         "Levels are shown across profile and Network surfaces where relevant."
       ],
@@ -3185,7 +3346,7 @@
     {
       "id": "network.xtdh",
       "kind": "glossary",
-      "title": "xTDH Overview",
+      "title": "xTDH",
       "aliases": [
         "xtdh",
         "x tdh",
@@ -3214,39 +3375,23 @@
         "tokens",
         "collections",
         "network",
-        "profile"
+        "profile",
+        "removed"
       ],
       "facts": [
-        "xTDH is an extension of TDH that lets TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
-        "xTDH can be earned by holding eligible cards outside The Memes ecosystem.",
-        "The frontend /network/xtdh page is labeled xTDH Overview and describes xTDH as an extension of TDH that helps include other NFT holders in the 6529 ecosystem and offer them the benefits of TDH.",
-        "xTDH tracks how much xTDH your Memes produce, how much xTDH you receive from grants on tokens you own, and how much xTDH you have granted away.",
-        "Produced xTDH comes from TDH production: produced_xTDH_today = TDH gained today * xTDH_coefficient.",
-        "The current backend coefficient is 0.1.",
-        "Daily xTDH rate is xtdh_rate = produced_today - granted_out_today + received_today.",
-        "Total xTDH accumulates as xtdh_total = xtdh_total_previous + xtdh_rate.",
-        "The key idea is grants: a profile that produces xTDH can grant future xTDH flow to all tokens in an external ERC-721 collection or to a selected subset of tokens.",
-        "If you own a token with an active grant, you receive your share of that grant while you own the token.",
-        "Per-token grant flow is grant_amount_per_token = rate / denominator, where the denominator is either the collection total supply for full-collection grants or the number of selected tokens for partial grants.",
-        "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
-        "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
-        "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
-        "No produced xTDH is intended to disappear; it is allocated to someone.",
-        "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
-        "No page on the site creates, stops or revokes xTDH grants, and the identity page has no xTDH tab."
+        "xTDH was an extension of TDH that let TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
+        "The xTDH Overview page at /network/xtdh, which explained the xTDH formulas, was removed. Old /network/xtdh links redirect permanently to /network/tdh.",
+        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
       ],
-      "canonical_path": "/network/xtdh",
-      "related_paths": ["/xtdh", "/network"],
+      "canonical_path": "/network/tdh",
+      "related_paths": ["/network"],
       "tags": ["network", "xtdh", "glossary"],
-      "source_refs": [
-        "ops/docs/network/feature-xtdh-formulas.md",
-        "ops/docs/network/feature-xtdh-network-overview.md"
-      ]
+      "source_refs": ["config/nextConfig.ts"]
     },
     {
       "id": "network.xtdh-allocations",
       "kind": "route",
-      "title": "xTDH Allocations Dashboard",
+      "title": "xTDH Allocations Dashboard (removed)",
       "aliases": [
         "xtdh allocations",
         "xtdh allocations dashboard",
@@ -3262,23 +3407,17 @@
         "collections",
         "tokens",
         "contributors",
-        "network"
+        "network",
+        "removed"
       ],
       "facts": [
-        "The live xTDH Allocations Dashboard lives at /xtdh.",
-        "The /xtdh dashboard shows network-wide stats and lets users drill down through Collections, Tokens, Contributors, and Grant details.",
-        "Use /network/xtdh for the static xTDH Overview and formulas page.",
-        "While collections first load, full-width placeholder rows appear and the search and sort controls remain visible but disabled.",
-        "A grant with an end shows Last grant: the final daily xTDH run that can add xTDH for it, at 00:00 UTC on the UTC date of the grant's end. It is shown in UTC, so every viewer sees the same run."
+        "The xTDH Allocations Dashboard at /xtdh was removed. No page on the site shows live network-wide xTDH allocations.",
+        "Old /xtdh links redirect permanently to /network/tdh, the TDH page."
       ],
-      "canonical_path": "/xtdh",
-      "related_paths": ["/network/xtdh", "/network"],
+      "canonical_path": "/network/tdh",
+      "related_paths": ["/network"],
       "tags": ["network", "xtdh"],
-      "source_refs": [
-        "app/xtdh/page.tsx",
-        "components/xtdh/XtdhPage.tsx",
-        "ops/docs/network/feature-xtdh-network-overview.md"
-      ]
+      "source_refs": ["config/nextConfig.ts"]
     },
     {
       "id": "network.health",
@@ -3698,7 +3837,7 @@
         "A live summary below the Access controls explains whether chat and submissions use public, shared, or separate group access. With chat disabled, it still explains whether submissions are public or limited to their group. Review or Overview repeats that summary before creation. Decision reviews use the parent Wave's current chat group and enabled state; decision draft settings do not change chat. A private parent chat remains group-restricted when its group ID or name is withheld; without the ID, the summary does not claim the groups match or differ. It describes group access; authentication, profile, submission timing, limits, and signing requirements still apply. Voting access is separate.",
         "Each Access row offers one Edit action with a pencil icon and no Choose group action. On desktop, Edit opens Identities alongside the rule choices. On smaller screens and touch devices, Edit opens a vertical category list; selecting a category opens its fields, and Back returns to the list without discarding the draft. Explicitly included and excluded identities remain supported, and Next or Review wave stays disabled until the pending replacement is saved or cancelled. Clicking elsewhere in the Create Wave modal keeps the open criteria editor and its draft available; cancelling is not needed to return to the filters. Cancel sits at the far right above the criteria and discards the pending edit. Inside a mobile category, Back and Cancel share one row: Back returns to the categories; Cancel discards the pending edit.",
         "The inline criteria editor includes a Hide criteria and members switch. Its tooltip explains that the criteria and member list remain visible to group members but are hidden from everyone else. The switch starts off for a new inline group, preserves the setting copied from the current assignment, and applies the current setting when Save changes is selected.",
-        "In xTDH Grant, Clear filters appears only when a collection name or grantor is set. It clears those search fields and keeps the active status tab; changing status tabs alone does not show the action.",
+        "New groups count TDH alone. If a saved group uses xTDH, choose Count TDH alone for its limit or Remove grant rule for its grant before saving changes.",
         "The inline Identities editor can add either included or excluded identities through profile search, an authenticated EMMA allowlist, or a dragged or selected CSV file. Included and Excluded show Find an identity to include or Find an identity to exclude above the Search identities to include... or Search identities to exclude... input, respectively. Both tabs omit the empty-selection sentence, empty allowlist or file messages, and zero-total line. Included and Excluded omit the duplicate combined identity count and retain the bottom criteria summary; selected-source counts, errors, limits, and creator warnings remain. Neither Included nor Excluded shows No allowlist added. or No CSV file added. when its import sections are empty. On phones and touch tablets, direct identity selection, EMMA, and CSV file appear in distinct stacked sections. The allowlist search and file upload are always visible. Selected source names, imported counts, loading states, errors, retry, and removal remain available. Desktop keeps its existing two-column import layout. Source wallets are normalized and deduplicated, source choices persist while the group remains an unsaved draft, and the latest include or exclude action wins when the same wallet appears on both sides.",
         "Inline group identity search ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by profile level, highest first.",
         "An empty access, drop, vote, or chat scope is labeled Everyone outside editing. Create Wave uses the same concise criteria copy as Network Filter: editing hides the default Everyone summary and the Before editing and After editing captions. Selected saved-group details and the proposed criteria remain available. An incomplete draft shows the shared readiness information tooltip beside its summary. On mobile, the criteria summary is a filled card after the editor content and scrolls with the Create Wave form.",
@@ -3965,12 +4104,13 @@
         "From the freeze until the switch-on, at the times the notice gives, you can't change them. Vote buttons are disabled, submissions show Submissions Paused, poll ballots show results only, the Wave REP dialog can't save, wave and decision settings have no edit controls, and new waves and decisions can't be created. A request sent anyway shows Paused for the move to the 6529 Network.",
         "Chat keeps working: posts, replies, edits and deletions of chat posts without a poll, reactions and direct messages are not affected. Curations, pins, boosts, bookmarks and notification settings are not affected either. Changing a group that a wave, a decision or a curation uses, and editing an entry post, are refused from the freeze; after the switch-on they stay closed on this site, like the rest.",
         "After the switch-on these changes are made on the 6529 Network; each one opens again on this site as it moves there.",
-        "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
+        "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new profile curation waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
         "After the switch-on, in a wave that moved, you remove your own entry by withdrawing it on the 6529 Network: open the delete action in the entry's menu, or Withdraw Entry on the entry's own page, then confirm Withdraw. Your wallet signs the withdrawal, which costs a fee in $fake6529. A winner can't be withdrawn, and deleting someone else's entry stays paused: a wave manager or moderator disqualifies it instead.",
         "Once the 6529 Network takes entry edits, in a wave that moved, you can edit your own entry for 15 minutes after you first submitted it: Edit on the entry's own page opens its form. Your wallet signs the edit, which costs a fee in $fake6529. The new version takes the entry's place and keeps its first submission time; every vote on it is reset, and its voters get those votes back the next time they vote in that decision. The page offers Edit only on your own entry made on the 6529 Network, while it is in the running and inside its 15 minutes. An entry brought over from 6529.io never shows it. Before any wallet prompt, saving reads the entry and its decision on the 6529 Network again. If the entry has left the running or its 15 minutes are over, the form says so and nothing is signed.",
         "After the switch-on, in a wave that moved, this site lets the wave's controller and the members of its admin group on the 6529 Network rename the wave from its header, and change chat links, slow mode, replies and Admins can delete posts in the wave's Configuration panel. The wallet signs the change, which costs a fee in $fake6529. 6529.io shows it once it has copied the change from the 6529 Network. The wave's groups, chat on or off and picture can't be changed on 6529.io yet.",
-        "After the switch-on, in a wave that moved, a wave manager pauses and resumes a decision's results, and archives a draft, from the decision's Settings on the 6529 Network. Archiving a published or ended decision needs the wave's controller. Each takes one wallet signature with a fee. A new pause asks for no written reason and starts 2 minutes after you confirm, and Pause history shows the pauses the 6529 Network holds. While a result is being counted, or due within a few minutes, Pause and Resume wait, and the page says when the next result is counted. These actions don't work in 6529 Desktop yet: use 6529.io in a web browser.",
-        "After the switch-on, in a wave that moved, a wave manager or moderator disqualifies someone else's entry in the running from the entry's menu: choose Disqualify, write a reason of up to 500 characters, then confirm. The entry can't win, and its voters get those votes back the next time they vote in that decision. The reason is saved in the 6529 Network's document store, and the network's record keeps only its fingerprint. The page doesn't show the reason to anyone yet: not the entrant, and not the moderator once the dialog closes. An entry can't be disqualified in the last minute before its decision's next result, or while a result is being counted. Your wallet signs the disqualification, which costs a fee in $fake6529. Disqualifying doesn't work in 6529 Desktop yet: use 6529.io in a web browser."
+        "After the switch-on, in a wave that moved, a wave manager pauses and resumes a decision's results, and archives a draft, from the decision's Settings on the 6529 Network. Archiving a published or ended decision needs the wave's controller. Each takes one wallet signature with a fee. Only a published rank decision with scheduled result times can be paused. A new pause asks for no written reason and starts 2 minutes after you confirm, and Pause history shows the pauses the 6529 Network holds. While a result is being counted, or due within a few minutes, Pause and Resume wait, and the page says when the next result is counted. In 6529 Desktop with a browser wallet, from 0.1.0-rc.8, your browser wallet signs them on the browser page, as it does other 6529 Network changes; earlier versions don't send them: use 6529.io in a web browser.",
+        "After the switch-on, in a wave that moved, a wave manager or moderator disqualifies someone else's entry in the running from the entry's menu: choose Disqualify, write a reason of up to 500 characters, then confirm. The entry can't win, and its voters get those votes back the next time they vote in that decision. The reason is saved in the 6529 Network's document store, and the network's record keeps only its fingerprint. The page doesn't show the reason to anyone yet: not the entrant, and not the moderator once the dialog closes. An entry can't be disqualified in the last minute before its decision's next result, or while a result is being counted. Your wallet signs the disqualification, which costs a fee in $fake6529. In 6529 Desktop, the browser page signs it from the release that adds disqualifying; earlier versions say to use 6529.io in a web browser.",
+        "After the switch-on, Create Wave and New subwave make the wave on the 6529 Network. Your wallet signs it, which costs a fee in $fake6529. The wave can use groups already on the 6529 Network, or none. With chat off, only the admin group can post, so the wave needs an admin group. New groups can't be made in the form yet. The description holds text and media only. A subwave's parent must be on the 6529 Network and managed there by your identity, and a subwave can't have subwaves. The wave opens once 6529.io has copied it, usually within a few minutes. In 6529 Desktop, the browser wallet can sign a new wave or subwave when the app supports it. If the app asks you to continue in your browser, use 6529.io there. New profile curation waves stay paused."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves", "/waves/create"],
@@ -4499,6 +4639,7 @@
         "validator hexagon",
         "purple hexagon",
         "validator since",
+        "validator on record since",
         "network validator badge",
         "node badge"
       ],
@@ -4514,12 +4655,12 @@
       "facts": [
         "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
         "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
-        "Hovering, tapping or focusing the badge with the keyboard shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
-        "The profile header metadata row shows Validator since and the date after Profile enabled, on every device.",
-        "The date is the first UTC day any of the identity's consolidated wallets was on the validator roster, printed as a UTC calendar day. Pausing and returning does not reset it.",
-        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator since text.",
+        "Hovering, tapping or focusing the badge with the keyboard shows the earliest validator record 6529 has for that identity, for example Validator on record since November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
+        "The profile header also shows the validator date. It follows On 6529.io since and On the chain since when those dates are available.",
+        "The date is the earliest UTC day 6529 has on record for the identity or its linked wallets. Pausing and returning does not reset it.",
+        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator on record since text.",
         "An identity that stops validating keeps the badge until the 6529 Network removes its wallet from the roster, up to 7 days after its last vote. Identities that are not validators and anonymous competition authors show no validator badge.",
-        "6529 reads the validator roster once an hour. Wallets that were already validating when 6529 started reading it show the day the network authorized the wallet; those authorized when the network started show 13 November 2026."
+        "6529 reads the validator roster once an hour. A key can be registered before the first vote. If the validator replaced a key before 6529 began tracking it, the date can also be later than the first vote."
       ],
       "canonical_path": "/{user}",
       "related_paths": ["/{user}", "/waves", "/messages"],
@@ -5032,9 +5173,8 @@
       "facts": [
         "Inline group creators define group details and membership rules inside the workflow where the group is needed.",
         "For selected internal NFTs such as Memes, Meme Lab, Gradients, and NextGen, group creators can require members to own any selected token or all selected tokens.",
-        "xTDH grant beneficiary group rules can use typed grant IDs or the grant picker.",
-        "For token-specific xTDH grants, group creators can require members to own any specified token or all specified tokens.",
-        "For full-collection xTDH grants, group membership requires ownership of at least one collection token.",
+        "New groups cannot require xTDH grants or count xTDH toward a limit. Saved groups keep those rules until you explicitly change them.",
+        "Before saving an edited draft, switch any xTDH limit to TDH and remove any grant requirement. Check who qualifies before confirming.",
         "Group creation requires the relevant connected profile permissions; there is no standalone Network Groups create or edit mode.",
         "Groups can be used later in workflows such as wave access or participation settings.",
         "Include and exclude identity search ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by profile level, highest first.",
@@ -5080,10 +5220,10 @@
         "An identity must meet every configured group criterion unless explicitly included. Inclusion bypasses criteria, but exclusion takes priority over inclusion and criteria.",
         "A group with only an inclusion list contains the listed identities. A group with only an exclusion list contains everyone except excluded identities. A restored legacy group with no criteria and neither identity list has no members; this differs from choosing Everyone for a wave access row. The editor requires at least one criterion or a nonempty identity list before saving a new group.",
         "Zero is a configured bound, not an absent criterion. A minimum Level of 0 allows every Level, including profiles with a negative combined score whose Level is still 0; other configured criteria still apply. A maximum Level of 0 allows only Level 0 profiles.",
-        "Level bounds include the named Levels. Maximum Level 1 includes Level 1 and stops before Level 2. Level 100 is the highest Level.",
+        "Level bounds include the named Levels. Maximum Level 1 includes Level 1 and stops before Level 2. There is no top level, so a Level bound can be above 100.",
         "REP and NIC bounds include both endpoints, and missing rating totals count as zero. NIC is the group-editor label for CIC rating values.",
         "A rating rule filtered by identity or REP category, or using ratings sent, requires a nonzero matching total when neither bound is set. Ratings that cancel each other to zero do not satisfy that unbounded filtered rule.",
-        "Fractional xTDH rounds down before a group comparison, including its contribution to combined TDH and xTDH criteria. For example, 12.9 xTDH contributes 12 to the eligibility calculation.",
+        "In saved groups with an xTDH rule, fractional xTDH rounds down before comparison, including its contribution to combined TDH and xTDH criteria. For example, 12.9 xTDH contributes 12 to the eligibility calculation.",
         "View members on an unsaved draft applies the same membership rules as saved member lists. Profile, rating, and ownership changes can change membership over time.",
         "A saved group marked invisible has no eligible members, including explicitly included identities. This differs from Hide criteria and members, which controls who can inspect group details."
       ],
@@ -8663,10 +8803,10 @@
         "controls"
       ],
       "facts": [
-        "Filter opens Filter Network with all eight criteria available: Identities, Level, TDH, NIC, Rep, Required NFTs, Collection Access, and xTDH Grant. Desktop keeps a left-side list with Identities open first. Phones and touch tablets open a vertical list; scroll down to reach the remaining rows. Selecting a row opens only its editor. Back returns to the list with the draft preserved and focus restored to the selected row. Configured rows have a checkmark. Close dismisses either step. The mobile sheet uses the available screen height, keeps its height between criteria, and keeps only Create and use new group in a fixed bottom action area. Editors and EMMA allow-list results scroll above the keyboard. The mobile criteria summary scrolls with the content rather than taking space from the editor while typing.",
+        "Filter opens Filter Network with seven criteria. Choose Identities, Level, TDH, NIC, Rep, Required NFTs, or Collection Access. Desktop keeps a left-side list with Identities open first. Phones and touch tablets open a vertical list; scroll down to reach the remaining rows. Selecting a row opens only its editor. Back returns to the list with the draft preserved and focus restored to the selected row. Configured rows have a checkmark. Close dismisses either step. The mobile sheet uses the available screen height, keeps its height between criteria, and keeps only Create and use new group in a fixed bottom action area. Editors and EMMA allow-list results scroll above the keyboard. The mobile criteria summary scrolls with the content rather than taking space from the editor while typing.",
         "The summary shows selected criteria as separate tags and View members for valid criteria. On mobile, the summary is a filled card at the end of the category list or editor content. Its tags, member count, and View members scroll together, and long tag lists expand with the card. Only the create action stays fixed at the bottom. Desktop keeps the summary beside the action and scrolls long tag lists within the summary. An incomplete draft keeps the create action disabled; select the information button beside the summary to read Not ready yet. and its guidance. The untouched filter does not open with a warning message. When a group is selected, its criteria, member count, and View members appear at the top. On mobile this summary is in the list step, reached with Back from an editor. Without a selected group, the sheet starts directly with the criteria list. The filter does not show Before editing or After editing labels. Create and use new group saves the criteria as a new group and immediately applies it to the Network member list. Clear selected group above the results clears the scope.",
         "In Identities > Included, search directly to add identities or use Include me, an EMMA allowlist, or a CSV file. Find an identity to include appears above the Search identities to include... input. Excluded shows Find an identity to exclude above the Search identities to exclude... input. Both tabs omit the empty-selection sentence and empty import messages. Included and Excluded omit the duplicate combined identity count and retain the bottom criteria summary. Individual import counts, file names, limit warnings, and errors remain visible. Neither Included nor Excluded shows No allowlist added. or No CSV file added. when its import sections are empty. On phones and touch tablets, direct identity selection, EMMA, and CSV file appear in distinct stacked sections. The allowlist search and file upload are always visible. Selected source names, imported counts, loading states, errors, retry, and removal remain available. Desktop keeps its existing two-column import layout.",
-        "In xTDH Grant, Clear filters appears after entering a collection name or selecting a grantor. Switching status tabs alone does not show it. It clears the grant search fields, keeps the active status tab, and disappears again. It does not remove a selected grant or other Network criteria. On phones and touch tablets, the search fields and grant cards share one scroll area. Load more follows the last loaded card, while Back, Close, and the bottom action stay accessible. Desktop keeps its separate results scroll area.",
+        "New groups count TDH alone. If a saved group uses xTDH, choose Count TDH alone for its limit or Remove grant rule for its grant before saving changes.",
         "When a group is already active, reopening the filter prefills its criteria and identity lists. Saving edits creates a new group without mutating the original.",
         "The Network page shows the selected group's criteria as chips above the member list. Signed-in users with active criteria can use REP everyone matching criteria or NIC everyone matching criteria below the chips to grant credits to every matching member.",
         "Criteria-matched bulk REP requires an amount and category; bulk NIC requires an amount. The actions are hidden when criteria are empty, loading, unavailable, or the viewer is signed out.",
@@ -12251,7 +12391,13 @@
         "leave an identity in 6529 Desktop",
         "add a wallet to my identity in 6529 Desktop",
         "delegate on the 6529 Network in 6529 Desktop",
-        "cancel a waiting change in 6529 Desktop"
+        "cancel a waiting change in 6529 Desktop",
+        "pause or resume a decision in 6529 Desktop",
+        "archive a decision in 6529 Desktop",
+        "grant proxy TDH in 6529 Desktop",
+        "end a proxy TDH grant in 6529 Desktop",
+        "change a proxy TDH end date in 6529 Desktop",
+        "rate with a proxy TDH grant in 6529 Desktop"
       ],
       "keywords": [
         "desktop",
@@ -12265,20 +12411,25 @@
         "poll",
         "entry",
         "fake6529",
-        "session key"
+        "session key",
+        "proxy tdh",
+        "grant"
       ],
       "facts": [
-        "If you signed in to 6529 Desktop with Use a browser wallet, builds that support it send these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving your identity details, REP, NIC and wave REP ratings, giving this computer a session key (and turning it off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip. From 6529 Desktop 0.1.0-rc.6, a settle (a request to count a decision's due result) goes there too whenever the website asks your wallet to sign one: your wallet sends it for itself and pays the fee from its own $fake6529.",
+        "If you signed in to 6529 Desktop with Use a browser wallet, builds that support it send these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving your identity details, REP, NIC and wave REP ratings, giving this computer a session key (and turning it off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip. From 6529 Desktop 0.1.0-rc.8, a settle (a request to count a decision's due result) goes there too whenever the website asks your wallet to sign one: your wallet sends it for itself and pays the fee from its own $fake6529.",
         "For a settle the browser page names the decision, which of its results it counts and the most entries this request counts. Settling only counts the votes already on the 6529 Network; you choose no score, winner or position. If someone settles the same result first, the network refuses your request and still charges its fee. A settle on any nonce lane but its decision's own, or one signed by a session key or any key other than the wallet's, is refused and nothing is signed.",
         "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
-        "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
-        "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
-        "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
-        "From 6529 Desktop 0.1.0-rc.6, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
-        "Once 6529.io sends a moved wave's settings to the 6529 Network, its name, chat links, slow mode, replies and Admins can delete posts are sent from 6529 Desktop 0.1.0-rc.6 and later, by the wave's controller or a member of its admin group there: the page checks the wave on the 6529 Network and lists what changes before it offers Sign.",
-        "From 6529 Desktop 0.1.0-rc.6, cancelling one of your identity's waiting changes goes to the browser page too. The page reads the change on the 6529 Network and says what it does and the day it applies. It offers Sign only while the change still waits and the cancel ends at least a minute before the change applies. Otherwise the 6529 Network could refuse the cancel and still charge its fee, so the page says why and offers nothing to sign; it also offers nothing while it can't read the change. A cancelled change doesn't apply and can't be brought back. Only a waiting change of your identity's wallets can be cancelled this way, signed by the wallet itself.",
+        "From 6529 Desktop 0.1.0-rc.8, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
+        "Since rule version 7, the 6529 Network refuses transfers of $fake6529 to your identity. If an older app still shows Move to identity, don't use it. A failed transfer can still cost a fee. Keep $fake6529 in your wallet. For REP and NIC, your identity pays if its remaining balance covers the whole fee. Otherwise the signing wallet pays, or the identity's first wallet if you use a session key.",
+        "From 6529 Desktop 0.1.0-rc.8, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
+        "From 6529 Desktop 0.1.0-rc.8, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
+        "Once 6529.io sends a moved wave's settings to the 6529 Network, its name, chat links, slow mode, replies and Admins can delete posts are sent from 6529 Desktop 0.1.0-rc.8 and later, by the wave's controller or a member of its admin group there: the page checks the wave on the 6529 Network and lists what changes before it offers Sign.",
+        "From 6529 Desktop 0.1.0-rc.8, cancelling one of your identity's waiting changes goes to the browser page too. The page reads the change on the 6529 Network and says what it does and the day it applies. It offers Sign only while the change still waits and the cancel ends at least a minute before the change applies. Otherwise the 6529 Network could refuse the cancel and still charge its fee, so the page says why and offers nothing to sign; it also offers nothing while it can't read the change. A cancelled change doesn't apply and can't be brought back. Only a waiting change of your identity's wallets can be cancelled this way, signed by the wallet itself.",
         "From the 6529 Desktop release that adds entry edits, editing your entry in its first 15 minutes, in a wave that moved to the 6529 Network, goes to the browser page too. The page names the entry and says the new version takes its place and every vote on it is reset. Earlier versions show Continue in your browser.",
-        "Other transfers, the added wallet's own signature, a wave's groups or controller, and group or decision settings are not sent: they show Continue in your browser.",
+        "The 0.1.0-rc.8 release candidate lets your browser wallet sign proxy TDH grants, end them, change their end date and rate with a grant. Check each holder, the amount, scope and UTC end date before granting. When ending grants, check the full list of grant IDs. Either party can shorten a grant. Only the identity that made it can extend it. A proxy rating uses that identity's rating budget. Check the grant ID, target, value and category before signing.",
+        "From 6529 Desktop 0.1.0-rc.8, a wave manager's pause, resume or archive of a decision goes to the browser page too. Only a published rank decision with scheduled result times can be paused. The page reads the decision, its wave, your rights in the wave and the decision's pauses on the 6529 Network, and offers Sign only when none of the checks the decision page makes before signing would refuse it; otherwise it says why and offers nothing to sign. Entries and voting continue while results are paused. Past a draft, only the wave's controller can archive a decision, and an archive can't be undone. The browser checks again when you choose Sign in wallet. If the decision changes, review it again on the decision page. After signing, the app sends the archive only if it can confirm the same status and settings version.",
+        "From the 6529 Desktop release that adds them, changing a group in place and disqualifying an entry, in a wave that moved to the 6529 Network, go to the browser page too. For a group change, the page names the group and says that waves that follow it use the new definition from then on. For a disqualification, it names the entry and its wave and says this can't be undone. Making a new group for a wave still needs 6529.io in a web browser, since 6529 Desktop can't change a wave's groups yet.",
+        "Transfers, the added wallet's own signature, a wave's groups or controller, and decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],
       "canonical_path": "/about/6529-apps",
@@ -12437,7 +12588,8 @@
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
         "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
-        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
+        "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],
       "canonical_path": "/network/proxy-tdh",
       "related_paths": ["/{user}/proxy"],
@@ -12457,7 +12609,11 @@
         "proxy tdh i gave",
         "proxy tdh i granted",
         "proxy tdh i hold",
-        "who holds my tdh"
+        "who holds my tdh",
+        "grant proxy tdh",
+        "end a proxy",
+        "change when a proxy ends",
+        "rate with proxy tdh"
       ],
       "keywords": [
         "profile",
@@ -12470,12 +12626,17 @@
         "ended"
       ],
       "facts": [
-        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section. You can manage grants on your own tab. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The proxy TDH section needs a chain gateway. Where the build has none, the Proxy tab shows only on your own identity, with your older proxies alone.",
         "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
-        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
+        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date as a UTC day and the status. Amounts and dates follow the reader's locale, such as 12,000 TDH and Until Jan 9, 2027 in US English.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",
-        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
+        "Where network signing is enabled, sign in with a wallet of your identity and turn off any active profile proxy. Use Grant proxy TDH here or on /network/proxy-tdh. Enter a handle or wallet, scope, whole amount and an end date 3 to 366 TDH days ahead.",
+        "Use End a proxy or Change when a proxy ends on a running grant. Either side can shorten it. Only the grantor can extend it. Existing ratings stay with the grantor.",
+        "Choose Rate on proxy TDH you hold for REP, NIC or wave REP. Enter the handle, linked wallet or wave and any required category, then Check rating. Enter a new total or zero to clear a rating from this grant. Review rating shows the details before you sign. You pay the fee.",
+        "Connect the exact wallet for a wallet-held grant. Review the change and fee before signing. The page cannot collect multiple signatures.",
+        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets, its primary wallet included, have no identity on the 6529 Network yet, the tab says so. If one list is longer than the tab reads (20 pages of 500), it says so with no Try again. A name that fails to read shows as a short identity id, and the lists still show."
       ],
       "canonical_path": "/{user}/proxy",
       "related_paths": ["/network/proxy-tdh"],

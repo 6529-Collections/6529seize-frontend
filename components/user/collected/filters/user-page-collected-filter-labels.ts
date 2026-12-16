@@ -22,8 +22,6 @@ const SORT_LABEL_KEYS: Record<CollectionSort, MessageKey> = {
   [CollectionSort.TOKEN_ID]: "user.collected.filters.sort.tokenId",
   [CollectionSort.TDH]: "user.collected.filters.sort.tdh",
   [CollectionSort.RANK]: "user.collected.filters.sort.rank",
-  [CollectionSort.XTDH]: "user.collected.filters.sort.xtdh",
-  [CollectionSort.XTDH_DAY]: "user.collected.filters.sort.xtdhDay",
 };
 
 const SEIZED_LABEL_KEYS: Record<CollectionSeized, MessageKey> = {

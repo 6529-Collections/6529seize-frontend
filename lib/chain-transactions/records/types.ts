@@ -95,9 +95,14 @@ export interface FieldSpec {
   readonly label?: MessageKey;
   /**
    * The value in words, where neither its show nor `words` says it (a use
-   * case's name); null to fall back to the show.
+   * case's name); null to fall back to the show. `body` is the whole body,
+   * for a value another field gives meaning to (a member by its place).
    */
-  readonly format?: (value: unknown, ctx: SayContext) => RecordPart | null;
+  readonly format?: (
+    value: unknown,
+    ctx: SayContext,
+    body: BodyReader
+  ) => RecordPart | null;
   /** Shown only where the body says so (a token ID only for one token). */
   readonly when?: (body: BodyReader) => boolean;
   /** For `money`: the field that names its asset; assetId or payAsset by default. */

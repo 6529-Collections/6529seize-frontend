@@ -12,18 +12,16 @@ metrics.
   `/network/activity`
 - Metrics and references: `/network/health`, `/network/health/network-tdh`,
   `/network/tdh`, `/network/tdh/historic-boosts`, `/network/definitions`,
-  `/network/levels`, `/network/xtdh`
+  `/network/levels`
 - Retired Prenodes link: `/network/prenodes` redirects to `/validator`
-- Related live dashboard: `/xtdh`
+- Retired xTDH links: `/xtdh` and `/network/xtdh` redirect to `/network/tdh`
 
 ## Entry Points
 
-- Sidebar: `Network -> Identities`, `Network -> Activity`, `Network -> TDH`,
-  `Network -> xTDH` (`/xtdh`)
+- Sidebar: `Network -> Identities`, `Network -> Activity`, `Network -> TDH`
 - Sidebar metrics subsection: `Network -> Metrics -> Health`,
   `Network -> Metrics -> Definitions`, `Network -> Metrics -> Levels`,
   `Network -> Metrics -> Network Stats`
-- Direct reference route: `/network/xtdh`
 - `/network` header button: `Nerd view` opens `/network/nerd/*`
 
 ## Fast Recovery Flow
@@ -32,9 +30,8 @@ metrics.
 2. If the issue is on `/network` or `/network/activity`, clear or change active
    group scope on `/network`.
 3. Refresh the failing route.
-4. If `/xtdh` fails, use its `Retry` button, then refresh if needed.
-5. If the route is still empty or header-only, retry later (upstream API may be
-   unavailable).
+4. If the route is still empty or header-only, the upstream API did not
+   answer. Retry later.
 
 ## Route Checks
 
@@ -52,8 +49,9 @@ metrics.
   TDH history data is empty or unavailable. Refresh or retry later.
 - A saved `/network/prenodes` link opens `/validator`:
   this is expected. Prenodes were shut down; the 6529 validator replaces them.
-- `/xtdh` shows `Unable to load xTDH stats`:
-  use `Retry`. If it keeps failing, refresh the route.
+- A saved `/xtdh` or `/network/xtdh` link opens `/network/tdh`:
+  this is expected. The xTDH allocations dashboard and the xTDH Overview page
+  were removed.
 
 ## Edge Cases
 
@@ -63,16 +61,14 @@ metrics.
 - `group` in URL initializes Network scope on first route mount only.
   Later URL-only edits do not re-apply scope unless you reload or change scope
   in the UI.
-- `/network/levels`, `/network/definitions`, `/network/tdh`, and
-  `/network/xtdh` are reference pages, not live health dashboards.
+- `/network/levels`, `/network/definitions`, and `/network/tdh` are
+  reference pages, not live health dashboards.
 
 ## Limitations / Notes
 
 - Live API-dependent routes include `/network`, `/network/activity`,
-  `/network/health`, `/network/health/network-tdh`, and `/xtdh`.
-- Retry controls are route-specific.
-  `/xtdh` has inline retry for top stats; most Network routes recover by refresh
-  or reopen.
+  `/network/health`, and `/network/health/network-tdh`.
+- Most Network routes recover by refresh or reopen.
 
 ## Related Pages
 
@@ -81,4 +77,3 @@ metrics.
 - [Network Activity Feed](feature-network-activity-feed.md)
 - [Health Dashboard](feature-health-dashboard.md)
 - [Network Stats](feature-network-stats.md)
-- [xTDH Network Overview](feature-xtdh-network-overview.md)

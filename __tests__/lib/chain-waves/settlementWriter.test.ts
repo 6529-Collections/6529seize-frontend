@@ -121,12 +121,29 @@ const signsAndThrows = (error: Error) =>
     }
   );
 
-/** How a write ended: "resolved", or the message it threw. */
-const outcomeOf = (write: Promise<unknown>): Promise<string> =>
+/**
+ * How a write ended: "resolved", or the error it threw, with its reason
+ * and name when it is a ChainOperationError.
+ */
+const outcomeOf = (write: Promise<unknown>): Promise<unknown> =>
   write.then(
     () => "resolved",
-    (error: unknown) => (error instanceof Error ? error.message : String(error))
+    (error: unknown) =>
+      error instanceof ChainOperationError
+        ? {
+            reason: error.reason,
+            name: error.resultName,
+            message: error.message,
+          }
+        : String(error)
   );
+
+/** A refusal by this site, before anything went out. */
+const refused = (name: string, message: string) => ({
+  reason: "rejected",
+  name,
+  message,
+});
 
 const input = (overrides: Record<string, unknown> = {}) => ({
   decisionId: DECISION,
@@ -214,38 +231,50 @@ describe("countChainResult", () => {
     [
       "a decision that isn't on the 6529 Network",
       null,
+      "NOT_ON_CHAIN",
       "This decision isn't on the 6529 Network.",
     ],
     [
       "a decision with no result times",
       settlement({ counted: false, due: false }),
+      "NO_RESULT_TIMES",
       "This decision has no result times, so it has no result to count.",
     ],
     [
       "a result that isn't waiting",
       settlement({ due: false }),
+      "NOT_DUE",
       "This decision has no result waiting to be counted. It may have just been counted. Nothing was signed.",
     ],
-  ])("refuses %s before any draft", async (_name, head, sentence) => {
+  ])("refuses %s before any draft", async (_name, head, name, sentence) => {
     read.mockResolvedValue(head);
-    await expect(countChainResult(config, WALLET, input())).rejects.toEqual(
-      new ChainOperationError("rejected", sentence)
+    expect(await outcomeOf(countChainResult(config, WALLET, input()))).toEqual(
+      refused(name, sentence)
     );
     expect(run).not.toHaveBeenCalled();
   });
 
   it("refuses an id that names nothing, before any read", async () => {
-    await expect(
-      countChainResult(config, WALLET, input({ decisionId: "not-an-id" }))
-    ).rejects.toThrow("This decision isn't on the 6529 Network.");
+    expect(
+      await outcomeOf(
+        countChainResult(config, WALLET, input({ decisionId: "not-an-id" }))
+      )
+    ).toEqual(
+      refused("NOT_ON_CHAIN", "This decision isn't on the 6529 Network.")
+    );
     expect(read).not.toHaveBeenCalled();
   });
 
   it("refuses when the result moved on since the dialog opened", async () => {
-    await expect(
-      countChainResult(config, WALLET, input({ shown: { occurrence: 1 } }))
-    ).rejects.toThrow(
-      "Someone counted this result since you opened it. Nothing was signed."
+    expect(
+      await outcomeOf(
+        countChainResult(config, WALLET, input({ shown: { occurrence: 1 } }))
+      )
+    ).toEqual(
+      refused(
+        "COUNTED_MEANWHILE",
+        "Someone counted this result since you opened it. Nothing was signed."
+      )
     );
     expect(run).not.toHaveBeenCalled();
   });
@@ -255,8 +284,11 @@ describe("countChainResult", () => {
       .mockResolvedValueOnce(settlement())
       .mockResolvedValueOnce(settlement({ due: false, occurrence: 3 }));
     signsAndLands();
-    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
-      "Someone counted this result since you opened it. Nothing was signed."
+    expect(await outcomeOf(countChainResult(config, WALLET, input()))).toEqual(
+      refused(
+        "COUNTED_MEANWHILE",
+        "Someone counted this result since you opened it. Nothing was signed."
+      )
     );
     expect(read).toHaveBeenCalledTimes(2);
     expect(walletSign()).not.toHaveBeenCalled();
@@ -277,11 +309,11 @@ describe("countChainResult", () => {
     balance.mockResolvedValue(FEE - 1n);
     signsAndLands();
     const onFee = jest.fn();
-    await expect(
-      countChainResult(config, WALLET, input({ onFee }))
-    ).rejects.toEqual(
-      new ChainOperationError(
-        "rejected",
+    expect(
+      await outcomeOf(countChainResult(config, WALLET, input({ onFee })))
+    ).toEqual(
+      refused(
+        "FEE_SHORT",
         "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again."
       )
     );
@@ -332,8 +364,11 @@ describe("countChainResult", () => {
 
   it("refuses a draft that stays open past its window, before the wallet is asked", async () => {
     signsAndLands(draft(EXPIRES + 1));
-    await expect(countChainResult(config, WALLET, input())).rejects.toThrow(
-      "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again."
+    expect(await outcomeOf(countChainResult(config, WALLET, input()))).toEqual(
+      refused(
+        "LATE_DRAFT",
+        "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again."
+      )
     );
     expect(walletSign()).not.toHaveBeenCalled();
   });
@@ -370,8 +405,11 @@ describe("countChainResult", () => {
 
     signsAndLands();
     const second = await outcomeOf(countChainResult(config, WALLET, input()));
-    expect(second).toBe(
-      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+    expect(second).toEqual(
+      refused(
+        "COUNT_HELD",
+        "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+      )
     );
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -507,8 +545,11 @@ describe("countChainResult", () => {
       }
     );
     const outcome = await outcomeOf(countChainResult(config, WALLET, input()));
-    expect(outcome).toBe(
-      "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+    expect(outcome).toEqual(
+      refused(
+        "COUNT_HELD",
+        "A count of this result sent from this browser isn't in a block yet, so nothing was signed. Check again in a few minutes."
+      )
     );
     expect(walletSign()).not.toHaveBeenCalled();
     expect(countHeldUntil(settlement(), NOW)).toBe(theirs);
@@ -533,8 +574,11 @@ describe("countChainResult", () => {
       }
     );
     const outcome = await outcomeOf(countChainResult(config, WALLET, input()));
-    expect(outcome).toBe(
-      "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes."
+    expect(outcome).toEqual(
+      refused(
+        "COUNT_HELD_UNSENT",
+        "A count of this result sent from this browser isn't in a block yet, so this one wasn't sent. Check again in a few minutes."
+      )
     );
     expect(submitted).toBe(false);
     expect(countHeldUntil(settlement(), NOW)).toBe(theirs);

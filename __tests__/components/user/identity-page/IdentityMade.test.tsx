@@ -39,7 +39,7 @@ describe("IdentityMade", () => {
       <IdentityMade profile={apiIdentity("northlight")} />
     );
     expect(
-      screen.getByRole("heading", { name: "Made on the 6529 chain" })
+      screen.getByRole("heading", { name: "Made on the 6529 Network" })
     ).toBeInTheDocument();
     expect(screen.getByText("1 work in 1 collection")).toBeInTheDocument();
 
@@ -52,7 +52,7 @@ describe("IdentityMade", () => {
     made.mockReturnValue(settled({ works: 0, collections: 0 }) as never);
     render(<IdentityMade profile={apiIdentity("northlight")} />);
     expect(
-      screen.getByText("Nothing made on the 6529 chain yet.")
+      screen.getByText("Nothing made on the 6529 Network yet.")
     ).toBeInTheDocument();
   });
 

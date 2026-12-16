@@ -297,8 +297,8 @@ by the browser key), from the decision's Settings:
 - Before the wallet prompt, the page reads the decision, its pauses and the
   wallet's rights on the network. A wallet that doesn't manage the wave, a
   result being counted, a pause that already runs until resumed, or 16
-  pauses not ended gets a line saying so, and nothing is signed. In 6529
-  Desktop the three actions say they don't work there yet.
+  pauses not ended gets a line saying so, and nothing is signed. In a
+  compatible version of 6529 Desktop, your browser wallet signs these changes.
 - A refusal in a block that only becomes final after the dialog has closed
   shows as `Your pause: Failed` or, for a resume or an archive,
   `Your decision change: Failed`, with the same reasons.
@@ -326,7 +326,8 @@ key), from the drop menu and the mobile menu:
   and the wallet's rights on the network. An entry no longer in the running,
   a result being counted, a closed wave, or a wallet that neither manages
   nor moderates the wave gets a line saying so, and nothing is signed. In
-  6529 Desktop the action says it doesn't work there yet.
+  6529 Desktop the browser page signs it, from the 6529 Desktop release
+  whose table lists it; an earlier release says it doesn't work there yet.
 - The network refuses a disqualification in a block from a published
   decision's next result time until that result is counted, and still takes
   the fee. Less than a minute before that time, the page refuses before
@@ -342,6 +343,76 @@ key), from the drop menu and the mobile menu:
 - Once a block holds it, a toast says `Entry disqualified.` and the wave's
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.
+
+Making a wave or a subwave, signed by the connected wallet (never by the
+browser key), from Create Wave and from New subwave:
+
+- The form is the one 6529.io had, for chat waves. Its name, picture, first
+  post (the wave's description), chat on or off, `Admins can delete posts`
+  and custom rules go into a wave document. Links in chat are on. The page
+  stores the document in the 6529 Network's document store, then sends
+  `WAVE_CREATE` with its CID. The document is canonical JSON with only the
+  keys the form set, never null, as 6529.io's mirror reads it.
+- The wave uses groups already on the 6529 Network, each at its current
+  version, or none. Who can see this wave is its read group; who can post
+  is its chat group while chat is on, and its admin group while chat is off;
+  who manages it is its admin group. With no admin group, `Only me`, the
+  identity that made the wave manages it alone. With chat off, the wave
+  needs an admin group. With none, the post group would be the zero group,
+  which the 6529 Network reads as anyone for posting. The network has no
+  shared group for nobody yet, and the form can't make one. Create then
+  says: To turn chat off, choose an admin group. Or keep chat on. Nothing
+  is uploaded or signed.
+  The form makes no group: the groups step, and a group's create button,
+  say: New groups can't be made here for a wave on the 6529 Network yet.
+  Pick an existing group, or leave it empty. A group the network doesn't
+  have yet, or an admin group that lets everyone in, gets a line saying
+  so, and nothing is uploaded or signed. In a subwave, an empty admin group
+  takes the parent's, so there the line says to choose another group.
+- The description holds text and media only. A title, mentions, NFT links,
+  quoted posts or attachments get a line saying so before anything is
+  uploaded.
+- A subwave's parent must be on the 6529 Network, open, and managed there by
+  the connected wallet's identity. A subwave can't have subwaves. Otherwise
+  a line says so, and nothing is uploaded or signed. `New subwave` shows
+  for a parent with no admin group of its own on 6529.io, since the network
+  checks who manages it.
+- First the page checks that the 6529 Network connection is ready, then
+  everything above. Only then does it upload the picture and media to
+  6529.io's storage, as before, store the document, and ask the wallet to
+  sign. An upload 6529.io refuses shows its own reason, and nothing is
+  signed. The review step's footer says: This wave is made on the 6529
+  Network. Your wallet signs it, and it has a fee. While it works, the
+  footer shows each stage: `Preparing…`, `Uploading…` when there is a
+  picture or media, `Confirm in your wallet`, `Sending…`,
+  `Done. Final in a few minutes.` and `Opening your wave…`. The last one
+  shows while it asks 6529.io for the wave every 5 seconds, for up to 5
+  minutes. The wave opens once 6529.io lists it. If it doesn't in that
+  time, the form closes and a toast says: Your wave is made. 6529.io
+  doesn't show it yet. Open it again in a few minutes. Its `Open it` opens
+  the wave.
+- A wave no block took in time keeps the form open with: Your new wave was
+  sent to the 6529 Network but isn't in a block yet. Wait a few minutes
+  before you try again. Where the build has the Transactions page, its
+  `See it` opens the transaction's own page, which reads the network. Until
+  the wave lands or can no longer land, the page refuses another new wave
+  from that wallet the same way. Once a block holds it, the next Create
+  says, as good news: Your last new wave is made, so nothing was signed.
+  Open it, or press Create again to make another. It asks 6529.io once,
+  for up to 5 seconds, whether it lists the wave. If not, it says instead:
+  Your last new wave is made, so nothing was signed. 6529.io doesn't show
+  it yet. Wait a few minutes, then open it again.
+  The form stays open. Until the site lists the wave, Create checks again
+  without asking for another signature. Once the site lists it, you can
+  press Create again to make another. Reloading the tab clears this check.
+- A refusal in a block after the form closed shows as
+  `Your new wave: Failed`, naming a group the network doesn't have, an
+  admin group that lets everyone in, or an identity that isn't active.
+- In a compatible version of 6529 Desktop, your browser wallet signs a new
+  wave or subwave. If the app cannot sign this request, the form tells you
+  before sign-in. Update 6529 Desktop or open 6529.io in your browser.
+- A profile curation wave stays closed: New waves aren't open yet while
+  waves move to the 6529 Network.
 
 Making a poll, signed by the connected wallet (never by the browser key),
 from the composer's poll button. This needs a build with
@@ -412,17 +483,18 @@ only once 6529.io's API takes messages naming such polls (its
   way to send it. A refusal in a block says its fee was charged, not that
   nothing was sent.
 
-The notice then gives the switch-on day as the day the move happened, and
+The notice then gives the switch-on day as the day the move happened. It
 goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
-settings and admin post deletion go there from this site. Other wave settings can't be changed
-here yet. Chat keeps working. Waves and decisions made outside 6529.io show
-here once their documents reach the 6529 Network.
+settings, admin post deletion and new waves go there from this site. Other
+wave settings can't be changed here yet. Chat keeps working. Waves and
+decisions made outside 6529.io show here once their documents reach the
+6529 Network.
 
 The other wave settings, decision settings other than a decision's pauses
-and archive, and new waves and decisions stay paused until their own changes
-reach this site. New polls stay paused until their flag is on, as above.
-So does deleting someone else's entry: a wave
-manager or moderator disqualifies it instead.
+and archive, new decisions and profile curation waves stay paused until
+their own changes reach this site. So does deleting someone else's entry: a
+wave manager or moderator disqualifies it instead. New polls stay paused
+until their flag is on, as above.
 
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
@@ -430,8 +502,9 @@ a wave that moved:
 - Until new polls go to the 6529 Network, the poll button stays and says:
   New polls aren't open yet. Polls made on the 6529 Network don't show on
   6529.io yet. The Polls tab says the second sentence too.
-- Creating a wave, a subwave or a profile curation says: New waves aren't
-  open yet while waves move to the 6529 Network. This shows from the freeze.
+- Creating a profile curation says: New waves aren't open yet while waves
+  move to the 6529 Network. From the freeze until the switch-on, creating a
+  wave or a subwave says the same.
 - Delete my chat history says: In this wave, delete your posts one at a
   time. Each delete is signed by your device.
 - Adding a drop to a curation says: Curations stay on 6529.io for now.

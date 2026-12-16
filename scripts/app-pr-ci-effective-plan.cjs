@@ -112,7 +112,6 @@ function applyEffectiveAppPrCiPlan(plan) {
       file.startsWith("components/user/rep/") ||
       file.startsWith("components/user/proxy/") ||
       file.startsWith("components/user/xtdh/") ||
-      file.startsWith("components/xtdh/") ||
       file.startsWith("components/user/user-page-header/about/") ||
       file === "components/user/user-page-header/UserPageHeaderClient.tsx" ||
       file === "components/user/brain/UserPageBrainSidebarMobileStrip.tsx" ||

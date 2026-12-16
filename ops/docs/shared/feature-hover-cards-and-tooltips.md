@@ -16,8 +16,6 @@ reposition to stay visible in the viewport.
   `/waves/{waveId}`, `/messages/{waveId}`, and `/notifications`.
 - Wave mention hover cards on `#wave` links inside drop content on
   `/waves/{waveId}` and `/messages/{waveId}`.
-- Helper tooltips in xTDH stat and grant surfaces (for example `/xtdh` and
-  group xTDH grant setup screens).
 - Helper tooltips in network health metric cards in the Network area.
 
 ## Entry Points
@@ -44,8 +42,8 @@ reposition to stay visible in the viewport.
 ## Common Scenarios
 
 - Profile hover cards show avatar, handle/display name, CIC/level, profile
-  descriptor, bio snippet (when present), summary stats, and for other profiles
-  a follow/unfollow action row.
+  descriptor, bio snippet (when present), summary stats (`TDH`, `NIC`, `Rep`,
+  `Followers`), and for other profiles a follow/unfollow action row.
 - When the viewer is signed in directly and the hovered profile has a primary
   wallet, the profile hover card also shows a direct-message action that opens
   the DM thread.
@@ -66,7 +64,7 @@ reposition to stay visible in the viewport.
   `Wave {waveId}`; author falls back to primary address; avatar follows the
   shared [Wave Avatar Fallbacks](feature-wave-avatar-fallbacks.md), including
   signed-in participant filtering before gradient art.
-- xTDH and network helper tooltips show short explanatory labels.
+- Network helper tooltips show short explanatory labels.
 
 ## Edge Cases
 
@@ -111,5 +109,4 @@ reposition to stay visible in the viewport.
 - [Wave Drop Content Display](../waves/drop-actions/feature-content-display.md)
 - [Brain Wave List Name Tooltips](../waves/sidebars/feature-brain-list-name-tooltips.md)
 - [Notifications Feed](../notifications/feature-notifications-feed.md)
-- [xTDH Network Overview](../network/feature-xtdh-network-overview.md)
 - [Network Health Dashboard](../network/feature-health-dashboard.md)

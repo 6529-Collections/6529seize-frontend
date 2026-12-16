@@ -161,7 +161,7 @@ caches fetches at build time.
 - A page whose own client components call `useSearchParams()` outside a
   `<Suspense>` boundary also fails the build once it can prerender. Pages that
   still do (`/6529-gradient`, `/meme-accounting`, `/meme-gas`,
-  `/nextgen/manager`, `/xtdh`) export `dynamic = "force-dynamic"` until that
+  `/nextgen/manager`) export `dynamic = "force-dynamic"` until that
   read moves into a boundary.
 - `fetchCache = "force-no-store"` keeps every route that fetches while it
   renders request-time, so its data is never frozen into a build-time page.

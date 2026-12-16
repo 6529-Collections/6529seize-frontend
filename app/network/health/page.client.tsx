@@ -26,7 +26,6 @@ import {
   TdhIcon,
   VotersIcon,
   VotesIcon,
-  XtdhIcon,
 } from "./components/MetricsIcons";
 import MetricsSkeleton from "./components/MetricsSkeleton";
 import MintMetricsCard from "./components/MintMetricsCard";
@@ -170,18 +169,6 @@ export default function MetricsPageClient() {
                   unit="%"
                   sparklineData={series?.tdhUtilizationPercentage}
                   sparklineColor="tw-bg-rose-500"
-                  sparklineDates={series?.stepsStartTimes}
-                />
-                <CumulativeMetricCard
-                  title="xTDH Granted"
-                  dailyData={dailyQuery.data.xtdhGranted}
-                  weeklyData={weeklyQuery.data.xtdhGranted}
-                  icon={<XtdhIcon />}
-                  iconBgColor="tw-border-lime-400/20 tw-bg-lime-500/10 tw-text-lime-300"
-                  accentColor="tw-text-lime-400"
-                  unit="xTDH"
-                  sparklineData={series?.xtdhGranted}
-                  sparklineColor="tw-bg-lime-500"
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <CumulativeMetricCard

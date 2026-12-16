@@ -146,10 +146,6 @@ const ABOUT_CONTENTS_NAV_GROUPS: readonly AboutContentsNavGroup[] = [
     aboutRouteItem("network-identities", "/network", "networkIdentities"),
     aboutRouteItem("network-activity", "/network/activity", "networkActivity"),
     aboutRouteItem("network-tdh", "/network/tdh", "tdh"),
-    aboutRouteItem("network-xtdh", "/network/xtdh", "xtdhOverview", {
-      descriptionId: "xtdh",
-    }),
-    aboutRouteItem("xtdh-allocations", "/xtdh", "xtdhAllocations"),
     aboutRouteItem("network-proxy-tdh", "/network/proxy-tdh", "proxyTdh"),
     aboutRouteItem("network-wave-score", "/network/wave-score", "waveScore"),
     aboutRouteItem("rep-categories", "/rep/categories", "repCategories", {

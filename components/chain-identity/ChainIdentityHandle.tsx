@@ -241,7 +241,12 @@ export default function ChainIdentityHandle({
           }
           onClick={start}
         >
-          {t(locale, "chainIdentity.handle.action")}
+          {t(
+            locale,
+            currentHandle === null
+              ? "chainIdentity.handle.action"
+              : "chainIdentity.handle.actionChange"
+          )}
         </Button>
       </div>
       <p

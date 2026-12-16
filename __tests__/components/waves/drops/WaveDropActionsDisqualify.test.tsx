@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { TakesFocusOnHold } from "@/__tests__/helpers/takesFocusOnHold";
 import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
 import { invalidateChainEntryQueries } from "@/components/chain-waves/useChainEntryWriters";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -14,6 +15,7 @@ import WaveDropActionsDisqualify from "@/components/waves/drops/WaveDropActionsD
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { holdCount } from "@/lib/chain-waves/countHolds";
 import {
   ChainResultPendingError,
   disqualifyChainEntry,
@@ -199,10 +201,11 @@ describe("the disqualify confirmation", () => {
   const invalidateDrops = jest.fn();
   const onClose = jest.fn();
   const drop = { id: "drop-1", wave: { id: "wave-1" } };
-  const renderDialog = () =>
+  const renderDialog = (beside?: ReactNode) =>
     render(
       <ReactQueryWrapperContext.Provider value={{ invalidateDrops } as never}>
         <ChainEntryDisqualifyDialog drop={drop} onClose={onClose} />
+        {beside}
       </ReactQueryWrapperContext.Provider>
     );
   const typeReason = (value: string) =>
@@ -252,7 +255,6 @@ describe("the disqualify confirmation", () => {
       expect.objectContaining({
         dropId: "drop-1",
         reason: "Not the artist's own work.",
-        inDesktop: false,
       })
     );
     expect(mockSetToast).toHaveBeenCalledWith(
@@ -345,8 +347,14 @@ describe("the disqualify confirmation", () => {
       perRequest: 16,
     });
     fireEvent.click(action);
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Done. It's in a block and becomes final in a few minutes."
+    // The wait line's status region stays empty: nothing waits for a block.
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("status").map((node) => node.textContent)
+      ).toEqual([
+        "",
+        "Done. It's in a block and becomes final in a few minutes.",
+      ])
     );
     await waitFor(() =>
       expect(dialog).toHaveTextContent(
@@ -425,6 +433,316 @@ describe("the disqualify confirmation", () => {
       "Count it here, then disqualify the entry."
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  const waiting = {
+    decisionId: DECISION,
+    counted: true,
+    due: true,
+    occurrence: 4,
+    resultTime: 0,
+    activeEntries: 40,
+    scored: 0,
+    perRequest: 50,
+  };
+
+  describe("focus once a read again succeeds", () => {
+    /** Opens the count with a failed read, then reads again from "Try again". */
+    const retryFailedRead = async () => {
+      jest
+        .mocked(disqualifyChainEntry)
+        .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+      renderDialog();
+      typeReason("Not the artist's own work.");
+      fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      // A click in a test doesn't move focus as a keyboard press does.
+      retry.focus();
+      fireEvent.click(retry);
+      return retry;
+    };
+
+    it("moves focus to Count the result", async () => {
+      let answer: (head: typeof waiting) => void = () => undefined;
+      jest
+        .mocked(readSettlement)
+        .mockResolvedValue(waiting)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockReturnValueOnce(
+          new Promise<typeof waiting>((resolve) => {
+            answer = resolve;
+          })
+        );
+      await retryFailedRead();
+      // The read again answers later, as a gateway's does.
+      await waitFor(() => expect(readSettlement).toHaveBeenCalledTimes(2));
+      await act(async () => {
+        answer(waiting);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(1)
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })[0]
+        ).toHaveFocus()
+      );
+    });
+
+    it("says it is trying again while the read again is out, keeps focus and takes no second press", async () => {
+      jest
+        .mocked(readSettlement)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockReturnValueOnce(new Promise<typeof waiting>(() => undefined));
+      const retry = await retryFailedRead();
+      await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+      expect(retry).toHaveAttribute("aria-disabled", "true");
+      expect(retry).not.toBeDisabled();
+      expect(retry).toHaveAccessibleName("Trying again");
+      expect(retry).toHaveFocus();
+      // The failure is still said while the read again is out.
+      expect(screen.queryAllByRole("alert")).toHaveLength(1);
+      fireEvent.click(retry);
+      expect(readSettlement).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives Try again back, with focus, when the read again fails", async () => {
+      let failRead: (error: Error) => void = () => undefined;
+      jest
+        .mocked(readSettlement)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockReturnValueOnce(
+          new Promise<typeof waiting>((_resolve, reject) => {
+            failRead = reject;
+          })
+        );
+      const retry = await retryFailedRead();
+      await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+      await act(async () => {
+        failRead(new Error("The gateway didn't answer."));
+      });
+      await waitFor(() => expect(retry).not.toHaveAttribute("aria-busy"));
+      expect(retry).not.toHaveAttribute("aria-disabled");
+      expect(retry).toHaveAccessibleName("Try again");
+      expect(retry).toBeInTheDocument();
+      expect(retry).toHaveFocus();
+      expect(screen.queryAllByRole("alert")).toHaveLength(1);
+    });
+
+    it("says so when the read again fails too, and keeps focus on Try again", async () => {
+      let failRead: (error: Error) => void = () => undefined;
+      jest
+        .mocked(readSettlement)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockReturnValueOnce(
+          new Promise<typeof waiting>((_resolve, reject) => {
+            failRead = reject;
+          })
+        );
+      jest
+        .mocked(disqualifyChainEntry)
+        .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+      renderDialog();
+      typeReason("Not the artist's own work.");
+      fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      // The alert alone says the first failure. The line for a second one
+      // is already in the dialog, empty.
+      const regions = screen.queryAllByRole("status");
+      expect(regions.map((node) => node.textContent)).toEqual(["", ""]);
+      retry.focus();
+      fireEvent.click(retry);
+      await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+      expect(regions.map((node) => node.textContent)).toEqual(["", ""]);
+      await act(async () => {
+        failRead(new Error("The gateway didn't answer."));
+      });
+      await waitFor(() =>
+        expect(regions.map((node) => node.textContent)).toContain(
+          "It still couldn't be read from the 6529 Network. Try again in a moment."
+        )
+      );
+      expect(retry).toHaveFocus();
+    });
+
+    it("moves focus to the line that says to disqualify now, once the result is counted", async () => {
+      jest
+        .mocked(readSettlement)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockResolvedValue({ ...waiting, due: false, occurrence: 5 });
+      await retryFailedRead();
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Try again" })
+        ).toHaveLength(0)
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryAllByText(
+            "The result is counted. Disqualify the entry now."
+          )[0]
+        ).toHaveFocus()
+      );
+    });
+
+    it("leaves focus in the reason when the person moved it there while the read was out", async () => {
+      let answer: (head: typeof waiting) => void = () => undefined;
+      jest
+        .mocked(readSettlement)
+        .mockResolvedValue(waiting)
+        .mockRejectedValueOnce(new Error("The gateway didn't answer."))
+        .mockReturnValueOnce(
+          new Promise<typeof waiting>((resolve) => {
+            answer = resolve;
+          })
+        );
+      await retryFailedRead();
+      await waitFor(() => expect(readSettlement).toHaveBeenCalledTimes(2));
+      const reason = screen.getByRole("textbox", { name: "Reason" });
+      reason.focus();
+      // The read answers, and the dialog draws the count and settles.
+      await act(async () => {
+        answer(waiting);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(1)
+      );
+      expect(reason).toHaveFocus();
+    });
+  });
+
+  describe("a count held from another page", () => {
+    beforeEach(() => {
+      localStorage.clear();
+    });
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    /** Opens the count of a result that is waiting. */
+    const openCount = (beside?: ReactNode) => {
+      jest.mocked(readSettlement).mockResolvedValue(waiting);
+      jest
+        .mocked(disqualifyChainEntry)
+        .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+      renderDialog(beside);
+      typeReason("Not the artist's own work.");
+      fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+      return screen.findByRole("button", { name: "Count the result" });
+    };
+
+    it("is said as a status message", async () => {
+      await openCount();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("status").map((node) => node.textContent)
+        ).toContainEqual(
+          expect.stringContaining("Your count is waiting for a block.")
+        )
+      );
+    });
+
+    it("moves focus to the wait line when it takes away the focused count button", async () => {
+      const action = await openCount();
+      action.focus();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(0)
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryAllByText("Your count is waiting for a block.", {
+            exact: false,
+          })[0]
+        ).toHaveFocus()
+      );
+    });
+
+    it("leaves focus in the reason when the person moved it there before a hold takes away the count button", async () => {
+      const action = await openCount();
+      action.focus();
+      const reason = screen.getByRole("textbox", { name: "Reason" });
+      reason.focus();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(0)
+      );
+      expect(
+        screen.queryAllByText("Your count is waiting for a block.", {
+          exact: false,
+        })
+      ).toHaveLength(1);
+      expect(reason).toHaveFocus();
+    });
+
+    it("leaves focus on what took it as a hold takes away the count button", async () => {
+      const action = await openCount(<TakesFocusOnHold />);
+      action.focus();
+      act(() => {
+        holdCount(waiting, Date.now() + 600_000);
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryAllByRole("button", { name: "Count the result" })
+        ).toHaveLength(0)
+      );
+      expect(screen.getByRole("textbox", { name: "Note" })).toHaveFocus();
+    });
+  });
+
+  it("moves focus to the line that says to disqualify now when a count takes away the focused count button", async () => {
+    jest.mocked(readSettlement).mockResolvedValue(waiting);
+    jest.mocked(countChainResult).mockResolvedValue({
+      decisionId: DECISION,
+      txId: `0x${"c3".repeat(32)}`,
+      occurrence: 4,
+      maxEntries: 40,
+    });
+    jest
+      .mocked(disqualifyChainEntry)
+      .mockRejectedValueOnce(new ChainResultPendingError(DECISION));
+    renderDialog();
+    typeReason("Not the artist's own work.");
+    fireEvent.click(screen.getByRole("button", { name: "Disqualify" }));
+    const action = await screen.findByRole("button", {
+      name: "Count the result",
+    });
+    // Once counted, the next result isn't due, so the count button goes,
+    // and no count waits for a block, so there is no wait line.
+    jest
+      .mocked(readSettlement)
+      .mockResolvedValue({ ...waiting, due: false, occurrence: 5 });
+    // A click in a test doesn't move focus as a keyboard press does.
+    action.focus();
+    fireEvent.click(action);
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("button", { name: "Count the result" })
+      ).toHaveLength(0)
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryAllByText(
+          "The result is counted. Disqualify the entry now."
+        )[0]
+      ).toHaveFocus()
+    );
   });
 
   it("closes and says so when the write was sent but no block held it in time", async () => {
