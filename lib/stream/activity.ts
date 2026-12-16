@@ -6,7 +6,7 @@ import {
   streamAbi,
   streamEditionsAbi,
 } from "./abis";
-import { getAbiItem, type Address } from "viem";
+import { getAbiItem, type Address, type Hash } from "viem";
 
 import { artistIdFor } from "./accounts";
 import { getStreamClient, getStreamLogClient } from "./clientSource";
@@ -112,6 +112,7 @@ export interface MyEditionBid {
   /** The sale is settled (or void), so the bid can be claimed. */
   readonly final: boolean;
   readonly claimed: boolean;
+  readonly claimHash: Hash | null;
 }
 
 interface MyActivity {
@@ -134,7 +135,7 @@ async function readEditionBids(viewer: Address): Promise<MyEditionBid[]> {
       scanLogs({ address: auction, event: EDITION_BID_CLAIMED, args: { bidder: viewer } }),
     ]);
     const openedBySale = new Map(opened.map((log) => [log.args.saleId, log.args]));
-    const claims = new Map(claimed.map((log) => [`${log.args.saleId}:${log.args.bidId}`, log.args]));
+    const claims = new Map(claimed.map((log) => [`${log.args.saleId}:${log.args.bidId}`, log]));
     const steps = new Map(placed.map((log) => [`${log.args.saleId}:${log.args.bidId}`, log.args.step]));
     for (const log of raised) steps.set(`${log.args.saleId}:${log.args.bidId}`, log.args.toStep);
     const rows = await Promise.all(
@@ -142,7 +143,8 @@ async function readEditionBids(viewer: Address): Promise<MyEditionBid[]> {
         const open = openedBySale.get(log.args.saleId);
         if (!open) return null;
         const key = `${log.args.saleId}:${log.args.bidId}`;
-        const claim = claims.get(key);
+        const claimLog = claims.get(key);
+        const claim = claimLog?.args;
         const [priceEach, sale, outcome] = await Promise.all([
           client.readContract({
             address: auction,
@@ -174,6 +176,7 @@ async function readEditionBids(viewer: Address): Promise<MyEditionBid[]> {
           refund: claim ? claim.refund : (outcome?.refund ?? null),
           final: sale.status >= 4,
           claimed: !!claim,
+          claimHash: claimLog?.transactionHash ?? null,
         };
       })
     );

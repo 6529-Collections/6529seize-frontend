@@ -14,6 +14,8 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
+import { getStreamClient } from "@/lib/stream/client";
+import { refundRoute } from "@/lib/stream/refundRoute";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { CURRENCY_ETH, ZERO_HASH } from "@6529-collections/stream-sdk";
 import { decodeStreamMint } from "@/lib/stream/item";
@@ -106,10 +108,27 @@ function OneOfOneRow({ bid, now }: { readonly bid: MyOneOfOneBid; readonly now: 
   );
 }
 
-function editionDetail(bid: MyEditionBid, locale: SupportedLocale): string {
+function EditionDetail({ bid, viewer }: { readonly bid: MyEditionBid; readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const { claimHash } = bid;
+  const receipt = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, "edition-claim", claimHash],
+    enabled: claimHash !== null && (bid.refund ?? 0n) > 0n,
+    queryFn: () => claimHash ? getStreamClient().getTransactionReceipt({ hash: claimHash }) : null,
+    staleTime: Infinity,
+    retry: false,
+  });
   const won = formatCount(bid.unitsWon ?? 0n, locale);
   const refund = formatEth(bid.refund ?? 0n, locale);
-  if (bid.claimed) return t(locale, "streamSepolia.me.edClaimed", { won, refund });
+  if (bid.claimed) {
+    if (bid.refund === 0n) return t(locale, "streamSepolia.me.edNoRefund", { won });
+    const route = receipt.data && refundRoute(receipt.data, bid, viewer);
+    if (route?.kind === "credit") return t(locale, "streamSepolia.me.edCredit", { won, refund });
+    if (route?.kind === "direct") {
+      return t(locale, "streamSepolia.me.edPaid", { won, refund, recipient: shortAddress(route.recipient) });
+    }
+    return t(locale, "streamSepolia.me.edClaimed", { won, refund });
+  }
   if (bid.final) return t(locale, "streamSepolia.me.edToClaim", { won, refund });
   return t(locale, "streamSepolia.me.edLive", { won, count: formatCount(bid.quantity, locale) });
 }
@@ -129,7 +148,7 @@ function EditionRow({ bid, viewer }: { readonly bid: MyEditionBid; readonly view
           price: formatEth(bid.priceEach, locale),
         })}
       </span>
-      <span className={DETAIL}>{editionDetail(bid, locale)}</span>
+      <span className={DETAIL}><EditionDetail bid={bid} viewer={viewer} /></span>
       {bid.final && !bid.claimed ? (
         <div className="tw-basis-full">
           <TxAction

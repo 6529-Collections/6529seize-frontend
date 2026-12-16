@@ -147,6 +147,9 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   its oldest part to the network under the current rules. On r13 the
   network can reduce the original 180 days to 30 days, including for
   credits you already have. A withdrawal pays your wallet.
+  Under **Your edition bids**, each claim receipt shows a direct refund to
+  the selected address or a credit to the bidder. The credit shown in bid
+  history can include amounts already withdrawn or expired.
   See `/stream/about` for how settlement and delivery differ, and what
   happens if an Independent Stream work gets no bids.
   Stream opens on r13 unless you chose an older
