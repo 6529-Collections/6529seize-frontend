@@ -322,7 +322,7 @@
   "chainIdentity.error.SESSION_KEY_LIMIT": "Your identity has as many browser keys as the 6529 Network allows. Turn off the key on another browser, or wait until one ends.",
   "chainIdentity.error.SELF_RATING": "You can't rate your own identity.",
   "chainIdentity.error.STALE_VERSION": "This changed since the page loaded. Reload and try again.",
-  "chainIdentity.error.TARGET_INACTIVE": "That isn't an active identity on the 6529 Network, so it can't be rated.",
+  "chainIdentity.error.TARGET_INACTIVE": "The 6529 Network can't apply this change to that identity.",
   "chainIdentity.error.TDH_NOT_APPLIED": "The 6529 Network hasn't counted any TDH yet. Try again later.",
   "chainIdentity.error.UNDERPRICED": "The fee limit is too low for the 6529 Network right now. Try again.",
   "chainIdentity.error.UNCONFIRMED": "The 6529 Network may not have the change. Wait a few minutes and check before you try again.",
