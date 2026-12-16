@@ -364,7 +364,7 @@ it("locks both image selectors and saving throughout an upload", async () => {
     .mocked(pinImage)
     .mockImplementationOnce((ctx) => upload.finally(ctx.onStoreEnd));
   renderProfile();
-  const avatar = await screen.findByLabelText("Profile picture");
+  const avatar = await screen.findByLabelText("Identity picture");
   const banner = screen.getByLabelText("Banner image");
   fireEvent.change(screen.getByLabelText("About"), {
     target: { value: "hello" },

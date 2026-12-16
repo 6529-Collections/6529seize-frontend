@@ -48,7 +48,7 @@ it("only uploads the latest preview after two out-of-order image reads", async (
       onBusy={jest.fn()}
     />
   );
-  const input = screen.getByLabelText("Profile picture");
+  const input = screen.getByLabelText("Identity picture");
   for (const name of ["old.png", "new.png"])
     fireEvent.change(input, { target: { files: [new File([], name)] } });
   const upload = await screen.findByRole("button", {

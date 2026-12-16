@@ -1202,7 +1202,7 @@ async function expectDetailsFilled(page: Page) {
     canvas.height = 2;
     return canvas.toDataURL("image/png").split(",")[1]!;
   });
-  await editor.getByLabel("Profile picture", { exact: true }).setInputFiles({
+  await editor.getByLabel("Identity picture", { exact: true }).setInputFiles({
     name: "preview.png",
     mimeType: "image/png",
     buffer: Buffer.from(image, "base64"),
