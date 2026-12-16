@@ -45,6 +45,10 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     baseURL,
   }) => {
     test.setTimeout(300_000);
+    // The listed sandbox Wave contains a link. Resolve its preview locally.
+    await page.route("**/api/open-graph**", (route) =>
+      route.fulfill({ json: {} })
+    );
     const id = composerSandboxConstants.unlistedWaveId;
     const api = getSandboxApiOrigin(baseURL);
     const response = await page.request.get(api + "/api/waves/" + WAVE);
@@ -55,6 +59,7 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     wave.chain_id = id;
     wave.stays_on_site = false;
     let phase = 0;
+    reads = 0;
     let completed = 0;
     const head = () => ({
       network: "0x" + "0".repeat(60) + "6529",
@@ -64,14 +69,15 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     await page.route(GATEWAY + "/**", (route) =>
       route.fulfill({ status: 404, headers: CORS, json: {} })
     );
-    await page.route(GATEWAY + "/v1/status*", (route) =>
-      route.fulfill({
+    await page.route(GATEWAY + "/v1/status*", (route) => {
+      reads++;
+      return route.fulfill({
         headers: CORS,
         json: {
           data: { ready: true, head: head(), finalized: { height: 100 } },
         },
-      })
-    );
+      });
+    });
     await page.route("**/api/waves/" + id, (route) =>
       phase < 3
         ? route.fulfill({ status: 404, json: {} })
@@ -117,9 +123,7 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     phase = 2;
     await expect(receipt).toContainText(id, { timeout: 10_000 });
     phase = 3;
-    const title = page
-      .getByText("Published wave title", { exact: true })
-      .first();
+    const title = page.getByRole("heading", { name: /Published wave title$/ });
     await expect(title).toBeVisible({ timeout: 15_000 });
     await expect(receipt).toHaveCount(0);
     phase = 4;
@@ -132,10 +136,11 @@ test.describe("Waves writes in a block @auth @local-only", () => {
     ).toHaveCount(0);
     phase = 5;
     await expect(
-      page.getByText("Published wave edit", { exact: true }).first()
+      page.getByRole("heading", { name: /Published wave edit$/ })
     ).toBeVisible({ timeout: 15_000 });
     await expect(receipt).toHaveCount(0);
     expect(completed).toBeGreaterThanOrEqual(6);
+    expect(reads).toBeGreaterThanOrEqual(6);
   });
 
   test("opens a Network poll draft with fee and public ballot notices", async ({
