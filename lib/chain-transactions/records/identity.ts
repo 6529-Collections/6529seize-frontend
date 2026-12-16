@@ -1,3 +1,5 @@
+import type { Hex } from "viem";
+
 import {
   ALL_USE_CASES,
   SUPPORTED_COLLECTIONS,
@@ -191,11 +193,63 @@ const holderSays = (body: BodyReader): RecordSay | null => {
 /** CAPABILITY_GRANT's grantee kind: 1 a key, 2 an identity. */
 const GRANTEE_KEY = 1n;
 const GRANTEE_IDENTITY = 2n;
+/** A key's type: 1 a wallet, whose key is its address in a word. */
+const KEY_TYPE_WALLET = 1n;
+
+/** CAPABILITY_GRANT's budget kinds (identityOps): REP, NIC, fees. */
+const BUDGET_REP = 1n;
+const BUDGET_NIC = 2n;
+const BUDGET_FEE = 4n;
 
 /**
- * CAPABILITY_GRANT: who may sign which kinds of transaction until when.
- * The chain takes a grant only with at least one kind and an end, so a
- * body without them has the plain sentence.
+ * The wallet a grant is given to, by its whole address: a key of the
+ * wallet type whose word holds an address (twelve zero bytes, then it);
+ * null for any other.
+ */
+function granteeWallet(body: BodyReader): Hex | null {
+  if (
+    body.int("granteeKind") !== GRANTEE_KEY ||
+    body.int("granteeKeyType") !== KEY_TYPE_WALLET
+  ) {
+    return null;
+  }
+  const id = body.word("grantee");
+  const wallet = id === null ? null : accountOfWord(id);
+  return wallet?.length === 42 ? wallet : null;
+}
+
+/**
+ * A grant's fee limit as an amount of $fake6529. The chain takes a grant
+ * only with exactly one fee limit, in the currency fees are paid in, so
+ * where the currency isn't read the limit is still $fake6529. Null for
+ * none, more than one, or one in another asset where the currency is read.
+ */
+function feeLimitPart(body: BodyReader, ctx: SayContext): RecordPart | null {
+  const fees = (body.list("budgets") ?? [])
+    .map(bodyReader)
+    .filter((b) => b.int("kind") === BUDGET_FEE);
+  const [fee] = fees;
+  const limit = fee?.int("limit") ?? null;
+  const currency = ctx.currency?.toLowerCase() ?? null;
+  if (
+    fees.length !== 1 ||
+    limit === null ||
+    limit <= 0n ||
+    (currency !== null && fee?.word("assetId") !== currency)
+  ) {
+    return null;
+  }
+  return words("transactions.amount", {
+    amount: amountText(ctx.locale, limit),
+  });
+}
+
+/**
+ * CAPABILITY_GRANT: who may sign which kinds of transaction until when:
+ * a wallet by its whole address, with its fee limit, an identity by its
+ * handle, else an app or device. The chain takes a grant only with at
+ * least one kind and an end, so a body without them has the plain
+ * sentence.
  */
 function capabilityGrantSays(
   body: BodyReader,
@@ -214,6 +268,13 @@ function capabilityGrantSays(
     { count: figureText(ctx.locale, BigInt(ops)) }
   );
   const until = untilPart(msText(ctx.locale, ends));
+  const wallet = granteeWallet(body);
+  if (wallet !== null) {
+    const fee = feeLimitPart(body, ctx);
+    return fee === null
+      ? say("wallet", { wallet, what, until })
+      : say("wallet.fee", { wallet, what, until, fee });
+  }
   if (kind === GRANTEE_KEY) {
     return say("key", { what, until });
   }
@@ -221,10 +282,6 @@ function capabilityGrantSays(
   return grantee === null ? null : say("identity", { grantee, what, until });
 }
 
-/** CAPABILITY_GRANT's budget kinds (identityOps): REP, NIC, fees. */
-const BUDGET_REP = 1n;
-const BUDGET_NIC = 2n;
-const BUDGET_FEE = 4n;
 /** RATING_SET's own bound on a rater's budget: a REP or NIC limit at it is none. */
 const RATING_BOUND = 1n << 59n;
 
@@ -506,21 +563,27 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
   },
   CAPABILITY_GRANT: {
     group: "identity",
-    variants: ["key", "identity"],
+    refused: ["KEY_ALREADY_ENROLLED", "ADDRESS_BOUND", "EXPIRED_AT_EXECUTION"],
+    variants: ["wallet", "wallet.fee", "key", "identity"],
     says: capabilityGrantSays,
     fields: {
-      // "Given to" once: an identity by its handle, else an app or device.
+      // "Given to" once: a wallet by its address, an identity by its
+      // handle, else an app or device.
       granteeKind: {
         show: "enum",
         words: {
           "1": "transactions.records.words.appOrDevice",
           "2": "transactions.records.words.identity",
         },
-        when: (body) => body.int("granteeKind") !== GRANTEE_IDENTITY,
+        when: (body) =>
+          body.int("granteeKind") !== GRANTEE_IDENTITY &&
+          granteeWallet(body) === null,
       },
       grantee: {
         show: "account",
-        when: (body) => body.int("granteeKind") === GRANTEE_IDENTITY,
+        when: (body) =>
+          body.int("granteeKind") === GRANTEE_IDENTITY ||
+          granteeWallet(body) !== null,
       },
       granteeKeyType: { show: "hidden" },
       flags: { show: "hidden" },
@@ -537,7 +600,10 @@ export const IDENTITY_RECORDS: Readonly<Record<string, OpWords>> = {
       },
     },
   },
-  CAPABILITY_REVOKE: { group: "identity" },
+  CAPABILITY_REVOKE: {
+    group: "identity",
+    refused: ["NOT_FOUND", "NOT_AUTHORIZED_FOR_OBJECT"],
+  },
   NONCE_SKIP: {
     group: "identity",
     fields: {

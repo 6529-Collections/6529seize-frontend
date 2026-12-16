@@ -2709,6 +2709,37 @@
       ]
     },
     {
+      "id": "network.transactions.wallet",
+      "kind": "workflow",
+      "title": "Wallet safety and shared wallets",
+      "aliases": [
+        "lock a wallet",
+        "recover a wallet",
+        "signing rules and daily limit",
+        "wallet permissions"
+      ],
+      "keywords": [
+        "transactions",
+        "wallet",
+        "recovery",
+        "shared wallet",
+        "proposal",
+        "permission"
+      ],
+      "facts": [
+        "Open Transactions and find Wallet safety and shared wallets. The network determines which actions appear. A wallet needs its own signing rules before you can lock it.",
+        "Choose Signing rules and daily limit to set who signs. Check the member addresses and when the change takes effect. The rules determine who can stop a waiting change or start a recovery.",
+        "You can create a shared wallet or carry out an approved proposal. Propose payments and approve proposals in the 6529 validator app.",
+        "Check which wallet can act for your identity and what it can sign before granting permission. Open a permission link to accept it."
+      ],
+      "canonical_path": "/transactions",
+      "source_refs": [
+        "ops/docs/network/feature-transactions.md",
+        "lib/chain-transactions/do/entries/wallet.ts",
+        "lib/chain-transactions/do/entries/wallet-permissions.ts"
+      ]
+    },
+    {
       "id": "network.tdh",
       "kind": "glossary",
       "title": "TDH",

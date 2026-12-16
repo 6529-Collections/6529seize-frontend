@@ -1,6 +1,9 @@
 /**
  * @jest-environment node
  */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import ts from "typescript";
 import { FAMILIES } from "@/lib/chain/codec/families";
 import type { OpFamily } from "@/lib/chain/codec/families/types";
 import {
@@ -461,6 +464,143 @@ describe("the family files", () => {
         ExamplePaymentBody: members(EXAMPLE_FAMILY.ops.EXAMPLE_PAYMENT.pinned),
         ExamplePayee: members(EXAMPLE_FAMILY.nested.ExamplePayee),
       });
+    });
+  });
+});
+
+/** lib/chain/codec: the import rule names each file by its path from here. */
+const CODEC_DIR = path.resolve(__dirname, "../../../../lib/chain/codec");
+
+/** The files any family file or codec file it imports can import. */
+const BASE_FILES: ReadonlySet<string> = new Set([
+  "ops.ts",
+  "schema.ts",
+  "families/types.ts",
+]);
+
+/**
+ * The file `spec` names when `file` imports it, by its path from
+ * lib/chain/codec; null for a package or a file outside the folder.
+ */
+function codecPath(file: string, spec: string): string | null {
+  const alias = "@/lib/chain/codec/";
+  let target: string;
+  if (spec.startsWith(alias)) {
+    target = spec.slice(alias.length);
+  } else if (spec.startsWith(".")) {
+    target = path.posix.join(path.posix.dirname(file), spec);
+  } else {
+    return null;
+  }
+  if (target.startsWith("..")) {
+    return null;
+  }
+  return target.endsWith(".ts") ? target : `${target}.ts`;
+}
+
+/** The family files: every file in families but the index. */
+function familyFiles(): string[] {
+  return readdirSync(path.join(CODEC_DIR, "families"))
+    .filter((name) => name.endsWith(".ts") && name !== "index.ts")
+    .map((name) => `families/${name}`);
+}
+
+/** A file of lib/chain/codec as it is now; undefined for no such file. */
+function readCodec(file: string): string | undefined {
+  const full = path.join(CODEC_DIR, file);
+  return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+}
+
+interface ImportCheck {
+  /** Each import the rule refuses, as "<file> imports <what it names>". */
+  readonly problems: readonly string[];
+  /** The codec files beside ops.ts that the family files import, each read. */
+  readonly codecFiles: readonly string[];
+}
+
+/**
+ * Holds `files` to the rule in families/types.ts: a family file imports
+ * only ops.ts, schema.ts and families/types.ts, or a codec file beside
+ * ops.ts that imports only those or another such file. Every import is
+ * read, type-only ones and re-exports too.
+ */
+function importCheck(
+  files: readonly string[],
+  read: (file: string) => string | undefined
+): ImportCheck {
+  const problems: string[] = [];
+  const codecFiles = new Set<string>();
+  const visit = (file: string, source: string): void => {
+    const { importedFiles } = ts.preProcessFile(source, true, true);
+    for (const { fileName: spec } of importedFiles) {
+      const target = codecPath(file, spec);
+      if (target !== null && BASE_FILES.has(target)) {
+        continue;
+      }
+      if (target === null || target.includes("/")) {
+        problems.push(`${file} imports ${spec}`);
+        continue;
+      }
+      const codec = read(target);
+      if (codec === undefined) {
+        problems.push(`${file} imports ${spec}, which is no file`);
+      } else if (!codecFiles.has(target)) {
+        codecFiles.add(target);
+        visit(target, codec);
+      }
+    }
+  };
+  for (const file of files) {
+    visit(file, read(file) ?? "");
+  }
+  return { problems, codecFiles: [...codecFiles].sort() };
+}
+
+describe("a family file's imports", () => {
+  // signedOps.ts and typedDataTypes.ts import the families: an import of
+  // either back, from a family file or from a codec file it imports,
+  // would leave a family's values undefined when it loads.
+  it("are ops, schema and types, or codec files that import only those", () => {
+    const files = familyFiles();
+    expect(files).toContain("families/wallet.ts");
+    const { problems, codecFiles } = importCheck(files, readCodec);
+    expect(problems).toEqual([]);
+    // The wallet family's bodies: each file's own imports were read.
+    expect(codecFiles).toEqual(
+      expect.arrayContaining(["sharedOps.ts", "walletOps.ts"])
+    );
+  });
+
+  it("are refused when a family file or a codec file it imports names another", () => {
+    const sources: Readonly<Record<string, string>> = {
+      "families/fine.ts": [
+        'import { struct } from "../schema";',
+        'import { OpType } from "@/lib/chain/codec/ops";',
+        'import type { OpFamily } from "./types";',
+        'import { SHARED_BODY } from "../shared";',
+      ].join("\n"),
+      "shared.ts": [
+        'import { u8 } from "./schema";',
+        'export type { SignedOpName } from "@/lib/chain-transactions/signedOps";',
+      ].join("\n"),
+      "families/back.ts":
+        'import type { PinnedTypes } from "../../../chain-identity/typedDataTypes";',
+      "families/sibling.ts": 'import { MONEY_FAMILY } from "./money";',
+      "families/missing.ts": 'import { BODY } from "../nowhere";',
+      "families/package.ts": 'import type { Hex } from "viem";',
+    };
+    const files = Object.keys(sources).filter((file) =>
+      file.startsWith("families/")
+    );
+    expect(importCheck(files, (file) => sources[file])).toEqual({
+      problems: [
+        "shared.ts imports @/lib/chain-transactions/signedOps",
+        "families/back.ts imports ../../../chain-identity/typedDataTypes",
+        "families/sibling.ts imports ./money",
+        "families/missing.ts imports ../nowhere, which is no file",
+        "families/package.ts imports viem",
+      ],
+      codecFiles: ["shared.ts"],
     });
   });
 });

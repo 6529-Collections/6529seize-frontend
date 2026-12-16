@@ -2057,7 +2057,17 @@ describe("nothing of the node's stands in for what the page can't build", () => 
     });
   });
 
-  it.each(["CAPABILITY_GRANT", "toString", "__proto__"])(
+  // A chain operation the page doesn't sign, whichever is first now: a
+  // named one would go stale when its group's screens come to sign it.
+  const unsigned = CHAIN_OPS.map((op) => op.name).find(
+    (name) => !Object.hasOwn(SIGNED_OPS, name)
+  );
+
+  it("has a chain operation the page doesn't sign to refuse", () => {
+    expect(unsigned).toBeDefined();
+  });
+
+  it.each([unsigned ?? "", "toString", "__proto__"])(
     "refuses a change it doesn't sign (%s) in words",
     (opType) => {
       const ask = { ...release, opType } as unknown as DraftAsk;

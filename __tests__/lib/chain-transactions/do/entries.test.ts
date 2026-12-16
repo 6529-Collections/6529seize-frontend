@@ -582,6 +582,34 @@ describe("the /transactions/do entries", () => {
     expect(entryProblems(DO_ENTRIES)).toEqual([]);
   });
 
+  it("give the wallet group its screens, each from its own row", () => {
+    // Making a proposal and answering one stay in the validator app until
+    // the validator's whole transaction of a first form is here.
+    const wallet: readonly (readonly [row: string, slug: string])[] = [
+      ["lock", "lock-wallet"],
+      ["rules", "set-signing-rules"],
+      ["stop", "cancel-waiting-change"],
+      ["recovery", "start-recovery"],
+      ["shared", "create-shared-wallet"],
+      ["execute", "carry-out-proposal"],
+      ["permit", "give-permission"],
+      ["permitAccept", "accept-permission"],
+      ["permitEnd", "end-permission"],
+    ];
+    for (const [row, slug] of wallet) {
+      expect(
+        DO_ENTRIES.filter((e) => e.row === row).map((e) => e.slug)
+      ).toEqual([slug]);
+    }
+    const inApp = PAGE_ROWS.filter(
+      (r) => r.op === "PROPOSAL_CREATE" || r.op === "PROPOSAL_APPROVE"
+    );
+    expect(inApp.map((r) => [r.id, r.where.kind])).toEqual([
+      ["propose", "validatorApp"],
+      ["approve", "validatorApp"],
+    ]);
+  });
+
   it("held back from the page are checked the same, with the row each opens once on it", () => {
     const held = [WITHDRAW_MODEL];
     expect(DO_ENTRIES.filter((e) => held.includes(e))).toEqual([]);
