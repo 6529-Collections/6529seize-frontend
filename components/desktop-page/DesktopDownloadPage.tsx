@@ -31,6 +31,7 @@ import {
   getDesktopInstallers,
   hasDesktopInstaller,
   isUniversalMacFile,
+  requiresManualMacUpgrade,
   type DesktopInstaller,
   type DesktopInstallerKind,
 } from "@/lib/desktop-releases/releaseFiles";
@@ -188,6 +189,11 @@ function DownloadPanel({
   const others = installers.filter((entry) => !kinds.includes(entry.kind));
   return (
     <div className={`${ABOUT_CARD_CLASS_NAME} tw-p-5 sm:tw-p-6`}>
+      {platform.system === "mac" && requiresManualMacUpgrade(release) && (
+        <p className={`tw-m-0 tw-mb-4 ${BODY}`}>
+          {t(LOCALE, "desktopPage.download.manualMac")}
+        </p>
+      )}
       {installers.length === 0 ? (
         <p className={`tw-m-0 ${BODY}`}>
           {t(LOCALE, "desktopPage.download.noInstallers")}
