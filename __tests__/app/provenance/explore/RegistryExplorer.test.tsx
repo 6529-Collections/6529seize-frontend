@@ -320,6 +320,35 @@ describe("RegistryExplorer", () => {
     expect(status).not.toHaveClass("empty:tw-hidden");
   });
 
+  it("keeps endpoint corrections visible when retrying a failed read", async () => {
+    const user = userEvent.setup();
+    let complete!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    jest
+      .mocked(readRegistryView)
+      .mockRejectedValueOnce(new ChainMismatchError(1, 11155111))
+      .mockImplementationOnce(async () => {
+        await pending;
+        return { status: "ok", view: view() };
+      });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByRole("alert");
+    const rpc = screen.getByLabelText("RPC endpoint");
+    await user.clear(rpc);
+    await user.paste("https://rpc.example.org/mainnet");
+    await user.click(screen.getByRole("button", { name: "Read the registry" }));
+    expect(screen.getByText("Reading the registry…")).toBeVisible();
+    expect(screen.getByLabelText("Registry address")).toBeVisible();
+    complete();
+    expect(
+      await screen.findByRole("heading", { name: "Custom registry" })
+    ).toBeVisible();
+    expect(rpc).toBeVisible();
+    expect(rpc).toHaveValue("https://rpc.example.org/mainnet");
+  });
+
   it("says when the endpoint serves another chain", async () => {
     jest
       .mocked(readRegistryView)

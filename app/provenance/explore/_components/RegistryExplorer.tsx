@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Address, PublicClient } from "viem";
 import "@/i18n/namespaces/provenance-explorer";
 import {
@@ -484,6 +484,7 @@ export default function RegistryExplorer({
   initial,
 }: Readonly<{ initial: ExplorerInitial }>) {
   const router = useRouter();
+  const endpointDetails = useRef<HTMLDetailsElement>(null);
   const custom =
     !listedRegistry(initial.chainId, initial.registry) ||
     initial.rpcUrl === null ||
@@ -503,6 +504,13 @@ export default function RegistryExplorer({
     initial.rpcUrl !== null && initial.linkRpcUrl !== null
   );
   const state = useRegistryRead(request);
+  // Reveal errors without closing the visitor's form when the next read starts.
+  useEffect(() => {
+    if (state.status === "error" && endpointDetails.current) {
+      endpointDetails.current.open = true;
+    }
+  }, [state.status]);
+
   const selected =
     state.status !== "idle" &&
     state.target.rpcUrl === presetFor(state.target.chainId)?.rpcUrl
@@ -569,10 +577,7 @@ export default function RegistryExplorer({
       ) : null}
       <div className="tw-grid tw-min-w-0 tw-gap-x-3 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-1 sm:tw-grid-cols-2">
         <TestRegistries current={selected} onOpen={openKnown} />
-        <details
-          open={custom || state.status === "error"}
-          className="tw-min-w-0"
-        >
+        <details ref={endpointDetails} open={custom} className="tw-min-w-0">
           <summary className={DISCLOSURE}>
             {tr("provenance.explorer.form.heading")}
           </summary>
