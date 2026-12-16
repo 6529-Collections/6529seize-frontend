@@ -605,6 +605,13 @@ export * from '../models/ApiGroupTdhInclusionStrategy';
 export * from '../models/ApiIdentity';
 export * from '../models/ApiIdentityActivity';
 export * from '../models/ApiIdentityAndSubscriptionActions';
+export * from '../models/ApiIdentityContentBlock';
+export * from '../models/ApiIdentityContentBlockRequest';
+export * from '../models/ApiIdentityContentCapabilities';
+export * from '../models/ApiIdentityContentDocumentUpload';
+export * from '../models/ApiIdentityContentImage';
+export * from '../models/ApiIdentityContentImageUpload';
+export * from '../models/ApiIdentityContentUploadResult';
 export * from '../models/ApiIdentityMuteState';
 export * from '../models/ApiIdentityOverview';
 export * from '../models/ApiIdentityOverviewBadges';
@@ -1773,6 +1780,13 @@ import { ApiGroupTdhInclusionStrategy } from '../models/ApiGroupTdhInclusionStra
 import { ApiIdentity                             } from '../models/ApiIdentity';
 import { ApiIdentityActivity } from '../models/ApiIdentityActivity';
 import { ApiIdentityAndSubscriptionActions } from '../models/ApiIdentityAndSubscriptionActions';
+import { ApiIdentityContentBlock } from '../models/ApiIdentityContentBlock';
+import { ApiIdentityContentBlockRequest , ApiIdentityContentBlockRequestReasonEnum    } from '../models/ApiIdentityContentBlockRequest';
+import { ApiIdentityContentCapabilities } from '../models/ApiIdentityContentCapabilities';
+import { ApiIdentityContentDocumentUpload } from '../models/ApiIdentityContentDocumentUpload';
+import { ApiIdentityContentImage } from '../models/ApiIdentityContentImage';
+import { ApiIdentityContentImageUpload, ApiIdentityContentImageUploadContentTypeEnum    } from '../models/ApiIdentityContentImageUpload';
+import { ApiIdentityContentUploadResult, ApiIdentityContentUploadResultStatusEnum       } from '../models/ApiIdentityContentUploadResult';
 import { ApiIdentityMuteState } from '../models/ApiIdentityMuteState';
 import { ApiIdentityOverview            } from '../models/ApiIdentityOverview';
 import { ApiIdentityOverviewBadges } from '../models/ApiIdentityOverviewBadges';
@@ -2522,6 +2536,9 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiGroupNftOwnershipMatchMode",
     "ApiGroupOwnsNftNameEnum",
     "ApiGroupTdhInclusionStrategy",
+    "ApiIdentityContentBlockRequestReasonEnum",
+    "ApiIdentityContentImageUploadContentTypeEnum",
+    "ApiIdentityContentUploadResultStatusEnum",
     "ApiIdentitySubscriptionTargetAction",
     "ApiIdentitySubscriptionTargetType",
     "ApiMainStageTraitIssueCodeEnum",
@@ -3273,6 +3290,13 @@ let typeMap: {[index: string]: any} = {
     "ApiIdentity": ApiIdentity,
     "ApiIdentityActivity": ApiIdentityActivity,
     "ApiIdentityAndSubscriptionActions": ApiIdentityAndSubscriptionActions,
+    "ApiIdentityContentBlock": ApiIdentityContentBlock,
+    "ApiIdentityContentBlockRequest": ApiIdentityContentBlockRequest,
+    "ApiIdentityContentCapabilities": ApiIdentityContentCapabilities,
+    "ApiIdentityContentDocumentUpload": ApiIdentityContentDocumentUpload,
+    "ApiIdentityContentImage": ApiIdentityContentImage,
+    "ApiIdentityContentImageUpload": ApiIdentityContentImageUpload,
+    "ApiIdentityContentUploadResult": ApiIdentityContentUploadResult,
     "ApiIdentityMuteState": ApiIdentityMuteState,
     "ApiIdentityOverview": ApiIdentityOverview,
     "ApiIdentityOverviewBadges": ApiIdentityOverviewBadges,

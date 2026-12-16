@@ -5,20 +5,25 @@ import type { ApiOgMetadata } from "@/generated/models/ApiOgMetadata";
 import { MetadataNotFoundError } from "@/app/api/og-metadata/_lib/metadataNotFoundError";
 import { getOgImageRequestOrigin } from "@/app/api/og-metadata/_lib/requestOrigin";
 import { loadMontserratFonts } from "@/app/api/og-metadata/profiles/[identity]/font";
-import { renderProfileOgImage } from "@/app/api/og-metadata/profiles/[identity]/image";
+import {
+  cardProfileOf,
+  renderProfileOgImage,
+} from "@/app/api/og-metadata/profiles/[identity]/image";
+import { readServerIdentityContentOf } from "@/lib/identity-content/serverContent";
 import { ImageResponse } from "next/og";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 export const runtime = "edge";
-export const revalidate = 300;
+// The card follows the identity's profile document, which the page reads
+// again after 60 s, so the card is kept no longer than that.
+export const revalidate = 60;
 
 const OG_IMAGE_SIZE = {
   width: 1200,
   height: 630,
 } as const;
-const OG_CACHE_CONTROL =
-  "public, max-age=300, s-maxage=300, stale-while-revalidate=600";
+const OG_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 
 const getUsableText = (value: string | null | undefined): string | null => {
   const normalized = value?.trim();
@@ -35,7 +40,7 @@ const fetchProfileMetadata = async (
   const response = await fetch(url, {
     redirect: "error",
     headers: apiAuth === null ? {} : { "x-6529-auth": apiAuth },
-    next: { revalidate },
+    ...(apiAuth === null ? { next: { revalidate } } : { cache: "no-store" }),
   });
 
   if (response.status === 404) {
@@ -69,12 +74,18 @@ export async function GET(
       getUsableText(cookieStore.get(API_AUTH_COOKIE)?.value) ??
       getStagingApiKey() ??
       null;
-    const metadata = await fetchProfileMetadata(normalizedIdentity, apiAuth);
+    const [metadata, read] = await Promise.all([
+      fetchProfileMetadata(normalizedIdentity, apiAuth),
+      readServerIdentityContentOf(
+        normalizedIdentity,
+        apiAuth === null ? {} : { "x-6529-auth": apiAuth }
+      ),
+    ]);
     const montserratFonts = await loadMontserratFonts();
 
     return new ImageResponse(
       renderProfileOgImage({
-        profile: metadata.profile,
+        profile: cardProfileOf(metadata.profile, read),
         identity: normalizedIdentity,
         origin: getOgImageRequestOrigin(request),
       }),

@@ -33,6 +33,7 @@ const mockFonts = [
 ];
 const mockLoadMontserratFonts = jest.fn();
 const mockGetCookie = jest.fn();
+const mockStagingKey = jest.fn();
 
 jest.mock("next/headers", () => ({
   cookies: async () => ({ get: mockGetCookie }),
@@ -46,6 +47,10 @@ jest.mock("next/server", () => ({
   NextResponse: { json: mockNextResponseJson },
 }));
 
+jest.mock("@/config/serverEnv", () => ({
+  getStagingApiKey: () => mockStagingKey(),
+}));
+
 jest.mock("@/config/env", () => ({
   publicEnv: {
     API_ENDPOINT: "https://api.test",
@@ -57,14 +62,15 @@ jest.mock("@/app/api/og-metadata/profiles/[identity]/font", () => ({
   loadMontserratFonts: mockLoadMontserratFonts,
 }));
 
+jest.mock("@/lib/identity-content/serverContent", () => ({
+  readServerIdentityContentOf: jest.fn(async () => null),
+}));
+
 import { GET } from "@/app/api/og-metadata/profiles/[identity]/route";
+import { readServerIdentityContentOf } from "@/lib/identity-content/serverContent";
 
 const setServerStagingApiKey = (key: string | undefined): void => {
-  if (key === undefined) {
-    delete process.env["STAGING_API_KEY"];
-  } else {
-    process.env["STAGING_API_KEY"] = key;
-  }
+  mockStagingKey.mockReturnValue(key?.trim() || undefined);
 };
 
 describe("/api/og-metadata/profiles/[identity]", () => {
@@ -127,7 +133,7 @@ describe("/api/og-metadata/profiles/[identity]", () => {
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
       "https://api.test/api/og-metadata/profiles/alice%206529",
-      { redirect: "error", headers: {}, next: { revalidate: 300 } }
+      { redirect: "error", headers: {}, next: { revalidate: 60 } }
     );
     expect(mockLoadMontserratFonts).toHaveBeenCalledTimes(1);
     expect(mockImageResponse).toHaveBeenCalledTimes(1);
@@ -135,8 +141,7 @@ describe("/api/og-metadata/profiles/[identity]", () => {
     expect(imageOptions?.width).toBe(1200);
     expect(imageOptions?.height).toBe(630);
     expect(imageOptions?.headers).toEqual({
-      "Cache-Control":
-        "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+      "Cache-Control": "public, max-age=60, s-maxage=60",
     });
     expect(imageOptions?.fonts).toBe(mockFonts);
     expect(response).toBe(mockImageResponse.mock.results[0]?.value);
@@ -167,7 +172,13 @@ describe("/api/og-metadata/profiles/[identity]", () => {
 
       expect(globalThis.fetch).toHaveBeenCalledWith(
         "https://api.test/api/og-metadata/profiles/alice",
-        { redirect: "error", headers, next: { revalidate: 300 } }
+        {
+          redirect: "error",
+          headers,
+          ...(Object.keys(headers).length
+            ? { cache: "no-store" }
+            : { next: { revalidate: 60 } }),
+        }
       );
       expect(mockGetCookie).toHaveBeenCalledWith("x-6529-auth");
       expect(mockImageResponse).toHaveBeenCalledTimes(1);
@@ -175,7 +186,7 @@ describe("/api/og-metadata/profiles/[identity]", () => {
         "Cache-Control":
           "x-6529-auth" in headers
             ? "private, no-store"
-            : "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+            : "public, max-age=60, s-maxage=60",
       });
     }
   );
@@ -228,7 +239,7 @@ describe("/api/og-metadata/profiles/[identity]", () => {
         {
           redirect: "error",
           headers: cookie ? { "x-6529-auth": cookie } : {},
-          next: { revalidate: 300 },
+          ...(cookie ? { cache: "no-store" } : { next: { revalidate: 60 } }),
         }
       );
       expect(readBody).not.toHaveBeenCalled();
@@ -321,4 +332,133 @@ describe("/api/og-metadata/profiles/[identity]", () => {
       );
     }
   );
+
+  describe("the card where the identity has a profile document", () => {
+    // Made up for the test.
+    const SITE_ABOUT = "Collecting since 2021.";
+    const METADATA = {
+      entity_type: "PROFILE",
+      entity_id: "profile-1",
+      profile: {
+        id: "profile-1",
+        handle: "alice",
+        description: SITE_ABOUT,
+        media: [{ url: "https://cdn.test/avatar.png" }],
+        banner: {
+          primary: "#112233",
+          secondary: "#445566",
+          media: [{ url: "https://cdn.test/banner.png" }],
+        },
+      },
+    };
+    const IDENTITY = {
+      handle: "alice",
+      pfp: "https://cdn.test/avatar.png",
+      banner1: "https://cdn.test/banner.png",
+      banner2: null,
+    };
+    const SIGNED = {
+      about: "Northern skies.",
+      picture: null,
+      bannerImage: null,
+      bannerColors: ["#1f3a8a", "#0f766e"] as const,
+      website: null,
+      sitePicture: false,
+      siteBanner: false,
+      imported: false,
+    };
+
+    const drawCard = async (
+      read: unknown,
+      cookie?: string
+    ): Promise<string> => {
+      mockGetCookie.mockReturnValue(cookie ? { value: cookie } : undefined);
+      (globalThis.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => METADATA,
+      });
+      jest
+        .mocked(readServerIdentityContentOf)
+        .mockResolvedValueOnce(read as never);
+      mockImageResponse.mockClear();
+      await GET(
+        { url: "https://6529.test/api/og-metadata/profiles/alice" } as Request,
+        { params: Promise.resolve({ identity: "alice" }) }
+      );
+      expect(mockImageResponse).toHaveBeenCalledTimes(1);
+      return JSON.stringify(mockImageResponse.mock.calls[0]?.[0]);
+    };
+
+    it("reads the identity and its document with the card's own access", async () => {
+      await drawCard(null, "access-cookie");
+      expect(readServerIdentityContentOf).toHaveBeenCalledWith("alice", {
+        "x-6529-auth": "access-cookie",
+      });
+      await drawCard(null);
+      expect(readServerIdentityContentOf).toHaveBeenLastCalledWith("alice", {});
+    });
+
+    it("draws a signed document's About and colours, and no 6529.io picture or banner image", async () => {
+      const card = await drawCard({ profile: IDENTITY, content: SIGNED });
+      expect(card).toContain(SIGNED.about);
+      expect(card).toContain("#1f3a8a");
+      expect(card).not.toContain(SITE_ABOUT);
+      expect(card).not.toContain("avatar.png");
+      expect(card).not.toContain("banner.png");
+      // The metadata is the only read the card makes itself.
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws the plain background for a document banner given only as an image, and the card's own colours for a cleared one", async () => {
+      const imageOnly = await drawCard({
+        profile: IDENTITY,
+        content: {
+          ...SIGNED,
+          bannerColors: null,
+          bannerImage: { text: "bafy-made-up" },
+        },
+      });
+      expect(imageOnly).toContain(
+        "linear-gradient(45deg, #131316 0%, #131316 100%)"
+      );
+      expect(imageOnly).not.toContain("banner.png");
+      expect(imageOnly).not.toContain("bafy-made-up");
+      const cleared = await drawCard({
+        profile: IDENTITY,
+        content: { ...SIGNED, bannerColors: null },
+      });
+      expect(cleared).toContain("hsl(");
+      expect(cleared).not.toContain("#112233");
+      expect(cleared).not.toContain("banner.png");
+    });
+
+    it("draws no 6529.io About for a signed document without one", async () => {
+      const card = await drawCard({
+        profile: IDENTITY,
+        content: { ...SIGNED, about: null },
+      });
+      expect(card).not.toContain(SITE_ABOUT);
+    });
+
+    it("keeps 6529.io's values over the import's own document", async () => {
+      const card = await drawCard({
+        profile: IDENTITY,
+        content: { ...SIGNED, imported: true },
+      });
+      expect(card).toContain(SITE_ABOUT);
+      expect(card).toContain("avatar.png");
+      expect(card).toContain("banner.png");
+      expect(card).not.toContain(SIGNED.about);
+    });
+
+    it.each([
+      ["no document", { profile: IDENTITY, content: null }],
+      ["a failed read", null],
+    ])("draws 6529.io's card for %s", async (_case, read) => {
+      const card = await drawCard(read);
+      expect(card).toContain(SITE_ABOUT);
+      expect(card).toContain("avatar.png");
+      expect(card).toContain("banner.png");
+    });
+  });
 });

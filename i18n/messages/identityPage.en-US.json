@@ -1,4 +1,7 @@
 {
+  "identityPage.networkDetails": "Signed network details",
+  "identityPage.networkNotice": "The holder signed these details. Signing does not verify ownership of a linked account.",
+  "identityPage.networkClassification": "Classification",
   "identityPage.header.onSiteSince": "On 6529.io since {date}",
   "identityPage.header.onChainSince": "On the 6529 Network since {date}",
   "identityPage.ring.level": "Level",
@@ -151,7 +154,7 @@
   "identityPage.needs.approveInApp": "Approve it in the validator app",
   "identityPage.coming.heading": "Coming soon",
   "identityPage.coming.pictures": "Upload your own picture and banner",
-  "identityPage.coming.shared": "About, website, classification and statements shared between validators",
+  "identityPage.coming.shared": "Classification and statements shared between validators",
   "identityPage.coming.validatingToday": "Validating today, awards, and days signed and missed",
   "identityPage.coming.transactions": "Send, Claim and Ask for $fake6529, on the new Transactions page"
 }
