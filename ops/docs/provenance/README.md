@@ -48,14 +48,18 @@ endpoint. It takes a network and a registry address, and a link can fill them in
 only after the visitor presses a button. When the page has its own endpoint for the link's network,
 it reads through that endpoint and offers a button to read through the link's endpoint instead.
 Otherwise it fills in the endpoint field and waits for the visitor to press "Read the registry".
+When you use a custom endpoint, the summary shows **Custom registry** and the endpoint host.
+The endpoint supplies every value, including the hashes used for checks.
 Without a query string it reads the Museum's registry on Ethereum mainnet,
-`0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, the first registry the toolkit pins. Its list of known
-registries starts with the same registry.
+`0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, the first registry the toolkit pins. Choose **Custom registry or RPC endpoint** to enter another address or change the endpoint.
 
 - All reads use the same block: the finalized block or, when reading the finalized block fails, the
   newest block the endpoint knows. The page shows which one it used. In the second case it says that
   a reorganization can still change what the page shows.
-- It shows:
+- The registry name appears above its address, block and counts. **Copy address**
+  copies the full address. **Registry details** shows the endpoint, contract and
+  ownership details. Open **Releases and registrations** for the tables.
+- The explorer shows:
   - the build, by its runtime code hash;
   - the owner, and whether the owner answers as a Safe;
   - whether the registry is frozen, and its successor;
@@ -71,10 +75,10 @@ registries starts with the same registry.
   does not show that what the record says is true. A second button, "Check every record on this
   page", checks the newest version of each record listed. It counts the versions that match, the
   versions that do not match, and those whose fetch failed or that the page cannot check.
-- **Known registries** shows registries that 6529 deployed. The Museum's
+- **Sepolia test registries** lists the five earlier deployments. The Museum's
   Sepolia test registry deployed from `v1.0.0-beta.1` is frozen and names the one deployed from
   `v1.0.0-beta.3` as its successor.
-- Under **Independent registries**, choose **AB5D** to explore the first 500 Art Blocks projects
+- Choose **AB5D** beside **6529 Network Museum** to explore the first 500 Art Blocks projects
   on Ethereum. **Who runs AB5D?** opens the operator's site. Each operator maintains its own
   records. A listing does not imply endorsement by the 6529 Network Museum.
 - When a read fails, the page says what failed. It names a missing contract, a contract that is not
