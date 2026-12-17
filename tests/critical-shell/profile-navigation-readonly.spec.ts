@@ -86,6 +86,17 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
   await page.evaluate(() =>
     globalThis.scrollTo({ top: 200, behavior: "instant" })
   );
+  if (isMobile) {
+    // Taller headers can place the tab below the fold at 200px. Finish the
+    // browser's scroll into view before measuring the application's scroll.
+    await navigation.scrollIntoViewIfNeeded();
+    const target = navigation.getByRole("link", {
+      name: "Collected",
+      exact: true,
+    });
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toBeInViewport({ ratio: 1 });
+  }
   const originalScroll = await page.evaluate(() => globalThis.scrollY);
   expect(originalScroll).toBeGreaterThan(0);
 
