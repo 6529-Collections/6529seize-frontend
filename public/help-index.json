@@ -2589,6 +2589,7 @@
       ],
       "facts": [
         "Open /network/identity to create an identity or review a request to join one. If the connected wallet belongs to the same identity on 6529.io and the 6529 Network and you have a handle, the site opens your identity page. Links to a section open its tab. If the site cannot confirm a match, the page stays open.",
+        "If a profile save fails for lack of funds and Get $fake6529 appears in the editor, check the wallet and sign the free faucet request. Keep the editor open to retain your edits. Once the transfer is in a block, choose Save details again. Requests do not guarantee funds.",
         "On your own Identity tab, choose Edit your details to change your classification, About, website, picture or banner colors. Use Change your handle or Claim a handle. The header also offers handle changes.",
         "For the $fake6529 faucet, open /network/identity#chain-identity-fees or choose Find the $fake6529 faucet on Transactions. Check the wallet, then choose Get $fake6529 and sign the free message. Use Ask for $fake6529 to request a payment from someone else.",
         "Open Wallets on your own identity page to check balances, get $fake6529 for fees, add a wallet or leave. Open Control to manage this browser's key and find the link to delegations. Other visitors cannot use these tools.",
