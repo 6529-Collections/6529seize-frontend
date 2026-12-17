@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import ProvenanceDeployGuidePage, {
   metadata as guideMetadata,
 } from "@/app/provenance/deploy/page";
+import { metadata as explorerMetadata } from "@/app/provenance/explore/page";
 import ProvenanceOverviewPage, {
   metadata as overviewMetadata,
 } from "@/app/provenance/page";
@@ -66,6 +67,17 @@ describe("/provenance", () => {
     );
     expect(screen.getByText(/no audit is planned/u)).toBeInTheDocument();
     expect(String(overviewMetadata.title)).toContain("6529 Provenance");
+  });
+});
+
+describe("/provenance/explore", () => {
+  it("advertises the registry directory without changing its canonical URL", () => {
+    expect(explorerMetadata.alternates?.canonical).toEqual(
+      expect.stringMatching(/\/provenance\/explore$/u)
+    );
+    expect(explorerMetadata.alternates?.types).toMatchObject({
+      "application/json": "/provenance/registries.v1.json",
+    });
   });
 });
 

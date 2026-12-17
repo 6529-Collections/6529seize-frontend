@@ -26,15 +26,17 @@ export interface IndependentRegistry extends KnownRegistry {
   readonly operatorLabel: MessageKey;
 }
 
+export const AB5D_REGISTRY: IndependentRegistry = {
+  chainId: 1,
+  registry: getAddress("0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62"),
+  name: "provenance.explorer.independent.ab5d.name",
+  note: "provenance.explorer.independent.ab5d.note",
+  operatorUrl: "https://ab5d.xyz/about/who/",
+  operatorLabel: "provenance.explorer.independent.ab5d.operator",
+};
+
 export const INDEPENDENT_REGISTRIES: readonly IndependentRegistry[] = [
-  {
-    chainId: 1,
-    registry: getAddress("0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62"),
-    name: "provenance.explorer.independent.ab5d.name",
-    note: "provenance.explorer.independent.ab5d.note",
-    operatorUrl: "https://ab5d.xyz/about/who/",
-    operatorLabel: "provenance.explorer.independent.ab5d.operator",
-  },
+  AB5D_REGISTRY,
 ];
 
 const COPY: Readonly<

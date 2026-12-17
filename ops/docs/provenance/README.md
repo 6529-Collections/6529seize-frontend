@@ -12,6 +12,7 @@ transactions, and holds the profile terms.
 | --- | --- |
 | Overview | `/provenance` |
 | Registry explorer | `/provenance/explore` |
+| Registry directory (JSON) | `/provenance/registries.v1.json` |
 | Deploy guide | `/provenance/deploy` |
 | Deploy wizard | `/provenance/deploy/wizard` |
 | Registry governance (noindex) | `/provenance/governance` |
@@ -85,6 +86,35 @@ Without a query string it reads the Museum's registry on Ethereum mainnet,
   a registry it can read, or a failed read of the registry, its records or a record's versions. When
   the endpoint serves a chain other than the chosen network, the page stops the read and asks for an
   endpoint for that network.
+
+## Registry directory for independent explorers
+
+Fetch [the v1 directory](https://6529.io/provenance/registries.v1.json) with a
+plain GET. A browser can read it across origins without credentials. The
+explorer also advertises it as an alternate link of type `application/json`.
+The list can change without a new schema version. Revalidate a
+cached copy before using it. Explorer links always point to `6529.io`, even
+when you read the directory from a staging build.
+
+- Check `schemaVersion` before reading the file. Version 1 uses the number
+  `1`. Ignore unfamiliar fields. A breaking change gets a new versioned URL.
+- Read `registries` for the 6529 Network Museum and AB5D on Ethereum.
+  Keep the historical Sepolia deployments in `testnets` out of production results.
+- Identify each contract by the pair `chainId` and `registry`. The first is
+  a decimal number and the second is a checksummed address. The labels
+  `name` and `network` can change. Each entry also includes `testnet`,
+  `explorerUrl` and `blockExplorerUrl`.
+- Display `operator.name` with `operator.url` and preserve `operator.kind`
+  (`6529` or `independent`). AB5D maintains its own records. A listing
+  does not imply endorsement by the Museum.
+
+Use the directory for discovery. Follow `verification.steps` with an RPC
+endpoint you trust. Compare the chain ID, registry address, contract code
+and owner independently. Read the record and its registrations at the same
+finalized block before checking its file. A match means the file hashes to
+the digest your endpoint returned for that version. It cannot tell you
+whether the claims in the file are true. You can read the directory without
+a wallet or signature.
 
 ## Deploy guide
 
