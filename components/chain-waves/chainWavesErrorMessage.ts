@@ -1,6 +1,8 @@
 import {
   chainErrorMessage,
   chainRefusalName,
+  feeRefusalCause,
+  withFeeHint,
 } from "@/components/chain-identity/chainErrorMessage";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -314,14 +316,16 @@ export function chainWavesErrorMessage(
   if (reason === null) {
     return null;
   }
+  const message =
+    feeRefusalCause(error) === "balance" ? withFeeHint(locale, reason) : reason;
   // The fee a refusal in a block took is certain once that block is final:
   // a node that says it isn't yet gets the reason alone; one that doesn't
   // say keeps today's fee-paid sentence.
   return error instanceof ChainOperationError &&
     error.reason === "failed" &&
     !isRefusedNotFinal(error)
-    ? t(locale, "chainIdentity.action.failedCharged", { reason })
-    : reason;
+    ? t(locale, "chainIdentity.action.failedCharged", { reason: message })
+    : message;
 }
 
 const isChainError = (error: unknown): boolean =>

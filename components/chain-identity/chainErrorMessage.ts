@@ -359,6 +359,14 @@ export function chainFailureText(
     : t(locale, "chainIdentity.action.failed", { reason });
 }
 
+export function withFeeHint(locale: SupportedLocale, reason: string): string {
+  return t(locale, "chainIdentity.fee.shortWithHint", {
+    reason,
+    walletsTab: t(locale, "chainIdentity.wallets.heading"),
+    getAction: t(locale, "chainIdentity.fees.drip"),
+  });
+}
+
 /**
  * A REP or NIC change on a profile page that the 6529 Network path didn't
  * complete, in plain words for the toast: never the generic sanitized text,
@@ -369,9 +377,7 @@ export function chainRatingFailureText(
   error: unknown
 ): string {
   const text = chainFailureText(locale, error);
-  return isFeeShortfall(error)
-    ? `${text} ${t(locale, "chainIdentity.rating.feeHint")}`
-    : text;
+  return isFeeShortfall(error) ? withFeeHint(locale, text) : text;
 }
 
 /** Refusals no retry can fix: the rater or the profile has no identity yet. */

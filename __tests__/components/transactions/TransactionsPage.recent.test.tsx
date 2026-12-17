@@ -6,6 +6,7 @@ import type { Hex } from "viem";
 import TransactionsPage from "@/components/transactions/TransactionsPage";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import type { OpRecord } from "@/lib/chain-transactions/opRecords";
+import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 
 /**
  * The Transactions page lists the transactions this browser sent. Each
@@ -42,6 +43,10 @@ const mockRecords: OpRecord[] = [
   },
 ];
 
+let mockWallet: Hex | null = WALLET;
+let mockConnected: Hex | null = null;
+let mockCurrency = NETWORK_FEE_ASSET;
+
 jest.mock("@/components/transactions/useTxBase", () => {
   const { CHAIN_OPS } = jest.requireActual("@/tests/support/chainOps");
   const { opSchemasOf } = jest.requireActual(
@@ -52,13 +57,14 @@ jest.mock("@/components/transactions/useTxBase", () => {
     useTxBase: () => ({
       ready: true,
       open: true,
-      wallet: `0x${"c3".repeat(20)}`,
+      wallet: mockWallet,
+      connected: mockConnected,
       ops: {
         isSuccess: true,
         isError: false,
         data: {
           ruleVersion: 16,
-          currencyAsset: `0x${"cc".repeat(32)}`,
+          currencyAsset: mockCurrency,
           maxValidityMs: 3_600_000,
           names: new Set(["RATING_SET", "BALANCE_TRANSFER"]),
           schemas: opSchemasOf(CHAIN_OPS),
@@ -91,6 +97,9 @@ const byId = chainGateway.getIdentity as jest.Mock;
 const byWallet = chainGateway.getIdentityByWallet as jest.Mock;
 
 beforeEach(() => {
+  mockWallet = WALLET;
+  mockConnected = null;
+  mockCurrency = NETWORK_FEE_ASSET;
   byWallet.mockReset().mockResolvedValue(null);
   byId
     .mockReset()
@@ -102,6 +111,45 @@ beforeEach(() => {
           : null
     );
 });
+
+it.each([
+  [WALLET, null, NETWORK_FEE_ASSET, true],
+  [WALLET, WALLET, NETWORK_FEE_ASSET, true],
+  [WALLET, `0x${"ff".repeat(20)}`, NETWORK_FEE_ASSET, false],
+  [null, null, NETWORK_FEE_ASSET, false],
+  [WALLET, WALLET, ALICE, false],
+] as const)(
+  "checks the fee link for %s and %s in %s",
+  (wallet, connected, asset, shown) => {
+    mockWallet = wallet;
+    mockConnected = connected;
+    mockCurrency = asset;
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <TransactionsPage />
+      </QueryClientProvider>
+    );
+    const link = screen.queryByRole("link", {
+      name: "Find the $fake6529 faucet",
+    });
+    const note = screen.queryByText(
+      "To request a payment from someone else, use Ask for $fake6529."
+    );
+    if (shown) {
+      expect(note).toBeVisible();
+      expect(link).toHaveAttribute(
+        "href",
+        "/network/identity#chain-identity-fees"
+      );
+    } else {
+      expect(link).toBeNull();
+      expect(note).toBeNull();
+    }
+  }
+);
 
 it("names who asked in a sent transaction's line, with no link inside its link", async () => {
   const client = new QueryClient({
