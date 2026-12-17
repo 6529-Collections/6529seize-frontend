@@ -452,7 +452,7 @@ export default function DesktopTitleStrip() {
         </button>
         <button
           type="button"
-          className={styles["button"]}
+          className={clsx(styles["button"], styles["utilityStart"])}
           aria-label={copyLabels[copyStatus]}
           title={copyLabels[copyStatus]}
           {...itemProps(3)}
@@ -503,25 +503,37 @@ export default function DesktopTitleStrip() {
         isOpen={showInfo}
         title={t(locale, "desktop.appInfo.title")}
         onClose={() => setShowInfo(false)}
+        maxWidthClass="tw-max-w-[580px]"
       >
         {/* The same side padding as the dialog's header (design system). */}
         <div
           className="tw-flex tw-flex-col tw-px-4 tw-pt-3 sm:tw-px-6"
           data-testid="desktop-app-info-body"
         >
-          <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_1fr] tw-gap-x-4 tw-gap-y-2 tw-pb-4 tw-text-sm">
-            <dt className="tw-text-iron-400">
-              {t(locale, "desktop.appInfo.version")}
-            </dt>
-            <dd className="tw-m-0 tw-text-iron-50">
-              {updateState?.running ?? info.version ?? "-"}
-            </dd>
-            <dt className="tw-text-iron-400">
-              {t(locale, "desktop.appInfo.environment")}
-            </dt>
-            <dd className="tw-m-0 tw-text-iron-50">
-              {info.environment ?? "-"}
-            </dd>
+          <dl className="tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-5 tw-gap-y-2 tw-pb-4 tw-text-sm">
+            <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-2">
+              <dt className="tw-text-iron-400">
+                {t(locale, "desktop.appInfo.version")}
+              </dt>
+              <dd className="tw-m-0 tw-text-iron-50">
+                {updateState?.running ?? info.version ?? "-"}
+              </dd>
+            </div>
+            <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-2">
+              <dt className="tw-text-iron-400">
+                {t(locale, "desktop.appInfo.environment")}
+              </dt>
+              <dd
+                className={clsx(
+                  "tw-m-0",
+                  info.environment && info.environment !== "production"
+                    ? "tw-font-semibold tw-text-primary-300"
+                    : "tw-text-iron-300"
+                )}
+              >
+                {info.environment ?? "-"}
+              </dd>
+            </div>
           </dl>
           {updateState ? (
             <DesktopUpdatePanel state={updateState} locale={locale} />

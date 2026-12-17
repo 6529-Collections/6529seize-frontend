@@ -37,6 +37,7 @@ export function useDesktopUpdateActions(locale: Locale, stateKey: string) {
   // What the app is doing after it took "Update now" / "Try again", until
   // its state says more.
   const [progress, setProgress] = useState<string | null>(null);
+  const [requesting, setRequesting] = useState(false);
   // Feedback belongs to one state: a new state clears it, and an answer to
   // an action taken before any state change is dropped, even if the same
   // state comes back (each change starts a new generation).
@@ -46,6 +47,7 @@ export function useDesktopUpdateActions(locale: Locale, stateKey: string) {
     setSeenKey(stateKey);
     setProblem(null);
     setProgress(null);
+    setRequesting(false);
   }
   useLayoutEffect(() => {
     generation.current += 1;
@@ -70,6 +72,7 @@ export function useDesktopUpdateActions(locale: Locale, stateKey: string) {
     };
     setProblem(null);
     setProgress(null);
+    setRequesting(true);
     startDesktopUpdate()
       .then((reason) => {
         if (reason === null) {
@@ -87,6 +90,9 @@ export function useDesktopUpdateActions(locale: Locale, stateKey: string) {
       .catch(() => {
         forget();
         show(taken, key, t(locale, "desktop.update.updateNotStarted"));
+      })
+      .finally(() => {
+        if (still(taken)) setRequesting(false);
       });
   };
 
@@ -109,6 +115,7 @@ export function useDesktopUpdateActions(locale: Locale, stateKey: string) {
   };
 
   return {
+    updating: requesting,
     problem: problem?.key === stateKey ? problem.text : null,
     progress:
       progress === stateKey ? t(locale, "desktop.update.requested") : null,
@@ -128,6 +135,22 @@ export function useDesktopUpdateActions(locale: Locale, stateKey: string) {
   };
 }
 
+export function desktopUpdatePrimaryAction(
+  state: DesktopUpdateState,
+  offerUpdate: boolean,
+  onUpdate: () => void,
+  onRestart: () => void
+) {
+  if (offerUpdate)
+    return { label: "desktop.update.updateNow", run: onUpdate } as const;
+  if (state.id === "U8")
+    return { label: "desktop.update.restart", run: onRestart } as const;
+  if (state.id === "U11" && state.state !== "went_back") {
+    return { label: "desktop.update.tryAgain", run: onUpdate } as const;
+  }
+  return null;
+}
+
 /** The state's own action, by the names the release standard gives them. */
 export function DesktopUpdatePrimaryButtons({
   state,
@@ -142,21 +165,16 @@ export function DesktopUpdatePrimaryButtons({
   readonly onUpdate: () => void;
   readonly onRestart: () => void;
 }) {
-  let action: { readonly label: string; readonly run: () => void } | null =
-    null;
-  if (offerUpdate) {
-    action = { label: t(locale, "desktop.update.updateNow"), run: onUpdate };
-  } else if (state.id === "U8") {
-    action = { label: t(locale, "desktop.update.restart"), run: onRestart };
-  } else if (state.id === "U11" && state.state !== "went_back") {
-    // After a release went back, the app does not try the same release
-    // again (R49): "Try again" would do nothing, so it is not offered.
-    action = { label: t(locale, "desktop.update.tryAgain"), run: onUpdate };
-  }
+  const action = desktopUpdatePrimaryAction(
+    state,
+    offerUpdate,
+    onUpdate,
+    onRestart
+  );
   if (!action) return null;
   return (
     <button type="button" className={UPDATE_PRIMARY_CLASS} onClick={action.run}>
-      {action.label}
+      {t(locale, action.label)}
     </button>
   );
 }

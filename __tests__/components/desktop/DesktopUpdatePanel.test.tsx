@@ -155,7 +155,7 @@ afterEach(() => {
 });
 
 describe("DesktopUpdatePanel", () => {
-  it("shows the app's sentence, the last check and Check now", async () => {
+  it("shows the offer and lets the icon beside the last check recheck", async () => {
     installAutoHost(STATES.U1);
     render(<DesktopUpdatePanel state={parsed("U4")} locale="en-US" />);
 
@@ -166,12 +166,17 @@ describe("DesktopUpdatePanel", () => {
     expect(
       screen.getByText("Automatic updates are off (Settings).")
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Last checked 2027-01-15 08:00 UTC.")
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Last checked/)).toHaveAttribute(
+      "title",
+      "2027-01-15 08:00 UTC"
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+    const refresh = screen.getByRole("button", { name: "Check now" });
+    expect(refresh).toHaveTextContent(/^$/);
+    await userEvent.click(refresh);
     expect(updater.checkUpdates).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveAccessibleName("Checking");
+    await act(async () => updater.onUpdateAvailable.mock.calls[0]?.[0]());
     await userEvent.click(screen.getByRole("button", { name: "Update now" }));
     expect(updater.downloadUpdate).toHaveBeenCalledTimes(1);
     await userEvent.click(
@@ -184,10 +189,12 @@ describe("DesktopUpdatePanel", () => {
     );
   });
 
-  it("does not repeat the check time the up-to-date sentence already has", () => {
+  it("shows one check time beneath the short up-to-date status", () => {
     installAutoHost(STATES.U1);
     render(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
-    expect(screen.queryByText(/Last checked/)).not.toBeInTheDocument();
+    expect(screen.getByText("Up to date")).toBeVisible();
+    expect(screen.getAllByText(/Last checked/)).toHaveLength(1);
+    expect(screen.queryByText(STATES.U1.headline)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Update now" })
     ).not.toBeInTheDocument();
@@ -572,7 +579,7 @@ describe("DesktopUpdateNotice in a build that installs its own updates", () => {
     });
     if (state === null) throw new Error("the fixture must parse");
     render(<DesktopUpdatePanel state={state} locale="en-US" />);
-    const box = screen.getByText(STATES.U5.headline).parentElement;
+    const box = screen.getByText(STATES.U5.headline).closest(".tw-rounded-lg");
     expect(box).toHaveClass("tw-border-red/70", "tw-bg-red/10");
     expect(box?.className).not.toMatch(/red-\d/);
   });
