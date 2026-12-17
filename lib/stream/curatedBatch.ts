@@ -1,7 +1,7 @@
 import { saleId as saleIdOf, walletProof } from "@6529-collections/stream-sdk";
 import type { Address } from "viem";
 
-import { editionAuctionAbi, openGateAbi, packageRegistryAbi, saleStarterAbi, streamAbi, workFactsAbi } from "./abis";
+import { editionAuctionAbi, openGateAbi, packageRegistryAbi, saleStarterAbi, workFactsAbi } from "./abis";
 import { artLinked, linkArt } from "./artLink";
 import {
   CALL_GAS,
@@ -13,6 +13,7 @@ import {
   type PlannedCall,
   type PromptCount,
 } from "./batch";
+import { confirmStart, startSender } from "./startConfirmation";
 import { getStreamClient } from "./clientSource";
 import type { StoredFile } from "./content";
 import type { CreateIo, SigningIo } from "./create";
@@ -35,11 +36,10 @@ import { streamTx, type StreamTxRequest } from "./streamTx";
 /**
  * A curated create run sent as few wallet prompts as fit: the pieces of art
  * that need transactions of their own, then the artist's signatures (the
- * acceptance, and one move to sale per work), then one transaction that
- * registers the files and the package, accepts it and starts each sale, opens
- * each edition sale and marks each work's media complete.
+ * acceptance, and one move to sale per work), then registration and sale starts.
+ * Confirmed token IDs unlock a separate batch for edition sales and media marks.
  *
- * Everything in that transaction is sent through Multicall3, so each call must
+ * Each batch is sent through Multicall3, so each call must
  * not depend on its sender (6529-stream at ec529c6b): `ContentStore.writeChunk`
  * and `registerManifest`, `PackageRegistry.registerPackage` (the gate's
  * approval is read from the gate and checked by ERC-1271) and `acceptPackage`
@@ -91,7 +91,6 @@ interface CuratedState {
   readonly manifests: PlannedCall[];
   readonly registered: boolean;
   readonly accepted: boolean;
-  readonly totalMinted: bigint;
   readonly runs: readonly RunState[];
 }
 
@@ -114,6 +113,7 @@ async function prepare(runs: readonly CuratedWorkContext[], account: Address): P
 async function readRunState(run: CuratedWorkContext): Promise<RunState> {
   const instance = getStreamInstance();
   const minted = await mintedTokenOf(run, run.item!);
+  await confirmStart(run, instance.addresses.stream, run.itemHash!, minted);
   if (minted === 0n) return { minted, editionOpen: false, opened: false, complete: false, linked: !run.artUri };
   run.tokenId = minted;
   const [editionOpen, facts, linked] = await Promise.all([
@@ -138,14 +138,13 @@ async function readState(runs: readonly CuratedWorkContext[], account: Address, 
   const instance = getStreamInstance();
   const root = runs[0]!.packageRoot!;
   const files = [...runs.flatMap(runFiles), ...extraFiles.map((file) => ({ file, onChain: true }))];
-  const [storage, registered, acceptedAs, totalMinted, runStates] = await Promise.all([
+  const [storage, registered, acceptedAs, runStates] = await Promise.all([
     storageCalls(files),
     packageApproved(root),
     client.readContract({ address: instance.addresses.packageRegistry, abi: packageRegistryAbi, functionName: "acceptedAs", args: [root, account] }),
-    client.readContract({ address: instance.addresses.stream, abi: streamAbi, functionName: "totalMinted" }),
     Promise.all(runs.map(readRunState)),
   ]);
-  return { ...storage, registered, accepted: acceptedAs !== 0n, totalMinted, runs: runStates };
+  return { ...storage, registered, accepted: acceptedAs !== 0n, runs: runStates };
 }
 
 async function registerRequest(root: `0x${string}`): Promise<StreamTxRequest> {
@@ -200,7 +199,7 @@ async function startRequest(run: CuratedWorkContext, io: SigningIo, reserved: Se
   });
 }
 
-/** The calls a minted work (or one whose start is in the same transaction) still needs: its record, edition sale and media mark. */
+/** The calls a minted work still needs: its record, edition sale and media mark. */
 function afterStartCalls(run: CuratedWorkContext, now: RunState, tokenId: bigint): PlannedCall[] {
   const instance = getStreamInstance();
   const calls: PlannedCall[] = [];
@@ -251,16 +250,8 @@ function afterStartCalls(run: CuratedWorkContext, now: RunState, tokenId: bigint
  * run. With `io` the calls are real and the wallet signs what is needed; with
  * null they only carry their gas, to group transactions and count prompts.
  *
- * A work not minted yet gets the next token ID (`totalMinted` + 1, then + 2):
- * the calls after its start name that token. If someone else mints in
- * between, they name the other work's token. A record or an edition sale
- * takes only a token's own item, so the whole transaction then reverts and
- * nothing changes; that counts as a refusal, so the kept signatures are
- * dropped and the next try reads the number and signs again. With neither
- * call, only the mark that a token's files are stored names the other token.
- * The contract checks that mark for itself, so it is true of that work or the
- * transaction reverts; when it goes through, the next round marks this
- * work's own token.
+ * A new sale can start with other independent calls. Its record, edition
+ * and media mark wait for the token ID from the confirmed transaction.
  */
 async function restCalls(
   runs: readonly CuratedWorkContext[],
@@ -277,17 +268,15 @@ async function restCalls(
     calls.push({ id: `accept:${lead.packageRoot!}`, gas: CALL_GAS.acceptPackage, request: io ? await acceptRequest(lead, io) : STAND_IN });
   }
   if (!options.start) return calls;
-  let nextToken = state.totalMinted;
+  const starting = state.runs.some((entry) => entry.minted === 0n);
   const reserved = new Set(runs.flatMap((run) => (run.heldMove ? [run.heldMove.move.nonce] : [])));
   for (const [index, run] of runs.entries()) {
     const now = state.runs[index]!;
-    let tokenId = now.minted;
-    if (tokenId === 0n) {
-      nextToken += 1n;
-      tokenId = nextToken;
+    if (now.minted === 0n) {
       calls.push({ id: `start:${index}:${run.itemHash!}`, gas: CALL_GAS.curatedStart, request: io ? await startRequest(run, io, reserved) : STAND_IN });
+    } else if (!starting) {
+      calls.push(...afterStartCalls(run, now, now.minted));
     }
-    calls.push(...afterStartCalls(run, now, tokenId));
   }
   return calls;
 }
@@ -311,7 +300,9 @@ async function sendMissing(
 ): Promise<boolean> {
   await prepare(runs, io.account);
   return sendInRounds({
-    send: (request) => io.send(request),
+    send: startSender(io, getStreamInstance().addresses.stream, runs.map((run, index) => ({
+      context: run, itemHash: run.itemHash!, callId: `start:${index}:${run.itemHash!}`,
+    }))),
     mode,
     reserveGas: options.reserveGas,
     onRefusal: () => dropSignatures(runs),
@@ -374,6 +365,7 @@ export async function linkCuratedArt(runs: readonly CuratedWorkContext[], io: Cr
   for (const run of runs) {
     if (!run.artUri) continue;
     const tokenId = await mintedTokenOf(run, run.item!);
+    await confirmStart(run, getStreamInstance().addresses.stream, run.itemHash!, tokenId);
     if (tokenId === 0n) throw new CreateRunError("notStarted", "the art is linked once the sale has started");
     if (await linkArt({ token, tokenId, fileId: run.media.fileId, uri: run.artUri }, io)) sent = true;
   }
@@ -420,7 +412,6 @@ export async function curatedPrompts(
       ...storage,
       registered: false,
       accepted: false,
-      totalMinted: 0n,
       runs: runs.map((run) => ({ minted: 0n, editionOpen: false, opened: false, complete: false, linked: !run.artUri })),
     };
   } else {
@@ -433,12 +424,24 @@ export async function curatedPrompts(
   const plan = planTransactions({ pieces: state.pieces, rest: withReserve(first, shelve && !waits ? options.reserveGas : undefined) });
   const unminted = state.runs.filter((run) => run.minted === 0n).length;
   // After the collaborators: the start, or the signed start's file.
-  const second = waits && unminted > 0 ? 1 : 0;
+  const starts = Array.from({ length: unminted }, () => ({ gas: CALL_GAS.curatedStart, request: STAND_IN }));
+  const second = waits && unminted > 0 ? (shelve ? 1 : planTransactions({ pieces: [], rest: starts }).rest.length) : 0;
+  // Estimate the deferred batch using gas alone. Never guess an ID for calldata.
+  const follow: PlannedCall[] = [];
+  if (!shelve && unminted > 0) {
+    runs.forEach((run, index) => {
+      const now = state.runs[index]!;
+      if (now.minted !== 0n && !now.opened) follow.push({ gas: CALL_GAS.openRecord, request: STAND_IN });
+      if (run.editionCap !== null && !now.editionOpen) follow.push({ gas: CALL_GAS.editionOpen, request: STAND_IN });
+      if (!now.complete && !run.artUri) follow.push({ gas: CALL_GAS.markComplete, request: STAND_IN });
+    });
+  }
+  const completion = planTransactions({ pieces: [], rest: follow }).rest.length;
   // Art on IPFS is linked once its sale has started, one transaction a work; a start left to anyone has none yet.
   const links = shelve ? 0 : state.runs.filter((run) => !run.linked).length;
   return {
     signatures: (state.accepted ? 0 : 1) + unminted,
-    transactions: plan.pieces.length + plan.rest.length + second + links + (fresh ? 1 : 0),
+    transactions: plan.pieces.length + plan.rest.length + second + completion + links + (fresh ? 1 : 0),
     artTransactions: plan.pieces.length,
   };
 }

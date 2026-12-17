@@ -497,6 +497,9 @@ draft, from closing the submission modal, which discards it. Wallet layout and
 classification vary; failed typed signing does not trigger a text-signature
 fallback.
 
+The Stream creation guide describes the additional wallet transaction for
+records or edition sales after each batch of sale starts is confirmed.
+
 The Stream review record includes its four current entry guides and the
 **All topics** navigation. Its collector and code-review guide links refer to
 current pages; those guides are not invented as historical snapshot routes.

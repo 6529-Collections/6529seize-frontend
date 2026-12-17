@@ -162,7 +162,10 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   storage. Sign in with a 6529 profile to pin an image. The site removes
   hidden details such as photo locations and checks the published file
   before you sign. Review the remaining signatures and transactions in
-  your wallet. After the sale starts, use **Link the art** to record its
+  your wallet. Sales can start together. After the token IDs are confirmed,
+  your wallet may ask for a separate transaction to finish records or open
+  edition sales. If confirmation is delayed, use **Continue** to check again.
+  After the sale starts, use **Link the art** to record its
   IPFS address. If someone else starts the sale, open the work with the
   artist wallet to finish linking the art. If the gateway cannot read the
   file yet, use **Try again** to check the same address without uploading

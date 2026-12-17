@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Address } from "viem";
 
 import { useAuth } from "@/components/auth/authContext";
@@ -112,6 +112,11 @@ async function storeAll(
   return { pins: [...kept.pinned], changed };
 }
 
+function focusConfirmation(node: HTMLParagraphElement | null) {
+  // Respect focus moved elsewhere while the upload was in progress.
+  if (node && document.activeElement === document.body) node.focus();
+}
+
 const QUIET_BUTTON =
   "tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
 const ROW = "tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2";
@@ -189,17 +194,11 @@ export function ArtOnIpfs({
   const [busy, setBusy] = useState(false);
   const kept = useRef<Kept>({ progress: [], pinned: [] });
 
-  const confirmation = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    // The submit control unmounts on success. Respect focus moved elsewhere while waiting.
-    if (stored && document.activeElement === document.body) confirmation.current?.focus();
-  }, [stored]);
-
   if (total === 0) return <>{children(null)}</>;
   if (stored) {
     return (
       <>
-        <p ref={confirmation} tabIndex={-1} role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-emerald-400">
+        <p ref={focusConfirmation} tabIndex={-1} role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-emerald-400">
           {t(locale, "streamSepolia.ipfs.stored")}
           {stored.changed ? ` ${t(locale, "streamSepolia.ipfs.storedChanged")}` : null}
         </p>

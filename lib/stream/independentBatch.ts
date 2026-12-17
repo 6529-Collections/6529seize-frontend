@@ -1,7 +1,7 @@
 import { saleId as saleIdOf } from "@6529-collections/stream-sdk";
 import type { Address } from "viem";
 
-import { englishAuctionAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, workFactsAbi } from "./abis";
+import { englishAuctionAbi, independentEditionAuctionAbi, independentRegistryAbi, workFactsAbi } from "./abis";
 import { artLinked, linkArt } from "./artLink";
 import {
   CALL_GAS,
@@ -13,6 +13,7 @@ import {
   type PlannedCall,
   type PromptCount,
 } from "./batch";
+import { confirmStart, startSender } from "./startConfirmation";
 import { getStreamClient } from "./clientSource";
 import { toStoredFile, type StoredFile } from "./content";
 import { mintedFromThisItem, prepareIndependentItem, type CreateIo, type IndependentWorkContext } from "./create";
@@ -28,9 +29,8 @@ import { streamTx } from "./streamTx";
  * An Independent Stream create run in as few wallet prompts as fit: the pieces
  * of art that need transactions of their own, the artist's approval of the
  * work (the registry takes it only from the artist's own wallet, so it stays a
- * transaction of its own), then one transaction through Multicall3 that
- * registers the files, starts the sale, opens the edition sale and opens the
- * work's record. None of those calls depends on its sender (6529-stream at
+ * transaction of its own), then the start. A later transaction opens the
+ * edition sale and the record for the confirmed token. None of those calls depends on its sender (6529-stream at
  * ec529c6b: `EnglishAuction.start`, `UniformEditionAuction.open`,
  * `StreamWorkFacts6529.open` and `markOnChainComplete`, `ContentStore`).
  *
@@ -51,7 +51,6 @@ interface IndependentState {
   readonly pieces: PlannedCall[];
   readonly manifests: PlannedCall[];
   readonly minted: bigint;
-  readonly totalMinted: bigint;
   readonly editionOpen: boolean;
   readonly opened: boolean;
   readonly complete: boolean;
@@ -76,6 +75,7 @@ async function readState(context: IndependentWorkContext, options: IndependentBa
   const client = getStreamClient();
   const instance = getStreamInstance();
   const minted = await mintedFromThisItem(context);
+  await confirmStart(context, context.token, itemHashOf(context.item!), minted);
   if (minted > 0n) context.tokenId = minted;
   const files = ownFiles(context);
   // Anyone can start an approved work from its start file; pointless once the sale has started.
@@ -83,9 +83,8 @@ async function readState(context: IndependentWorkContext, options: IndependentBa
     const startFile = await toStoredFile(encodeStartFile(context.token, context.item!, context.mediaList!), START_FILE_MIME);
     files.push({ file: startFile, onChain: true });
   }
-  const [storage, totalMinted, editionOpen, facts, linked] = await Promise.all([
+  const [storage, editionOpen, facts, linked] = await Promise.all([
     storageCalls(files),
-    client.readContract({ address: context.token, abi: streamAbi, functionName: "totalMinted" }),
     minted === 0n || !context.editionsToken
       ? Promise.resolve(false)
       : editionSaleExists(instance.addresses.independentEditionAuction, saleIdOf(context.editionsToken, minted)),
@@ -96,17 +95,14 @@ async function readState(context: IndependentWorkContext, options: IndependentBa
       ? Promise.resolve(!context.artUri)
       : artLinked({ token: context.token, tokenId: minted, fileId: context.media.fileId, uri: context.artUri }),
   ]);
-  return { ...storage, minted, totalMinted, editionOpen, opened: facts.opened, complete: facts.onChainComplete, linked };
+  return { ...storage, minted, editionOpen, opened: facts.opened, complete: facts.onChainComplete, linked };
 }
 
 /**
  * Every call still missing besides the pieces of files, in order. `real`
  * false gives the start's gas without reading the collaborators' consents.
- * A work not minted yet gets the contract's next token ID (`totalMinted` + 1).
- * If another mint in this contract lands in between, the calls after the
- * start name that other token: its record takes only its own item, so the
- * whole transaction reverts, nothing changes, and the next try reads the
- * number again.
+ * A new sale can start with other independent calls. Its record, edition
+ * and media mark wait for the token ID from the confirmed transaction.
  */
 async function restCalls(context: IndependentWorkContext, state: IndependentState, options: IndependentBatchOptions, real: boolean): Promise<PlannedCall[]> {
   const instance = getStreamInstance();
@@ -114,9 +110,8 @@ async function restCalls(context: IndependentWorkContext, state: IndependentStat
   if (!options.start) return calls;
   const item = context.item!;
   const mediaList = context.mediaList!;
-  let tokenId = state.minted;
+  const tokenId = state.minted;
   if (tokenId === 0n) {
-    tokenId = state.totalMinted + 1n;
     let request = STAND_IN;
     if (real) {
       // Each collaborator's consent, in party order (none for a work by one artist).
@@ -130,6 +125,7 @@ async function restCalls(context: IndependentWorkContext, state: IndependentStat
       });
     }
     calls.push({ id: `start:${context.token}`, gas: CALL_GAS.independentStart, request });
+    return calls;
   }
   if (context.editionsToken && !state.editionOpen) {
     calls.push({
@@ -161,7 +157,9 @@ async function restCalls(context: IndependentWorkContext, state: IndependentStat
 async function sendMissing(context: IndependentWorkContext, io: CreateIo, options: IndependentBatchOptions, mode: "pieces" | "all"): Promise<boolean> {
   await prepare(context, io.account);
   return sendInRounds({
-    send: (request) => io.send(request),
+    send: startSender(io, context.token, [
+      { context, callId: `start:${context.token}`, itemHash: itemHashOf(context.item!) },
+    ]),
     mode,
     plan: async () => {
       const state = await readState(context, options);
@@ -193,6 +191,7 @@ export async function linkIndependentArt(context: IndependentWorkContext, io: Cr
   if (!context.artUri) return false;
   await prepare(context, io.account);
   const tokenId = await mintedFromThisItem(context);
+  await confirmStart(context, context.token, itemHashOf(context.item!), tokenId);
   if (tokenId === 0n) throw new CreateRunError("notStarted", "the art is linked once the sale has started");
   return linkArt({ token: context.token, tokenId, fileId: context.media.fileId, uri: context.artUri }, io);
 }
@@ -230,5 +229,7 @@ export async function independentPrompts(
   }
   // Art on IPFS is linked once the sale has started; a start left to anyone has none yet.
   if (options.start && !state.linked) transactions += 1;
+  // Record, edition and media completion fit in one follow-up.
+  if (options.start && state.minted === 0n) transactions += 1;
   return { signatures: 0, transactions, artTransactions: plan.pieces.length };
 }

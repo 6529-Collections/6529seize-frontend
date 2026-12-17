@@ -17,12 +17,13 @@ import { singleBlockIpfsUri } from "@/lib/stream/ipfs";
 import { storeArtOnIpfs } from "@/lib/stream/ipfsArt";
 import { itemHashOf, startsFromCalldata } from "@/lib/stream/item";
 import type { StreamTxRequest } from "@/lib/stream/streamTx";
+import { confirmationReads, startReceipt } from "./fixtures/startReceipt";
 import { commonApiPost } from "@/services/api/common-api";
 
 jest.mock("@/components/waves/create-wave/services/multiPartUpload", () => ({ multiPartUpload: jest.fn() }));
 jest.mock("@/services/api/common-api", () => ({ commonApiPost: jest.fn(), getStructuredApiErrorStatus: (error: { status: number }) => error.status }));
 
-const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
+const mockClient = { ...confirmationReads, readContract: jest.fn(), simulateContract: jest.fn() };
 jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
@@ -128,8 +129,9 @@ function wallet(chain: Chain, runs: readonly CuratedWorkContext[]) {
     send: jest.fn((request: StreamTxRequest) => {
       const calls = callsOf(request);
       sent.push(calls);
+      const before = chain.minted.size;
       for (const call of calls) apply(chain, runs, call);
-      return Promise.resolve({ logs: [] } as never);
+      return Promise.resolve(startReceipt(getStreamInstance().addresses.stream, [...chain.minted.values()].slice(before)));
     }),
   };
   return { io, sent };
@@ -202,13 +204,13 @@ beforeEach(() => {
 });
 
 describe("a curated run with small art", () => {
-  it("asks for two signatures, then sends one transaction with every call", async () => {
+  it("asks for two signatures, then confirms the minted ID before marking completion", async () => {
     const runs = await prepared([[1, 900]]);
     const chain = newChain();
     serve(chain);
     const { io, sent } = wallet(chain, runs);
 
-    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 1, artTransactions: 0 });
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 2, artTransactions: 0 });
     await expect(storeCuratedArt(runs, io, { start: true })).resolves.toBe(false);
     await expect(signCurated(runs, io, { start: true })).resolves.toBe(true);
     expect(io.signTypedData).toHaveBeenCalledTimes(2);
@@ -217,7 +219,7 @@ describe("a curated run with small art", () => {
     await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
     // The signatures made before are the ones sent: the wallet is not asked again.
     expect(io.signTypedData).toHaveBeenCalledTimes(2);
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(2);
     expect(sent[0]!.map((call) => call.name)).toEqual([
       "writeChunk",
       "writeChunk",
@@ -226,18 +228,17 @@ describe("a curated run with small art", () => {
       "registerPackage",
       "acceptPackage",
       "start",
-      "markOnChainComplete",
     ]);
-    // The call after the start names the token the start will mint: the contract's next ID.
+    expect(sent[1]!.map((call) => call.name)).toEqual(["markOnChainComplete"]);
     const instance = getStreamInstance();
-    expect(sent[0]!.at(-1)!.args).toEqual([instance.addresses.stream, TOTAL_MINTED + 1n]);
-    expect(sent[0]!.at(-2)!.args.slice(0, 2)).toEqual([instance.addresses.englishAuction, instance.addresses.stream]);
+    expect(sent[1]!.at(-1)!.args).toEqual([instance.addresses.stream, TOTAL_MINTED + 1n]);
+    expect(sent[0]!.at(-1)!.args.slice(0, 2)).toEqual([instance.addresses.englishAuction, instance.addresses.stream]);
     expect(runs[0]!.tokenId).toBe(TOTAL_MINTED + 1n);
 
     // Run again: the chain has it all, so nothing is asked and nothing is sent.
     await expect(signCurated(runs, io, { start: true })).resolves.toBe(false);
     await expect(sendCurated(runs, io, { start: true })).resolves.toBe(false);
-    expect(io.send).toHaveBeenCalledTimes(1);
+    expect(io.send).toHaveBeenCalledTimes(2);
     await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 0, transactions: 0, artTransactions: 0 });
   });
 
@@ -245,7 +246,7 @@ describe("a curated run with small art", () => {
     const runs = await prepared([[1, 900]]);
     serve(newChain());
     const fresh = [{ ...runs[0]!, collectionId: null }];
-    await expect(curatedPrompts(fresh, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 2, artTransactions: 0 });
+    await expect(curatedPrompts(fresh, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 3, artTransactions: 0 });
   });
 });
 
@@ -253,14 +254,14 @@ describe("a curated run with large art", () => {
   // The first tester's file: 82,160 bytes, four pieces. It took 15 wallet prompts before.
   const ART_BYTES = 3 * FULL_PIECE + 8_435;
 
-  it("stores the art in three transactions, then two signatures and one transaction", async () => {
+  it("stores the art in three transactions, then two signatures and two transactions", async () => {
     const runs = await prepared([[2, ART_BYTES]]);
     const chain = newChain();
     serve(chain);
     const { io, sent } = wallet(chain, runs);
 
     // Six wallet prompts in all, where the page asked fifteen times before.
-    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 4, artTransactions: 3 });
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 2, transactions: 5, artTransactions: 3 });
     await expect(storeCuratedArt(runs, io, { start: true })).resolves.toBe(true);
     expect(sent.map((calls) => calls.map((call) => call.name))).toEqual([["writeChunk"], ["writeChunk"], ["writeChunk"]]);
     // Art is stored before anything is signed.
@@ -271,7 +272,8 @@ describe("a curated run with large art", () => {
     await signCurated(runs, io, { start: true });
     await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
     expect(io.signTypedData).toHaveBeenCalledTimes(2);
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(5);
+    expect(sent[4]![0]!.name).toBe("markOnChainComplete");
     expect(sent[3]!.map((call) => call.name)).toEqual([
       "writeChunk",
       "writeChunk",
@@ -280,7 +282,6 @@ describe("a curated run with large art", () => {
       "registerPackage",
       "acceptPackage",
       "start",
-      "markOnChainComplete",
     ]);
     expect(io.send.mock.calls[3]![0]).not.toHaveProperty("simulate");
   });
@@ -316,7 +317,7 @@ describe("a curated run that stops before the start", () => {
     const { io, sent } = wallet(chain, runs);
     await expect(curatedPrompts(runs, ARTIST, { waitsForCollaborators: true })).resolves.toEqual({
       signatures: 2,
-      transactions: 2,
+      transactions: 3,
       artTransactions: 0,
     });
     await expect(sendCurated(runs, io, { start: false })).resolves.toBe(true);
@@ -325,7 +326,8 @@ describe("a curated run that stops before the start", () => {
     // Later, the start alone: one more signature and one more transaction.
     await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
     expect(io.signTypedData).toHaveBeenCalledTimes(2);
-    expect(sent[1]!.map((call) => call.name)).toEqual(["start", "markOnChainComplete"]);
+    expect(sent[1]!.map((call) => call.name)).toEqual(["start"]);
+    expect(sent[2]!.map((call) => call.name)).toEqual(["markOnChainComplete"]);
   });
 });
 
@@ -450,14 +452,14 @@ describe("a curated run with art on IPFS", () => {
     const chain = newChain();
     serve(chain);
     const { io, sent } = wallet(chain, runs);
-    // One transaction for the package, and one link for each of the two works on IPFS.
-    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 4, transactions: 3, artTransactions: 0 });
+    // One start batch, one completion and two links.
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 4, transactions: 4, artTransactions: 0 });
     await signCurated(runs, io, { start: true });
     await sendCurated(runs, io, { start: true });
     // Only the work stored on chain is marked complete.
-    expect(sent[0]!.filter((call) => call.name === "markOnChainComplete").map((call) => call.args[1])).toEqual([TOTAL_MINTED + 1n]);
+    expect(sent[1]!.filter((call) => call.name === "markOnChainComplete").map((call) => call.args[1])).toEqual([TOTAL_MINTED + 1n]);
     await expect(linkCuratedArt(runs, io)).resolves.toBe(true);
-    expect(sent.slice(1).map((calls) => [calls[0]!.name, calls[0]!.args[1], (calls[0]!.args[3] as { uri: string }).uri])).toEqual([
+    expect(sent.slice(2).map((calls) => [calls[0]!.name, calls[0]!.args[1], (calls[0]!.args[3] as { uri: string }).uri])).toEqual([
       ["addLocator", TOTAL_MINTED + 2n, URI],
       ["addLocator", TOTAL_MINTED + 3n, second],
     ]);
@@ -474,19 +476,19 @@ describe("a package of several works", () => {
     const chain = newChain();
     serve(chain);
     const { io, sent } = wallet(chain, runs);
-    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 4, transactions: 1, artTransactions: 0 });
+    await expect(curatedPrompts(runs, ARTIST, {})).resolves.toEqual({ signatures: 4, transactions: 2, artTransactions: 0 });
     await signCurated(runs, io, { start: true });
     expect(io.signTypedData).toHaveBeenCalledTimes(4);
     // Each work's move has its own nonce.
     const reserved = mocked.moveSignature.mock.calls.map((call) => [...(call[3] ?? [])].length);
     expect(reserved).toEqual([0, 1, 2]);
     await sendCurated(runs, io, { start: true });
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(2);
     const names = sent[0]!.map((call) => call.name);
     expect(names.filter((name) => name === "start")).toHaveLength(3);
     expect(names.filter((name) => name === "acceptPackage")).toHaveLength(1);
-    // Each work's last call names its own token: the next three IDs, in package order.
-    const marked = sent[0]!.filter((call) => call.name === "markOnChainComplete").map((call) => call.args[1]);
+    expect(names).not.toContain("markOnChainComplete");
+    const marked = sent[1]!.filter((call) => call.name === "markOnChainComplete").map((call) => call.args[1]);
     expect(marked).toEqual([TOTAL_MINTED + 1n, TOTAL_MINTED + 2n, TOTAL_MINTED + 3n]);
     expect(runs.map((run) => run.tokenId)).toEqual(marked);
   });

@@ -133,7 +133,7 @@ export function StepRunner<Context>({
               if (canSend) return step.run(context, io);
               // After a replaced transaction the step only reads: a prompt it would open stops it.
               const stop = () => Promise.reject(new StreamTxError("replaced"));
-              return step.run(context, { account: io.account, send: stop, signTypedData: stop }).then(() => true);
+              return step.run(context, { account: io.account, send: stop, signTypedData: stop });
             },
           }),
         onDone: (step, sent) => setStatuses((all) => ({ ...all, [step.id]: sent ? "done" : "skipped" })),

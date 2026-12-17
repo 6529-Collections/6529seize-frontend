@@ -12,8 +12,9 @@ import { independentPrompts, linkIndependentArt, sendIndependent, storeIndepende
 import * as consentRead from "@/lib/stream/independentConsentRead";
 import * as reads from "@/lib/stream/reads";
 import type { StreamTxRequest } from "@/lib/stream/streamTx";
+import { confirmationReads, startReceipt } from "./fixtures/startReceipt";
 
-const mockClient = { readContract: jest.fn() };
+const mockClient = { ...confirmationReads, readContract: jest.fn() };
 jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
@@ -130,7 +131,7 @@ function apply(chain: Chain, context: IndependentWorkContext, call: Call) {
   }
   if (call.name === "start") chain.minted = TOTAL_MINTED + 1n;
   if (call.name === "open" && call.contract === "editions") chain.editionOpen = true;
-  if (call.name === "open" && call.contract === "facts") chain.opened = true;
+  if (call.name === "open" && (call.contract === "facts" || call.contract === "direct")) chain.opened = true;
   if (call.name === "markOnChainComplete") chain.complete = true;
   if (call.name === "addLocator") chain.links.push((call.args[3] as { uri: string }).uri);
 }
@@ -145,7 +146,7 @@ function wallet(chain: Chain, context: IndependentWorkContext) {
       const calls = callsOf(request);
       sent.push(calls);
       for (const call of calls) apply(chain, context, call);
-      return Promise.resolve({ logs: [] } as never);
+      return Promise.resolve(startReceipt(context.token, calls.some((call) => call.name === "start") ? [chain.minted] : []));
     }),
   };
   return { io, sent };
@@ -173,63 +174,98 @@ beforeEach(() => {
 });
 
 describe("an Independent run with small art", () => {
-  it("counts the approval and one transaction, and sends every other call in that one", async () => {
+  it("counts the approval, start and receipt-bound follow-up", async () => {
     const context = await work(700);
     const chain = newChain();
     serve(chain);
-    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 2, artTransactions: 0 });
-    // The approval is the artist's own transaction; once it is on chain one transaction is left.
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 3, artTransactions: 0 });
+    // The approval is the artist's own transaction; once it is on chain two transactions are left.
     chain.approved = true;
-    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 1, artTransactions: 0 });
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 2, artTransactions: 0 });
 
     const { io, sent } = wallet(chain, context);
     // Nothing is too large to ride with the rest.
     await expect(storeIndependentArt(context, io, { start: true })).resolves.toBe(false);
     await expect(sendIndependent(context, io, { start: true })).resolves.toBe(true);
-    expect(sent).toHaveLength(1);
-    expect(names(sent[0]!)).toEqual(["writeChunk", "writeChunk", "registerManifest", "registerManifest", "start", "open", "markOnChainComplete"]);
-    // The calls after the start name the token the start will mint: the contract's next one.
-    const after = sent[0]!.filter((call) => call.contract === "facts");
+    expect(sent).toHaveLength(2);
+    expect(names(sent[0]!)).toEqual(["writeChunk", "writeChunk", "registerManifest", "registerManifest", "start"]);
+    expect(names(sent[1]!)).toEqual(["open", "markOnChainComplete"]);
+    // The record and completion name the confirmed token.
+    const after = sent[1]!.filter((call) => call.contract === "facts");
     expect(after.map((call) => call.args[1])).toEqual([TOTAL_MINTED + 1n, TOTAL_MINTED + 1n]);
     expect(io.signTypedData).not.toHaveBeenCalled();
     // Run again, nothing is left to send.
     await expect(sendIndependent(context, io, { start: true })).resolves.toBe(false);
   });
 
-  it("opens the edition sale in the same transaction, on the token the start will mint", async () => {
+  it("uses the actual later ID when a concurrent mint wins the next ID", async () => {
+    const context = await work(700, true);
+    const chain = { ...newChain(), approved: true };
+    serve(chain);
+    const { io, sent } = wallet(chain, context);
+    io.send.mockImplementationOnce(async (request) => {
+      const calls = callsOf(request);
+      sent.push(calls);
+      for (const call of calls) apply(chain, context, call);
+      chain.minted += 1n;
+      return startReceipt(TOKEN, [chain.minted]);
+    });
+    await sendIndependent(context, io, { start: true });
+    expect(names(sent[0]!)).not.toContain("open");
+    expect(names(sent[1]!)).toEqual(["editionOpen", "open", "markOnChainComplete"]);
+    expect(sent[1]!.map((call) => call.args[1])).toEqual(Array(3).fill(TOTAL_MINTED + 2n));
+  });
+
+  it("stops on a lagging lookup and resumes with the record without a second start", async () => {
+    const context = await work(700);
+    const chain = { ...newChain(), approved: true };
+    serve(chain);
+    const { io, sent } = wallet(chain, context);
+    mockedCreate.mintedFromThisItem.mockResolvedValueOnce(0n).mockResolvedValueOnce(0n);
+    await expect(sendIndependent(context, io, { start: true })).rejects.toMatchObject({ errorName: "pendingStart" });
+    expect(sent).toHaveLength(1);
+    expect(names(sent[0]!)).toContain("start");
+    await expect(sendIndependent(context, io, { start: true })).resolves.toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(names(sent[1]!)).toEqual(["open", "markOnChainComplete"]);
+  });
+
+  it("opens the edition on the confirmed token in the next transaction", async () => {
     const context = await work(700, true);
     const chain = { ...newChain(), approved: true };
     serve(chain);
     const { io, sent } = wallet(chain, context);
     await expect(sendIndependent(context, io, { start: true })).resolves.toBe(true);
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(2);
     expect(names(sent[0]!)).toEqual([
       "writeChunk",
       "writeChunk",
       "registerManifest",
       "registerManifest",
       "start",
+    ]);
+    expect(names(sent[1]!)).toEqual([
       "editionOpen",
       "open",
       "markOnChainComplete",
     ]);
-    const edition = sent[0]!.find((call) => call.contract === "editions")!;
+    const edition = sent[1]!.find((call) => call.contract === "editions")!;
     expect(edition.args.slice(0, 2)).toEqual([EDITIONS, TOTAL_MINTED + 1n]);
   });
 });
 
 describe("an Independent run with large art", () => {
-  it("stores the art first, one full piece a transaction, then sends the rest in one", async () => {
+  it("stores the art first, one full piece a transaction, then sends the start and confirmation", async () => {
     // Two full pieces and a third of 8,000 bytes that rides with the rest.
     const context = await work(2 * FULL_PIECE + 8_000);
     const chain = { ...newChain(), approved: true };
     serve(chain);
-    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 3, artTransactions: 2 });
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 4, artTransactions: 2 });
     const { io, sent } = wallet(chain, context);
     await expect(storeIndependentArt(context, io, { start: true })).resolves.toBe(true);
     expect(sent.map(names)).toEqual([["writeChunk"], ["writeChunk"]]);
     await expect(sendIndependent(context, io, { start: true })).resolves.toBe(true);
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(4);
     expect(names(sent[2]!).filter((name) => name === "writeChunk")).toHaveLength(2);
     expect(names(sent[2]!)).toContain("start");
   });
@@ -244,22 +280,23 @@ describe("an Independent run with art on IPFS", () => {
     const chain = { ...newChain(), approved: true };
     serve(chain);
     // Two transactions, counted before the first prompt: the run, then the link.
-    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 2, artTransactions: 0 });
+    await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 3, artTransactions: 0 });
     const { io, sent } = wallet(chain, context);
     await expect(storeIndependentArt(context, io, { start: true })).resolves.toBe(false);
     await expect(sendIndependent(context, io, { start: true })).resolves.toBe(true);
-    expect(sent).toHaveLength(1);
-    expect(names(sent[0]!)).toEqual(["writeChunk", "registerManifest", "registerManifest", "start", "open"]);
+    expect(sent).toHaveLength(2);
+    expect(names(sent[0]!)).toEqual(["writeChunk", "registerManifest", "registerManifest", "start"]);
+    expect(names(sent[1]!)).toEqual(["open"]);
 
     await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 1, artTransactions: 0 });
     await expect(linkIndependentArt(context, io)).resolves.toBe(true);
-    expect(sent[1]).toEqual([
+    expect(sent[2]).toEqual([
       { contract: "direct", name: "addLocator", args: [TOKEN, TOTAL_MINTED + 1n, context.media.fileId, { kind: 2, uri: URI }] },
     ]);
     // Run again: nothing is sent, and nothing is left to count.
     await expect(linkIndependentArt(context, io)).resolves.toBe(false);
     await expect(sendIndependent(context, io, { start: true })).resolves.toBe(false);
-    expect(io.send).toHaveBeenCalledTimes(2);
+    expect(io.send).toHaveBeenCalledTimes(3);
     await expect(independentPrompts(context, ARTIST, { start: true })).resolves.toEqual({ signatures: 0, transactions: 0, artTransactions: 0 });
     expect(chain.complete).toBe(false);
   });
@@ -302,7 +339,7 @@ describe("an Independent run that stops before the start", () => {
     serve(chain);
     await expect(independentPrompts(context, ARTIST, { start: true, waitsForCollaborators: true })).resolves.toEqual({
       signatures: 0,
-      transactions: 2,
+      transactions: 3,
       artTransactions: 0,
     });
   });

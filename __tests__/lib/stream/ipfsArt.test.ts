@@ -38,7 +38,7 @@ const pinOf = (bytes: Uint8Array) => {
 /** 6529's gateway serving `bytes` (or a status) for any address; the second gateway never has the file. */
 function gateway(answer: Uint8Array | number) {
   return jest.fn((input: RequestInfo | URL) => {
-    if (!String(input).startsWith(GATEWAY)) return Promise.resolve(new Response(null, { status: 404 }));
+    if (new URL(String(input)).origin !== GATEWAY) return Promise.resolve(new Response(null, { status: 404 }));
     return Promise.resolve(typeof answer === "number" ? new Response(null, { status: answer }) : new Response(answer as BodyInit));
   }) as unknown as jest.MockedFunction<typeof fetch>;
 }

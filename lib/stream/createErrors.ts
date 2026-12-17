@@ -32,6 +32,7 @@ const NOT_A_REFUSAL = new Set([
   "rejected",
   "chain",
   "failed",
+  "pendingStart",
   "notSent",
   "historyUnavailable",
   "insufficientFunds",

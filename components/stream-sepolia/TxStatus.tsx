@@ -67,6 +67,7 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   wrongAccount: "streamSepolia.tx.error.wrongAccount",
   digestMismatch: "streamSepolia.tx.error.digestMismatch",
   noNonce: "streamSepolia.tx.error.noNonce",
+  pendingStart: "streamSepolia.tx.error.pendingStart",
   notStarted: "streamSepolia.tx.error.notStarted",
   PartyNotAccepted: "streamSepolia.tx.error.notAccepted",
   ProfileMismatch: "streamSepolia.tx.error.profileMismatch",

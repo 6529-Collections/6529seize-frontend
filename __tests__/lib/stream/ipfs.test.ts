@@ -118,7 +118,7 @@ describe("fetchVerifiedIpfsFile", () => {
       cancel,
     });
     const fetcher: typeof fetch = async (url) =>
-      String(url).startsWith("https://media.6529.io") ? new Response(HELLO as BodyInit) : new Response(body);
+      new URL(String(url)).origin === "https://media.6529.io" ? new Response(HELLO as BodyInit) : new Response(body);
     await expect(fetchVerifiedIpfsFile({ ...args, fetch: fetcher })).resolves.toEqual({ ok: true, bytes: HELLO });
     expect(cancel).toHaveBeenCalledTimes(1);
   });
@@ -132,7 +132,7 @@ describe("fetchVerifiedIpfsFile", () => {
     jest.useFakeTimers();
     try {
       const fetcher = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
-        if (String(input).startsWith("https://media.6529.io")) return Promise.resolve(new Response(HELLO as BodyInit));
+        if (new URL(String(input)).origin === "https://media.6529.io") return Promise.resolve(new Response(HELLO as BodyInit));
         // Never answers, until it is told to stop.
         return new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));

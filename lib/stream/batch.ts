@@ -257,7 +257,7 @@ interface RoundPlan {
 }
 
 interface RoundArgs {
-  readonly send: (request: StreamTxRequest) => Promise<unknown>;
+  readonly send: (request: StreamTxRequest, calls: readonly string[]) => Promise<unknown>;
   /** "pieces" stops once no transaction of pieces is left; "all" goes on to the other calls. */
   readonly mode: "pieces" | "all";
   readonly plan: () => Promise<RoundPlan>;
@@ -335,8 +335,8 @@ export async function sendInRounds(args: RoundArgs): Promise<boolean> {
     }
     stale = 0;
     const request = await next.request();
-    if (next.signed) await sendWithKeptSignature(() => args.send(request), () => args.onRefusal?.());
-    else await args.send(request);
+    if (next.signed) await sendWithKeptSignature(() => args.send(request, next.calls), () => args.onRefusal?.());
+    else await args.send(request, next.calls);
     for (const call of next.calls) done.add(call);
     sent = true;
   }
