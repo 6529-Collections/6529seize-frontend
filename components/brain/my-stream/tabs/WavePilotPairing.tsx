@@ -370,8 +370,7 @@ function contactError(cards: string[]) {
       first === 127 ||
       first === 10 ||
       (first === 172 && second >= 16 && second <= 31) ||
-      (first === 192 && second === 168) ||
-      /^(192\.0\.2|198\.51\.100|203\.0\.113)\./.test(host);
+      (first === 192 && second === 168);
     if (
       !local ||
       octets.join(".") !== host ||

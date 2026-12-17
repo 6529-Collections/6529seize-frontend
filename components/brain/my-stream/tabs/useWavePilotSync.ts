@@ -26,10 +26,20 @@ export function useWavePilotBridge(request: Request) {
     bridgeBusy = new Promise<void>((resolve) => {
       release = resolve;
     });
+    // The native exchange has a 60 second deadline plus child teardown.
+    // Also bound a lost IPC reply so later sessions cannot wait forever.
+    let timer: number | undefined;
     try {
-      const response = await request(command);
+      const deadline = new Promise<never>((_resolve, reject) => {
+        timer = window.setTimeout(
+          () => reject(new Error("Desktop request timed out")),
+          75000
+        );
+      });
+      const response = await Promise.race([request(command), deadline]);
       return isActive() ? response : null;
     } finally {
+      window.clearTimeout(timer);
       bridgeBusy = undefined;
       release();
     }

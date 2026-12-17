@@ -228,6 +228,7 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
           return false;
         }
         setState(next);
+        setFailure((current) => (current === "request" ? null : current));
         setReached(next.reachable);
         return next.reachable > 0;
       } catch {

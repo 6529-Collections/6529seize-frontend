@@ -196,7 +196,11 @@ it("blocks sending with unsaved relay contacts and saves only distinct cards", a
   ).toHaveAccessibleDescription(/different address/);
   change("Relay contact cards", "8.8.8.8:443#1234");
   expect(screen.getByRole("button", { name: "Save contacts" })).toBeDisabled();
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(
+    screen.getByLabelText("Relay contact cards")
+  ).toHaveAccessibleDescription(/IPv4/);
+  change("Relay contact cards", "192.0.2.1:443#1234");
+  expect(screen.getByRole("button", { name: "Save contacts" })).toBeDisabled();
   change("Relay contact cards", "127.0.0.1:65536#1234");
   expect(
     screen.getByLabelText("Relay contact cards")
@@ -349,6 +353,39 @@ describe("visible peer sync", () => {
     act(async () => {
       await jest.advanceTimersByTimeAsync(ms);
     });
+  it("unblocks a reopened chat after a lost Desktop reply", async () => {
+    const { pending, finish } = deferredSync();
+    const request = requestMock()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValue(ready);
+    const first = render(<WavePilotPanel {...userScope} request={request} />);
+    await advance(0);
+    expect(request).toHaveBeenCalledTimes(1);
+    first.unmount();
+    render(<WavePilotPanel {...userScope} request={request} />);
+    await advance(74000);
+    expect(request).toHaveBeenCalledTimes(1);
+    await advance(2000);
+    expect(request).toHaveBeenCalledTimes(2);
+    await act(async () => finish(received));
+    expect(screen.getByLabelText("Test message")).toBeInTheDocument();
+    expect(screen.queryByText("hello")).not.toBeInTheDocument();
+  });
+  it("clears a manual sync error after automatic recovery", async () => {
+    const request = requestMock()
+      .mockResolvedValueOnce(connected)
+      .mockResolvedValueOnce(connected)
+      .mockRejectedValueOnce(new Error("sync failed"))
+      .mockResolvedValue(received);
+    render(<WavePilotPanel {...userScope} request={request} />);
+    await advance(0);
+    await click("Sync now");
+    await advance(0);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    await advance(6100);
+    expect(screen.getByText("hello")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
   it("does not poll without contacts", async () => {
     const request = requestMock().mockResolvedValue(ready);
     render(<WavePilotPanel {...userScope} request={request} />);
