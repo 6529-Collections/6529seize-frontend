@@ -229,7 +229,13 @@ async function viewerBids(
     args: { bidder: viewer },
   });
   // The same ID can be restarted only on Independent Stream. Keep the original curated path.
-  const entries = [...groupBySale(bids)];
+  const byViewer = groupBySale(bids);
+  // A completed auction read can lead the filtered event scan. Do not invent
+  // an amount or report empty history while the winning bid is absent.
+  const missingBid = sales.some(
+    (sale) => !sale.curated && sameAddress(sale.bidder, viewer) && !byViewer.has(sale.saleId)
+  );
+  const entries = [...byViewer];
   const resolveSale = async ([saleId, logs]: (typeof entries)[number]): Promise<MyOneOfOneBid[] | null> => {
     const sale = bySale.get(saleId);
     if (!sale) return null;
@@ -255,7 +261,7 @@ async function viewerBids(
     const resolved = await Promise.all(entries.slice(i, i + batchSize).map(resolveSale));
     groups.push(...resolved);
   }
-  return { oneOfOneBids: groups.flatMap((group) => group ?? []), historyPending: groups.includes(null) };
+  return { oneOfOneBids: groups.flatMap((group) => group ?? []), historyPending: missingBid || groups.includes(null) };
 }
 
 /** A wallet's own Stream activity: its bids, works and proceeds. */
