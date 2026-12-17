@@ -80,16 +80,15 @@ export function ipfsReadTimeoutMs(maxBytes: number): number {
 }
 
 /**
- * One gateway's answer, read up to `maxBytes`: the bytes, `missing` when it
- * has no file there, or `tooLarge` when it sends more than the file can be.
- * Throws when the gateway does not answer in time.
+ * Pin and manifest lengths refer to decoded bytes. Count those even for
+ * compressed transfers or missing Content-Length. Stop on the first overrun.
  */
 async function readCapped(
   url: string,
   maxBytes: number,
   signal: AbortSignal | undefined,
   fetcher: typeof fetch
-): Promise<Uint8Array | "missing" | "tooLarge"> {
+): Promise<Uint8Array | "missing" | "wrongSize"> {
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
@@ -97,11 +96,36 @@ async function readCapped(
   const timer = setTimeout(abort, ipfsReadTimeoutMs(maxBytes));
   try {
     const response = await fetcher(url, { signal: controller.signal, redirect: "follow", credentials: "omit" });
-    if (!response.ok) return "missing";
-    const declared = Number(response.headers.get("content-length") ?? Number.NaN);
-    if (Number.isFinite(declared) && declared > maxBytes) return "tooLarge";
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    return bytes.length > maxBytes ? "tooLarge" : bytes;
+    if (response.status !== 200 || response.headers.has("content-range") || !response.body) {
+      abort();
+      return "missing";
+    }
+    const reader = response.body.getReader();
+    try {
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.byteLength > maxBytes - size) {
+          abort();
+          void reader.cancel().catch(() => undefined);
+          return "wrongSize";
+        }
+        if (value.byteLength > 0) chunks.push(value);
+        size += value.byteLength;
+      }
+      if (size !== maxBytes) return "wrongSize";
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return bytes;
+    } finally {
+      reader.releaseLock();
+    }
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
@@ -115,8 +139,8 @@ export type IpfsRead =
 
 /**
  * Reads a file from IPFS and returns it only if its SHA-256 is the one given.
- * Each gateway is tried in turn; one that answers other bytes (or more bytes
- * than `maxBytes`, the file's size) is skipped and counted as a mismatch. For
+ * Each gateway is tried in turn; one that answers other bytes (or a different byte count
+ * from `maxBytes`, the file's size) is skipped and counted as a mismatch. For
  * a file the content store does not know yet (the SDK's `fetchFile` checks a
  * registered one against its manifest).
  */
@@ -127,7 +151,7 @@ export async function fetchVerifiedIpfsFile(args: {
   readonly signal?: AbortSignal | undefined;
   readonly fetch?: typeof fetch | undefined;
 }): Promise<IpfsRead> {
-  if (!isStreamIpfsUri(args.uri)) return { ok: false, reason: "unreachable" };
+  if (!Number.isSafeInteger(args.maxBytes) || args.maxBytes <= 0 || !isStreamIpfsUri(args.uri)) return { ok: false, reason: "unreachable" };
   const cid = args.uri.slice("ipfs://".length);
   const fetcher = args.fetch ?? fetch;
   let mismatch = false;
@@ -140,7 +164,7 @@ export async function fetchVerifiedIpfsFile(args: {
       continue;
     }
     if (bytes === "missing") continue;
-    if (bytes !== "tooLarge" && sha256(bytes) === args.sha256.toLowerCase()) return { ok: true, bytes };
+    if (bytes !== "wrongSize" && sha256(bytes) === args.sha256.toLowerCase()) return { ok: true, bytes };
     mismatch = true;
   }
   return { ok: false, reason: mismatch ? "mismatch" : "unreachable" };

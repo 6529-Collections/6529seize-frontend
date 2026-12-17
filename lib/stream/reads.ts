@@ -449,7 +449,7 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
   ]);
   const lastSettle = settleLogs.at(-1);
   // Bids of the latest run only: a restart starts a fresh sale under the same ID.
-  const lastStartBlock = startLogs.at(-1)?.blockNumber ?? 0n;
+  const inRun = auctionRunFilter(startLogs, clock[3]);
   return {
     saleId,
     auction,
@@ -462,7 +462,7 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
     restartDelay: Number(restartDelay),
     contractPaused: paused,
     bids: bidLogs
-      .filter((log) => log.blockNumber >= lastStartBlock)
+      .filter(inRun)
       .map((log) => ({
         bidder: log.args.bidder,
         amount: log.args.amount,
@@ -472,7 +472,7 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
       }))
       .reverse(),
     settlement:
-      lastSettle && lastSettle.blockNumber >= lastStartBlock
+      lastSettle && inRun(lastSettle)
         ? {
             buyer: lastSettle.args.buyer,
             price: lastSettle.args.price,
@@ -480,18 +480,48 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
           }
         : null,
     firstStartTx: startLogs[0]?.transactionHash ?? null,
-    closedHow: closedHow(refusedLogs, rescuedLogs, lastStartBlock),
+    closedHow: closedHow(refusedLogs, rescuedLogs, inRun),
   };
+}
+
+interface EventPosition {
+  readonly blockNumber: bigint;
+  readonly logIndex: number;
+  readonly blockHash: Hex;
+}
+
+interface StartEvent extends EventPosition {
+  readonly args: { readonly startTime: bigint };
+}
+
+/** A restart reuses the sale ID. Settlement and restart can share a block. */
+export function auctionRunFilter(
+  starts: readonly StartEvent[],
+  restartedAt: bigint
+): (event: EventPosition) => boolean {
+  const start = starts.at(-1);
+  // The log scan can lag the current auction clock. Wait for the matching
+  // restart before attributing any bids or a result to this run.
+  if (restartedAt !== 0n && start?.args.startTime !== restartedAt) {
+    return () => false;
+  }
+  if (restartedAt === 0n && starts.length > 1) return () => false;
+  if (!start) return () => true;
+  return (event) =>
+    event.blockNumber > start.blockNumber ||
+    (event.blockNumber === start.blockNumber &&
+      event.blockHash === start.blockHash &&
+      event.logIndex > start.logIndex);
 }
 
 /** How a sale that ended without a buyer closed, counting only events since its latest start. */
 export function closedHow(
-  refused: readonly { blockNumber: bigint }[],
-  rescued: readonly { blockNumber: bigint }[],
-  sinceBlock: bigint
+  refused: readonly EventPosition[],
+  rescued: readonly EventPosition[],
+  inRun: (event: EventPosition) => boolean
 ): "refused" | "rescued" | null {
-  if (rescued.some((log) => log.blockNumber >= sinceBlock)) return "rescued";
-  if (refused.some((log) => log.blockNumber >= sinceBlock)) return "refused";
+  if (rescued.some(inRun)) return "rescued";
+  if (refused.some(inRun)) return "refused";
   return null;
 }
 

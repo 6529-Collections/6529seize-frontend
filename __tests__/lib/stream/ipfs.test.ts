@@ -103,6 +103,31 @@ describe("fetchVerifiedIpfsFile", () => {
     });
   });
 
+  it("requires the declared file size even when its SHA-256 matches", async () => {
+    const fetcher = gateways({ "https://ipfs.test.6529.io": HELLO, "https://media.6529.io": HELLO });
+    await expect(fetchVerifiedIpfsFile({ ...args, maxBytes: HELLO.length + 1, fetch: fetcher })).resolves.toEqual({ ok: false, reason: "mismatch" });
+  });
+
+  it("stops a chunked overrun before EOF and retries on the next gateway", async () => {
+    const cancel = jest.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(HELLO);
+        controller.enqueue(Uint8Array.of(0));
+      },
+      cancel,
+    });
+    const fetcher: typeof fetch = async (url) =>
+      String(url).startsWith("https://media.6529.io") ? new Response(HELLO as BodyInit) : new Response(body);
+    await expect(fetchVerifiedIpfsFile({ ...args, fetch: fetcher })).resolves.toEqual({ ok: true, bytes: HELLO });
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips a partial response even when it carries the expected bytes", async () => {
+    const fetcher: typeof fetch = async () => new Response(HELLO as BodyInit, { status: 206 });
+    await expect(fetchVerifiedIpfsFile({ ...args, fetch: fetcher })).resolves.toEqual({ ok: false, reason: "unreachable" });
+  });
+
   it("gives up on a gateway that does not answer, and goes on to the next", async () => {
     jest.useFakeTimers();
     try {

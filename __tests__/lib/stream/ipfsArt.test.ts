@@ -121,14 +121,15 @@ describe("storeArtOnIpfs", () => {
   });
 
   it("holds a file above one block to the address form of a larger file", async () => {
-    const big = { ...pinOf(PINNED), size_bytes: 300_000 };
+    const large = new Uint8Array(300_000);
+    const big = pinOf(large);
     mockPost.mockResolvedValue(big as never);
     // A one-block address for a file that is not one block.
     await expect(problemOf(store({}, gateway(PINNED)))).resolves.toBe("wrongAnswer");
     // The right form is read back like any other, and still has to hash to the reported SHA-256.
     const uri = big.ipfs_url.replace("bafkrei", "bafybei");
     mockPost.mockResolvedValue({ ...big, ipfs_url: uri, cid: uri.slice("ipfs://".length) } as never);
-    await expect(store({}, gateway(PINNED))).resolves.toMatchObject({ uri, sha256: sha256(PINNED) });
+    await expect(store({}, gateway(large))).resolves.toMatchObject({ uri, sha256: sha256(large) });
     await expect(problemOf(store({}, gateway(PICKED)))).resolves.toBe("hashMismatch");
   });
 
