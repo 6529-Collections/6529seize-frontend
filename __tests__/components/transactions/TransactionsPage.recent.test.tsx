@@ -135,13 +135,18 @@ it.each([
     const link = screen.queryByRole("link", {
       name: "Find the $fake6529 faucet",
     });
+    const note = screen.queryByText(
+      "To request a payment from someone else, use Ask for $fake6529."
+    );
     if (shown) {
+      expect(note).toBeVisible();
       expect(link).toHaveAttribute(
         "href",
         "/network/identity#chain-identity-fees"
       );
     } else {
       expect(link).toBeNull();
+      expect(note).toBeNull();
     }
   }
 );

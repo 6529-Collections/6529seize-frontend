@@ -299,14 +299,19 @@ export default function TransactionsPage() {
       )}
       {showFaucet && (
         <p className="tw-mb-6 tw-mt-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-          <Link
-            href="/network/identity#chain-identity-fees"
-            prefetch={false}
-            className={TX_LINK}
-          >
-            {t(locale, "transactions.page.faucet")}
-          </Link>{" "}
-          {t(locale, "transactions.page.faucetNote")}
+          {tRich(locale, "transactions.page.faucetHelp", {
+            link: (
+              <Link
+                key="link"
+                href="/network/identity#chain-identity-fees"
+                prefetch={false}
+                className={TX_LINK}
+              >
+                {t(locale, "transactions.page.faucet")}
+              </Link>
+            ),
+            askAction: t(locale, "transactions.rows.money.ask.name"),
+          })}
         </p>
       )}
       <Recent
