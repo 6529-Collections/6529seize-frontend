@@ -35,6 +35,20 @@ describe("security status backup line", () => {
     );
   });
 
+  it.each(["off", "expired", "elsewhere", "attention"] as const)(
+    "shows N/A when encrypted DMs are %s on this device",
+    (encrypted) => {
+      render(
+        <DeviceSecurityDetails
+          {...details}
+          encrypted={encrypted}
+          backup={null}
+        />
+      );
+      expect(screen.getByText("Encrypted backup: N/A")).toBeInTheDocument();
+    }
+  );
+
   it("updates the same row as encrypted DMs and backup resolve", () => {
     const view = render(
       <DeviceSecurityDetails {...details} encrypted="checking" backup={null} />

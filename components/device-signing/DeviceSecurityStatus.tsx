@@ -128,11 +128,11 @@ function useProfileBackup(
   now: number,
   active?: {
     readonly backup: BackupLineState | null;
-    readonly grantsCheckedAt: number;
+    readonly statusCheckedAt: number | null;
   }
 ) {
   const activeBackup = active?.backup;
-  const grantsCheckedAt = active?.grantsCheckedAt ?? 0;
+  const checkedAt = active?.statusCheckedAt ?? 0;
   const client = useQueryClient();
   const cached = useQuery<BackupLineState>({
     queryKey: backupKey(wallet, profileId, deviceKey),
@@ -149,17 +149,21 @@ function useProfileBackup(
     ) {
       return;
     }
-    // Keep the observation current while the matching grants refresh.
+    // Remounts and grant refreshes must preserve the backup check time.
     const queryKey = backupKey(wallet, profileId, deviceKey);
     const previous = client.getQueryState(queryKey);
     if (
       previous?.data !== activeBackup ||
-      previous.dataUpdatedAt < grantsCheckedAt
+      previous.dataUpdatedAt !== checkedAt
     ) {
-      client.setQueryData(queryKey, activeBackup);
+      client.setQueryData(queryKey, activeBackup, { updatedAt: checkedAt });
     }
-  }, [client, wallet, profileId, deviceKey, activeBackup, grantsCheckedAt]);
-  if (!deviceKey || now >= cached.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS) {
+  }, [client, wallet, profileId, deviceKey, activeBackup, checkedAt]);
+  if (
+    !deviceKey ||
+    cached.dataUpdatedAt === 0 ||
+    now >= cached.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS
+  ) {
     return "unknown";
   }
   return cached.data ?? "unknown";
@@ -172,7 +176,9 @@ function getEncryptionRenewal(
 ) {
   if (encrypted !== "on" || expiry === null || now <= 0) return null;
   const remaining = expiry - now;
-  return remaining <= GRANT_RENEWAL_WINDOW_MS ? remaining : null;
+  return remaining > 0 && remaining <= GRANT_RENEWAL_WINDOW_MS
+    ? remaining
+    : null;
 }
 
 export function useDeviceSecurityState() {
@@ -226,12 +232,18 @@ export function useDeviceSecurityState() {
     },
     () => getBackupLineState(encrypted, null)
   );
+  // An unchanged result can still be a new check. Ignore upload progress.
+  const statusCheckedAt = useSyncExternalStore(
+    backupManager ? backupManager.subscribe : noSubscription,
+    () => backupManager?.getSnapshot().statusCheckedAt ?? null,
+    () => null
+  );
   useProfileBackup(
     address,
     encryption.profileId,
     encryptionDevice?.deviceKey ?? encryption.localDeviceKey,
     now,
-    { backup, grantsCheckedAt: remote.dataUpdatedAt }
+    { backup, statusCheckedAt }
   );
   return {
     proof,
@@ -271,10 +283,10 @@ export function DeviceSecurityDetails({
   const backupStatus = () => {
     if (backup === "elsewhere") return t(locale, "e2ee.backupLine.elsewhere");
     if (backup !== null) return formatStatus(backup);
-    if (encrypted === "off" || encrypted === "expired") {
-      return t(locale, "e2ee.backupLine.notApplicable");
-    }
-    return formatStatus(encrypted === "checking" ? "checking" : "unknown");
+    if (encrypted === "checking") return formatStatus("checking");
+    if (encrypted === "on" || encrypted === "unknown")
+      return formatStatus("unknown");
+    return t(locale, "e2ee.backupLine.notApplicable");
   };
   const formatExpiry = (remaining: number | null) =>
     remaining === null

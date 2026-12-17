@@ -33,14 +33,14 @@ export function DeviceActions({
           size="sm"
           aria-label={
             device.isThisDevice
-              ? t(locale, "devicesSecurity.thisDevice.renameTitle")
-              : t(locale, "devicesSecurity.rename.title", {
+              ? t(locale, "devicesSecurity.device.renameThisAria")
+              : t(locale, "devicesSecurity.device.renameAria", {
                   label: device.label,
                 })
           }
           onClick={() => onRename(device)}
         >
-          {t(locale, "devicesSecurity.thisDevice.rename")}
+          {t(locale, "devicesSecurity.device.rename")}
         </Button>
       ) : null}
       {canRevoke ? (
@@ -49,7 +49,7 @@ export function DeviceActions({
           size="sm"
           aria-label={
             device.isThisDevice
-              ? t(locale, "e2ee.devices.revokeThisConfirm")
+              ? t(locale, "devicesSecurity.device.revokeThisAria")
               : t(locale, "e2ee.devices.revokeAria", { label: device.label })
           }
           onClick={() => onRevoke(device)}

@@ -269,8 +269,9 @@ Wallet connection and device permissions are different states. The shared deskto
 account tooltip shows a green **Authorized and Connected** or amber **Authorized
 only (wallet not connected)** line, then **Signed Posts**, **Encrypted DMs**
 and **Encrypted backup**. A check in progress reads **checking**. Backup
-shows **N/A** when encrypted DMs are off or expired. Permissions due for
-renewal show when they expire.
+shows **N/A** when encrypted DMs are unavailable in this browser, including
+when they’re open in another tab. A failed backup check reads **could not
+verify**. Permissions due for renewal show when they expire.
 
 A green shield means both permissions and encrypted backup are on for this
 device, with neither permission due for renewal. Amber means one permission

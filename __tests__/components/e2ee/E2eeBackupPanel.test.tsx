@@ -31,6 +31,7 @@ function snapshot(patch: Partial<E2eeBackupSnapshot> = {}): E2eeBackupSnapshot {
   return {
     phase: "off",
     backupCreatedAt: null,
+    statusCheckedAt: null,
     backupUpdatedAt: null,
     usedBytes: 0,
     quotaBytes: 256 * 1024 * 1024,
