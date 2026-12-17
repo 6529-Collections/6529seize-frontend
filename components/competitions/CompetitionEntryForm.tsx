@@ -13,7 +13,7 @@ import {
   isReservedIdentitySubmissionMetadataKey,
 } from "@/helpers/waves/identity-submission-metadata";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
-import { getMentionedGroupsFromText } from "@/helpers/waves/drop-group-mentions";
+import { getEntryReferences } from "./getEntryReferences";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -93,22 +93,6 @@ import {
 import { chainStageLabel } from "./CompetitionEntryChainStage";
 import { competitionSubmissionReceiptKey } from "@/helpers/competition-submission.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
-
-function getEntryReferences(
-  snapshot: NonNullable<ReturnType<DropEditorHandles["getDropSnapshot"]>>,
-  isWaveAdmin: boolean
-) {
-  return {
-    mentioned_waves: snapshot.mentioned_waves ?? [],
-    mentioned_groups: getMentionedGroupsFromText(
-      snapshot.parts.map((part) => part.content ?? "").join("\n"),
-      isWaveAdmin
-    ),
-    ...(snapshot.hide_link_preview !== undefined
-      ? { hide_link_preview: snapshot.hide_link_preview }
-      : {}),
-  };
-}
 
 /** Says what to fix: the wallet signature step, a media re-upload, or the request. */
 function getEntryFailureKey(error: unknown): MessageKey {

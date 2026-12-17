@@ -30,14 +30,8 @@ import {
   voteDropPollV2,
 } from "@/services/api/wave-drops-v2-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  type SyntheticEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type SyntheticEvent, useCallback, useMemo, useState } from "react";
+import { useUpdatedVoteStatus } from "./useUpdatedVoteStatus";
 import {
   POLL_CARD_CLASS_NAME,
   POLL_FOOTER_CLASS_NAME,
@@ -145,51 +139,6 @@ const getLocalPoll = (
       preferExistingVote: true,
     }) ?? null
   );
-};
-
-const UPDATED_VOTE_STATUS_DURATION_MS = 2500;
-
-const useUpdatedVoteStatus = () => {
-  const showUpdatedTimeoutRef = useRef<ReturnType<
-    typeof globalThis.setTimeout
-  > | null>(null);
-  const [showUpdated, setShowUpdated] = useState(false);
-
-  const flashUpdatedVoteStatus = useCallback(() => {
-    setShowUpdated(true);
-
-    if (showUpdatedTimeoutRef.current) {
-      globalThis.clearTimeout(showUpdatedTimeoutRef.current);
-    }
-
-    showUpdatedTimeoutRef.current = globalThis.setTimeout(() => {
-      setShowUpdated(false);
-      showUpdatedTimeoutRef.current = null;
-    }, UPDATED_VOTE_STATUS_DURATION_MS);
-  }, []);
-
-  const clearUpdatedVoteStatus = useCallback(() => {
-    if (showUpdatedTimeoutRef.current) {
-      globalThis.clearTimeout(showUpdatedTimeoutRef.current);
-      showUpdatedTimeoutRef.current = null;
-    }
-
-    setShowUpdated(false);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (showUpdatedTimeoutRef.current) {
-        globalThis.clearTimeout(showUpdatedTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  return {
-    clearUpdatedVoteStatus,
-    flashUpdatedVoteStatus,
-    showUpdated,
-  };
 };
 
 export default function WaveDropPoll({ drop }: WaveDropPollProps) {

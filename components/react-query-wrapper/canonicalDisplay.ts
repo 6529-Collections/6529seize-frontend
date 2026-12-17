@@ -33,7 +33,7 @@ const DISPLAY = new Set<unknown>([
   QueryKey.ACTIVE_WAVE_VOTES,
 ]);
 
-export function isNetworkDisplay(query: Pick<Query, "queryKey" | "state">) {
+function isNetworkDisplay(query: Pick<Query, "queryKey" | "state">) {
   const [kind, group, part] = query.queryKey;
   if (kind === QueryKey.CHAIN_IDENTITY) {
     if (group === "transactions")

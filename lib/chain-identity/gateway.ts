@@ -1,5 +1,11 @@
 import type { Hex } from "viem";
 import { getChainGatewayUrl } from "./config";
+import {
+  type ChainAnswerHeights,
+  type ChainReadStamp,
+  count,
+  heightsOf,
+} from "./gatewayReadStamp";
 
 /**
  * The public chain gateway: the node's read-and-submit API (drafts, submits,
@@ -194,17 +200,6 @@ export interface ChainTxStatus {
 }
 
 /**
- * The node's heights when it answered, from the stamp on every answer: its
- * head, and its finalized block with that block's time. Null when the
- * answer carried none.
- */
-interface ChainAnswerHeights {
-  readonly headHeight: number | null;
-  readonly finalizedHeight: number | null;
-  readonly finalizedTime: number | null;
-}
-
-/**
  * A transaction as one node sees it: in a block on its chain or in its
  * pool (`tx`), or neither (`tx` null), with that node's heights.
  */
@@ -212,25 +207,6 @@ export interface ChainTxRead {
   readonly tx: ChainTxStatus | null;
   readonly heights: ChainAnswerHeights;
 }
-
-interface ChainReadStamp {
-  readonly at?: string;
-  readonly headHeight?: number;
-  readonly finalizedHeight?: number;
-  readonly time?: number;
-}
-
-const count = (value: unknown): number | null =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : null;
-
-const heightsOf = (read: ChainReadStamp | undefined): ChainAnswerHeights => ({
-  headHeight: count(read?.headHeight),
-  finalizedHeight: count(read?.finalizedHeight),
-  // A read at the finalized side stamps that block's time.
-  finalizedTime: read?.at === "finalized" ? count(read.time) : null,
-});
 
 interface ChainOps {
   readonly ruleVersion: number;
