@@ -168,13 +168,18 @@ describe("ArtOnIpfs", () => {
     expect(mockStore.mock.calls[1]![0].progress).toBe(mockStore.mock.calls[0]![0].progress);
   });
 
-  it("offers a retry before the wallet step if the pin service could not read the full file", async () => {
-    mockStore.mockRejectedValueOnce(new IpfsArtError("node", "the pin request failed (status 502)"));
+  it.each(["status 502", "status 504", "no answer"])("offers a retry before the wallet step after a pin error (%s)", async (reason) => {
+    mockStore.mockRejectedValueOnce(new IpfsArtError("node", `the pin request failed (${reason})`)).mockResolvedValueOnce(pinned(original.bytes));
     show();
     await userEvent.click(screen.getByRole("button", { name: "Store the art" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("You won’t need to upload it again.");
+    expect(screen.getByRole("alert")).toHaveTextContent("If you leave this page or change files, you may need to upload again.");
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(screen.queryByTestId("run")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByTestId("run");
+    expect(mockStore).toHaveBeenCalledTimes(2);
+    expect(mockStore.mock.calls[1]![0].progress).toBe(mockStore.mock.calls[0]![0].progress);
   });
 
   it("shows the upload's own sentence when the upload was refused", async () => {

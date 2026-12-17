@@ -154,6 +154,9 @@ and links to `/transactions`. It is active on every `/transactions` page.
   the sale once the art is ready. If part of the art is missing on chain,
   the artist can finish storing it at `/stream/developers/tools/create`
   with the same file and details.
+  If the IPFS pin request times out, choose **Try again** on the same page
+  with the same file. This reuses the upload. Leaving the page or changing
+  files can require a new upload.
 - Open `Waves` routes:
   use the primary `Waves` row for `/waves`; use `Discover Waves` in the Waves
   panel header or search for `/discover`.

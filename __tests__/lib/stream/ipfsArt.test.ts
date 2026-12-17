@@ -164,8 +164,22 @@ describe("storeArtOnIpfs", () => {
       // The upload is kept for the next try.
       expect(progress.mediaUrl).toBe(MEDIA_URL);
     }
-    mockPost.mockRejectedValue(new Error("offline"));
-    await expect(problemOf(store({}, gateway(PINNED)))).resolves.toBe("failed");
+  });
+
+  it.each([{ status: 408 }, { status: 504 }, { status: 0 }, new Error("offline")])("reuses the published upload after a lost pin response (%p)", async (error) => {
+    mockPost.mockRejectedValueOnce(error);
+    const progress: IpfsArtProgress = {};
+    const fetcher = gateway(PINNED);
+    await expect(problemOf(store(progress, fetcher))).resolves.toBe("node");
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(progress.mediaUrl).toBe(MEDIA_URL);
+    expect(progress.pin).toBeUndefined();
+    await expect(store(progress, fetcher)).resolves.toMatchObject({ sha256: sha256(PINNED) });
+    expect(mockUpload).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledTimes(2);
+    for (const [request] of mockPost.mock.calls) {
+      expect(request.body).toEqual({ media_url: MEDIA_URL });
+    }
   });
 
   it("names the upload's refusals, and passes on the upload's own sentence", async () => {

@@ -9,6 +9,7 @@ created: 2026-06-19
 
 The `stream.collection` record covers creating a Sepolia work, choosing
 storage, checking a pinned image and linking its address after the sale starts.
+It explains when retrying a pin can reuse the upload on the open page.
 
 The `waves.leaderboard` record covers phone action placement. Approval rules sits
 beside the first status row, and the footer holds the available create and My

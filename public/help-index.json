@@ -1226,6 +1226,7 @@
         "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
         "Open Approved works waiting for a sale at /stream/developers/tools to review a work before its sale starts. Anyone can start the sale once the work is ready. If part of the art is missing on chain, the artist can finish storing it with the same file and details at /stream/developers/tools/create.",
         "The create page shows how many signatures and transactions remain. If the page loses track of a transaction, check its status in your wallet before trying again.",
+        "If 6529 cannot confirm an IPFS pin, choose Try again on the same page with the same file to reuse the upload. Leaving the page or changing files may require a new upload.",
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
         "Stream opens on Sepolia r13 unless you chose another instance in this browser. If a work link offers See it on r12, use that button to switch to r12 and open the work in the developer tools. Choose Back to r13 to return.",
         "Why this many explains how an edition sale picks the count. With a zero margin, the count that raises the most ETH wins. The largest count wins a tie. With a positive margin, a larger count can win within the stated percentage of the best revenue.",

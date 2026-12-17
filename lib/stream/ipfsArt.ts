@@ -75,9 +75,11 @@ const PIN_PROBLEMS: Readonly<Record<number, IpfsArtProblem>> = {
   401: "signIn",
   403: "noProfile",
   404: "notAvailable",
+  408: "node",
   413: "tooLarge",
   429: "refused",
   502: "node",
+  504: "node",
 };
 
 async function pin(mediaUrl: string, signal: AbortSignal | undefined): Promise<ApiDropMediaIpfsPinResponse> {
@@ -91,7 +93,8 @@ async function pin(mediaUrl: string, signal: AbortSignal | undefined): Promise<A
   } catch (error) {
     if (signal?.aborted) throw error;
     const status = getStructuredApiErrorStatus(error);
-    const problem = (status === undefined ? undefined : PIN_PROBLEMS[status]) ?? "failed";
+    // A lost response can follow a successful pin. Keep the published upload for a retry.
+    const problem = status === undefined || status === 0 ? "node" : (PIN_PROBLEMS[status] ?? "failed");
     const answered = status === undefined ? "no answer" : `status ${status}`;
     throw new IpfsArtError(problem, `the pin request failed (${answered})`);
   }
