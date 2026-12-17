@@ -2,6 +2,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { installSectionTrackingFixture } from "../support/sectionTrackingFixture";
+import {
+  routeAppKitConnectorImages,
+  routeAppKitHostedReads,
+} from "../support/appKitHostedReads";
 import { installLocalCountryCheck } from "../support/localCountryCheck";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 
@@ -1828,14 +1832,26 @@ test("guest Orders restores focus on keyboard and pointer dismissal", async ({
   baseURL,
 }) => {
   const mutations = await mockCatalog(page);
-  await page.routeWebSocket("**/*", (socket) => socket.close());
+  // Keep the dev server's own hydration channel available. Wallet and
+  // remote sockets stay offline for both keyboard and pointer activation.
+  const local = new URL(baseURL!);
+  await page.routeWebSocket(
+    (url) =>
+      url.protocol !== "ws:" ||
+      url.host !== local.host ||
+      url.pathname !== "/_next/webpack-hmr",
+    (socket) => socket.close()
+  );
   await page.route("**/*", async (route) => {
-    if (new URL(route.request().url()).origin !== new URL(baseURL!).origin) {
+    if (new URL(route.request().url()).origin !== local.origin) {
       await route.abort("blockedbyclient");
       return;
     }
     await route.fallback();
   });
+  await installLocalCountryCheck(page, baseURL);
+  await routeAppKitHostedReads(page);
+  await routeAppKitConnectorImages(page);
   await page.goto("/collect/orders", { waitUntil: "domcontentloaded" });
   const trigger = page.getByRole("main").getByRole("button", {
     name: "Connect wallet",
