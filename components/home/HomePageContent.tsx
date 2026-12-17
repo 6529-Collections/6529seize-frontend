@@ -1,6 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
+import { isDesktopApp } from "@/helpers/desktop-shell";
+import { watchHomeIndicators } from "./watchHomeIndicators";
 import { ErrorBoundary } from "react-error-boundary";
 import { useNowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -43,6 +46,13 @@ function HomePageSections({ initialDrop }: HomePageContentProps) {
     connectionState !== "initializing" &&
     connectionState !== "connecting" &&
     !hasValidWalletAuth;
+
+  useEffect(() => {
+    if (isDesktopApp() && rootRef.current) {
+      return watchHomeIndicators(rootRef.current);
+    }
+    return undefined;
+  }, [rootRef]);
 
   return (
     <div
