@@ -511,18 +511,31 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       overview.getByRole("button", { name: "Refresh balance", exact: true })
     ).toHaveCount(0);
     await expect(page.getByRole("switch")).toHaveCount(0);
-    await overview
-      .getByRole("button", { name: "Forecast use", exact: true })
-      .click();
-    await expect(
-      page
-        .getByRole("tooltip")
-        .getByText(
-          "Projected from current eligibility, settings, balance, and the published Meme schedule.",
-          { exact: true }
-        )
-    ).toBeVisible();
+    const forecast = overview.getByRole("button", {
+      name: "Forecast use",
+      exact: true,
+    });
+    const basis = page
+      .getByRole("tooltip")
+      .getByText(
+        "Projected from current eligibility, settings, balance, and the published Meme schedule.",
+        { exact: true }
+      );
+    await forecast.click();
+    await expect(basis).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(basis).toBeHidden();
+    if (testInfo.project.use.hasTouch) {
+      const heading = overview.getByRole("heading", {
+        name: "Not set up",
+        exact: true,
+      });
+      await heading.tap();
+      await forecast.tap();
+      await expect(basis).toBeVisible();
+      await heading.tap();
+      await expect(basis).toBeHidden();
+    }
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(
       page,
