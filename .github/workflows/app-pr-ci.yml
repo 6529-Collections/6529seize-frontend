@@ -1206,9 +1206,10 @@ jobs:
             ${{ runner.os }}-node22-pr-production-nextjs-${{ hashFiles('pnpm-lock.yaml', 'package.json', 'next.config.ts', 'tsconfig*.json', 'postcss.config.*', 'tailwind.config.*') }}-
             ${{ runner.os }}-node22-pr-production-nextjs-
 
-      # build:ci runs the OpenAPI generator, which downloads its jar from
-      # Maven Central when the jar is missing. Keep the jar between runs; on a
-      # cache miss the generator downloads it as before.
+      # build:ci runs the OpenAPI generator, which needs its jar from Maven
+      # Central. Keep the jar between runs. On a cache miss, fetch it through
+      # the same CLI before the build, and retry with growing waits when Maven
+      # Central rate-limits the runner or times out.
       - name: Locate the OpenAPI generator jar
         id: openapi_generator_jar
         if: matrix.lane == 'build'
@@ -1226,6 +1227,27 @@ jobs:
         with:
           path: ${{ steps.openapi_generator_jar.outputs.path }}
           key: ${{ runner.os }}-openapi-generator-cli-${{ steps.openapi_generator_jar.outputs.version }}
+
+      - name: Fetch the OpenAPI generator jar
+        if: matrix.lane == 'build'
+        run: |
+          set -euo pipefail
+          jar="$(node -p 'const path = require("path"); path.join(require("fs").realpathSync("node_modules/@openapitools/openapi-generator-cli"), "versions", require("./openapitools.json")["generator-cli"].version + ".jar")')"
+          attempt=1
+          until timeout 90 ./bin/6529 exec openapi-generator-cli version; do
+            if [ -f "$jar" ]; then
+              echo "::error::The OpenAPI generator jar is present but the generator CLI failed. Not retrying, since this is not a download failure."
+              exit 1
+            fi
+            if [ "$attempt" -ge 5 ]; then
+              echo "::error::Could not download the OpenAPI generator jar after $attempt attempts."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "::warning::OpenAPI generator jar download failed on attempt $attempt of 5. Retrying in $delay seconds."
+            sleep "$delay"
+            attempt=$((attempt + 1))
+          done
 
       - name: Build production profile
         if: matrix.lane == 'build'

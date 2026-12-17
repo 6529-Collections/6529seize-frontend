@@ -285,8 +285,13 @@ jobs:
       - name: Fetch the OpenAPI generator jar
         run: |
           set -euo pipefail
+          jar="$(node -p 'const path = require("path"); path.join(require("fs").realpathSync("node_modules/@openapitools/openapi-generator-cli"), "versions", require("./openapitools.json")["generator-cli"].version + ".jar")')"
           attempt=1
-          until timeout 180 ./bin/6529 exec openapi-generator-cli version; do
+          until timeout 90 ./bin/6529 exec openapi-generator-cli version; do
+            if [ -f "$jar" ]; then
+              echo "::error::The OpenAPI generator jar is present but the generator CLI failed. Not retrying, since this is not a download failure."
+              exit 1
+            fi
             if [ "$attempt" -ge 5 ]; then
               echo "::error::Could not download the OpenAPI generator jar after $attempt attempts."
               exit 1
