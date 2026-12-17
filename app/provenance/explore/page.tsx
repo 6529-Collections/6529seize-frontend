@@ -8,13 +8,21 @@ import ProvenanceNav from "../_components/ProvenanceNav";
 import { H1 } from "../_components/ui";
 import RegistryExplorer from "./_components/RegistryExplorer";
 
-export const metadata: Metadata = getAppMetadata(
+const explorerMetadata = getAppMetadata(
   {
     title: t(DEFAULT_LOCALE, "provenance.explorer.title"),
     description: t(DEFAULT_LOCALE, "provenance.explorer.description"),
   },
   { canonicalPath: "/provenance/explore" }
 );
+
+export const metadata: Metadata = {
+  ...explorerMetadata,
+  alternates: {
+    ...explorerMetadata.alternates,
+    types: { "application/json": "/provenance/registries.v1.json" },
+  },
+};
 
 interface ExplorePageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
