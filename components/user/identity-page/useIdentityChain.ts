@@ -17,11 +17,6 @@ import {
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
 import { expectedNetworkId } from "@/lib/chain-identity/operation";
-import {
-  readValidators,
-  validatorRouteMissing,
-  validatorSummary,
-} from "@/lib/identity-page/validatorActivity";
 import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { primaryWalletOf, walletsOf } from "@/lib/identity-page/wallets";
 
@@ -94,6 +89,9 @@ export function useIdentityValidators(
     ],
     queryFn: async ({ signal }) => {
       if (!principal) throw new Error("Missing validator principal");
+      const { readValidators, validatorRouteMissing, validatorSummary } =
+        await import("@/lib/identity-page/validatorActivity");
+      if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
       try {
         return validatorSummary(
           await readValidators(principal, signal, "head")

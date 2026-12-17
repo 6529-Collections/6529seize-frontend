@@ -76,7 +76,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 7. Actions depend on viewer context:
    - own profile with a handle and a confirmed direct session: desktop layouts
      show `Edit` beside `Preferences`, opening Profile cover, Profile picture,
-     Profile name, Classification, and About statement together
+     Profile name, Classification, and About statement together. The desktop editor loads when you select `Edit`. If it fails to open, select `Edit` again.
    - smaller layouts keep the circular `Edit profile` action, opening a field
      menu and then the selected editor; no active proxy can edit
    - `Preferences` remains a distinct owner action for privacy, direct-message,

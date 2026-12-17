@@ -462,7 +462,9 @@ async function settle(page: Page) {
   await expect(page.getByRole("main").locator("#profile-heading")).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.locator("[data-identity-coming]")).toHaveCount(0);
+  await expect(
+    page.getByRole("main").locator("[data-identity-coming]")
+  ).toHaveCount(0);
   await expect(page.getByTestId("identity-move-notice")).toHaveCount(0);
   await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
     timeout: 30_000,
@@ -668,7 +670,10 @@ for (const width of WIDTHS) {
                   .locator('section[aria-labelledby="profile-heading"]');
                 await expect(header).toHaveCount(1);
                 await expect(header).not.toContainText("xTDH");
-                const ticks = header
+                const ticks = page
+                  .getByRole("main")
+                  .last()
+                  .locator('section[aria-labelledby="profile-heading"]')
                   .locator("[data-level-ruler] [data-level-tick] text")
                   .filter({ hasText: /\d/ });
                 await expect(ticks.first()).toBeVisible();
@@ -738,9 +743,10 @@ for (const width of WIDTHS) {
                       .getByRole("main")
                       .locator('[data-identity-tab="wallets"]');
                     if (scenario.gateway === "down") {
-                      const failure = panel.locator(
-                        '[data-own-tools-state="error"]'
-                      );
+                      const failure = page
+                        .getByRole("main")
+                        .locator('[data-identity-tab="wallets"]')
+                        .locator('[data-own-tools-state="error"]');
                       await expect(failure.getByRole("alert")).toContainText(
                         "Couldn't reach the 6529 Network, so you can't change your identity here right now.",
                         { timeout: 30_000 }
@@ -749,7 +755,10 @@ for (const width of WIDTHS) {
                         failure.getByRole("button", { name: "Try again" })
                       ).toBeVisible();
                     } else {
-                      const line = panel.locator("[data-manage-wallets-line]");
+                      const line = page
+                        .getByRole("main")
+                        .locator('[data-identity-tab="wallets"]')
+                        .locator("[data-manage-wallets-line]");
                       await expect(line).toContainText(
                         "northlight isn't on the 6529 Network yet, and this wallet isn't in any identity there."
                       );
@@ -918,23 +927,27 @@ for (const width of WIDTHS) {
       await seedSignedOut(context);
       await page.goto(`/${north.handle}`, { timeout: 180_000 });
       await settle(page);
-      const diagram = page.locator("[data-profile-level]");
+      const diagram = page.getByRole("main").locator("[data-profile-level]");
       await expect(diagram).toHaveCSS("overflow-wrap", "anywhere");
-      await expect(page.locator("[data-network-links]")).toContainText(
-        "16 wallets"
-      );
+      await expect(
+        page.getByRole("main").locator("[data-network-links]")
+      ).toContainText("16 wallets");
       await expect(
         diagram.getByText("Level 134", { exact: true })
       ).toBeVisible();
       // Exercise an unbroken name at the same font and in the same heading.
       await page
+        .getByRole("main")
         .locator("#profile-heading span")
         .first()
         .evaluate((node) => {
           node.textContent = "northlight".repeat(6);
         });
       await expectNoHorizontalOverflow(page);
-      const headingBox = await page.locator("#profile-heading").boundingBox();
+      const headingBox = await page
+        .getByRole("main")
+        .locator("#profile-heading")
+        .boundingBox();
       const diagramBox = await diagram.boundingBox();
       if (!headingBox || !diagramBox)
         throw new Error("Missing header geometry");
@@ -955,8 +968,10 @@ for (const width of WIDTHS) {
         await page.evaluate(() => {
           document.documentElement.dir = "rtl";
         });
-        const header = page.locator("#profile-heading");
-        await header
+        const header = page.getByRole("main").locator("#profile-heading");
+        await page
+          .getByRole("main")
+          .locator("#profile-heading")
           .locator("span")
           .first()
           .evaluate((node) => {
@@ -1081,7 +1096,7 @@ test.describe("at 320", () => {
 
     await page.goto(`/${north.handle}`, { timeout: 240_000 });
     await settle(page);
-    return page.locator("[data-profile-level]");
+    return page.getByRole("main").locator("[data-profile-level]");
   }
 
   test("a different REP in the same level hides only the comparison", async ({
@@ -1090,16 +1105,21 @@ test.describe("at 320", () => {
     baseURL,
   }) => {
     const scale = await visitProfile(page, context, baseURL, "different-rep");
-    await expect(page.locator("[data-network-links]")).toContainText(
-      "3 wallets"
-    );
+    await expect(
+      page.getByRole("main").locator("[data-network-links]")
+    ).toContainText("3 wallets");
     await expect(scale.getByText("Level 134", { exact: true })).toBeVisible();
-    await expect(scale.locator("[data-level-ruler]")).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("main")
+        .locator("[data-profile-level]")
+        .locator("[data-level-ruler]")
+    ).toHaveCount(0);
     await expect(scale).not.toContainText("TDH + REP");
     await expect(scale.getByRole("button")).toHaveCount(0);
-    await expect(page.locator("[data-profile-stats]")).toContainText(
-      "4,952,507"
-    );
+    await expect(
+      page.getByRole("main").locator("[data-profile-stats]")
+    ).toContainText("4,952,507");
     await expectNoHorizontalOverflow(page);
   });
 
@@ -1113,9 +1133,16 @@ test.describe("at 320", () => {
       baseURL,
     }) => {
       const scale = await visitProfile(page, context, baseURL, state);
-      await expect(page.locator("[data-network-links]")).toContainText(count);
-      await expect(scale.locator("[data-level-ruler]")).toBeVisible();
-      const stats = page.locator("[data-profile-stats]");
+      await expect(
+        page.getByRole("main").locator("[data-network-links]")
+      ).toContainText(count);
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator("[data-level-ruler]")
+      ).toBeVisible();
+      const stats = page.getByRole("main").locator("[data-profile-stats]");
       await expect(stats).toBeVisible();
       const top = () =>
         stats.evaluate((node) => node.getBoundingClientRect().top + scrollY);
@@ -1123,9 +1150,19 @@ test.describe("at 320", () => {
         name: "Select a level on the chart",
       });
       await expect(chart).toHaveValue("135");
-      await expect(scale.locator("[data-score-split]")).toBeVisible();
-      const plot = scale.locator("[data-level-ruler]");
-      const svg = plot.locator("svg");
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator("[data-score-split]")
+      ).toBeVisible();
+      const plot = page
+        .getByRole("main")
+        .locator("[data-profile-level]")
+        .locator("[data-level-ruler]");
+      const svg = page
+        .getByRole("main")
+        .locator("[data-profile-level] [data-level-ruler] svg");
       await plot.scrollIntoViewIfNeeded();
       const width = await svg.evaluate(
         (node) => node.getBoundingClientRect().width
@@ -1157,9 +1194,19 @@ test.describe("at 320", () => {
       }, dir);
       await chart.press("ArrowLeft");
       await expect(chart).toHaveValue("134");
-      await expect(scale.locator('[data-level-tick="134"]')).toBeVisible();
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator('[data-level-tick="134"]')
+      ).toBeVisible();
       await scale.getByRole("button", { name: "Total", exact: true }).click();
-      await expect(scale.locator('[data-picked-level="134"]')).toBeVisible();
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator('[data-picked-level="134"]')
+      ).toBeVisible();
       await scale
         .getByRole("button", { name: "Reset chart for Level 134" })
         .click();
@@ -1200,9 +1247,12 @@ test.describe("at 320", () => {
       }
       const before = await top();
       await scale.getByRole("button", { name: "Compare levels" }).click();
-      const explorer = page.locator("[data-level-explorer]");
+      const explorer = page.getByRole("main").locator("[data-level-explorer]");
       await expect(explorer).toHaveCSS("overflow-wrap", "anywhere");
-      const amount = explorer.locator("button span.tw-text-right").first();
+      const amount = explorer
+        .getByRole("button")
+        .locator("span.tw-text-right")
+        .first();
       await expect(amount).toHaveCSS("overflow-wrap", "anywhere");
       const slider = explorer.getByRole("slider");
       await expect(slider).toBeFocused();
@@ -1229,10 +1279,12 @@ test.describe("at 320", () => {
         document.documentElement.dir = "rtl";
       });
       await expect(explorer).toHaveCSS("direction", "rtl");
-      await expect(scale.locator("[data-level-ruler]")).toHaveCSS(
-        "direction",
-        "ltr"
-      );
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator("[data-level-ruler]")
+      ).toHaveCSS("direction", "ltr");
       await expectNoHorizontalOverflow(page);
       await scale.getByRole("button", { name: "Close" }).click();
       await expect(slider).toHaveCount(0);
@@ -1739,12 +1791,16 @@ for (const viewer of ["recipient", "visitor"]) {
     );
     delta = 0;
     root = "ab";
-    const main = page.getByRole("main").last();
+
     for (const [part, size] of [
       ["avatar", 120],
       ["banner", 960],
     ] as const) {
-      const image = main.locator(`[data-profile-${part}] img`).first();
+      const image = page
+        .getByRole("main")
+        .last()
+        .locator(`[data-profile-${part}] img`)
+        .first();
       await expect(image).toBeVisible({ timeout: 15_000 });
       await expect(image).toHaveJSProperty("naturalWidth", size);
       await image.evaluate((node) => {

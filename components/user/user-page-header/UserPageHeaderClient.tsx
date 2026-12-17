@@ -677,7 +677,10 @@ export default function UserPageHeaderClient({
     },
   };
   const editProfileButton = canEdit ? (
-    <UserPageHeaderEditProfileDesktop {...editProfileProps} />
+    <UserPageHeaderEditProfileDesktop
+      key={profile.id ?? profile.primary_wallet}
+      {...editProfileProps}
+    />
   ) : null;
   const mobileEditProfileButton = canEdit ? (
     <>

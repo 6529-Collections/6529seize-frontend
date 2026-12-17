@@ -1098,7 +1098,9 @@ async function settleIdentityPage(page: Page, readsEnd = true) {
   await expect(page.getByRole("main").locator("#profile-heading")).toBeVisible({
     timeout: PAGE_TIMEOUT,
   });
-  await expect(page.locator("[data-identity-coming]")).toHaveCount(0);
+  await expect(
+    page.getByRole("main").locator("[data-identity-coming]")
+  ).toHaveCount(0);
   await expect(page.getByTestId("identity-move-notice")).toHaveCount(0);
   if (readsEnd) {
     await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
@@ -1159,7 +1161,7 @@ async function expectMoveNoticeLink(
   linked: boolean,
   name: string = MOVE_LINK
 ): Promise<string[]> {
-  const notice = page.locator("[data-identity-setup]");
+  const notice = page.getByRole("main").locator("[data-identity-setup]");
   if (linked) {
     await expect(notice.and(page.getByRole("link", { name }))).toHaveAttribute(
       "href",
