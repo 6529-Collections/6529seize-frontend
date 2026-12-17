@@ -98,8 +98,32 @@ jest.mock(
   "@/components/user/subscriptions/UserPageSubscriptionsUpcoming",
   () => ({
     __esModule: true,
-    default: ({ memes_subscriptions, loading, error }: any) => (
+    default: ({
+      memes_subscriptions,
+      loading,
+      error,
+      refresh,
+      details,
+      eligibilityBlocked,
+    }: {
+      memes_subscriptions?: { eligibility_count?: number }[];
+      loading: boolean;
+      error?: boolean;
+      details?: { subscription_eligibility_count: number };
+      eligibilityBlocked?: boolean;
+      refresh: (scope: "eligibility") => void;
+    }) => (
       <div data-testid="subscriptions-upcoming">
+        <button
+          onClick={() => refresh("eligibility")}
+          disabled={eligibilityBlocked}
+        >
+          Refresh eligibility
+        </button>
+        <span data-testid="limits">
+          {details?.subscription_eligibility_count}/
+          {memes_subscriptions?.[0]?.eligibility_count}
+        </span>
         Upcoming Component - Memes: {memes_subscriptions?.length || 0}, Loading:{" "}
         {loading ? "true" : "false"}, Error: {error ? "true" : "false"}
       </div>
@@ -205,6 +229,77 @@ describe("UserPageSubscriptions", () => {
       } else {
         expect(retry).not.toBeInTheDocument();
       }
+    }
+  );
+
+  it.each([true, false])(
+    "keeps the card 4 estimate in settings while ownership catches up (card 3 visible: %s)",
+    async (mintDay) => {
+      mockIsMintingToday.mockReturnValue(mintDay);
+      mockCommonApiFetch.mockImplementation(async ({ endpoint }) => {
+        if (endpoint.includes("/details/"))
+          return { subscription_eligibility_count: 5 };
+        if (!endpoint.includes("/upcoming-memes/")) return [];
+        const third = {
+          token_id: 597,
+          eligibility_count: 10,
+          eligibility_is_estimate: false,
+        };
+        const fourth = {
+          token_id: 598,
+          eligibility_count: 5,
+          eligibility_is_estimate: true,
+        };
+        return mintDay ? [third, fourth] : [fourth];
+      });
+      renderWithAuth(<UserPageSubscriptions profile={mockProfile} />, {
+        connectedProfile: mockProfile,
+      });
+      expect(await screen.findByText("Estimated x5")).toBeInTheDocument();
+    }
+  );
+
+  it.each(["details", "upcoming-memes"])(
+    "retries both uncached reads when %s fails after a quantity rejection",
+    async (failedRead) => {
+      let failed = false;
+      const ids: string[] = [];
+      mockCommonApiFetch.mockImplementation(async ({ endpoint, params }) => {
+        const details = endpoint.includes("/details/");
+        if (!details && !endpoint.includes("/upcoming-memes/")) return [];
+        const id =
+          params?.["refresh"] ??
+          new URLSearchParams(endpoint.split("?")[1]).get("refresh");
+        if (id) {
+          ids.push(String(id));
+          if (!failed && endpoint.includes(`/${failedRead}/`)) {
+            failed = true;
+            throw new Error("Read unavailable");
+          }
+        }
+        const limit = id ? 5 : 10;
+        return details
+          ? { subscription_eligibility_count: limit }
+          : [{ eligibility_count: limit }];
+      });
+      renderWithAuth(<UserPageSubscriptions profile={mockProfile} />, {
+        connectedProfile: mockProfile,
+      });
+      const user = userEvent.setup();
+      await screen.findByText("10/10");
+      const edit = screen.getByRole("button", { name: "Refresh eligibility" });
+      await user.click(edit);
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      expect(edit).toBeDisabled();
+      await user.click(retry);
+      await screen.findByText("5/5");
+      expect(edit).toBeEnabled();
+      expect(ids).toHaveLength(4);
+      expect(ids[0]).toBe(ids[1]);
+      expect(ids[2]).toBe(ids[3]);
+      expect(ids[2]).not.toBe(ids[0]);
+      expect(mockCoverageRefetch).toHaveBeenCalledTimes(2);
+      expect(commonApi.commonApiPost).not.toHaveBeenCalled();
     }
   );
 

@@ -60,6 +60,20 @@ describe("Edition Preference", () => {
     post.mockResolvedValue({ subscribe_all_editions: true });
   });
 
+  it("marks the single card 4 limit as an estimate until ownership catches up", () => {
+    renderWithAuth(
+      <EditionPreference
+        profileKey="test-key"
+        details={{ ...details, subscription_eligibility_count: 5 }}
+        readonly
+        estimatedEligibility={5}
+        refresh={jest.fn()}
+      />
+    );
+    expect(screen.getByText("Estimated x5")).toBeVisible();
+    expect(screen.queryByText("Eligibility x5")).not.toBeInTheDocument();
+  });
+
   it.each([
     [2, 5, "Cards 2–3 x10 · Card 4 onward est. x5"],
     [3, 4, "Card 3 x10 · Card 4 onward est. x4"],

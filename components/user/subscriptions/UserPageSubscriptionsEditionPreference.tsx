@@ -19,6 +19,7 @@ export default function UserPageSubscriptionsEditionPreference(
     refresh: () => void;
     layout?: "row" | "inline";
     error?: boolean | undefined;
+    estimatedEligibility?: number | null | undefined;
   }>
 ) {
   const locale = useBrowserLocale();
@@ -38,6 +39,14 @@ export default function UserPageSubscriptionsEditionPreference(
     "subscriptions.settings.eligibilityBadge",
     { count }
   );
+  if (props.estimatedEligibility !== undefined && !rollover) {
+    eligibilityNote =
+      props.estimatedEligibility === null
+        ? t(locale, "subscriptions.upcoming.eligibilityPending")
+        : t(locale, "subscriptions.upcoming.estimatedEligibility", {
+            count: formatInteger(locale, props.estimatedEligibility),
+          });
+  }
   if (rollover) {
     const lastOpeningCard = rollover.next_card_position === 3;
     const values = {

@@ -187,11 +187,17 @@ export default function UserPageSubscriptions(
       });
   }
 
-  const fetchSubscriptionData = (): void => {
-    setEligibilityRefreshProfile(undefined);
-    fetchDetails();
+  function fetchEligibility(fresh = false) {
+    // The API cache includes query parameters. Retry both reads with a new key.
+    const refreshId = fresh ? crypto.randomUUID() : undefined;
+    setEligibilityRefreshProfile(fresh ? profileKey : undefined);
+    fetchDetails(refreshId);
+    fetchMemeSubscriptions(refreshId);
+  }
+
+  const fetchSubscriptionData = (fresh = false): void => {
+    fetchEligibility(fresh);
     fetchAirdropAddress();
-    fetchMemeSubscriptions();
   };
 
   const refresh = (scope?: "eligibility"): void => {
@@ -200,11 +206,7 @@ export default function UserPageSubscriptions(
     }
     void coverageQuery.refetch();
     if (scope === "eligibility") {
-      // Both API releases key their Redis responses by URL, including the query.
-      const refreshId = crypto.randomUUID();
-      setEligibilityRefreshProfile(profileKey);
-      fetchDetails(refreshId);
-      fetchMemeSubscriptions(refreshId);
+      fetchEligibility(true);
       return;
     }
     void history.refresh();
@@ -225,6 +227,14 @@ export default function UserPageSubscriptions(
     return <></>;
   }
 
+  const eligibilityFailed =
+    isEligibilityRefresh &&
+    (!!fetchErrors["upcoming"] || !!fetchErrors["details"]);
+  // On mint day the first row can be the closed third card.
+  const [first, second] = memeSubscriptions;
+  const next =
+    first?.eligibility_count !== undefined && isMintingToday() ? second : first;
+
   return (
     <div className="tw-relative tw-flex tw-min-w-0 tw-flex-col tw-gap-8 tw-pb-12 md:tw-gap-10">
       <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3">
@@ -233,7 +243,8 @@ export default function UserPageSubscriptions(
             Object.values(fetchErrors).some(Boolean) || history.isError
           }
           onRetry={() => {
-            fetchSubscriptionData();
+            fetchSubscriptionData(isEligibilityRefresh);
+            if (isEligibilityRefresh) void coverageQuery.refetch();
             void history.refresh();
           }}
           show={false}
@@ -330,11 +341,9 @@ export default function UserPageSubscriptions(
               refresh={refresh}
               loading={fetchingMemeSubscriptions && !isEligibilityRefresh}
               eligibilityBlocked={
-                isEligibilityRefresh &&
-                (fetchingMemeSubscriptions ||
-                  fetchingDetails ||
-                  !!fetchErrors["upcoming"] ||
-                  !!fetchErrors["details"])
+                eligibilityFailed ||
+                (isEligibilityRefresh &&
+                  (fetchingMemeSubscriptions || fetchingDetails))
               }
               error={fetchErrors["upcoming"]}
               detailsError={fetchErrors["details"]}
@@ -347,6 +356,11 @@ export default function UserPageSubscriptions(
               details={details}
               readonly={!isConnectedAccount}
               refresh={refresh}
+              estimatedEligibility={
+                next?.eligibility_is_estimate
+                  ? next.eligibility_count
+                  : undefined
+              }
               airdrop={airdropResult}
               fetchingAirdrop={fetchingAirdropAddress}
               detailsError={fetchErrors["details"]}
