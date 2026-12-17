@@ -42,7 +42,7 @@ export function txStateOf(
   }
   switch (tx.status) {
     case "final":
-      return "final";
+      return tx.final === false ? "in_block" : "final";
     case "failed":
       return "failed";
     case "in_block":
@@ -95,12 +95,11 @@ export function failedIsFinal(read: ChainTxRead | null): boolean {
   if (tx?.status !== "failed") {
     return false;
   }
-  if (tx.final === true) {
-    return true;
-  }
+
   const row: unknown = (tx as { readonly row?: unknown }).row;
   const block = isObject(row) && isObject(row["block"]) ? row["block"] : null;
-  if (block?.["final"] === true) {
+  if (tx.final === false || block?.["final"] === false) return false;
+  if (tx.final === true || block?.["final"] === true) {
     return true;
   }
   const blockHeight = block?.["height"];

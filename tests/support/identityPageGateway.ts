@@ -974,6 +974,14 @@ function gatewayReply(
   ) {
     return jsonReply(503, { error: "unavailable" });
   }
+  if (path === "/v1/status")
+    return jsonReply(200, {
+      data: {
+        ready: true,
+        head: { ...READ, network: fixture.networkId },
+        finalized: { height: READ.finalizedHeight, network: fixture.networkId },
+      },
+    });
   // A document's bytes, as the gateway serves them: raw, not in JSON.
   const document = path.startsWith("/v1/docs/")
     ? DOCUMENTS.get(path.slice("/v1/docs/".length))
@@ -1013,6 +1021,12 @@ function gatewayReply(
     return jsonReply(404, {
       read: READ,
       error: { code: notFoundCode(path), message: "nothing at this path" },
+    });
+  }
+  if (path.startsWith("/v1/state/0x0c")) {
+    return jsonReply(200, {
+      read: { ...READ, network: fixture.networkId },
+      data,
     });
   }
   return jsonReply(

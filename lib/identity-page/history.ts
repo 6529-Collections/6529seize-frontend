@@ -27,6 +27,9 @@ function heightOf(value: unknown) {
 export interface HistoryCursor {
   readonly network: Hex;
   readonly after: Hex;
+  readonly root?: Hex;
+  readonly indexRoot?: Hex;
+  readonly indexHeight?: number;
   readonly height: number;
 }
 
@@ -34,12 +37,19 @@ export interface HistoryRow {
   readonly id: Hex;
   readonly source: RecordSource;
   readonly time: number;
-  readonly state: "final" | "failed" | "pending" | "unknown";
+  readonly state:
+    | "final"
+    | "in_block"
+    | "failed"
+    | "refused"
+    | "pending"
+    | "unknown";
   readonly direction: "given" | "received" | null;
   readonly currency: Hex | null;
 }
 
 interface HistoryPage {
+  readonly missing?: boolean;
   readonly rows: readonly HistoryRow[];
   readonly next: HistoryCursor | null;
   readonly partial: boolean;
@@ -48,7 +58,11 @@ interface HistoryPage {
 
 function stateOf(row: Fields, block: Fields): HistoryRow["state"] {
   const ok = fields(row["result"])?.["ok"];
-  if (row["state"] === "failed" || ok === false) return "failed";
+  if (row["state"] === "failed" || ok === false) {
+    return block["final"] === true ? "failed" : "refused";
+  }
+  if (row["state"] === "in_block" && block["final"] === false && ok === true)
+    return "in_block";
   if (row["state"] === "in_block" || block["final"] === false) return "pending";
   if (row["state"] === "final" && block["final"] === true && ok === true)
     return "final";
@@ -59,8 +73,10 @@ function stateOf(row: Fields, block: Fields): HistoryRow["state"] {
 // this read height. A wallet's earlier ratings for another identity must
 // not count as this identity's own ratings.
 function directionOf(source: RecordSource, principal: Hex) {
-  if (source.op !== "RATING_SET") return null;
-  if (source.principal === principal) return "given";
+  if (source.op !== "RATING_SET" && source.op !== "PTDH_RATE") return null;
+  // The proxy submitted PTDH_RATE. Only the grantor gave the rating.
+  if (source.op === "RATING_SET" && source.principal === principal)
+    return "given";
   if (
     asNumber(source.body?.["targetKind"]) === 1 &&
     historyId(source.body?.["target"]) === principal
@@ -108,33 +124,65 @@ function readStamp(envelope: Fields | null, cursor: HistoryCursor | null) {
   const read = fields(envelope?.["read"]);
   const height = heightOf(read?.["height"]);
   const network = historyId(read?.["network"]);
+  const root = historyId(read?.["root"]);
   const expected = cursor?.network ?? expectedNetworkId();
   if (
     height === null ||
     !network ||
     (expected && network !== expected) ||
-    (cursor && height !== cursor.height)
+    (cursor && height !== cursor.height) ||
+    (cursor?.root && root !== cursor.root)
   ) {
     throw new Error("Unexpected history read stamp");
   }
-  return { height, network };
+  return { height, network, ...(root ? { root } : {}) };
 }
 
 export async function readHistory(
   principal: Hex,
   cursor: HistoryCursor | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  expected?: Pick<HistoryCursor, "network" | "height" | "root">
 ): Promise<HistoryPage> {
   const envelope = fields(
     await chainGateway.getIdentityHistory(
       principal,
       cursor?.after,
-      cursor?.height,
+      // At a completed head the wallet and transaction index must agree.
+      expected ? undefined : cursor?.height,
       signal
     )
   );
   const stamp = readStamp(envelope, cursor);
+  if (
+    expected &&
+    (stamp.height !== expected.height ||
+      stamp.root !== expected.root ||
+      stamp.network !== expected.network)
+  ) {
+    throw new Error("Identity and history are from different blocks");
+  }
   const data = fields(envelope?.["data"]);
+  const asOf = fields(data?.["asOf"]);
+  const indexRoot = historyId(asOf?.["root"]);
+  const indexHeight = heightOf(asOf?.["height"]);
+  // Older gateways publish only the index height. If a root is supplied,
+  // it must match too, even when a replacement kept the same height.
+  if (
+    expected &&
+    (indexHeight !== expected.height ||
+      (asOf && "root" in asOf && indexRoot !== expected.root))
+  ) {
+    throw new Error("History index no longer matches this identity");
+  }
+  // The read pins the wallets. The transaction index can still change
+  // independently. Never append a page from another version of that index.
+  if (
+    (cursor?.indexRoot && indexRoot !== cursor.indexRoot) ||
+    (cursor?.indexHeight !== undefined && indexHeight !== cursor.indexHeight)
+  ) {
+    throw new Error("Transaction history changed while paging");
+  }
   const values = data?.["transactions"];
   if (
     !data ||
@@ -159,7 +207,12 @@ export async function readHistory(
     data["more"] === true &&
     after &&
     after === historyId(fields(values.at(-1))?.["id"])
-      ? { ...stamp, after }
+      ? {
+          ...stamp,
+          after,
+          ...(indexRoot ? { indexRoot } : {}),
+          ...(indexHeight !== null ? { indexHeight } : {}),
+        }
       : null;
   const end = data["more"] === false && envelope?.["next"] === null;
   return {
@@ -181,7 +234,14 @@ export function historyView(pages: readonly HistoryPage[]) {
   for (const page of pages) {
     from = Math.max(from, page.from ?? 0);
     for (const row of page.rows) {
-      if (!rows.has(row.id)) rows.set(row.id, row);
+      const previous = rows.get(row.id);
+      if (
+        !previous ||
+        (previous.state !== "final" &&
+          previous.state !== "failed" &&
+          (row.state === "final" || row.state === "failed"))
+      )
+        rows.set(row.id, row);
     }
   }
   const next = pages.at(-1)?.next;

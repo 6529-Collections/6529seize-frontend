@@ -46,19 +46,6 @@ export async function refreshProfileRatingLists(
     readonly rater?: string | null;
   }
 ): Promise<void> {
-  // Every recipient-keyed allowance includes the same rater-global budget.
-  const repRefreshes =
-    matter === "REP"
-      ? [
-          queryClient.invalidateQueries({
-            queryKey: [QueryKey.PROFILE_REP_RATINGS],
-          }),
-          queryClient.invalidateQueries({
-            queryKey: [QueryKey.PROFILE_REP_CATEGORY_CONTRIBUTORS],
-          }),
-          queryClient.invalidateQueries({ queryKey: ["REP_CONTRIBUTORS"] }),
-        ]
-      : [];
   const actor = profileProxy?.created_by;
   const givenAliases = actor
     ? [actor.id, actor.handle, actor.primary_address]
@@ -79,7 +66,6 @@ export async function refreshProfileRatingLists(
   // A save can move recipients between offset pages in either sort order.
   // Return to page one rather than replaying all loaded pages.
   await Promise.all([
-    ...repRefreshes,
     queryClient.resetQueries({
       queryKey: [QueryKey.PROFILE_RATING_LIST, { matter, direction: "given" }],
       predicate: (query) => matchesIdentity(query, given),

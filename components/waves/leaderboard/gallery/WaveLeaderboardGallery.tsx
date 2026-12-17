@@ -1,5 +1,6 @@
 "use client";
 
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import React, { useMemo } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -114,13 +115,26 @@ export const WaveLeaderboardGallery: React.FC<WaveLeaderboardGalleryProps> = ({
   const { votingDrop, openVotingModal, closeVotingModal } =
     useWaveLeaderboardVotingModal(dropsWithMedia, scrollContainerRef);
 
+  const preview =
+    Boolean(wave.chain_id) &&
+    !additionalActionOnly &&
+    minPrice === undefined &&
+    maxPrice === undefined;
+  const pending = preview ? (
+    <PendingDecisionEntries waveId={wave.id} listed={drops} />
+  ) : null;
   if (isFetching && dropsWithMedia.length === 0) {
-    return (
+    const loading = (
       <div className="tw-flex tw-h-32 tw-items-center tw-justify-center">
         <output className="tw-block tw-text-sm tw-text-iron-500">
           {t(locale, "waves.leaderboard.loading")}
         </output>
       </div>
+    );
+    return preview ? (
+      <PendingDecisionEntries waveId={wave.id} listed={drops} empty={loading} />
+    ) : (
+      loading
     );
   }
 
@@ -134,7 +148,7 @@ export const WaveLeaderboardGallery: React.FC<WaveLeaderboardGalleryProps> = ({
         />
       );
     }
-    return (
+    const empty = (
       <output className="tw-block tw-p-6 tw-text-sm tw-font-light tw-text-iron-500">
         {t(
           locale,
@@ -144,10 +158,16 @@ export const WaveLeaderboardGallery: React.FC<WaveLeaderboardGalleryProps> = ({
         )}
       </output>
     );
+    return preview ? (
+      <PendingDecisionEntries waveId={wave.id} listed={drops} empty={empty} />
+    ) : (
+      empty
+    );
   }
 
   return (
     <>
+      {pending}
       {isError && !isFetchNextPageError && !isFetchPreviousPageError && (
         <WaveLeaderboardError
           hasEntries

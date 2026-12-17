@@ -1,3 +1,5 @@
+import { isCanonicalDisplayEndpoint } from "./canonical-display-endpoint";
+import { reportDisplayResponse } from "./display-response";
 import { publicEnv } from "@/config/env";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { countApiRequest } from "@/services/analytics/telemetry/collector";
@@ -418,7 +420,15 @@ const executeApiRequest = async <T>({
       return handleApiError(res, errorMode);
     }
 
-    return await parseApiResponse<T>(res, url, parseJson);
+    const data = await parseApiResponse<T>(res, url, parseJson);
+    if (
+      method === "GET" &&
+      typeof window !== "undefined" &&
+      res.headers instanceof Headers
+    ) {
+      reportDisplayResponse(url, res.headers.get("X-6529-Display"));
+    }
+    return data;
   } catch (error) {
     status = getErrorStatus(status, error);
     throw normalizeFetchError(error, url);
@@ -476,7 +486,10 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
     ),
     signal: param.signal,
     errorMode: param.errorMode ?? "legacy-string",
-    cache: param.cache,
+    cache:
+      typeof window !== "undefined" && isCanonicalDisplayEndpoint(param.endpoint)
+        ? "no-store"
+        : param.cache,
   });
 };
 

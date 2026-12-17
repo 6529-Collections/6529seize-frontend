@@ -1,0 +1,156 @@
+import type {
+  Query,
+  QueryCacheNotifyEvent,
+  QueryClient,
+} from "@tanstack/react-query";
+import { publicEnv } from "@/config/env";
+import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { isNetworkDisplay } from "./canonicalDisplayQueries";
+
+const SAMPLE_MS = 2_000;
+
+type Stamp = {
+  readonly network?: string;
+  readonly height?: number;
+  readonly root?: string;
+};
+type Status =
+  | {
+      readonly ready?: boolean;
+      readonly head?: Stamp | null;
+      readonly finalized?: Stamp | null;
+    }
+  | undefined;
+type Read = (signal: AbortSignal) => Promise<Status>;
+
+function headKey(status: Status) {
+  const head = status?.head;
+  const expected = publicEnv.NEXT_PUBLIC_CHAIN_NETWORK_ID?.trim().toLowerCase();
+  if (
+    status?.ready !== true ||
+    !head ||
+    !Number.isSafeInteger(head.height) ||
+    (head.height ?? -1) < 0 ||
+    typeof head.network !== "string" ||
+    !/^0x[0-9a-f]{64}$/i.test(head.network) ||
+    (expected && head.network.toLowerCase() !== expected) ||
+    typeof head.root !== "string" ||
+    !/^0x[0-9a-f]{64}$/i.test(head.root)
+  )
+    return null;
+  return [
+    head.network,
+    head.height,
+    head.root,
+    status.finalized?.height,
+    status.finalized?.root,
+  ].join(":");
+}
+
+// A denied preview stays hidden. Only a changed stamp, viewer or explicit
+// refresh should retry it. Transient failures still use the normal recovery.
+function retryDisplay(query: Query) {
+  const { error, status } = query.state;
+  if (status !== "error") return false;
+  if (
+    query.meta?.["sitePreview"] !== true ||
+    typeof error !== "object" ||
+    error === null ||
+    !("status" in error)
+  )
+    return true;
+  return error.status !== 401 && error.status !== 403 && error.status !== 404;
+}
+
+async function readHead(signal: AbortSignal) {
+  const { chainGateway } = await import("@/lib/chain-identity/gateway");
+  return chainGateway.getStatus(signal);
+}
+
+/** Watch only visible, active reads. A replacement block can have the same height.
+ * Reread complete server snapshots so a reorg removes effects, including a
+ * rating by someone else. No receipt or browser clock authorizes an action. */
+export function followCanonicalDisplay(
+  client: QueryClient,
+  read: Read = readHead
+) {
+  if (!getChainGatewayUrl()) return;
+  const cache = client.getQueryCache();
+  const controller = new AbortController();
+  const { signal } = controller;
+  let previous: string | null = null;
+  let pending = false;
+  const dirty = new WeakSet<Query>();
+  // A mounted sibling can observe a rollback while a fresh cached tab is
+  // closed. Remember the last stamp observed for each active query.
+  const observed = new WeakMap<QueryCacheNotifyEvent["query"], string>();
+  const unsubscribe = cache.subscribe((event) => {
+    if (
+      previous !== null &&
+      event.type === "updated" &&
+      event.action.type === "fetch"
+    )
+      observed.set(event.query, previous);
+  });
+  const paused = () => signal.aborted || document.hidden;
+  const tick = async () => {
+    if (paused() || pending) return;
+    const active = cache.findAll({
+      type: "active",
+      predicate: isNetworkDisplay,
+    });
+    if (!active.length) {
+      previous = null;
+      return;
+    }
+    pending = true;
+    try {
+      const stamp = headKey(await read(signal));
+      if (!stamp || paused()) return;
+      const changed = stamp !== previous;
+      previous = stamp;
+      const targets = cache.findAll({
+        type: "active",
+        predicate: isNetworkDisplay,
+      });
+      const refresh = new Set<Query>();
+      for (const q of targets) {
+        const last = observed.get(q);
+        observed.set(q, stamp);
+        if (
+          !changed &&
+          (last === stamp || (last === undefined && q.state.status === "error")) &&
+          !dirty.has(q) &&
+          !retryDisplay(q)
+        )
+          continue;
+        if (q.state.fetchStatus !== "idle") {
+          dirty.add(q);
+          continue;
+        }
+        dirty.delete(q);
+        refresh.add(q);
+      }
+      if (refresh.size)
+        void client.refetchQueries(
+          { type: "active", predicate: (q) => refresh.has(q) },
+          { cancelRefetch: false }
+        );
+    } catch {
+      // A failed status read cannot establish a new block. Keep the last view.
+    } finally {
+      pending = false;
+    }
+  };
+  const onResume = () => {
+    if (!document.hidden) void tick();
+  };
+  document.addEventListener("visibilitychange", onResume);
+  const timer = window.setInterval(() => void tick(), SAMPLE_MS);
+  return () => {
+    unsubscribe();
+    controller.abort();
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onResume);
+  };
+}
