@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Address } from "viem";
 
 import CommonBorderedRadioButton from "@/components/utils/radio/CommonBorderedRadioButton";
@@ -150,6 +150,7 @@ function CreateFlow({
   const locale = useBrowserLocale();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [reviewing, setReviewing] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [done, setDone] = useState<CreatedWork | null>(null);
   // The connected wallet's 6529 handle, else "your wallet".
   const artistFallback = useStreamHandle(viewer) ?? t(locale, "streamSepolia.preview.yourWallet");
@@ -160,7 +161,7 @@ function CreateFlow({
   } else if (reviewing) {
     main = (
       <section className={CARD} aria-labelledby="stream-create-review">
-        <h2 id="stream-create-review" className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50">
+        <h2 ref={reviewHeading} tabIndex={-1} id="stream-create-review" className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50">
           {t(locale, "streamSepolia.create.reviewTitle", { title: draft.title.trim() })}
         </h2>
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{reviewLine(draft, locale)}</p>
@@ -172,7 +173,15 @@ function CreateFlow({
         <div className="tw-mt-4">
           <WalletGate reason={t(locale, "streamSepolia.create.connectToStart")}>
             {viewer ? (
-              <ArtOnIpfs draft={draft} viewer={viewer} onUseChain={() => update({ storage: "onchain" })}>
+              <ArtOnIpfs
+                key={viewer}
+                draft={draft}
+                viewer={viewer}
+                onUseChain={() => {
+                  reviewHeading.current?.focus();
+                  update({ storage: "onchain" });
+                }}
+              >
                 {(pins) => run({ draft, viewer, pins, onDone: setDone })}
               </ArtOnIpfs>
             ) : null}

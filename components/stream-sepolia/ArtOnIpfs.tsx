@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Address } from "viem";
 
 import { useAuth } from "@/components/auth/authContext";
@@ -189,11 +189,17 @@ export function ArtOnIpfs({
   const [busy, setBusy] = useState(false);
   const kept = useRef<Kept>({ progress: [], pinned: [] });
 
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // The submit control unmounts on success. Respect focus moved elsewhere while waiting.
+    if (stored && document.activeElement === document.body) confirmation.current?.focus();
+  }, [stored]);
+
   if (total === 0) return <>{children(null)}</>;
   if (stored) {
     return (
       <>
-        <p role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-emerald-400">
+        <p ref={confirmation} tabIndex={-1} role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-emerald-400">
           {t(locale, "streamSepolia.ipfs.stored")}
           {stored.changed ? ` ${t(locale, "streamSepolia.ipfs.storedChanged")}` : null}
         </p>

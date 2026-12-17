@@ -8,7 +8,7 @@ import { packageRegistryAbi } from "@/lib/stream/abis";
 import { CreateRunError } from "@/lib/stream/createErrors";
 import { toStoredFile } from "@/lib/stream/content";
 import { fileIdOf } from "@/lib/stream/create";
-import { curatedPreflight, nextMoveNonce, packageApproved } from "@/lib/stream/curatedCreate";
+import { completeCuratedRecord, curatedPreflight, nextMoveNonce, packageApproved } from "@/lib/stream/curatedCreate";
 import { buildItem, itemHashOf } from "@/lib/stream/item";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 
@@ -126,6 +126,32 @@ describe("curatedPreflight: an image already minted", () => {
       }
     });
   }
+
+  it("keeps a pending record retryable when the completion simulation loses its RPC", async () => {
+    const { media, record } = await files();
+    const item = buildItem({
+      artist: ARTIST,
+      artistId: BigInt(ARTIST),
+      collectionId: 2n,
+      contentHash: media.sha256,
+      primaryFileId: fileIdOf(media),
+      recordFileId: fileIdOf(record),
+      cc0TextFileId: CC0,
+      edition: undefined,
+    });
+    const context = {
+      artist: ARTIST, media, record, collectionId: 2n, editionCap: null,
+      item, mediaList: [], itemHash: itemHashOf(item), packageRoot: ROOT, tokenId: 9n,
+    };
+    const io = { account: ARTIST, send: jest.fn() };
+    mockClient.readContract.mockResolvedValue({ opened: true, onChainComplete: false });
+    const outage = new Error("RPC unavailable");
+    mockClient.simulateContract.mockRejectedValueOnce(outage).mockResolvedValueOnce({});
+    await expect(completeCuratedRecord(context, io)).rejects.toBe(outage);
+    expect(io.send).not.toHaveBeenCalled();
+    await expect(completeCuratedRecord(context, io)).resolves.toBe(true);
+    expect(io.send).toHaveBeenCalledTimes(1);
+  });
 
   it("passes a new image and returns the shared collection", async () => {
     const { media, record } = await files();

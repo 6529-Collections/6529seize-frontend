@@ -1,4 +1,4 @@
-import { auctionRunFilter, closedHow } from "@/lib/stream/reads";
+import { auctionRunFilter, closedHow } from "@/lib/stream/auctionRun";
 
 const event = (blockNumber: bigint, logIndex = 1) => ({
   blockNumber,

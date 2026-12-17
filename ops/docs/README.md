@@ -164,7 +164,9 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   before you sign. Review the remaining signatures and transactions in
   your wallet. After the sale starts, use **Link the art** to record its
   IPFS address. If someone else starts the sale, open the work with the
-  artist wallet to finish linking the art.
+  artist wallet to finish linking the art. If the gateway cannot read the
+  file yet, use **Try again** to check the same address without uploading
+  the image again. You can link the art once the size and hash match.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to

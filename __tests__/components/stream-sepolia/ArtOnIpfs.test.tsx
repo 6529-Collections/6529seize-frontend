@@ -125,6 +125,7 @@ describe("ArtOnIpfs", () => {
     expect(screen.getByRole("status")).toHaveTextContent("The art is on IPFS, and this page read it back and checked it.");
     // The stored file is the picked one, byte for byte: nothing more to say.
     expect(screen.getByRole("status")).not.toHaveTextContent(/hidden details/);
+    expect(screen.getByRole("status")).toHaveFocus();
     // The address is kept on this device for the link from the work's page.
     expect(rememberArtAddress).toHaveBeenCalledWith(`0x${"ab".repeat(32)}`, URI);
   });

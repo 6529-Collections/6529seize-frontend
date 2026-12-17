@@ -702,7 +702,7 @@ export async function completeCuratedRecord(context: CuratedWorkContext, io: Cre
         account: io.account,
       })
       .then(() => true)
-      .catch(() => false));
+      .catch((error: unknown) => (isContractRevert(error) ? false : Promise.reject(error))));
   if (completable) {
     await io.send(
       streamTx({
