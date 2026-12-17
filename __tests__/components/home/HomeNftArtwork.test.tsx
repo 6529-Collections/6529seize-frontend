@@ -112,6 +112,31 @@ it("retains the existing touch browser gate", () => {
   }
 });
 
+it("asks again when the same artwork returns to touch mode", () => {
+  const info = jest.mocked(useDeviceInfo);
+  const gate = () =>
+    screen.getByRole("button", { name: "Load interactive artwork" });
+  const animated = () =>
+    jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation;
+  const nft = interactive(551);
+  const initial = info();
+  try {
+    info.mockReturnValue({ ...initial, hasTouchScreen: true });
+    const { rerender } = render(<HomeNftArtwork nft={nft} />);
+    fireEvent.click(gate());
+    expect(animated()).toBe(true);
+    info.mockReturnValue({ ...initial, hasTouchScreen: false });
+    rerender(<HomeNftArtwork nft={nft} />);
+    expect(animated()).toBe(true);
+    info.mockReturnValue({ ...initial, hasTouchScreen: true });
+    rerender(<HomeNftArtwork nft={nft} />);
+    expect(animated()).toBe(false);
+    expect(gate()).toBeInTheDocument();
+  } finally {
+    info.mockReturnValue(initial);
+  }
+});
+
 it("retains non-touch browser interactive autoplay", () => {
   render(<HomeNftArtwork nft={interactive(551)} />);
   expect(jest.mocked(NFTImage).mock.calls.at(-1)?.[0].animation).toBe(true);
