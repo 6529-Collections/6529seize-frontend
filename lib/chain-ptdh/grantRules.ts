@@ -23,14 +23,12 @@ export type PtdhScopeKind =
   | "votes"
   | "everything";
 
-export const PTDH_SCOPE_KINDS_FIRST: readonly PtdhScopeKind[] = [
+export const PTDH_SCOPE_KINDS: readonly PtdhScopeKind[] = [
   "wave",
   "decision",
   "rep",
   "nic",
   "waveRep",
-];
-export const PTDH_SCOPE_KINDS_MORE: readonly PtdhScopeKind[] = [
   "votes",
   "everything",
 ];

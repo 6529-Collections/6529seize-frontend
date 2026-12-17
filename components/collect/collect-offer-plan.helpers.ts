@@ -70,7 +70,7 @@ export function offerRowTotal(row: OfferPlanRow): bigint | null {
 export function offerRowIssue(row: OfferPlanRow) {
   if (offerQuantity(row) === null) return "quantity";
   if (offerRowTotal(row) === null) return "price";
-  if (resolveCollectOrderExpiry(row) === null) return "expiry";
+  if (resolveCollectOrderExpiry(row, "offer") === null) return "expiry";
   return null;
 }
 

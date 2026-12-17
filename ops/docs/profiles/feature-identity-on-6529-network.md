@@ -48,6 +48,22 @@ that, the page says when changes open.
 - The Delegation Center landing page (`/safe-collecting`) shows
   `Delegations on the 6529 Network`.
 
+## Before the site profile appears
+
+A new identity can appear on the Network before 6529.io has a profile for it.
+Open the identity by its Network ID, handle or wallet. When the Network can
+verify it, the read-only view shows the ID, public scores and creation block.
+**Transactions on the 6529 Network** opens its history by Network ID.
+If a handle already has a site profile but no linked Network history, use the
+Network ID directly. A profile and an unverified ID are never combined.
+
+Creation and scores can change until the Network confirms their blocks.
+If a block is replaced, the view checks again and removes outdated records.
+When a site profile appears with the same Network ID, the page refreshes
+automatically. If verification fails, choose **Refresh identity** to try again.
+The read-only view has no Activity Log, editing or wallet controls, even for
+the owner.
+
 ## What You Can Do
 
 | Section                     | What happens                                                                                                                                               | Who pays the fee                        |
@@ -137,13 +153,20 @@ as missed. If a read fails, choose **Try again** when available.
 ## Read the History tab
 
 The History tab lists network transactions from newest to oldest. Each
-final rating shows the value set at that time. For example, changing
+successful rating shows the value set at that time. For example, changing
 40,000 REP to 50,000 REP leaves two transactions. The current rating is
 50,000 REP. On the Identity tab, use **REP**, then **Received** or
 **Given**, for current ratings.
 
-Check the result before treating a rating as final. Failed changes did not
-apply. A transaction waiting for a final result can still change.
+**In a block** means the network applied the transaction. You can see the
+effect on REP and NIC without reloading. **Failed in this block** means the
+network refused the change. Either result can change if the network replaces
+the block. **Final** means the network has confirmed the result.
+
+The page checks every two seconds. When the block changes, the page reads the
+totals and details again. If a read fails, you may see the previous figures
+until the next successful read. Totals from the last final block exclude
+newer ratings.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
 answer, choose **Try again** if the button appears. After a successful
@@ -207,6 +230,9 @@ the direction filters **All**, **Incoming** and **Outgoing**.
   $fake6529 in the wallet that pays the fee. If an older app still shows
   **Move to identity**, do not use it. The network refuses the move and
   can still charge a fee.
+- If your wallet reports that the Ledger signature did not match the
+  requested address, stop and check that your wallet app and Ledger show
+  the same address.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `Your wallet is on …, which isn't one of …'s wallets.`: REP, NIC, votes,

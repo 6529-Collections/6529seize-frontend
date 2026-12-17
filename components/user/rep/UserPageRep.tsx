@@ -10,6 +10,7 @@ import {
   repCategoriesQueryOptions,
   repOverviewQueryOptions,
 } from "@/services/api/profile-page-queries";
+import { observeGivenRatings } from "@/services/api/network-display";
 import { t } from "@/i18n/messages";
 
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
@@ -100,7 +101,11 @@ export default function UserPageRep({
     !!profile.id && !!user && viewer !== PENDING_PROFILE_QUERY_VIEWER;
   const canLoadGivenRep = canLoadRatings && repDirection === "given";
 
-  const { data: repOverview, isFetching: isFetchingOverview } = useQuery({
+  useEffect(() => {
+    return canLoadGivenRep ? observeGivenRatings(user, "rep") : undefined;
+  }, [canLoadGivenRep, user]);
+
+  const { data: repOverview, isLoading: isLoadingOverview } = useQuery({
     ...repOverviewQueryOptions(user, "incoming", viewer),
     enabled: canLoadRatings,
   });
@@ -109,7 +114,7 @@ export default function UserPageRep({
     enabled: canLoadRatings,
   });
 
-  const { data: repOverviewGiven, isFetching: isFetchingOverviewGiven } =
+  const { data: repOverviewGiven, isLoading: isLoadingOverviewGiven } =
     useQuery({
       ...repOverviewQueryOptions(user, "outgoing", viewer),
       enabled: canLoadGivenRep,
@@ -153,8 +158,8 @@ export default function UserPageRep({
   const activeLoading =
     viewer === PENDING_PROFILE_QUERY_VIEWER ||
     (repDirection === "received"
-      ? isFetchingOverview || repCategoriesQuery.isFetching
-      : isFetchingOverviewGiven || repCategoriesGivenQuery.isFetching);
+      ? isLoadingOverview || repCategoriesQuery.isLoading
+      : isLoadingOverviewGiven || repCategoriesGivenQuery.isLoading);
 
   const handleShowMore = useCallback(() => {
     const nextVisibleCounts = {

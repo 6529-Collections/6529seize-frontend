@@ -4160,6 +4160,13 @@ paths:
         - CMS
       summary: Get the primary published CMS site for a profile identity.
       operationId: getCmsPrimarySiteByIdentity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/cms/cms-reads.handlers"
+          name: handleGetCmsPrimarySiteByIdentity
       parameters:
         - name: identity
           in: path
@@ -4182,6 +4189,13 @@ paths:
         - CMS
       summary: Get a published CMS package by content hash.
       operationId: getCmsPackageByHash
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/cms/cms-reads.handlers"
+          name: handleGetCmsPackageByHash
       parameters:
         - name: package_hash
           in: path
@@ -4196,6 +4210,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCmsPublishedPackage"
+        "400":
+          description: A `package_hash` that is not `sha256:` followed by 64 lowercase hex digits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: CMS package not found
   /cms/my/sites:
@@ -4206,6 +4226,12 @@ paths:
       operationId: getMyCmsSites
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/cms/cms-reads.handlers"
+          name: handleGetMyCmsSites
       responses:
         "200":
           description: successful operation
@@ -4217,6 +4243,12 @@ paths:
                   $ref: "#/components/schemas/ApiCmsSite"
         "401":
           description: Unauthorized - authentication required
+        "403":
+          description: The caller has no profile yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /cms/sites:
     post:
       tags:
@@ -9211,6 +9243,14 @@ paths:
         - Distributions
       summary: Get distribution phases for a specific contract and NFT
       operationId: getDistributionPhases
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/distributions/distributions-reads.handlers"
+          name: handleGetDistributionPhases
       parameters:
         - name: contract
           in: path
@@ -9556,6 +9596,14 @@ paths:
         At least one filter parameter (search, card_id, contract, wallet, phase,
         or minted) is required
       operationId: getDistributions
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/distributions/distributions-reads.handlers"
+          name: handleGetDistributions
       parameters:
         - name: page_size
           in: query
@@ -9619,6 +9667,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DistributionNormalizedPage"
+        "400":
+          description: A query parameter the route does not take, or an invalid `minted`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /distributions/{contract}/{card_id}/wallet-allocations:
     get:
       tags:
@@ -9679,6 +9733,18 @@ paths:
       summary: Get distribution overview for a specific contract and card
       description: Requires the user to be authenticated as a Subscription Admin
       operationId: getDistributionOverview
+      x-6529-router:
+        enabled: true
+        auth: required
+        middleware:
+          afterAuth:
+            - import: "@/api/subscriptions/require-subscriptions-admin"
+              name: requireSubscriptionsAdmin
+              args: ["Only Subscription Admins can fetch distribution overview"]
+        cache: true
+        handler:
+          import: "@/api/distributions/distributions-reads.handlers"
+          name: handleGetDistributionOverview
       parameters:
         - name: contract
           in: path
@@ -9702,6 +9768,12 @@ paths:
                 $ref: "#/components/schemas/DistributionOverview"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "403":
           description: Forbidden - not a Subscription Admin
   /distributions/{contract}/{id}/artist-airdrops:
@@ -9714,6 +9786,13 @@ paths:
         JSON by default, or CSV in `address,count` format when the client sends
         `Accept: text/csv`.
       operationId: getDistributionArtistAirdrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/distributions/distribution-airdrops.handlers"
+          name: handleGetDistributionArtistAirdrops
       parameters:
         - name: contract
           in: path
@@ -9743,6 +9822,8 @@ paths:
                 format: binary
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
         "403":
           description: Forbidden - not a Subscription Admin
     post:
@@ -9797,6 +9878,13 @@ paths:
         JSON by default, or CSV in `address,count` format when the client sends
         `Accept: text/csv`.
       operationId: getDistributionTeamAirdrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/distributions/distribution-airdrops.handlers"
+          name: handleGetDistributionTeamAirdrops
       parameters:
         - name: contract
           in: path
@@ -9826,6 +9914,8 @@ paths:
                 format: binary
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
         "403":
           description: Forbidden - not a Subscription Admin
     post:
@@ -10627,6 +10717,15 @@ paths:
         - Drops
       summary: Get light drops
       operationId: getLightDrops
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/light-drops.handlers"
+          name: handleGetLightDrops
       parameters:
         - name: limit
           in: query
@@ -10677,6 +10776,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiLightDrop"
+        "400":
+          description: A missing or invalid query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops:
     get:
       tags:
@@ -10908,6 +11013,15 @@ paths:
         - Drops
       summary: Get drop IDs in wave by serial range.
       operationId: getDropIds
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/drop-ids.handlers"
+          name: handleGetDropIds
       parameters:
         - name: wave_id
           in: query
@@ -10959,6 +11073,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiDropId"
+        "400":
+          description: A missing or invalid query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops/{dropId}/boosts:
     post:
       tags:
@@ -11164,6 +11284,15 @@ paths:
         authenticated owner, independently of the active proxy profile, sorted
         by bookmark time.
       operationId: getBookmarkedDrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          afterAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/drops/bookmarked-drops.handlers"
+          name: handleGetBookmarkedDrops
       parameters:
         - name: wave_id
           in: query
@@ -11201,6 +11330,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropsPage"
+        "400":
+          description: An invalid query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "403":
+          description: The caller has no profile yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops/{dropId}:
     get:
       tags:
@@ -15560,6 +15707,15 @@ paths:
         - Feed
       summary: Get feed
       operationId: getFeed
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/feed/feed.handlers"
+          name: handleGetFeed
       parameters:
         - name: serial_no_less_than
           in: query
@@ -16178,6 +16334,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+  /identities/{identity_key}/completed:
+    get:
+      tags:
+        - Identities
+      summary: Look up a completed Network identity for display
+      description: >-
+        Returns public scores and the principal for Network history at one
+        canonical head. Refresh on every change and discard on failure or
+        replacement. Never use this projection for authorization or as a
+        site profile binding.
+      operationId: getCompletedIdentity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/identities/completed-identity.handler"
+          name: handleGetCompletedIdentity
+      parameters:
+        - name: identity_key
+          in: path
+          required: true
+          description: A Network principal, handle or bound wallet address.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active public Network identity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCompletedIdentity"
+        "404":
+          description: Unknown or unavailable identity.
+        "503":
+          description: No verified canonical head available.
   /identities/by-wallet/{wallet}:
     get:
       tags:
@@ -18103,6 +18295,18 @@ paths:
         Returns allowlist merkle proofs for one address for the given contract,
         card and merkle root.
       operationId: getMintingClaimsProofs
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        cache:
+          authDependent: true
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsProofs
       parameters:
         - name: contract
           in: path
@@ -18141,8 +18345,16 @@ paths:
                 $ref: "#/components/schemas/MintingClaimsProofsResponse"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: No merkle root found for the given contract/card/merkle_root
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/{card_id}/roots:
     get:
       tags:
@@ -18150,6 +18362,15 @@ paths:
       summary: Get merkle roots for a token
       description: Returns merkle roots (one per phase) for the given contract and card.
       operationId: getMintingClaimsRoots
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        cache: true
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsRoots
       parameters:
         - name: contract
           in: path
@@ -18177,6 +18398,10 @@ paths:
                   $ref: "#/components/schemas/MintingClaimsRootItem"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/{card_id}/airdrops:
     get:
       tags:
@@ -18185,6 +18410,14 @@ paths:
       description: |
         Returns per-phase airdrop totals for the given contract and card.
       operationId: getMintingClaimsAirdrops
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsAirdrops
       parameters:
         - name: contract
           in: path
@@ -18212,6 +18445,10 @@ paths:
                   $ref: "#/components/schemas/ApiMintingClaimsPhaseTotalItem"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/{card_id}/allowlists:
     get:
       tags:
@@ -18220,6 +18457,14 @@ paths:
       description: |
         Returns per-phase allowlist totals for the given contract and card.
       operationId: getMintingClaimsAllowlists
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsAllowlists
       parameters:
         - name: contract
           in: path
@@ -18247,6 +18492,10 @@ paths:
                   $ref: "#/components/schemas/ApiMintingClaimsPhaseTotalItem"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/claims:
     get:
       tags:
@@ -18319,6 +18568,17 @@ paths:
         Returns the minting claim for the given contract and claim_id. Only
         DISTRIBUTION_ADMIN_WALLETS can call this.
       operationId: getMintingClaimById
+      x-6529-router:
+        enabled: true
+        registerAfter:
+          - getMintingClaimsRoots
+          - getMintingClaimsAirdrops
+          - getMintingClaimsAllowlists
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimById
       parameters:
         - name: contract
           in: path
@@ -18340,12 +18600,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MintingClaim"
+        "400":
+          description: >-
+            `contract` is not an address, or `claim_id` is not a whole number.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized - authentication required
         "403":
           description: Forbidden - only distribution admins can access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     patch:
       tags:
         - Minting Claims
@@ -18443,6 +18718,8 @@ paths:
       operationId: getMintingClaimActionTypes
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getMintingClaimById
         auth: required
         handler:
           import: "@/api/minting-claims/minting-claims-reads.handlers"
@@ -18496,6 +18773,8 @@ paths:
       operationId: getMintingClaimActions
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getMintingClaimById
         auth: required
         handler:
           import: "@/api/minting-claims/minting-claims-reads.handlers"
@@ -18720,6 +18999,12 @@ paths:
         has no phases.
       operationId: getNextgenAllowlistPhases
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenAllowlistPhases
       parameters:
         - name: collection_id
           in: path
@@ -18755,6 +19040,13 @@ paths:
         proof array.
       operationId: getNextgenBurnProof
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-proof-reads.handlers"
+          name: handleGetNextgenBurnProof
       parameters:
         - name: merkle_root
           in: path
@@ -18801,6 +19093,13 @@ paths:
         mint status orders by allowlist start, public start and descending ID.
       operationId: getNextgenCollections
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollections
       parameters:
         - name: page
           in: query
@@ -18843,6 +19142,13 @@ paths:
       description: Looks up a collection by numeric ID or by name.
       operationId: getNextgenCollection
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-item-reads.handlers"
+          name: handleGetNextgenCollection
       parameters:
         - name: id
           in: path
@@ -18878,6 +19184,17 @@ paths:
         record.
       operationId: getNextgenCollectionLogs
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionLogs
       parameters:
         - name: id
           in: path
@@ -18926,6 +19243,17 @@ paths:
         determines the logs returned.
       operationId: getNextgenCollectionOnlyLogs
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionOnlyLogs
       parameters:
         - name: id
           in: path
@@ -18976,6 +19304,17 @@ paths:
         max_sale_value and max_sale_date. Other sorts omit all four sale fields.
       operationId: getNextgenCollectionTokens
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionTokens
       parameters:
         - name: id
           in: path
@@ -19081,6 +19420,17 @@ paths:
         held, with token IDs and their custody wallets.
       operationId: getNextgenCollectionTraitSets
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionTraitSets
       parameters:
         - name: id
           in: path
@@ -19145,6 +19495,17 @@ paths:
         array.
       operationId: getNextgenCollectionTraits
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionTraits
       parameters:
         - name: id
           in: path
@@ -19179,6 +19540,17 @@ paths:
         top-level trait counts alongside the trait_sets map.
       operationId: getNextgenCollectionUltimateTraitSet
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionUltimateTraitSet
       parameters:
         - name: id
           in: path
@@ -19238,6 +19610,13 @@ paths:
         empty page with page zero.
       operationId: getNextgenFeaturedCollection
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenFeaturedCollection
       responses:
         "200":
           description: Featured collection or an empty page.
@@ -19288,6 +19667,13 @@ paths:
         array.
       operationId: getNextgenWalletProofs
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-proof-reads.handlers"
+          name: handleGetNextgenWalletProofs
       parameters:
         - name: merkle_root
           in: path
@@ -19324,6 +19710,13 @@ paths:
         by consolidation keys, token IDs, or both.
       operationId: getNextgenTokenTdh
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenTokenTdh
       parameters:
         - name: page
           in: query
@@ -19370,6 +19763,13 @@ paths:
         joined rarity and listing fields.
       operationId: getNextgenToken
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-item-reads.handlers"
+          name: handleGetNextgenToken
       parameters:
         - &ref_1
           name: id
@@ -19410,6 +19810,13 @@ paths:
         empty array.
       operationId: getNextgenTokenTraits
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-item-reads.handlers"
+          name: handleGetNextgenTokenTraits
       parameters:
         - *ref_1
       responses:
@@ -22380,6 +22787,15 @@ paths:
       summary: Get profile identity statements
       operationId: getProfileCicStatements
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profiles.handlers"
+          name: handleGetProfileCicStatements
       parameters:
         - name: identity
           in: path
@@ -24683,6 +25099,12 @@ paths:
         returns a page with an empty data array.
       operationId: getRememes
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/rememes/rememes.handlers"
+          name: handleGetRememes
       parameters:
         - name: meme_id
           in: query
@@ -25216,6 +25638,15 @@ paths:
         - Subscriptions
       summary: Get upcoming meme subscription status for a consolidation
       operationId: getUpcomingMemeSubscriptionStatus
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetUpcomingMemeSubscriptionStatus
       parameters:
         - name: meme_id
           in: path
@@ -25239,7 +25670,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiUpcomingMemeSubscriptionStatus"
         "400":
-          description: Meme already dropped
+          description: >-
+            Meme already dropped (JSON), or `meme_id` is not a whole number of at
+            least 1 (plain text `Invalid meme ID`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+            text/html:
+              schema:
+                type: string
+                example: Invalid meme ID
   /subscriptions/upcoming-memes-counts:
     get:
       tags:
@@ -25487,6 +25928,14 @@ paths:
         - Subscriptions
       summary: Get final subscription airdrops for a token phase
       operationId: getFinalSubscriptionsByPhase
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetFinalSubscriptionsByPhase
       parameters:
         - name: contract
           in: path
@@ -25518,12 +25967,25 @@ paths:
                   $ref: "#/components/schemas/PhaseAirdrop"
         "400":
           description: Invalid token ID
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Invalid token ID
   /subscriptions/consolidation/final/{consolidation_key}/{contract}/{token_id}:
     get:
       tags:
         - Subscriptions
       summary: Get final subscription for a consolidation
       operationId: getFinalSubscription
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetFinalSubscription
       parameters:
         - name: consolidation_key
           in: path
@@ -25553,8 +26015,18 @@ paths:
                 $ref: "#/components/schemas/NFTFinalSubscription"
         "400":
           description: Invalid token ID
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Invalid token ID
         "404":
           description: Not found
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
   /subscriptions/uploads:
     get:
       tags:
@@ -27622,6 +28094,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves?view=OVERVIEW instead.
       operationId: getWavesOverview
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/waves-overview.handlers"
+          name: handleGetWavesOverview
       parameters:
         - name: limit
           in: query
@@ -27677,6 +28158,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: A missing or invalid query parameter, or `only_waves_followed_by_authenticated_user` without authentication.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves-overview/favourites-of-identity/{identityKey}:
     get:
       tags:
@@ -27689,6 +28176,15 @@ paths:
         resolved profile has written in them. Results only include waves the
         requester can access.
       operationId: getFavouriteWavesOfIdentity
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/waves-overview.handlers"
+          name: handleGetFavouriteWavesOfIdentity
       parameters:
         - name: identityKey
           in: path
@@ -27725,6 +28221,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: An invalid identity key, limit or offset.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No profile for the identity key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves-overview/hot:
     get:
       tags:
@@ -27735,6 +28243,17 @@ paths:
         Deprecated. Use GET /v2/waves?view=HOT instead. Returns up to 25 public
         waves ranked by activity in the last 24 hours.
       operationId: getHotWavesOverview
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        cache:
+          authDependent: true
+        handler:
+          import: "@/api/waves/waves-overview.handlers"
+          name: handleGetHotWavesOverview
       parameters:
         - name: exclude_followed
           in: query
@@ -27754,6 +28273,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: An invalid `exclude_followed`, or `exclude_followed` without authentication.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves:
     get:
       tags:
@@ -28390,6 +28915,12 @@ paths:
         - Waves
       summary: Get the next undiscovered participatory drop for quick vote
       operationId: getWaveUndiscoveredDrop
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/waves/wave-quick-vote.handler"
+          name: handleGetWaveUndiscoveredDrop
       parameters:
         - name: id
           in: path
@@ -28415,10 +28946,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiUndiscoveredDrop"
+        "400":
+          description: An invalid `skip`, a chat wave, or voting has closed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
         "403":
           description: User is not eligible to quick vote in this wave
         "404":
           description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/undiscovered-drops:
     get:
       tags:
@@ -29101,6 +29642,15 @@ paths:
         - Waves
       summary: Get drop logs
       operationId: getDropLogs
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-logs.handler"
+          name: handleGetDropLogs
       parameters:
         - name: id
           in: path
@@ -29158,8 +29708,30 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWaveLog"
+        "400":
+          description: >-
+            A query value the route does not accept: `offset`, `limit` or
+            `sort_direction` out of range, or an unknown log type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+        "503":
+          description: >-
+            A whole-wave read (no `drop_id`) ran out of its database budget.
+            The same request is answered this way for a minute without
+            querying again.
+          headers:
+            Retry-After:
+              description: Seconds to wait before asking again
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWaveLogsUnavailable"
   /waves/{id}/voters:
     get:
       tags:
@@ -30154,6 +30726,77 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
+  /v2/waves/{id}/completed:
+    get:
+      tags:
+        - WavesV2
+      summary: Read a public Wave revision at the latest completed block
+      description: >-
+        Replace on every read and discard on failure or rollback. This status
+        grants no rights. Only validated public display fields may be present.
+      operationId: getCompletedWaveV2
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-revision.handler"
+          name: handleGetCompletedWaveV2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read-only Wave revision status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCompletedWave"
+        "404":
+          description: Wave unavailable
+        "503":
+          description: A complete Network view is temporarily unavailable
+  /v2/waves/{id}/pending-entries:
+    get:
+      tags:
+        - WavesV2
+      summary: List completed Network submissions awaiting the Wave feed
+      description: >-
+        Replace this read-only view on every refresh. Entries may disappear
+        after a branch change or when the site publishes the corresponding drop.
+        Match by chain_id. The view grants no rights.
+      operationId: getWavePendingEntriesV2
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-pending-entries.handler"
+          name: handleGetWavePendingEntriesV2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current completed submissions visible to this viewer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePendingEntries"
+        "404":
+          description: Wave unavailable
+        "503":
+          description: A complete Network view is temporarily unavailable
   /v2/waves/{id}/polls:
     get:
       tags:
@@ -38254,6 +38897,38 @@ components:
           items:
             type: number
             format: int64
+    ApiCompletedIdentity:
+      type: object
+      required:
+        - chain_id
+        - network
+        - height
+        - root
+        - finalized_height
+        - created_height
+        - rep
+        - cic
+        - level
+      properties:
+        chain_id:
+          type: string
+        network:
+          type: string
+        height:
+          type: integer
+        root:
+          type: string
+        finalized_height:
+          type: integer
+        created_height:
+          type: integer
+        rep:
+          type: integer
+        cic:
+          type: integer
+        level:
+          type: integer
+          nullable: true
     ApiCompetition:
       type: object
       additionalProperties: false
@@ -59205,6 +59880,24 @@ components:
         contents:
           type: object
           additionalProperties: true
+    ApiWaveLogsUnavailable:
+      type: object
+      description: >-
+        The 503 body of a whole-wave log read that ran out of its database
+        budget.
+      required:
+        - error
+        - code
+        - retry_after_seconds
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum:
+            - WAVE_LOGS_TIMEOUT
+        retry_after_seconds:
+          type: integer
     ApiWaveMentionSearchResult:
       type: object
       required:
@@ -59777,6 +60470,93 @@ components:
       type: string
       enum:
         - IDENTITY
+    ApiCompletedWave:
+      type: object
+      required:
+        - wave_id
+        - chain_id
+        - root
+        - height
+        - policy_version
+        - site_state
+      properties:
+        wave_id:
+          type: string
+        chain_id:
+          type: string
+        root:
+          type: string
+        height:
+          type: integer
+          format: int64
+        policy_version:
+          type: integer
+          format: int64
+        site_state:
+          type: string
+          enum:
+            - CREATING
+            - UPDATING
+            - CURRENT
+        name:
+          type: string
+          minLength: 1
+          maxLength: 250
+          description: Validated public Wave name for display as plain text.
+        picture:
+          type: string
+          format: uri
+          description: Verified ready Wave image on the platform media origin.
+    ApiWavePendingEntries:
+      type: object
+      required:
+        - wave_id
+        - height
+        - root
+        - data
+      properties:
+        wave_id:
+          type: string
+        height:
+          type: integer
+          format: int64
+        root:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiWavePendingEntry"
+    ApiWavePendingEntry:
+      type: object
+      required:
+        - chain_id
+        - competition_id
+        - created_at
+        - title
+        - text
+        - image_url
+        - author_handle
+      properties:
+        chain_id:
+          type: string
+        competition_id:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+          description: Network creation time in Unix milliseconds
+        title:
+          type: string
+          nullable: true
+        text:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        author_handle:
+          type: string
+          nullable: true
     ApiWavePoll:
       type: object
       required:

@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -34,7 +35,6 @@ import RatingSortSelect, { type RatingListOrder } from "./RatingSortSelect";
 
 const REP_CONTRIBUTORS_QUERY_KEY = "REP_CONTRIBUTORS";
 const REP_CONTRIBUTORS_PAGE_SIZE = 100;
-const REP_CONTRIBUTORS_STALE_TIME_MS = 5 * 60 * 1000;
 
 type RepContributorScope = "overview" | "category";
 
@@ -187,7 +187,7 @@ async function fetchRepContributorPage({
   if (scope === "overview") {
     const page =
       await commonApiFetch<ApiRatingWithProfileInfoAndLevelPageWithPfp>({
-        endpoint: `profiles/${identity}/rep/ratings/by-rater`,
+        endpoint: `profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`,
         params: {
           given: direction === "given" ? "true" : "false",
           page: pageParam.toString(),
@@ -210,7 +210,7 @@ async function fetchRepContributorPage({
   }
 
   const page = await commonApiFetch<ApiRepContributorsPage>({
-    endpoint: `profiles/${identity}/rep/categories/${encodeURIComponent(
+    endpoint: `profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(
       category
     )}/contributors`,
     params: {
@@ -289,7 +289,7 @@ export default function RepContributorsDialog({
       }),
     enabled: isOpen && (scope === "overview" || normalizedCategory !== null),
     initialPageParam: 1,
-    staleTime: REP_CONTRIBUTORS_STALE_TIME_MS,
+    staleTime: 0,
     getNextPageParam: (lastPage: RepContributorPage | undefined) =>
       lastPage?.next ? lastPage.page + 1 : undefined,
   });
@@ -344,6 +344,15 @@ export default function RepContributorsDialog({
       headerClassName="tw-pb-2 tw-pt-4"
     >
       <div ref={viewRef} className="tw-px-4 tw-pb-6 sm:tw-px-6">
+        {isOpen && (
+          <RatingDisplaySource
+            identity={
+              scope === "overview"
+                ? `profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`
+                : `profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(normalizedCategory ?? "")}/contributors`
+            }
+          />
+        )}
         {scope === "overview" && (
           <div className="tw-my-2">
             <RatingSortSelect

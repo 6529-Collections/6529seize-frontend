@@ -22,6 +22,7 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { useIdentity } from "@/hooks/useIdentity";
+import RatingDisplaySource from "../rep/RatingDisplaySource";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
@@ -758,6 +759,7 @@ export default function UserPageHeaderClient({
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
         />
+        <RatingDisplaySource identity={normalizedHandleOrWallet} />
       </section>
       <MobileWrapperConfirmationDialog
         isOpen={profileBlockConfirmation !== null}
