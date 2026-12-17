@@ -19117,6 +19117,13 @@ paths:
       description: Looks up a collection by numeric ID or by name.
       operationId: getNextgenCollection
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-item-reads.handlers"
+          name: handleGetNextgenCollection
       parameters:
         - name: id
           in: path
@@ -19724,6 +19731,13 @@ paths:
         joined rarity and listing fields.
       operationId: getNextgenToken
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-item-reads.handlers"
+          name: handleGetNextgenToken
       parameters:
         - &ref_1
           name: id
@@ -19764,6 +19778,13 @@ paths:
         empty array.
       operationId: getNextgenTokenTraits
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-item-reads.handlers"
+          name: handleGetNextgenTokenTraits
       parameters:
         - *ref_1
       responses:
@@ -28846,6 +28867,12 @@ paths:
         - Waves
       summary: Get the next undiscovered participatory drop for quick vote
       operationId: getWaveUndiscoveredDrop
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/waves/wave-quick-vote.handler"
+          name: handleGetWaveUndiscoveredDrop
       parameters:
         - name: id
           in: path
@@ -28871,10 +28898,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiUndiscoveredDrop"
+        "400":
+          description: An invalid `skip`, a chat wave, or voting has closed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
         "403":
           description: User is not eligible to quick vote in this wave
         "404":
           description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves/{id}/undiscovered-drops:
     get:
       tags:
