@@ -5,6 +5,7 @@ import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 
@@ -18,21 +19,23 @@ export default function WaveReceipt({ waveId }: { readonly waveId: Hex }) {
     retry: false,
   });
   const wave = read.data;
-  if (read.isError || wave === null || (wave && wave.waveId !== waveId))
-    return <>{t(locale, "chainIdentity.waves.create.receipt.checking")}</>;
+  const checking =
+    read.isError || wave === null || (wave && wave.waveId !== waveId);
   return (
     <>
-      {t(locale, "chainIdentity.waves.create.receipt.waiting")}{" "}
-      <bdi className="tw-break-all tw-font-mono">{waveId}</bdi>
-      {wave && Number.isSafeInteger(wave.version) && (
-        <>
-          {" "}
-          ·{" "}
-          {t(locale, "chainIdentity.waves.create.receipt.version", {
-            version: wave.version.toLocaleString(locale),
-          })}
-        </>
-      )}
+      <output className="tw-block">
+        {checking
+          ? t(locale, "chainIdentity.waves.create.receipt.checking")
+          : t(locale, "chainIdentity.waves.create.receipt.waiting")}
+        {!checking && wave && Number.isSafeInteger(wave.version) && (
+          <span className="tw-ms-2 tw-inline-block">
+            {t(locale, "chainIdentity.waves.create.receipt.version", {
+              version: formatInteger(locale, wave.version),
+            })}
+          </span>
+        )}
+      </output>
+      {!checking && <bdi className="tw-break-all tw-font-mono">{waveId}</bdi>}
     </>
   );
 }

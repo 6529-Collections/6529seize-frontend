@@ -30,7 +30,14 @@ import {
   voteDropPollV2,
 } from "@/services/api/wave-drops-v2-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type SyntheticEvent, useCallback, useMemo, useState } from "react";
+import {
+  type SyntheticEvent,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useNearViewport } from "@/hooks/useNearViewport";
 import { useUpdatedVoteStatus } from "./useUpdatedVoteStatus";
 import {
   POLL_CARD_CLASS_NAME,
@@ -154,6 +161,8 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
     useState<LocalPollOverride | null>(null);
   const localPoll = getLocalPoll(localPollOverride, drop.poll);
   const live = useChainWavesActive();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const nearViewport = useNearViewport(cardRef, "200px 0px");
   const totals = useQuery({
     queryKey: [
       QueryKey.DROP,
@@ -164,7 +173,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
     ],
     queryFn: async ({ signal }) =>
       (await fetchDropV2ById(drop.id, signal)).poll ?? null,
-    enabled: live && !!drop.poll && !drop.id.startsWith("temp-"),
+    enabled: live && nearViewport && !!drop.poll && !drop.id.startsWith("temp-"),
     retry: false,
   });
   // The site controls eligibility. Only replace counts for the same poll.
@@ -519,6 +528,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   return (
     <div
       role="presentation"
+      ref={cardRef}
       className={POLL_CARD_CLASS_NAME}
       onClick={stopPollEventPropagation}
       onKeyDown={stopPollEventPropagation}

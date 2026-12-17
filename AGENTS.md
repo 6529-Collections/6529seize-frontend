@@ -272,7 +272,8 @@ is available, use it; otherwise read the relevant files in
   A signature, submission or pending transaction does not establish success.
 - Refresh open views for the sender, recipient and visitors. Keep details and
   totals together. If the network replaces a block, reread the affected data
-  and remove any effects that left the chain. A failed read proves no change.
+  and remove any effects that left the chain. If a read fails, you cannot
+  tell whether the data changed.
 - Keep finality checks for permissions, signing authority, settlement and
   irreversible actions. Other networks keep their own confirmation rules.
 - Test inclusion, refusal, replacement at the same height, disappearance and

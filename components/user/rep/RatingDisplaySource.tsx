@@ -25,12 +25,17 @@ export default function RatingDisplaySource({
     () => profileDisplay(identity),
     () => undefined
   );
-  return state === "finalized" ? (
+  const finalized = state === "finalized";
+  return (
     <p
       role="status"
-      className="tw-m-0 tw-px-4 tw-pt-2 tw-text-sm tw-text-iron-300 md:tw-px-8"
+      className={
+        finalized
+          ? "tw-m-0 tw-px-4 tw-pt-2 tw-text-sm tw-text-iron-300 md:tw-px-8"
+          : "tw-sr-only"
+      }
     >
-      {t(locale, "identityPage.ratings.finalized")}
+      {finalized ? t(locale, "identityPage.ratings.finalized") : null}
     </p>
-  ) : null;
+  );
 }

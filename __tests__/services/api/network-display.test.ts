@@ -25,3 +25,27 @@ it("reports finalized fallback only for the open profile and clears it after rec
   off();
   expect(profileDisplay("alice")).toBeUndefined();
 });
+
+it("matches a mixed-case path and its encoded profile without crossing identities", () => {
+  const off = subscribeToDisplay("A%20B", jest.fn());
+  const root = "https://example.test/api/";
+  reportNetworkDisplay(root + "identities/a%20B", "finalized");
+  expect(profileDisplay("A B")).toBe("finalized");
+  reportNetworkDisplay(root + "profiles/a%2520b/rep/overview", "completed");
+  expect(profileDisplay("A B")).toBe("finalized");
+  reportNetworkDisplay(root + "identities/A%20b", "completed");
+  expect(profileDisplay("a b")).toBe("completed");
+  off();
+});
+
+it("keeps a finalized contributor page until that page refreshes", () => {
+  const detail = "profiles/Alice/rep/ratings/by-rater";
+  const off = subscribeToDisplay(detail, jest.fn());
+  const url = "https://example.test/api/profiles/ALICE/rep/ratings/by-rater?page=";
+  reportNetworkDisplay(url + "1", "finalized");
+  reportNetworkDisplay(url + "2", "completed");
+  expect(profileDisplay(detail)).toBe("finalized");
+  reportNetworkDisplay(url + "1", "completed");
+  expect(profileDisplay(detail)).toBe("completed");
+  off();
+});

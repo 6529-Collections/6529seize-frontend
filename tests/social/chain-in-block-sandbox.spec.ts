@@ -110,11 +110,16 @@ test.describe("Waves writes in a block @auth @local-only", () => {
       waitUntil: "domcontentloaded",
       timeout: 200_000,
     });
-    const receipt = page
+    const notice = page
       .getByRole("status")
       .filter({ hasText: "as of block 101" });
+    const receipt = page
+      .getByRole("status")
+      .filter({ hasText: "as of block 101" })
+      .locator("..");
     await expect(receipt).toContainText(id, { timeout: 60_000 });
     await expect(receipt).toHaveCount(1);
+    await expect(notice).not.toContainText(id);
     await expect(receipt).toContainText("Wave name preview");
     await expect(receipt.getByRole("button")).toHaveCount(0);
     await expect(receipt.getByRole("link")).toHaveCount(0);

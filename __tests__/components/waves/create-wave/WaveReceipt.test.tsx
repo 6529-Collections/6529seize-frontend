@@ -18,7 +18,7 @@ it("shows only a public Wave receipt and removes it if the Wave leaves the chain
       waveId,
       controller,
       status: "open",
-      version: 3,
+      version: 1234,
       legacyId: null,
       policyVersion: 1,
     })
@@ -29,7 +29,9 @@ it("shows only a public Wave receipt and removes it if the Wave leaves the chain
       <WaveReceipt waveId={waveId} />
     </QueryClientProvider>
   );
-  expect(await screen.findByText(/Version 3/)).toBeInTheDocument();
+  const status = screen.getByRole("status");
+  expect(await screen.findByText(/Version 1,234/)).toBeInTheDocument();
+  expect(status).not.toHaveTextContent(waveId);
   expect(container).toHaveTextContent(waveId);
   expect(container).not.toHaveTextContent(controller);
   expect(screen.queryByRole("link")).toBeNull();
@@ -40,6 +42,7 @@ it("shows only a public Wave receipt and removes it if the Wave leaves the chain
     await screen.findByText(/Checking whether your wave is still in a block/)
   ).toBeInTheDocument();
   expect(container).not.toHaveTextContent(waveId);
+  expect(screen.getByRole("status")).toBe(status);
   unmount();
   client.clear();
 });

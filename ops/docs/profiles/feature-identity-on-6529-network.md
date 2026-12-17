@@ -48,7 +48,7 @@ that, the page says when changes open.
 - The Delegation Center landing page (`/safe-collecting`) shows
   `Delegations on the 6529 Network`.
 
-## Before the Site Profile Appears
+## Before the site profile appears
 
 A new identity can appear on the Network before 6529.io has a profile for it.
 Open the identity by its Network ID, handle or wallet. When the Network can
@@ -158,14 +158,15 @@ successful rating shows the value set at that time. For example, changing
 50,000 REP. On the Identity tab, use **REP**, then **Received** or
 **Given**, for current ratings.
 
-**In a block** means the network has applied the transaction. You can see
-its effect on REP and NIC without reloading the page. **Failed in this block**
-means the network refused the change. Both results can change if the network
-replaces the block. The open page checks for updates every two seconds and
-rereads the totals and details when the block changes. **Final** means the
-network has confirmed the result. If a read fails, the last figures can
-remain on screen until the next successful read. When the profile shows
-totals from the last final block, those totals exclude newer ratings.
+**In a block** means the network applied the transaction. You can see the
+effect on REP and NIC without reloading. **Failed in this block** means the
+network refused the change. Either result can change if the network replaces
+the block. **Final** means the network has confirmed the result.
+
+The page checks every two seconds. When the block changes, the page reads the
+totals and details again. If a read fails, you may see the previous figures
+until the next successful read. Totals from the last final block exclude
+newer ratings.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
 answer, choose **Try again** if the button appears. After a successful

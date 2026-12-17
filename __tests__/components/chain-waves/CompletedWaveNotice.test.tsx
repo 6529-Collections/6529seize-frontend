@@ -46,6 +46,18 @@ jest.mock("@/hooks/useWavesMovePhase", () => ({
   useChainWavesActive: () => true,
 }));
 
+async function findNotice() {
+  const notice = screen.getByRole("status");
+  await waitFor(() => expect(notice).not.toBeEmptyDOMElement());
+  return notice;
+}
+
+function expectNoNotice() {
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  expect(screen.queryByText(id)).toBeNull();
+  expect(screen.getByText("Ordinary site response")).toBeInTheDocument();
+}
+
 function setup(missing = true) {
   const client = new QueryClient();
   const refresh = jest.fn().mockResolvedValue(null);
@@ -92,8 +104,12 @@ it.each(["visitor", "creator"])(
       .mockResolvedValueOnce(snapshot)
       .mockResolvedValue({ ...snapshot, site_state: "CURRENT" });
     const view = setup();
-    expect(await screen.findByRole("status")).toHaveTextContent(id);
-    expect(screen.getByRole("status")).toHaveTextContent("block 101");
+    const statusNode = screen.getByRole("status");
+    expectNoNotice();
+    expect(await findNotice()).toBe(statusNode);
+    expect(statusNode).toHaveTextContent("block 101");
+    expect(statusNode).not.toHaveTextContent(id);
+    expect(screen.getByText(id)).toBeVisible();
     expect(screen.queryByText(/UNPUBLISHED|PRIVATE URL/)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
@@ -105,7 +121,8 @@ it.each(["visitor", "creator"])(
     );
     await view.read();
     await waitFor(() => expect(view.refresh).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoNotice();
+    expect(screen.getByRole("status")).toBe(statusNode);
     view.close();
   }
 );
@@ -115,11 +132,11 @@ it("keeps published settings until a revised site read is authorized", async () 
     .mockResolvedValueOnce(revision)
     .mockResolvedValue({ ...revision, site_state: "CURRENT" });
   const view = setup(false);
-  expect(await screen.findByRole("status")).toHaveTextContent("version 2");
+  expect(await findNotice()).toHaveTextContent("version 2");
   expect(screen.queryByText(/UNPUBLISHED/)).toBeNull();
   await view.read();
   await waitFor(() => expect(view.refresh).toHaveBeenCalledTimes(1));
-  expect(screen.queryByRole("status")).toBeNull();
+  expectNoNotice();
   await view.read();
   expect(view.refresh).toHaveBeenCalledTimes(1);
   view.close();
@@ -136,9 +153,9 @@ it.each([
     .mockResolvedValueOnce(snapshot)
     .mockResolvedValue({ ...snapshot, ...mismatch });
   const view = setup();
-  await screen.findByRole("status");
+  await findNotice();
   await view.read();
-  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  await waitFor(expectNoNotice);
   expect(view.refresh).not.toHaveBeenCalled();
   view.close();
 });
@@ -149,9 +166,9 @@ it.each([404, 503])(
       .mockResolvedValueOnce(snapshot)
       .mockRejectedValue({ status: code });
     const view = setup();
-    await screen.findByRole("status");
+    await findNotice();
     await view.read();
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    await waitFor(expectNoNotice);
     expect(view.refresh).not.toHaveBeenCalled();
     view.close();
   }
@@ -159,9 +176,9 @@ it.each([404, 503])(
 it("never carries a receipt into a different viewer", async () => {
   mockRead.mockResolvedValueOnce(snapshot).mockRejectedValue({ status: 404 });
   const view = setup();
-  await screen.findByRole("status");
+  await findNotice();
   view.switchViewer();
-  expect(screen.queryByRole("status")).toBeNull();
+  expectNoNotice();
   expect(view.refresh).not.toHaveBeenCalled();
   view.close();
 });
@@ -177,13 +194,14 @@ it("observes a new Wave and a replacement without finality or a sender callback"
     });
   try {
     await tick();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoNotice();
     branch = root;
     await tick();
-    expect(screen.getByRole("status")).toHaveTextContent(id);
+    expect(screen.getByText(id)).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("block 101");
     branch = key("db");
     await tick();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoNotice();
     expect(view.refresh).not.toHaveBeenCalled();
   } finally {
     stop?.();
@@ -199,12 +217,12 @@ it("shows only the public name as text and the validated Wave upload, then clear
     .mockResolvedValueOnce({ ...snapshot, name: "<b>North</b>", picture })
     .mockResolvedValue({ ...snapshot, root: key("ca") });
   const view = setup();
-  const notice = await screen.findByRole("status");
+  const notice = await findNotice();
   expect(notice).toHaveTextContent("<b>North</b>");
   expect(notice.querySelector("b")).toBeNull();
   expect(notice.querySelector("img")).toHaveAttribute("src", picture);
   await view.read();
-  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  await waitFor(expectNoNotice);
   view.close();
 });
 it.each([
@@ -221,8 +239,9 @@ it.each([
     picture: url,
   });
   const view = setup();
-  const notice = await screen.findByRole("status");
-  expect(notice).toHaveTextContent(id);
+  const notice = await findNotice();
+  expect(screen.getByText(id)).toBeVisible();
+  expect(notice).not.toHaveTextContent(id);
   expect(notice).not.toHaveTextContent("xx");
   expect(notice.querySelector("img")).toBeNull();
   view.close();
@@ -258,9 +277,9 @@ it.each([401, 403, 404])(
       status(branch)
     );
     try {
-      expect(await screen.findByRole("status")).toBeVisible();
+      expect(await findNotice()).toBeVisible();
       await act(() => jest.advanceTimersByTimeAsync(32_100));
-      expect(screen.queryByRole("status")).toBeNull();
+      expectNoNotice();
       expect(mockRead).toHaveBeenCalledTimes(2);
       expect(mockRead).toHaveBeenCalledWith(
         expect.objectContaining({ errorMode: "structured" })
@@ -269,6 +288,7 @@ it.each([401, 403, 404])(
       mockStatus.mockResolvedValue(status(branch));
       mockRead.mockResolvedValue({ ...snapshot, root: branch });
       await act(() => jest.advanceTimersByTimeAsync(2100));
+      expect(screen.getByRole("status")).toHaveTextContent("block 101");
       expect(screen.getByRole("status")).toBeVisible();
       expect(mockRead).toHaveBeenCalledTimes(3);
     } finally {
@@ -290,6 +310,7 @@ it("recovers a transient failure at the same head", async () => {
   try {
     await act(() => jest.advanceTimersByTimeAsync(4_100));
     expect(mockRead).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("status")).toHaveTextContent("block 101");
     expect(screen.getByRole("status")).toBeVisible();
   } finally {
     stop?.();

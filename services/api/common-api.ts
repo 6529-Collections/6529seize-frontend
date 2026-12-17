@@ -483,9 +483,10 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
     ),
     signal: param.signal,
     errorMode: param.errorMode ?? "legacy-string",
-    cache: isCanonicalDisplayEndpoint(param.endpoint)
-      ? "no-store"
-      : param.cache,
+    cache:
+      typeof window !== "undefined" && isCanonicalDisplayEndpoint(param.endpoint)
+        ? "no-store"
+        : param.cache,
   });
 };
 

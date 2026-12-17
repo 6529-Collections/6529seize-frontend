@@ -9,6 +9,7 @@ import { useWaveDiscoveryViewer } from "@/hooks/useWaveDiscoveryViewer";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { readWaveRevision } from "@/lib/chain-waves/completedWave";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 
@@ -69,48 +70,59 @@ export default function CompletedWaveNotice({
       void refresh();
     }
   }, [data, missing, refresh]);
-  if (data?.state !== (missing ? State.Creating : State.Updating))
-    return fallback;
+  const show = data?.state === (missing ? State.Creating : State.Updating);
   const label = missing
     ? "chainIdentity.waves.revision.new"
     : "chainIdentity.waves.revision.changed";
   return (
-    <div
-      role="status"
-      className="tw-mx-2 tw-my-2 tw-break-words tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200 sm:tw-mx-4"
-    >
-      {(data.name ?? data.picture) && (
-        <div className="tw-mb-2 tw-flex tw-items-center tw-gap-3">
-          {data.picture && (
-            <Image
-              src={data.picture}
-              unoptimized
-              width={44}
-              height={44}
-              className="tw-size-11 tw-shrink-0 tw-rounded-lg tw-object-cover"
-              alt={
-                data.name
-                  ? ""
-                  : t(locale, "chainIdentity.waves.revision.picture")
-              }
-            />
-          )}
-          {data.name && (
-            <bdi className="tw-min-w-0 tw-break-words tw-font-semibold tw-text-iron-50">
-              {data.name}
-            </bdi>
+    <>
+      <div
+        className={
+          show
+            ? "tw-mx-2 tw-my-2 tw-break-words tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200 sm:tw-mx-4"
+            : "tw-sr-only"
+        }
+      >
+        <div role="status">
+          {show && (
+            <>
+              {(data.name ?? data.picture) && (
+                <div className="tw-mb-2 tw-flex tw-items-center tw-gap-3">
+                  {data.picture && (
+                    <Image
+                      src={data.picture}
+                      unoptimized
+                      width={44}
+                      height={44}
+                      className="tw-size-11 tw-shrink-0 tw-rounded-lg tw-object-cover"
+                      alt={
+                        data.name
+                          ? ""
+                          : t(locale, "chainIdentity.waves.revision.picture")
+                      }
+                    />
+                  )}
+                  {data.name && (
+                    <bdi className="tw-min-w-0 tw-break-words tw-font-semibold tw-text-iron-50">
+                      {data.name}
+                    </bdi>
+                  )}
+                </div>
+              )}
+              {t(locale, label, {
+                version: formatInteger(locale, data.version),
+                height: formatInteger(locale, data.height),
+              })}
+            </>
           )}
         </div>
-      )}
-      {t(locale, label, {
-        version: data.version.toLocaleString(locale),
-        height: data.height.toLocaleString(locale),
-      })}
-      {missing && (
-        <bdi className="tw-mt-2 tw-block tw-break-all tw-font-mono tw-text-xs">
-          {chainId}
-        </bdi>
-      )}
-    </div>
+        {show && missing && (
+          <bdi className="tw-mt-2 tw-block tw-break-all tw-font-mono tw-text-xs">
+            {chainId}
+          </bdi>
+        )}
+      </div>
+      {!show && fallback}
+    </>
   );
 }

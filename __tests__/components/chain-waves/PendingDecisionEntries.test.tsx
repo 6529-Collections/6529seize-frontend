@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
+import { formatDate } from "@/i18n/format";
 import { pendingEntries } from "@/lib/chain-waves/pendingEntries";
 
 jest.mock("@/lib/chain-identity/config", () => ({
@@ -80,7 +81,15 @@ it.each(["sender", "third-party"])(
     mockViewer = viewer;
     mockRead
       .mockResolvedValueOnce(replacement)
-      .mockResolvedValueOnce(block)
+      .mockResolvedValueOnce({
+        ...block,
+        data: [
+          {
+            ...entry,
+            image_url: "https://d3lqz0a4bldqgf.cloudfront.net/drops/blue.webp",
+          },
+        ],
+      })
       .mockResolvedValueOnce(replacement);
     mockDrop.mockRejectedValueOnce(new Error("unlisted"));
     const view = setup();
@@ -94,6 +103,22 @@ it.each(["sender", "third-party"])(
     await view.refresh();
     expect(await screen.findByText("Original submission")).toBeInTheDocument();
     expect(screen.getByText("alice")).toBeInTheDocument();
+    expect(screen.getByText("Blue")).toBeVisible();
+    expect(screen.getByAltText("")).toBeInTheDocument();
+    const panel = screen.getByRole("region");
+    expect(panel).toHaveAccessibleName();
+    expect(panel).toHaveAttribute("tabindex", "0");
+    panel.focus();
+    expect(panel).toHaveFocus();
+    const created = new Date(entry.created_at);
+    const timestamp = formatDate("en-US", created, {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    expect(screen.getByText(timestamp)).toHaveAttribute(
+      "datetime",
+      created.toISOString()
+    );
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
     await view.refresh();

@@ -173,12 +173,11 @@ Votes, poll ballots and wave REP:
 The connected wallet signs entries. The browser key cannot sign them.
 
 - Look for **In a block · awaiting listing** in the wave or on the leaderboard.
-  It shows submissions the site can share with you before it lists them.
-  You can read the available details there. Voting and replies belong to the
-  listed drop. Anonymous or restricted entries can stay hidden.
-- A replacement block can remove a submission. Once the site lists it, its
-  regular drop takes the place of the preview. Wait for confirmation before
-  you send another entry.
+  You can preview a submission there if the site can share it with you.
+  Anonymous or restricted entries may stay hidden.
+- If the network replaces the block, the submission may disappear. When
+  6529.io lists the entry, the regular drop replaces the preview. Open the
+  drop to vote or reply. Wait for confirmation before submitting again.
 
 - A submission (the composer's drop mode, the Memes submission form, a
   decision's entry form) keeps its consent signature step, then stores the
@@ -357,13 +356,14 @@ key), from the drop menu and the mobile menu:
   as 6529.io's index lists it.
 
 A direct link to a new public wave can show a read-only receipt before
-6529.io lists it. The receipt shows the wave ID, version and latest checked
-block. A name or picture appears only when 6529.io has cleared that field
-for display. The description waits for the listed wave. For a settings
-edit, the published wave stays visible with a version notice while the update
-is checked. An open page checks again after a replacement block. An unavailable
-or withdrawn receipt disappears. Only the regular site response can open the
-wave, show the new content or change access.
+6529.io lists the wave. The receipt shows the wave ID, version and latest
+block the page checked. You can see a name or picture only if 6529.io has
+cleared it for display. The description appears when the site lists the wave.
+
+When you edit settings, the site keeps the published wave visible and shows
+a version notice while it checks the update. If the network replaces a block,
+the page checks again. It hides a withdrawn or unavailable receipt. Only the regular response from 6529.io can open
+the wave, show the updated content or change access.
 
 Making a wave or a subwave, signed by the connected wallet (never by the
 browser key), from Create Wave and from New subwave:

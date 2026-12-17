@@ -1366,7 +1366,10 @@ for (const viewer of ["recipient", "visitor"]) {
     else await seedSignedOut(context);
     await page.goto("/" + north.handle, { timeout: 240_000 });
     await settle(page);
-    const header = page.locator('[aria-labelledby="profile-heading"]');
+    const header = page
+      .getByRole("main")
+      .last()
+      .locator('section[aria-labelledby="profile-heading"]');
     await expect(header).toContainText("4,952,507");
     await expect.poll(() => samples, { timeout: 10000 }).toBeGreaterThan(0);
     const detail = page.getByRole("button", {

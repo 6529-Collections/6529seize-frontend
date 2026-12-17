@@ -391,9 +391,13 @@ export default function CreateWave({
         ? t(locale, "chainIdentity.waves.create.onChainNote")
         : chainWaveCreateStageWords(locale, chainStage);
     footerNote = (
-      <output className="tw-mb-3 tw-block tw-text-sm tw-text-iron-400">
-        {waveReceipt ? <WaveReceipt waveId={waveReceipt} /> : message}
-      </output>
+      <div className="tw-mb-3 tw-text-sm tw-text-iron-400">
+        {waveReceipt ? (
+          <WaveReceipt waveId={waveReceipt} />
+        ) : (
+          <output>{message}</output>
+        )}
+      </div>
     );
   }
 

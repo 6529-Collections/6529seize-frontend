@@ -17,6 +17,7 @@ import { useWaveMayHaveCompetitionEntries } from "@/hooks/competitions/useWaveMa
 import { useWaveDiscoveryViewer } from "@/hooks/useWaveDiscoveryViewer";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -202,7 +203,8 @@ export default function PendingDecisionEntries({
       ) : (
         <section
           aria-label={label}
-          className="tw-mx-2 tw-my-2 tw-max-h-64 tw-shrink-0 tw-space-y-2 tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-3"
+          tabIndex={0}
+          className="tw-mx-2 tw-my-2 tw-max-h-64 tw-shrink-0 tw-space-y-2 tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-iron-200"
         >
           <h3 className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-300">
             {label}
@@ -223,8 +225,9 @@ export default function PendingDecisionEntries({
                     height={72}
                     className="tw-size-[72px] tw-shrink-0 tw-rounded-lg tw-object-contain"
                     alt={
-                      row.title ??
-                      t(locale, "chainIdentity.waves.entries.image")
+                      row.title
+                        ? ""
+                        : t(locale, "chainIdentity.waves.entries.image")
                     }
                   />
                 )}
@@ -236,7 +239,7 @@ export default function PendingDecisionEntries({
                       </bdi>
                     )}
                     <time dateTime={date.toISOString()}>
-                      {date.toLocaleString(locale, {
+                      {formatDate(locale, date, {
                         dateStyle: "short",
                         timeStyle: "short",
                       })}

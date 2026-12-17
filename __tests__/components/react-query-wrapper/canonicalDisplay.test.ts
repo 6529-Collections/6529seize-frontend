@@ -1,3 +1,4 @@
+import { subscribeToDisplay } from "@/services/api/network-display";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -46,6 +47,11 @@ it("updates the open recipient and visitor views without an outgoing write, then
       gcTime: Infinity,
     }).subscribe(() => undefined);
   const off = keys.map(observe);
+  off.push(subscribeToDisplay("Alice", () => undefined));
+  const other = [QueryKey.PROFILE, "bob"];
+  const drop = [QueryKey.DROP, { dropId: "listed" }];
+  off.push(observe(other), observe(drop));
+  client.setQueryData(drop, { chain_id: "listed" });
   client.setQueryData([QueryKey.PROFILE, "inactive"], 5);
   const unrelated = observe(["ethereum"]);
   const stop = followCanonicalDisplay(client, read);
@@ -77,6 +83,8 @@ it("updates the open recipient and visitor views without an outgoing write, then
   read.mockResolvedValue(status("dd", 13));
   await tick();
   for (const key of keys) expect(client.getQueryData(key)).toBe(6);
+  expect(client.getQueryData(other)).toBe(5);
+  expect(client.getQueryData(drop)).toEqual({ chain_id: "listed" });
   off.forEach((dispose) => dispose());
   read.mockClear();
   await tick();

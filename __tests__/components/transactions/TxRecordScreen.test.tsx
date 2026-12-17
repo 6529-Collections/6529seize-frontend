@@ -205,6 +205,26 @@ describe("following a shared link across a change of block", () => {
     expect(readTx).toHaveBeenCalledTimes(6);
   });
 
+  it("replaces a fee when another block takes the same height", async () => {
+    readTx.mockResolvedValueOnce(included).mockResolvedValue({
+      ...included,
+      tx: {
+        ...included.tx,
+        block: `0x${"0c".repeat(32)}`,
+        result: { ...finalTransfer.tx.result, feePaid: "800000000000000" },
+      },
+    });
+    renderRecord();
+    await advance(20);
+    expect(screen.getByText("0.0006 $fake6529")).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.queryByText("0.0006 $fake6529")).toBeNull();
+    expect(screen.getByText("0.0008 $fake6529")).toBeInTheDocument();
+    expect(screen.getByText("59,000")).toBeInTheDocument();
+    expect(document.querySelector('[data-steps="in_block"]')).toBeInTheDocument();
+    expect(screen.queryByText("It's final.")).toBeNull();
+  });
+
   it("finds a new block after more than a minute away", async () => {
     readTx.mockResolvedValueOnce(included);
     for (let i = 0; i < 13; i += 1) {
@@ -223,6 +243,7 @@ describe("following a shared link across a change of block", () => {
       });
     renderRecord();
     await advance(70_000);
+    expect(document.querySelector('[data-steps="in_block"]')).toBeNull();
     expect(readTx).toHaveBeenCalledTimes(14);
     expect(screen.queryByText("59,000")).toBeNull();
     await advance(10_100);
@@ -289,6 +310,8 @@ describe("following a shared link across a change of block", () => {
     await advance(4_999);
     expect(readTx).toHaveBeenCalledTimes(1);
     await advance(90_000);
+    expect(readTx).toHaveBeenCalledTimes(13);
+    await advance(60_000);
     expect(readTx).toHaveBeenCalledTimes(13);
     expect(screen.getByText(/node did not find/)).toBeInTheDocument();
   });

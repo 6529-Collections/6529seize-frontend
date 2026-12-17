@@ -12,10 +12,8 @@ import CompletedIdentityView from "@/components/user/identity-page/CompletedIden
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { readCompletedIdentity } from "@/lib/identity-page/completedIdentity";
 import { commonApiFetch } from "@/services/api/common-api";
-import {
-  followCanonicalDisplay,
-  isNetworkDisplay,
-} from "@/components/react-query-wrapper/canonicalDisplay";
+import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
+import { isNetworkDisplay } from "@/components/react-query-wrapper/canonicalDisplayQueries";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 
 const mockRefresh = jest.fn();

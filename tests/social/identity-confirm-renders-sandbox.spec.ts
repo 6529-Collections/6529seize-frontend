@@ -583,13 +583,19 @@ test("Completed identity stays read only until the site maps it", async ({
     })
   );
   await page.goto(`/${principal}/history`, { timeout: 480_000 });
-  const main = page.locator("[data-completed-identity]");
+  const main = page
+    .getByRole("heading", { level: 1, name: "6529 Network identity" })
+    .locator("xpath=ancestor::main[@data-completed-identity][1]");
   await expect(main.getByText("No transactions yet.")).toBeVisible({
     timeout: 60_000,
   });
   await expect(main.getByText(/creation is not final/)).toBeVisible();
   await expect(main.getByText("112")).toBeVisible();
-  await expect(page.locator("[data-profile-shell]")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("main", { includeHidden: true })
+      .locator("xpath=self::*[@data-profile-shell]")
+  ).toHaveCount(0);
   await expect(main.getByRole("button")).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   read = { ...read, root: "0x" + "be".repeat(32), rep: 315 };

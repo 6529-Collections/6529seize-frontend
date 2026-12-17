@@ -24,17 +24,24 @@ it.each([
       <RatingDisplaySource identity={endpoint} />
     </>
   );
+  const [profile, dialog] = screen.getAllByRole("status");
+  expect(profile).toBeEmptyDOMElement();
+  expect(dialog).toBeEmptyDOMElement();
   notify("finalized");
   notify("completed", 2);
-  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(profile).toBeEmptyDOMElement();
+  expect(dialog).toHaveTextContent(/last final block/i);
   notify("finalized", 2);
   notify("completed");
-  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(profile).toBeEmptyDOMElement();
+  expect(dialog).toHaveTextContent(/last final block/i);
   notify("completed", 2);
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(dialog).toBeEmptyDOMElement();
+  expect(dialog).toBeInTheDocument();
   notify("finalized");
+  expect(dialog).toHaveTextContent(/last final block/i);
   view.rerender(<RatingDisplaySource identity="alice" />);
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
   view.rerender(<RatingDisplaySource identity={endpoint} />);
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });

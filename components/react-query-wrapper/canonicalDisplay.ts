@@ -1,107 +1,9 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
 import { publicEnv } from "@/config/env";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
-import { QueryKey } from "./query-keys";
+import { isNetworkDisplay } from "./canonicalDisplayQueries";
 
 const SAMPLE_MS = 2_000;
-const DISPLAY = new Set<unknown>([
-  QueryKey.PROFILE_RATER_CIC_STATE,
-  QueryKey.PROFILE_LOGS,
-  QueryKey.PROFILE_RATERS,
-  QueryKey.PROFILE_REP_RATINGS,
-  QueryKey.PROFILE_RATING_LIST,
-  QueryKey.PROFILE_REP_CATEGORY_CONTRIBUTORS,
-  "REP_CONTRIBUTORS",
-  QueryKey.REP_OVERVIEW,
-  QueryKey.REP_CATEGORIES,
-  QueryKey.CIC_OVERVIEW,
-  QueryKey.IDENTITY_ACTIVITY,
-  QueryKey.PROFILE_WAVE_ACTIVITY,
-  QueryKey.WAVE_POLLS,
-  QueryKey.DROP_POLL_VOTERS,
-  QueryKey.WAVE_REP_RATING,
-  QueryKey.WAVE_REP_OVERVIEW,
-  QueryKey.WAVE_REP_CATEGORIES,
-  QueryKey.WAVE_REP_CATEGORY_CONTRIBUTORS,
-  QueryKey.WAVE_REP_LOGS,
-  QueryKey.WAVE_DECISIONS,
-  QueryKey.DROPS_LEADERBOARD,
-  QueryKey.COMPETITION_DROP_CONTEXT,
-  QueryKey.DROP_VOTE_LOGS,
-  QueryKey.DROP_VOTERS,
-  QueryKey.WAVE_VOTERS,
-  QueryKey.ACTIVE_WAVE_VOTES,
-]);
-
-function isNetworkDisplay(query: Pick<Query, "queryKey" | "state">) {
-  const [kind, group, part] = query.queryKey;
-  if (kind === QueryKey.CHAIN_IDENTITY) {
-    if (group === "transactions")
-      return [
-        "balances",
-        "held",
-        "identity",
-        "tx",
-        "request",
-        "by-wallet",
-        "by-id",
-      ].includes(String(part));
-    if (group === "identity-page")
-      return (
-        [
-          "identity",
-          "history",
-          "holdings",
-          "approvals",
-          "made",
-          "validators",
-        ].includes(String(part)) && query.queryKey[3] !== "block"
-      );
-    return [
-      "identity",
-      "by-wallet",
-      "join-requests",
-      "rating-allowance",
-    ].includes(String(group));
-  }
-  if (kind === QueryKey.DROPS)
-    return (
-      typeof group === "object" &&
-      group !== null &&
-      "context" in group &&
-      group.context === "network-pending-entries"
-    );
-  if (kind === QueryKey.COMPETITION_RESOURCE)
-    return part === "leaderboard" || part === "activity";
-  if (kind === QueryKey.PROXY_TDH)
-    return group === "identity" || group === "grant" || group === "by-wallet";
-  if (kind === QueryKey.DROP) {
-    if (
-      typeof group === "object" &&
-      group &&
-      "view" in group &&
-      group.view === "vote-summary"
-    )
-      return true;
-    if (
-      [
-        "chain-poll",
-        "chain-wave-receipt",
-        "chain-wave-revision",
-        "chain-entry-versions",
-        "chain-entry-content",
-        "chain-voter-votes",
-        "chain-decision",
-      ].includes(String(group))
-    )
-      return true;
-    const drop = query.state.data as
-      | { poll?: unknown; chain_id?: unknown }
-      | undefined;
-    return Boolean(drop?.poll ?? drop?.chain_id);
-  }
-  return DISPLAY.has(kind);
-}
 
 type Stamp = {
   readonly network?: string;
@@ -194,8 +96,7 @@ export function followCanonicalDisplay(
       previous = stamp;
       const targets = cache.findAll({
         type: "active",
-        predicate: (q) =>
-          isNetworkDisplay(q) || q.queryKey[0] === QueryKey.PROFILE,
+        predicate: isNetworkDisplay,
       });
       const refresh = new Set<Query>();
       for (const q of targets) {

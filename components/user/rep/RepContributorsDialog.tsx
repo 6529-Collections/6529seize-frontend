@@ -187,7 +187,7 @@ async function fetchRepContributorPage({
   if (scope === "overview") {
     const page =
       await commonApiFetch<ApiRatingWithProfileInfoAndLevelPageWithPfp>({
-        endpoint: `profiles/${identity}/rep/ratings/by-rater`,
+        endpoint: `profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`,
         params: {
           given: direction === "given" ? "true" : "false",
           page: pageParam.toString(),
@@ -210,7 +210,7 @@ async function fetchRepContributorPage({
   }
 
   const page = await commonApiFetch<ApiRepContributorsPage>({
-    endpoint: `profiles/${identity}/rep/categories/${encodeURIComponent(
+    endpoint: `profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(
       category
     )}/contributors`,
     params: {
@@ -348,8 +348,8 @@ export default function RepContributorsDialog({
           <RatingDisplaySource
             identity={
               scope === "overview"
-                ? `profiles/${identity}/rep/ratings/by-rater`
-                : `profiles/${identity}/rep/categories/${encodeURIComponent(normalizedCategory ?? "")}/contributors`
+                ? `profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`
+                : `profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(normalizedCategory ?? "")}/contributors`
             }
           />
         )}
