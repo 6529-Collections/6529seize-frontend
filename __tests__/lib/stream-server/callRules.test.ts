@@ -51,17 +51,17 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   contentStoreAbi: ["chunkHash", "chunkPointer", "fileInfo", "isComplete", "missingChunks", "read", "readChunk"],
   economicsResolverAbi: ["economics", "museum", "networkFeeRecipient"],
   englishAuctionAbi: [
-    "RESTART_DELAY", "allowlist", "auction", "auctionClock", "claimable", "config", "minimumBid", "paused",
+    "RESTART_DELAY", "allowlist", "auction", "auctionClock", "claimable", "config", "expiresAt", "minimumBid", "paused",
     "pendingDelivery", "refusableAt",
   ],
   governedVaultAbi: ["destination"],
   independentEditionAuctionAbi: [
-    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "endTimes", "ladder",
+    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "creditExpiresAt", "endTimes", "ladder",
     "paused", "quote", "settlementOrderFor", "stepPrice", "stepTotals",
   ],
   independentStream6529Abi: [
     "artistId", "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay",
-    "moduleOf", "name", "ownerOf", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "totalMinted",
+    "moduleOf", "name", "ownerOf", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI",
     "workOf",
   ],
   independentStreamDeployerAbi: ["deployed"],
@@ -77,7 +77,7 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   statementLogAbi: ["chainOf", "latestDisputeOutcome"],
   stream6529Abi: [
     "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay", "moduleOf", "name",
-    "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "totalMinted", "workOf",
+    "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
   ],
   streamDirectory6529Abi: ["moduleDelay", "moduleOf", "pendingModule", "unclaimedPeriod"],
   streamEditions6529Abi: [
@@ -85,7 +85,7 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   ],
   streamWorkFacts6529Abi: ["cc0TextFileId", "factsOf"],
   uniformEditionAuctionAbi: [
-    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "endTimes", "ladder",
+    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "creditExpiresAt", "endTimes", "ladder",
     "paused", "quote", "settlementOrderFor", "stepPrice", "stepTotals",
   ],
   workDeliveryAbi: ["locators"],

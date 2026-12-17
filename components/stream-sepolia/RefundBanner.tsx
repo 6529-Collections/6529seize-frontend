@@ -39,9 +39,17 @@ function CreditDate({ viewer, auction }: { readonly viewer: Address; readonly au
           args: [viewer],
         });
       }
+      if (auction === "edition") {
+        return client.readContract({
+          address: addresses.editionAuction,
+          abi: editionAuctionAbi,
+          functionName: "creditExpiresAt",
+          args: [viewer],
+        });
+      }
       return client.readContract({
-        address: auction === "edition" ? addresses.editionAuction : addresses.independentEditionAuction,
-        abi: auction === "edition" ? editionAuctionAbi : independentEditionAuctionAbi,
+        address: addresses.independentEditionAuction,
+        abi: independentEditionAuctionAbi,
         functionName: "creditExpiresAt",
         args: [viewer],
       });
