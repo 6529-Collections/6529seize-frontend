@@ -21,7 +21,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import { followCanonicalDisplay } from "./canonicalDisplay";
 import { refreshProfileRatingLists } from "./utils/refreshProfileRatingLists";
 import type { ActivityLogParams } from "../profile-activity/ProfileActivityLogs";
 import { QueryKey } from "./query-keys";
@@ -731,7 +730,27 @@ export default function ReactQueryWrapper({
   readonly children: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
-  useEffect(() => followCanonicalDisplay(queryClient), [queryClient]);
+  useEffect(() => {
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    let retry: number | undefined;
+    const start = () => {
+      void import("./canonicalDisplay").then(
+        ({ followCanonicalDisplay }) => {
+          if (!disposed) stop = followCanonicalDisplay(queryClient);
+        },
+        () => {
+          if (!disposed) retry = window.setTimeout(start, 15_000);
+        }
+      );
+    };
+    start();
+    return () => {
+      disposed = true;
+      window.clearTimeout(retry);
+      stop?.();
+    };
+  }, [queryClient]);
 
   const value = useMemo(
     () => createReactQueryContextValue(queryClient),

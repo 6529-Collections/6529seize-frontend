@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -14,13 +15,17 @@ import {
   matchesPublishedIdentity,
   type CompletedIdentity,
 } from "@/lib/identity-page/completedIdentity";
-import { HistoryList } from "./IdentityHistory";
 import {
   IdentityFact,
   IdentitySection,
   IDENTITY_CARD_CLASS,
   ChainReadState,
 } from "./identityPageUi";
+
+const HistoryList = dynamic(
+  () => import("./IdentityHistory").then((module) => module.HistoryList),
+  { loading: () => <ChainReadState state="reading" /> }
+);
 
 function CompletedHistory({ read }: { readonly read: CompletedIdentity }) {
   const hydrated = useHasHydrated();
