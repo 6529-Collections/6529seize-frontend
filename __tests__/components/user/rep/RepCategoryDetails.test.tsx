@@ -47,10 +47,11 @@ let ownContribution: number;
 function getContributionChange() {
   const changes = screen
     .getAllByRole("status")
-    .filter((node) => within(node).queryByText("→") !== null);
+    .filter((node) => node instanceof HTMLOutputElement);
   expect(changes).toHaveLength(1);
   const [change] = changes;
   if (!change) throw new Error("Missing contribution change");
+  expect(change).toHaveTextContent("→");
   return change;
 }
 
