@@ -263,6 +263,17 @@ export class E2eeBackupManager {
     });
   }
 
+  private async readStatus() {
+    try {
+      const status = await this.deps.api.getStatus();
+      return { status, statusCheckedAt: this.now() };
+    } catch (error) {
+      // Invalidate the shield without discarding completed uploads or changing retries.
+      this.update({ statusCheckedAt: null });
+      throw error;
+    }
+  }
+
   private async loadState(): Promise<ApiE2eeBackup | null> {
     let local = await this.deps.state.get(this.deps.profileId);
     const device = this.deps.engine.getThisDevice();
@@ -276,8 +287,7 @@ export class E2eeBackupManager {
       await this.deps.state.delete(this.deps.profileId);
       local = null;
     }
-    const status = await this.deps.api.getStatus();
-    const statusCheckedAt = this.now();
+    const { status, statusCheckedAt } = await this.readStatus();
     const active = status.backup;
     if (local && active?.backup_id !== local.backupId && local.activated) {
       // Replaced or turned off on another device.
@@ -535,8 +545,7 @@ export class E2eeBackupManager {
         await this.deps.state.put(local);
         this.schedule(0);
       }
-      const status = await this.deps.api.getStatus();
-      const statusCheckedAt = this.now();
+      const { status, statusCheckedAt } = await this.readStatus();
       const active = status.backup;
       if (active?.backup_id !== local.backupId) {
         // Our generation is gone: turned off or replaced on another device.

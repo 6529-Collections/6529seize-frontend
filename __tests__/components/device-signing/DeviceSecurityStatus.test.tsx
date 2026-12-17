@@ -191,6 +191,32 @@ it.each([
   }
 );
 
+it("clears the green shield on both badges after a failed background check", async () => {
+  const client = new QueryClient();
+  client.setQueryData([QueryKey.DEVICE_GRANTS, wallet], [grant]);
+  mockPhase = "on";
+  const view = render(profileBadge(client, true));
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-green");
+
+  mockStatusCheckedAt = null;
+  view.rerender(profileBadge(client, true));
+  expect(
+    screen.getByText("Encrypted backup: could not verify")
+  ).toBeInTheDocument();
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-iron-400");
+
+  view.rerender(profileBadge(client, false));
+  await waitFor(() =>
+    expect(screen.getByText(/^Signed Posts:/)).toHaveTextContent(
+      "Signed Posts: on"
+    )
+  );
+  expect(
+    screen.getByText("Encrypted backup: could not verify")
+  ).toBeInTheDocument();
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-iron-400");
+});
+
 it("treats a zero DM expiration as expired on both badges", async () => {
   mockDevice.expiresAt = 0;
   const client = new QueryClient();

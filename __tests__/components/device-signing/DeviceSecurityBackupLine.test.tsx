@@ -73,7 +73,7 @@ describe("getBackupLineState", () => {
     phase: E2eeBackupPhase,
     uploading = false,
     backupCreatedAt: number | null = 1
-  ) => ({ phase, uploading, backupCreatedAt });
+  ) => ({ phase, uploading, backupCreatedAt, statusCheckedAt: 1 });
 
   it("reads off while a first backup's upload is pending, on for a replacement", () => {
     // No backup is active on the server until the first upload finishes.

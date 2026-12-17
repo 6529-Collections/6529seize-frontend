@@ -83,18 +83,25 @@ type BackupLineState = "on" | "off" | "elsewhere" | "checking" | "unknown";
 
 const noSubscription = () => () => undefined;
 
+/**
+ * A failed check invalidates the displayed status even if backup is still enabled.
+ *
+ * @api Exported for its table of focused tests.
+ */
 export function getBackupLineState(
   encrypted: string,
   snapshot: Pick<
     E2eeBackupSnapshot,
-    "phase" | "uploading" | "backupCreatedAt"
+    "phase" | "uploading" | "backupCreatedAt" | "statusCheckedAt"
   > | null
 ): BackupLineState | null {
   if (encrypted === "checking") return "checking";
   if (encrypted !== "on") {
     return null;
   }
-  switch (snapshot?.phase) {
+  if (!snapshot || snapshot.phase === "loading") return "checking";
+  if (snapshot.statusCheckedAt === null) return "unknown";
+  switch (snapshot.phase) {
     case "on":
       return snapshot.uploading && snapshot.backupCreatedAt === null
         ? "off"
@@ -103,9 +110,6 @@ export function getBackupLineState(
       return "off";
     case "available":
       return "elsewhere";
-    case "loading":
-    case undefined:
-      return "checking";
     case "error":
       return "unknown";
   }
