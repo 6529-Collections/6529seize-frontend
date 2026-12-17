@@ -9823,6 +9823,13 @@ paths:
         JSON by default, or CSV in `address,count` format when the client sends
         `Accept: text/csv`.
       operationId: getDistributionArtistAirdrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/distributions/distribution-airdrops.handlers"
+          name: handleGetDistributionArtistAirdrops
       parameters:
         - name: contract
           in: path
@@ -9852,6 +9859,8 @@ paths:
                 format: binary
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
         "403":
           description: Forbidden - not a Subscription Admin
     post:
@@ -9906,6 +9915,13 @@ paths:
         JSON by default, or CSV in `address,count` format when the client sends
         `Accept: text/csv`.
       operationId: getDistributionTeamAirdrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/distributions/distribution-airdrops.handlers"
+          name: handleGetDistributionTeamAirdrops
       parameters:
         - name: contract
           in: path
@@ -9935,6 +9951,8 @@ paths:
                 format: binary
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
         "403":
           description: Forbidden - not a Subscription Admin
     post:
@@ -19297,6 +19315,13 @@ paths:
         proof array.
       operationId: getNextgenBurnProof
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-proof-reads.handlers"
+          name: handleGetNextgenBurnProof
       parameters:
         - name: merkle_root
           in: path
@@ -19917,6 +19942,13 @@ paths:
         array.
       operationId: getNextgenWalletProofs
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-proof-reads.handlers"
+          name: handleGetNextgenWalletProofs
       parameters:
         - name: merkle_root
           in: path
