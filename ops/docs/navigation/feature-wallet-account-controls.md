@@ -280,7 +280,7 @@ browser lacks enough information to confirm the status.
 
 When you switch profiles, the smaller shields use recent checks for each
 profile on this device. If a check expires, switch back to that profile to
-check again. **Could not verify** means the browser lacks a current result.
+check again.
 
 The mobile sidepanel prints the status beneath identity and above TDH: the
 connection dot belongs to the first row and the shield belongs to the permission

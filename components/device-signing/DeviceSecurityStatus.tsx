@@ -126,9 +126,13 @@ function useProfileBackup(
   profileId: string | null | undefined,
   deviceKey: string | null | undefined,
   now: number,
-  activeBackup?: BackupLineState | null,
-  grantsCheckedAt?: number
+  active?: {
+    readonly backup: BackupLineState | null;
+    readonly grantsCheckedAt: number;
+  }
 ) {
+  const activeBackup = active?.backup;
+  const grantsCheckedAt = active?.grantsCheckedAt ?? 0;
   const client = useQueryClient();
   const cached = useQuery<BackupLineState>({
     queryKey: backupKey(wallet, profileId, deviceKey),
@@ -142,20 +146,22 @@ function useProfileBackup(
       !deviceKey ||
       !activeBackup ||
       activeBackup === "checking"
-    )
+    ) {
       return;
+    }
     // Keep the observation current while the matching grants refresh.
     const queryKey = backupKey(wallet, profileId, deviceKey);
     const previous = client.getQueryState(queryKey);
     if (
       previous?.data !== activeBackup ||
-      previous.dataUpdatedAt < (grantsCheckedAt ?? 0)
+      previous.dataUpdatedAt < grantsCheckedAt
     ) {
       client.setQueryData(queryKey, activeBackup);
     }
   }, [client, wallet, profileId, deviceKey, activeBackup, grantsCheckedAt]);
-  if (!deviceKey || now >= cached.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS)
+  if (!deviceKey || now >= cached.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS) {
     return "unknown";
+  }
   return cached.data ?? "unknown";
 }
 
@@ -164,7 +170,7 @@ function getEncryptionRenewal(
   expiry: number | null,
   now: number
 ) {
-  if (encrypted !== "on" || !expiry || !now) return null;
+  if (encrypted !== "on" || expiry === null || now <= 0) return null;
   const remaining = expiry - now;
   return remaining <= GRANT_RENEWAL_WINDOW_MS ? remaining : null;
 }
@@ -211,7 +217,13 @@ export function useDeviceSecurityState() {
   // Re-renders when the line changes, not on every backup progress update.
   const backup = useSyncExternalStore<BackupLineState | null>(
     backupManager ? backupManager.subscribe : noSubscription,
-    () => getBackupLineState(encrypted, backupManager?.getSnapshot() ?? null),
+    () => {
+      if (encrypted === "on" && !backupManager) return "unknown";
+      return getBackupLineState(
+        encrypted,
+        backupManager?.getSnapshot() ?? null
+      );
+    },
     () => getBackupLineState(encrypted, null)
   );
   useProfileBackup(
@@ -219,8 +231,7 @@ export function useDeviceSecurityState() {
     encryption.profileId,
     encryptionDevice?.deviceKey ?? encryption.localDeviceKey,
     now,
-    backup,
-    remote.dataUpdatedAt
+    { backup, grantsCheckedAt: remote.dataUpdatedAt }
   );
   return {
     proof,
@@ -383,8 +394,9 @@ export function getShieldTone(
     proof === "unknown" ||
     encrypted === "checking" ||
     encrypted === "unknown"
-  )
+  ) {
     return "neutral";
+  }
   if (partial && !complete) return "attention";
   return complete && backup === "on" ? "healthy" : "neutral";
 }

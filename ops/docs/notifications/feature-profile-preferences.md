@@ -123,11 +123,11 @@ permissions as chips (signed posts, encrypted DMs), when it was set up, one
 this browser) and the date it expires. Signing and encrypted DMs name a browser
 the same way (for example "Brave on Windows"). Each active device shows
 **Rename** and **Revoke** when available. **Rename** updates the name across
-your devices. **Revoke** names the device and explains what stops before
-you confirm. On this device it opens **Revoke this browser?**, which names it as the browser in use, says
-that only messages included in your last backup can be restored, and offers
-**Set up backup first** when backup is off. Proxies see a note instead. See
-[Encrypted messages](../encrypted-messages.md#devices).
+your devices. [**Revoke**](../encrypted-messages.md#devices) names the
+device and explains what stops before you confirm.
+**Revoke this browser?** identifies the browser in use. It
+explains that you can restore only messages from your last backup. If backup
+is off, you can select **Set up backup first**. Proxies see a note instead.
 
 The setup action names whichever permissions this device is missing and opens
 the shared consent dialog before a wallet request. It is omitted when both are

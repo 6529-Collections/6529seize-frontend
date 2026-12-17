@@ -39,13 +39,16 @@ const mockDevice = {
 jest.mock("@/hooks/e2ee/useE2ee", () => ({
   useE2ee: () => ({ status: "ready", profileId, thisDevice: mockDevice }),
 }));
-let mockPhase = "available";
+let mockPhase: string | null = "available";
 jest.mock("@/components/e2ee/E2eeContext", () => ({
   useE2eeContext: () => ({
-    backup: {
-      subscribe: () => () => undefined,
-      getSnapshot: () => ({ phase: mockPhase }),
-    },
+    backup:
+      mockPhase === null
+        ? null
+        : {
+            subscribe: () => () => undefined,
+            getSnapshot: () => ({ phase: mockPhase }),
+          },
   }),
 }));
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: () => true }));
@@ -111,6 +114,32 @@ it.each([
     expect(mockFetchGrants).not.toHaveBeenCalled();
   }
 );
+
+it("shows a pending check until backup loads and reports an unavailable manager", () => {
+  const client = new QueryClient();
+  client.setQueryData([QueryKey.DEVICE_GRANTS, wallet], [grant]);
+  const badge = () => (
+    <QueryClientProvider client={client}>
+      <ConnectedProfileDeviceBadge
+        address={wallet}
+        profileId={profileId}
+        isActive
+      />
+    </QueryClientProvider>
+  );
+  mockPhase = "loading";
+  const view = render(badge());
+  const line = screen.getByText("Encrypted backup: checking");
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-iron-400");
+  mockPhase = "on";
+  view.rerender(badge());
+  expect(line).toHaveTextContent("Encrypted backup: on");
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-green");
+  mockPhase = null;
+  view.rerender(badge());
+  expect(line).toHaveTextContent("could not verify");
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-iron-400");
+});
 
 it.each([
   ["available", "not restored here", "tw-text-amber-300"],

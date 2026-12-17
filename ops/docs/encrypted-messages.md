@@ -631,12 +631,13 @@ device of your profile once, whether it can sign posts, read encrypted DMs or
 both. The encrypted inbox header's **Devices & security** button opens it, and
 opening the tab starts encrypted messages in that browser so backup can show.
 
-- **This device** is pinned first, with its permissions as chips (a missing one
-  shows dashed, for example **Encrypted DMs off**, next to a **Turn on…**
-  button), **Active now**, the date it expires and its wallet.
-- **Other devices** lists the rest, each with its permissions, when it was set
-  up, when it was last active and when it expires, where its signing
-  permission was authorized (**Authorized from**, for example 6529.io). A device whose wallet signature couldn't be checked says so.
+- **This device** appears first with its permissions, **Active now**, the
+  expiry date and the wallet. A dashed chip marks each missing permission,
+  for example **Encrypted DMs off**. Select **Turn on** to enable it.
+- **Other devices** shows each device's permissions, setup date, last
+  activity and expiry date. **Authorized from** shows where you granted
+  signing permission, for example 6529.io. The row warns you if the browser
+  couldn't check the wallet signature.
 - **Earlier setups of this browser** groups devices with the same name as this
   browser that haven't been active since it was set up, usually this browser
   before it lost its saved keys. **Clean up…** lists them with their dates,

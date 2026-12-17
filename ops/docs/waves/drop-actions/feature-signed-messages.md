@@ -500,10 +500,10 @@ the receiving wallet. Working receiver keys and
 history are preserved; source history is not copied. See
 [Encrypted messages](../../encrypted-messages.md#setup-through-connection-sharing).
 
-The avatar shield shows the state of signed posts, encrypted DMs and
-encrypted backup on this device. Hover over the avatar on desktop or open
-the side panel on mobile to see each status. See
-[Device Status](../../navigation/feature-wallet-account-controls.md#device-status).
+The [avatar shield](../../navigation/feature-wallet-account-controls.md#device-status)
+shows the state of signed posts, encrypted DMs and encrypted backup on this
+device. Hover over the avatar on desktop or open the side panel on mobile
+to see each status.
 
 The sign-in dialog retains **Cancel** and Escape without a top-right close button
 or SIWE/auth-version explanation. Backdrop clicks do not dismiss it. Canceling an
