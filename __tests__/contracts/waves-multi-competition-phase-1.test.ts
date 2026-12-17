@@ -18,10 +18,12 @@ const phaseZeroRoot = path.join(
 
 type JsonObject = Record<string, any>;
 
+// GET /drops/{dropId} was retired with these on 4 December 2026 and served
+// again from 17 December (backend #2932) for outside clients; it is checked
+// against its Phase 0 contract like the other active reads.
 const retiredDropGets = new Set([
   "/boosted-drops/",
   "/curated-profile-wave-drops",
-  "/drops/{dropId}",
   "/drops/{dropId}/boosts",
 ]);
 
