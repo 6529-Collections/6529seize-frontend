@@ -3,6 +3,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const version = "7.10.0";
+const generatorPin = {
+  bytes: 30147456,
+  digest:
+    "615e014705af34861e789e0b2a11075d3c80db134f881e937265479a4a83996e",
+};
 const url = `https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/${version}/openapi-generator-cli-${version}.jar`;
 
 const cachePath = `node_modules/@openapitools/openapi-generator-cli/versions/${version}.jar`;
@@ -20,6 +25,12 @@ function verify(data, { bytes, digest }, cached = false) {
   }
 }
 
+// The workflows' shortest backoff is 30 seconds. If Maven asks for more,
+// stop this job instead of sending another request before that deadline.
+class RetryLaterError extends Error {
+  name = "RetryLaterError";
+}
+
 async function download(pin) {
   const { bytes } = pin;
   const response = await fetch(url, {
@@ -30,7 +41,11 @@ async function download(pin) {
     await response.body?.cancel();
     const retry = response.headers.get("retry-after");
     const advice = /^\d+$/.test(retry) ? ` (Retry-After: ${retry})` : "";
-    throw new Error(`OpenAPI Generator HTTP ${response.status}${advice}`);
+    const message = `OpenAPI Generator HTTP ${response.status}${advice}`;
+    if (retry !== null && (!advice || Number(retry) > 30)) {
+      throw new RetryLaterError(message);
+    }
+    throw new Error(message);
   }
 
   const size = response.headers.get("content-length");
@@ -70,14 +85,62 @@ async function prepareOpenApiJar(cliDir, config, pin) {
     throw new Error("Unexpected OpenAPI Generator storage");
   }
   const jar = path.join(dir, `${version}.jar`);
-  if (!fs.lstatSync(jar, { throwIfNoEntry: false })) {
-    await install(dir, jar, pin);
+  if (verifyCachedJar(jar, pin)) return;
+  await install(dir, jar, pin);
+  if (!verifyCachedJar(jar, pin)) {
+    throw new Error(`Missing OpenAPI Generator file. ${replaceHint}`);
   }
-  const info = fs.lstatSync(jar);
-  if (!info.isFile() || info.size !== pin.bytes) {
-    throw new Error(`Invalid OpenAPI Generator file. ${replaceHint}`);
+}
+
+function openJar(jar) {
+  return fs.openSync(
+    jar,
+    fs.constants.O_RDONLY |
+      (fs.constants.O_NOFOLLOW ?? 0) |
+      (fs.constants.O_NONBLOCK ?? 0)
+  );
+}
+
+function verifyCachedJar(jar, pin) {
+  let fd;
+  try {
+    fd = openJar(jar);
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
   }
-  verify(fs.readFileSync(jar), pin, true);
+  try {
+    const info = fs.fstatSync(fd, { bigint: true });
+    if (!info.isFile() || info.size !== BigInt(pin.bytes)) {
+      throw new Error(`Invalid OpenAPI Generator file. ${replaceHint}`);
+    }
+    verify(fs.readFileSync(fd), pin, true);
+    verifyInstalledPath(jar, info);
+    return true;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function verifyInstalledPath(jar, verified) {
+  // Windows may report device 0 for lstat and the volume ID for fstat.
+  // Compare like descriptors and independently reject links at the CLI path.
+  const current = openJar(jar);
+  try {
+    const reopened = fs.fstatSync(current, { bigint: true });
+    const entry = fs.lstatSync(jar, { bigint: true });
+    if (
+      !entry.isFile() ||
+      !reopened.isFile() ||
+      entry.ino !== reopened.ino ||
+      reopened.dev !== verified.dev ||
+      reopened.ino !== verified.ino
+    ) {
+      throw new Error("OpenAPI Generator file changed during verification");
+    }
+  } finally {
+    fs.closeSync(current);
+  }
 }
 
 async function install(dir, jar, pin) {
@@ -104,4 +167,23 @@ async function install(dir, jar, pin) {
   }
 }
 
-module.exports = { prepareOpenApiJar };
+function preparePinnedOpenApiJar() {
+  return prepareOpenApiJar(
+    path.resolve(
+      __dirname,
+      "../node_modules/@openapitools/openapi-generator-cli"
+    ),
+    require("../openapitools.json")["generator-cli"],
+    generatorPin
+  );
+}
+
+if (require.main === module) {
+  require("./require-6529-command.cjs");
+  preparePinnedOpenApiJar().catch((error) => {
+    console.error(error.message);
+    process.exitCode = error instanceof RetryLaterError ? 78 : 1;
+  });
+}
+
+module.exports = { prepareOpenApiJar, preparePinnedOpenApiJar };

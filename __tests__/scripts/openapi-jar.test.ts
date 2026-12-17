@@ -101,25 +101,67 @@ for (const status of [404, 429]) {
     const { jar, prepare, request } = setup(async () => {
       return new Response(null, { status, headers: { "Retry-After": "5043" } });
     });
-    await expect(prepare()).rejects.toThrow(/Retry-After: 5043/);
+    await expect(prepare()).rejects.toMatchObject({
+      name: "RetryLaterError",
+      message: expect.stringMatching(/Retry-After: 5043/),
+    });
     expect(request).toHaveBeenCalledTimes(1);
     expect(fs.existsSync(jar)).toBe(false);
   });
 }
 
+test("allows the workflow to retry after the requested short wait", async () => {
+  const { prepare } = setup(async () => {
+    return new Response(null, { status: 429, headers: { "Retry-After": "30" } });
+  });
+  await expect(prepare()).rejects.toMatchObject({
+    name: "Error",
+    message: expect.stringMatching(/Retry-After: 30/),
+  });
+});
+
 for (const winner of ["fixture", "changed"]) {
   test(`does not overwrite a concurrent ${winner} installation`, async () => {
     let original: number | undefined;
     const { jar, prepare } = setup(async () => {
-      fs.writeFileSync(jar, winner);
-      original = fs.statSync(jar).ino;
+      const fd = fs.openSync(jar, "wx");
+      try {
+        fs.writeFileSync(fd, winner);
+        original = fs.fstatSync(fd).ino;
+      } finally {
+        fs.closeSync(fd);
+      }
       return new Response("fixture");
     });
     if (winner === "fixture") await prepare();
     else await expect(prepare()).rejects.toThrow(/SHA-256/);
-    expect(fs.statSync(jar).ino).toBe(original);
-    expect(fs.readFileSync(jar, "utf8")).toBe(winner);
+    const fd = fs.openSync(jar, "r");
+    try {
+      expect(fs.readFileSync(fd, "utf8")).toBe(winner);
+      expect(fs.fstatSync(fd).ino).toBe(original);
+    } finally {
+      fs.closeSync(fd);
+    }
     expect(fs.readdirSync(path.dirname(jar))).toEqual(["7.10.0.jar"]);
+  });
+}
+
+for (const changed of [false, true]) {
+  test(`compares open file identities (device changed: ${changed})`, async () => {
+    const { prepare } = setup(async () => new Response("fixture"));
+    const actual = fs.fstatSync;
+    let checks = 0;
+    jest.spyOn(fs, "fstatSync").mockImplementation((fd, options) => {
+      const info = actual(fd, options);
+      if (typeof info.dev !== "bigint") return info;
+      checks += 1;
+      const dev = changed && checks === 2 ? 12n : 11n;
+      return Object.assign(info, { dev });
+    });
+
+    if (changed) await expect(prepare()).rejects.toThrow(/file changed/);
+    else await prepare();
+    expect(checks).toBe(2);
   });
 }
 

@@ -6,7 +6,7 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const ts = require("typescript");
-const { prepareOpenApiJar } = require("./openapi-jar.cjs");
+const { preparePinnedOpenApiJar } = require("./openapi-jar.cjs");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatedDir = path.join(repoRoot, "generated");
@@ -195,15 +195,7 @@ async function runGenerator() {
     "main"
   );
 
-  await prepareOpenApiJar(
-    path.dirname(path.resolve(repoRoot, generatorMain)),
-    require("../openapitools.json")["generator-cli"],
-    {
-      bytes: 30147456,
-      digest:
-        "615e014705af34861e789e0b2a11075d3c80db134f881e937265479a4a83996e",
-    }
-  );
+  await preparePinnedOpenApiJar();
   const result = spawnSync(
     process.execPath,
     [
