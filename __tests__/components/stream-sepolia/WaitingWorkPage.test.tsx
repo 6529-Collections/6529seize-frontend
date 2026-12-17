@@ -80,6 +80,7 @@ it.each(["shelf", "page"])("retains only the started work for a publication retr
   jest.mocked(publishStartedWork).mockRejectedValueOnce(new Error("not indexed")).mockResolvedValueOnce(true);
   const view = () => surface === "shelf" ? <ReadyToStart kind="curated" /> : <WaitingWorkPage itemHash={hash} />;
   const { rerender } = render(view());
+  expect(screen.getByText("streamSepolia.start.status")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button"));
   await waitFor(() => expect(publishStartedWork).toHaveBeenCalledTimes(1));
   mockRead.mockReturnValue({ data: [] });
@@ -88,9 +89,12 @@ it.each(["shelf", "page"])("retains only the started work for a publication retr
   expect(screen.queryByRole("button")).toBeNull();
   mockWallet.mockReturnValue({ address: "0x2", onSepolia: true });
   rerender(view());
+  expect(screen.getByText("streamSepolia.start.publish")).toBeInTheDocument();
+  expect(screen.queryByText("streamSepolia.start.status")).toBeNull();
   fireEvent.click(screen.getByRole("button"));
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/works/9"));
   expect(startFromFile).toHaveBeenCalledTimes(1);
   expect(publishStartedWork).toHaveBeenNthCalledWith(2, pending, 9n, expect.anything());
   expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByText("streamSepolia.start.publish")).toBeNull();
 });
