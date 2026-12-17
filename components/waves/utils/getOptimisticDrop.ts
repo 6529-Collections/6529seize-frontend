@@ -172,7 +172,7 @@ export const getOptimisticDrop = (
       quotes_count: 0,
     })),
     parts_count: dropRequest.parts.length,
-    referenced_nfts: dropRequest.referenced_nfts,
+    referenced_nfts: dropRequest.referenced_nfts ?? [],
     mentioned_users: dropRequest.mentioned_users,
     mentioned_waves: dropRequest.mentioned_waves ?? [],
     metadata: dropRequest.metadata,
