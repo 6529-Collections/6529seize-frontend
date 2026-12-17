@@ -7,6 +7,7 @@ import { getMediaType } from "@/components/nft-image/utils/media-type";
 import { toMemeArtwork } from "@/components/the-memes/memeArtwork";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/latest-drop";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { isDesktopApp } from "@/helpers/desktop-shell";
 import type { LatestMeme } from "@/services/api/memes-latest";

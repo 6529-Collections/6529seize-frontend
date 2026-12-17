@@ -12,17 +12,35 @@ it("bounds visible motion and suspends hidden, late and offscreen indicators", a
   ping.className = "tw-animate-[ping_2.4s_linear_infinite]";
   late.className = "motion-safe:tw-animate-pulse";
   root.append(ping);
-  globalThis.IntersectionObserver = jest.fn(
-    (callback: IntersectionObserverCallback) => {
-      const observer = { observe: jest.fn(), unobserve, disconnect };
-      update = (target, shown) =>
+  globalThis.IntersectionObserver = class implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = "0px";
+    readonly thresholds = [0];
+    readonly observe = jest.fn();
+    readonly unobserve = unobserve;
+    readonly disconnect = disconnect;
+    readonly takeRecords = () => [];
+
+    constructor(callback: IntersectionObserverCallback) {
+      update = (target, shown) => {
+        const bounds = target.getBoundingClientRect();
         callback(
-          [{ target, isIntersecting: shown } as IntersectionObserverEntry],
-          observer as unknown as IntersectionObserver
+          [
+            {
+              target,
+              isIntersecting: shown,
+              boundingClientRect: bounds,
+              intersectionRect: bounds,
+              intersectionRatio: shown ? 1 : 0,
+              rootBounds: null,
+              time: 0,
+            },
+          ],
+          this
         );
-      return observer;
+      };
     }
-  ) as unknown as typeof IntersectionObserver;
+  };
   try {
     const stop = watchHomeIndicators(root);
     expect(ping.style.animationName).toBe("none");
