@@ -1,3 +1,4 @@
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import { renderHook } from "@testing-library/react";
 import {
   useIdentityControl,
@@ -60,4 +61,29 @@ it("reads the validators again when another wallet stands for the identity", () 
   const unnamed = keyFor(null, `0x${"11".repeat(20)}`);
   expect(unnamed).not.toBe(first);
   expect(keyFor(null, `0x${"22".repeat(20)}`)).not.toBe(unnamed);
+});
+
+it("starts the validator request only for a live query and still asks for head", async () => {
+  const principal = "0x" + "ac".repeat(32);
+  const unavailable = new Error("temporarily unavailable");
+  const read = jest
+    .spyOn(chainGateway, "getIdentityValidators")
+    .mockRejectedValue(unavailable);
+  try {
+    renderHook(() => useIdentityValidators(null, principal));
+    const { queryFn } = mockUseQuery.mock.calls.at(-1)?.[0] as {
+      queryFn: (context: { signal: AbortSignal }) => Promise<unknown>;
+    };
+    const cancelled = new AbortController();
+    const first = queryFn({ signal: cancelled.signal });
+    cancelled.abort();
+    await expect(first).rejects.toMatchObject({ name: "AbortError" });
+    expect(read).not.toHaveBeenCalled();
+
+    const { signal } = new AbortController();
+    await expect(queryFn({ signal })).rejects.toBe(unavailable);
+    expect(read).toHaveBeenCalledWith(principal, signal, "head");
+  } finally {
+    read.mockRestore();
+  }
 });

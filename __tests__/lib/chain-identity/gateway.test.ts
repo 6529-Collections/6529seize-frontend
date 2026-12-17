@@ -149,6 +149,8 @@ describe("gateway requests", () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(path, init);
     expect(fetchMock).toHaveBeenCalledWith(path + "/days", init);
+    await chainGateway.getIdentityValidators(principal, undefined, "head");
+    expect(fetchMock).toHaveBeenCalledWith(path + "?at=head", init);
     expect(fetchMock).toHaveBeenCalledWith(
       `${BASE}/v1/validators/days/20803?height=700&after=${after}&limit=1`,
       init
