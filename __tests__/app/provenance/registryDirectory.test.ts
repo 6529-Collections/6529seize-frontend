@@ -50,6 +50,9 @@ describe("GET /provenance/registries.v1.json", () => {
     expect(response.headers.has("access-control-allow-credentials")).toBe(
       false
     );
+    expect(response.headers.get("cache-control")).toBe(
+      "public, max-age=0, must-revalidate"
+    );
     expect(response.headers.has("set-cookie")).toBe(false);
     expect(await response.text()).toBe(await GET().text());
   });
@@ -85,6 +88,7 @@ describe("GET /provenance/registries.v1.json", () => {
     ]);
     expect(INDEPENDENT_REGISTRIES).toContainEqual(
       expect.objectContaining({
+        chainId: feed.registries[1]!.chainId,
         registry: feed.registries[1]!.registry,
         operatorUrl: feed.registries[1]!.operator.url,
       })
@@ -123,6 +127,7 @@ describe("GET /provenance/registries.v1.json", () => {
         entry;
       expect(getAddress(registry)).toBe(registry);
       expect(entry.name.trim()).not.toBe("");
+      expect(entry.name).not.toMatch(/^provenance\./u);
       expect(Object.keys(entry).sort()).toEqual([
         "blockExplorerUrl",
         "chainId",

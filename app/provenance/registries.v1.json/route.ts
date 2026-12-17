@@ -7,8 +7,8 @@ import {
   explorerQuery,
 } from "@/lib/provenance-site/explorerParams";
 import {
+  AB5D_REGISTRY,
   findKnownRegistry,
-  INDEPENDENT_REGISTRIES,
   KNOWN_REGISTRIES,
   type KnownRegistry,
 } from "@/lib/provenance-site/knownRegistries";
@@ -48,10 +48,7 @@ export function GET() {
     DEFAULT_EXPLORER_CHAIN_ID,
     DEFAULT_EXPLORER_REGISTRY
   );
-  const ab5d = INDEPENDENT_REGISTRIES.find(
-    (entry) => entry.name === "provenance.explorer.independent.ab5d.name"
-  );
-  if (museum?.chainId !== 1 || ab5d?.chainId !== 1) {
+  if (museum?.chainId !== 1 || AB5D_REGISTRY.chainId !== 1) {
     throw new Error("Missing Ethereum registry in the provenance directory");
   }
 
@@ -67,10 +64,10 @@ export function GET() {
           name: "6529 Network Museum",
           url: "https://6529.io/museum/network",
         }),
-        listing(ab5d, {
+        listing(AB5D_REGISTRY, {
           kind: "independent",
           name: "AB5D",
-          url: ab5d.operatorUrl,
+          url: AB5D_REGISTRY.operatorUrl,
         }),
       ],
       testnets: KNOWN_REGISTRIES.filter(
@@ -97,6 +94,7 @@ export function GET() {
     {
       headers: {
         "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=0, must-revalidate",
         "X-Content-Type-Options": "nosniff",
       },
     }

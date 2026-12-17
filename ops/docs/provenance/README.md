@@ -92,6 +92,9 @@ Without a query string it reads the Museum's registry on Ethereum mainnet,
 Fetch [the v1 directory](https://6529.io/provenance/registries.v1.json) with a
 plain GET. A browser can read it across origins without credentials. The
 explorer also advertises it as an alternate link of type `application/json`.
+The list can change without a new schema version. Revalidate a
+cached copy before using it. Explorer links always point to `6529.io`, even
+when you read the directory from a staging build.
 
 - Check `schemaVersion` before reading the file. Version 1 uses the number
   `1`. Ignore unfamiliar fields. A breaking change gets a new versioned URL.
@@ -108,9 +111,10 @@ explorer also advertises it as an alternate link of type `application/json`.
 Use the directory for discovery. Follow `verification.steps` with an RPC
 endpoint you trust. Compare the chain ID, registry address, contract code
 and owner independently. Read the record and its registrations at the same
-finalized block before checking its file. A matching digest establishes
-content integrity. It cannot confirm the claims in the file. Reading the
-directory requires no wallet or signature.
+finalized block before checking its file. A match means the file hashes to
+the digest your endpoint returned for that version. It cannot tell you
+whether the claims in the file are true. You can read the directory without
+a wallet or signature.
 
 ## Deploy guide
 
