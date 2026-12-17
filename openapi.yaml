@@ -29902,6 +29902,15 @@ paths:
         - Waves
       summary: Get drop logs
       operationId: getDropLogs
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-logs.handler"
+          name: handleGetDropLogs
       parameters:
         - name: id
           in: path
@@ -29959,8 +29968,30 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWaveLog"
+        "400":
+          description: >-
+            A query value the route does not accept: `offset`, `limit` or
+            `sort_direction` out of range, or an unknown log type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Wave not found
+        "503":
+          description: >-
+            A whole-wave read (no `drop_id`) ran out of its database budget.
+            The same request is answered this way for a minute without
+            querying again.
+          headers:
+            Retry-After:
+              description: Seconds to wait before asking again
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWaveLogsUnavailable"
   /waves/{id}/voters:
     get:
       tags:
@@ -60109,6 +60140,24 @@ components:
         contents:
           type: object
           additionalProperties: true
+    ApiWaveLogsUnavailable:
+      type: object
+      description: >-
+        The 503 body of a whole-wave log read that ran out of its database
+        budget.
+      required:
+        - error
+        - code
+        - retry_after_seconds
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum:
+            - WAVE_LOGS_TIMEOUT
+        retry_after_seconds:
+          type: integer
     ApiWaveMentionSearchResult:
       type: object
       required:

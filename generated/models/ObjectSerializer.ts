@@ -1049,6 +1049,7 @@ export * from '../models/ApiWaveGroupRole';
 export * from '../models/ApiWaveGroupValidationRequest';
 export * from '../models/ApiWaveGroupValidationResponse';
 export * from '../models/ApiWaveLog';
+export * from '../models/ApiWaveLogsUnavailable';
 export * from '../models/ApiWaveMentionSearchResult';
 export * from '../models/ApiWaveMetadata';
 export * from '../models/ApiWaveMetadataType';
@@ -2234,6 +2235,7 @@ import { ApiWaveGroupRole } from '../models/ApiWaveGroupRole';
 import { ApiWaveGroupValidationRequest } from '../models/ApiWaveGroupValidationRequest';
 import { ApiWaveGroupValidationResponse } from '../models/ApiWaveGroupValidationResponse';
 import { ApiWaveLog } from '../models/ApiWaveLog';
+import { ApiWaveLogsUnavailable , ApiWaveLogsUnavailableCodeEnum    } from '../models/ApiWaveLogsUnavailable';
 import { ApiWaveMentionSearchResult } from '../models/ApiWaveMentionSearchResult';
 import { ApiWaveMetadata } from '../models/ApiWaveMetadata';
 import { ApiWaveMetadataType } from '../models/ApiWaveMetadataType';
@@ -2720,6 +2722,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiWaveCreditScope",
     "ApiWaveCreditType",
     "ApiWaveGroupRole",
+    "ApiWaveLogsUnavailableCodeEnum",
     "ApiWaveMetadataType",
     "ApiWaveOutcomeCredit",
     "ApiWaveOutcomeSubType",
@@ -3725,6 +3728,7 @@ let typeMap: {[index: string]: any} = {
     "ApiWaveGroupValidationRequest": ApiWaveGroupValidationRequest,
     "ApiWaveGroupValidationResponse": ApiWaveGroupValidationResponse,
     "ApiWaveLog": ApiWaveLog,
+    "ApiWaveLogsUnavailable": ApiWaveLogsUnavailable,
     "ApiWaveMentionSearchResult": ApiWaveMentionSearchResult,
     "ApiWaveMetadata": ApiWaveMetadata,
     "ApiWaveMetrics": ApiWaveMetrics,
