@@ -327,6 +327,7 @@ export default function OfferPlanItem({
           <div className="tw-space-y-3 tw-py-2">
             <div className="tw-max-w-sm">
               <CollectOrderExpiryPicker
+                action="offer"
                 value={row}
                 disabled={disabled}
                 label={t(locale, "collect.offerPlan.expiryFor", { title })}
