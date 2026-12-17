@@ -130,7 +130,7 @@
   "chainIdentity.profile.readErrorImportedDoc": "Your imported details aren't in 6529's document store yet, so they can't be changed. Try again later.",
   "chainIdentity.profile.feeRequest": "Keep this editor open. Sign a free message to request $fake6529 for {wallet}. This won’t save your changes.",
   "chainIdentity.profile.feeWaiting": "Waiting for a block. Keep your edits open.",
-  "chainIdentity.profile.feeIncluded": "The transfer is in a block, but it isn’t final yet. Choose Save details to try again.",
+  "chainIdentity.profile.feeIncluded": "A block includes the transfer. Choose Save details to try again. The block can still change.",
   "chainIdentity.profile.feeFinal": "The transfer is final. Choose Save details to try again.",
   "chainIdentity.profile.feeFailed": "The transfer failed. Your changes are still here.",
   "chainIdentity.profile.feeUnknown": "We can’t confirm the transfer. Check the balance before trying to save again.",

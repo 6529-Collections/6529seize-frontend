@@ -50,7 +50,7 @@ The profile header appears on profile routes under `/{user}` and shows:
      score shares when available. **Reset chart** restores the next step
      in **Per level**. Progress below the chart refers to that next step.
      Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. Open **Explore levels** to
+     The white dot marks the selected level. Open **Compare levels** to
      compare individual steps below the stats.
      Press Escape to return to the summary. The ruler is hidden
      if the figures disagree or cannot be calculated exactly. The assigned

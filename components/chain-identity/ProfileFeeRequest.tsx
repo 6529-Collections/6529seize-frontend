@@ -57,7 +57,7 @@ type Status = keyof typeof COPY;
 const isId = (id: Hex | null): id is Hex =>
   typeof id === "string" && /^0x(?!0{64}$)[0-9a-f]{64}$/i.test(id);
 
-export function transferStatus(tx: ChainTxStatus | null): Status {
+function transferStatus(tx: ChainTxStatus | null): Status {
   if (!tx || tx.status === "pending") return "waiting";
   if (tx.status === "failed") return tx.final === true ? "failed" : "waiting";
   if (
@@ -135,6 +135,7 @@ export default function ProfileFeeRequest({
   readonly disabled: boolean;
 }) {
   const locale = useBrowserLocale();
+  const notice = useRef<HTMLParagraphElement>(null);
   const active = useRef<AbortController | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -152,6 +153,8 @@ export default function ProfileFeeRequest({
     const controller = new AbortController();
     active.current = controller;
     const { signal } = controller;
+    // Move focus before the wallet prompt disables and replaces its button.
+    notice.current?.focus();
     setError(null);
     setSigning(true);
     onSigning(true);
@@ -186,6 +189,7 @@ export default function ProfileFeeRequest({
     }
   };
 
+  const feedback = signing ? t(locale, "chainIdentity.action.signing") : error;
   return (
     <div className="tw-mt-3 tw-space-y-2">
       {status === null && (
@@ -211,8 +215,8 @@ export default function ProfileFeeRequest({
           </Button>
         </>
       )}
-      <p role="status" className={CHAIN_HINT_CLASS}>
-        {status ? t(locale, COPY[status]) : error}
+      <p ref={notice} role="status" tabIndex={-1} className={CHAIN_HINT_CLASS}>
+        {status ? t(locale, COPY[status]) : feedback}
       </p>
     </div>
   );

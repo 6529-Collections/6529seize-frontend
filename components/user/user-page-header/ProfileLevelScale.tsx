@@ -7,7 +7,7 @@ import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber, formatPercent } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelWindow, levelCost, threshold } from "./profileLevelRange";
 import ProfileLevelExplorer from "./ProfileLevelExplorer";
@@ -60,7 +60,10 @@ function StepInsight({
   return (
     <button
       type="button"
-      aria-label={text + " " + label}
+      aria-label={t(locale, "identityPage.scale.insight", {
+        insight: text,
+        step: label,
+      })}
       onFocus={() => setHint(true)}
       onBlur={() => setHint(false)}
       onMouseEnter={() => setHint(true)}
@@ -147,15 +150,22 @@ function LevelRuler({
       />
       <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-text-xs">
         <span className="tw-text-iron-200">
-          {t(locale, "identityPage.scale.toward", { level: fmt(level + 1) })}{" "}
-          <span>{formatPercent(locale, Math.min(0.9999, percent), 2)}</span>
-          {" · "}
-          <span>
-            {t(locale, "identityPage.scale.progress", {
-              earned: formatNumber(locale, earned),
-              count: fmt(step),
-            })}
-          </span>
+          {tRich(locale, "identityPage.scale.toward", {
+            level: fmt(level + 1),
+            percent: (
+              <span key="percent">
+                {formatPercent(locale, Math.min(0.9999, percent), 2)}
+              </span>
+            ),
+            points: (
+              <span key="points">
+                {t(locale, "identityPage.scale.progress", {
+                  earned: formatNumber(locale, earned),
+                  count: fmt(step),
+                })}
+              </span>
+            ),
+          })}
         </span>
         <button
           className="tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"

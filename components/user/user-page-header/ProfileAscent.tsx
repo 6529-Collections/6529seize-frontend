@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelCost, threshold } from "./profileLevelRange";
 import { count, firstLevel, lastExactLevel } from "./profileChartModel";
@@ -117,7 +117,7 @@ export default function ProfileAscent({
           className={control + " tw-min-w-0 tw-flex-1 tw-px-0"}
           aria-controls={expanded ? panel : undefined}
           aria-expanded={expanded}
-          aria-label={interval}
+          aria-description={interval}
           onClick={(event) => onOpen(event.currentTarget, pick)}
         >
           <span className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-1">
@@ -128,11 +128,14 @@ export default function ProfileAscent({
               })}
             </bdi>
             <span>
-              <bdi>
-                {formatNumber(locale, amount, { signDisplay: "always" })}
-              </bdi>
-              {" · "}
-              <span>{target}</span> {t(locale, "identityPage.scale.cumulative")}
+              {tRich(locale, "identityPage.scale.stepSummary", {
+                cost: (
+                  <bdi key="cost">
+                    {formatNumber(locale, amount, { signDisplay: "always" })}
+                  </bdi>
+                ),
+                threshold: <bdi key="threshold">{target}</bdi>,
+              })}
             </span>
           </span>
         </button>

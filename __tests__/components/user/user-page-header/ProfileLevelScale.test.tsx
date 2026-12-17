@@ -54,9 +54,9 @@ describe("Profile level scale", () => {
           profile={{ level, tdh: threshold(level)!, rep: 0 }}
         />
       );
-      const open = screen.getByRole("button", { name: /Explore levels/ });
+      const open = screen.getByRole("button", { name: /Compare levels/ });
       fireEvent.click(open);
-      const slider = screen.getByRole("slider", { name: "Explore a level" });
+      const slider = screen.getByRole("slider", { name: "Choose a level" });
       expect(slider).toHaveValue(String(Math.max(1, level)));
       fireEvent.change(slider, { target: { value: level + 1 } });
       expect(slider).toHaveAttribute(
@@ -65,7 +65,7 @@ describe("Profile level scale", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: /Close/ }));
       expect(
-        screen.queryByRole("slider", { name: "Explore a level" })
+        screen.queryByRole("slider", { name: "Choose a level" })
       ).toBeNull();
     }
   );
@@ -78,7 +78,7 @@ describe("Profile level scale", () => {
     fireEvent.focus(step);
     expect(screen.getByText("Level 59 to 60 · +250,000")).toBeVisible();
     fireEvent.click(step);
-    expect(screen.getByRole("slider", { name: "Explore a level" })).toHaveValue(
+    expect(screen.getByRole("slider", { name: "Choose a level" })).toHaveValue(
       "60"
     );
     expect(screen.getByText("115,554 above this threshold")).toBeVisible();
@@ -93,9 +93,14 @@ describe("Profile level scale", () => {
     ).toBeVisible();
     expect(screen.getByText("46.22%")).toBeVisible();
     expect(screen.getByText("1,500,000")).toBeVisible();
-    const current = screen.getByRole("button", { name: /Level 60 to 61/ });
+    const current = screen.getByRole("button", { name: /Level 60 \u2192 61/ });
+    expect(current).toHaveAccessibleName(/Level 60 \u2192 61.*1,500,000 total/);
+    expect(current).toHaveAttribute(
+      "aria-description",
+      expect.stringContaining("Thresholds 1,250,000 to 1,500,000")
+    );
     fireEvent.click(current);
-    const slider = screen.getByRole("slider", { name: "Explore a level" });
+    const slider = screen.getByRole("slider", { name: "Choose a level" });
     expect(slider).toHaveFocus();
     expect(slider).toHaveValue("61");
     expect(
@@ -105,9 +110,7 @@ describe("Profile level scale", () => {
     expect(slider).toHaveValue("60");
     fireEvent.keyDown(slider, { key: "Escape" });
     expect(current).toHaveFocus();
-    expect(
-      screen.queryByRole("slider", { name: "Explore a level" })
-    ).toBeNull();
+    expect(screen.queryByRole("slider", { name: "Choose a level" })).toBeNull();
   });
   it("renders after the stats in a supplied outlet and hides stale comparisons", () => {
     const host = document.createElement("div");
@@ -126,16 +129,13 @@ describe("Profile level scale", () => {
       ).toBeVisible();
       expect(screen.getByText("34.23%")).toBeVisible();
       expect(screen.getByText("98,652,192")).toBeVisible();
-      fireEvent.click(screen.getByRole("button", { name: /Explore levels/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Compare levels/ }));
       expect(host).toContainElement(
-        screen.getByRole("slider", { name: "Explore a level" })
+        screen.getByRole("slider", { name: "Choose a level" })
       );
-      fireEvent.change(
-        screen.getByRole("slider", { name: "Explore a level" }),
-        {
-          target: { value: "602" },
-        }
-      );
+      fireEvent.change(screen.getByRole("slider", { name: "Choose a level" }), {
+        target: { value: "602" },
+      });
       expect(screen.getByRole("button", { name: "Next level" })).toBeDisabled();
       rerender(
         <ProfileLevelScale
@@ -156,8 +156,10 @@ describe("Profile level scale", () => {
     );
     expect(screen.getByText("1 to Level 602")).toBeVisible();
     expect(screen.getByText("99.99%")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Level 601 to 602/ }));
-    expect(screen.getByRole("slider", { name: "Explore a level" })).toHaveValue(
+    fireEvent.click(
+      screen.getByRole("button", { name: /Level 601 \u2192 602/ })
+    );
+    expect(screen.getByRole("slider", { name: "Choose a level" })).toHaveValue(
       "602"
     );
     expect(screen.getByRole("button", { name: "Next level" })).toBeDisabled();
@@ -167,20 +169,20 @@ describe("Profile level scale", () => {
     render(
       <ProfileLevelScale profile={{ level: 60, tdh: 1088504, rep: 277050 }} />
     );
-    fireEvent.click(screen.getByRole("button", { name: /Explore levels/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Compare levels/ }));
     const row = screen.getByRole("button", { name: /Level 58 to 59/ });
     const bar = row.querySelector<HTMLElement>('[aria-hidden="true"]');
     expect(bar?.style.width).toBe("20%");
     fireEvent.click(row);
-    expect(screen.getByRole("slider", { name: "Explore a level" })).toHaveValue(
+    expect(screen.getByRole("slider", { name: "Choose a level" })).toHaveValue(
       "59"
     );
     expect(row).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Back to Level 60" }));
-    expect(screen.getByRole("slider", { name: "Explore a level" })).toHaveValue(
+    expect(screen.getByRole("slider", { name: "Choose a level" })).toHaveValue(
       "60"
     );
-    fireEvent.change(screen.getByRole("slider", { name: "Explore a level" }), {
+    fireEvent.change(screen.getByRole("slider", { name: "Choose a level" }), {
       target: { value: "1" },
     });
     expect(
@@ -199,8 +201,8 @@ it("hides stale progress within the same level and recovers on agreement", () =>
   const { rerender } = render(
     <ProfileLevelScale profile={profile} observed={observed} />
   );
-  fireEvent.click(screen.getByRole("button", { name: /Explore levels/ }));
-  expect(screen.getByRole("slider", { name: "Explore a level" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Compare levels/ }));
+  expect(screen.getByRole("slider", { name: "Choose a level" })).toBeVisible();
   for (const conflict of [
     { ...observed, principalId: "0xcd" as const },
     { ...observed, rep: null },
@@ -210,9 +212,7 @@ it("hides stale progress within the same level and recovers on agreement", () =>
     { ...observed, rep: { total: "277051", raters: 4 } },
   ]) {
     rerender(<ProfileLevelScale profile={profile} observed={conflict} />);
-    expect(
-      screen.queryByRole("slider", { name: "Explore a level" })
-    ).toBeNull();
+    expect(screen.queryByRole("slider", { name: "Choose a level" })).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText(/TDH \+ REP/)).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
@@ -221,7 +221,7 @@ it("hides stale progress within the same level and recovers on agreement", () =>
   }
   rerender(<ProfileLevelScale profile={profile} observed={observed} />);
   expect(screen.getByText("115,554 of 250,000")).toBeVisible();
-  expect(screen.queryByRole("slider", { name: "Explore a level" })).toBeNull();
+  expect(screen.queryByRole("slider", { name: "Choose a level" })).toBeNull();
 });
 
 it("rejects unsafe inputs even when cancellation produces a safe sum", () => {

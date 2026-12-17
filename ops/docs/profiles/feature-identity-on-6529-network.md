@@ -70,12 +70,12 @@ the owner.
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Create your identity        | The wallet becomes the first wallet of a new identity, with an optional handle                                                                             | The wallet                              |
 | $fake6529 for fees          | 6529 sends some $fake6529 once per wallet and identity; the wallet signs a message, which costs nothing                                                    | No one                                  |
-| Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                                                            | The wallet                              |
-| Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                |
-| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                              | See the fee rules below                |
+| Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                         | The wallet                              |
+| Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                 |
+| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                             | See the fee rules below                 |
 | REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
-| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                |
-| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                |
+| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                 |
+| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                 |
 | Sign on this browser        | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt                               | Within the budget shown                 |
 | Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
 
@@ -97,9 +97,9 @@ from this form. Editing your ordinary site profile stays separate.
 
 If saving fails because the signing wallet lacks $fake6529, **Get
 $fake6529** can appear in the editor. Check the wallet and sign the free
-request if you want to use the faucet. Keep the editor open to retain your
+message to request funds for that wallet. Keep the editor open to retain your
 changes and local image previews. A request does not guarantee funds. Once
-a block includes the transfer, choose **Save details** again and review
+a block includes the transfer, choose **Save details\*\* again and review
 the fee. A block can still change before it becomes final.
 
 Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.

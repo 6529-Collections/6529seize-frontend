@@ -129,6 +129,7 @@ export default function ProfileLevelExplorer({
   const locale = useBrowserLocale();
   const [pick, setPick] = useState(initial);
   const [center, setCenter] = useState(initial);
+  const [sliding, setSliding] = useState(false);
   const target = threshold(pick)!;
   const distance = score - target;
   const label = t(locale, "identityPage.scale.detail", {
@@ -170,7 +171,11 @@ export default function ProfileLevelExplorer({
             })}
           </button>
         </div>
-        <div aria-live="polite" aria-atomic="true" className="tw-mt-3">
+        <div
+          aria-live={sliding ? "off" : "polite"}
+          aria-atomic="true"
+          className="tw-mt-3"
+        >
           <strong className="tw-block sm:tw-text-base">
             {t(locale, "identityPage.scale.threshold", {
               level: formatInteger(locale, pick),
@@ -208,6 +213,8 @@ export default function ProfileLevelExplorer({
             type="range"
             aria-label={t(locale, "identityPage.scale.select")}
             aria-valuetext={label}
+            onFocus={() => setSliding(true)}
+            onBlur={() => setSliding(false)}
             min={1}
             max={602}
             value={pick}

@@ -6,10 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { requestDrip } from "@/lib/chain-identity/drip";
-import {
-  profileWalletShort,
-  transferStatus,
-} from "@/components/chain-identity/ProfileFeeRequest";
+import { profileWalletShort } from "@/components/chain-identity/ProfileFeeRequest";
 import { pinImage } from "@/lib/identity-content/publication";
 import type { Config } from "wagmi";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
@@ -17,6 +14,7 @@ import {
   chainGateway,
   ChainGatewayError,
   type ChainIdentity,
+  type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
 import {
   prepareProfileReplace,
@@ -508,7 +506,7 @@ describe("a profile save short of wallet funds", () => {
       WALLET,
       expect.any(AbortSignal)
     );
-    expect(screen.getByText(/in a block, but/)).toBeVisible();
+    expect(screen.getByText(/block includes the transfer/)).toBeVisible();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(15_000);
     });
@@ -516,7 +514,7 @@ describe("a profile save short of wallet funds", () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(15_000);
     });
-    expect(screen.queryByText(/in a block, but/)).toBeNull();
+    expect(screen.queryByText(/block includes the transfer/)).toBeNull();
     expect(screen.getByText(/Waiting for a block/)).toBeVisible();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(30_000);
@@ -551,6 +549,7 @@ describe("a profile save short of wallet funds", () => {
         fireEvent.click(request);
       });
       expect(screen.queryByRole("button", { name: HELP })).toBeNull();
+      expect(document.activeElement).toHaveAttribute("role", "status");
       expect(website).toHaveValue("https://new.test");
       expect(requestDrip).toHaveBeenCalledTimes(1);
     }
@@ -569,11 +568,32 @@ describe("a profile save short of wallet funds", () => {
     expect(prepareProfileReplace).toHaveBeenCalledTimes(1);
   });
 
-  it("does not mark an unconfirmed or refused transfer as included", () => {
-    expect(transferStatus({ status: "failed", final: false })).toBe("waiting");
-    expect(transferStatus({ status: "failed", final: true })).toBe("failed");
-    expect(transferStatus({ status: "final", height: 42 })).toBe("unknown");
-    expect(transferStatus({ status: "pending" })).toBe("waiting");
+  it("keeps a network failure distinct from a wallet decline", async () => {
+    jest.mocked(requestDrip).mockRejectedValue(new TypeError("fetch failed"));
+    const { request } = await refusedSave();
+    request.focus();
+    fireEvent.click(request);
+    expect(await screen.findByText(/Something went wrong/)).toHaveFocus();
+    expect(screen.queryByText(/You declined in your wallet/)).toBeNull();
+    expect(request).toBeEnabled();
+  });
+
+  it.each<[ChainTxStatus, RegExp]>([
+    [{ status: "failed", final: false }, /Waiting for a block/],
+    [{ status: "failed", final: true }, /The transfer failed/],
+    [{ status: "final", height: 42 }, /confirm the transfer/],
+    [{ status: "pending" }, /Waiting for a block/],
+  ])("does not present %j as included", async (result, expected) => {
+    jest.mocked(requestDrip).mockResolvedValue({ kind: "sent", txId });
+    jest.spyOn(chainGateway, "getTx").mockResolvedValue(result);
+    const { request } = await refusedSave();
+    request.focus();
+    await act(async () => {
+      fireEvent.click(request);
+    });
+    expect(screen.getByText(expected)).toHaveFocus();
+    expect(screen.queryByText(/block includes the transfer/)).toBeNull();
+    expect(refreshBalance).not.toHaveBeenCalled();
   });
 
   it("discards a late response on an identity switch", async () => {
@@ -586,7 +606,9 @@ describe("a profile save short of wallet funds", () => {
     );
     const tx = jest.spyOn(chainGateway, "getTx").mockResolvedValue(null);
     const { page, request } = await refusedSave();
+    request.focus();
     fireEvent.click(request);
+    expect(screen.getByText("Check your wallet.")).toHaveFocus();
     const signal = jest.mocked(requestDrip).mock.calls[0]?.[2];
     page.rerender(editing({ ...owner, principalId: "0x1234" }));
     expect(signal?.aborted).toBe(true);

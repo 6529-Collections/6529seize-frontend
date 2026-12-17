@@ -1199,7 +1199,7 @@ test.describe("at 320", () => {
         }
       }
       const before = await top();
-      await scale.getByRole("button", { name: "Explore levels" }).click();
+      await scale.getByRole("button", { name: "Compare levels" }).click();
       const explorer = page.locator("[data-level-explorer]");
       await expect(explorer).toHaveCSS("overflow-wrap", "anywhere");
       const amount = explorer.locator("button span.tw-text-right").first();
