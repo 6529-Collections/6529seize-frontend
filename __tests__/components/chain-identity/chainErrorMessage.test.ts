@@ -124,6 +124,27 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("distinguishes a Ledger address mismatch from a declined request", () => {
+    const mismatch = "Ledger: The signature doesnt match the right address";
+    const reason =
+      "The Ledger signature didn't match the requested address. Stop and check that your wallet app and Ledger show the same address.";
+    for (const error of [
+      new Error(mismatch),
+      { code: 4001, cause: { message: mismatch } },
+      { details: mismatch },
+      new Error("Request failed.\nDetails: " + mismatch + "\nVersion: test"),
+    ]) {
+      expect(chainErrorMessage(L, error)).toBe(reason);
+      expect(chainFailureText(L, error)).toBe("Nothing changed. " + reason);
+    }
+    expect(chainErrorMessage(L, new Error("Ledger disconnected"))).toBe(
+      "Something went wrong. Try again."
+    );
+    expect(
+      chainErrorMessage(L, new ChainGatewayError(503, "unavailable", mismatch))
+    ).not.toBe(reason);
+  });
+
   it("treats a declined wallet prompt as no change", () => {
     const declined = Object.assign(new Error("User rejected the request."), {
       code: 4001,
