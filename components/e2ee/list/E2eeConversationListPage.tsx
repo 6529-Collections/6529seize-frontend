@@ -89,22 +89,15 @@ function useInboxRecheck(engine: UseE2eeResult["engine"]) {
   return { checking, checkAgain };
 }
 
-function EncryptedChats({
-  e2ee,
-  activeGroup,
-}: {
-  readonly e2ee: UseE2eeResult;
-  readonly activeGroup: string | null;
-}) {
-  const phone = usePhoneMessagesLayout();
+function useInboxStatus(
+  initialSyncStatus: UseE2eeResult["initialSyncStatus"],
+  hasChats: boolean,
+  checking: boolean
+) {
   const locale = useBrowserLocale();
-  const { conversations, profileId, initialSyncStatus, engine } = e2ee;
-  const hasChats = conversations.length > 0;
   const waiting = initialSyncStatus === "waiting";
-  const { checking, checkAgain } = useInboxRecheck(engine);
   const loading =
     checking || waiting || (!hasChats && initialSyncStatus === "pending");
-  const loadingPadding = hasChats ? "tw-py-3" : "tw-py-12";
   const showRetry =
     !checking &&
     !hasChats &&
@@ -130,6 +123,37 @@ function EncryptedChats({
     );
   }
   if (showEmpty && awaitingInvitation) status = emptyTitle;
+  return {
+    loading,
+    showEmpty,
+    showRetry,
+    awaitingInvitation,
+    emptyTitle,
+    status,
+  };
+}
+
+function EncryptedChats({
+  e2ee,
+  activeGroup,
+}: {
+  readonly e2ee: UseE2eeResult;
+  readonly activeGroup: string | null;
+}) {
+  const phone = usePhoneMessagesLayout();
+  const locale = useBrowserLocale();
+  const { conversations, profileId, initialSyncStatus, engine } = e2ee;
+  const hasChats = conversations.length > 0;
+  const { checking, checkAgain } = useInboxRecheck(engine);
+  const {
+    loading,
+    showEmpty,
+    showRetry,
+    awaitingInvitation,
+    emptyTitle,
+    status,
+  } = useInboxStatus(initialSyncStatus, hasChats, checking);
+  const loadingPadding = hasChats ? "tw-py-3" : "tw-py-12";
 
   return (
     <>
