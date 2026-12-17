@@ -398,9 +398,9 @@ On the web and Android, the tab appears after the page loads.
     expect 10 editions of card 3 and 5 of card 4, a balance for 15 editions
     covers both. Until card 4 has an estimate, the forecast uses the next
     drop's eligibility
-  - if eligibility changes before a quantity edit is accepted, the page
-    refreshes the available options. The previous request stays saved until
-    the owner submits another quantity
+  - if the server rejects an edit because eligibility fell, the page refreshes
+    the quantity options, funding forecast and suggested top-ups. Your saved
+    request stays the same
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:

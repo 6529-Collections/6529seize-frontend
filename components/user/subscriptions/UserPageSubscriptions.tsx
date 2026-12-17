@@ -198,6 +198,7 @@ export default function UserPageSubscriptions(
     if (!profileKey) {
       return;
     }
+    void coverageQuery.refetch();
     if (scope === "eligibility") {
       // Both API releases key their Redis responses by URL, including the query.
       const refreshId = crypto.randomUUID();
@@ -206,7 +207,6 @@ export default function UserPageSubscriptions(
       fetchMemeSubscriptions(refreshId);
       return;
     }
-    void coverageQuery.refetch();
     void history.refresh();
     fetchSubscriptionData();
   };
