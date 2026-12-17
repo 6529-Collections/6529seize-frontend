@@ -298,11 +298,9 @@ Select **Direct Message** on someone’s profile or profile card to open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
 
-In the 6529 app, the back arrow to the left of the chat avatar (and a swipe
-to the right) returns to the list you opened the chat from: **Messages** or the
-encrypted messages list. A chat opened another way, such as from a profile or a
-link, returns to the encrypted messages list. The arrow stays visible on iPad
-in portrait and landscape.
+In the 6529 app, tap the back arrow beside the chat avatar or swipe right
+to return to **Messages**. This also works when you open a chat from a
+profile or link. The arrow stays visible on iPad in portrait and landscape.
 
 1. Select **+** beside **Messages** to open **New message** at `/messages/new`.
    On desktop, the chat list stays beside the form.
@@ -1098,9 +1096,7 @@ leave the composer unchanged. Message timestamps and the visible message-actions
 menu remain available. Pending, unsent, deleted and unreadable messages, notices,
 and read-only conversations do not offer swipe to reply. Links, media controls and text selection keep their own interactions.
 
-In the native app, swipe right across conversation content to return to the
-same list as the Back control: **Messages** for a chat opened there, otherwise
-the Encrypted messages list. Reverse below the
-gesture threshold before release to cancel the return. Vertical scrolling
-and multi-touch do not trigger the shortcut. Reduced motion removes the added
+In the native app, swipe right across a chat to return to **Messages**.
+Reverse below the gesture threshold before release to cancel the return.
+Vertical scrolling and multi-touch do not trigger the shortcut. Reduced motion removes the added
 settling animation.
