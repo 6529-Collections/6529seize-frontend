@@ -4692,17 +4692,8 @@
         "6529 reads the validator roster once an hour. A key can be registered before the first vote. If the validator replaced a key before 6529 began tracking it, the date can also be later than the first vote."
       ],
       "canonical_path": "/{user}",
-      "related_paths": [
-        "/{user}",
-        "/waves",
-        "/messages"
-      ],
-      "tags": [
-        "profiles",
-        "badges",
-        "validator",
-        "6529 network"
-      ],
+      "related_paths": ["/{user}", "/waves", "/messages"],
+      "tags": ["profiles", "badges", "validator", "6529 network"],
       "source_refs": [
         "ops/docs/waves/drop-actions/feature-validator-badge.md",
         "ops/docs/profiles/navigation/feature-header-summary.md",
@@ -12641,14 +12632,8 @@
         "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],
       "canonical_path": "/network/proxy-tdh",
-      "related_paths": [
-        "/{user}/proxy"
-      ],
-      "tags": [
-        "network",
-        "proxy-tdh",
-        "glossary"
-      ],
+      "related_paths": ["/{user}/proxy"],
+      "tags": ["network", "proxy-tdh", "glossary"],
       "source_refs": [
         "ops/docs/network/feature-proxy-tdh.md",
         "app/network/proxy-tdh/page.client.tsx"
@@ -12695,13 +12680,8 @@
         "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets, its primary wallet included, have no identity on the 6529 Network yet, the tab says so. If one list is longer than the tab reads (20 pages of 500), it says so with no Try again. A name that fails to read shows as a short identity id, and the lists still show."
       ],
       "canonical_path": "/{user}/proxy",
-      "related_paths": [
-        "/network/proxy-tdh"
-      ],
-      "tags": [
-        "profiles",
-        "proxy-tdh"
-      ],
+      "related_paths": ["/network/proxy-tdh"],
+      "tags": ["profiles", "proxy-tdh"],
       "source_refs": [
         "app/[user]/(profile)/proxy/page.tsx",
         "components/user/proxy/UserPageProxyTab.tsx",
