@@ -8801,8 +8801,9 @@ paths:
                   $ref: "#/components/schemas/ApiContentModerationQueueItem"
         "400":
           description: >-
-            `limit` outside 1 to 100, `view` other than OPEN or RESOLVED, or a
-            `case_id` that is not 64 hex digits.
+            `limit` outside 1 to 100, `view` other than OPEN or RESOLVED (in
+            any letter case), or a `case_id` that is not 64 lowercase hex
+            digits.
           content:
             application/json:
               schema:
