@@ -8516,6 +8516,15 @@ paths:
       operationId: getBlockedProfiles
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/content-moderation/content-moderation-reads.handlers"
+          name: handleGetBlockedProfiles
       responses:
         "200":
           description: Blocked profiles
@@ -8527,6 +8536,12 @@ paths:
                   $ref: "#/components/schemas/ApiBlockedProfile"
         "401":
           description: Unauthorized
+        "403":
+          description: No profile, or signed in through a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /content-moderation/profiles/{profile_id}/block:
     parameters:
       - name: profile_id
@@ -8645,6 +8660,15 @@ paths:
       operationId: getContentModeratorAccess
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/content-moderation/content-moderation-reads.handlers"
+          name: handleGetContentModeratorAccess
       responses:
         "200":
           description: Moderator access state
@@ -8652,6 +8676,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiContentModeratorAccess"
+        "401":
+          description: Unauthorized
+        "403":
+          description: No profile, or signed in through a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /content-moderation/block-activity:
     get:
       tags:
@@ -8718,6 +8750,15 @@ paths:
       operationId: getContentModerationReports
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/content-moderation/content-moderation-reads.handlers"
+          name: handleGetContentModerationReports
       parameters:
         - name: case_id
           in: query
@@ -8758,8 +8799,24 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiContentModerationQueueItem"
+        "400":
+          description: >-
+            `limit` outside 1 to 100, `view` other than OPEN or RESOLVED, or a
+            `case_id` that is not 64 hex digits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Unauthorized
         "403":
-          description: Moderator access required
+          description: >-
+            Moderator access required, no profile, or signed in through a
+            proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /content-moderation/reports/mine:
     get:
       tags:
@@ -8768,6 +8825,15 @@ paths:
       operationId: getMyContentModerationReports
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/content-moderation/content-moderation-reads.handlers"
+          name: handleGetMyContentModerationReports
       parameters:
         - name: limit
           in: query
@@ -8791,6 +8857,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiContentModerationUserReport"
+        "400":
+          description: "`limit` outside 1 to 100."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: No profile, or signed in through a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /content-moderation/drops/{drop_id}/reports/mine:
     delete:
       tags:
@@ -8918,6 +8998,15 @@ paths:
       operationId: getSuspendedContentModerationProfiles
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/content-moderation/content-moderation-reads.handlers"
+          name: handleGetSuspendedContentModerationProfiles
       parameters:
         - name: limit
           in: query
@@ -8941,8 +9030,22 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiContentModerationProfileListItem"
+        "400":
+          description: "`limit` outside 1 to 100."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Unauthorized
         "403":
-          description: Moderator access required
+          description: >-
+            Moderator access required, no profile, or signed in through a
+            proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /delegations:
     get:
       tags:
@@ -12040,6 +12143,12 @@ paths:
       summary: Get attachment status and final URL
       description: Requires the user to be authenticated
       operationId: getAttachment
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/attachments/attachments-reads.handlers"
+          name: handleGetAttachment
       parameters:
         - name: attachment_id
           in: path
@@ -12053,8 +12162,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiAttachment"
+        "401":
+          description: Unauthorized
         "404":
-          description: Attachment not found
+          description: No such attachment, or it is not yours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drop-media/multipart-upload:
     post:
       tags:
@@ -18070,6 +18185,12 @@ paths:
         claim_id descending. Default page_size 10, max 20. Only
         DISTRIBUTION_ADMIN_WALLETS can call this.
       operationId: getMintingClaims
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaims
       parameters:
         - name: contract
           in: path
@@ -18101,10 +18222,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MintingClaimsPageResponse"
+        "400":
+          description: >-
+            `contract` is not an address, or `page` or `page_size` is out of
+            range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized - authentication required
         "403":
           description: Forbidden - only distribution admins can access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/claims/{claim_id}:
     get:
       tags:
@@ -18236,6 +18369,12 @@ paths:
         per request; verification failures return 503. Unsupported contracts
         return 400.
       operationId: getMintingClaimActionTypes
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimActionTypes
       parameters:
         - name: contract
           in: path
@@ -18252,12 +18391,24 @@ paths:
                 $ref: "#/components/schemas/ApiMintingClaimActionTypesResponse"
         "400":
           description: Unsupported contract
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized - authentication required
         "403":
           description: Forbidden - claims admin or creator admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           description: Creator admin permission could not be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/actions/{contract}/{claim_id}:
     get:
       tags:
@@ -18271,6 +18422,12 @@ paths:
         On-chain permission is checked fresh per request; verification failures
         return 503. Unsupported contracts return 400.
       operationId: getMintingClaimActions
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimActions
       parameters:
         - name: contract
           in: path
@@ -18294,14 +18451,30 @@ paths:
                 $ref: "#/components/schemas/ApiMintingClaimActionsResponse"
         "400":
           description: Invalid request or unsupported contract
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized - authentication required
         "403":
           description: Forbidden - claims admin or creator admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           description: Creator admin permission could not be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Minting Claims
@@ -23661,6 +23834,12 @@ paths:
       operationId: listMentionAliases
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/mention-aliases/mention-aliases.handlers"
+          name: handleListMentionAliases
       responses:
         "200":
           description: successful operation
@@ -23673,7 +23852,11 @@ paths:
         "401":
           description: Unauthorized
         "403":
-          description: Forbidden
+          description: No profile, or signed in through a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     post:
       tags:
         - Profiles
@@ -24058,6 +24241,12 @@ paths:
         - Push Notifications
       summary: Get all registered devices for the authenticated user
       operationId: getDevices
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/push-notifications/push-notifications-reads.handlers"
+          name: handleGetDevices
       responses:
         "200":
           description: List of registered devices
@@ -24070,7 +24259,11 @@ paths:
         "401":
           description: Unauthorized
         "403":
-          description: Forbidden - profile required
+          description: No profile, or signed in through a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /push-notifications/devices/{device_id}:
     delete:
       tags:
@@ -24175,6 +24368,12 @@ paths:
         - Push Notifications
       summary: Get push notification settings for a device
       operationId: getPushNotificationSettings
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/push-notifications/push-notifications-reads.handlers"
+          name: handleGetPushNotificationSettings
       parameters:
         - name: device_id
           in: path
@@ -24192,7 +24391,11 @@ paths:
         "401":
           description: Unauthorized
         "403":
-          description: Forbidden - profile required
+          description: No profile, or signed in through a proxy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     put:
       tags:
         - Push Notifications
@@ -24900,6 +25103,14 @@ paths:
         - Subscriptions
       summary: Get upcoming meme subscription counts
       operationId: getUpcomingMemeSubscriptionCounts
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetUpcomingMemeSubscriptionCounts
       parameters:
         - name: card_count
           in: query
@@ -24924,6 +25135,14 @@ paths:
         - Subscriptions
       summary: Get meme subscription count
       operationId: getMemeSubscriptionCount
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetMemeSubscriptionCount
       parameters:
         - name: token_id
           in: path
@@ -24942,12 +25161,23 @@ paths:
                 $ref: "#/components/schemas/SubscriptionCounts"
         "400":
           description: Invalid token ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/redeemed-memes-counts:
     get:
       tags:
         - Subscriptions
       summary: Get redeemed meme subscription counts
       operationId: getRedeemedMemeSubscriptionCounts
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetRedeemedMemeSubscriptionCounts
       parameters:
         - name: page_size
           in: query
@@ -24982,6 +25212,13 @@ paths:
         subscriptions_count, and proceeds for MEMES cards with id >= 220. When
         `szn` is provided, only cards in that season are included.
       operationId: downloadRedeemedMemeSubscriptionCounts
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleDownloadRedeemedMemeSubscriptionCounts
       parameters:
         - name: szn
           in: query
@@ -24999,6 +25236,12 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          description: "`szn` is not a whole number of at least 1."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/consolidation/logs/{consolidation_key}:
     get:
       tags:
@@ -25175,6 +25418,13 @@ paths:
         - Subscriptions
       summary: Get subscription uploads
       operationId: getSubscriptionUploads
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetSubscriptionUploads
       parameters:
         - name: contract
           in: query
@@ -25207,6 +25457,10 @@ paths:
                 $ref: "#/components/schemas/NFTFinalSubscriptionUploadPage"
         "400":
           description: Contract is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/{consolidation_key}/subscription-mode:
     post:
       tags:
