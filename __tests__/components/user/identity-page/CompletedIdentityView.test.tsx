@@ -140,11 +140,11 @@ it.each(["owner", "visitor"])(
     expect(screen.getByText(/Creation confirmed/)).toBeVisible();
     fetchPublic.mockRejectedValue({ status: 404 });
     await refresh();
-    expect(await screen.findByText(/could not be verified/)).toBeVisible();
+    expect(await screen.findByText(/couldn't verify/)).toBeVisible();
     expect(screen.queryByText(first.chain_id)).toBeNull();
     expect(screen.queryByText("Final")).toBeNull();
     fetchPublic.mockResolvedValue(current);
-    fireEvent.click(screen.getByRole("button", { name: "Refresh profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh identity" }));
     expect(await screen.findByText(/Creation confirmed/)).toBeVisible();
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   }
@@ -158,7 +158,7 @@ it("does not reassign a handle on a replacement block", async () => {
     </QueryClientProvider>
   );
   await waitFor(() =>
-    expect(screen.getByText(/could not be verified/)).toBeVisible()
+    expect(screen.getByText(/couldn't verify/)).toBeVisible()
   );
   expect(screen.queryByText(first.chain_id)).toBeNull();
   expect(history).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ it("withdraws the preview when only site visibility changes", async () => {
   try {
     expect(await screen.findByText(first.chain_id)).toBeVisible();
     await act(() => jest.advanceTimersByTimeAsync(10_050));
-    expect(await screen.findByText(/could not be verified/)).toBeVisible();
+    expect(await screen.findByText(/couldn't verify/)).toBeVisible();
     expect(screen.queryByText(first.chain_id)).toBeNull();
   } finally {
     view.unmount();

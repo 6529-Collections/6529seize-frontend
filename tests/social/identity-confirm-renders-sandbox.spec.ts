@@ -608,7 +608,7 @@ test("Completed identity stays read only until the site maps it", async ({
   await expect(main.getByText("No transactions yet.")).toBeVisible();
   withdrawn = true;
   read = { ...read, height: 102, root: "0x" + "bf".repeat(32) };
-  const refresh = main.getByRole("button", { name: "Refresh profile" });
+  const refresh = main.getByRole("button", { name: "Refresh identity" });
   await expect(refresh).toBeVisible({ timeout: 15_000 });
   await expect(main.getByText(principal)).toHaveCount(0);
   await expect(main.getByText("315")).toHaveCount(0);
