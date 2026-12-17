@@ -413,6 +413,7 @@ function FindRecord({
   onClear: () => void;
 }>) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [invalid, setInvalid] = useState(false);
   return (
@@ -430,6 +431,7 @@ function FindRecord({
       </label>
       <div className="tw-flex tw-flex-wrap tw-gap-2">
         <input
+          ref={inputRef}
           id={id}
           className={`${INPUT} tw-min-w-0 tw-font-mono sm:tw-flex-1`}
           value={text}
@@ -449,6 +451,7 @@ function FindRecord({
             onClick={() => {
               setText("");
               setInvalid(false);
+              inputRef.current?.focus();
               onClear();
             }}
           >
