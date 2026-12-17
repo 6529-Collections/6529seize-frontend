@@ -347,6 +347,7 @@ export default function DesktopNotificationsBridge() {
   const cursors = useRef(new Map<string, NotificationCursor>());
   // The running poll; aborted on unmount so its results are discarded.
   const pollController = useRef<AbortController | null>(null);
+  const formatterUnavailable = useRef(false);
   // The latest notification click; an earlier one still switching profiles
   // must not navigate over it.
   const navigationRequest = useRef(0);
@@ -540,9 +541,21 @@ export default function DesktopNotificationsBridge() {
       // Only a signed-in Desktop poll needs the message formatter. Keep the
       // navigation listener synchronous and recheck the session after loading.
       if (controller.signal.aborted) return;
-      const formatter = await import("@/helpers/desktop-notification-text");
+      const formatter =
+        await import("@/helpers/desktop-notification-text").catch(() => null);
       // Unmounted meanwhile: show nothing.
       if (controller.signal.aborted) return;
+      if (!formatter) {
+        // Leave every profile's cursor untouched and warn once per outage.
+        if (!formatterUnavailable.current) {
+          formatterUnavailable.current = true;
+          console.warn(
+            "Desktop notification formatter unavailable. Retrying on the next poll."
+          );
+        }
+        return;
+      }
+      formatterUnavailable.current = false;
       // Only profiles still signed in (one may have signed out meanwhile).
       const signedIn = new Set(
         getConnectedWalletAccounts().map((item) => item.address.toLowerCase())
