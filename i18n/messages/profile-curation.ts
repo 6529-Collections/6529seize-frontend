@@ -214,6 +214,11 @@ export const PROFILE_CURATION_MESSAGES = {
     "The post still could not be added. Try again.",
   "profileCuration.quickPost.partialInline":
     "Your post was created in the source Wave, but it is not in this Curation yet. Retry to finish without posting again.",
+  "profileCuration.quickPost.added": "Post added to curation.",
+  "profileCuration.quickPost.failedAdd":
+    "Post created, but it could not be added to this curation.",
+  "profileCuration.quickPost.savedWithoutId":
+    "Your post was saved in the source Wave. To add it here, open the post in that Wave and choose Manage Curations. Do not post it again.",
   "profileCuration.quickPost.retry": "Retry add",
   "profileCuration.disconnect.title": "Hide from profile?",
   "profileCuration.disconnect.message":

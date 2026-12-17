@@ -767,44 +767,66 @@ describe("CreateDrop", () => {
     expect(mockReportDropSubmissionFailure).not.toHaveBeenCalled();
   });
 
-  it("counts a saved drop as sent and still reports all drops added", async () => {
-    const posts = mockPendingPosts();
-    const onAllDropsAdded = jest.fn();
-    render(
-      <AuthContext.Provider value={{ setToast: jest.fn() } as any}>
-        <ReactQueryWrapperContext.Provider
-          value={{ waitAndInvalidateDrops: jest.fn() } as any}
-        >
-          <CreateDrop
-            activeDrop={null}
-            onCancelReplyQuote={() => {}}
-            onDropAddedToQueue={jest.fn()}
-            onAllDropsAdded={onAllDropsAdded}
-            wave={wave}
-            dropId={null}
-            fixedDropMode={DropMode.CHAT}
-            privileges={{ chatRestriction: null, submissionRestriction: null }}
-          />
-        </ReactQueryWrapperContext.Provider>
-      </AuthContext.Provider>
-    );
+  it.each([
+    { code: "DROP_SAVED_REFRESH" },
+    {
+      code: "DROP_SAVED_REFRESH",
+      drop_id: "50f55522-8702-4bda-b64a-0d4c05644129",
+      wave_id: "1",
+    },
+  ])(
+    "counts a saved drop as sent and still reports all drops added (%#)",
+    async (body) => {
+      const posts = mockPendingPosts();
+      const onAllDropsAdded = jest.fn();
+      const onSavedDropWithoutReadback = jest.fn();
+      const onServerDropCreated = jest.fn();
+      render(
+        <AuthContext.Provider value={{ setToast: jest.fn() } as any}>
+          <ReactQueryWrapperContext.Provider
+            value={{ waitAndInvalidateDrops: jest.fn() } as any}
+          >
+            <CreateDrop
+              activeDrop={null}
+              onCancelReplyQuote={() => {}}
+              onDropAddedToQueue={jest.fn()}
+              onAllDropsAdded={onAllDropsAdded}
+              onSavedDropWithoutReadback={onSavedDropWithoutReadback}
+              onServerDropCreated={onServerDropCreated}
+              wave={wave}
+              dropId={null}
+              fixedDropMode={DropMode.CHAT}
+              privileges={{
+                chatRestriction: null,
+                submissionRestriction: null,
+              }}
+            />
+          </ReactQueryWrapperContext.Provider>
+        </AuthContext.Provider>
+      );
 
-    // Two drops queue up; the first is saved but not read back.
-    await userEvent.click(screen.getByText("submit optimistic drop"));
-    await userEvent.click(screen.getByText("submit current mode"));
-    await waitFor(() => expect(posts).toHaveLength(1));
-    posts[0]?.reject({
-      status: 409,
-      response: { body: { code: "DROP_SAVED_REFRESH" } },
-    });
-    await waitFor(() => expect(posts).toHaveLength(2));
-    expect(onAllDropsAdded).not.toHaveBeenCalled();
-    posts[1]?.resolve({ id: "server-drop", wave_id: "1" });
+      // Two drops queue up; the first is saved but not read back.
+      await userEvent.click(screen.getByText("submit optimistic drop"));
+      await userEvent.click(screen.getByText("submit current mode"));
+      await waitFor(() => expect(posts).toHaveLength(1));
+      const saved = { status: 409, response: { body } };
+      posts[0]?.reject(saved);
+      await waitFor(() => expect(posts).toHaveLength(2));
+      expect(onAllDropsAdded).not.toHaveBeenCalled();
+      posts[1]?.resolve({ id: "server-drop", wave_id: "1" });
 
-    await waitFor(() => expect(onAllDropsAdded).toHaveBeenCalledTimes(1));
-    expect(mockRefreshWaveMessages).toHaveBeenCalledWith("1");
-    expect(mockReportDropSubmissionFailure).not.toHaveBeenCalled();
-  });
+      await waitFor(() => expect(onAllDropsAdded).toHaveBeenCalledTimes(1));
+      expect(onSavedDropWithoutReadback).toHaveBeenCalledTimes(1);
+      expect(onSavedDropWithoutReadback).toHaveBeenCalledWith(saved);
+      expect(onServerDropCreated).toHaveBeenCalledTimes(1);
+      expect(onServerDropCreated).toHaveBeenCalledWith({
+        id: "server-drop",
+        wave_id: "1",
+      });
+      expect(mockRefreshWaveMessages).toHaveBeenCalledWith("1");
+      expect(mockReportDropSubmissionFailure).not.toHaveBeenCalled();
+    }
+  );
 
   it("does not retry a client_drop_id the API reports as reused", async () => {
     const setToast = jest.fn();

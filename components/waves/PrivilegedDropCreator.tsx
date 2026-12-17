@@ -39,6 +39,9 @@ export interface PrivilegedDropCreatorProps {
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
   readonly onDropAddedToQueue: () => void;
   readonly onAllDropsAdded?: (() => void) | undefined;
+  readonly onSavedDropWithoutReadback?:
+    | ((error: unknown) => Promise<void>)
+    | undefined;
   readonly onServerDropCreated?:
     | ((drop: ApiDrop) => Promise<void> | void)
     | undefined;
@@ -117,6 +120,7 @@ export default function PrivilegedDropCreator({
   dropId,
   fixedDropMode,
   onAllDropsAdded,
+  onSavedDropWithoutReadback,
   onServerDropCreated,
   onExitFixedDropMode,
   onDropAddedToQueue,
@@ -268,6 +272,7 @@ export default function PrivilegedDropCreator({
       onCancelReplyQuote={onCancelReplyQuote}
       onReplyTargetUnavailable={onReplyTargetUnavailable}
       onAllDropsAdded={onAllDropsAdded}
+      onSavedDropWithoutReadback={onSavedDropWithoutReadback}
       onServerDropCreated={onServerDropCreated}
       onExitFixedDropMode={onExitFixedDropMode}
       wave={wave}

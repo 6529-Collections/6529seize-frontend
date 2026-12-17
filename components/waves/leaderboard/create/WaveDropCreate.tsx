@@ -14,6 +14,10 @@ interface WaveDropCreateProps {
   readonly wave: ApiWave;
   readonly onCancel?: (() => void) | undefined;
   readonly onSuccess: () => void;
+  readonly onDropAddedToQueue?: (() => void) | undefined;
+  readonly onSavedDropWithoutReadback?:
+    | ((error: unknown) => Promise<void>)
+    | undefined;
   readonly onServerDropCreated?:
     | ((drop: ApiDrop) => Promise<void> | void)
     | undefined;
@@ -34,6 +38,8 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
   wave,
   onCancel,
   onSuccess,
+  onDropAddedToQueue,
+  onSavedDropWithoutReadback,
   onServerDropCreated,
   isCurationLeaderboard = false,
   initialCurationUrl = null,
@@ -92,8 +98,9 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
       onAutoFocusRoot={onAutoFocusRoot}
       wave={wave}
       onCancelReplyQuote={() => {}}
-      onDropAddedToQueue={() => {}}
+      onDropAddedToQueue={onDropAddedToQueue ?? (() => {})}
       onAllDropsAdded={onSuccess}
+      onSavedDropWithoutReadback={onSavedDropWithoutReadback}
       onServerDropCreated={onServerDropCreated}
       onExitFixedDropMode={onExitFixedDropMode}
       dropId={null}
