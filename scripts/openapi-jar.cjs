@@ -13,22 +13,22 @@ const url = `https://repo.maven.apache.org/maven2/org/openapitools/openapi-gener
 const cachePath = `node_modules/@openapitools/openapi-generator-cli/versions/${version}.jar`;
 const replaceHint = `Replace ${cachePath} with a verified copy.`;
 
+// Exit 78 stops both workflow loops on integrity failures or Retry-After
+// values beyond their shortest backoff of 30 seconds.
+class NonRetryableError extends Error {
+  name = "NonRetryableError";
+}
+
 function verify(data, { bytes, digest }, cached = false) {
   if (
     data.length !== bytes ||
     createHash("sha256").update(data).digest("hex") !== digest
   ) {
     const hint = cached ? ` ${replaceHint}` : "";
-    throw new Error(
+    throw new NonRetryableError(
       `OpenAPI Generator ${version} failed SHA-256 verification.${hint}`
     );
   }
-}
-
-// The workflows' shortest backoff is 30 seconds. If Maven asks for more,
-// stop this job instead of sending another request before that deadline.
-class RetryLaterError extends Error {
-  name = "RetryLaterError";
 }
 
 async function download(pin) {
@@ -43,7 +43,7 @@ async function download(pin) {
     const advice = /^\d+$/.test(retry) ? ` (Retry-After: ${retry})` : "";
     const message = `OpenAPI Generator HTTP ${response.status}${advice}`;
     if (retry !== null && (!advice || Number(retry) > 30)) {
-      throw new RetryLaterError(message);
+      throw new NonRetryableError(message);
     }
     throw new Error(message);
   }
@@ -51,14 +51,16 @@ async function download(pin) {
   const size = response.headers.get("content-length");
   if (size !== null && size !== String(bytes)) {
     await response.body.cancel();
-    throw new Error("Unexpected OpenAPI Generator content length");
+    throw new NonRetryableError("Unexpected OpenAPI Generator content length");
   }
 
   const data = Buffer.alloc(bytes);
   let offset = 0;
   for await (const chunk of response.body) {
     if (offset + chunk.length > bytes) {
-      throw new Error("OpenAPI Generator download exceeded the pinned size");
+      throw new NonRetryableError(
+        "OpenAPI Generator download exceeded the pinned size"
+      );
     }
     data.set(chunk, offset);
     offset += chunk.length;
@@ -69,7 +71,14 @@ async function download(pin) {
 
 // Keep the CLI's own versions directory so verified local installs work offline.
 // Do not invoke even "version" before verifying the executable.
-async function prepareOpenApiJar(cliDir, config, pin) {
+async function preparePinnedOpenApiJar(
+  cliDir = path.resolve(
+    __dirname,
+    "../node_modules/@openapitools/openapi-generator-cli"
+  ),
+  config = require("../openapitools.json")["generator-cli"],
+  pin = generatorPin
+) {
   if (
     config.version !== version ||
     config.storageDir !== undefined ||
@@ -167,23 +176,12 @@ async function install(dir, jar, pin) {
   }
 }
 
-function preparePinnedOpenApiJar() {
-  return prepareOpenApiJar(
-    path.resolve(
-      __dirname,
-      "../node_modules/@openapitools/openapi-generator-cli"
-    ),
-    require("../openapitools.json")["generator-cli"],
-    generatorPin
-  );
-}
-
 if (require.main === module) {
   require("./require-6529-command.cjs");
   preparePinnedOpenApiJar().catch((error) => {
     console.error(error.message);
-    process.exitCode = error instanceof RetryLaterError ? 78 : 1;
+    process.exitCode = error instanceof NonRetryableError ? 78 : 1;
   });
 }
 
-module.exports = { prepareOpenApiJar, preparePinnedOpenApiJar };
+module.exports = { preparePinnedOpenApiJar };

@@ -11,8 +11,8 @@ type Options = {
   useDocker?: boolean;
 };
 
-const { prepareOpenApiJar } = require("../../scripts/openapi-jar.cjs") as {
-  prepareOpenApiJar: (
+const { preparePinnedOpenApiJar } = require("../../scripts/openapi-jar.cjs") as {
+  preparePinnedOpenApiJar: (
     cliDir: string,
     settings: Options,
     pin: { bytes: number; digest: string }
@@ -48,7 +48,7 @@ function setup(respond: typeof fetch) {
   const request = jest.spyOn(globalThis, "fetch").mockImplementation(respond);
   const jar = path.join(dir, "versions", "7.10.0.jar");
   const prepare = (settings: Options = config) =>
-    prepareOpenApiJar(dir, settings, pin);
+    preparePinnedOpenApiJar(dir, settings, pin);
   return { jar, prepare, request };
 }
 
@@ -91,7 +91,10 @@ for (const [body, reason] of [
 ] as const) {
   test(`rejects ${body} without publishing the JAR`, async () => {
     const { jar, prepare } = setup(async () => new Response(body));
-    await expect(prepare()).rejects.toThrow(reason);
+    await expect(prepare()).rejects.toMatchObject({
+      name: "NonRetryableError",
+      message: expect.stringMatching(reason),
+    });
     expect(fs.existsSync(jar)).toBe(false);
   });
 }
@@ -102,7 +105,7 @@ for (const status of [404, 429]) {
       return new Response(null, { status, headers: { "Retry-After": "5043" } });
     });
     await expect(prepare()).rejects.toMatchObject({
-      name: "RetryLaterError",
+      name: "NonRetryableError",
       message: expect.stringMatching(/Retry-After: 5043/),
     });
     expect(request).toHaveBeenCalledTimes(1);
@@ -169,7 +172,10 @@ test("rejects mismatched Content-Length before writing", async () => {
   const { jar, prepare } = setup(async () => {
     return new Response("fixture", { headers: { "Content-Length": "2" } });
   });
-  await expect(prepare()).rejects.toThrow(/content length/);
+  await expect(prepare()).rejects.toMatchObject({
+    name: "NonRetryableError",
+    message: expect.stringMatching(/content length/),
+  });
   expect(fs.existsSync(jar)).toBe(false);
 });
 
