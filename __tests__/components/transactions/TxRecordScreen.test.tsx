@@ -211,7 +211,7 @@ describe("following a shared link across a change of block", () => {
       tx: {
         ...included.tx,
         block: `0x${"0c".repeat(32)}`,
-        result: { ...finalTransfer.tx.result, feePaid: "800000000000000" },
+        result: { ...finalTransfer.tx?.result, feePaid: "800000000000000" },
       },
     });
     renderRecord();

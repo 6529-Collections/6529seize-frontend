@@ -21,7 +21,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import { refreshProfileRatingLists } from "./utils/refreshProfileRatingLists";
+import type { refreshProfileRatingLists as RefreshRatings } from "./utils/refreshProfileRatingLists";
 import type { ActivityLogParams } from "../profile-activity/ProfileActivityLogs";
 import { QueryKey } from "./query-keys";
 import { addDropToDrops } from "./utils/addDropsToDrops";
@@ -45,6 +45,16 @@ export { ReactQueryWrapperContext } from "./ReactQueryWrapperContext";
 import { createGeneralQueryHandlers } from "./ReactQueryWrapper.generalHandlers";
 import { createWaveQueryHandlers } from "./ReactQueryWrapper.waveHandlers";
 import { getHandlesFromProfile } from "./profileQueryHandles";
+
+// The per-rater page resets run only after a rating changes.
+async function refreshProfileRatingLists(
+  ...args: Parameters<typeof RefreshRatings>
+) {
+  const { refreshProfileRatingLists: refresh } = await import(
+    "./utils/refreshProfileRatingLists"
+  );
+  return refresh(...args);
+}
 
 const createReactQueryContextValue = (
   queryClient: QueryClient
