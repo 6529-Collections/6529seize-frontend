@@ -210,7 +210,7 @@ async function isApproved(context: IndependentWorkContext): Promise<boolean> {
 /**
  * How many transactions the run sends, from what the chain holds now. An
  * Independent run asks for no signature. With `waitsForCollaborators` the
- * start is one more transaction after their consents.
+ * start and the record follow their consents in separate transactions.
  */
 export async function independentPrompts(
   context: IndependentWorkContext,

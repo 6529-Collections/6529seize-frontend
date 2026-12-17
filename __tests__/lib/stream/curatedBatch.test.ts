@@ -323,7 +323,7 @@ describe("a curated run that stops before the start", () => {
     await expect(sendCurated(runs, io, { start: false })).resolves.toBe(true);
     expect(io.signTypedData).toHaveBeenCalledTimes(1);
     expect(sent[0]!.map((call) => call.name).slice(-2)).toEqual(["registerPackage", "acceptPackage"]);
-    // Later, the start alone: one more signature and one more transaction.
+    // Later, sign once for the start. Confirm the mint before the completion transaction.
     await expect(sendCurated(runs, io, { start: true })).resolves.toBe(true);
     expect(io.signTypedData).toHaveBeenCalledTimes(2);
     expect(sent[1]!.map((call) => call.name)).toEqual(["start"]);

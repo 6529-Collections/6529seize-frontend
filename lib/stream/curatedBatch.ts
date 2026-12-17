@@ -425,7 +425,10 @@ export async function curatedPrompts(
   const unminted = state.runs.filter((run) => run.minted === 0n).length;
   // After the collaborators: the start, or the signed start's file.
   const starts = Array.from({ length: unminted }, () => ({ gas: CALL_GAS.curatedStart, request: STAND_IN }));
-  const second = waits && unminted > 0 ? (shelve ? 1 : planTransactions({ pieces: [], rest: starts }).rest.length) : 0;
+  let second = 0;
+  if (waits && unminted > 0) {
+    second = shelve ? 1 : planTransactions({ pieces: [], rest: starts }).rest.length;
+  }
   // Estimate the deferred batch using gas alone. Never guess an ID for calldata.
   const follow: PlannedCall[] = [];
   if (!shelve && unminted > 0) {

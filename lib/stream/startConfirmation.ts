@@ -59,7 +59,7 @@ export async function confirmStart(context: object, token: Address, itemHash: He
   if (
     evidence.token !== token || evidence.itemHash !== itemHash || minted <= 0n ||
     instance.addresses.englishAuction !== auction || instance.sdk.chainId !== chainId ||
-    receipt.status !== "success" || !receipt.blockHash || !receipt.transactionHash
+    receipt.status !== "success" || !/^0x[0-9a-f]{64}$/i.test(receipt.blockHash) || !/^0x[0-9a-f]{64}$/i.test(receipt.transactionHash)
   ) unconfirmed();
 
   const logs = parseEventLogs({ abi: englishAuctionAbi, eventName: "SaleStarted", logs: receipt.logs, strict: true })
@@ -70,7 +70,7 @@ export async function confirmStart(context: object, token: Address, itemHash: He
     if (
       log.removed || log.blockHash !== receipt.blockHash || log.blockNumber !== receipt.blockNumber ||
       log.transactionHash !== receipt.transactionHash || log.args.token.toLowerCase() !== token.toLowerCase() ||
-      log.args.saleId !== saleId(token, log.args.tokenId) || log.logIndex == null || log.logIndex <= previous
+      log.args.saleId !== saleId(token, log.args.tokenId) || !Number.isSafeInteger(log.logIndex) || log.logIndex <= previous
     ) unconfirmed();
     previous = log.logIndex;
   }
