@@ -32,6 +32,8 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.de-DE.jso
 const RETRY_LABEL = "Erneut versuchen";
 
 export const DE_DE_MESSAGES = {
+  "desktop.home.playArtwork": "Kunstwerk abspielen",
+  "desktop.home.stopArtwork": "Kunstwerk stoppen",
   "rep.categories.validation.unavailable":
     "Dieser Kategoriename ist nicht verfügbar. Versuche es mit einem anderen Namen.",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",

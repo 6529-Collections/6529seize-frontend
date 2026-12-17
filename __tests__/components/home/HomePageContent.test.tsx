@@ -1,3 +1,5 @@
+import { isDesktopApp } from "@/helpers/desktop-shell";
+import { watchHomeIndicators } from "@/components/home/watchHomeIndicators";
 import { useNowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { HeroHeader } from "@/components/home/hero";
 import { LatestDropSection } from "@/components/home/now-minting";
@@ -5,6 +7,14 @@ import type { ReactNode } from "react";
 import HomePageContent from "@/components/home/HomePageContent";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { render, screen, waitFor } from "@testing-library/react";
+
+jest.mock("@/helpers/desktop-shell", () => ({
+  isDesktopApp: jest.fn(() => false),
+}));
+
+jest.mock("@/components/home/watchHomeIndicators", () => ({
+  watchHomeIndicators: jest.fn(),
+}));
 
 jest.mock("@/hooks/useNowMintingStatus", () => ({
   useNowMintingStatus: jest.fn(() => ({
@@ -141,3 +151,33 @@ it("keeps the rest of Home visible if Explore waves throws", async () => {
     }
   );
 });
+
+it.each([true, false])(
+  "owns the Home indicator watcher only in Desktop (desktop=%s)",
+  (desktop) => {
+    const stop = jest.fn();
+    const watch = jest.mocked(watchHomeIndicators);
+    watch.mockClear();
+    watch.mockReturnValue(stop);
+    jest.mocked(isDesktopApp).mockReturnValue(desktop);
+    useSeizeConnectContextMock.mockReturnValue({
+      connectionState: "disconnected",
+      hasValidWalletAuth: false,
+    } as ReturnType<typeof useSeizeConnectContext>);
+    try {
+      const { container, unmount } = render(
+        <HomePageContent initialDrop={null} />
+      );
+      expect(watch).toHaveBeenCalledTimes(desktop ? 1 : 0);
+      if (desktop) {
+        expect(watch).toHaveBeenCalledWith(container.firstElementChild);
+      }
+      expect(stop).not.toHaveBeenCalled();
+      unmount();
+      expect(stop).toHaveBeenCalledTimes(desktop ? 1 : 0);
+    } finally {
+      jest.mocked(isDesktopApp).mockReturnValue(false);
+      watch.mockReset();
+    }
+  }
+);
