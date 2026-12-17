@@ -1822,3 +1822,37 @@ test("Pebbles shows one profile row with two custody wallets and canonical Ultim
   });
   expect(mutations).toEqual([]);
 });
+
+test("guest Orders restores focus on keyboard and pointer dismissal", async ({
+  page,
+  baseURL,
+}) => {
+  const mutations = await mockCatalog(page);
+  await page.routeWebSocket("**/*", (socket) => socket.close());
+  await page.route("**/*", async (route) => {
+    if (new URL(route.request().url()).origin !== new URL(baseURL!).origin) {
+      await route.abort("blockedbyclient");
+      return;
+    }
+    await route.fallback();
+  });
+  await page.goto("/collect/orders", { waitUntil: "domcontentloaded" });
+  const trigger = page.getByRole("main").getByRole("button", {
+    name: "Connect wallet",
+    exact: true,
+  });
+  const card = page.getByTestId("w3m-modal-card");
+  await trigger.focus();
+  await trigger.press("Enter");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(card).toBeVisible();
+  await page.getByTestId("w3m-header-close").click();
+  await expect(card).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toBeEnabled();
+  expect(mutations).toEqual([]);
+});
