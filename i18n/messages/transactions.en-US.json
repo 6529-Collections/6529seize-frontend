@@ -8,6 +8,8 @@
   "transactions.page.closed": "The 6529 Network isn't open on 6529.io yet.",
   "transactions.page.validatorApp": "The 6529 validator app is the program that runs the 6529 Network on your own computer. The rows marked for it are made there. {link}",
   "transactions.page.validatorAppLink": "Get the validator app",
+  "transactions.page.faucet": "Find the $fake6529 faucet",
+  "transactions.page.faucetNote": "To request a payment from someone else, use Ask for $fake6529.",
   "transactions.page.back": "Transactions",
   "transactions.where.coming": "Coming",
   "transactions.where.validatorApp": "In the 6529 validator app",

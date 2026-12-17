@@ -65,7 +65,7 @@ export const COUNT_REFUSALS = {
   COUNTED_MEANWHILE:
     "Someone counted this result since you opened it. Nothing was signed.",
   FEE_SHORT:
-    "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again.",
+    "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Open Wallets on your identity page and choose Get $fake6529. Once funded, count again.",
   LATE_DRAFT:
     "The 6529 Network gateway drafted this count to stay open longer than this site allows. Nothing was signed. Try again.",
   COUNT_HELD:
