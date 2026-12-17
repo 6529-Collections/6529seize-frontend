@@ -277,7 +277,10 @@ async function aboutMenuButton(page: Page) {
   // The desktop editor loads on demand. Wait for the dialog before testing
   // for the narrow menu so we cannot activate the underlying About tab.
   const modal = page.getByRole("dialog", { name: "Edit profile", exact: true });
-  await expect(modal).toBeVisible();
+  // The portal wrapper has no box. The fixed panel contains the title.
+  await expect(
+    modal.getByRole("heading", { name: "Edit profile", exact: true })
+  ).toBeVisible();
   return modal.getByRole("button", { name: "About", exact: true });
 }
 
