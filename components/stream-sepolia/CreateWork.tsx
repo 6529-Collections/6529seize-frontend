@@ -214,7 +214,7 @@ function CreateFlow({
     );
   }
   return (
-    <div className="tw-grid tw-items-start tw-gap-8 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="tw-grid tw-grid-cols-1 tw-items-start tw-gap-8 tw-[overflow-wrap:anywhere] lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <div className="tw-min-w-0">{main}</div>
       <div className="tw-flex tw-flex-col tw-gap-4 lg:tw-sticky lg:tw-top-6">
         <WorkPreview draft={draft} product={product} artistFallback={artistFallback} />
