@@ -47,6 +47,10 @@ const cases: readonly [unknown, MessageKey][] = [
   ],
   [new Error("MARKET_EXECUTION_ALREADY_ACTIVE"), "collect.trade.lockActive"],
   [new Error("MARKET_BROADCAST_UNKNOWN"), "collect.trade.broadcastUnknown"],
+  [
+    new Error("MARKET_OFFER_EXPIRY_INVALID"),
+    "collect.trade.invalid.offerExpiry",
+  ],
   [new Error("MARKET_OFFER_LIMIT_EXCEEDED"), "collect.error.offerLimit"],
   [new TypeError("Failed to fetch"), "collect.error.prepareNetwork"],
   [new TypeError("Load failed"), "collect.error.prepareNetwork"],

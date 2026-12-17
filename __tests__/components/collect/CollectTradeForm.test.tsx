@@ -206,6 +206,32 @@ it.each(["offer", "list"] as const)(
   }
 );
 
+it("warns immediately for a short offer but allows the same listing", () => {
+  const p = props();
+  const now = Date.UTC(2026, 8, 12, 12, 0);
+  const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+  try {
+    const draft = {
+      ...p.draft,
+      unitPriceEth: "0.1",
+      expiryHours: "custom",
+      expiryDateTime: formatCollectCustomExpiryInput(now + 30 * 60_000),
+    };
+    const warning = "Choose an offer expiry at least 1 hour from now.";
+    const view = render(
+      <CollectTradeForm {...p} action="offer" draft={draft} />
+    );
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(p.onPrepare).not.toHaveBeenCalled();
+    view.rerender(<CollectTradeForm {...p} action="list" draft={draft} />);
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review listing" }));
+    expect(p.onPrepare).toHaveBeenCalledWith(draft);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("blocks a custom expiry that became too soon while the form stayed open", () => {
   const p = props();
   const now = Date.UTC(2026, 8, 12, 12, 0);
