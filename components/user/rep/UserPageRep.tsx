@@ -10,6 +10,7 @@ import {
   repCategoriesQueryOptions,
   repOverviewQueryOptions,
 } from "@/services/api/profile-page-queries";
+import { observeGivenRatings } from "@/services/api/network-display";
 import { t } from "@/i18n/messages";
 
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
@@ -99,6 +100,10 @@ export default function UserPageRep({
   const canLoadRatings =
     !!profile.id && !!user && viewer !== PENDING_PROFILE_QUERY_VIEWER;
   const canLoadGivenRep = canLoadRatings && repDirection === "given";
+
+  useEffect(() => {
+    return canLoadGivenRep ? observeGivenRatings(user, "rep") : undefined;
+  }, [canLoadGivenRep, user]);
 
   const { data: repOverview, isLoading: isLoadingOverview } = useQuery({
     ...repOverviewQueryOptions(user, "incoming", viewer),
