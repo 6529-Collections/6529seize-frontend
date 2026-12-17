@@ -28028,6 +28028,8 @@ paths:
                 $ref: "#/components/schemas/ApiWave"
         "404":
           description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Waves
