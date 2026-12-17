@@ -12,6 +12,7 @@ import Button from "@/components/utils/button/Button";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import type { SecurityDevice } from "./classifyDevices";
 import { DeviceActions, type DeviceActionProps } from "./DeviceActions";
 import { SecurityActions } from "./SecurityActions";

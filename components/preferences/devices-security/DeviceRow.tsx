@@ -6,6 +6,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { E2eeDeviceInfo, E2eeEngine } from "@/lib/e2ee/types";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import type { SecurityDevice } from "./classifyDevices";
 import { DeviceActions, type DeviceActionProps } from "./DeviceActions";
 import { RevokeBlockerNote } from "./RevokeBlockerNote";
