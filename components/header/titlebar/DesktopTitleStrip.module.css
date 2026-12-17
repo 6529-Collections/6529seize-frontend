@@ -101,7 +101,7 @@
 }
 
 @media (max-width: 430px) {
-  .strip .version {
+  .strip .versionInDialog {
     display: none;
   }
 }

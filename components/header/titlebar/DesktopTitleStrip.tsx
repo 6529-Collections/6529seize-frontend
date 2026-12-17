@@ -9,6 +9,7 @@ import {
   LinkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import dynamic from "next/dynamic";
 import {
   type KeyboardEvent,
   useEffect,
@@ -16,7 +17,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import DesktopUpdatePanel from "@/components/desktop/DesktopUpdatePanel";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { publicEnv } from "@/config/env";
 import { useGlobalRefresh } from "@/contexts/RefreshContext";
@@ -34,6 +34,11 @@ import {
   type DesktopUpdateCheckResult,
 } from "@/lib/desktop/checkDesktopUpdates";
 import styles from "./DesktopTitleStrip.module.css";
+
+const DesktopUpdatePanel = dynamic(
+  () => import("@/components/desktop/DesktopUpdatePanel"),
+  { ssr: false }
+);
 
 interface AppInfo {
   readonly version: string | null;
@@ -485,7 +490,12 @@ export default function DesktopTitleStrip() {
         </button>
         {/* Always in the strip: the host can draw the version into it before
             first paint; otherwise the reported version fades in. */}
-        <span className={styles["version"]}>
+        <span
+          className={clsx(
+            styles["version"],
+            (updateState?.running ?? info.version) && styles["versionInDialog"]
+          )}
+        >
           <span className="tw-sr-only">
             {t(locale, "desktop.appInfo.version")}{" "}
           </span>
@@ -536,7 +546,9 @@ export default function DesktopTitleStrip() {
             </div>
           </dl>
           {updateState ? (
-            <DesktopUpdatePanel state={updateState} locale={locale} />
+            showInfo && (
+              <DesktopUpdatePanel state={updateState} locale={locale} />
+            )
           ) : (
             <DesktopUpdateCheck />
           )}

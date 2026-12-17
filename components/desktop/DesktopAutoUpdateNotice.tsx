@@ -2,17 +2,18 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatUtcDateTime } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
   type DesktopUpdateState,
   desktopUpdateTone,
 } from "@/lib/desktop/updateState";
 import { getDesktopUpdateStartedHere } from "@/services/desktop/desktopUpdateState";
-import { DesktopUpdateHeadline } from "./DesktopUpdatePanel";
 import {
   DesktopUpdatePrimaryButtons,
   desktopUpdateStateKey,
   UPDATE_SECONDARY_CLASS,
+  UPDATE_TONE_CLASS,
   useDesktopUpdateActions,
 } from "./desktopUpdateActions";
 
@@ -23,6 +24,45 @@ const NOTICE_CLASS =
 const NOTICE_STATES = new Set(["U4", "U5", "U8", "U11", "U12"]);
 /** States with a release to download by hand ("Update now"). */
 const OFFERS_UPDATE = new Set(["U4", "U5", "U12"]);
+
+/** The app's sentence for a state, in the look the standard gives it. */
+function DesktopUpdateHeadline({
+  state,
+  locale,
+}: {
+  readonly state: DesktopUpdateState;
+  readonly locale: ReturnType<typeof useBrowserLocale>;
+}) {
+  const tone = desktopUpdateTone(state);
+  const lastChecked =
+    state.checkedAt !== null && state.id !== "U1"
+      ? t(locale, "desktop.update.lastChecked", {
+          time: formatUtcDateTime(locale, state.checkedAt * 1000),
+        })
+      : null;
+  return (
+    <div
+      className={`tw-rounded-lg tw-border tw-border-solid tw-p-3 ${UPDATE_TONE_CLASS[tone]}`}
+    >
+      <p className="tw-m-0 tw-text-sm tw-font-semibold">{state.headline}</p>
+      {state.note && (
+        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-300">
+          {state.note}
+        </p>
+      )}
+      {lastChecked && (
+        <p
+          className={`tw-m-0 tw-mt-1 tw-text-xs ${
+            // The red tint lightens the box, so the dimmer grey would lose contrast.
+            tone === "alert" ? "tw-text-iron-300" : "tw-text-iron-400"
+          }`}
+        >
+          {lastChecked}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * The update notice for 6529 Desktop builds that install their own updates,

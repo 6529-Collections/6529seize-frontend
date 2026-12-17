@@ -18,6 +18,14 @@ const UPDATE_PRIMARY_CLASS =
 export const UPDATE_SECONDARY_CLASS =
   "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-transparent tw-px-4 tw-py-2 tw-font-semibold tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50";
 
+export const UPDATE_TONE_CLASS = {
+  quiet: "tw-border-iron-700 tw-text-iron-100",
+  warning: "tw-border-amber-400/60 tw-text-amber-100",
+  // The theme defines red as one colour with no shades, so shade classes
+  // such as red-400 produce nothing here.
+  alert: "tw-border-red/70 tw-bg-red/10 tw-text-iron-50",
+} as const;
+
 /** Identifies a state for "until the state changes" (dismissal, problems). */
 export const desktopUpdateStateKey = (state: DesktopUpdateState): string =>
   `${state.id}:${state.version ?? ""}:${state.mustUpdate === true ? "must" : ""}`;

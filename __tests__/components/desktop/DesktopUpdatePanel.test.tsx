@@ -166,19 +166,22 @@ describe("DesktopUpdatePanel", () => {
     expect(
       screen.getByText("Automatic updates are off (Settings).")
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Last checked/)).toHaveAttribute(
-      "title",
-      "2027-01-15 08:00 UTC"
+    const lastChecked = screen.getByText(/^Last checked/);
+    expect(lastChecked).toHaveTextContent(
+      "Last checked Jan 15, 2027, 8:00 AM UTC."
     );
+    expect(lastChecked).toHaveAttribute("title", "Jan 15, 2027, 8:00 AM UTC");
 
     const refresh = screen.getByRole("button", { name: "Check now" });
     expect(refresh).toHaveTextContent(/^$/);
     await userEvent.click(refresh);
     expect(updater.checkUpdates).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveAccessibleName("Checking");
-    await act(async () => updater.onUpdateAvailable.mock.calls[0]?.[0]());
+    expect(refresh).toHaveFocus();
+    expect(refresh).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(screen.getByRole("button", { name: "Update now" }));
     expect(updater.downloadUpdate).toHaveBeenCalledTimes(1);
+    await act(async () => updater.onUpdateAvailable.mock.calls[0]?.[0]());
     await userEvent.click(
       screen.getByRole("button", {
         name: "Release notes for 0.1.0-rc.4 on 6529.io",
@@ -198,6 +201,22 @@ describe("DesktopUpdatePanel", () => {
     expect(
       screen.queryByRole("button", { name: "Update now" })
     ).not.toBeInTheDocument();
+  });
+
+  it("announces a completed recheck when the reported state stays current", async () => {
+    installAutoHost(STATES.U1);
+    render(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+
+    const check = screen.getByRole("button", { name: "Check now" });
+    await userEvent.click(check);
+    expect(check).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking for updates"
+    );
+    await act(async () => updater.onUpdateNotAvailable.mock.calls[0]?.[0]());
+    expect(screen.getByRole("status")).toHaveTextContent("No updates found.");
+    expect(check).toHaveAccessibleName("Check now");
+    expect(check).toHaveFocus();
   });
 
   it("changes the two settings through the app", async () => {
