@@ -1839,7 +1839,7 @@ test("guest Orders restores focus on keyboard and pointer dismissal", async ({
     (url) =>
       url.protocol !== "ws:" ||
       url.host !== local.host ||
-      url.pathname !== "/_next/webpack-hmr",
+      url.pathname !== "/_next/hmr",
     (socket) => socket.close()
   );
   await page.route("**/*", async (route) => {
@@ -1852,12 +1852,20 @@ test("guest Orders restores focus on keyboard and pointer dismissal", async ({
   await installLocalCountryCheck(page, baseURL);
   await routeAppKitHostedReads(page);
   await routeAppKitConnectorImages(page);
+  // Visit the same guest collection shell as the Orders privacy check.
+  await page.goto("/collect", { waitUntil: "domcontentloaded" });
+  const heading = page.getByRole("heading", {
+    name: "Build your collection",
+    exact: true,
+  });
+  await expect(heading).toHaveAttribute("data-client-ready", "true");
   await page.goto("/collect/orders", { waitUntil: "domcontentloaded" });
   const trigger = page.getByRole("main").getByRole("button", {
     name: "Connect wallet",
     exact: true,
   });
   const card = page.getByTestId("w3m-modal-card");
+  await expect(trigger).toBeEnabled();
   await trigger.focus();
   await trigger.press("Enter");
   await expect(card).toBeVisible({ timeout: 15_000 });
