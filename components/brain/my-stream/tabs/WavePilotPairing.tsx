@@ -352,8 +352,7 @@ export function PilotPairing(props: PilotView) {
   }
 }
 
-// Match Desktop's LAN-only relay policy. Documentation ranges support
-// isolated network tests. The native bridge enforces the same restrictions.
+// Manual contacts must use loopback or a private RFC 1918 address.
 function contactError(cards: string[]) {
   if (cards.length > 5) return "wavePilot.manyCards";
   const endpoints = new Set<string>();
