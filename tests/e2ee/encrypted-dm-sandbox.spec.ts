@@ -934,6 +934,20 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(
         page.getByRole("region", { name: /^Encrypted backup/u })
       ).toBeVisible();
+      const rename = page.getByRole("button", {
+        name: "Rename this device",
+        exact: true,
+      });
+      const revoke = page.getByRole("button", {
+        name: "Revoke this browser",
+        exact: true,
+      });
+      await expect(rename).toBeVisible();
+      await expect(revoke).toBeVisible();
+      const left = await rename.boundingBox();
+      const right = await revoke.boundingBox();
+      expect(left?.y).toBe(right?.y);
+      expect(left?.width).toBe(right?.width);
       const backToInbox = page.getByRole("link", {
         name: "Back to encrypted messages",
         exact: true,

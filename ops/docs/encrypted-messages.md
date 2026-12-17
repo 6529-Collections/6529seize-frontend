@@ -633,12 +633,10 @@ opening the tab starts encrypted messages in that browser so backup can show.
 
 - **This device** is pinned first, with its permissions as chips (a missing one
   shows dashed, for example **Encrypted DMs off**, next to a **Turn on…**
-  button), **Active now**, the date it expires and its wallet. **Rename**
-  changes its name on the server for all your devices.
+  button), **Active now**, the date it expires and its wallet.
 - **Other devices** lists the rest, each with its permissions, when it was set
   up, when it was last active and when it expires, where its signing
-  permission was authorized (**Authorized from**, for example 6529.io), and
-  **Revoke**. A device whose wallet signature couldn't be checked says so.
+  permission was authorized (**Authorized from**, for example 6529.io). A device whose wallet signature couldn't be checked says so.
 - **Earlier setups of this browser** groups devices with the same name as this
   browser that haven't been active since it was set up, usually this browser
   before it lost its saved keys. **Clean up…** lists them with their dates,
@@ -654,6 +652,10 @@ opening the tab starts encrypted messages in that browser so backup can show.
 - **Revoked or expired in the last 30 days** stays collapsed to one line;
   expanded, each ended device is one row.
 - **What these permissions mean** explains both permissions.
+
+Each active device shows **Rename** and **Revoke** when available, including
+this browser and earlier setups. **Rename** changes the name across your
+devices.
 
 **Revoke** asks first, naming the device, what stops and what happens to the
 encrypted chats saved on it; posts it signed stay verifiable. If the device
@@ -776,8 +778,8 @@ restore it on a new device.
     up backup** and **Remind me in 7 days**, then **Remind me in 30 days**.
     It never blocks reading or sending, and comes back if the browser
     clears its data;
-  - the account security status adds **Encrypted backup: off**, and its
-    shield turns amber;
+  - the avatar shield turns amber and **Encrypted backup** reads **off** or
+    **not restored here**;
   - the **Devices & security** tab shows an amber dot;
   - signing out with encrypted messages in this browser says chats removed
     here can't be restored, with **Set up backup first**; while a backup
@@ -817,7 +819,7 @@ restore it on a new device.
   device ever restored the backup, it may still hold its key. One device is
   named; several (for example after a clean-up) are counted in one warning,
   with one **Replace recovery code** action.
-- **Turn off backup…** is in the section's **More backup options** menu.
+- **Turn off backup** appears at the top of the **Encrypted backup** card.
   After confirmation it deletes the encrypted backup from 6529. Your recovery
   code stops working; messages on your devices stay, but can't be restored if
   this browser clears its data later.

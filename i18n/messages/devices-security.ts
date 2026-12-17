@@ -39,8 +39,6 @@ export const DEVICES_SECURITY_MESSAGES = {
     "This browser has no permissions yet. Turn them on with one wallet signature.",
   "devicesSecurity.thisDevice.rename": "Rename",
   "devicesSecurity.thisDevice.renameTitle": "Rename this device",
-  "devicesSecurity.thisDevice.more": "More actions for this browser",
-  "devicesSecurity.thisDevice.revoke": "Revoke this browser…",
 
   "devicesSecurity.others.title": "Other devices",
   "devicesSecurity.others.empty":
@@ -69,8 +67,6 @@ export const DEVICES_SECURITY_MESSAGES = {
   "devicesSecurity.blocked.noWallet":
     "Connect the wallet for this profile to revoke this device.",
   "devicesSecurity.rename.title": "Rename {label}",
-  "devicesSecurity.row.more": "More actions for {label}",
-  "devicesSecurity.row.rename": "Rename…",
 
   "devicesSecurity.earlier.title": "Earlier setups of this browser",
   "devicesSecurity.earlier.body":

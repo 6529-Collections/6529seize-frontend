@@ -18,12 +18,36 @@ const grant = {
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: () => ({}) }));
 jest.mock("@/hooks/device-signing/useSignedMessagesAccount", () => ({
-  useSignedMessagesAccount: () => null,
+  useSignedMessagesAccount: () => wallet,
 }));
 jest.mock("@/hooks/device-signing/useMinuteClock", () => ({
   useMinuteClock: () => now,
 }));
-jest.mock("@/hooks/e2ee/useE2ee", () => ({ useE2ee: () => ({}) }));
+jest.mock("@/hooks/device-signing/useLocalDeviceKeys", () => ({
+  useLocalDeviceKeys: () => ({
+    loaded: true,
+    failed: false,
+    grant,
+    publicKeys: [grant.device_key],
+  }),
+}));
+const mockDevice = {
+  deviceKey: "dm-device",
+  revokedAt: null,
+  expiresAt: grant.expires_at,
+};
+jest.mock("@/hooks/e2ee/useE2ee", () => ({
+  useE2ee: () => ({ status: "ready", profileId, thisDevice: mockDevice }),
+}));
+let mockPhase = "available";
+jest.mock("@/components/e2ee/E2eeContext", () => ({
+  useE2eeContext: () => ({
+    backup: {
+      subscribe: () => () => undefined,
+      getSnapshot: () => ({ phase: mockPhase }),
+    },
+  }),
+}));
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: () => true }));
 jest.mock("@/lib/device-signing/feature", () => ({
   isSignedMessagesEnabled: () => true,
@@ -37,9 +61,10 @@ jest.mock("@/lib/e2ee/storage", () => ({
   getDefaultE2eeStorage: () => ({
     getDevice: async () => ({
       wallet,
+      deviceKey: mockDevice.deviceKey,
       registered: true,
       provisioned: true,
-      grant: { expires_at: grant.expires_at / 1000 },
+      grant: { expires_at: mockDevice.expiresAt / 1000 },
     }),
   }),
 }));
@@ -81,8 +106,97 @@ it.each([
       expect(screen.getByText(/^Signed Posts:/)).toHaveTextContent(status)
     );
     expect(container.querySelector("svg")).toHaveClass(
-      status === "Signed Posts: on" ? "tw-text-green" : "tw-text-amber-300"
+      status === "Signed Posts: off" ? "tw-text-amber-300" : "tw-text-iron-400"
     );
     expect(mockFetchGrants).not.toHaveBeenCalled();
   }
 );
+
+it.each([
+  ["available", "not restored here", "tw-text-amber-300"],
+  ["off", "off", "tw-text-amber-300"],
+  ["on", "on", "tw-text-green"],
+  ["error", "could not verify", "tw-text-iron-400"],
+] as const)(
+  "keeps the %s backup status on account switch without a new request",
+  async (phase, label, color) => {
+    mockPhase = phase;
+    const client = new QueryClient();
+    client.setQueryData([QueryKey.DEVICE_GRANTS, wallet], [grant]);
+    const badge = (isActive: boolean, profile = profileId) => (
+      <QueryClientProvider client={client}>
+        <ConnectedProfileDeviceBadge
+          address={wallet}
+          profileId={profile}
+          isActive={isActive}
+        />
+      </QueryClientProvider>
+    );
+    const view = render(badge(true));
+    expect(view.container.querySelector("svg")).toHaveClass(color);
+    view.rerender(badge(false));
+    await waitFor(() =>
+      expect(screen.getByText(/^Signed Posts:/)).toHaveTextContent(
+        "Signed Posts: on"
+      )
+    );
+    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(label);
+    expect(view.container.querySelector("svg")).toHaveClass(color);
+
+    view.rerender(badge(false, "another-profile"));
+    await waitFor(() =>
+      expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+        "could not verify"
+      )
+    );
+    expect(view.container.querySelector("svg")).toHaveClass("tw-text-iron-400");
+    expect(mockFetchGrants).not.toHaveBeenCalled();
+  }
+);
+
+it("checks DM renewal and the age of inactive backup evidence independently", async () => {
+  const client = new QueryClient();
+  client.setQueryData([QueryKey.DEVICE_GRANTS, wallet], [grant]);
+  const backupKey = [
+    "device-backup-status",
+    wallet,
+    profileId,
+    mockDevice.deviceKey,
+  ];
+  client.setQueryData(backupKey, "on", {
+    updatedAt: now - DEVICE_GRANTS_REFRESH_MS,
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <ConnectedProfileDeviceBadge address={wallet} profileId={profileId} />
+    </QueryClientProvider>
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/^Signed Posts:/)).toHaveTextContent(
+      "Signed Posts: on"
+    )
+  );
+  expect(view.container.querySelector("svg")).toHaveClass("tw-text-iron-400");
+  expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    "could not verify"
+  );
+  client.setQueryData(backupKey, "on", { updatedAt: now });
+  await waitFor(() =>
+    expect(view.container.querySelector("svg")).toHaveClass("tw-text-green")
+  );
+  client.setQueryData(["local-profile-device-status", wallet, profileId], {
+    signing: { grant, publicKeyHex: grant.device_key },
+    encryption: {
+      ...mockDevice,
+      wallet,
+      registered: true,
+      provisioned: true,
+      grant: { expires_at: now / 1000 + 3600 },
+    },
+  });
+  await waitFor(() =>
+    expect(view.container.querySelector("svg")).toHaveClass("tw-text-amber-300")
+  );
+  expect(screen.getByText(/^Encrypted DMs:/)).toHaveTextContent("expires");
+  expect(mockFetchGrants).not.toHaveBeenCalled();
+});

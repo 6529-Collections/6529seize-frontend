@@ -121,10 +121,10 @@ expired in the last 30 days**, collapsed. Each device appears once with its
 permissions as chips (signed posts, encrypted DMs), when it was set up, one
 **Last active** time (the later use of either permission; **Active now** for
 this browser) and the date it expires. Signing and encrypted DMs name a browser
-the same way (for example "Brave on Windows"). **Rename** on this browser's
-card changes its name on the server. **Revoke** names the device and what
-stops before you confirm. Revoking this browser is in its **More** menu and
-opens **Revoke this browser?**, which names it as the browser in use, says
+the same way (for example "Brave on Windows"). Each active device shows
+**Rename** and **Revoke** when available. **Rename** updates the name across
+your devices. **Revoke** names the device and explains what stops before
+you confirm. On this device it opens **Revoke this browser?**, which names it as the browser in use, says
 that only messages included in your last backup can be restored, and offers
 **Set up backup first** when backup is off. Proxies see a note instead. See
 [Encrypted messages](../encrypted-messages.md#devices).
