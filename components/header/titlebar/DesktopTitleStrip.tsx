@@ -374,6 +374,7 @@ export default function DesktopTitleStrip() {
     copied: t(locale, "desktop.titleStrip.linkCopied"),
     failed: t(locale, "desktop.titleStrip.copyFailed"),
   };
+  const dialogVersion = updateState?.running ?? info.version;
   const versionText =
     info.version && environmentLabel
       ? `${info.version} ${environmentLabel}`
@@ -493,7 +494,7 @@ export default function DesktopTitleStrip() {
         <span
           className={clsx(
             styles["version"],
-            (updateState?.running ?? info.version) && styles["versionInDialog"]
+            dialogVersion && styles["versionInDialog"]
           )}
         >
           <span className="tw-sr-only">
@@ -525,9 +526,7 @@ export default function DesktopTitleStrip() {
               <dt className="tw-text-iron-400">
                 {t(locale, "desktop.appInfo.version")}
               </dt>
-              <dd className="tw-m-0 tw-text-iron-50">
-                {updateState?.running ?? info.version ?? "-"}
-              </dd>
+              <dd className="tw-m-0 tw-text-iron-50">{dialogVersion ?? "-"}</dd>
             </div>
             <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-2">
               <dt className="tw-text-iron-400">

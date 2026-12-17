@@ -135,6 +135,24 @@
   :root[data-desktop-titlebar="overlay"] body {
     padding-top: var(--desktop-top-inset);
   }
+  /* The document still scrolls so page anchors and sticky content keep their
+     viewport. Inset the viewport scrollbar's track past the macOS titlebar. */
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background: var(--desktop-titlebar-background, #000);
+  }
+
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar-track:vertical {
+    margin-top: var(--desktop-titlebar-height, 0px);
+  }
+
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: #8a8a94;
+    background-clip: padding-box;
+  }
   :root[data-native-keyboard-visible="true"]:not(
       [data-layout-viewport-locked="true"]
     ) {

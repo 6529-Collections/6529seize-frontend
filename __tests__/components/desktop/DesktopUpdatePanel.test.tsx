@@ -203,9 +203,11 @@ describe("DesktopUpdatePanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("announces a completed recheck when the reported state stays current", async () => {
+  it("announces a completed recheck until the reported update state changes", async () => {
     installAutoHost(STATES.U1);
-    render(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+    const { rerender } = render(
+      <DesktopUpdatePanel state={parsed("U1")} locale="en-US" />
+    );
 
     const check = screen.getByRole("button", { name: "Check now" });
     await userEvent.click(check);
@@ -217,6 +219,18 @@ describe("DesktopUpdatePanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No updates found.");
     expect(check).toHaveAccessibleName("Check now");
     expect(check).toHaveFocus();
+
+    rerender(<DesktopUpdatePanel state={parsed("U4")} locale="en-US" />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "0.1.0-rc.4 is available."
+    );
+    expect(screen.getByRole("status")).not.toHaveTextContent(
+      "No updates found."
+    );
+    rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+    expect(screen.getByRole("status")).not.toHaveTextContent(
+      "No updates found."
+    );
   });
 
   it("changes the two settings through the app", async () => {

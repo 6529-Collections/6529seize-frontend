@@ -123,18 +123,26 @@ const CHECK_STATUS = {
   failed: "desktop.appInfo.checkFailed",
 } as const;
 
-function useUpdateCheck(updating: boolean) {
-  const [checkState, setCheckState] = useState<
-    "idle" | "checking" | DesktopUpdateCheckResult
-  >("idle");
-  const checking = checkState === "checking";
+function useUpdateCheck(stateKey: string, updating: boolean) {
+  const [checking, setChecking] = useState(false);
+  const [completed, setCompleted] = useState<{
+    readonly stateKey: string;
+    readonly result: DesktopUpdateCheckResult;
+  } | null>(null);
+  if (completed && completed.stateKey !== stateKey) setCompleted(null);
+
+  const checkState: keyof typeof CHECK_STATUS = checking
+    ? "checking"
+    : (completed?.result ?? "idle");
   const checkDisabled = checking || updating;
   const checkNow = () => {
     if (checkDisabled) return;
-    setCheckState("checking");
-    void checkDesktopUpdateNow().then(setCheckState, () =>
-      setCheckState("failed")
-    );
+    setChecking(true);
+    const finish = (result: DesktopUpdateCheckResult) => {
+      setCompleted({ stateKey, result });
+      setChecking(false);
+    };
+    void checkDesktopUpdateNow().then(finish, () => finish("failed"));
   };
   return { checkState, checking, checkDisabled, checkNow };
 }
@@ -149,8 +157,10 @@ function UpdateStatusCard({
   readonly actions: ReturnType<typeof useDesktopUpdateActions>;
 }) {
   const updating = state.id === "U7" || actions.updating;
-  const { checkState, checking, checkDisabled, checkNow } =
-    useUpdateCheck(updating);
+  const { checkState, checking, checkDisabled, checkNow } = useUpdateCheck(
+    desktopUpdateStateKey(state),
+    updating
+  );
   const primary = desktopUpdatePrimaryAction(
     state,
     OFFERS_UPDATE.has(state.id) && state.version !== null,
