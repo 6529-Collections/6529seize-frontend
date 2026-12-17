@@ -200,6 +200,7 @@ function E2eeProviderEnabled({
   }, [requestEngine]);
   const engineRequested = useE2eeEngineRequested();
   const wantsEngine =
+    pathname === getEncryptedMessagesRoute() ||
     isEncryptedMessagesPathname(pathname) ||
     hasMarker ||
     engineRequested ||

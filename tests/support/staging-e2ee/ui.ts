@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { DEVICES_SECURITY_MESSAGES } from "../../../i18n/messages/devices-security";
 
 import {
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   FIRST_LOAD_TIMEOUT_MS,
   gotoStaging,
   type StagingE2eeSession,
@@ -99,7 +99,7 @@ export async function startEncryptedChat(
   options: { readonly group?: { readonly name: string } } = {}
 ): Promise<string> {
   const { page } = session;
-  await gotoStaging(page, `${ENCRYPTED_ROUTE}/new`);
+  await gotoStaging(page, `${INBOX_ROUTE}/encrypted/new`);
   await expect(page.getByRole("heading", { name: "New message" })).toBeVisible({
     timeout: FIRST_LOAD_TIMEOUT_MS,
   });
@@ -173,14 +173,13 @@ export async function openChat(
   group: string,
   timeout = SYNC_TIMEOUT_MS
 ) {
-  await gotoStaging(session.page, `${ENCRYPTED_ROUTE}/${group}`);
+  await gotoStaging(session.page, `${INBOX_ROUTE}/encrypted/${group}`);
   await expect(composer(session.page)).toBeVisible({ timeout });
 }
 
 /**
  * Waits until this device's encrypted list shows the chat `group` (its
- * Welcome was processed), checks its title, then opens it. Desktop also
- * renders a side-pane list, so the page's own list is the last one. Rows are
+ * Welcome was processed), checks its title, then opens it. Rows are
  * matched by link target: previews can repeat another chat's names.
  */
 export async function openChatFromList(
@@ -190,11 +189,10 @@ export async function openChatFromList(
   timeout = SYNC_TIMEOUT_MS
 ) {
   const { page } = session;
-  await gotoStaging(page, ENCRYPTED_ROUTE);
+  await gotoStaging(page, INBOX_ROUTE);
   const row = page
     .getByRole("list", { name: "Encrypted chats" })
-    .last()
-    .locator(`a[href="${ENCRYPTED_ROUTE}/${group}"]`);
+    .locator(`a[href="${INBOX_ROUTE}/encrypted/${group}"]`);
   await expect(
     row,
     `${session.label} never received the encrypted chat "${title}"`
@@ -202,7 +200,7 @@ export async function openChatFromList(
   await expect(row).toContainText(title);
   await row.click();
   await expect(page).toHaveURL(
-    (url) => url.pathname === `${ENCRYPTED_ROUTE}/${group}`,
+    (url) => url.pathname === `${INBOX_ROUTE}/encrypted/${group}`,
     { timeout: UI_TIMEOUT_MS }
   );
   await expect(composer(page)).toBeVisible({ timeout: UI_TIMEOUT_MS });

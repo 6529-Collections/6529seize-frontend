@@ -69,6 +69,8 @@ export function E2eePageShell({
           {backHref !== undefined && backLabel !== undefined ? (
             <Link
               href={backHref}
+              replace
+              scroll={false}
               aria-label={backLabel}
               className={`${backOnSmallScreensOnly ? "lg:tw-hidden" : ""} tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400`}
             >

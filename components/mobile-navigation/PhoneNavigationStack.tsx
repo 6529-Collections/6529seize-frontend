@@ -17,7 +17,6 @@ import BottomNavigation from "@/components/navigation/BottomNavigation";
 import HeaderPlaceholder from "@/components/header/HeaderPlaceholder";
 import PullToRefresh from "@/components/providers/PullToRefresh";
 import { PhoneNavigationScreenContext } from "@/contexts/PhoneNavigationScreenContext";
-import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import {
   isPhoneDetailScreen,
   phoneScreenDepth,
@@ -44,24 +43,12 @@ const MessagesLayout = dynamic(
 const WavesLayout = dynamic(
   () => import("@/components/waves/layout/WavesLayout")
 );
-const EncryptedMessages = dynamic(() =>
-  import("@/components/e2ee/list/E2eeConversationListPage").then(
-    (module) => module.E2eeConversationListPage
-  )
-);
-
 function getListPathname(screen: ListScreen) {
-  if (screen === "encrypted") return getEncryptedMessagesRoute();
   return screen === "messages" ? "/messages" : "/waves";
 }
 
 function ListContent({ screen }: { readonly screen: ListScreen }) {
-  if (screen === "messages" || screen === "encrypted")
-    return (
-      <MessagesLayout>
-        {screen === "encrypted" ? <EncryptedMessages /> : null}
-      </MessagesLayout>
-    );
+  if (screen === "messages") return <MessagesLayout>{null}</MessagesLayout>;
   return <WavesLayout>{null}</WavesLayout>;
 }
 

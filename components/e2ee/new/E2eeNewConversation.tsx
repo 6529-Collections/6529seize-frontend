@@ -19,7 +19,7 @@ export function E2eeNewConversation() {
     <E2eePageShell
       title={t(locale, "quickDm.createModalTitle")}
       backHref={getEncryptedMessagesRoute()}
-      backLabel={t(locale, "e2ee.conversation.back")}
+      backLabel={t(locale, "e2ee.conversation.backToMessages")}
     >
       <E2eeRouteGate>
         {(e2ee) => {
@@ -31,7 +31,7 @@ export function E2eeNewConversation() {
               e2ee={e2ee}
               initialPeople={handoff?.people}
               fromLegacyChat={handoff?.source === "dm"}
-              onCancel={() => router.push(getEncryptedMessagesRoute())}
+              onCancel={() => router.replace(getEncryptedMessagesRoute())}
             />
           );
         }}

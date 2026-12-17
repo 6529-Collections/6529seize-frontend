@@ -15,17 +15,24 @@ export async function checkConversationPreviews(
 ) {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto(new URL("/messages/encrypted", page.url()).href, {
+    await page.goto(new URL("/messages", page.url()).href, {
       waitUntil: "domcontentloaded",
     });
     const rows = page
       .getByRole("list", { name: "Encrypted chats", exact: true })
       .getByRole("link")
       .filter({ hasText: "console.log('hi gelato3');" });
-    const count = width === 1440 ? 2 : 1;
-    await expect(rows).toHaveCount(count, { timeout: 75_000 });
-    for (let index = 0; index < count; index += 1) {
-      const row = rows.nth(index);
+    await expect(rows).toHaveCount(1, { timeout: 75_000 });
+    const row = rows;
+    for (const mode of width === 1440 ? ["inbox", "compact"] : ["inbox"]) {
+      if (mode === "compact") {
+        await row.click();
+        await expect(row).toHaveAttribute("aria-current", "page");
+        await expect(page.locator("[data-messages-inbox]")).toHaveCSS(
+          "width",
+          "320px"
+        );
+      }
       await expect(row).toBeVisible();
       await expect(row.getByText("Bold", { exact: true })).toHaveJSProperty(
         "tagName",
@@ -59,7 +66,7 @@ export async function checkConversationPreviews(
       expect(geometry.height).toBeLessThanOrEqual(24);
       expect(geometry.right).toBeLessThanOrEqual(width);
       expect(geometry.font).toContain("monospace");
-      await testInfo.attach(`conversation-preview-${width}-${index}`, {
+      await testInfo.attach(`conversation-preview-${width}-${mode}`, {
         body: await row.screenshot(),
         contentType: "image/png",
       });

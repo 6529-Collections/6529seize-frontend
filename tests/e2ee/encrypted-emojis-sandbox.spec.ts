@@ -290,13 +290,12 @@ test.describe("Encrypted emoji picker @medium @local-only @e2ee", () => {
         .filter({ hasText: "Edited secret" })
         .getByRole("img", { name: ":gm:", exact: true })
     ).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
-    await gotoPath(bob.page, "/messages/encrypted");
+    await gotoPath(bob.page, "/messages");
     const previewLists = bob.page.getByRole("list", {
       name: "Encrypted chats",
     });
     await expect(
       previewLists
-        .last()
         .getByRole("link")
         .filter({ hasText: "alice" })
         .getByRole("img", { name: ":gm:", exact: true })

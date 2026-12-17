@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useWaveListSwipeBack } from "@/components/brain/mobile/useWaveListSwipeBack";
 import useCapacitor from "@/hooks/useCapacitor";
 import { ChatFileDropOverlay } from "@/components/composer/ChatFileDropOverlay";
@@ -41,11 +41,6 @@ import { E2eeContinuedNotice } from "./E2eeContinuedNotice";
 import { E2eeConversationBanners } from "./E2eeConversationBanners";
 import { E2eeUntrustedDeviceBanners } from "./E2eeUntrustedDeviceBanners";
 import { E2eeConversationHeader } from "./E2eeConversationHeader";
-import {
-  E2EE_CHAT_FROM_PARAM,
-  getE2eeChatBackLabel,
-  getE2eeChatReturnRoute,
-} from "./e2eeChatOrigin";
 import type { E2eeMessageActions } from "./E2eeMessageItem";
 import { E2eeReportDialog } from "./E2eeReportDialog";
 import { E2eeSearchPanel } from "./E2eeSearchPanel";
@@ -153,10 +148,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
   const { engine, profileId } = e2ee;
   const { conversation, messages } = useE2eeConversation(g);
   const phone = usePhoneMessagesLayout();
-  const searchParams = useSearchParams();
-  const returnRoute = getE2eeChatReturnRoute(
-    searchParams.get(E2EE_CHAT_FROM_PARAM)
-  );
+  const backHref = getEncryptedMessagesRoute();
   const {
     ref: swipeBackRef,
     onTouchStart,
@@ -169,7 +161,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
     onSwipeBack: () => {
       const input = document.activeElement;
       if (input instanceof HTMLElement) input.blur();
-      router.push(returnRoute, { scroll: false });
+      router.replace(backHref, { scroll: false });
     },
   });
   const lastSeq = messages.at(-1)?.seq ?? 0;
@@ -280,13 +272,12 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
   }, [announce, composerInputId, engine, g, locale, muted, profileId]);
 
   if (!conversation) {
-    const backHref = phone ? returnRoute : getEncryptedMessagesRoute();
     return (
       <E2eePageShell
         title={t(locale, "e2ee.title")}
         phoneHeader={phone}
         backHref={backHref}
-        backLabel={t(locale, getE2eeChatBackLabel(backHref))}
+        backLabel={t(locale, "e2ee.conversation.backToMessages")}
       >
         {synced ? (
           <E2eeCenteredMessage
@@ -332,7 +323,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
         searchPanelId={searchPanelId}
         onToggleSearch={() => setSearchOpen((open) => !open)}
         onOpenInfo={() => setInfoOpen(true)}
-        backHref={returnRoute}
+        backHref={backHref}
       />
       <E2eeDmHistory
         conversation={conversation}
@@ -577,11 +568,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
 export function E2eeConversationView({ g }: { readonly g: string }) {
   const locale = useBrowserLocale();
   const phone = usePhoneMessagesLayout();
-  const searchParams = useSearchParams();
-  const returnRoute = getE2eeChatReturnRoute(
-    searchParams.get(E2EE_CHAT_FROM_PARAM)
-  );
-  const backHref = phone ? returnRoute : getEncryptedMessagesRoute();
+  const backHref = getEncryptedMessagesRoute();
   return (
     <E2eeRouteGate
       shell={(content) => (
@@ -589,7 +576,7 @@ export function E2eeConversationView({ g }: { readonly g: string }) {
           title={t(locale, "e2ee.title")}
           phoneHeader={phone}
           backHref={backHref}
-          backLabel={t(locale, getE2eeChatBackLabel(backHref))}
+          backLabel={t(locale, "e2ee.conversation.backToMessages")}
         >
           {content}
         </E2eePageShell>

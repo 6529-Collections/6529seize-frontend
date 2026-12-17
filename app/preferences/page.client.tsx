@@ -241,7 +241,7 @@ export default function PreferencesPageClient({
     <>
       <E2eePhoneHeader
         backHref={encryptedHref}
-        backLabel={t(locale, "e2ee.conversation.back")}
+        backLabel={t(locale, "e2ee.conversation.backToMessages")}
       >
         <E2eePhoneHeaderTitle title={t(locale, "preferences.tabs.security")} />
       </E2eePhoneHeader>

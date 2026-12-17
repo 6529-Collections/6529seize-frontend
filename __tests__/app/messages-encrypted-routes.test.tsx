@@ -12,6 +12,9 @@ jest.mock("next/navigation", () => ({
   notFound: jest.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+  redirect: jest.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
   permanentRedirect: jest.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`);
   }),
@@ -34,7 +37,6 @@ describe("/messages/encrypted routes", () => {
   });
 
   it.each([
-    ["list", () => EncryptedMessagesPage()],
     ["new", () => NewEncryptedChatPage()],
     ["devices", () => EncryptedMessagesDevicesPage()],
   ])("404s the %s route when the flag is off", (_name, renderPage) => {
@@ -64,10 +66,24 @@ describe("/messages/encrypted routes", () => {
     expect(screen.getByRole("status", { name: label })).toBeVisible();
   });
 
-  it("renders the client-only views when the flag is on", () => {
-    render(EncryptedMessagesPage());
-    expect(screen.getByTestId("e2ee-route")).toHaveTextContent("list:");
+  it("keeps the former inbox unavailable when encryption is disabled", async () => {
+    isE2eeEnabledMock.mockReturnValue(false);
+    await expect(
+      EncryptedMessagesPage({ searchParams: Promise.resolve({}) })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
   });
+
+  it.each([
+    [{}, "/messages"],
+    [{ wake: "1" }, "/messages?wake=1"],
+  ] as const)(
+    "redirects the old inbox with %j to %s",
+    async (params, destination) => {
+      await expect(
+        EncryptedMessagesPage({ searchParams: Promise.resolve(params) })
+      ).rejects.toThrow(new Error(`NEXT_REDIRECT ${destination}`));
+    }
+  );
 
   it("accepts only 32-byte hex group handles", async () => {
     const page = await EncryptedConversationPage({

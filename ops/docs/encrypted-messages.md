@@ -107,10 +107,14 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
-On a phone, open **All encrypted chats** in **Messages** to see the encrypted
-inbox. The inbox header has **Devices & security**. In a chat, tap the
-name or avatar to open **Chat info**, or use the search button to search that
-chat on your device. The back arrow returns to the list you opened the chat from.
+Open **Messages** to see all your chats. On desktop, select a chat to move
+the list to the left and open the chat beside it. Choose another chat to switch.
+To expand the list again, select the open chat, use the back arrow, press
+**Escape** or select **Messages** in the navigation bar.
+
+On a phone, the chat fills the screen. The back arrow returns to your place
+in the list. Tap the name or avatar to open **Chat info**, or use the search
+button to search that chat on your device.
 
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
 chat above unpinned chats. When a row shows a timestamp, the pin sits just to
@@ -171,14 +175,14 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
 
 ## Location in the site
 
-- `/messages/encrypted`: your encrypted chats on this device.
-- `/messages/encrypted/new`: start a direct message or a group.
-- `/messages/encrypted/{chat}`: one chat. The address is a random chat handle.
-- `/messages/encrypted/devices`: redirects to Preferences → **Devices & security**
-  (`/preferences?tab=security`), where devices and encrypted backup live.
-- The **Encrypted** section sits above **Direct messages** in the messages
-  side pane on the web and on the app's Messages screen. Select the open chat
-  again in the side pane to return to the encrypted inbox.
+- `/messages` lists your chats on this device. Old `/messages/encrypted`
+  links open the same inbox.
+- Select the gear for message settings or **Devices & security** to manage
+  devices and encrypted backup in Preferences (`/preferences?tab=security`).
+- Select **+** to start a direct message or group at `/messages/new`.
+- `/messages/encrypted/{chat}` opens one chat. Its address uses a random
+  chat handle.
+
 - A plaintext direct message shows **Not end-to-end encrypted** in its header
   with **Start encrypted chat**. In the app, tap the open-lock button next to
   the chat name.
@@ -186,11 +190,9 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
 ## Turning it on
 
 Open the setup action in the account menu, Preferences → **Devices & security**,
-or the composer notice. Each opens the same permission dialog. On a phone, the
-**Encrypted messages** row in **Messages** shows **Turn on encrypted DMs**
-when this device needs setup. The setup page uses the same explanation, with
-the signature button below the scrollable content. On desktop, the encrypted
-inbox presents the explanation in a card. Setup does not open automatically
+or the composer notice. Each opens the same permission dialog. You can also
+open **Messages** to set up encryption. On a phone, the signature button
+sits below the scrollable explanation. Setup does not open automatically
 after sign-in. Once you sign for setup, the
 app shows **Finishing encrypted message setup…** while it turns encryption on.
 
@@ -846,7 +848,7 @@ restore it on a new device.
   **Open 6529 Mobile to view** in production or **Open 6529 Staging to view**
   on staging. Invitation pushes say that you were added to an encrypted chat.
   Pushes carry no sender, chat name or message text, and open
-  `/messages/encrypted`. The phone refreshes the encrypted chat list and
+  `/messages`. The phone refreshes the encrypted chat list and
   stays there so the recipient can choose which chat to open.
 - 6529 Desktop shows a local notification, "New encrypted message", when a
   chat gets a message from someone else, unless the chat is muted or open in

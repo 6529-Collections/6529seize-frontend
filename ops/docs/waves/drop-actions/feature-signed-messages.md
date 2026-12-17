@@ -82,7 +82,7 @@ app link. Use 6529.io for **6529 Desktop**, or v0.4.1 or later if connecting
   first and the full Encrypted DMs explanation second. If only one is missing,
   it shows **Turn on signed posts** or **Turn on encrypted DMs**. The **Sign** button
   explicitly names both or the remaining permission. The action is absent when
-  both are on. `/messages/encrypted` uses the same consent content inline.
+  both are on. `/messages` uses the same consent content inline.
   No device-setup popup opens automatically after sign-in.
 - **Connection sharing.** Supported receiving apps can sign in and enroll from
   one browser-approved secure link, without connecting a wallet in the app.

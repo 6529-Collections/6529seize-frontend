@@ -15,7 +15,7 @@ import {
   enroll,
   enrollButton,
   enrollmentHeading,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectEnrollmentCard,
   expectMessage,
   gotoPath,
@@ -135,7 +135,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     // The former devices page opens Devices & security, which lists both:
     // this browser pinned, the phone as another device. The laptop revokes
     // the phone.
-    await gotoPath(bobLaptop.page, `${ENCRYPTED_ROUTE}/devices`);
+    await gotoPath(bobLaptop.page, `${INBOX_ROUTE}/encrypted/devices`);
     await expect(bobLaptop.page).toHaveURL(/\/preferences\?tab=security$/u, {
       timeout: E2EE_UI_TIMEOUT_MS,
     });
@@ -236,8 +236,8 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await openConversationFromList(bobPhone.page, "alice");
     await openConversationFromList(bobLaptop.page, "alice");
 
-    await gotoPath(bobPhone.page, ENCRYPTED_ROUTE);
-    await gotoPath(bobLaptop.page, ENCRYPTED_ROUTE);
+    await gotoPath(bobPhone.page, INBOX_ROUTE);
+    await gotoPath(bobLaptop.page, INBOX_ROUTE);
     await sendMessage(alice.page, "Read me on one device.");
     for (const device of [bobPhone, bobLaptop]) {
       await expect(unreadBadge(device.page, "alice")).toHaveCount(1, {
@@ -274,7 +274,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expect(unreadBadge(bobPhone.page, "alice")).toHaveCount(1, {
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await gotoPath(alice.page, ENCRYPTED_ROUTE);
+    await gotoPath(alice.page, INBOX_ROUTE);
     await expect(conversationListRow(alice.page, "bob")).toBeVisible();
     await expect(
       conversationListRow(alice.page, "bob").getByText(
@@ -444,7 +444,7 @@ function revocableDeviceRows(page: Page) {
 }
 
 async function openConversationFromListWithin(page: Page, title: string) {
-  await gotoPath(page, ENCRYPTED_ROUTE);
+  await gotoPath(page, INBOX_ROUTE);
   await expect(
     page
       .getByRole("list", { name: "Encrypted chats" })

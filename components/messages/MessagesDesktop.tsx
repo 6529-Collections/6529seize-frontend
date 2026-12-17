@@ -2,6 +2,15 @@
 
 import type { ReactNode } from "react";
 import React from "react";
+import { usePathname } from "next/navigation";
+import { isE2eeEnabled } from "@/config/e2eeEnv";
+import {
+  getEncryptedConversationIdFromPathname,
+  getEncryptedMessagesRoute,
+  isMessageComposePathname,
+  getNewEncryptedChatRoute,
+} from "@/helpers/navigation.helpers";
+import MessagesWorkspace from "./MessagesWorkspace";
 import { ContentTabProvider } from "../brain/ContentTabContext";
 import WavesMessagesWrapper from "../shared/WavesMessagesWrapper";
 import { WaveDeleteFlowProvider } from "../waves/header/options/delete/WaveDeleteFlowContext";
@@ -11,6 +20,24 @@ interface Props {
 }
 
 const MessagesDesktop: React.FC<Props> = ({ children }) => {
+  const pathname = usePathname();
+  const group = getEncryptedConversationIdFromPathname(pathname);
+  const composing =
+    isMessageComposePathname(pathname) ||
+    pathname === getNewEncryptedChatRoute();
+  if (
+    isE2eeEnabled() &&
+    (pathname === getEncryptedMessagesRoute() || group || composing)
+  ) {
+    return (
+      <MessagesWorkspace
+        activeGroup={group?.toLowerCase() ?? null}
+        composing={composing}
+      >
+        {children}
+      </MessagesWorkspace>
+    );
+  }
   return (
     <WavesMessagesWrapper defaultPath="/messages" showLeftSidebar={true}>
       {children}

@@ -78,7 +78,7 @@ March 19, 2026.
 - [Content Moderation](content-moderation.md): `/preferences`,
   `/content-preferences`, and authorized `/content-moderation`
 - [Encrypted Messages](encrypted-messages.md): staging-only
-  `/messages/encrypted`, `/messages/encrypted/new`,
+  `/messages`, `/messages/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
   `/preferences?tab=security`
 - [Realtime](realtime/README.md): `/nft-activity`
@@ -147,7 +147,7 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   to return. In an r13 edition sale with a zero margin, the edition count
   that raises the most ETH wins. The largest count wins a tie.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
-  staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
+  staging and production): `/messages`, `/messages/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
   `/preferences?tab=security`
 - Drop Forge:
