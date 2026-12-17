@@ -49,6 +49,7 @@ function isChainIdentityDisplay(queryKey: Query["queryKey"]) {
         "identity",
         "history",
         "holdings",
+        "rules",
         "approvals",
         "made",
         "validators",
@@ -57,12 +58,14 @@ function isChainIdentityDisplay(queryKey: Query["queryKey"]) {
   return [
     "identity",
     "by-wallet",
+    "balances",
+    "given",
     "join-requests",
     "rating-allowance",
   ].includes(String(group));
 }
 
-export function isNetworkDisplay(query: Pick<Query, "queryKey">) {
+export function isNetworkDisplay(query: Query) {
   const [kind, group, part] = query.queryKey;
   if (kind === QueryKey.PROFILE)
     return typeof group === "string" && watchesProfile(group);
@@ -78,7 +81,12 @@ export function isNetworkDisplay(query: Pick<Query, "queryKey">) {
   if (kind === QueryKey.COMPETITION_RESOURCE)
     return part === "leaderboard" || part === "activity";
   if (kind === QueryKey.PROXY_TDH)
-    return group === "identity" || group === "grant" || group === "by-wallet";
+    return (
+      (group === "lists" && query.state.error?.name !== "PtdhTooManyError") ||
+      group === "identity" ||
+      group === "grant" ||
+      group === "by-wallet"
+    );
   if (kind === QueryKey.DROP) {
     if (
       typeof group === "object" &&

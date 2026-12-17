@@ -51,11 +51,12 @@ export default function UserPageProxyTdh({
   const lists = useQuery({
     queryKey: [
       QueryKey.PROXY_TDH,
+      "lists",
       lower(profile.handle),
       wallets.map((wallet) => wallet.toLowerCase()).join(","),
     ],
     queryFn: ({ signal }) =>
-      readProxyTdh({ handle: profile.handle, wallets }, signal),
+      readProxyTdh({ handle: profile.handle, wallets }, signal, client),
     retry: proxyTdhRetry(client),
   });
   // The lists, once read, of an identity; a wallet alone has none.

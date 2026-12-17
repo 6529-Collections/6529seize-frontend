@@ -92,6 +92,17 @@ describe("gateway requests", () => {
     expect(init).toMatchObject({ method: "GET", credentials: "omit" });
   });
 
+  it("uses the head only when requested for a handle lookup", async () => {
+    fetchMock.mockResolvedValue(answer(200, { data: null }));
+    await chainGateway.getIdentityByHandle("Alice", undefined, "head");
+    await chainGateway.getIdentityByHandle("Alice");
+    const path = `${BASE}/v1/identities/by-handle/alice`;
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${path}?at=head`,
+      path,
+    ]);
+  });
+
   it("reads public identity history without credentials and keeps the snapshot and cursor", async () => {
     const principal = `0x${"AB".repeat(32)}` as const;
     const after = `0x${"cd".repeat(32)}` as const;

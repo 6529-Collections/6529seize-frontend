@@ -2930,6 +2930,19 @@ const mockApiExactReadRoutes = new Map([
   ["/api/feed", () => []],
 ]);
 
+if (isTransactionsSandbox) {
+  // The server read must agree with the signed-in wallet's site handle.
+  // Otherwise the profile route redirects to the default sandbox handle.
+  const handle = "northlight";
+  mockApiExactReadRoutes.set(`/api/identities/${handle}`, () => ({
+    ...localProfile,
+    query: handle,
+    handle,
+    normalised_handle: handle,
+    display: handle,
+  }));
+}
+
 function localWaveWithId(waveId) {
   if (waveId === localWave.id) return localWave;
   return {

@@ -12682,6 +12682,7 @@
         "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section. You can manage grants on your own tab. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "The proxy TDH section needs a chain gateway. Where the build has none, the Proxy tab shows only on your own identity, with your older proxies alone.",
         "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
+        "The lists update when the open tab sees a new or replacement block. A grant can change again before the block is final. The tab reuses names for up to 30 seconds.",
         "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date as a UTC day and the status. Amounts and dates follow the reader's locale, such as 12,000 TDH and Until Jan 9, 2027 in US English.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",

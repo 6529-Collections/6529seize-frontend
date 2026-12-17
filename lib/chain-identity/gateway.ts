@@ -647,11 +647,11 @@ export const chainGateway = {
       bare: true,
     }),
 
-  getIdentityByHandle: (handle: string, signal?: AbortSignal) =>
+  getIdentityByHandle: (handle: string, signal?: AbortSignal, at?: "head") =>
     request<ChainIdentity | null>(
       "GET",
       `/v1/identities/by-handle/${encodeURIComponent(lower(handle))}`,
-      { signal, nullOn404: true }
+      { signal, nullOn404: true, query: { at } }
     ),
 
   getWalletMembership: (wallet: Hex, signal?: AbortSignal) =>

@@ -84,6 +84,9 @@ enters a block and when it becomes final.
 - At the latest block, the tab reads the proxy TDH the identity granted,
   the proxy TDH it holds and the proxy TDH each of its wallets holds.
   The tab checks each row against the identity or wallet it requested.
+  While this tab is visible, the lists update when the Network adds or
+  replaces a block. Grants can change again before the block is final.
+  The tab reuses names for up to 30 seconds.
 - The tab reads up to 20 pages of 500 entries per list. If a list exceeds the
   limit, the tab shows the length warning below in place of a partial list.
 - The tab looks up the handles of up to 50 other identities. If a lookup

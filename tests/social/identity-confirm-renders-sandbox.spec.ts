@@ -273,11 +273,15 @@ async function answerIdentityReads(page: Page, setup: Setup) {
 }
 
 /**
- * The signed-in identity as the sandbox's 6529.io API answers it, with
- * northlight's handle and two wallets: the page signs only from a wallet
- * of the identity shown as signed in.
+ * Keep the signed-in wallets and chain identity the same in both cases.
+ * A matching site handle opens the profile. Without one the wallet can
+ * still manage its chain identity at /network/identity.
  */
-async function answerSignedInIdentity(page: Page, me: string) {
+async function answerSignedInIdentity(
+  page: Page,
+  me: string,
+  handle: string | null
+) {
   await page.route(
     (url) => url.pathname.toLowerCase() === `/api/identities/${me}`,
     async (route) => {
@@ -291,10 +295,10 @@ async function answerSignedInIdentity(page: Page, me: string) {
         response,
         json: {
           ...identity,
-          query: NORTHLIGHT.handle,
-          handle: NORTHLIGHT.handle,
-          normalised_handle: NORTHLIGHT.handle,
-          display: NORTHLIGHT.handle,
+          query: handle ?? me,
+          handle,
+          normalised_handle: handle,
+          display: handle ?? me,
           primary_address: me,
           primary_wallet: me,
           wallets: [me, SECOND].map((wallet) => ({
@@ -315,7 +319,11 @@ async function answerSignedInIdentity(page: Page, me: string) {
  * wallet and installed as an injected wallet; the gateway answered here;
  * every other host blocked.
  */
-async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
+async function setUp(
+  page: Page,
+  context: BrowserContext,
+  handle: string | null
+): Promise<Setup> {
   const key = ScriptedWalletKey.random();
   const me = key.address.toLowerCase();
   const wallet = await installScriptedWallet(context, key);
@@ -339,7 +347,7 @@ async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
   await routeAppKitHostedReads(page);
   await answerTxGateway(page, setup.state);
   await answerIdentityReads(page, setup);
-  await answerSignedInIdentity(page, me);
+  await answerSignedInIdentity(page, me, handle);
   await page.route("**/api/open-graph**", (route) =>
     route.fulfill({ json: {} })
   );
@@ -454,12 +462,26 @@ for (const width of WIDTHS) {
       devRoutes: ["/network/identity"],
     });
 
+    test("A matching site handle opens the identity profile", async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(240_000);
+      const setup = await setUp(page, context, NORTHLIGHT.handle);
+      await page.goto("/network/identity", { timeout: 240_000 });
+      await expect(page).toHaveURL(`/${NORTHLIGHT.handle}`, {
+        timeout: UI_TIMEOUT,
+      });
+      expect(setup.removals).toHaveLength(0);
+      expect(setup.state.submits).toHaveLength(0);
+    });
+
     test("Leave this identity: the check before signing sits above Sign with wallet", async ({
       page,
       context,
     }) => {
       test.setTimeout(240_000);
-      const setup = await setUp(page, context);
+      const setup = await setUp(page, context, null);
       await page.goto("/network/identity", { timeout: 240_000 });
       await connect(page);
 
