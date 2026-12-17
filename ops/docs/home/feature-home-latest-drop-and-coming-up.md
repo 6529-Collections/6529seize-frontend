@@ -205,10 +205,11 @@ provides another future result. It describes the voting result, not minting.
   profile action is aligned at the far right. Counts, coverage, and the info
   link use the full width below. Labels can wrap; the narrowest cards place the
   action below the details, still aligned right, to avoid squeezing controls.
-- If you request 7 editions before mint day and qualify for 5, the
-  row and its tooltip show `Requested 7 · Eligible 5`. The total counts
-  up to 5 editions for you, depending on your balance. Otherwise the row
-  shows your count as `xN`.
+- If you request 7 editions and qualify for 5, the row and its tooltip
+  show `Requested 7 · Eligible 5`. You can still see this on mint day
+  while the row shows your request. The total counts up to 5 editions
+  for you, depending on your balance. When the row shows your final
+  allocation, `xN` is the number of editions assigned to you.
 - For a connected non-proxy profile, the awareness row can also show the
   compact runway summary, for example
   `Automatic · 0.18 ETH · 4 drops funded`. Its action follows the coverage
