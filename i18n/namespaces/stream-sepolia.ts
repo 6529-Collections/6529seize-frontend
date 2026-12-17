@@ -51,7 +51,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.refund.done": "{amount} ETH sent to your wallet.",
   "streamSepolia.ed.claimDone": "Claimed. Editions: {won}. Back to you: {refund} ETH.",
   "streamSepolia.tx.view": "View on Etherscan",
-  "streamSepolia.tx.slow": "Not included yet, most likely because the network fee rose above what your wallet offered: it goes through when the fee falls, or you can speed it up in your wallet.",
+  "streamSepolia.tx.slow": "This transaction is taking longer than usual. Check its status on Etherscan.",
   "streamSepolia.tx.underpriced": "The network fee rose above what your wallet offered: this goes through when the fee falls, or you can speed it up in your wallet.",
   "streamSepolia.tx.error.replaced": "Your wallet replaced this transaction with another, so it did not go through. You can send it again.",
   "streamSepolia.tx.error.outcomeUnknown": "This page lost track of the transaction. If you sped it up in your wallet, it may have gone through, so check your wallet before you send it again.",

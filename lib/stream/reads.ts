@@ -32,7 +32,7 @@ import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
 import { IPFS_BLOCK_BYTES } from "./ipfs";
 import { readIpfsWorkArt } from "./ipfsArtRead";
-import { itemHashOf, mediaMatchesItem, startsFromCalldata, type StartedWork } from "./item";
+import { matchingStart, startsFromCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
 /** PublicNode can serve this many recent blocks in one request. */
@@ -367,11 +367,7 @@ export async function readStartItem(
       const starts = startsFromCalldata(tx.input, curated);
       if (!starts.length) return null;
       const stored = await getStreamClient().readContract({ address: work.token, abi: streamAbi, functionName: "itemHashOf", args: [work.tokenId] });
-      return starts.find(({ item, media }) => {
-        if (itemHashOf(item) !== stored) return false;
-        // Direct curated auction starts omit the media list.
-        return media.length === 0 ? curated : mediaMatchesItem(item, media);
-      }) ?? null;
+      return matchingStart(starts, stored, curated);
     } catch (error) {
       const pruned = error instanceof TransactionNotFoundError || isPrunedHistory(error);
       if (!pruned) throw error;

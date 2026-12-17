@@ -182,6 +182,15 @@ export interface StartedWork {
   readonly proof?: readonly Hex[] | undefined;
 }
 
+/** Match a decoded start to the token's stored item and its committed media. */
+export function matchingStart(starts: readonly StartedWork[], stored: Hex, curated: boolean): StartedWork | null {
+  return starts.find(({ item, media }) => {
+    if (itemHashOf(item) !== stored) return false;
+    // Direct curated auction starts omit the media list.
+    return media.length === 0 ? curated : mediaMatchesItem(item, media);
+  }) ?? null;
+}
+
 /**
  * Edition `open` data: the item alone for Independent Stream; for 6529 Stream
  * the item with the root and proof of the package it was minted from. In a
