@@ -175,6 +175,19 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     ).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     const phoneRow = revocableDeviceRows(bobLaptop.page);
     await expect(phoneRow).toHaveCount(1, { timeout: E2EE_UI_TIMEOUT_MS });
+    const pinned = bobLaptop.page
+      .getByRole("region")
+      .filter({ has: bobLaptop.page.getByText("This device", { exact: true }) })
+      .last();
+    await expect(
+      pinned.getByRole("button", { name: "Rename this device" })
+    ).toBeVisible();
+    await expect(
+      pinned.getByRole("button", { name: "Revoke this browser" })
+    ).toBeVisible();
+    await expect(
+      phoneRow.getByRole("button", { name: /^Rename /u })
+    ).toBeVisible();
     const revokePhone = phoneRow.getByRole("button", { name: /^Revoke /u });
     const revokeLabel = await revokePhone.getAttribute("aria-label");
     const phoneLabel = revokeLabel?.replace(/^Revoke /u, "") ?? "";

@@ -934,6 +934,22 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(
         page.getByRole("region", { name: /^Encrypted backup/u })
       ).toBeVisible();
+      const rename = page.getByRole("button", {
+        name: "Rename this device",
+        exact: true,
+      });
+      const revoke = page.getByRole("button", {
+        name: "Revoke this browser",
+        exact: true,
+      });
+      await expect(rename).toBeVisible();
+      await expect(revoke).toBeVisible();
+      const left = await rename.boundingBox();
+      const right = await revoke.boundingBox();
+      if (!left || !right) throw new Error("Missing device action bounds");
+      expect(left.width).toBeGreaterThan(0);
+      expect(left.y).toBeCloseTo(right.y, 0);
+      expect(left.width).toBeCloseTo(right.width, 0);
       const backToInbox = page.getByRole("link", {
         name: "Back to encrypted messages",
         exact: true,

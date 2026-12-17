@@ -37,10 +37,13 @@ export const DEVICES_SECURITY_MESSAGES = {
   "devicesSecurity.thisDevice.label": "This device",
   "devicesSecurity.thisDevice.none":
     "This browser has no permissions yet. Turn them on with one wallet signature.",
-  "devicesSecurity.thisDevice.rename": "Rename",
+  "devicesSecurity.device.rename": "Rename",
+  // Start each accessible name with the visible button label for voice control.
+  // Use devicesSecurity.device.rename for Rename and e2ee.devices.revoke for Revoke.
+  "devicesSecurity.device.renameAria": "Rename {label}",
+  "devicesSecurity.device.renameThisAria": "Rename this device",
+  "devicesSecurity.device.revokeThisAria": "Revoke this browser",
   "devicesSecurity.thisDevice.renameTitle": "Rename this device",
-  "devicesSecurity.thisDevice.more": "More actions for this browser",
-  "devicesSecurity.thisDevice.revoke": "Revoke this browser…",
 
   "devicesSecurity.others.title": "Other devices",
   "devicesSecurity.others.empty":
@@ -69,8 +72,6 @@ export const DEVICES_SECURITY_MESSAGES = {
   "devicesSecurity.blocked.noWallet":
     "Connect the wallet for this profile to revoke this device.",
   "devicesSecurity.rename.title": "Rename {label}",
-  "devicesSecurity.row.more": "More actions for {label}",
-  "devicesSecurity.row.rename": "Rename…",
 
   "devicesSecurity.earlier.title": "Earlier setups of this browser",
   "devicesSecurity.earlier.body":

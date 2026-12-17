@@ -167,6 +167,26 @@ describe("DevicesSecuritySettings", () => {
     expect(within(earlier).queryByText("New")).not.toBeInTheDocument();
   });
 
+  it("puts Rename before Revoke on each active device and hides unavailable actions", () => {
+    const view = render(<DevicesSecuritySettings />);
+    const buttons = screen.getAllByRole("button", {
+      name: /^(Rename|Revoke) /,
+    });
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "Rename",
+      "Revoke",
+      "Rename",
+      "Revoke",
+      "Rename",
+      "Revoke",
+    ]);
+    expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
+    mockState = state({ canRename: () => false });
+    view.rerender(<DevicesSecuritySettings />);
+    expect(screen.queryByRole("button", { name: /^Rename/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Revoke / })).toHaveLength(3);
+  });
+
   it("pins this browser and groups the rest", () => {
     render(<DevicesSecuritySettings />);
     const thisDevice = screen.getByRole("region", { name: "Brave on Windows" });
@@ -241,11 +261,8 @@ describe("DevicesSecuritySettings", () => {
       const thisDevice = screen.getByRole("region", { name: "Laptop" });
       await user.click(
         within(thisDevice).getByRole("button", {
-          name: "More actions for this browser",
+          name: "Revoke this browser",
         })
-      );
-      await user.click(
-        await screen.findByRole("menuitem", { name: "Revoke this browser…" })
       );
       return {
         dialog: await screen.findByRole("dialog", {
@@ -370,11 +387,8 @@ describe("DevicesSecuritySettings", () => {
     const thisDevice = screen.getByRole("region", { name: "Brave on Windows" });
     await user.click(
       within(thisDevice).getByRole("button", {
-        name: "More actions for this browser",
+        name: "Revoke this browser",
       })
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Revoke this browser…" })
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Revoke this browser?",
@@ -478,11 +492,8 @@ describe("DevicesSecuritySettings", () => {
       });
       await user.click(
         within(thisDevice).getByRole("button", {
-          name: "More actions for this browser",
+          name: "Revoke this browser",
         })
-      );
-      await user.click(
-        await screen.findByRole("menuitem", { name: "Revoke this browser…" })
       );
       const dialog = await screen.findByRole("dialog", {
         name: "Revoke this browser?",
@@ -510,24 +521,22 @@ describe("DevicesSecuritySettings", () => {
     }
   });
 
-  it("revokes this browser only through More and the stricter dialog", async () => {
+  it("requires the stricter dialog to revoke this browser", async () => {
     const user = userEvent.setup();
     render(<DevicesSecuritySettings />);
     const thisDevice = screen.getByRole("region", { name: "Brave on Windows" });
     expect(
-      within(thisDevice).queryByRole("button", { name: /^Revoke / })
-    ).toBeNull();
+      within(thisDevice).getByRole("button", { name: "Revoke this browser" })
+    ).toBeVisible();
     await user.click(
       within(thisDevice).getByRole("button", {
-        name: "More actions for this browser",
+        name: "Revoke this browser",
       })
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Revoke this browser…" })
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Revoke this browser?",
     });
+    expect(mockState.revoke).not.toHaveBeenCalled();
     expect(dialog).toHaveTextContent(
       "Brave on Windows is the browser you’re using now."
     );
@@ -621,7 +630,7 @@ describe("DevicesSecuritySettings", () => {
     expect(screen.queryByRole("button", { name: /^Revoke / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Clean up…" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "More actions for this browser" })
+      screen.queryByRole("button", { name: "Revoke this browser" })
     ).toBeNull();
   });
 
@@ -665,7 +674,7 @@ describe("DevicesSecuritySettings", () => {
 
   it("renames this device from its card", async () => {
     render(<DevicesSecuritySettings />);
-    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rename this device" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Rename this device",
     });
@@ -681,15 +690,14 @@ describe("DevicesSecuritySettings", () => {
     );
   });
 
-  it("renames any other device from its More menu", async () => {
+  it("renames another device from its row", async () => {
     const user = userEvent.setup();
     render(<DevicesSecuritySettings />);
     await user.click(
       screen.getByRole("button", {
-        name: "More actions for 6529 app on iPhone",
+        name: "Rename 6529 app on iPhone",
       })
     );
-    await user.click(await screen.findByRole("menuitem", { name: "Rename…" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Rename 6529 app on iPhone",
     });
