@@ -144,9 +144,12 @@ function StartSale({ start, retain, run }: SaleProps) {
   );
 }
 
-export function SaleAction({ canSend, ...props }: SaleProps & { readonly canSend: boolean }) {
+export function SaleAction({ canSend, connectReason, ...props }: SaleProps & {
+  readonly canSend: boolean;
+  readonly connectReason?: string;
+}) {
   if (props.run?.lost) return <CheckStart {...props} lost={props.run.lost} />;
-  if (!canSend) return null;
+  if (!canSend) return connectReason ? <WalletGate reason={connectReason}>{null}</WalletGate> : null;
   return <div className="tw-mt-3"><StartSale {...props} /></div>;
 }
 
@@ -198,12 +201,13 @@ export function ReadyToStart({ kind }: { readonly kind: PendingStart["kind"] }) 
   const starts = [...byHash.values()].filter((start) => start.kind === kind);
   if (starts.length === 0) return null;
   const canSend = !!wallet.address && wallet.onSepolia;
+  const needsWallet = starts.some((start) => !runs.get(start.itemHash.toLowerCase())?.run.lost);
   return (
     <section className="tw-mt-6" aria-labelledby={`stream-ready-to-start-${kind}`}>
       <h3 id={`stream-ready-to-start-${kind}`} className={LABEL}>
         {t(locale, "streamSepolia.start.title")}
       </h3>
-      {canSend ? null : (
+      {canSend || !needsWallet ? null : (
         <div className="tw-mt-2">
           {/* One wallet prompt for the shelf, not one per card. */}
           <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>

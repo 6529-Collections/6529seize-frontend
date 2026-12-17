@@ -187,7 +187,7 @@ describe("readStartPreview", () => {
     await expect(readStartPreview(start)).resolves.toMatchObject({ image: dataUrl(SMALL, "image/webp"), artStored: false, artOffChain: false });
   });
 
-  it("does not call the art missing when the read itself fails", async () => {
+  it("rejects a failed storage read and checks IPFS on retry after confirming missing art", async () => {
     mockClient.readContract.mockRejectedValue(new Error("network"));
     await expect(readStartPreview(start)).rejects.toThrow("network");
     expect(mockFetchFile).not.toHaveBeenCalled();

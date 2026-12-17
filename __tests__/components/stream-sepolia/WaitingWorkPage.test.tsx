@@ -101,6 +101,7 @@ it.each(["shelf", "page"])("keeps the unknown start on the %s and checks it with
   mockWallet.mockReturnValue({});
   rerender(view());
   expect(screen.getByText("streamSepolia.tx.error.outcomeUnknown")).toBeInTheDocument();
+  expect(screen.queryByText("connect")).toBeNull();
   expect(screen.queryByText("streamSepolia.start.status")).toBeNull();
   fireEvent.click(retry);
   await waitFor(() => expect(retry).toBeEnabled());

@@ -15,7 +15,7 @@ import { StreamIdentity } from "./StreamIdentity";
 import { StreamLoading } from "./StreamLoading";
 import { STREAM_BASE } from "./StreamNav";
 import { usePendingStarts, useSaleTerms, useStartPreview } from "./useStreamData";
-import { useStreamWallet, WalletGate } from "./WalletGate";
+import { useStreamWallet } from "./WalletGate";
 
 const LABEL = "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
@@ -112,8 +112,13 @@ function WaitingWork({ start, retain, run }: SaleProps) {
             </p>
           ) : null}
         </div>
-        <SaleAction start={start} retain={retain} run={run} canSend={canSend} />
-        {canSend ? null : <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>}
+        <SaleAction
+          start={start}
+          retain={retain}
+          run={run}
+          canSend={canSend}
+          connectReason={t(locale, "streamSepolia.start.connect")}
+        />
       </div>
     </div>
   );
