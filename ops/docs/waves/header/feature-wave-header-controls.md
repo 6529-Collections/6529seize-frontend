@@ -58,18 +58,37 @@ On a Desktop test build with this wave enabled, sign in as yourself. Open
 chat is separate from the wave. Its messages never become wave posts or
 submissions. Use test data only.
 
-One person starts the chat. One or two guests join by invitation. Compare
-the pairing details over a separate channel you trust before confirming.
-The paired devices stay fixed. Joining or leaving the wave does not change
-which devices can read the test chat. Relays can observe connection details
-and timing even though the devices encrypt messages.
+Start all devices with the same relay hosting setting. When hosting is on,
+packages and welcome codes include private network addresses and public
+device pins. Share them only with people you trust.
 
-Use relays on the same device or a reachable private IPv4 network. Public
-addresses, hostnames and IPv6 addresses are unavailable. Under `Device and
-relay contacts`, share your public pin with a trusted operator, paste up
-to five contact cards, then choose `Save contacts`. Use `Sync now` to
-retry queued messages and check for replies. If Desktop cannot confirm a
-send, choose `Refresh` and check the history before trying again.
+1. Choose one founder and one or two guests. Each guest selects
+   `Join as guest` and sends the code under `Your package` to the founder
+   over a separate channel.
+2. The founder selects `Start as founder`, pastes each package and selects
+   `Create conversation`. Send the `Welcome code` to each guest along with
+   their guest number and the total number of devices.
+3. Each guest pastes the code and selects `Open invitation`. Everyone
+   compares the full fingerprint, roles and device count over a separate
+   trusted channel before selecting `Confirm pairing`. Stop if any details
+   differ.
+
+With hosting on, Desktop adds the other devices as relay contacts after
+confirmation. This device runs a relay for them while the test session is
+active. If hosting is off or unavailable, open `Device and relay contacts`,
+share your public pin with a trusted operator, paste up to five contact
+cards and select `Save contacts`. Use relays on the same device or a
+reachable private IPv4 network. Public addresses, hostnames and IPv6
+addresses are unavailable.
+
+With contacts saved, Desktop checks for new messages and retries queued
+messages while the chat is open and visible. Select `Sync now` to check
+immediately. If Desktop cannot confirm a send, select `Refresh` and check
+the history before trying again.
+
+Joining or leaving the wave does not change which paired devices can
+read the test chat. Relays can observe connection details and timing
+even though the devices encrypt messages.
 
 This action is unavailable on 6529.io, in ordinary Desktop builds, in proxy
 sessions and in [direct messages and group chats](../../encrypted-messages.md).

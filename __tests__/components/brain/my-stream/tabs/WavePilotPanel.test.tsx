@@ -183,7 +183,8 @@ it("blocks sending with unsaved relay contacts and saves only distinct cards", a
   const card = "127.0.0.1:4321#" + "ab".repeat(32);
   const request = requestMock()
     .mockResolvedValueOnce(ready)
-    .mockResolvedValueOnce({ ...ready, contacts: [card] });
+    .mockResolvedValueOnce({ ...ready, contacts: [card] })
+    .mockResolvedValueOnce({ ...ready, contacts: [card], reachable: 1 });
   render(<WavePilotPanel {...userScope} request={request} />);
   fireEvent.click(await screen.findByText("Device and relay contacts"));
   change("Test message", "draft");
@@ -202,7 +203,7 @@ it("blocks sending with unsaved relay contacts and saves only distinct cards", a
   ).toHaveAccessibleDescription(/IPv4/);
   change("Relay contact cards", card);
   await click("Save contacts");
-  expect(request).toHaveBeenLastCalledWith({ op: "relays", contacts: [card] });
+  expect(request).toHaveBeenCalledWith({ op: "relays", contacts: [card] });
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Send" })).toBeEnabled()
   );
@@ -229,7 +230,7 @@ it.each([{ waveId: "wave-2" }, { address: "0x" + "2".repeat(40) }])(
       <WavePilotPanel {...userScope} {...next} request={request} />
     );
     expect(screen.queryByDisplayValue("private draft")).not.toBeInTheDocument();
-    await screen.findByText("Join as guest");
+    expect(request).toHaveBeenCalledTimes(2);
     await act(async () =>
       resolve({
         ...ready,
@@ -238,7 +239,209 @@ it.each([{ waveId: "wave-2" }, { address: "0x" + "2".repeat(40) }])(
         ],
       })
     );
+    await screen.findByText("Join as guest");
     expect(screen.queryByText("stale reply")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Test message")).not.toBeInTheDocument();
   }
 );
+
+const connected: WavePilotResponse = {
+  ...ready,
+  contacts: ["127.0.0.1:1000#abcd"],
+  reachable: 1,
+};
+const received = {
+  ...connected,
+  messages: [{ sender: 1, text: "hello", pending: false, copies: 0 }],
+};
+function deferredSync() {
+  let finish!: (reply: WavePilotResponse) => void;
+  const pending = new Promise<WavePilotResponse>((resolve) => {
+    finish = resolve;
+  });
+  return { pending, finish };
+}
+it("leaves the draft focused and sends exactly once after the active poll", async () => {
+  const { pending, finish } = deferredSync();
+  const request = requestMock()
+    .mockResolvedValueOnce(connected)
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce(received);
+  render(<WavePilotPanel {...userScope} request={request} />);
+  const box = await screen.findByLabelText("Test message");
+  box.focus();
+  change("Test message", "still writing");
+  fireEvent.focus(window);
+  expect(box).toHaveFocus();
+  expect(box).toBeEnabled();
+  expect(request.mock.calls).toEqual([[{ op: "status" }], [{ op: "sync" }]]);
+  await click("Send");
+  expect(request).toHaveBeenCalledTimes(2);
+  await act(async () => finish(received));
+  expect(request.mock.calls.slice(2)).toEqual([
+    [{ op: "send", text: "still writing" }],
+  ]);
+  expect(screen.getByText("hello")).toBeInTheDocument();
+  expect(box).toHaveValue("");
+  expect(box).toHaveFocus();
+});
+
+it("cancels a queued send when the profile changes during polling", async () => {
+  const { pending, finish } = deferredSync();
+  const request = requestMock()
+    .mockResolvedValueOnce(connected)
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce(initial);
+  const view = render(<WavePilotPanel {...userScope} request={request} />);
+  await screen.findByLabelText("Test message");
+  change("Test message", "cancel me");
+  await click("Send");
+  view.rerender(
+    <WavePilotPanel
+      {...userScope}
+      address={"0x" + "2".repeat(40)}
+      request={request}
+    />
+  );
+  await act(async () => finish(received));
+  await screen.findByText("Join as guest");
+  expect(request.mock.calls).toEqual([
+    [{ op: "status" }],
+    [{ op: "sync" }],
+    [{ op: "status" }],
+  ]);
+  expect(screen.queryByText("hello")).not.toBeInTheDocument();
+});
+
+it("serializes a manual sync behind a poll and reports only the manual failure", async () => {
+  const { pending, finish } = deferredSync();
+  const request = requestMock()
+    .mockResolvedValueOnce(connected)
+    .mockReturnValueOnce(pending)
+    .mockRejectedValueOnce(new Error("private failure"));
+  render(<WavePilotPanel {...userScope} request={request} />);
+  await screen.findByLabelText("Test message");
+  change("Test message", "draft");
+  await click("Sync now");
+  fireEvent.focus(window);
+  expect(request).toHaveBeenCalledTimes(2);
+  await act(async () => finish(received));
+  expect(request.mock.calls.slice(1)).toEqual([
+    [{ op: "sync" }],
+    [{ op: "sync" }],
+  ]);
+  expect(await screen.findByRole("alert")).not.toHaveTextContent(
+    "private failure"
+  );
+  expect(screen.getByText("hello")).toBeInTheDocument();
+  expect(screen.getByLabelText("Test message")).toHaveValue("draft");
+});
+
+describe("visible peer sync", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+  const advance = async (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  it("does not poll without contacts", async () => {
+    const request = requestMock().mockResolvedValue(ready);
+    render(<WavePilotPanel {...userScope} request={request} />);
+    await screen.findByLabelText("Test message");
+    fireEvent.focus(window);
+    await advance(90000);
+    expect(request).toHaveBeenCalledTimes(1);
+    await click("Sync now");
+    await advance(0);
+    expect(request.mock.calls.slice(1)).toEqual([[{ op: "sync" }]]);
+  });
+  it("backs off quietly on thrown and unreachable replies, then recovers", async () => {
+    const request = requestMock()
+      .mockResolvedValueOnce(connected)
+      .mockRejectedValueOnce(new Error("internal"))
+      .mockResolvedValueOnce({ ...connected, reachable: 0 })
+      .mockResolvedValue(received);
+    render(<WavePilotPanel {...userScope} request={request} />);
+    const box = await screen.findByLabelText("Test message");
+    box.focus();
+    change("Test message", "draft");
+    await advance(7000);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await advance(6000);
+    expect(request).toHaveBeenCalledTimes(3);
+    await advance(10000);
+    expect(request).toHaveBeenCalledTimes(3);
+    await advance(14000);
+    expect(screen.getByText("hello")).toBeInTheDocument();
+    expect(box).toHaveValue("draft");
+    expect(box).toHaveFocus();
+    const calls = request.mock.calls.length;
+    await advance(6100);
+    expect(request.mock.calls.length).toBeGreaterThan(calls);
+  });
+  it("pauses while hidden, offline, editing contacts or closed, catching up on return", async () => {
+    const visibility = jest
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    const online = jest.spyOn(window.navigator, "onLine", "get");
+    const request = requestMock().mockResolvedValue(connected);
+    const view = render(<WavePilotPanel {...userScope} request={request} />);
+    await screen.findByLabelText("Test message");
+    await advance(90000);
+    expect(request).toHaveBeenCalledTimes(1);
+    visibility.mockReturnValue("visible");
+    fireEvent(document, new Event("visibilitychange"));
+    await advance(0);
+    expect(request).toHaveBeenCalledTimes(2);
+    online.mockReturnValue(false);
+    fireEvent(window, new Event("offline"));
+    await advance(90000);
+    expect(request).toHaveBeenCalledTimes(2);
+    online.mockReturnValue(true);
+    fireEvent(window, new Event("online"));
+    await advance(0);
+    expect(request).toHaveBeenCalledTimes(3);
+    fireEvent.focus(window);
+    await advance(0);
+    expect(request).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByText("Device and relay contacts"));
+    change("Relay contact cards", "");
+    fireEvent.focus(window);
+    await advance(90000);
+    expect(request).toHaveBeenCalledTimes(4);
+    await click("Undo edits");
+    await advance(0);
+    expect(request).toHaveBeenCalledTimes(5);
+    view.unmount();
+    fireEvent.focus(window);
+    await advance(90000);
+    expect(request).toHaveBeenCalledTimes(5);
+  });
+  it("waits for explicit refresh after an ambiguous send", async () => {
+    const request = requestMock()
+      .mockResolvedValueOnce(connected)
+      .mockResolvedValueOnce(connected)
+      .mockResolvedValueOnce({ ...connected, ok: false })
+      .mockResolvedValue(connected);
+    render(<WavePilotPanel {...userScope} request={request} />);
+    await screen.findByLabelText("Test message");
+    change("Test message", "uncertain");
+    await click("Send");
+    await screen.findByRole("alert");
+    fireEvent.focus(window);
+    await advance(90000);
+    expect(request).toHaveBeenCalledTimes(3);
+    await click("Refresh");
+    await advance(0);
+    expect(request.mock.calls.slice(3)).toEqual([
+      [{ op: "status" }],
+      [{ op: "sync" }],
+    ]);
+  });
+});

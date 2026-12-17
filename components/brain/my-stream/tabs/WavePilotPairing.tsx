@@ -389,6 +389,30 @@ function contactError(cards: string[]) {
   }
   return undefined;
 }
+
+const hostingLabels = {
+  off: "wavePilot.hostingOff",
+  prepared: "wavePilot.hostingPrepared",
+  online: "wavePilot.hostingOnline",
+  unavailable: "wavePilot.hostingUnavailable",
+} as const;
+
+function HostingNotice({ state, locale }: Pick<PilotView, "state" | "locale">) {
+  const hosting = state.hosting ?? "off";
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-2">
+      <p className="tw-m-0 tw-font-medium tw-text-iron-100" role="status">
+        {t(locale, hostingLabels[hosting])}
+      </p>
+      {hosting !== "off" && state.phase !== "ready" && (
+        <p className="tw-m-0 tw-text-amber-200">
+          {t(locale, "wavePilot.hostingDisclosure")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PilotContacts({
   locale,
   state,
@@ -406,41 +430,44 @@ export function PilotContacts({
     .filter(Boolean);
   const error = contactError(cards);
   return (
-    <details className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-px-3">
-      <summary className="tw-cursor-pointer tw-py-3 tw-font-medium tw-text-iron-100">
-        {t(locale, "wavePilot.contacts")}
-      </summary>
-      <div className={stack + " tw-pb-3"}>
-        <ShareCode
-          label={t(locale, "wavePilot.pin")}
-          copyLabel={t(locale, "wavePilot.copyPin")}
-          value={state.pin}
-          locale={locale}
-        />
-        <p className="tw-m-0">{t(locale, "wavePilot.operator")}</p>
-        <PilotField
-          label={t(locale, "wavePilot.cards")}
-          value={text}
-          change={onChange}
-          error={error && t(locale, error)}
-        />
-        <div className="tw-flex tw-flex-wrap tw-gap-2">
-          <Button
-            variant="secondary"
-            disabled={!!error || edits === null}
-            onClick={() => void run({ op: "relays", contacts: cards })}
-          >
-            {t(locale, "wavePilot.save")}
-          </Button>
-          <Button
-            variant="ghost"
-            disabled={edits === null}
-            onClick={() => onChange(null)}
-          >
-            {t(locale, "wavePilot.discard")}
-          </Button>
+    <>
+      <HostingNotice state={state} locale={locale} />
+      <details className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-px-3">
+        <summary className="tw-cursor-pointer tw-py-3 tw-font-medium tw-text-iron-100">
+          {t(locale, "wavePilot.contacts")}
+        </summary>
+        <div className={stack + " tw-pb-3"}>
+          <ShareCode
+            label={t(locale, "wavePilot.pin")}
+            copyLabel={t(locale, "wavePilot.copyPin")}
+            value={state.pin}
+            locale={locale}
+          />
+          <p className="tw-m-0">{t(locale, "wavePilot.operator")}</p>
+          <PilotField
+            label={t(locale, "wavePilot.cards")}
+            value={text}
+            change={onChange}
+            error={error && t(locale, error)}
+          />
+          <div className="tw-flex tw-flex-wrap tw-gap-2">
+            <Button
+              variant="secondary"
+              disabled={!!error || edits === null}
+              onClick={() => void run({ op: "relays", contacts: cards })}
+            >
+              {t(locale, "wavePilot.save")}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={edits === null}
+              onClick={() => onChange(null)}
+            >
+              {t(locale, "wavePilot.discard")}
+            </Button>
+          </div>
         </div>
-      </div>
-    </details>
+      </details>
+    </>
   );
 }

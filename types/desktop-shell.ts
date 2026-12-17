@@ -70,6 +70,7 @@ export type WavePilotRequest =
 
 export interface WavePilotResponse {
   readonly ok: boolean;
+  readonly hosting?: "off" | "prepared" | "online" | "unavailable" | undefined;
   readonly error?: string | undefined;
   readonly pin: string;
   readonly phase: "new" | "joining" | "verify" | "ready";

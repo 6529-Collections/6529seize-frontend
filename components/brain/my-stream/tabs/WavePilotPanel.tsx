@@ -27,6 +27,8 @@ import {
   type PilotView,
 } from "./WavePilotPairing";
 
+import { useWavePilotBridge, useWavePilotSync } from "./useWavePilotSync";
+
 interface Props {
   readonly waveId: string;
   readonly address: string;
@@ -211,6 +213,29 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
   }, [busy, state, failure]);
   const [reached, setReached] = useState<number | null>(null);
   const pending = useRef(false);
+  const call = useWavePilotBridge(request);
+  useWavePilotSync(
+    state?.phase === "ready" &&
+      state.contacts.length > 0 &&
+      edits === null &&
+      failure !== "send",
+    async () => {
+      if (pending.current) return null;
+      try {
+        const next = await call({ op: "sync" });
+        if (!next?.ok || next.phase !== "ready") {
+          setReached(null);
+          return false;
+        }
+        setState(next);
+        setReached(next.reachable);
+        return next.reachable > 0;
+      } catch {
+        setReached(null);
+        return false;
+      }
+    }
+  );
   async function run(command: WavePilotRequest) {
     if (pending.current || (failure === "send" && command.op !== "status"))
       return false;
@@ -222,8 +247,8 @@ function Session({ request, onClose }: Pick<Props, "request" | "onClose">) {
     setBusy(true);
 
     try {
-      const next = await request(command);
-      if (!next.ok) {
+      const next = await call(command);
+      if (!next?.ok) {
         setFailure(failed);
         return false;
       }
