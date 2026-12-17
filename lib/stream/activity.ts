@@ -212,7 +212,7 @@ async function restartTime(sale: SaleSummary): Promise<bigint | null> {
     functionName: "auctionClock",
     args: [sale.saleId],
   }).catch(() => null);
-  if (!clock || clock[0] !== sale.state || clock[1] !== sale.endTime) return null;
+  if (clock?.[0] !== sale.state || clock[1] !== sale.endTime) return null;
   return clock[3];
 }
 
