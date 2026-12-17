@@ -1,4 +1,6 @@
 import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import PrivilegedDropCreator from "@/components/waves/PrivilegedDropCreator";
@@ -15,6 +17,7 @@ interface WaveDropCreateProps {
   readonly onCancel?: (() => void) | undefined;
   readonly onSuccess: () => void;
   readonly onDropAddedToQueue?: (() => void) | undefined;
+  readonly onDropQueueFailed?: (() => void) | undefined;
   readonly onSavedDropWithoutReadback?:
     | ((error: unknown) => Promise<void>)
     | undefined;
@@ -39,11 +42,12 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
   onCancel,
   onSuccess,
   onDropAddedToQueue,
+  onDropQueueFailed,
   onSavedDropWithoutReadback,
   onServerDropCreated,
   isCurationLeaderboard = false,
   initialCurationUrl = null,
-  title = "Create a New Drop",
+  title,
   isModalContent = false,
   onExitFixedDropMode = onCancel,
   termsSignatureFlowEnabled = true,
@@ -51,6 +55,7 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
   forceStandardDropComposer = false,
   fixedDropMode = DropMode.PARTICIPATION,
 }) => {
+  const locale = useBrowserLocale();
   const curationComposerVariant: CurationComposerVariant = isCurationLeaderboard
     ? "leaderboard"
     : "default";
@@ -63,13 +68,13 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
       {!isCurationLeaderboard && (
         <div className="tw-mb-3 tw-flex tw-items-center tw-justify-between">
           <span className="tw-text-base tw-font-semibold tw-text-iron-200">
-            {title}
+            {title ?? t(locale, "profileCuration.quickPost.defaultTitle")}
           </span>
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              aria-label="Close create drop"
+              aria-label={t(locale, "profileCuration.quickPost.close")}
               className="tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-1 tw-text-iron-400 tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-iron-200"
             >
               <svg
@@ -100,6 +105,7 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
       onCancelReplyQuote={() => {}}
       onDropAddedToQueue={onDropAddedToQueue ?? (() => {})}
       onAllDropsAdded={onSuccess}
+      onDropQueueFailed={onDropQueueFailed}
       onSavedDropWithoutReadback={onSavedDropWithoutReadback}
       onServerDropCreated={onServerDropCreated}
       onExitFixedDropMode={onExitFixedDropMode}

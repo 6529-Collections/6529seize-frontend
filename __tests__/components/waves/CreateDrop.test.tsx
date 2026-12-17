@@ -830,6 +830,7 @@ describe("CreateDrop", () => {
 
   it("does not retry a client_drop_id the API reports as reused", async () => {
     const setToast = jest.fn();
+    const onDropQueueFailed = jest.fn();
     const reused = {
       status: 409,
       response: { body: { code: "CLIENT_DROP_ID_REUSED" } },
@@ -844,6 +845,7 @@ describe("CreateDrop", () => {
           activeDrop={null}
           onCancelReplyQuote={() => {}}
           onDropAddedToQueue={jest.fn()}
+          onDropQueueFailed={onDropQueueFailed}
           wave={wave}
           dropId={null}
           fixedDropMode={DropMode.CHAT}
@@ -857,6 +859,7 @@ describe("CreateDrop", () => {
     await waitFor(() =>
       expect(mockReportDropSubmissionFailure).toHaveBeenCalledWith(reused)
     );
+    await waitFor(() => expect(onDropQueueFailed).toHaveBeenCalledTimes(1));
     expect(commonApiPostMock).toHaveBeenCalledTimes(1);
     expect(mockRefreshWaveMessages).not.toHaveBeenCalled();
     expect(setToast).toHaveBeenCalledWith(

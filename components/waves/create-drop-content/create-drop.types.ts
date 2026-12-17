@@ -16,6 +16,7 @@ export interface CreateDropProps {
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
   readonly onDropAddedToQueue: () => void;
   readonly onAllDropsAdded?: (() => void) | undefined;
+  readonly onDropQueueFailed?: (() => void) | undefined;
   readonly onSavedDropWithoutReadback?:
     | ((error: unknown) => Promise<void>)
     | undefined;

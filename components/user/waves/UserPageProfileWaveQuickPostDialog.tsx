@@ -1,5 +1,7 @@
 "use client";
 
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { getWalletAddress, getWalletRole } from "@/services/auth/auth.utils";
 import { useAuth } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useLayoutViewportLock } from "@/components/brain/my-stream/layout/LayoutContext";
@@ -26,7 +28,13 @@ import {
   isDropFromCurrentBlockVersion,
 } from "@/services/api/drop-api";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 type SavedPostSource = "created" | "receipt";
 
@@ -48,7 +56,8 @@ export default function UserPageProfileWaveQuickPostDialog({
   const isMobile = isCapacitor || isMobileViewport;
   const followsIosKeyboard = isCapacitor && isIos;
   useLayoutViewportLock(isOpen && followsIosKeyboard);
-  const { connectedProfile, setToast } = useAuth();
+  const { connectedProfile, activeProfileProxy, setToast } = useAuth();
+  const { address } = useSeizeConnectContext();
   const { invalidateDrops } = useContext(ReactQueryWrapperContext);
   const { isCurationWave } = useWave(wave);
   const authorId = connectedProfile?.id;
@@ -56,7 +65,14 @@ export default function UserPageProfileWaveQuickPostDialog({
   const needsSource = useRef(false);
   const retrying = useRef(false);
   const awaitingQueueSuccess = useRef(false);
-  const active = useRef(isOpen);
+  const active = useRef(false);
+  const closedByUser = useRef(false);
+  const [owner] = useState(() => ({
+    wallet: address?.toLowerCase(),
+    authorId,
+  }));
+  const retryNotice = useRef<HTMLParagraphElement>(null);
+  const [showRetryNotice, setShowRetryNotice] = useState(false);
   const composerFocusRef = useRef<HTMLElement | null>(null);
   const handleComposerRoot = useCallback((root: HTMLElement | null) => {
     composerFocusRef.current = root;
@@ -66,18 +82,54 @@ export default function UserPageProfileWaveQuickPostDialog({
   const [showSourceHint, setShowSourceHint] = useState(false);
   const [isRetryingAdd, setIsRetryingAdd] = useState(false);
 
-  useEffect(() => {
-    active.current = isOpen;
+  const manualRecovery = t(locale, "profileCuration.quickPost.savedWithoutId", {
+    action: t(locale, "profileCuration.actions.manage"),
+  });
+
+  const sameSession = useCallback(
+    () =>
+      Boolean(owner.authorId && owner.wallet) &&
+      getWalletAddress()?.toLowerCase() === owner.wallet &&
+      !getWalletRole(),
+    [owner]
+  );
+
+  const canAdd = useCallback(
+    () => active.current && sameSession(),
+    [sameSession]
+  );
+
+  const closeDialog = useCallback(() => {
+    closedByUser.current = true;
+    active.current = false;
+    onClose();
+  }, [onClose]);
+
+  // Invalidate old callbacks before a new dialog or wallet can take over.
+  useLayoutEffect(() => {
+    if (
+      activeProfileProxy ||
+      authorId !== owner.authorId ||
+      address?.toLowerCase() !== owner.wallet
+    ) {
+      onClose();
+      return;
+    }
+    active.current = isOpen && !closedByUser.current;
     return () => {
       active.current = false;
     };
-  }, [isOpen]);
+  }, [activeProfileProxy, address, authorId, isOpen, onClose, owner]);
 
   const handleMissingReadback = useCallback(() => {
-    if (!active.current) return;
-    needsSource.current = true;
-    setShowSourceHint(true);
-  }, []);
+    if (!sameSession()) return;
+    if (closedByUser.current) {
+      setToast({ type: "error", message: manualRecovery });
+    } else if (active.current) {
+      needsSource.current = true;
+      setShowSourceHint(true);
+    }
+  }, [manualRecovery, sameSession, setToast]);
 
   const refreshDropCaches = useCallback(() => {
     invalidateDrops();
@@ -105,30 +157,39 @@ export default function UserPageProfileWaveQuickPostDialog({
         if (
           !authorId ||
           post.id !== dropId ||
-          post.wave?.id !== wave.id ||
-          post.author?.id !== authorId ||
+          post.wave.id !== wave.id ||
+          post.author.id !== authorId ||
           !isDropFromCurrentBlockVersion(post)
         ) {
           throw new Error("Cannot verify saved post");
         }
       }
-      if (!active.current) throw new Error("Curation dialog closed");
+      if (!canAdd()) {
+        throw new Error("Curation session changed");
+      }
       await addDropToCuration({
         dropId,
         body: { curation_id: curation.id },
       });
     },
-    [authorId, curation.id, wave.id]
+    [authorId, canAdd, curation.id, wave.id]
   );
 
   const finishPost = useCallback(
     async (dropId: string, source: SavedPostSource) => {
-      if (!active.current) return;
+      if (!canAdd()) {
+        handleMissingReadback();
+        return;
+      }
       try {
         await addSavedPost(dropId, source);
         successfulCurationAddsRef.current += 1;
       } catch {
-        if (!active.current) return;
+        if (!canAdd()) {
+          handleMissingReadback();
+          return;
+        }
+        setShowRetryNotice(false);
         if (unresolved.current.size === 0) {
           setToast({
             type: "error",
@@ -139,11 +200,11 @@ export default function UserPageProfileWaveQuickPostDialog({
         setCanRetry(true);
       }
     },
-    [addSavedPost, locale, setToast]
+    [addSavedPost, canAdd, handleMissingReadback, locale, setToast]
   );
 
   const handleServerDropCreated = useCallback(
-    async (drop: ApiDrop) => {
+    async (drop: ApiDrop | null | undefined) => {
       if (!drop?.id) {
         handleMissingReadback();
         return;
@@ -162,7 +223,9 @@ export default function UserPageProfileWaveQuickPostDialog({
         !authorId ||
         receipt?.["wave_id"] !== wave.id ||
         typeof id !== "string" ||
-        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
+          id
+        )
       ) {
         handleMissingReadback();
         return;
@@ -176,37 +239,35 @@ export default function UserPageProfileWaveQuickPostDialog({
     awaitingQueueSuccess.current = true;
   }, []);
 
-  const handleAllDropsAdded = useCallback(() => {
+  const finishQueue = useCallback(() => {
     awaitingQueueSuccess.current = false;
     const added = successfulCurationAddsRef.current;
     successfulCurationAddsRef.current = 0;
     if (added > 0) refreshDropCaches();
-    if (
-      !active.current ||
-      added === 0 ||
-      needsSource.current ||
-      unresolved.current.size > 0
-    ) {
-      return;
-    }
+    return added > 0;
+  }, [refreshDropCaches]);
+
+  const handleAllDropsAdded = useCallback(() => {
+    if (!finishQueue() || !canAdd()) return;
+    if (unresolved.current.size > 0) return;
     setToast({
       type: "success",
       message: t(locale, "profileCuration.quickPost.added"),
     });
-    onClose();
-  }, [locale, onClose, refreshDropCaches, setToast]);
+    if (!needsSource.current) closeDialog();
+  }, [canAdd, closeDialog, finishQueue, locale, setToast]);
 
   const handleExitFixedDropMode = useCallback(() => undefined, []);
 
   const retryAddToCuration = useCallback(async () => {
-    if (!unresolved.current.size || retrying.current) return;
+    if (!unresolved.current.size || retrying.current || !canAdd()) return;
 
     retrying.current = true;
     setIsRetryingAdd(true);
     let added = false;
     try {
       for (const [dropId, source] of Array.from(unresolved.current)) {
-        if (!active.current) return;
+        if (!canAdd()) return;
         try {
           await addSavedPost(dropId, source);
           unresolved.current.delete(dropId);
@@ -215,7 +276,7 @@ export default function UserPageProfileWaveQuickPostDialog({
           // Keep this exact post for another attempt and continue the batch.
         }
       }
-      if (!active.current) return;
+      if (!canAdd()) return;
       if (unresolved.current.size) {
         setToast({
           type: "error",
@@ -224,26 +285,31 @@ export default function UserPageProfileWaveQuickPostDialog({
         return;
       }
       setCanRetry(false);
-      // A retry must not close the composer over another send or a failed batch.
-      if (needsSource.current || awaitingQueueSuccess.current) return;
+      if (needsSource.current || awaitingQueueSuccess.current) {
+        setShowRetryNotice(true);
+        retryNotice.current?.focus();
+        return;
+      }
       setToast({
         type: "success",
-        message: t(locale, "profileCuration.quickPost.retrySuccess"),
+        message: t(locale, "profileCuration.quickPost.added"),
       });
-      onClose();
+      closeDialog();
     } finally {
       if (added) refreshDropCaches();
       retrying.current = false;
       if (active.current) setIsRetryingAdd(false);
     }
-  }, [addSavedPost, locale, onClose, refreshDropCaches, setToast]);
+  }, [addSavedPost, canAdd, closeDialog, locale, refreshDropCaches, setToast]);
 
   return (
     <MobileWrapperDialog
       title={
         isMobile
           ? t(locale, "profileCuration.quickPost.title")
-          : `Add post to ${curation.name}`
+          : t(locale, "profileCuration.quickPost.desktopTitle", {
+              curationName: curation.name,
+            })
       }
       subtitle={
         isMobile
@@ -258,7 +324,7 @@ export default function UserPageProfileWaveQuickPostDialog({
           : "!tw-text-lg tw-font-semibold !tw-text-iron-100 md:!tw-text-xl"
       }
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={closeDialog}
       noPadding
       tabletModal={true}
       tall={true}
@@ -288,7 +354,8 @@ export default function UserPageProfileWaveQuickPostDialog({
             autoFocus={isMobile}
             onAutoFocusRoot={isMobile ? handleComposerRoot : undefined}
             wave={wave}
-            onCancel={onClose}
+            onCancel={closeDialog}
+            onDropQueueFailed={finishQueue}
             onDropAddedToQueue={handleQueuedPost}
             onSuccess={handleAllDropsAdded}
             onSavedDropWithoutReadback={handleSavedReceipt}
@@ -305,9 +372,17 @@ export default function UserPageProfileWaveQuickPostDialog({
               role="alert"
               className="tw-mb-0 tw-mt-4 tw-text-md tw-font-normal tw-leading-6 tw-text-amber-100"
             >
-              {t(locale, "profileCuration.quickPost.savedWithoutId")}
+              {manualRecovery}
             </p>
           )}
+          <p
+            role="status"
+            ref={retryNotice}
+            tabIndex={-1}
+            className="tw-mb-0 tw-text-sm tw-text-iron-100 focus:tw-outline-white"
+          >
+            {showRetryNotice && t(locale, "profileCuration.quickPost.added")}
+          </p>
           {canRetry && (
             <div
               role="alert"

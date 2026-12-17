@@ -40,6 +40,18 @@ jest.mock("@/services/api/drop-api", () => ({
   isDropFromCurrentBlockVersion: jest.fn(() => true),
 }));
 
+const owner = { id: "me" };
+let mockAddress = "0x1111111111111111111111111111111111111111";
+let mockStoredAddress = mockAddress;
+let mockRole: string | null = null;
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: () => ({ address: mockAddress }),
+}));
+jest.mock("@/services/auth/auth.utils", () => ({
+  getWalletAddress: () => mockStoredAddress,
+  getWalletRole: () => mockRole,
+}));
+
 let waveDropCreateProps: any;
 
 jest.mock("@/components/auth/Auth", () => ({
@@ -97,7 +109,7 @@ const renderDialog = ({
   readonly onClose?: jest.Mock;
   readonly invalidateDrops?: jest.Mock;
 } = {}) => {
-  const { unmount } = render(
+  const content = () => (
     <ReactQueryWrapperContext.Provider value={{ invalidateDrops } as any}>
       <UserPageProfileWaveQuickPostDialog
         wave={wave}
@@ -108,7 +120,13 @@ const renderDialog = ({
     </ReactQueryWrapperContext.Provider>
   );
 
-  return { onClose, invalidateDrops, unmount };
+  const { rerender, unmount } = render(content());
+  return {
+    onClose,
+    invalidateDrops,
+    unmount,
+    update: () => rerender(content()),
+  };
 };
 
 describe("UserPageProfileWaveQuickPostDialog", () => {
@@ -117,7 +135,13 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
     jest.mocked(useIsMobileLayoutViewport).mockReturnValue(false);
     dialogProps = undefined;
     waveDropCreateProps = undefined;
-    useAuthMock.mockReturnValue({ setToast: jest.fn() });
+    mockAddress = "0x1111111111111111111111111111111111111111";
+    mockStoredAddress = mockAddress;
+    mockRole = null;
+    useAuthMock.mockReturnValue({
+      connectedProfile: owner,
+      setToast: jest.fn(),
+    });
     useWaveMock.mockReturnValue({ isCurationWave: true });
     useQueryClientMock.mockReturnValue({
       invalidateQueries: jest.fn(() => Promise.resolve()),
@@ -146,7 +170,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
   it("adds each server-created drop to the selected profile curation", async () => {
     const setToast = jest.fn();
     const queryClient = { invalidateQueries: jest.fn(() => Promise.resolve()) };
-    useAuthMock.mockReturnValue({ setToast });
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
     useQueryClientMock.mockReturnValue(queryClient);
     const { onClose, invalidateDrops } = renderDialog();
 
@@ -180,14 +204,14 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
     });
     expect(setToast).toHaveBeenCalledWith({
       type: "success",
-      message: "Post added to curation.",
+      message: "Post added to Curation.",
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("never treats queue completion alone as Curation success", () => {
     const setToast = jest.fn();
-    useAuthMock.mockReturnValue({ setToast });
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
     const { onClose } = renderDialog();
 
     act(() => {
@@ -200,7 +224,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
 
   it("keeps recovery visible when another post is added after a missing ID", async () => {
     const setToast = jest.fn();
-    useAuthMock.mockReturnValue({ setToast });
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
     const { onClose } = renderDialog();
     await act(async () => {
       await waveDropCreateProps.onSavedDropWithoutReadback();
@@ -210,9 +234,33 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
 
     expect(addDropToCurationMock).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
-    expect(setToast).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith({
+      type: "success",
+      message: "Post added to Curation.",
+    });
     expect(screen.getByRole("alert")).toHaveTextContent(/Manage Curations/);
     expect(screen.queryByRole("button", { name: "Retry add" })).toBeNull();
+  });
+
+  it("confirms a successful membership retry after another send failed", async () => {
+    const setToast = jest.fn();
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
+    addDropToCurationMock.mockRejectedValueOnce(new Error("not yet"));
+    const { onClose } = renderDialog();
+    await act(async () => {
+      await waveDropCreateProps.onServerDropCreated({ id: "first" });
+      waveDropCreateProps.onDropAddedToQueue();
+      waveDropCreateProps.onDropQueueFailed();
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry add" }));
+    });
+    expect(setToast).toHaveBeenLastCalledWith({
+      type: "success",
+      message: "Post added to Curation.",
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(addDropToCurationMock).toHaveBeenCalledTimes(2);
   });
 
   it("does not close over a second send when the previous add is retried", async () => {
@@ -227,6 +275,10 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
       fireEvent.click(screen.getByRole("button", { name: "Retry add" }));
     });
     expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Post added to Curation."
+    );
     await act(async () => {
       await waveDropCreateProps.onServerDropCreated({ id: "second" });
       waveDropCreateProps.onSuccess();
@@ -336,6 +388,63 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it.each(["wallet", "role", "display", "profile"])(
+    "stops a delayed receipt when the %s changes",
+    async (change) => {
+      const { update } = renderDialog();
+      (fetchDropByIdBatched as jest.Mock).mockResolvedValueOnce({
+        id: savedId,
+        wave,
+        author: owner,
+      });
+      const pending =
+        waveDropCreateProps.onSavedDropWithoutReadback(savedReceipt);
+      const next = "0x2222222222222222222222222222222222222222";
+      if (change === "wallet") mockStoredAddress = next;
+      if (change === "role") mockRole = "proxy";
+      if (change === "display") mockAddress = next;
+      if (change === "profile") {
+        useAuthMock.mockReturnValue({
+          connectedProfile: { id: "other" },
+          setToast: jest.fn(),
+        });
+      }
+      if (change === "display" || change === "profile") {
+        update();
+      }
+      await pending;
+      expect(fetchDropByIdBatched).toHaveBeenCalledWith(savedId);
+      expect(addDropToCurationMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it("keeps old sends out of a reopened dialog and explains manual recovery", async () => {
+    const setToast = jest.fn();
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
+    const first = renderDialog();
+    const old = waveDropCreateProps;
+    (fetchDropByIdBatched as jest.Mock).mockResolvedValueOnce({
+      id: savedId,
+      wave,
+      author: owner,
+    });
+    const pending = old.onSavedDropWithoutReadback(savedReceipt);
+    old.onCancel();
+    await old.onServerDropCreated({ id: "before-unmount" });
+    first.unmount();
+    const second = renderDialog();
+    await pending;
+    await old.onServerDropCreated({ id: "another" });
+    old.onSuccess();
+    expect(second.onClose).not.toHaveBeenCalled();
+    expect(first.onClose).toHaveBeenCalledTimes(1);
+    expect(addDropToCurationMock).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      message: expect.stringContaining("Manage Curations"),
+    });
+  });
+
   it("reads a saved post again on retry before adding it to Curation", async () => {
     const id = savedId;
     useAuthMock.mockReturnValue({
@@ -402,7 +511,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
 
   it("shows the partial-success error and does not close when curation add fails", async () => {
     const setToast = jest.fn();
-    useAuthMock.mockReturnValue({ setToast });
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
     addDropToCurationMock.mockRejectedValueOnce(new Error("No permission"));
     const { onClose } = renderDialog();
 
@@ -416,7 +525,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
     expect(addDropToCurationMock).toHaveBeenCalledTimes(1);
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
-      message: "Post created, but it could not be added to this curation.",
+      message: "Post created, but it could not be added to this Curation.",
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText(/without posting again/i)).toBeInTheDocument();
@@ -425,7 +534,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
 
   it("retries only the Curation membership after a partial success", async () => {
     const setToast = jest.fn();
-    useAuthMock.mockReturnValue({ setToast });
+    useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
     addDropToCurationMock
       .mockRejectedValueOnce(new Error("Temporary failure"))
       .mockResolvedValueOnce(undefined);

@@ -70,6 +70,7 @@ export default function CreateDrop({
   onReplyTargetUnavailable,
   onDropAddedToQueue,
   onAllDropsAdded,
+  onDropQueueFailed,
   onSavedDropWithoutReadback,
   onServerDropCreated,
   onExitFixedDropMode,
@@ -605,8 +606,15 @@ export default function CreateDrop({
     void waitAndInvalidateDrops();
     if (completed) {
       onAllDropsAdded?.();
+    } else {
+      onDropQueueFailed?.();
     }
-  }, [onAllDropsAdded, sendQueuedDrop, waitAndInvalidateDrops]);
+  }, [
+    onAllDropsAdded,
+    onDropQueueFailed,
+    sendQueuedDrop,
+    waitAndInvalidateDrops,
+  ]);
 
   // A chat post or a 6529.io entry joins the send queue; false when slow
   // mode refuses it.
