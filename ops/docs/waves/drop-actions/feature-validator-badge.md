@@ -29,9 +29,8 @@ appears wherever the artist badge can appear:
 
 - Find the badge in the author badge group: after the artist badge and before
   the profile-wave badge.
-- On a profile page, the metadata row also shows
-  `Validator on record since <date>`. It follows `On 6529.io since` and
-  `On the chain since` when those dates are available.
+- On a profile page, open **Network history** for the first available
+  validator record. The identity creation date onchain can differ.
 
 <!-- writing: allow banned: User Journey is a section the docs template in ops/skills/commit-docs-updater requires -->
 

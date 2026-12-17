@@ -7,6 +7,8 @@ export interface StreamTxRequest {
   readonly functionName: string;
   readonly args?: readonly unknown[] | undefined;
   readonly value?: bigint | undefined;
+  /** False skips the sender's own simulation: only for a transaction that stores pieces of files and nothing else. */
+  readonly simulate?: boolean | undefined;
 }
 
 type WriteMutability = "nonpayable" | "payable";

@@ -35,9 +35,9 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
  * Each tab is checked for console errors, horizontal overflow, requests to
  * hosts other than this machine, and text under 12 px, and saved as a
  * full-page and a first-screen picture. 6529.io has one (dark) theme.
- * At each width, northlight's TDH item and ring caption are measured with
+ * At each width, northlight's TDH item and network links are measured with
  * the chain's identity read held and then answered. Apart from those,
- * northlight's ring with eight wallets at 320.
+ * northlight’s wallet links at 320.
  */
 
 useLocalSandboxMutationGuard(
@@ -317,6 +317,7 @@ const SCENARIOS: readonly Scenario[] = [
 // as a 360 phone.
 const ALL_WIDTHS = [
   { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
+  { name: "768", viewport: { width: 768, height: 1024 }, mobile: true },
   { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
   { name: "360", viewport: { width: 360, height: 780 }, mobile: true },
 ] as const;
@@ -454,15 +455,17 @@ async function expectNoErrorScreen(page: Page, consoleErrors: string[]) {
 
 /** The parts of the page this change adds. */
 const ADDED =
-  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain],[data-raters],[data-tdh-day],[data-header-website],[data-runs-validators],[data-wallet-rules]";
+  "[data-identity-tab],[data-profile-level],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain],[data-raters],[data-tdh-day],[data-header-website],[data-runs-validators],[data-wallet-rules]";
 
 async function settle(page: Page) {
   await page.waitForLoadState("load");
-  await expect(
-    page.getByRole("main").locator("[data-identity-coming]")
-  ).toBeVisible({
+  await expect(page.getByRole("main").locator("#profile-heading")).toBeVisible({
     timeout: 60_000,
   });
+  await expect(
+    page.getByRole("main").locator("[data-identity-coming]")
+  ).toHaveCount(0);
+  await expect(page.getByTestId("identity-move-notice")).toHaveCount(0);
   await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
     timeout: 30_000,
   });
@@ -500,7 +503,7 @@ async function holdIdentityRead(page: Page) {
 }
 
 /**
- * The TDH stats item's and the ring caption's boxes in page px, to a tenth,
+ * The TDH stats item's and the network links’ boxes in page px, to a tenth,
  * and how far the page runs past the window's right edge.
  */
 async function roomBoxes(page: Page) {
@@ -519,7 +522,7 @@ async function roomBoxes(page: Page) {
     };
     return {
       tdh: boxOf("[data-tdh-day]"),
-      caption: boxOf("[data-identity-header-ring] figcaption"),
+      caption: boxOf("[data-network-links]"),
       overflow:
         document.documentElement.scrollWidth -
         document.documentElement.clientWidth,
@@ -603,6 +606,19 @@ for (const width of WIDTHS) {
         // The header is checked once the browser's own reads are in.
         await headerReads;
         await settle(page);
+        if (scenario.name === "northlight-own" && width.mobile) {
+          const through = page
+            .getByText(/through The Memes #/)
+            .filter({ visible: true });
+          await expect(through).toBeVisible();
+          await expect(through).toHaveCSS("overflow-wrap", "anywhere");
+          const clipped = await through.evaluate(
+            (node) =>
+              node.scrollWidth > node.clientWidth ||
+              node.scrollHeight > node.clientHeight
+          );
+          expect(clipped).toBe(false);
+        }
         await expectNoErrorScreen(page, consoleErrors);
         expect(await page.evaluate(() => window.innerWidth)).toBe(
           width.viewport.width
@@ -654,6 +670,33 @@ for (const width of WIDTHS) {
                   .locator('section[aria-labelledby="profile-heading"]');
                 await expect(header).toHaveCount(1);
                 await expect(header).not.toContainText("xTDH");
+                const ticks = page
+                  .getByRole("main")
+                  .last()
+                  .locator('section[aria-labelledby="profile-heading"]')
+                  .locator("[data-level-ruler] [data-level-tick] text")
+                  .filter({ hasText: /\d/ });
+                await expect(ticks.first()).toBeVisible();
+                const overlap = await ticks.evaluateAll((nodes) => {
+                  const boxes = nodes.map((node) =>
+                    node.getBoundingClientRect()
+                  );
+                  return boxes.some(
+                    (box, index) =>
+                      box.height > 20 ||
+                      boxes
+                        .slice(index + 1)
+                        .some(
+                          (other) =>
+                            Math.abs(box.top - other.top) < 1 &&
+                            box.right > other.left
+                        )
+                  );
+                });
+                expect(
+                  overlap,
+                  "Level labels stay on one line and clear of nearby labels"
+                ).toBe(false);
                 const validators = scenario.validators ?? {
                   wallets: 1,
                   count: "2",
@@ -693,6 +736,39 @@ for (const width of WIDTHS) {
                         level: 3,
                       })
                     ).toHaveCount(0);
+                  } else if (scenario.own && !readsChain) {
+                    // With no managed identity, the owner sees either a
+                    // failed read or the option to create an identity.
+                    const panel = page
+                      .getByRole("main")
+                      .locator('[data-identity-tab="wallets"]');
+                    if (scenario.gateway === "down") {
+                      const failure = page
+                        .getByRole("main")
+                        .locator('[data-identity-tab="wallets"]')
+                        .locator('[data-own-tools-state="error"]');
+                      await expect(failure.getByRole("alert")).toContainText(
+                        "Couldn't reach the 6529 Network, so you can't change your identity here right now.",
+                        { timeout: 30_000 }
+                      );
+                      await expect(
+                        failure.getByRole("button", { name: "Try again" })
+                      ).toBeVisible();
+                    } else {
+                      const line = page
+                        .getByRole("main")
+                        .locator('[data-identity-tab="wallets"]')
+                        .locator("[data-manage-wallets-line]");
+                      await expect(line).toContainText(
+                        "northlight isn't on the 6529 Network yet, and this wallet isn't in any identity there."
+                      );
+                      await expect(
+                        line.getByRole("link", { name: "Make a new identity" })
+                      ).toHaveAttribute("href", "/network/identity");
+                    }
+                    await expect(
+                      panel.getByText("Add a wallet", { exact: true })
+                    ).toHaveCount(0);
                   } else if (scenario.own) {
                     // Signed in with the primary: the identity's own
                     // actions are here.
@@ -731,6 +807,10 @@ for (const width of WIDTHS) {
                 ).toHaveCount(0);
                 // The earliest record 6529.io has for the identity stays
                 // the same whatever the gateway answers.
+                const history = page
+                  .getByRole("main")
+                  .getByText("Network history", { exact: true });
+                await history.click();
                 const validatorSince =
                   scenario.handle === north.handle
                     ? "Validator on record since Nov 20, 2026"
@@ -742,6 +822,7 @@ for (const width of WIDTHS) {
                     .filter({ visible: true })
                 ).toHaveCount(1);
 
+                await history.click();
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(
                   page,
@@ -829,7 +910,83 @@ for (const width of WIDTHS) {
       });
     }
 
-    test("northlight-own: the TDH item and the ring's caption keep their boxes when the chain answers", async ({
+    test("sixteen wallets and a long identity name stay inside the header", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(240_000);
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname))
+          await route.fallback();
+        else await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      await routeIdentityPageGateway(page, [], "sixteen-wallets");
+      await hideNextDevOverlay(context);
+      await seedSignedOut(context);
+      await page.goto(`/${north.handle}`, { timeout: 180_000 });
+      await settle(page);
+      const diagram = page.getByRole("main").locator("[data-profile-level]");
+      await expect(diagram).toHaveCSS("overflow-wrap", "anywhere");
+      await expect(
+        page.getByRole("main").locator("[data-network-links]")
+      ).toContainText("16 wallets");
+      await expect(
+        diagram.getByText("Level 134", { exact: true })
+      ).toBeVisible();
+      // Exercise an unbroken name at the same font and in the same heading.
+      await page
+        .getByRole("main")
+        .locator("#profile-heading span")
+        .first()
+        .evaluate((node) => {
+          node.textContent = "northlight".repeat(6);
+        });
+      await expectNoHorizontalOverflow(page);
+      const headingBox = await page
+        .getByRole("main")
+        .locator("#profile-heading")
+        .boundingBox();
+      const diagramBox = await diagram.boundingBox();
+      if (!headingBox || !diagramBox)
+        throw new Error("Missing header geometry");
+      if (width.mobile)
+        expect(headingBox.y + headingBox.height).toBeLessThanOrEqual(
+          diagramBox.y
+        );
+      else
+        expect(headingBox.x + headingBox.width).toBeLessThanOrEqual(
+          diagramBox.x
+        );
+      fs.mkdirSync(RENDER_DIR, { recursive: true });
+      await page.screenshot({
+        path: path.join(RENDER_DIR, `sixteen-${width.name}.png`),
+        animations: "disabled",
+      });
+      if (width.name === "768") {
+        await page.evaluate(() => {
+          document.documentElement.dir = "rtl";
+        });
+        const header = page.getByRole("main").locator("#profile-heading");
+        await page
+          .getByRole("main")
+          .locator("#profile-heading")
+          .locator("span")
+          .first()
+          .evaluate((node) => {
+            node.textContent = "\u0645\u0631\u062d\u0628\u0627".repeat(14);
+          });
+        await expect(header).toHaveCSS("direction", "rtl");
+        await expectNoHorizontalOverflow(page);
+        await page.screenshot({
+          path: path.join(RENDER_DIR, "sixteen-768-rtl.png"),
+          animations: "disabled",
+        });
+      }
+    });
+
+    test("northlight-own: the TDH item and the network links keep their boxes when the chain answers", async ({
       page,
       context,
       baseURL,
@@ -857,39 +1014,18 @@ for (const width of WIDTHS) {
       // The page has hydrated and asked the chain: the read is out.
       await hold.arrived;
 
-      const caption = page
-        .getByRole("main")
-        .locator("[data-identity-header-ring] figcaption");
-      const shownCaption = page
-        .getByRole("main")
-        .locator(
-          "[data-identity-header-ring] figcaption > span:not([data-ring-caption-room])"
-        );
+      const caption = page.getByRole("main").locator("[data-network-links]");
       const tdhItem = page.getByRole("main").locator("[data-tdh-day]");
       const tdhChange = page
         .getByRole("main")
         .locator("[data-tdh-day] [data-tdh-day-change]");
       // Held: no validator count and no TDH day yet, with their rooms.
-      await expect(shownCaption).toHaveCount(1);
-      await expect(shownCaption).not.toHaveText(/validator/);
+      await expect(caption).toContainText("3 wallets");
+      await expect(caption).not.toHaveText(/validator/);
       await expect(tdhChange).toHaveText(/^\+[\d,]+$/);
-      await expect(
-        page
-          .getByRole("main")
-          .locator("[data-identity-header-ring] [data-ring-caption-room]")
-      ).toHaveCount(1);
       await expect(
         page.getByRole("main").locator("[data-tdh-day] [data-tdh-day-room]")
       ).toHaveCount(1);
-      // The rooms stay out of the accessibility tree: the caption's room
-      // has a validator count and the TDH item's room has weekday names.
-      // The template's text matches the caption's one text node exactly,
-      // no-break spaces read as spaces, so a room's words in that node
-      // fail it. The snapshot's text also shows no validator words
-      // anywhere in the caption, and no weekday in the TDH item.
-      await expect(caption).toMatchAriaSnapshot(`
-        - text: "Level 134 · 3 wallets"
-      `);
       const captionTree = await caption.ariaSnapshot();
       const tdhTree = await tdhItem.ariaSnapshot();
       expect(captionTree).not.toMatch(/validator/);
@@ -899,7 +1035,7 @@ for (const width of WIDTHS) {
       const held = await roomBoxes(page);
 
       hold.release();
-      await expect(shownCaption).toHaveText(/\s2\s+validators$/, {
+      await expect(caption).toContainText("2 validators", {
         timeout: 30_000,
       });
       await expect(tdhChange).toHaveText(/ on /, { timeout: 30_000 });
@@ -919,7 +1055,7 @@ for (const width of WIDTHS) {
       expect(held.caption).not.toBeNull();
       expect.soft(answered.tdh, "the TDH item keeps its box").toEqual(held.tdh);
       expect
-        .soft(answered.caption, "the ring's caption keeps its box")
+        .soft(answered.caption, "the network links keep their box")
         .toEqual(held.caption);
       // The page can measure narrower than its window (-30 px at 1440),
       // never wider.
@@ -940,17 +1076,11 @@ test.describe("at 320", () => {
     deviceScaleFactor: 1,
   });
 
-  /**
-   * Opens northlight's page signed out, with the gateway in `state` and
-   * `wallets` beads in the ring's row, and gives the ring's figure, the
-   * boxes of its figure, row and caption, and the row's drawn size.
-   */
-  async function openRing(
+  async function visitProfile(
     page: Page,
     context: BrowserContext,
     baseURL: string | undefined,
-    state: GatewayState,
-    wallets: number
+    state: GatewayState
   ) {
     await page.route("**/*", async (route) => {
       if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname)) {
@@ -966,104 +1096,200 @@ test.describe("at 320", () => {
 
     await page.goto(`/${north.handle}`, { timeout: 240_000 });
     await settle(page);
-    const figure = page
-      .getByRole("main")
-      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
-    const row = page
-      .getByRole("main")
-      .locator('[data-identity-header-ring] [data-identity-ring="row"]');
+    return page.getByRole("main").locator("[data-profile-level]");
+  }
+
+  test("a different REP in the same level hides only the comparison", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const scale = await visitProfile(page, context, baseURL, "different-rep");
+    await expect(
+      page.getByRole("main").locator("[data-network-links]")
+    ).toContainText("3 wallets");
+    await expect(scale.getByText("Level 134", { exact: true })).toBeVisible();
     await expect(
       page
         .getByRole("main")
-        .locator(
-          '[data-identity-header-ring] [data-identity-ring="row"] g[data-wallet]'
-        )
-    ).toHaveCount(wallets);
-    const [figureBox, rowBox, captionBox, viewBox] = await Promise.all([
-      figure.boundingBox(),
-      row.boundingBox(),
-      page
+        .locator("[data-profile-level]")
+        .locator("[data-level-ruler]")
+    ).toHaveCount(0);
+    await expect(scale).not.toContainText("TDH + REP");
+    await expect(scale.getByRole("button")).toHaveCount(0);
+    await expect(
+      page.getByRole("main").locator("[data-profile-stats]")
+    ).toContainText("4,952,507");
+    await expectNoHorizontalOverflow(page);
+  });
+
+  for (const [state, count] of [
+    ["eight-wallets", "8 wallets"],
+    ["one-wallet", "1 wallet"],
+  ] as const) {
+    test(`${state}: wallet count and interactive level scale fit the header`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const scale = await visitProfile(page, context, baseURL, state);
+      await expect(
+        page.getByRole("main").locator("[data-network-links]")
+      ).toContainText(count);
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator("[data-level-ruler]")
+      ).toBeVisible();
+      const stats = page.getByRole("main").locator("[data-profile-stats]");
+      await expect(stats).toBeVisible();
+      const top = () =>
+        stats.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+      const chart = scale.getByRole("slider", {
+        name: "Select a level on the chart",
+      });
+      await expect(chart).toHaveValue("135");
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator("[data-score-split]")
+      ).toBeVisible();
+      const plot = page
         .getByRole("main")
-        .locator("[data-identity-header-ring] figcaption")
-        .boundingBox(),
-      row.getAttribute("viewBox"),
-    ]);
-    if (!figureBox || !rowBox || !captionBox || !viewBox) {
-      throw new Error("Missing the ring's figure, row or caption");
-    }
-    const [, , drawnWidth, drawnHeight] = viewBox.split(" ").map(Number);
-    return {
-      figure,
-      figureBox,
-      rowBox,
-      captionBox,
-      drawnWidth: drawnWidth!,
-      drawnHeight: drawnHeight!,
-    };
+        .locator("[data-profile-level]")
+        .locator("[data-level-ruler]");
+      const svg = page
+        .getByRole("main")
+        .locator("[data-profile-level] [data-level-ruler] svg");
+      await plot.scrollIntoViewIfNeeded();
+      const width = await svg.evaluate(
+        (node) => node.getBoundingClientRect().width
+      );
+      await plot.tap({ position: { x: width / 2, y: 90 } });
+      // Level 134 is wider. Halfway across the visible 120-150
+      // chart lands on 134, never halfway across the 602-level range.
+      await expect(chart).toHaveValue("134");
+      const box = await svg.boundingBox();
+      if (!box) throw new Error("Missing chart geometry");
+      await page.mouse.move(box.x + width / 2, box.y + 80);
+      await page.mouse.down();
+      await page.mouse.move(box.x + width - 8, box.y + 80, { steps: 5 });
+      await page.mouse.up();
+      await expect(chart).toHaveValue("150");
+      await scale
+        .getByRole("button", { name: "Reset chart for Level 134" })
+        .click();
+      await expect(chart).toHaveValue("135");
+      const dir = await scale.getAttribute("dir");
+      await scale.evaluate((node) => node.setAttribute("dir", "rtl"));
+      await chart.press("ArrowLeft");
+      await expect(chart).toHaveValue("134");
+      await chart.press("ArrowRight");
+      await expect(chart).toHaveValue("135");
+      await scale.evaluate((node, original) => {
+        if (original === null) node.removeAttribute("dir");
+        else node.setAttribute("dir", original);
+      }, dir);
+      await chart.press("ArrowLeft");
+      await expect(chart).toHaveValue("134");
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator('[data-level-tick="134"]')
+      ).toBeVisible();
+      await scale.getByRole("button", { name: "Total", exact: true }).click();
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator('[data-picked-level="134"]')
+      ).toBeVisible();
+      await scale
+        .getByRole("button", { name: "Reset chart for Level 134" })
+        .click();
+      await expect(chart).toHaveValue("135");
+      if (context.browser()?.browserType().name() === "chromium") {
+        await plot.scrollIntoViewIfNeeded();
+        const origin = await page.evaluate(() => window.scrollY);
+        const room = await page.evaluate(
+          () => document.documentElement.scrollHeight - innerHeight - scrollY
+        );
+        const gesture = await svg.boundingBox();
+        if (!gesture) throw new Error("Missing touch target");
+        const client = await context.newCDPSession(page);
+        try {
+          const direction = room > 90 ? -1 : 1;
+          for (let i = 0; i <= 6; i++) {
+            await client.send("Input.dispatchTouchEvent", {
+              type: i ? "touchMove" : "touchStart",
+              touchPoints: [
+                {
+                  x: gesture.x + width / 2,
+                  y: gesture.y + 74 + direction * i * 11,
+                },
+              ],
+            });
+          }
+          await client.send("Input.dispatchTouchEvent", {
+            type: "touchEnd",
+            touchPoints: [],
+          });
+          await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .not.toBe(origin);
+          await expect(chart).toHaveValue("135");
+        } finally {
+          await client.detach();
+        }
+      }
+      const before = await top();
+      await scale.getByRole("button", { name: "Compare levels" }).click();
+      const explorer = page.getByRole("main").locator("[data-level-explorer]");
+      await expect(explorer).toHaveCSS("overflow-wrap", "anywhere");
+      const amount = explorer
+        .getByRole("button")
+        .locator("span.tw-text-right")
+        .first();
+      await expect(amount).toHaveCSS("overflow-wrap", "anywhere");
+      const slider = explorer.getByRole("slider");
+      await expect(slider).toBeFocused();
+      expect(await top()).toBeCloseTo(before, 0);
+      expect(
+        await explorer.evaluate(
+          (node) => node.getBoundingClientRect().top + scrollY
+        )
+      ).toBeGreaterThan(before);
+      await expect(slider).toHaveValue("134");
+      await slider.press("ArrowRight");
+      await expect(slider).toHaveValue("135");
+      await expectNoHorizontalOverflow(page);
+      fs.mkdirSync(RENDER_DIR, { recursive: true });
+      await scale.screenshot({
+        path: path.join(RENDER_DIR, `scale-${state}-320.png`),
+        animations: "disabled",
+      });
+      await explorer.screenshot({
+        path: path.join(RENDER_DIR, `comparison-${state}-320.png`),
+        animations: "disabled",
+      });
+      await page.evaluate(() => {
+        document.documentElement.dir = "rtl";
+      });
+      await expect(explorer).toHaveCSS("direction", "rtl");
+      await expect(
+        page
+          .getByRole("main")
+          .locator("[data-profile-level]")
+          .locator("[data-level-ruler]")
+      ).toHaveCSS("direction", "ltr");
+      await expectNoHorizontalOverflow(page);
+      await scale.getByRole("button", { name: "Close" }).click();
+      await expect(slider).toHaveCount(0);
+    });
   }
-
-  test("eight wallets: the ring's row shrinks to fit and its caption goes under it", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    test.setTimeout(10 * 60_000);
-    const { figure, figureBox, rowBox, captionBox, drawnWidth, drawnHeight } =
-      await openRing(page, context, baseURL, "eight-wallets", 8);
-    // The row is drawn wider than the figure, so it shrinks to the figure's
-    // width and keeps its shape.
-    expect(drawnWidth).toBeGreaterThan(figureBox.width);
-    expect(rowBox.x).toBeGreaterThanOrEqual(figureBox.x - 0.5);
-    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(
-      figureBox.x + figureBox.width + 0.5
-    );
-    expect(rowBox.height / rowBox.width).toBeCloseTo(
-      drawnHeight / drawnWidth,
-      2
-    );
-    // The caption takes the next line, as wide as the figure.
-    expect(captionBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
-    expect(Math.abs(captionBox.width - figureBox.width)).toBeLessThanOrEqual(
-      0.5
-    );
-    await expectNoHorizontalOverflow(page);
-    fs.mkdirSync(RENDER_DIR, { recursive: true });
-    await figure.screenshot({
-      path: path.join(RENDER_DIR, "ring-eight-wallets-320.png"),
-      animations: "disabled",
-    });
-    writeIndex(
-      `ring-eight-wallets-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at y ${captionBox.y - figureBox.y}`
-    );
-  });
-
-  test("one wallet: the caption sits beside the ring's row", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    test.setTimeout(10 * 60_000);
-    const { figure, figureBox, rowBox, captionBox, drawnWidth } =
-      await openRing(page, context, baseURL, "one-wallet", 1);
-    // The row has its room, so it keeps its drawn width.
-    expect(Math.abs(rowBox.width - drawnWidth)).toBeLessThanOrEqual(0.5);
-    // The caption starts right of the row, on its line, inside the figure.
-    expect(captionBox.x).toBeGreaterThanOrEqual(rowBox.x + rowBox.width);
-    expect(captionBox.y).toBeLessThan(rowBox.y + rowBox.height);
-    expect(captionBox.y + captionBox.height).toBeGreaterThan(rowBox.y);
-    expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(
-      figureBox.x + figureBox.width + 0.5
-    );
-    await expectNoHorizontalOverflow(page);
-    fs.mkdirSync(RENDER_DIR, { recursive: true });
-    await figure.screenshot({
-      path: path.join(RENDER_DIR, "ring-one-wallet-320.png"),
-      animations: "disabled",
-    });
-    writeIndex(
-      `ring-one-wallet-320.png | figure ${figureBox.width} wide | row ${rowBox.width} x ${rowBox.height} | caption at x ${captionBox.x - figureBox.x}, ${captionBox.width} wide`
-    );
-  });
 });
 
 // A desktop browser 320 px wide, as the read-only deep-link checks run it:
@@ -1096,15 +1322,12 @@ test.describe("at 320 beside the side rail", () => {
 
     await page.goto(`/${north.handle}`, { timeout: 240_000 });
     await settle(page);
-    const figure = page
-      .getByRole("main")
-      .locator("[data-identity-header-ring] [data-identity-ring-figure]");
-    const caption = page
-      .getByRole("main")
-      .locator("[data-identity-header-ring] figcaption");
+    const figure = page.getByRole("main").locator("[data-network-links]");
+    const caption = page.getByRole("main").locator("[data-network-links]");
     // The chain has answered: the validator count, the TDH day and the
-    // "On the chain since" line are in the header.
+    // identity creation date are available in the header.
     await expect(caption).toContainText("validator");
+    await page.getByText("Network history", { exact: true }).click();
     await expect(
       page.getByRole("main").locator("[data-chain-since]")
     ).toBeVisible();
@@ -1112,9 +1335,7 @@ test.describe("at 320 beside the side rail", () => {
       page.getByRole("main").locator("[data-tdh-day]")
     ).toBeVisible();
     await expect(
-      page
-        .getByRole("main")
-        .locator('[data-identity-header-ring] [data-identity-ring="row"]')
+      page.getByRole("main").locator("[data-level-ruler]")
     ).toBeVisible();
 
     await expectNoHorizontalOverflow(page);
@@ -1122,7 +1343,7 @@ test.describe("at 320 beside the side rail", () => {
       const box = node.getBoundingClientRect();
       const figureBox = node.parentElement!.getBoundingClientRect();
       const range = document.createRange();
-      range.selectNodeContents(node.firstElementChild!);
+      range.selectNodeContents(node);
       const lineRights = [...range.getClientRects()].map((rect) => rect.right);
       return {
         captionRight: box.right,
@@ -1140,11 +1361,11 @@ test.describe("at 320 beside the side rail", () => {
     expect(layout.captionRight).toBeLessThanOrEqual(layout.figureRight + 0.5);
     fs.mkdirSync(RENDER_DIR, { recursive: true });
     await figure.screenshot({
-      path: path.join(RENDER_DIR, "ring-three-wallets-320-rail.png"),
+      path: path.join(RENDER_DIR, "links-three-wallets-320-rail.png"),
       animations: "disabled",
     });
     writeIndex(
-      `ring-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
+      `links-three-wallets-320-rail.png | figure ${layout.figureWidth} wide | caption ${layout.captionWidth} wide, ${layout.lines} lines`
     );
   });
 });
@@ -1499,6 +1720,7 @@ for (const viewer of ["recipient", "visitor"]) {
         path: path.join(RENDER_DIR, `canonical-${viewer}-${delta}.png`),
       });
     }
+
     // This fixture's pending claim belongs to northlight alone.
     await expect(
       page.getByRole("main").locator("[data-identity-needs-you]")
@@ -1508,6 +1730,13 @@ for (const viewer of ["recipient", "visitor"]) {
         root = next;
         delta = value;
       });
+      await page
+        .getByRole("navigation", { name: "Identity sections" })
+        .getByRole("link", { name: "Identity", exact: true })
+        .click();
+      await expect(page.getByTestId("brain-activity-card")).toHaveCount(0, {
+        timeout: 60000,
+      });
     } else {
       await expect(
         page
@@ -1515,5 +1744,74 @@ for (const viewer of ["recipient", "visitor"]) {
           .getByRole("link", { name: "Brain", exact: true })
       ).toHaveCount(0);
     }
+
+    // Keep the fallback states above. Now load two synthetic local PNGs.
+    const width = viewer === "recipient" ? 768 : 390;
+    await page.setViewportSize({ width, height: 1024 });
+    const avatarUrl = new URL("/fixture-avatar.png", page.url()).href;
+    const bannerUrl = new URL("/fixture-banner.png", page.url()).href;
+    for (const url of [avatarUrl, bannerUrl]) {
+      const png = await page.evaluate((square) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = square ? 120 : 960;
+        canvas.height = square ? 120 : 240;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Missing synthetic canvas");
+        ctx.fillStyle = square ? "#38bdf8" : "#1e1b4b";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = square ? "#0c4a6e" : "#4f46e5";
+        ctx.beginPath();
+        ctx.arc(canvas.width / 2, canvas.height / 2, square ? 36 : 96, 0, 7);
+        ctx.fill();
+        return canvas.toDataURL().split(",")[1]!;
+      }, url === avatarUrl);
+      await page.route(url, (route) =>
+        route.fulfill({
+          contentType: "image/png",
+          body: Buffer.from(png, "base64"),
+        })
+      );
+    }
+    await routeIdentityPageApi(
+      page,
+      baseURL,
+      (url, payload) => {
+        if (
+          !url.pathname.startsWith("/api/identities/") ||
+          !payload ||
+          typeof payload !== "object" ||
+          !("handle" in payload) ||
+          payload.handle !== north.handle
+        ) {
+          return payload;
+        }
+        return { ...payload, pfp: avatarUrl, banner1: bannerUrl };
+      },
+      () => "completed"
+    );
+    delta = 0;
+    root = "ab";
+
+    for (const [part, size] of [
+      ["avatar", 120],
+      ["banner", 960],
+    ] as const) {
+      const image = page
+        .getByRole("main")
+        .last()
+        .locator(`[data-profile-${part}] img`)
+        .first();
+      await expect(image).toBeVisible({ timeout: 15_000 });
+      await expect(image).toHaveJSProperty("naturalWidth", size);
+      await image.evaluate((node) => {
+        if (!(node instanceof HTMLImageElement)) throw new Error("No image");
+        return node.decode();
+      });
+    }
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({
+      path: path.join(RENDER_DIR, `media-${viewer}-${width}.png`),
+      animations: "disabled",
+    });
   });
 }

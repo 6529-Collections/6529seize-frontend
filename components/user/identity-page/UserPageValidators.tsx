@@ -22,7 +22,7 @@ import { weekdayDate } from "@/lib/identity-page/weekdayDate";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
-import { shortWallet } from "./IdentityRing";
+import { shortWallet } from "./shortWallet";
 import {
   ChainReadState,
   IDENTITY_CARD_CLASS,
@@ -186,10 +186,12 @@ function Overview({ children }: { readonly children: ReactNode }) {
 
 function Activity({
   principal,
+  current,
   name,
   fallback,
 }: {
   readonly principal: Hex;
+  readonly current: ReactNode;
   readonly name: string;
   readonly fallback: ReactNode;
 }) {
@@ -247,11 +249,13 @@ function Activity({
     <>
       <Overview>
         {query.isError && <RefreshWarning />}
-        <ValidatorList
-          name={name}
-          list={list}
-          representative={representative}
-        />
+        {current ?? (
+          <ValidatorList
+            name={name}
+            list={list}
+            representative={representative}
+          />
+        )}
       </Overview>
       {record.keys.length > 0 && (
         <ValidatorDetails
@@ -278,9 +282,28 @@ export default function UserPageValidators({
       ...v,
       id: `${v.wallet}-${v.code}`,
     })) ?? [];
+  const principal = profile.chain_id ?? summary.chainIdentity?.principalId;
+  const data = summary.validators.data;
+  const current =
+    summary.ready &&
+    readsChain() &&
+    !summary.validators.isError &&
+    data &&
+    "principal" in data &&
+    data.principal === principal?.toLowerCase() ? (
+      <ValidatorList
+        name={name}
+        list={data.validators.map((v) => ({ ...v, id: v.keyId }))}
+        representative={
+          data.seat?.wallet
+            ? shortWallet(data.seat.wallet)
+            : data.seat && t(locale, "identityPage.validators.account")
+        }
+      />
+    ) : null;
   const fallback = (
     <Overview>
-      {validatorsState({ summary, name, locale }) ?? (
+      {current ?? validatorsState({ summary, name, locale }) ?? (
         <ValidatorList
           name={name}
           list={list}
@@ -291,7 +314,6 @@ export default function UserPageValidators({
       )}
     </Overview>
   );
-  const principal = profile.chain_id ?? summary.chainIdentity?.principalId;
   const matches =
     !profile.chain_id ||
     profile.chain_id.toLowerCase() ===
@@ -307,7 +329,8 @@ export default function UserPageValidators({
         <Activity
           principal={principal.toLowerCase() as Hex}
           name={name}
-          fallback={safeFallback}
+          current={current}
+          fallback={current ? fallback : safeFallback}
         />
       ) : (
         (safeFallback ?? (

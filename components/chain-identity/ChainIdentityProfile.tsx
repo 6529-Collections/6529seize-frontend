@@ -29,6 +29,8 @@ import {
 } from "@/lib/chain-identity/profileSave";
 import type { StoredSessionKey } from "@/lib/chain-identity/sessionKey";
 import NetworkStatementEditor from "./NetworkStatementEditor";
+import { useChainRuleVersion } from "./chainRuleVersion";
+import ProfileFeeRequest, { profileWalletShort } from "./ProfileFeeRequest";
 import ProfileImagePicker from "./ProfileImagePicker";
 import {
   profileCapabilities,
@@ -141,6 +143,8 @@ interface EditorProps {
   readonly identity: ChainIdentity;
   readonly sessionKey: StoredSessionKey | null;
   readonly onChanged: () => void;
+  /** Only the managed wallet on the owner's Identity tab. */
+  readonly refreshFeeBalance?: (() => void) | undefined;
 }
 
 function ProfileEditor({
@@ -149,7 +153,12 @@ function ProfileEditor({
   identity,
   sessionKey,
   onChanged,
+  refreshFeeBalance,
 }: EditorProps) {
+  const rule = useChainRuleVersion();
+  const [attempt, setAttempt] = useState<string | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const actor = sessionKey?.grantId ?? wallet;
   const locale = useBrowserLocale();
   const retry = useRef<PendingProfilePin | null>(null);
   const [cooling, setCooling] = useState(false);
@@ -215,6 +224,7 @@ function ProfileEditor({
   const canPin = capability.isSuccess && capability.data.documents;
   const canUpload = canPin && capability.data.images;
   const locked =
+    requesting ||
     action.busy ||
     action.state.kind === "confirm" ||
     uploading ||
@@ -238,6 +248,7 @@ function ProfileEditor({
   const start = () => {
     if (disabled) return;
     setWalletSigns(false);
+    setAttempt(refreshFeeBalance ? actor : null);
     void action.prepare(async (progress) => {
       const { draft: prepared, signer } = await prepareProfileReplace(
         identity,
@@ -490,14 +501,35 @@ function ProfileEditor({
           </Button>
         </div>
       </fieldset>
-      <ChainActionStatus
-        state={action.state}
-        onConfirm={() => void action.confirm()}
-        onCancel={action.cancel}
-        note={
-          walletSigns ? t(locale, "chainIdentity.profile.walletFee") : undefined
-        }
-      />
+      {refreshFeeBalance &&
+      actor === attempt &&
+      action.state.kind === "failed" &&
+      profileWalletShort(
+        action.state.error,
+        rule,
+        wallet,
+        identity,
+        sessionKey !== null && !walletSigns
+      ) ? (
+        <ProfileFeeRequest
+          config={config}
+          wallet={wallet}
+          disabled={locked}
+          refresh={refreshFeeBalance}
+          onSigning={setRequesting}
+        />
+      ) : (
+        <ChainActionStatus
+          state={action.state}
+          onConfirm={() => void action.confirm()}
+          onCancel={action.cancel}
+          note={
+            walletSigns
+              ? t(locale, "chainIdentity.profile.walletFee")
+              : undefined
+          }
+        />
+      )}
     </ChainSection>
   );
 }

@@ -11,7 +11,7 @@ type UserProfileHeaderMessageKey = Extract<
 type MessageParams = Record<string, string | number>;
 
 const MONTH_YEAR_FORMAT = {
-  month: "long",
+  month: "short",
   year: "numeric",
 } satisfies Intl.DateTimeFormatOptions;
 

@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import chainMessages from "@/i18n/messages/chainIdentity.en-US.json";
 import messages from "@/i18n/messages/identityPage.en-US.json";
-import { comingItems } from "@/components/user/identity-page/IdentityComingSoon";
 
 const COMPONENTS = path.join(
   process.cwd(),
@@ -59,35 +58,11 @@ describe("the identity page's words", () => {
     }
   });
 
-  it("list what is coming, with the Transactions shortcuts only while that page is off", () => {
-    const off = comingItems(false).map((item) => item.key);
-    const on = comingItems(true).map((item) => item.key);
-    expect(off).toContain("identityPage.coming.transactions");
-    expect(on).not.toContain("identityPage.coming.transactions");
-    expect(on).toContain("identityPage.coming.validatingToday");
-  });
-
-  it("say what is coming in the same words as the validator app", () => {
-    expect(messages["identityPage.coming.pictures"]).toBe(
-      "Upload your own picture and banner"
-    );
-    // The About and website already come from the 6529 chain's document.
-    expect(messages["identityPage.coming.shared"]).toBe(
-      "Classification and statements shared between validators"
-    );
-  });
-
-  it("leave out of the end list what the shown tab lists itself", () => {
-    const keys = (tab: string) =>
-      comingItems(false, tab).map((item) => item.key);
-    expect(keys("validators")).not.toContain(
-      "identityPage.coming.validatingToday"
-    );
-    expect(keys("history")).not.toContain("identityPage.coming.chainHistory");
-    expect(keys("validators")).not.toContain(
-      "identityPage.coming.chainHistory"
-    );
-    // Tabs without their own rows keep every item in the end list.
-    expect(keys("wallets")).toEqual(comingItems(false).map((item) => item.key));
+  it("does not advertise future features in a shared footer", () => {
+    expect(
+      Object.keys(messages).filter((key) =>
+        key.startsWith("identityPage.coming.")
+      )
+    ).toEqual([]);
   });
 });

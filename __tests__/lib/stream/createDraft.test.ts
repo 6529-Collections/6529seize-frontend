@@ -1,4 +1,4 @@
-import { draftReady, licenseReady, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import { artOnChainOnly, draftReady, licenseReady, parseCap, parseRoyalty, parseSpdxId, worksForIpfs, type Draft } from "@/lib/stream/createDraft";
 
 const draft: Draft = {
   media: { bytes: new Uint8Array([1]), mimeType: "image/png" },
@@ -15,6 +15,7 @@ const draft: Draft = {
   collaborators: [],
   shelve: false,
   moreWorks: [],
+  storage: "onchain",
 };
 
 describe("parseCap", () => {
@@ -59,6 +60,33 @@ describe("draftReady", () => {
   it("checks the edition cap only when editions are on", () => {
     expect(draftReady({ ...draft, editions: true, cap: "12abc" }, true)).toBe(false);
     expect(draftReady({ ...draft, editions: false, cap: "12abc" }, true)).toBe(true);
+  });
+});
+
+describe("worksForIpfs", () => {
+  const original = { bytes: new Uint8Array([1, 2, 3]), mimeType: "image/png", name: "art.png" };
+  const onIpfs = { bytes: new Uint8Array([1]), mimeType: "image/png", original };
+  // A file IPFS cannot take (an SVG, or one too large) has no original: its art goes on chain.
+  const chainOnly = { bytes: new Uint8Array([2]), mimeType: "image/svg+xml" };
+  const more = (media: Draft["media"]) => ({ ...draft.moreWorks[0]!, media }) as Draft["moreWorks"][number];
+
+  it("sends each work's picked file to IPFS, in package order, when the draft stores art there", () => {
+    const works = { media: onIpfs, moreWorks: [more(chainOnly), more(onIpfs), more(null)] };
+    expect(worksForIpfs({ ...works, storage: "ipfs" })).toEqual([original, null, original, null]);
+  });
+
+  it("sends nothing to IPFS when the draft stores art on chain", () => {
+    expect(worksForIpfs({ media: onIpfs, moreWorks: [more(onIpfs)], storage: "onchain" })).toEqual([null, null]);
+  });
+
+  it("knows when the picked art can only go on chain, so the form does not show IPFS as chosen", () => {
+    expect(artOnChainOnly({ media: chainOnly, moreWorks: [] })).toBe(true);
+    expect(artOnChainOnly({ media: chainOnly, moreWorks: [more(chainOnly), more(null)] })).toBe(true);
+    // One file IPFS can take is enough for the choice to mean something.
+    expect(artOnChainOnly({ media: chainOnly, moreWorks: [more(onIpfs)] })).toBe(false);
+    expect(artOnChainOnly({ media: onIpfs, moreWorks: [] })).toBe(false);
+    // Nothing picked yet: the choice stands as made.
+    expect(artOnChainOnly({ media: null, moreWorks: [] })).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -65,58 +66,7 @@ const getNoticeText = (
   }
 };
 
-/**
- * The notice once changes are on the 6529 Network: with its link to
- * /network/identity, or without it while that is decided, or on your own
- * page where your changes are made on its tabs ("here"). `thisWallet`:
- * that page shows the identity the chain has your wallet in, not this
- * page's, and the link says so.
- */
-function MovedChainCallout({
-  className,
-  linked,
-  here = false,
-  thisWallet = false,
-}: {
-  readonly className: string;
-  readonly linked: boolean;
-  readonly here?: boolean;
-  readonly thisWallet?: boolean;
-}) {
-  const locale = useBrowserLocale();
-  return (
-    <IdentityMoveCallout
-      label={t(locale, "identityMove.noticeLabel")}
-      text={t(
-        locale,
-        here ? "identityMove.movedChainHere" : "identityMove.movedChain"
-      )}
-      link={
-        linked && !here
-          ? {
-              href: MOVED_CHAIN_HREF,
-              label: t(
-                locale,
-                thisWallet
-                  ? "identityMove.movedChainWalletLink"
-                  : "identityMove.movedChainLink"
-              ),
-            }
-          : undefined
-      }
-      testId="identity-move-notice"
-      className={className}
-    />
-  );
-}
-
-/**
- * Says when profiles, handles, ratings, consolidations and delegations move
- * to the 6529 Network and what that means for editing them on this site.
- * Renders nothing unless NEXT_PUBLIC_IDENTITY_FREEZE_AT is set. On an
- * identity page (`profile`), its link to /network/identity never leads
- * back to the same page.
- */
+/** Profile pages keep only a useful owner action. They never show a migration announcement. */
 export default function IdentityMoveNotice({
   className = "",
   profile,
@@ -141,31 +91,48 @@ export default function IdentityMoveNotice({
     return null;
   }
 
+  if (profile) {
+    if (
+      !chainActive ||
+      !hydrated ||
+      !isOwnIdentity(connectedProfile, profile)
+    ) {
+      return null;
+    }
+    return (
+      <>
+        <OwnPageMoveDecision onDecided={setOwnChanges} />
+        {ownChanges === "there" || ownChanges === "thisWallet" ? (
+          <Link
+            className={`tw-inline-flex tw-min-h-11 tw-items-center tw-text-sm tw-font-medium tw-text-primary-300 tw-underline ${className}`}
+            href={MOVED_CHAIN_HREF}
+            data-identity-setup=""
+          >
+            {t(
+              locale,
+              ownChanges === "thisWallet"
+                ? "identityMove.movedChainWalletLink"
+                : "identityMove.movedChainLink"
+            )}
+          </Link>
+        ) : null}
+      </>
+    );
+  }
+
   if (chainActive) {
-    if (profile === undefined) {
-      return <MovedChainCallout className={className} linked />;
-    }
-    // Whose page this is for the reader is known only in the browser: the
-    // link waits for it.
-    if (!hydrated) {
-      return <MovedChainCallout className={className} linked={false} />;
-    }
-    if (isOwnIdentity(connectedProfile, profile)) {
-      // While that is decided it says "here", as it does once your identity
-      // is on the chain: the usual answer, so the text rarely changes.
-      return (
-        <>
-          <OwnPageMoveDecision onDecided={setOwnChanges} />
-          <MovedChainCallout
-            className={className}
-            linked={ownChanges === "there" || ownChanges === "thisWallet"}
-            here={ownChanges === "here" || ownChanges === "deciding"}
-            thisWallet={ownChanges === "thisWallet"}
-          />
-        </>
-      );
-    }
-    return <MovedChainCallout className={className} linked />;
+    return (
+      <IdentityMoveCallout
+        label={t(locale, "identityMove.noticeLabel")}
+        text={t(locale, "identityMove.movedChain")}
+        link={{
+          href: MOVED_CHAIN_HREF,
+          label: t(locale, "identityMove.movedChainLink"),
+        }}
+        testId="identity-move-notice"
+        className={className}
+      />
+    );
   }
 
   return (

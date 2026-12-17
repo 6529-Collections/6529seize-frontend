@@ -5,22 +5,29 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { requestDrip } from "@/lib/chain-identity/drip";
+import { profileWalletShort } from "@/components/chain-identity/ProfileFeeRequest";
 import { pinImage } from "@/lib/identity-content/publication";
 import type { Config } from "wagmi";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
 import {
+  chainGateway,
   ChainGatewayError,
   type ChainIdentity,
+  type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
 import {
   prepareProfileReplace,
   readCurrentProfile,
 } from "@/lib/chain-identity/profileSave";
 
+jest.mock("@/lib/chain-identity/drip", () => ({ requestDrip: jest.fn() }));
+let mockRule = 6;
+
 // Rule version 6: an identity pays for the changes signed for it.
 jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
   ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
-  useChainRuleVersion: () => 6,
+  useChainRuleVersion: () => mockRule,
 }));
 jest.mock("@/lib/chain-identity/profileSave", () => ({
   ...jest.requireActual("@/lib/chain-identity/profileSave"),
@@ -390,4 +397,226 @@ it("locks both image selectors and saving throughout an upload", async () => {
   fireEvent.click(screen.getByRole("checkbox", { name: /Also pin/ }));
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(prepareProfileReplace).not.toHaveBeenCalled();
+});
+
+const HELP = "Get $fake6529";
+const refreshBalance = jest.fn();
+const txId = `0x${"f1".repeat(32)}` as const;
+const owner = { ...identity, wallets: [WALLET], anchor: WALLET };
+const refused = (detail: string) =>
+  new ChainGatewayError(422, "inadmissible", "0x0305 FEE_UNCOVERED" + detail);
+
+function editing(principal = owner) {
+  return (
+    <ChainIdentityProfile
+      wallet={WALLET}
+      config={{} as Config}
+      identity={principal}
+      sessionKey={null}
+      onChanged={jest.fn()}
+      refreshFeeBalance={refreshBalance}
+    />
+  );
+}
+
+async function refusedSave() {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: null,
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockRejectedValue(refused(", detail 0"));
+  const page = render(editing());
+  const website = await screen.findByLabelText("Website");
+  await waitFor(() => expect(website).toBeEnabled());
+  fireEvent.change(website, { target: { value: "https://new.test" } });
+  const input = screen.getByLabelText("Identity picture");
+  fireEvent.change(input, { target: { files: [new File([], "preview.png")] } });
+  await screen.findByRole("button", { name: "Upload picture to IPFS" });
+  const save = screen.getByRole("button", { name: "Save details" });
+  fireEvent.click(save);
+  const request = await screen.findByRole("button", { name: HELP });
+  expect(requestDrip).not.toHaveBeenCalled();
+  return { page, input, website, request, save };
+}
+
+describe("a profile save short of wallet funds", () => {
+  beforeEach(() => {
+    mockRule = 17;
+  });
+  afterEach(() => {
+    mockRule = 6;
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("offers only an explicit balance refusal for this signing wallet", () => {
+    const shortage = refused(", detail 0: fee not covered");
+    const other = { ...owner, anchor: "0x01" as const };
+    expect(profileWalletShort(shortage, 17, owner.anchor, owner, true)).toBe(
+      true
+    );
+    expect(profileWalletShort(shortage, 17, owner.anchor, other, true)).toBe(
+      false
+    );
+    expect(profileWalletShort(shortage, 17, owner.anchor, other, false)).toBe(
+      true
+    );
+    expect(profileWalletShort(shortage, null, WALLET, owner, false)).toBe(
+      false
+    );
+    expect(profileWalletShort(shortage, 6, WALLET, owner, false)).toBe(false);
+    expect(
+      profileWalletShort(shortage, 17, WALLET, { ...owner, wallets: [] }, false)
+    ).toBe(false);
+    expect(profileWalletShort(shortage, 17, WALLET, {}, false)).toBe(false);
+    expect(
+      profileWalletShort(shortage, 17, WALLET, { wallets: [WALLET] }, true)
+    ).toBe(false);
+    for (const detail of [
+      "",
+      ", detail 1",
+      ", detail 17104896",
+      ", detail 17629184",
+    ]) {
+      expect(
+        profileWalletShort(refused(detail), 17, WALLET, owner, false)
+      ).toBe(false);
+    }
+  });
+
+  it("keeps the edits and preview through inclusion, rollback, then finality", async () => {
+    jest.mocked(requestDrip).mockResolvedValue({ kind: "sent", txId });
+    const tx = jest
+      .spyOn(chainGateway, "getTx")
+      .mockResolvedValueOnce({ status: "in_block", height: 20, block: txId })
+      .mockResolvedValueOnce({
+        status: "in_block",
+        height: 20,
+        block: `0x${"21".repeat(32)}`,
+      })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ status: "final", height: 21, block: txId });
+    const { website, input, request, save } = await refusedSave();
+    jest.useFakeTimers();
+    await act(async () => {
+      fireEvent.click(request);
+    });
+    expect(requestDrip).toHaveBeenCalledWith(
+      {},
+      WALLET,
+      expect.any(AbortSignal)
+    );
+    expect(screen.getByText(/block includes the transfer/)).toBeVisible();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(15_000);
+    });
+    expect(refreshBalance).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(15_000);
+    });
+    expect(screen.queryByText(/block includes the transfer/)).toBeNull();
+    expect(screen.getByText(/Waiting for a block/)).toBeVisible();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByText(/transfer is final/)).toBeVisible();
+    expect(tx).toHaveBeenCalledTimes(4);
+    expect(refreshBalance).toHaveBeenCalledTimes(4);
+    expect(website).toHaveValue("https://new.test");
+    expect(
+      screen.getByLabelText("Identity picture", { selector: "input" })
+    ).toBe(input);
+    expect(screen.getByRole("img", { name: "Identity picture" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Upload picture to IPFS" })
+    ).toBeVisible();
+    expect(pinImage).not.toHaveBeenCalled();
+    expect(prepareProfileReplace).toHaveBeenCalledTimes(1);
+    expect(requestDrip).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.click(save);
+    });
+    expect(prepareProfileReplace).toHaveBeenCalledTimes(2);
+    expect(requestDrip).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["already", "limited", "unavailable"] as const)(
+    "keeps the editor open on %s",
+    async (kind) => {
+      jest.mocked(requestDrip).mockResolvedValue({ kind });
+      const { website, request } = await refusedSave();
+      await act(async () => {
+        fireEvent.click(request);
+      });
+      expect(screen.queryByRole("button", { name: HELP })).toBeNull();
+      expect(document.activeElement).toHaveAttribute("role", "status");
+      expect(website).toHaveValue("https://new.test");
+      expect(requestDrip).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("leaves refusal and retry under the user's control after a declined signature", async () => {
+    jest.mocked(requestDrip).mockRejectedValue({ code: 4001 });
+    const { website, request } = await refusedSave();
+    fireEvent.click(request);
+    expect(
+      await screen.findByText(/You declined in your wallet/)
+    ).toBeVisible();
+    expect(website).toHaveValue("https://new.test");
+    expect(request).toBeEnabled();
+    expect(requestDrip).toHaveBeenCalledTimes(1);
+    expect(prepareProfileReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a network failure distinct from a wallet decline", async () => {
+    jest.mocked(requestDrip).mockRejectedValue(new TypeError("fetch failed"));
+    const { request } = await refusedSave();
+    request.focus();
+    fireEvent.click(request);
+    expect(await screen.findByText(/Something went wrong/)).toHaveFocus();
+    expect(screen.queryByText(/You declined in your wallet/)).toBeNull();
+    expect(request).toBeEnabled();
+  });
+
+  it.each<[ChainTxStatus, RegExp]>([
+    [{ status: "failed", final: false }, /Waiting for a block/],
+    [{ status: "failed", final: true }, /The transfer failed/],
+    [{ status: "final", height: 42 }, /confirm the transfer/],
+    [{ status: "pending" }, /Waiting for a block/],
+  ])("does not present %j as included", async (result, expected) => {
+    jest.mocked(requestDrip).mockResolvedValue({ kind: "sent", txId });
+    jest.spyOn(chainGateway, "getTx").mockResolvedValue(result);
+    const { request } = await refusedSave();
+    request.focus();
+    await act(async () => {
+      fireEvent.click(request);
+    });
+    expect(screen.getByText(expected)).toHaveFocus();
+    expect(screen.queryByText(/block includes the transfer/)).toBeNull();
+    expect(refreshBalance).not.toHaveBeenCalled();
+  });
+
+  it("discards a late response on an identity switch", async () => {
+    let finish!: () => void;
+    jest.mocked(requestDrip).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ kind: "sent", txId });
+        })
+    );
+    const tx = jest.spyOn(chainGateway, "getTx").mockResolvedValue(null);
+    const { page, request } = await refusedSave();
+    request.focus();
+    fireEvent.click(request);
+    expect(screen.getByText("Check your wallet.")).toHaveFocus();
+    const signal = jest.mocked(requestDrip).mock.calls[0]?.[2];
+    page.rerender(editing({ ...owner, principalId: "0x1234" }));
+    expect(signal?.aborted).toBe(true);
+    await act(async () => {
+      finish();
+    });
+    expect(tx).not.toHaveBeenCalled();
+    expect(screen.queryByText(/https:\/\/new.test/)).toBeNull();
+    expect(screen.queryByDisplayValue("https://new.test")).toBeNull();
+  });
 });
