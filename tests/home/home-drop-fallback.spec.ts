@@ -890,12 +890,14 @@ test("Desktop waits for Play artwork and returns focus to the poster control @sm
     })
   );
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  const artwork = page.locator("[data-home-artwork-column]");
+  const artwork = page.getByRole("main").locator("[data-home-artwork-column]");
   const poster = artwork.getByRole("img", {
     name: loadingTestArtwork.name,
     exact: true,
   });
-  const frame = artwork.locator("iframe");
+  const frame = page
+    .getByRole("main")
+    .locator("[data-home-artwork-column] iframe");
   const play = artwork.getByRole("button", { name: "Play artwork" });
   await expect(poster).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   await expect(play).toBeVisible();

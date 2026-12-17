@@ -294,6 +294,9 @@ provides another future result. It describes the voting result, not minting.
 - The artwork error, retry labels, Coming Up labels and loading status, and
   unavailable mint stats use the `en-US` fallback in partial `en-GB`, `de-DE`,
   `es-ES`, and `fr-FR` dictionaries.
+- In touch browsers, the Latest Drop preview in `NowMintingArtwork` still
+  shows `Tap to load` and announces `Load interactive artwork` in English.
+  The Desktop Play and Stop controls use the selected language.
 - Non-English visitors may see these short messages in English. Frontend i18n
   follow-up should add reviewed translations for `home.latestDrop.*`,
   `home.comingUp.*`, and `home.nowMinting.stats.unavailable` and check their
