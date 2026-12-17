@@ -65,12 +65,14 @@ export default function UserPageHeaderEditProfileDesktop({
         title={message("user.profileHeader.edit.open")}
         className={`aria-busy:tw-cursor-progress ${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${USER_PAGE_HEADER_TOUCH_TARGET_CLASS}`}
       >
-        <PencilIcon
-          className={
-            loading ? "tw-size-4 motion-safe:tw-animate-pulse" : "tw-size-4"
-          }
-          aria-hidden="true"
-        />
+        {loading ? (
+          <span
+            aria-hidden="true"
+            className="tw-size-4 tw-rounded-full tw-border-2 tw-border-solid tw-border-current tw-border-r-transparent motion-safe:tw-animate-spin"
+          />
+        ) : (
+          <PencilIcon className="tw-size-4" aria-hidden="true" />
+        )}
         <span>{message("user.profileHeader.edit.label")}</span>
       </Button>
       <span

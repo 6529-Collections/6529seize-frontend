@@ -39,7 +39,11 @@ it("keeps Edit usable on a failed load, discards late opens and restores focus",
   trigger.focus();
   fireEvent.click(trigger);
   expect(trigger).toHaveAttribute("aria-busy", "true");
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole("status")).toHaveTextContent("Opening the editor");
+  fireEvent.click(trigger);
   expect(await screen.findByText(/editor didn't load/)).toBeVisible();
+  expect(mockLoad).toHaveBeenCalledTimes(1);
   expect(trigger).toHaveFocus();
 
   fireEvent.click(trigger);
