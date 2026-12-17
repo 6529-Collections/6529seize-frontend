@@ -2,6 +2,7 @@
 
 import Button from "@/components/utils/button/Button";
 import { useRef, useState } from "react";
+import type ProfileEditorDialog from "./ProfileEditorDialog";
 import type { ProfileEditorProps } from "./useProfileEditor";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -22,7 +23,10 @@ export default function UserPageHeaderEditProfileDesktop({
   const locale = useBrowserLocale();
   const pending = useRef<symbol | null>(null);
   const [state, setState] = useState<
-    "idle" | "loading" | "failed" | typeof import("./ProfileEditorDialog")
+    | "idle"
+    | "loading"
+    | "failed"
+    | { readonly default: typeof ProfileEditorDialog }
   >("idle");
   const loading = state === "loading";
   const cancel = () => {

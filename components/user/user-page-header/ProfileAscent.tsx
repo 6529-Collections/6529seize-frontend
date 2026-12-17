@@ -117,7 +117,7 @@ export default function ProfileAscent({
           className={control + " tw-min-w-0 tw-flex-1 tw-px-0"}
           aria-controls={expanded ? panel : undefined}
           aria-expanded={expanded}
-          aria-description={interval}
+          aria-describedby={`${panel}-interval`}
           onClick={(event) => onOpen(event.currentTarget, pick)}
         >
           <span className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-1">
@@ -139,6 +139,9 @@ export default function ProfileAscent({
             </span>
           </span>
         </button>
+        <span hidden id={`${panel}-interval`}>
+          {interval}
+        </span>
         {move(true)}
       </div>
       {(total || pick !== level + 1 || first !== initial.first) && (

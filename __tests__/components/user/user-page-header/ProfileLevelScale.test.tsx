@@ -95,9 +95,8 @@ describe("Profile level scale", () => {
     expect(screen.getByText("1,500,000")).toBeVisible();
     const current = screen.getByRole("button", { name: /Level 60 \u2192 61/ });
     expect(current).toHaveAccessibleName(/Level 60 \u2192 61.*1,500,000 total/);
-    expect(current).toHaveAttribute(
-      "aria-description",
-      expect.stringContaining("Thresholds 1,250,000 to 1,500,000")
+    expect(current).toHaveAccessibleDescription(
+      /Thresholds 1,250,000 to 1,500,000/
     );
     fireEvent.click(current);
     const slider = screen.getByRole("slider", { name: "Choose a level" });
