@@ -4907,10 +4907,6 @@ export const EN_US_ROOT_MESSAGES = {
   "home.nowMinting.editionDetails.season": "Season",
   "home.nowMinting.editionDetails.distributionPlan": "Distribution Plan",
   "home.nowMinting.editionDetails.view": "View",
-  "home.latestDrop.error":
-    "We couldn’t load the latest artwork. Please try again.",
-  "home.latestDrop.retry": "Try again",
-  "home.latestDrop.retrying": "Trying again…",
   "home.comingUp.title": "Coming up",
   "home.comingUp.credits.withNames": "with {names}",
   "home.comingUp.credits.moreNames": "+{count} more",

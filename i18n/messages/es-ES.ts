@@ -30,6 +30,8 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.es-ES.json";
 
 export const ES_ES_MESSAGES = {
+  "desktop.home.playArtwork": "Reproducir obra",
+  "desktop.home.stopArtwork": "Detener obra",
   "rep.categories.validation.unavailable":
     "Este nombre de categoría no está disponible. Prueba con otro nombre.",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",

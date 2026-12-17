@@ -32,6 +32,8 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.fr-FR.jso
 const LOADING_LABEL = "Chargement…";
 
 export const FR_FR_MESSAGES = {
+  "desktop.home.playArtwork": "Lire l’œuvre",
+  "desktop.home.stopArtwork": "Arrêter l’œuvre",
   "rep.categories.validation.unavailable":
     "Ce nom de catégorie ne peut pas être utilisé. Essayez un autre nom.",
   "waves.drops.searchModal.result.emoji": "Émoji {shortcode}",
