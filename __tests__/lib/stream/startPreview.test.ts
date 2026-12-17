@@ -189,6 +189,13 @@ describe("readStartPreview", () => {
 
   it("does not call the art missing when the read itself fails", async () => {
     mockClient.readContract.mockRejectedValue(new Error("network"));
-    await expect(readStartPreview(start)).resolves.toMatchObject({ image: null, artStored: true });
+    await expect(readStartPreview(start)).rejects.toThrow("network");
+    expect(mockFetchFile).not.toHaveBeenCalled();
+    store({
+      [ART_ID]: { bytes: ART, mimeType: "image/png", complete: false },
+      [RECORD_ID]: { bytes: RECORD, mimeType: "application/json", complete: true },
+    });
+    await expect(readStartPreview(start)).resolves.toMatchObject({ artStored: false });
+    expect(mockFetchFile).toHaveBeenCalledTimes(1);
   });
 });

@@ -10,7 +10,7 @@ import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
 
 import { formatSpan } from "./format";
-import { saleStatus, StartSale, useStartRuns, type SaleProps } from "./ReadyToStart";
+import { saleStatus, SaleAction, useStartRuns, type SaleProps } from "./ReadyToStart";
 import { StreamIdentity } from "./StreamIdentity";
 import { StreamLoading } from "./StreamLoading";
 import { STREAM_BASE } from "./StreamNav";
@@ -112,7 +112,8 @@ function WaitingWork({ start, retain, run }: SaleProps) {
             </p>
           ) : null}
         </div>
-        {canSend ? <StartSale start={start} retain={retain} run={run} /> : <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>}
+        <SaleAction start={start} retain={retain} run={run} canSend={canSend} />
+        {canSend ? null : <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>}
       </div>
     </div>
   );

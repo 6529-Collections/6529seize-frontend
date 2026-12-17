@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import Button from "@/components/utils/button/Button";
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
-import type { PendingStart } from "@/lib/stream/startFile";
-import { publishStartedWork, startFromFile } from "@/lib/stream/startShelf";
+import { startCallOf, type PendingStart } from "@/lib/stream/startFile";
+import { publishStartedWork, recoverStart, startFromFile, type LostStart } from "@/lib/stream/startShelf";
 
 import { waitingWorkHref, workHref } from "./StreamNav";
 import { StepRunner, type Step } from "./StepRunner";
+import { StreamTxError } from "./sendStreamTx";
+import { TxStatus } from "./TxStatus";
 import { formatSpan } from "./format";
 import { usePendingStarts, useSaleTerms, useStartPreview } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
@@ -22,10 +25,11 @@ import { useStreamWallet, WalletGate } from "./WalletGate";
 const LABEL =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
-type SaleRun = { tokenId?: bigint; busy?: boolean };
+type SaleRun = { tokenId?: bigint; busy?: boolean; lost?: LostStart };
 type Retain = (start: PendingStart, run: SaleRun | null) => void;
 
-export function saleStatus(locale: SupportedLocale, run?: SaleRun): string {
+export function saleStatus(locale: SupportedLocale, run?: SaleRun): string | null {
+  if (run?.lost) return null;
   return t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish");
 }
 
@@ -61,12 +65,18 @@ function useStartSteps(start: PendingStart, retain: Retain): Step<SaleRun>[] {
       run: async (ctx, io) => {
         if (ctx.tokenId !== undefined) return false;
         if (ctx.busy) throw new Error("Waiting for the start receipt");
+        // A replacement probe must not clear the original hash or attempt another start.
+        if (ctx.lost) throw new StreamTxError("outcomeUnknown", ctx.lost.hash);
+        const target = startCallOf(start).address;
         retain(start, { busy: true });
         try {
           ctx.tokenId = await startFromFile(start, io);
           retain(start, { tokenId: ctx.tokenId });
         } catch (error) {
-          retain(start, null);
+          if (error instanceof StreamTxError && error.errorName === "outcomeUnknown" && error.hash) {
+            ctx.lost = { hash: error.hash, account: io.account, target };
+          }
+          retain(start, ctx.lost ? { lost: ctx.lost } : null);
           throw error;
         }
         return true;
@@ -91,16 +101,39 @@ function useStartSteps(start: PendingStart, retain: Retain): Step<SaleRun>[] {
   ];
 }
 
+/** Only reconcile on this press. Publishing requires another explicit action. */
+function CheckStart({ start, retain, lost }: SaleProps & { readonly lost: LostStart }) {
+  const locale = useBrowserLocale();
+  const [checking, setChecking] = useState(false);
+  const check = async () => {
+    setChecking(true);
+    try {
+      const result = await recoverStart(start, lost).catch(() => null);
+      if (result === "reverted") retain(start, null);
+      else if (result !== null) retain(start, { tokenId: result });
+    } finally {
+      setChecking(false);
+    }
+  };
+  return (
+    <div>
+      <TxStatus state={{ phase: "error", error: "outcomeUnknown", hash: lost.hash }} />
+      <Button variant="action" size="md" loading={checking} disabled={checking} onClick={check}>
+        {t(locale, "streamSepolia.retry")}
+      </Button>
+    </div>
+  );
+}
+
 /** Starts a waiting work's sale and goes to the work, where opening its edition sale is the next action. */
-export function StartSale({ start, retain, run }: SaleProps) {
+function StartSale({ start, retain, run }: SaleProps) {
   const locale = useBrowserLocale();
   const router = useRouter();
   const steps = useStartSteps(start, retain);
-  const [initial] = useState<SaleRun>(() => ({}));
   return (
     <StepRunner
       steps={steps}
-      context={run ?? initial}
+      context={{ ...run }}
       disabled={!!run?.busy}
       startLabel={t(locale, run?.tokenId === undefined ? "streamSepolia.start.button" : "streamSepolia.start.publish")}
       onFinished={(ctx) => {
@@ -109,6 +142,12 @@ export function StartSale({ start, retain, run }: SaleProps) {
       }}
     />
   );
+}
+
+export function SaleAction({ canSend, ...props }: SaleProps & { readonly canSend: boolean }) {
+  if (props.run?.lost) return <CheckStart {...props} lost={props.run.lost} />;
+  if (!canSend) return null;
+  return <div className="tw-mt-3"><StartSale {...props} /></div>;
 }
 
 function StartCard({ start, canSend, run, retain }: SaleProps & { readonly canSend: boolean }) {
@@ -143,11 +182,7 @@ function StartCard({ start, canSend, run, retain }: SaleProps & { readonly canSe
           {t(locale, "streamSepolia.saleLength", { duration: formatSpan(terms.data.duration, locale) })}
         </p>
       ) : null}
-      {canSend ? (
-        <div className="tw-mt-3">
-          <StartSale start={start} retain={retain} run={run} />
-        </div>
-      ) : null}
+      <SaleAction start={start} retain={retain} run={run} canSend={canSend} />
     </li>
   );
 }

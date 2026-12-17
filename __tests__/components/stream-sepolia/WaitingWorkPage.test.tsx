@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 
 import { ReadyToStart } from "@/components/stream-sepolia/ReadyToStart";
 import { WaitingWorkPage } from "@/components/stream-sepolia/WaitingWorkPage";
-import { publishStartedWork, startFromFile } from "@/lib/stream/startShelf";
+import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
+import { publishStartedWork, recoverStart, startFromFile } from "@/lib/stream/startShelf";
 
 afterEach(cleanup);
 
@@ -16,7 +17,13 @@ jest.mock("@/i18n/messages", () => ({ t: (_: string, key: string) => key, tRich:
 jest.mock("@/i18n/namespaces/stream-sepolia", () => ({}));
 jest.mock("@/i18n/namespaces/stream-sepolia-ipfs", () => ({}));
 jest.mock("@/components/the-memes/theMemesLayout", () => ({ THE_MEMES_GRID_CLASS_NAME: "" }));
-jest.mock("@/lib/stream/startShelf", () => ({ startFromFile: jest.fn(), publishStartedWork: jest.fn() }));
+jest.mock("@/lib/stream/startFile", () => ({ startCallOf: () => ({ address: "0x3" }) }));
+jest.mock("@/lib/stream/startShelf", () => ({ startFromFile: jest.fn(), publishStartedWork: jest.fn(), recoverStart: jest.fn() }));
+jest.mock("@/components/utils/button/Button", () => function TestButton({
+  children, onClick, disabled,
+}: { readonly children: ReactNode; readonly onClick: () => void; readonly disabled: boolean }) {
+  return <button type="button" disabled={disabled} onClick={onClick}>{children}</button>;
+});
 jest.mock("@/components/stream-sepolia/useStreamData", () => ({
   usePendingStarts: () => mockRead(),
   useStartPreview: () => ({ data: { title: "Fresh work", artStored: true } }),
@@ -29,7 +36,7 @@ jest.mock("@/components/stream-sepolia/StreamNav", () => ({
   waitingWorkHref: () => "/waiting",
   workHref: ({ tokenId }: { tokenId: bigint }) => "/works/" + tokenId.toString(),
 }));
-jest.mock("@/components/stream-sepolia/format", () => ({ formatSpan: () => "" }));
+jest.mock("@/components/stream-sepolia/format", () => ({ formatSpan: () => "", sepoliaTxUrl: (value: string) => "/tx/" + value }));
 jest.mock("@/components/stream-sepolia/WalletGate", () => ({
   useStreamWallet: () => mockWallet(),
   WalletGate: ({ children }: { children: ReactNode }) => <div>connect{children}</div>,
@@ -42,7 +49,13 @@ jest.mock("@/components/stream-sepolia/StepRunner", () => ({
   }) => (
     <button onClick={async () => {
       try {
-        for (const step of steps) await step.run(context, {});
+        const { runAfterReplacement } = jest.requireActual<typeof import("@/components/stream-sepolia/replacedRetry")>("@/components/stream-sepolia/replacedRetry");
+        for (const step of steps) {
+          await runAfterReplacement({
+            run: () => step.run(context, { account: "0x2" }),
+            isReplaced: (error) => error instanceof Error && error.message === "outcomeUnknown",
+          });
+        }
         onFinished(context);
       } catch {
         // The real runner leaves Continue available after a failed step.
@@ -73,6 +86,50 @@ it("displays missing, failed, invalid and wallet-gated starts", () => {
   rerender(<WaitingWorkPage itemHash={"0x" + "AB".repeat(32)} />);
   expect(screen.getByText("connect")).toBeInTheDocument();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it.each(["shelf", "page"])("keeps the unknown start on the %s and checks it without sending", async (surface) => {
+  const sent = "0x1234";
+  jest.mocked(startFromFile).mockRejectedValueOnce(new StreamTxError("outcomeUnknown", sent));
+  jest.mocked(recoverStart).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(8n);
+  jest.mocked(publishStartedWork).mockResolvedValue(true);
+  const view = () => surface === "shelf" ? <ReadyToStart kind="curated" /> : <WaitingWorkPage itemHash={hash} />;
+  const { rerender } = render(view());
+  fireEvent.click(screen.getByRole("button"));
+  const retry = await screen.findByText("streamSepolia.retry");
+  mockRead.mockReturnValue({ data: [] });
+  mockWallet.mockReturnValue({});
+  rerender(view());
+  expect(screen.getByText("streamSepolia.tx.error.outcomeUnknown")).toBeInTheDocument();
+  expect(screen.queryByText("streamSepolia.start.status")).toBeNull();
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(recoverStart).toHaveBeenCalledWith(pending, { hash: sent, account: "0x2", target: "0x3" });
+  mockWallet.mockReturnValue({ address: "0x2", onSepolia: true });
+  rerender(view());
+  expect(screen.getByText("streamSepolia.tx.view")).toHaveAttribute("href", "/tx/" + sent);
+  fireEvent.click(screen.getByText("streamSepolia.retry"));
+  await screen.findByText("streamSepolia.start.publish");
+  expect(publishStartedWork).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/works/8"));
+  expect(startFromFile).toHaveBeenCalledTimes(1);
+  expect(publishStartedWork).toHaveBeenCalledTimes(1);
+});
+
+it("clears a verified revert without replaying the transaction", async () => {
+  jest.mocked(startFromFile).mockRejectedValueOnce(new StreamTxError("outcomeUnknown", "0x1234"));
+  jest.mocked(recoverStart).mockResolvedValueOnce("reverted");
+  const { rerender } = render(<WaitingWorkPage itemHash={hash} />);
+  fireEvent.click(screen.getByRole("button"));
+  await screen.findByText("streamSepolia.retry");
+  mockRead.mockReturnValue({ data: [] });
+  rerender(<WaitingWorkPage itemHash={hash} />);
+  fireEvent.click(screen.getByText("streamSepolia.retry"));
+  await screen.findByText(/waiting.gone/);
+  expect(startFromFile).toHaveBeenCalledTimes(1);
+  expect(publishStartedWork).not.toHaveBeenCalled();
+  expect(screen.queryByText("streamSepolia.retry")).toBeNull();
 });
 
 it.each(["shelf", "page"])("retains only the started work for a publication retry on the %s", async (surface) => {

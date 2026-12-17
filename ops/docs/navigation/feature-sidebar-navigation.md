@@ -154,6 +154,10 @@ and links to `/transactions`. It is active on every `/transactions` page.
   the sale once the art is ready. If part of the art is missing on chain,
   the artist can finish storing it at `/stream/developers/tools/create`
   with the same file and details.
+  If the page loses track of a sale start, stay on that page. Check the
+  transaction on Etherscan and choose **Try again** to check the work
+  without sending another start. Once confirmed, choose **Publish the
+  work's details** to finish.
   If the sale starts but publishing fails, stay on the same page and choose
   **Continue**. This retries publication without starting the sale again.
   If an eligible image is too large for **On chain**, choose **On IPFS**

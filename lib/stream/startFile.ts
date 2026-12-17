@@ -238,7 +238,7 @@ export async function readStartPreview(start: Pick<PendingStart, "item" | "media
     primaryFile
       ? readVerifiedFile({ fileId: primaryFile.fileId, maxBytes: 262_144n, expectedSha256: primaryFile.sha256Hash })
       : Promise.resolve(null),
-    primaryFile ? isFileStored(primaryFile.fileId) : Promise.resolve(false),
+    primaryFile ? mediaStored(primaryFile.fileId) : Promise.resolve(false),
   ]);
   const { title, description } = recordText(record?.bytes);
   let shown = primary?.mimeType.startsWith("image/") ? primary : null;
@@ -273,11 +273,6 @@ function recordText(bytes: Uint8Array | undefined): { title: string | null; desc
   } catch {
     return { title: null, description: null };
   }
-}
-
-/** Whether every byte of a file is in the content store. A failed read counts as stored: only a clear "no" is reported. */
-async function isFileStored(fileId: Hex): Promise<boolean> {
-  return mediaStored(fileId).catch(() => true);
 }
 
 /** An Independent work waiting for a collaborator's consent, with the rate and contract the consent is for. */
