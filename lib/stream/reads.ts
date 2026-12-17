@@ -32,7 +32,7 @@ import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
 import { IPFS_BLOCK_BYTES } from "./ipfs";
 import { readIpfsWorkArt } from "./ipfsArtRead";
-import { itemHashOf, startsFromCalldata, type StartedWork } from "./item";
+import { itemHashOf, mediaMatchesItem, startsFromCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
 /** PublicNode can serve this many recent blocks in one request. */
@@ -350,14 +350,13 @@ async function readArtistWallet(artistId: bigint): Promise<Address> {
 
 /**
  * The item and media a work was minted from, read from its first start
- * transaction. A transaction that started several sales at once (a package of
- * several works sent as one batch) holds several items: `work` picks the one
- * whose hash the token stores.
+ * transaction. Calldata describes attempted calls. Even a single decoded
+ * start must match the item stored by this token and its committed media.
  */
 export async function readStartItem(
   startTx: Hex,
   curated: boolean,
-  work?: { readonly token: Address; readonly tokenId: bigint }
+  work: { readonly token: Address; readonly tokenId: bigint }
 ): Promise<StartedWork | null> {
   // The hash comes from a log, so the transaction exists: a provider that answers "not found" (or
   // EIP-4444 error code 4444) has pruned it. Asked up to three more times, after 0.4 s, 0.8 s and
@@ -366,9 +365,13 @@ export async function readStartItem(
     try {
       const tx = await getStreamClient().getTransaction({ hash: startTx });
       const starts = startsFromCalldata(tx.input, curated);
-      if (starts.length <= 1 || !work) return starts[0] ?? null;
+      if (!starts.length) return null;
       const stored = await getStreamClient().readContract({ address: work.token, abi: streamAbi, functionName: "itemHashOf", args: [work.tokenId] });
-      return starts.find((start) => itemHashOf(start.item) === stored) ?? null;
+      return starts.find(({ item, media }) => {
+        if (itemHashOf(item) !== stored) return false;
+        // Direct curated auction starts omit the media list.
+        return media.length === 0 ? curated : mediaMatchesItem(item, media);
+      }) ?? null;
     } catch (error) {
       const pruned = error instanceof TransactionNotFoundError || isPrunedHistory(error);
       if (!pruned) throw error;

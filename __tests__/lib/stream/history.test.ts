@@ -1,12 +1,13 @@
 /**
  * @jest-environment node
  */
-import { BaseError, getAbiItem, numberToHex, parseAbiItem, toEventSelector, TransactionNotFoundError, type Hex } from "viem";
+import { BaseError, encodeFunctionData, getAbiItem, multicall3Abi, numberToHex, parseAbiItem, toEventSelector, TransactionNotFoundError, type Hex } from "viem";
 
 import { getStreamInstance } from "@/lib/stream/instances";
 import { historyUnavailableSeen, HistoryUnavailableError, isPrunedHistory, unlessHistory } from "@/lib/stream/history";
 import { readStartItem, scanLogs } from "@/lib/stream/reads";
-import { contentStoreAbi } from "@/lib/stream/abis";
+import { contentStoreAbi, saleStarterAbi } from "@/lib/stream/abis";
+import { buildItem, encodeStreamMint, itemHashOf, mediaListOf, oneItemPackageRoot } from "@/lib/stream/item";
 import { startBlock as r13StartBlock } from "@/lib/stream/generated/r13/addresses";
 
 const mockGetBlockNumber = jest.fn();
@@ -50,6 +51,7 @@ beforeEach(() => {
   mockClient.getBlockNumber.mockReset();
   mockClient.getLogs.mockReset();
   mockClient.getTransaction.mockReset();
+  mockClient.readContract.mockReset();
   // A head 127 blocks past the r13 start block, so one 45,000-block scan window covers the range.
   mockClient.getBlockNumber.mockResolvedValue(r13StartBlock + 127n);
 });
@@ -170,10 +172,98 @@ describe("wide log scans on public Sepolia providers", () => {
   });
 });
 
+describe("readStartItem verifies the token's item before returning any start", () => {
+  const hash = numberToHex(91, { size: 32 });
+  const work = { token: nextAddress(), tokenId: 3n };
+  const auction = nextAddress();
+  const draft = {
+    artist: nextAddress(),
+    collectionId: 2n,
+    contentHash: numberToHex(1, { size: 32 }),
+    primaryFileId: numberToHex(2, { size: 32 }),
+    recordFileId: numberToHex(3, { size: 32 }),
+    cc0TextFileId: numberToHex(4, { size: 32 }),
+  };
+  const media = mediaListOf(draft);
+  const item = buildItem(draft);
+  const stored = itemHashOf(item);
+  const other = buildItem({ ...draft, collectionId: 4n });
+
+  function start(value = item, files = media) {
+    const request = encodeStreamMint({
+      packageRoot: oneItemPackageRoot(itemHashOf(value)),
+      item: value,
+      proof: [],
+      nonce: 1n,
+      deadline: 1_900_000_000n,
+      signature: `0x${"ab".repeat(85)}`,
+    });
+    return encodeFunctionData({ abi: saleStarterAbi, functionName: "start", args: [auction, work.token, request, files] });
+  }
+
+  function batch(...calls: Hex[]) {
+    return encodeFunctionData({
+      abi: multicall3Abi,
+      functionName: "aggregate3",
+      args: [calls.map((callData) => ({ target: getStreamInstance().addresses.saleStarter, allowFailure: false, callData }))],
+    });
+  }
+
+  it("checks a single start against the requested token and ID", async () => {
+    mockClient.getTransaction.mockResolvedValue({ input: start() });
+    mockClient.readContract.mockResolvedValue(stored);
+    await expect(readStartItem(hash, true, work)).resolves.toMatchObject({ item, media });
+    expect(mockClient.readContract).toHaveBeenCalledWith(expect.objectContaining({
+      address: work.token, functionName: "itemHashOf", args: [work.tokenId],
+    }));
+  });
+
+  it("rejects a lone nonmatching start, including inside a batch", async () => {
+    mockClient.getTransaction.mockResolvedValueOnce({ input: start(other) }).mockResolvedValueOnce({ input: batch(start(other)) });
+    mockClient.readContract.mockResolvedValue(stored);
+    await expect(readStartItem(hash, true, work)).resolves.toBeNull();
+    await expect(readStartItem(hash, true, work)).resolves.toBeNull();
+  });
+
+  it("does not read a token for unrecognized calldata", async () => {
+    mockClient.getTransaction.mockResolvedValue({ input: "0x" });
+    await expect(readStartItem(hash, true, work)).resolves.toBeNull();
+    expect(mockClient.readContract).not.toHaveBeenCalled();
+  });
+
+  it("selects the matching item and media in a package with one token read", async () => {
+    mockClient.getTransaction.mockResolvedValue({ input: batch(start(other), start()) });
+    mockClient.readContract.mockResolvedValue(stored);
+    await expect(readStartItem(hash, true, work)).resolves.toMatchObject({ item, media });
+    expect(mockClient.readContract).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a media list that differs from the matching item's commitment", async () => {
+    mockClient.getTransaction.mockResolvedValue({ input: start(item, mediaListOf({ ...draft, primaryFileId: hash })) });
+    mockClient.readContract.mockResolvedValue(stored);
+    await expect(readStartItem(hash, true, work)).resolves.toBeNull();
+  });
+
+  it("propagates a rejected token read without falling back to calldata", async () => {
+    mockClient.getTransaction.mockResolvedValue({ input: start() });
+    const failure = new Error("provider unavailable");
+    mockClient.readContract.mockRejectedValue(failure);
+    await expect(readStartItem(hash, true, work)).rejects.toBe(failure);
+    expect(mockClient.readContract).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves the history notice when item verification needs pruned data", async () => {
+    mockClient.getTransaction.mockResolvedValue({ input: start() });
+    mockClient.readContract.mockRejectedValue(pruned());
+    await expect(readStartItem(hash, true, work)).rejects.toBeInstanceOf(HistoryUnavailableError);
+    expect(mockClient.readContract).toHaveBeenCalledTimes(4);
+  });
+});
+
 describe("readStartItem on a provider that prunes history", () => {
   it("treats a start transaction the provider cannot find as pruned history, not as no item", async () => {
     mockClient.getTransaction.mockRejectedValue(new TransactionNotFoundError({ hash: `0x${"ab".repeat(32)}` as Hex }));
-    await expect(readStartItem(`0x${"ab".repeat(32)}`, true)).rejects.toBeInstanceOf(HistoryUnavailableError);
+    await expect(readStartItem(`0x${"ab".repeat(32)}`, true, { token: nextAddress(), tokenId: 1n })).rejects.toBeInstanceOf(HistoryUnavailableError);
     expect(mockClient.getTransaction).toHaveBeenCalledTimes(4);
   });
 });
