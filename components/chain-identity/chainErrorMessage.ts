@@ -107,6 +107,41 @@ const DETAIL = /\b0x[0-9a-fA-F]{4} [A-Z][A-Z0-9_]+, detail (\d+)\b/;
 const FEE_LIMIT_DETAIL = (0x100 + 13) * 0x10000;
 const FEE_KEY_DETAIL = (0x100 + 5) * 0x10000;
 
+// A provider can wrap a Ledger verification failure in a generic 4001.
+const LEDGER_MISMATCH =
+  /^(?:Details: )?Ledger: The signature doesn['’]?t match the right address\.?$/m;
+
+export function ledgerMismatchMessage(
+  locale: SupportedLocale,
+  error: unknown
+): string | null {
+  let current = error;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (
+      typeof current !== "object" ||
+      current === null ||
+      current instanceof ChainOperationError ||
+      current instanceof ChainGatewayError ||
+      current instanceof ChainRelayError
+    ) {
+      return null;
+    }
+    const { message, details, cause } = current as {
+      message?: unknown;
+      details?: unknown;
+      cause?: unknown;
+    };
+    if (
+      (typeof message === "string" && LEDGER_MISMATCH.test(message)) ||
+      (typeof details === "string" && LEDGER_MISMATCH.test(details))
+    ) {
+      return t(locale, "chainIdentity.error.ledgerMismatch");
+    }
+    current = cause;
+  }
+  return null;
+}
+
 const USER_REJECTION = /user (rejected|denied)/i;
 
 const isUserRejection = (error: unknown): boolean => {
@@ -245,6 +280,10 @@ export function chainErrorMessage(
   locale: SupportedLocale,
   error: unknown
 ): string | null {
+  const ledgerMessage = ledgerMismatchMessage(locale, error);
+  if (ledgerMessage !== null) {
+    return ledgerMessage;
+  }
   if (isUserRejection(error)) {
     return null;
   }
