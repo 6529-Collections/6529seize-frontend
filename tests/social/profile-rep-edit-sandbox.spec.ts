@@ -291,7 +291,7 @@ async function openOwnerProfile(page: Page) {
 
 // The panel also has a live region for the source of the rating.
 function contributionChange(panel: Locator) {
-  return panel.getByRole("status").and(panel.locator("output"));
+  return panel.getByRole("status").filter({ hasText: "→" });
 }
 
 function categoryPanel(page: Page) {

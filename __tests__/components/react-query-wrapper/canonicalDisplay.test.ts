@@ -37,6 +37,7 @@ it("updates the open recipient and visitor views without an outgoing write, then
     [QueryKey.CHAIN_IDENTITY, "identity-page", "history", "alice"],
     [QueryKey.CHAIN_IDENTITY, "rating-allowance", "alice"],
     [QueryKey.WAVE_POLLS, "abc"],
+    [QueryKey.DROP, "chain-poll", "drop-1"],
   ];
   const observe = (queryKey: readonly unknown[]) =>
     new QueryObserver(client, {
@@ -92,4 +93,34 @@ it("updates the open recipient and visitor views without an outgoing write, then
   unrelated();
   stop?.();
   client.clear();
+});
+
+it("retries a failed active poll read at the same root", async () => {
+  const client = new QueryClient();
+  const key = [QueryKey.DROP, "chain-poll", "drop-1"];
+  const totals = jest
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(3);
+  const off = new QueryObserver(client, {
+    queryKey: key,
+    queryFn: totals,
+    initialData: 9,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  }).subscribe(() => undefined);
+  const stop = followCanonicalDisplay(client, async () => status("bb"));
+  try {
+    await tick();
+    expect(client.getQueryState(key)?.status).toBe("error");
+    expect(client.getQueryData(key)).toBe(9);
+    await tick();
+    expect(totals).toHaveBeenCalledTimes(2);
+    expect(client.getQueryData(key)).toBe(3);
+  } finally {
+    off();
+    stop?.();
+    client.clear();
+  }
 });
