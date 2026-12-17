@@ -563,10 +563,15 @@ export const chainGateway = {
       },
     }),
 
-  getIdentityValidators: (principalId: Hex, signal?: AbortSignal) =>
+  getIdentityValidators: (
+    principalId: Hex,
+    signal?: AbortSignal,
+    at?: "head"
+  ) =>
     request<unknown>("GET", `/v1/identities/${lower(principalId)}/validators`, {
       signal,
       bare: true,
+      query: { at },
     }),
 
   getValidatorDays: (principalId: Hex, signal?: AbortSignal) =>

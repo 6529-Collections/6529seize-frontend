@@ -48,9 +48,16 @@ import ProfileHeaderRelationshipActions, {
   type ProfileModerationControls,
 } from "./ProfileHeaderRelationshipActions";
 import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
-import { ChainSinceLine } from "../identity-page/IdentityHeaderChain";
+import {
+  ChainSinceLine,
+  IdentityNetworkLinks,
+} from "../identity-page/IdentityHeaderChain";
 import IdentityHandleLinksLazy from "../identity-page/IdentityHandleLinksLazy";
-import HeaderRingSlot from "./HeaderRingSlot";
+import {
+  chainIdentityOfQuery,
+  walletsOf,
+} from "../identity-page/useIdentityChain";
+import ProfileLevelScale from "./ProfileLevelScale";
 import HeaderWebsite from "./HeaderWebsite";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
@@ -141,14 +148,11 @@ function ProfileHeaderActionColumn({
     return null;
   }
 
-  const topPaddingClass = canManageProfilePreferences
-    ? "lg:tw-pt-0"
-    : "lg:tw-pt-5";
   let visibilityClass = isApp ? "tw-hidden" : "tw-hidden lg:tw-flex";
   if (followHandle) visibilityClass = "tw-flex";
   const desktopLayoutClass = isApp
     ? ""
-    : `lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-w-auto lg:tw-flex-none lg:tw-self-start lg:tw-pb-2 lg:tw-pt-0 ${topPaddingClass}`;
+    : "lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-items-start lg:tw-justify-self-start lg:tw-pt-3";
   return (
     <div
       className={`tw-col-start-2 tw-row-start-1 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${desktopLayoutClass} ${visibilityClass}`}
@@ -230,10 +234,15 @@ function ProfileHeaderContent({
   websiteAction,
 }: ProfileHeaderContentProps) {
   const { showAbout, website } = documentContent;
+  const levelOutlet = useRef<HTMLDivElement>(null);
+  const hydrated = useHasHydrated();
+  // Observe the stats row's query without initiating another read.
+  const observation = chainIdentityOfQuery(walletsOf(profile));
+  const levelIdentity = useQuery({ ...observation, enabled: false });
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-grid-rows-[auto_auto_auto_1fr] lg:tw-gap-x-6"}`}
+        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,42%)] lg:tw-grid-rows-[auto_auto_auto_1fr_auto] lg:tw-gap-x-5 xl:tw-grid-cols-[minmax(0,1fr)_minmax(0,52%)]"}`}
       >
         <div
           className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
@@ -268,6 +277,7 @@ function ProfileHeaderContent({
                 canEdit={false}
                 mainAddress={mainAddress}
                 level={profile.level}
+                showLevel={false}
                 profileEnabledAt={profileEnabledAt}
                 metaAccessory={<ChainSinceLine profile={profile} />}
                 variant="full"
@@ -285,6 +295,10 @@ function ProfileHeaderContent({
                   ) : undefined
                 }
               />
+              <IdentityNetworkLinks
+                profile={profile}
+                handle={normalizedHandleOrWallet}
+              />
               <IdentityHandleLinksLazy profile={profile} />
             </div>
           </div>
@@ -300,7 +314,16 @@ function ProfileHeaderContent({
           />
         </div>
 
-        <HeaderRingSlot profile={profile} name={profileLabel} />
+        <ProfileLevelScale
+          key={profile.id ?? normalizedHandleOrWallet}
+          profile={profile}
+          observed={
+            hydrated && observation.enabled
+              ? (levelIdentity.data ?? null)
+              : null
+          }
+          outlet={levelOutlet}
+        />
 
         {websiteAction ? (
           <div
@@ -339,7 +362,7 @@ function ProfileHeaderContent({
         ) : null}
 
         {showAbout ? (
-          <div className="lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-self-start lg:tw-pt-4">
+          <div className="lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-self-start lg:tw-pt-2">
             <UserPageHeaderAbout
               statement={aboutStatement}
               documentText={documentContent.about}
@@ -347,17 +370,9 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        <div className="tw-mt-4 tw-flex tw-items-center sm:tw-mt-6 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-mt-4">
-          <UserPageHeaderStats
-            profile={profile}
-            handleOrWallet={normalizedHandleOrWallet}
-            followersCount={followersCount}
-          />
-        </div>
-
         {!isApp && (website || showSubscriptionStatus) ? (
           <div
-            className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-4 lg:tw-self-start lg:tw-pt-5"
+            className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-2 lg:tw-self-start lg:tw-pt-3"
             data-header-details=""
           >
             {website ? <HeaderWebsite value={website} /> : null}
@@ -369,6 +384,18 @@ function ProfileHeaderContent({
             ) : null}
           </div>
         ) : null}
+
+        <div
+          data-profile-stats=""
+          className="tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"
+        >
+          <UserPageHeaderStats
+            profile={profile}
+            handleOrWallet={normalizedHandleOrWallet}
+            followersCount={followersCount}
+          />
+          <div ref={levelOutlet} />
+        </div>
       </div>
     </div>
   );
@@ -720,7 +747,7 @@ export default function UserPageHeaderClient({
       <section
         ref={headerRef}
         aria-labelledby="profile-heading"
-        className="tw-relative tw-bg-black tw-pb-4 md:tw-pb-8"
+        className="tw-relative tw-bg-black"
       >
         <div className="tw-relative tw-w-full">
           <UserPageHeaderBanner

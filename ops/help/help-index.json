@@ -2284,6 +2284,7 @@
       ],
       "facts": [
         "Profile pages are opened from a real handle or wallet-like route target; use Network, Waves, groups, or a known handle to open the exact profile.",
+        "The profile header shows when the identity joined 6529.io. Open Network history for the onchain identity creation date and the date shown under Validator on record since, when available. Open the wallet or validator count to see the wallet list or the wallet running validators. The colored bar shows how TDH and Rep make up the score. Negative Rep reduces the score and appears without percentages. Per level shows the cost of each step. Total shows the current score for the highlighted level and thresholds for other levels. Reset chart restores the next step in Per level. Select a bar or use the arrows to see the exact cost and threshold. The white dot marks that selection. Open Explore levels to compare steps below the stats. The scale stays hidden when the figures disagree or the next threshold cannot be calculated exactly.",
         "Profile pages organize Identity, Curation, Collected, Subscriptions, Proxy, and Brain surfaces through tabs.",
         "In the mobile app, the standard app header stays above the profile banner with Search, Share page, and its usual Back or account-menu control. There is no separate profile Back overlay. Owner Edit profile and Preferences stay at the banner's top right. The profile More button sits immediately to the right of Follow or Following on desktop, mobile web, and in the app.",
         "On mobile web and in the app, the profile's Direct Message and More icon buttons share the same 36px appearance and larger touch targets.",
@@ -3442,9 +3443,7 @@
       "canonical_path": "/network/tdh",
       "related_paths": ["/network"],
       "tags": ["network", "xtdh"],
-      "source_refs": [
-        "config/nextConfig.ts"
-      ]
+      "source_refs": ["config/nextConfig.ts"]
     },
     {
       "id": "network.health",
