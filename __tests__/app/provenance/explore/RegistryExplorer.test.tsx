@@ -227,6 +227,16 @@ describe("RegistryExplorer", () => {
     );
     expect(await screen.findByText("Casey Reas")).toBeVisible();
     expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+
+    await user.paste(SUBJECT);
+    await user.click(screen.getByRole("button", { name: "Find" }));
+    await screen.findByText("The registry has no record with this subject ID.");
+    screen.getByRole("button", { name: "Back to all records" }).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
   });
 
   it("checks every record on the page and counts the results", async () => {
