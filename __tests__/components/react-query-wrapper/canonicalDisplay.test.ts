@@ -209,3 +209,115 @@ it("leaves oversized lists alone until a new visit but retries transient failure
     client.clear();
   }
 });
+
+it.each([false, true])(
+  "recovers cached activity and an old late read after a rollback (restart %s)",
+  async (restart) => {
+    const client = new QueryClient();
+    const read = jest.fn().mockResolvedValue(status("bb"));
+    const key = [QueryKey.IDENTITY_ACTIVITY, "alice"];
+    const wallet = [QueryKey.CHAIN_IDENTITY, "transactions", "held", "a"];
+    const prior = [QueryKey.CHAIN_IDENTITY, "rating-allowance", "a"];
+    const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const view = (queryKey: string[], queryFn: () => Promise<number>) =>
+      new QueryObserver(client, {
+        queryKey,
+        queryFn,
+        staleTime: 900_000,
+        gcTime: Infinity,
+        retry: false,
+      }).subscribe(() => undefined);
+    client.setQueryData(prior, 9);
+    let value = 9;
+    const current = async () => value;
+    let finish!: (n: number) => void;
+    const slow = new Promise<number>((resolve) => {
+      finish = resolve;
+    });
+    const load = jest.fn(current).mockReturnValueOnce(slow);
+    const offBalance = view(wallet, current);
+    let stop = followCanonicalDisplay(client, read);
+    let off: (() => void) | undefined;
+    let offPrior: (() => void) | undefined;
+    try {
+      await tick();
+      // This request outlives the view and finishes on the wrong block.
+      const close = view(key, load);
+      close();
+      if (restart) {
+        stop?.();
+        stop = followCanonicalDisplay(client, read);
+      }
+      value = 0;
+      read.mockResolvedValue(status("cc"));
+      await tick();
+      expect(client.getQueryData(wallet)).toBe(0);
+      finish(9);
+      await jest.advanceTimersByTimeAsync(0);
+      hidden.mockReturnValue(true);
+      off = view(key, load);
+      offPrior = view(prior, current);
+      await tick();
+      expect(client.getQueryData(key)).toBe(9);
+      expect(client.getQueryData(prior)).toBe(9);
+      read.mockRejectedValueOnce(new Error("offline"));
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event("visibilitychange"));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(client.getQueryData(key)).toBe(9);
+      await tick();
+      expect(client.getQueryData(key)).toBe(0);
+      expect(client.getQueryData(prior)).toBe(0);
+      await tick();
+      expect(load).toHaveBeenCalledTimes(2);
+    } finally {
+      hidden.mockRestore();
+      off?.();
+      offPrior?.();
+      offBalance();
+      stop?.();
+      client.clear();
+    }
+  }
+);
+
+it("does not repeat a fresh read or denied preview on the same stamp", async () => {
+  const client = new QueryClient();
+  const read = jest.fn().mockResolvedValue(status("bb"));
+  const off = new QueryObserver(client, {
+    queryKey: [QueryKey.CIC_OVERVIEW, "alice"],
+    queryFn: async () => 1,
+  }).subscribe(() => undefined);
+  const stop = followCanonicalDisplay(client, read);
+  const load = jest.fn(async () => 1);
+  const deny = jest.fn().mockRejectedValue({ status: 403 });
+  const stopNew: (() => void)[] = [];
+  try {
+    await tick();
+    stopNew.push(
+      new QueryObserver(client, {
+        queryKey: [QueryKey.PROXY_TDH, "lists", "alice", "a"],
+        queryFn: load,
+      }).subscribe(() => undefined),
+      new QueryObserver(client, {
+        queryKey: [QueryKey.DROP, "chain-wave-revision", "w"],
+        queryFn: deny,
+        retry: false,
+        meta: { sitePreview: true },
+      }).subscribe(() => undefined)
+    );
+    await tick();
+    await tick();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(deny).toHaveBeenCalledTimes(1);
+    read.mockResolvedValue(status("cc"));
+    await tick();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(deny).toHaveBeenCalledTimes(2);
+  } finally {
+    stopNew.forEach((dispose) => dispose());
+    off();
+    stop?.();
+    client.clear();
+  }
+});

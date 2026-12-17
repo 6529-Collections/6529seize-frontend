@@ -77,6 +77,17 @@ export function followCanonicalDisplay(
   let previous: string | null = null;
   let pending = false;
   const dirty = new WeakSet<Query>();
+  // A mounted sibling can observe a rollback while a fresh cached tab is
+  // closed. Remember the last stamp observed for each active query.
+  const observed = new WeakMap<Query, string>();
+  const unsubscribe = cache.subscribe((event) => {
+    if (
+      previous !== null &&
+      event.type === "updated" &&
+      event.action.type === "fetch"
+    )
+      observed.set(event.query, previous);
+  });
   const paused = () => signal.aborted || document.hidden;
   const tick = async () => {
     if (paused() || pending) return;
@@ -100,7 +111,15 @@ export function followCanonicalDisplay(
       });
       const refresh = new Set<Query>();
       for (const q of targets) {
-        if (!changed && !dirty.has(q) && !retryDisplay(q)) continue;
+        const last = observed.get(q);
+        observed.set(q, stamp);
+        if (
+          !changed &&
+          (last === stamp || (last === undefined && q.state.status === "error")) &&
+          !dirty.has(q) &&
+          !retryDisplay(q)
+        )
+          continue;
         if (q.state.fetchStatus !== "idle") {
           dirty.add(q);
           continue;
@@ -125,6 +144,7 @@ export function followCanonicalDisplay(
   document.addEventListener("visibilitychange", onResume);
   const timer = window.setInterval(() => void tick(), SAMPLE_MS);
   return () => {
+    unsubscribe();
     controller.abort();
     window.clearInterval(timer);
     document.removeEventListener("visibilitychange", onResume);
