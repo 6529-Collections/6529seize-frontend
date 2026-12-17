@@ -1,5 +1,6 @@
 "use client";
 
+import { PendingWaveChatEntries } from "@/components/chain-waves/PendingDecisionEntries";
 import { Capacitor } from "@capacitor/core";
 import { usePublicWaveFeedReady } from "@/components/waves/PublicWaveFeedReady";
 import { ChatFileDropOverlay } from "@/components/composer/ChatFileDropOverlay";
@@ -605,6 +606,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
               isVotingControlsLocked={isVotingControlsLocked}
             />
           </WaveReplyThreadsProvider>
+        )}
+        {!isDirectMessage && wave.chain_id && !replyThreadTarget && (
+          <PendingWaveChatEntries waveId={wave.id} />
         )}
         {!(isApp && editingDropId) && (
           <div

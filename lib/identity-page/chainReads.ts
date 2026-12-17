@@ -6,6 +6,7 @@ import {
   type ChainIdentity,
   type ChainIdentityControl,
 } from "@/lib/chain-identity/gateway";
+import { atValidatorHead, type ValidatorStateRead } from "./validatorHead";
 import { asNumber, asText, HEAD, lower, unitsToDecimal } from "./chainValues";
 import {
   keyAuthAtKey,
@@ -160,9 +161,9 @@ function isLiveCandidate(
 async function readWalletValidators(
   wallet: Hex,
   now: number,
-  signal?: AbortSignal
+  read: ValidatorStateRead
 ): Promise<IdentityValidator[]> {
-  const auth = await chainGateway.getState(validatorAuthKey(wallet), signal);
+  const auth = await read(validatorAuthKey(wallet));
   if (!isLiveCandidate(auth.valueFields, now)) {
     return [];
   }
@@ -170,18 +171,18 @@ async function readWalletValidators(
   const indexes = Array.from({ length: Math.min(listed, 32) }, (_, i) => i);
   const keys = await Promise.all(
     indexes.map(async (index) => {
-      const at = await chainGateway.getState(
-        keyAuthAtKey(wallet, index),
-        signal
-      );
+      const at = await read(keyAuthAtKey(wallet, index));
       const keyId = asText(at.valueFields?.["keyId"]);
       if (!keyId) {
-        return null;
+        throw new Error("Missing listed validator key");
       }
-      const key = await chainGateway.getState(keyAuthKey(keyId), signal);
+      const key = await read(keyAuthKey(keyId));
       const fields = key.valueFields;
       const code = validatorCode(fields?.["pubkey"]);
-      if (!fields || !code || asNumber(fields["status"]) !== KEY_NAMED) {
+      if (!fields || !code || asNumber(fields["status"]) === null) {
+        throw new Error("Missing validator key state");
+      }
+      if (asNumber(fields["status"]) !== KEY_NAMED) {
         return null;
       }
       const share = asNumber(fields["share"]) ?? 0;
@@ -208,8 +209,14 @@ export async function readIdentityValidators(
   signal?: AbortSignal,
   now: number = Date.now()
 ): Promise<IdentityValidators> {
-  const perWallet = await Promise.all(
-    identity.wallets.map((wallet) => readWalletValidators(wallet, now, signal))
+  const perWallet = await atValidatorHead(
+    (read) =>
+      Promise.all(
+        identity.wallets.map((wallet) =>
+          readWalletValidators(wallet, now, read)
+        )
+      ),
+    signal
   );
   const validators = perWallet.flat();
   const withValidators = [...new Set(validators.map((v) => v.wallet))];

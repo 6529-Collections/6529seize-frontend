@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { formatInteger } from "@/i18n/format";
-import { useRef, useCallback, useId, useState, type ReactNode } from "react";
+import { useRef, useId, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import {
   CHAIN_HINT_CLASS,
@@ -23,6 +23,7 @@ import {
   checkRecipient,
   grantLimitText,
   prepareGrant,
+  type ProfileRecipient,
   type Until,
 } from "./grantFormChecks";
 import {
@@ -31,8 +32,7 @@ import {
   readScopeObject,
 } from "@/lib/chain-ptdh/grantReads";
 import {
-  PTDH_SCOPE_KINDS_FIRST,
-  PTDH_SCOPE_KINDS_MORE,
+  PTDH_SCOPE_KINDS,
   dateOfDay,
   objectRefOf,
   recipientOf,
@@ -62,8 +62,10 @@ export default function ProxyTdhGrantForm({
   principalId,
   wallet,
   write,
+  profileRecipient,
   onClose,
 }: {
+  readonly profileRecipient?: ProfileRecipient | undefined;
   readonly locale: SupportedLocale;
   readonly principalId: Hex;
   /** The connected wallet of the identity, which signs. */
@@ -72,13 +74,8 @@ export default function ProxyTdhGrantForm({
   readonly onClose: () => void;
 }) {
   const formId = useId();
-  const [toText, setToText] = useState("");
+  const [toText, setToText] = useState(profileRecipient?.handle ?? "");
   const [kind, setKind] = useState<PtdhScopeKind | null>(null);
-  const [more, setMore] = useState(false);
-  const firstExtra = useCallback(
-    (input: HTMLInputElement | null) => input?.focus(),
-    []
-  );
   const recipientInput = useRef<HTMLInputElement>(null);
 
   const [objectText, setObjectText] = useState("");
@@ -142,7 +139,8 @@ export default function ProxyTdhGrantForm({
     locale,
     named,
     recipient,
-    known
+    known,
+    profileRecipient
   );
   const { objectId, objectNote } = checkObject(
     locale,
@@ -170,6 +168,7 @@ export default function ProxyTdhGrantForm({
     }
     const chosen = {
       scope,
+      profileRecipient,
       amount: amountValue,
       endDay,
       holder,
@@ -182,9 +181,6 @@ export default function ProxyTdhGrantForm({
     write.start(GRANT_TARGET, (signer) => prepareGrant(locale, signer, chosen));
   };
 
-  const kinds = more
-    ? [...PTDH_SCOPE_KINDS_FIRST, ...PTDH_SCOPE_KINDS_MORE]
-    : PTDH_SCOPE_KINDS_FIRST;
   const ids = {
     to: `${formId}-to`,
     toNote: `${formId}-to-note`,
@@ -222,6 +218,7 @@ export default function ProxyTdhGrantForm({
               id={ids.to}
               className={CHAIN_INPUT_CLASS}
               value={toText}
+              readOnly={profileRecipient !== undefined}
               placeholder={t(locale, "proxyTdh.grant.toPlaceholder")}
               autoComplete="off"
               spellCheck={false}
@@ -231,7 +228,7 @@ export default function ProxyTdhGrantForm({
             <p id={ids.toNote} className={CHAIN_HINT_CLASS} aria-live="polite">
               {toNote}
             </p>
-            {read?.instead !== undefined && (
+            {!profileRecipient && read?.instead !== undefined && (
               <button
                 type="button"
                 className="tw-mt-1.5 tw-min-h-6 tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
@@ -250,7 +247,7 @@ export default function ProxyTdhGrantForm({
               {t(locale, "proxyTdh.grant.for")}
             </legend>
             <div className="tw-flex tw-flex-wrap tw-gap-2">
-              {kinds.map((choice) => (
+              {PTDH_SCOPE_KINDS.map((choice) => (
                 <label
                   key={choice}
                   className="tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-200"
@@ -259,27 +256,18 @@ export default function ProxyTdhGrantForm({
                     type="radio"
                     name={`${formId}-kind`}
                     value={choice}
-                    ref={
-                      choice === PTDH_SCOPE_KINDS_MORE[0]
-                        ? firstExtra
+                    checked={kind === choice}
+                    aria-describedby={
+                      choice === "everything" && kind === choice
+                        ? formId + "-everything"
                         : undefined
                     }
-                    checked={kind === choice}
                     onChange={() => setKind(choice)}
                   />
                   {t(locale, `proxyTdh.grant.kind.${choice}`)}
                 </label>
               ))}
             </div>
-            {!more && (
-              <button
-                type="button"
-                className="tw-mt-2 tw-min-h-6 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-medium tw-text-primary-400 hover:tw-text-primary-300"
-                onClick={() => setMore(true)}
-              >
-                {t(locale, "proxyTdh.grant.more")}
-              </button>
-            )}
             {objectKind !== null && (
               <div className="tw-mt-3">
                 <label htmlFor={ids.object} className={CHAIN_LABEL_CLASS}>
@@ -319,6 +307,7 @@ export default function ProxyTdhGrantForm({
             {kind === "everything" && (
               <div
                 role="note"
+                id={formId + "-everything"}
                 className="tw-mt-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500/40 tw-bg-amber-500/10 tw-p-3"
               >
                 <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-amber-200">

@@ -18,22 +18,27 @@ import { preserveAuthenticatedPollVote } from "@/helpers/waves/poll-vote-reconci
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   usePollClosedByMove,
+  useChainWavesActive,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
-import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
+import { refreshLinkedPoll } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { t } from "@/i18n/messages";
-import { voteDropPollV2 } from "@/services/api/wave-drops-v2-api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchDropV2ById,
+  voteDropPollV2,
+} from "@/services/api/wave-drops-v2-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type SyntheticEvent,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { useNearViewport } from "@/hooks/useNearViewport";
+import { useUpdatedVoteStatus } from "./useUpdatedVoteStatus";
 import {
   POLL_CARD_CLASS_NAME,
   POLL_FOOTER_CLASS_NAME,
@@ -143,51 +148,6 @@ const getLocalPoll = (
   );
 };
 
-const UPDATED_VOTE_STATUS_DURATION_MS = 2500;
-
-const useUpdatedVoteStatus = () => {
-  const showUpdatedTimeoutRef = useRef<ReturnType<
-    typeof globalThis.setTimeout
-  > | null>(null);
-  const [showUpdated, setShowUpdated] = useState(false);
-
-  const flashUpdatedVoteStatus = useCallback(() => {
-    setShowUpdated(true);
-
-    if (showUpdatedTimeoutRef.current) {
-      globalThis.clearTimeout(showUpdatedTimeoutRef.current);
-    }
-
-    showUpdatedTimeoutRef.current = globalThis.setTimeout(() => {
-      setShowUpdated(false);
-      showUpdatedTimeoutRef.current = null;
-    }, UPDATED_VOTE_STATUS_DURATION_MS);
-  }, []);
-
-  const clearUpdatedVoteStatus = useCallback(() => {
-    if (showUpdatedTimeoutRef.current) {
-      globalThis.clearTimeout(showUpdatedTimeoutRef.current);
-      showUpdatedTimeoutRef.current = null;
-    }
-
-    setShowUpdated(false);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (showUpdatedTimeoutRef.current) {
-        globalThis.clearTimeout(showUpdatedTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  return {
-    clearUpdatedVoteStatus,
-    flashUpdatedVoteStatus,
-    showUpdated,
-  };
-};
-
 export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
@@ -200,7 +160,29 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   const [localPollOverride, setLocalPollOverride] =
     useState<LocalPollOverride | null>(null);
   const localPoll = getLocalPoll(localPollOverride, drop.poll);
-  const shownPoll = localPoll ?? drop.poll;
+  const live = useChainWavesActive();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const nearViewport = useNearViewport(cardRef, "200px 0px");
+  const totals = useQuery({
+    queryKey: [
+      QueryKey.DROP,
+      "chain-poll",
+      drop.id,
+      connectedProfile?.id,
+      activeProfileProxy?.id,
+    ],
+    queryFn: async ({ signal }) =>
+      (await fetchDropV2ById(drop.id, signal)).poll ?? null,
+    enabled: live && nearViewport && !!drop.poll && !drop.id.startsWith("temp-"),
+    retry: false,
+  });
+  // The site controls eligibility. Only replace counts for the same poll.
+  const shownPoll = useMemo(() => {
+    const base = localPoll ?? drop.poll;
+    const fresh = totals.data;
+    if (!live || !base || base.id !== fresh?.id) return base;
+    return { ...base, options: fresh.options };
+  }, [live, localPoll, drop.poll, totals.data]);
   // A poll still open when its wave moved was closed then on the 6529
   // Network, whatever 6529.io's copy says: it shows as closed at the freeze.
   const closedByMoveMs = usePollClosedByMove(shownPoll, drop.created_at);
@@ -277,6 +259,13 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
       );
       const refresh = () =>
         Promise.all([
+          ...(chainWriters
+            ? [
+                queryClient.invalidateQueries({
+                  queryKey: [QueryKey.DROP, "chain-poll", drop.id],
+                }),
+              ]
+            : []),
           queryClient.invalidateQueries({
             queryKey: [QueryKey.DROP_POLL_VOTERS],
           }),
@@ -284,10 +273,9 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
             queryKey: [QueryKey.WAVE_POLLS],
           }),
         ]);
-      // On the 6529 Network, 6529.io's index shows the ballot once it has
-      // read the block; a refetch now would show the old counts.
+      // Read counts immediately. Attribution may follow later.
       if (chainWriters) {
-        scheduleIndexRefresh(refresh);
+        refreshLinkedPoll(refresh);
       } else {
         refresh().catch(() => undefined);
       }
@@ -540,6 +528,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   return (
     <div
       role="presentation"
+      ref={cardRef}
       className={POLL_CARD_CLASS_NAME}
       onClick={stopPollEventPropagation}
       onKeyDown={stopPollEventPropagation}

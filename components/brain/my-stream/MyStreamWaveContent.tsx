@@ -1,5 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
+import { useWaveRegistration } from "./useWaveRegistration";
+import { isChainId } from "@/helpers/chain-id.helpers";
+import CompletedWaveNotice from "@/components/chain-waves/CompletedWaveNotice";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getWaveSubmissionButtonLabelOverrideFromMetadata } from "@/helpers/waves/wave-metadata.helpers";
@@ -51,8 +54,6 @@ import {
   useWaveOutcomeVisibility,
   useWaveSubmissionButtonLabelOverride,
 } from "@/hooks/waves/useWaveMetadata";
-import { useMyStream } from "@/contexts/wave/MyStreamContext";
-import { useWaveEligibility } from "@/contexts/wave/WaveEligibilityContext";
 import { createBreakpoint } from "react-use";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useWaveViewMode } from "@/hooks/useWaveViewMode";
@@ -60,7 +61,6 @@ import { useWave } from "@/hooks/useWave";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { getDropQueryKey } from "@/services/api/drop-api";
-import { markMobileLaunchStep } from "@/utils/monitoring/mobileLaunchTiming";
 import { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
 import {
   resolveWaveSubmissionExperience,
@@ -86,7 +86,6 @@ import {
   getChatSubmitDropRestrictionMessage,
   getMemesHeaderDropActionState,
 } from "./waveDropAction.helpers";
-import { getWaveReplyEligibility } from "@/helpers/waves/wave-chat-replies.helpers";
 import ChainCatchingUpNotice from "@/components/chain-waves/ChainCatchingUpNotice";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import ViewsBelowNotice from "./layout/ViewsBelowNotice";
@@ -133,21 +132,20 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     consumeSubmissionRulesFocus,
   } = useHeaderContext();
   const contentRef = useRef<HTMLDivElement>(null);
-  const {
-    registerWave,
-    serverFeedSeed: { completeInitialRegistration },
-  } = useMyStream();
-  const { updateEligibility } = useWaveEligibility();
   // MyStreamWave runs the wave's query, above the wave's move scope.
-  const { data: wave, isError, isFetching, isFetchedAfterMount, refetch } =
-    useMyStreamWaveQuery();
+  const {
+    data: wave,
+    isError,
+    isFetching,
+    isFetchedAfterMount,
+    refetch,
+  } = useMyStreamWaveQuery();
   const submissionTarget = useCompetitionSubmissionWave(wave, !competitionOnly);
   const submissionWave = submissionTarget.wave ?? wave;
   useMainStageTabPrefetch(
     submissionWave,
     !competitionOnly && !isCompetitionPathname(pathname)
   );
-  const metadataWaveId = wave?.id;
   useWaveContentTabRegistration(wave, competitionOnly);
   const defaultNavigation = useDefaultCompetitionNavigation(
     wave,
@@ -155,35 +153,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   );
   useCompetitionEvents(waveId, !competitionOnly);
 
-  useEffect(() => {
-    registerWave(waveId, true);
-    completeInitialRegistration(waveId);
-  }, [completeInitialRegistration, registerWave, waveId]);
-
-  useEffect(() => {
-    if (!metadataWaveId) {
-      return;
-    }
-
-    markMobileLaunchStep("wave_metadata_loaded");
-  }, [metadataWaveId]);
-
-  useEffect(() => {
-    if (!wave) {
-      return;
-    }
-
-    updateEligibility(wave.id, {
-      authenticated_user_eligible_to_chat:
-        wave.chat.authenticated_user_eligible,
-      authenticated_user_eligible_to_reply: getWaveReplyEligibility(wave.chat),
-      authenticated_user_eligible_to_vote:
-        wave.voting.authenticated_user_eligible,
-      authenticated_user_eligible_to_participate:
-        wave.participation.authenticated_user_eligible,
-      authenticated_user_admin: wave.wave.authenticated_user_eligible_for_admin,
-    });
-  }, [updateEligibility, wave]);
+  useWaveRegistration(waveId, wave);
 
   // Create a stable key for proper remounting
   const stableWaveKey = `wave-${waveId}`;
@@ -607,7 +577,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
   // Early return if no wave data - all hooks must be called before this
   if (!wave) {
-    return (
+    const pending = (
       <MyStreamWavePending
         waveId={waveId}
         isError={isError && !isFetching}
@@ -615,6 +585,20 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
       >
         {isCompetitionPathname(pathname) ? competitionContent : undefined}
       </MyStreamWavePending>
+    );
+    return pathname.startsWith("/waves/") &&
+      isChainId(waveId) &&
+      !isCompetitionPathname(pathname) ? (
+      <CompletedWaveNotice
+        key={waveId}
+        waveId={waveId.toLowerCase()}
+        chainId={waveId.toLowerCase()}
+        missing
+        fallback={pending}
+        refresh={refetch}
+      />
+    ) : (
+      pending
     );
   }
 
@@ -744,6 +728,14 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
         {!isDm && (
           <div ref={noticeRef} className="tw-flow-root tw-shrink-0">
+            {wave.chain_id && isChainId(wave.chain_id) && !isError && (
+              <CompletedWaveNotice
+                key={wave.id}
+                waveId={wave.id}
+                chainId={wave.chain_id.toLowerCase()}
+                refresh={refetch}
+              />
+            )}
             <ChainCatchingUpNotice className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4" />
             <WavesMoveNotice
               className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4"

@@ -1,5 +1,6 @@
 "use client";
 
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import React, { useCallback } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -136,7 +137,14 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
       className="tw-space-y-4 tw-overflow-y-auto tw-px-2 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 hover:tw-scrollbar-thumb-iron-300 sm:tw-px-4 lg:tw-space-y-6"
       style={leaderboardViewStyle}
     >
-      {content}
+      {wave.chain_id && (
+        <PendingDecisionEntries
+          waveId={wave.id}
+          listed={drops}
+          empty={drops.length === 0 ? content : null}
+        />
+      )}
+      {(!wave.chain_id || drops.length > 0) && content}
     </div>
   );
 };

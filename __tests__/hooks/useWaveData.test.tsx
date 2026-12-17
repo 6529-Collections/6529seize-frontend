@@ -34,6 +34,21 @@ beforeEach(() => {
 });
 
 describe("useWaveData", () => {
+  it.each([401, 403, 404])(
+    "hides stale content after HTTP %s on refresh",
+    (status) => {
+      jest
+        .mocked(useQuery)
+        .mockReturnValue({
+          isError: true,
+          error: { status },
+          data: { id: "1" },
+        } as unknown as ReturnType<typeof useQuery>);
+      const { result } = renderHook(() => useWaveData({ waveId: "1" }));
+      expect(result.current.data).toBeUndefined();
+      expect(result.current.isError).toBe(true);
+    }
+  );
   it("uses the shared wave key and always preserves HTTP status", async () => {
     mockFetch.mockResolvedValue({ id: "1" });
     renderHook(() => useWaveData({ waveId: "1", refetchInterval: 1000 }));
@@ -48,6 +63,7 @@ describe("useWaveData", () => {
     expect(mockFetch).toHaveBeenCalledWith({
       endpoint: "waves/1",
       errorMode: "structured",
+      cache: "no-store",
     });
   });
 

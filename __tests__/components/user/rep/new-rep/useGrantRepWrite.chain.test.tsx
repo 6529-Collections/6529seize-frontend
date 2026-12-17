@@ -17,7 +17,7 @@ jest.mock("@/lib/chain-waves/optimistic", () => ({
   scheduleIndexRefresh: jest.fn(),
 }));
 
-const NOTE = "Final in a few minutes. It shows up here once it's final.";
+const NOTE = "In a block, not final yet";
 const profile = { id: "p1", handle: "rated_one", query: "rated_one" };
 const wrapper = ({ children }: { children: ReactNode }) => (
   <AuthContext.Provider value={{ requestAuth: jest.fn() } as never}>
@@ -28,7 +28,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 beforeEach(() => jest.clearAllMocks());
 
 describe("a REP or NIC rating on the 6529 Network", () => {
-  it("says it is updated, with the note that the lists show it once final", () => {
+  it("says it is updated, without claiming finality", () => {
     expect(ratingSavedToast("en-US", "NIC updated.", true)).toEqual({
       type: "success",
       title: "NIC updated.",
@@ -41,13 +41,13 @@ describe("a REP or NIC rating on the 6529 Network", () => {
     });
   });
 
-  it("refreshes 6529.io's REP and NIC once final, and 6529.io's own write at once", async () => {
+  it("refreshes network and site ratings immediately", async () => {
     const refresh = jest.fn(async () => undefined);
     await refreshRatings(true, refresh);
-    expect(refresh).not.toHaveBeenCalled();
-    expect(scheduleIndexRefresh).toHaveBeenCalledWith(refresh);
-    await refreshRatings(false, refresh);
     expect(refresh).toHaveBeenCalledTimes(1);
+    expect(scheduleIndexRefresh).not.toHaveBeenCalled();
+    await refreshRatings(false, refresh);
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it("gives the grant REP form the same toast and refresh", async () => {
@@ -62,7 +62,7 @@ describe("a REP or NIC rating on the 6529 Network", () => {
     });
     const refresh = jest.fn(async () => undefined);
     await result.current.refresh(refresh);
-    expect(refresh).not.toHaveBeenCalled();
-    expect(scheduleIndexRefresh).toHaveBeenCalledWith(refresh);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(scheduleIndexRefresh).not.toHaveBeenCalled();
   });
 });

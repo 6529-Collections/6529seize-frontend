@@ -469,17 +469,17 @@ describe("a record from the chain alone", () => {
           .mockResolvedValue(bare);
         const client = newClient();
         render(screenFor(TX_ID, client));
-        for (let i = 0; i < 4; i += 1) {
+        for (let i = 0; i < 3; i += 1) {
           await tick();
         }
+        expect(await screen.findByText(/node did not find/)).toBeInTheDocument();
         expect(readTx).toHaveBeenCalledTimes(4);
         expect(screen.queryByText(ON_THEIR_WAY)).not.toBeInTheDocument();
 
-        // Read again, as when the person comes back to the page.
-        await act(async () => {
-          await client.refetchQueries();
-        });
+        // The same page now asks again after a missing transaction.
+        await tick();
         expect(await screen.findByText(ON_THEIR_WAY)).toBeInTheDocument();
+        expect(readTx).toHaveBeenCalledTimes(5);
         for (let i = 0; i < 8; i += 1) {
           await tick();
         }
@@ -604,6 +604,7 @@ describe("a record from the chain alone", () => {
       const failed = (final: boolean): ChainTxRead =>
         ({
           ...chainRead("failed", 0x0701, {
+            final,
             result: {
               code: "0x2702",
               name: "OVER_RATING_BUDGET",
@@ -611,7 +612,8 @@ describe("a record from the chain alone", () => {
               feePaid: "410000000000000",
             },
           }),
-          heights: { ...HEIGHTS, finalizedHeight: final ? 59_000 : 58_990 },
+          // A height on its own cannot confirm a particular block.
+          heights: { ...HEIGHTS, finalizedHeight: 59_000 },
         }) as ChainTxRead;
       readTx
         .mockResolvedValueOnce(failed(false))

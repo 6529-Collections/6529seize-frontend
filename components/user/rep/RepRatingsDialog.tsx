@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import { AuthContext } from "@/components/auth/Auth";
 import ProfileAvatar, {
   ProfileBadgeSize,
@@ -150,6 +151,9 @@ function RecipientRatings({
 
   return (
     <div className="tw-px-4 tw-pb-6 sm:tw-px-6">
+      <RatingDisplaySource
+        identity={`profiles/${encodeURIComponent(recipient.identity.toLowerCase())}/rep/ratings/received`}
+      />
       <RatingLoadState loading={loading} error={error} retry={retry} />
       {!loading && !error && (
         <>
@@ -289,6 +293,7 @@ export default function RepRatingsDialog({
         },
         signal,
       }),
+    staleTime: 0,
     initialPageParam: 1,
     getNextPageParam: (page) => (page.next ? page.page + 1 : undefined),
   });
@@ -337,6 +342,11 @@ export default function RepRatingsDialog({
           hidden={selection !== null}
           className="tw-min-h-24 tw-px-4 tw-pb-6 sm:tw-px-6"
         >
+          {isOpen && (
+            <RatingDisplaySource
+              identity={`profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`}
+            />
+          )}
           {category && (
             <p className="tw-break-words tw-text-sm tw-font-semibold tw-text-iron-100">
               {category}
