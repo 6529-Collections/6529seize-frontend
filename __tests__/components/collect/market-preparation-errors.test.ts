@@ -26,6 +26,10 @@ const cases: readonly [unknown, MessageKey][] = [
   [apiError(503, "PROVIDER_UNAVAILABLE"), "collect.error.prepareService"],
   [apiError(502, "UNKNOWN_CODE"), "collect.error.prepareService"],
   [apiError(400), "collect.error.prepareDetails"],
+  [
+    apiError(409, "OFFER_EXPIRY_TOO_SOON"),
+    "collect.expiry.invalid.offerTooSoon",
+  ],
   [apiError(409, "AMOUNT_MISMATCH"), "collect.error.prepareTerms"],
   [apiError(409, "UNSUPPORTED_ZONE", true), "collect.error.prepareUnsupported"],
   [

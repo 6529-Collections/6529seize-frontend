@@ -211,7 +211,7 @@ it("blocks a custom expiry that became too soon while the form stayed open", () 
   const now = Date.UTC(2026, 8, 12, 12, 0);
   const clock = jest.spyOn(Date, "now").mockReturnValue(now);
   try {
-    const expiryDateTime = formatCollectCustomExpiryInput(now + 6 * 60_000);
+    const expiryDateTime = formatCollectCustomExpiryInput(now + 61 * 60_000);
     render(
       <CollectTradeForm
         {...p}
@@ -232,7 +232,7 @@ it("blocks a custom expiry that became too soon while the form stayed open", () 
       "true"
     );
     expect(
-      screen.getByText("Choose an expiry at least 5 minutes from now.")
+      screen.getByText("Choose an offer expiry at least 1 hour from now.")
     ).toBeInTheDocument();
   } finally {
     clock.mockRestore();

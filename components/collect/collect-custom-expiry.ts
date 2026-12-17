@@ -1,12 +1,18 @@
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
-const MIN_DURATION_SECONDS = 300;
-// The backend uses the latest block's timestamp and allows five minutes through
-// thirty days. Its accepted block can lag wall time by up to two minutes.
+const MIN_OFFER_SECONDS = 3600;
+const MIN_LISTING_SECONDS = 300;
+// The backend uses the latest block's timestamp and allows up to thirty days.
+// Its accepted block can lag wall time by up to two minutes.
 const MAX_DURATION_SECONDS = 30 * 86_400 - 120;
 
-type CollectCustomExpiryIssue = "invalid" | "ambiguous" | "tooSoon" | "tooLate";
+type CollectCustomExpiryIssue =
+  | "invalid"
+  | "ambiguous"
+  | "tooSoon"
+  | "offerTooSoon"
+  | "tooLate";
 
 type CollectCustomExpiryResult =
   | { readonly issue: null; readonly expiresAt: number }
@@ -46,7 +52,8 @@ function isAmbiguousLocalTime(date: Date, input: string): boolean {
 /** Resolve once on preparation; refresh must preserve this exact Unix-seconds expiry. */
 export function resolveCollectCustomExpiry(
   input: string,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  action: "list" | "offer" = "list"
 ): CollectCustomExpiryResult {
   if (
     !Number.isSafeInteger(nowMs) ||
@@ -75,7 +82,10 @@ export function resolveCollectCustomExpiry(
   }
   const expiresAt = timestamp / 1000;
   const nowSeconds = Math.floor(nowMs / 1000);
-  if (expiresAt < nowSeconds + MIN_DURATION_SECONDS) {
+  if (action === "offer" && expiresAt < nowSeconds + MIN_OFFER_SECONDS) {
+    return { issue: "offerTooSoon", expiresAt: null };
+  }
+  if (expiresAt < nowSeconds + MIN_LISTING_SECONDS) {
     return { issue: "tooSoon", expiresAt: null };
   }
   if (expiresAt > nowSeconds + MAX_DURATION_SECONDS) {

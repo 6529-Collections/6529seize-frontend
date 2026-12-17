@@ -52,7 +52,7 @@ export function validateCollectTrade(
     return "price";
   if (
     (action === "list" || action === "offer") &&
-    resolveCollectOrderExpiry(draft) === null
+    resolveCollectOrderExpiry(draft, action) === null
   )
     return "expiry";
   if (
