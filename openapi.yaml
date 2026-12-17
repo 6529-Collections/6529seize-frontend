@@ -11101,6 +11101,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDropsPage"
   /drops/{dropId}:
+    get:
+      tags:
+        - Drops
+      summary: Get drop by ID.
+      deprecated: true
+      description: Deprecated. Use GET /v2/drops/{id} instead.
+      operationId: getDropById
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/get-drop-by-id.handler"
+          name: handleGetDropById
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiDrop"
+        "404":
+          description: Drop not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     post:
       tags:
         - Drops
