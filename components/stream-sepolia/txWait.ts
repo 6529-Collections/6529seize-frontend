@@ -80,7 +80,18 @@ async function sentTransactionOf(
   const seen = await client.getTransaction({ hash }).catch(() => null);
   if (seen) return { nonce: seen.nonce, feeCap: seen.maxFeePerGas ?? seen.gasPrice ?? null };
   // A transaction whose fee is too low may never reach the site's node; the wallet still knows it.
-  return (await fromWallet?.(hash).catch(() => null)) ?? null;
+  if (!fromWallet) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), READ_RETRY_MS);
+  });
+  try {
+    return await Promise.race([fromWallet(hash), deadline]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** The receipt, asked for a few times: a nonce read can be ahead of the receipt read on a load-balanced RPC. */

@@ -52,6 +52,25 @@ function wait(
 }
 
 describe("waitForOutcome", () => {
+  it("keeps polling for the receipt when the wallet never answers its lookup", async () => {
+    jest.useFakeTimers();
+    try {
+      const reads = client({
+        getTransaction: jest.fn().mockRejectedValue(new Error("not seen")),
+        waitForTransactionReceipt: jest.fn().mockRejectedValueOnce(timeout()).mockResolvedValueOnce(receiptOf(HASH)),
+      });
+      const fromWallet = jest.fn(() => new Promise<null>(() => {}));
+      const { outcome } = wait(reads, { fromWallet });
+      await jest.advanceTimersByTimeAsync(3000);
+      await expect(outcome).resolves.toEqual({ receipt: receiptOf(HASH), hash: HASH });
+      expect(fromWallet).toHaveBeenCalledTimes(1);
+      expect(reads.waitForTransactionReceipt).toHaveBeenCalledTimes(2);
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("resolves with the receipt of a transaction that was included", async () => {
     const reads = client({ waitForTransactionReceipt: jest.fn(() => Promise.resolve(receiptOf(HASH))) });
     await expect(wait(reads).outcome).resolves.toEqual({ receipt: receiptOf(HASH), hash: HASH });

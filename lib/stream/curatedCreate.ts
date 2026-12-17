@@ -37,6 +37,7 @@ import { assertContentReleased, mintedTokenFromItem } from "./contentRelease";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { splitDraft, type Collaborator } from "./collaborators";
 import { getStreamInstance, streamSigningDomains } from "./instances";
+import { mediaStored } from "./mediaStored";
 import {
   buildItem,
   encodeEditionOpenData,
@@ -69,6 +70,8 @@ export interface CuratedWorkContext {
    * bytes, and the artist links this address once the sale has started.
    */
   readonly artUri?: string | undefined;
+  /** A package read from chain has no local storage selection. */
+  readonly fromStoredPackage?: boolean;
   readonly record: StoredFile;
   /** The instance's shared test collection, or null until it is created (once, by the first run). */
   collectionId: bigint | null;
@@ -690,6 +693,7 @@ export async function completeCuratedRecord(context: CuratedWorkContext, io: Cre
     );
     sent = true;
   }
+  if (context.artUri) return sent;
   // Read again: someone may have completed it in between.
   const completable =
     !(await readFacts(tokenId)).onChainComplete &&
@@ -702,7 +706,14 @@ export async function completeCuratedRecord(context: CuratedWorkContext, io: Cre
         account: io.account,
       })
       .then(() => true)
-      .catch((error: unknown) => (isContractRevert(error) ? false : Promise.reject(error))));
+      .catch(async (error: unknown) => {
+        if (!isContractRevert(error)) throw error;
+        const latest = await readFacts(tokenId);
+        if (latest.onChainComplete) return false;
+        const primary = mediaList[0];
+        if (context.fromStoredPackage && latest.opened && primary && !(await mediaStored(primary.fileId))) return false;
+        throw error;
+      }));
   if (completable) {
     await io.send(
       streamTx({

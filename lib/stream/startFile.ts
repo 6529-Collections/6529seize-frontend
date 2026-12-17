@@ -19,6 +19,7 @@ import { FILE_ROLE } from "@6529-collections/stream-sdk";
 
 import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
+import { mediaStored } from "./mediaStored";
 import { readVerifiedFile } from "./files";
 import { IPFS_BLOCK_BYTES } from "./ipfs";
 import { ipfsSourceOf, readIpfsFile } from "./ipfsArtRead";
@@ -276,10 +277,7 @@ function recordText(bytes: Uint8Array | undefined): { title: string | null; desc
 
 /** Whether every byte of a file is in the content store. A failed read counts as stored: only a clear "no" is reported. */
 async function isFileStored(fileId: Hex): Promise<boolean> {
-  const complete = await getStreamClient()
-    .readContract({ address: getStreamInstance().addresses.contentStore, abi: contentStoreAbi, functionName: "isComplete", args: [fileId] })
-    .catch(() => null);
-  return complete !== false;
+  return mediaStored(fileId).catch(() => true);
 }
 
 /** An Independent work waiting for a collaborator's consent, with the rate and contract the consent is for. */

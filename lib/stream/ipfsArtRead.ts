@@ -155,22 +155,25 @@ export interface OffChainArt {
   /** No piece of it is on chain: it was registered to be kept off chain, not left half stored. */
   readonly registeredOnly: boolean;
   /**
-   * A page should read it from IPFS itself: it is linked, and larger than the one IPFS block a
-   * server reads and serves.
+   * The page should read the linked original itself. For lists a small file can be served
+   * directly, but on the detail page that served image may be just an embedded preview.
    */
   readonly pageReads: boolean;
 }
 
 /** Art that is kept off chain: linked on IPFS, or registered for it and waiting for its artist's link. */
-export function artKeptOffChain(art: OffChainArt | null | undefined): boolean {
-  return !!art && (art.linked || art.registeredOnly);
+export function artKeptOffChain(art: OffChainArt | null | undefined): boolean | null {
+  if (art === undefined) return null;
+  if (art === null) return false;
+  // Shared chunks can appear before the artist links the file. Partial storage proves neither intent.
+  return art.linked || art.registeredOnly ? true : null;
 }
 
 /**
  * A minted work's art when it is not all on chain; null when it is, or the
  * work's record is not open. Chain reads only; nothing is fetched.
  */
-export async function offChainArtOf(token: Address, tokenId: bigint): Promise<OffChainArt | null> {
+export async function offChainArtOf(token: Address, tokenId: bigint, full = false): Promise<OffChainArt | null> {
   const facts = await getStreamClient().readContract({
     address: getStreamInstance().addresses.workFacts,
     abi: workFactsAbi,
@@ -184,6 +187,6 @@ export async function offChainArtOf(token: Address, tokenId: bigint): Promise<Of
   return {
     linked: source.linked,
     registeredOnly: source.nothingOnChain,
-    pageReads: source.linked && source.bytes > BigInt(IPFS_BLOCK_BYTES) && source.bytes <= BigInt(MAX_SHOWN_IPFS_ART_BYTES),
+    pageReads: source.linked && (full || source.bytes > BigInt(IPFS_BLOCK_BYTES)) && source.bytes <= BigInt(MAX_SHOWN_IPFS_ART_BYTES),
   };
 }

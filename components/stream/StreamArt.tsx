@@ -14,7 +14,7 @@ interface IpfsArtWork {
 }
 
 /**
- * Art kept on IPFS that is too large for the site's art route: read through
+ * Linked original art for a detail page or a card missing its preview. Read through
  * 6529's gateways and shown only once its bytes match the hash the chain
  * holds for the work. The reading code loads only for such a work. A card
  * reads it only when it has no smaller picture to show.
@@ -23,6 +23,9 @@ function useIpfsArt(work: IpfsArtWork | undefined, wanted: boolean): string | nu
   const art = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, "ipfsArt", work?.token.toLowerCase(), work?.tokenId],
     queryFn: async () => {
+      // Lists use the server's default instance, even when the developer tools point elsewhere.
+      const { DEFAULT_STREAM_INSTANCE, getStreamInstance } = await import("@/lib/stream/instances");
+      if (getStreamInstance().name !== DEFAULT_STREAM_INSTANCE) return null;
       const { MAX_SHOWN_IPFS_ART_BYTES, readIpfsWorkArt } = await import("@/lib/stream/ipfsArtRead");
       return readIpfsWorkArt(work!.token as Address, BigInt(work!.tokenId), MAX_SHOWN_IPFS_ART_BYTES);
     },

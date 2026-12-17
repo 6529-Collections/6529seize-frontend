@@ -8,10 +8,9 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
-import type { PendingStart } from "@/lib/stream/startFile";
 
 import { formatSpan } from "./format";
-import { StartSale } from "./ReadyToStart";
+import { StartSale, useStartRuns, type SaleProps } from "./ReadyToStart";
 import { StreamIdentity } from "./StreamIdentity";
 import { StreamLoading } from "./StreamLoading";
 import { STREAM_BASE } from "./StreamNav";
@@ -28,6 +27,10 @@ const LABEL = "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-w
 export function WaitingWorkPage({ itemHash }: { readonly itemHash: string }) {
   const locale = useBrowserLocale();
   const pending = usePendingStarts();
+  const { runs, retain } = useStartRuns();
+  const key = itemHash.toLowerCase();
+  const active = runs.get(key);
+  if (active) return <WaitingWork key={key} {...active} retain={retain} />;
   if (!/^0x[0-9a-fA-F]{64}$/.test(itemHash)) return <NotWaiting />;
   if (pending.isLoading) return <StreamLoading onRetry={() => void pending.refetch()} />;
   if (!pending.data) {
@@ -38,7 +41,7 @@ export function WaitingWorkPage({ itemHash }: { readonly itemHash: string }) {
     );
   }
   const start = pending.data.find((entry) => entry.itemHash.toLowerCase() === itemHash.toLowerCase());
-  return start ? <WaitingWork start={start} /> : <NotWaiting />;
+  return start ? <WaitingWork key={key} start={start} retain={retain} /> : <NotWaiting />;
 }
 
 function NotWaiting() {
@@ -53,7 +56,7 @@ function NotWaiting() {
   );
 }
 
-function WaitingWork({ start }: { readonly start: PendingStart }) {
+function WaitingWork({ start, retain, run }: SaleProps) {
   const locale = useBrowserLocale();
   const preview = useStartPreview(start);
   const terms = useSaleTerms();
@@ -94,7 +97,7 @@ function WaitingWork({ start }: { readonly start: PendingStart }) {
           ) : null}
         </div>
         <div className="tw-text-sm tw-text-iron-300">
-          <p className="tw-m-0">{t(locale, "streamSepolia.start.status")}</p>
+          <p className="tw-m-0">{t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish")}</p>
           <p className="tw-m-0 tw-mt-1">
             {t(locale, editions ? "streamSepolia.waiting.withEditions" : "streamSepolia.waiting.oneOfOne")}
           </p>
@@ -109,7 +112,7 @@ function WaitingWork({ start }: { readonly start: PendingStart }) {
             </p>
           ) : null}
         </div>
-        {canSend ? <StartSale start={start} /> : <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>}
+        {canSend ? <StartSale start={start} retain={retain} run={run} /> : <WalletGate reason={t(locale, "streamSepolia.start.connect")}>{null}</WalletGate>}
       </div>
     </div>
   );

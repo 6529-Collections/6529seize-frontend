@@ -4,8 +4,9 @@
 import * as sdk from "@6529-collections/stream-sdk";
 import { sha256, type Hex } from "viem";
 
+import { isTestWork } from "@/lib/stream/showcase";
 import { singleBlockIpfsUri } from "@/lib/stream/ipfs";
-import { IpfsArtUnreadableError, ipfsSourceOf, MAX_SHOWN_IPFS_ART_BYTES, offChainArtOf, readIpfsWorkArt } from "@/lib/stream/ipfsArtRead";
+import { artKeptOffChain, IpfsArtUnreadableError, ipfsSourceOf, MAX_SHOWN_IPFS_ART_BYTES, offChainArtOf, readIpfsWorkArt } from "@/lib/stream/ipfsArtRead";
 
 const mockClient = { readContract: jest.fn() };
 jest.mock("@/lib/stream/clientSource", () => ({
@@ -146,6 +147,7 @@ describe("offChainArtOf", () => {
   it("leaves a linked one-block file to the server, and a larger one to the page", async () => {
     serve(linked(oneBlock(), URI));
     await expect(offChainArtOf(TOKEN, 9n)).resolves.toEqual({ linked: true, registeredOnly: true, pageReads: false });
+    await expect(offChainArtOf(TOKEN, 9n, true)).resolves.toMatchObject({ pageReads: true });
     serve(linked(large(), TREE_URI));
     await expect(offChainArtOf(TOKEN, 9n)).resolves.toEqual({ linked: true, registeredOnly: true, pageReads: true });
   });
@@ -154,6 +156,13 @@ describe("offChainArtOf", () => {
     serve(large());
     await expect(offChainArtOf(TOKEN, 9n)).resolves.toEqual({ linked: false, registeredOnly: true, pageReads: false });
     serve({ ...large(), missing: [3n] });
-    await expect(offChainArtOf(TOKEN, 9n)).resolves.toEqual({ linked: false, registeredOnly: false, pageReads: false });
+    const partial = await offChainArtOf(TOKEN, 9n);
+    expect(partial).toEqual({ linked: false, registeredOnly: false, pageReads: false });
+    expect(artKeptOffChain(partial)).toBeNull();
+    expect(artKeptOffChain(undefined)).toBeNull();
+    expect(isTestWork({ name: "Portrait", artist: null, hasArt: artKeptOffChain(partial) })).toBe(false);
+    expect(artKeptOffChain(null)).toBe(false);
+    serve(linked({ ...large(), missing: [3n] }, TREE_URI));
+    expect(artKeptOffChain(await offChainArtOf(TOKEN, 9n))).toBe(true);
   });
 });

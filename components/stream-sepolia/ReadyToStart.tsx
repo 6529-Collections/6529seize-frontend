@@ -21,8 +21,32 @@ import { useStreamWallet, WalletGate } from "./WalletGate";
 const LABEL =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
+type SaleRun = { tokenId?: bigint; busy?: boolean };
+type Retain = (start: PendingStart, run: SaleRun | null) => void;
+
+/** Keep the start while a receipt or publication is outstanding, even when the next scan drops it. */
+export function useStartRuns() {
+  const [runs, setRuns] = useState<ReadonlyMap<string, { start: PendingStart; run: SaleRun }>>(() => new Map());
+  const retain: Retain = (start, run) => {
+    setRuns((prior) => {
+      const next = new Map(prior);
+      const key = start.itemHash.toLowerCase();
+      if (run) next.set(key, { start, run });
+      else next.delete(key);
+      return next;
+    });
+  };
+  return { runs, retain };
+}
+
+export type SaleProps = {
+  readonly start: PendingStart;
+  readonly retain: Retain;
+  readonly run?: SaleRun | undefined;
+};
+
 /** The two steps anyone takes to put a waiting work on sale: the start, then its details. */
-function useStartSteps(start: PendingStart): Step<{ tokenId?: bigint }>[] {
+function useStartSteps(start: PendingStart, retain: Retain): Step<SaleRun>[] {
   const locale = useBrowserLocale();
   return [
     {
@@ -31,7 +55,15 @@ function useStartSteps(start: PendingStart): Step<{ tokenId?: bigint }>[] {
       help: t(locale, "streamSepolia.start.help"),
       run: async (ctx, io) => {
         if (ctx.tokenId !== undefined) return false;
-        ctx.tokenId = await startFromFile(start, io);
+        if (ctx.busy) throw new Error("Waiting for the start receipt");
+        retain(start, { busy: true });
+        try {
+          ctx.tokenId = await startFromFile(start, io);
+          retain(start, { tokenId: ctx.tokenId });
+        } catch (error) {
+          retain(start, null);
+          throw error;
+        }
         return true;
       },
     },
@@ -39,30 +71,42 @@ function useStartSteps(start: PendingStart): Step<{ tokenId?: bigint }>[] {
       id: "publish",
       label: t(locale, "streamSepolia.start.publish"),
       help: t(locale, "streamSepolia.start.publishHelp"),
-      run: (ctx, io) => (ctx.tokenId === undefined ? Promise.resolve(false) : publishStartedWork(start, ctx.tokenId, io)),
+      run: async (ctx, io) => {
+        const { tokenId } = ctx;
+        if (tokenId === undefined) return false;
+        retain(start, { tokenId, busy: true });
+        try {
+          return await publishStartedWork(start, tokenId, io);
+        } catch (error) {
+          retain(start, { tokenId });
+          throw error;
+        }
+      },
     },
   ];
 }
 
 /** Starts a waiting work's sale and goes to the work, where opening its edition sale is the next action. */
-export function StartSale({ start }: { readonly start: PendingStart }) {
+export function StartSale({ start, retain, run }: SaleProps) {
   const locale = useBrowserLocale();
   const router = useRouter();
-  const steps = useStartSteps(start);
-  const [run] = useState<{ tokenId?: bigint }>(() => ({}));
+  const steps = useStartSteps(start, retain);
+  const [initial] = useState<SaleRun>(() => ({}));
   return (
     <StepRunner
       steps={steps}
-      context={run}
-      startLabel={t(locale, "streamSepolia.start.button")}
+      context={run ?? initial}
+      disabled={!!run?.busy}
+      startLabel={t(locale, run?.tokenId === undefined ? "streamSepolia.start.button" : "streamSepolia.start.publish")}
       onFinished={(ctx) => {
+        retain(start, null);
         if (ctx.tokenId !== undefined) router.push(workHref({ token: start.token, tokenId: ctx.tokenId }));
       }}
     />
   );
 }
 
-function StartCard({ start, canSend }: { readonly start: PendingStart; readonly canSend: boolean }) {
+function StartCard({ start, canSend, run, retain }: SaleProps & { readonly canSend: boolean }) {
   const locale = useBrowserLocale();
   const preview = useStartPreview(start);
   const terms = useSaleTerms();
@@ -83,7 +127,7 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
         </span>
         <span className="tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 group-hover:tw-text-white">{title}</span>
       </Link>
-      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.start.status")}</p>
+      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish")}</p>
       {preview.data?.artStored === false && !preview.data.artFromIpfs ? (
         <p className={`tw-m-0 tw-mt-1 tw-text-xs ${preview.data.artOffChain ? "tw-text-iron-400" : "tw-text-amber-300"}`}>
           {t(locale, preview.data.artOffChain ? "streamSepolia.start.artOffChain" : "streamSepolia.start.artMissing")}
@@ -96,7 +140,7 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
       ) : null}
       {canSend ? (
         <div className="tw-mt-3">
-          <StartSale start={start} />
+          <StartSale start={start} retain={retain} run={run} />
         </div>
       ) : null}
     </li>
@@ -108,7 +152,10 @@ export function ReadyToStart({ kind }: { readonly kind: PendingStart["kind"] }) 
   const locale = useBrowserLocale();
   const pending = usePendingStarts();
   const wallet = useStreamWallet();
-  const starts = (pending.data ?? []).filter((start) => start.kind === kind);
+  const { runs, retain } = useStartRuns();
+  const byHash = new Map((pending.data ?? []).map((start) => [start.itemHash.toLowerCase(), start]));
+  for (const [key, held] of runs) byHash.set(key, held.start);
+  const starts = [...byHash.values()].filter((start) => start.kind === kind);
   if (starts.length === 0) return null;
   const canSend = !!wallet.address && wallet.onSepolia;
   return (
@@ -124,7 +171,13 @@ export function ReadyToStart({ kind }: { readonly kind: PendingStart["kind"] }) 
       )}
       <ul className={`tw-m-0 tw-mt-3 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
         {starts.map((start) => (
-          <StartCard key={start.itemHash} start={start} canSend={canSend} />
+          <StartCard
+            key={start.itemHash.toLowerCase()}
+            start={start}
+            canSend={canSend}
+            run={runs.get(start.itemHash.toLowerCase())?.run}
+            retain={retain}
+          />
         ))}
       </ul>
     </section>

@@ -189,8 +189,9 @@ async function hasArt(token: Address, tokenId: bigint, firstStartTx: Hex | null,
  * read fails). The art route serves such art up to one IPFS block; a page reads a larger file
  * through the gateway itself and checks it.
  */
-function offChainArt(token: Address, tokenId: bigint): Promise<OffChainArt | null> {
-  return offChainArtMemo(workKey(token, tokenId), () => offChainArtOf(token, tokenId)).catch(() => null);
+function offChainArt(token: Address, tokenId: bigint, full = false): Promise<OffChainArt | null | undefined> {
+  const key = workKey(token, tokenId);
+  return offChainArtMemo(full ? "full:" + key : key, () => offChainArtOf(token, tokenId, full)).catch(() => undefined);
 }
 
 function artUrl(token: string, tokenId: bigint | string, art: boolean | null): string | null {
@@ -214,7 +215,7 @@ interface ShownSale {
   readonly meta: WorkMetaJson;
   readonly art: boolean | null;
   /** The art when it is kept off chain; read only for a work with no picture our art route serves. */
-  readonly offChain: OffChainArt | null;
+  readonly offChain: OffChainArt | null | undefined;
 }
 
 function phaseOf(sale: SaleSummary, now: number): StreamSaleCard["phase"] {
@@ -269,7 +270,7 @@ async function readShownSales(): Promise<{ readonly snapshot: SalesSnapshot; rea
     (entry) =>
       !isTestWork({
         name: entry.meta.name,
-        hasArt: artKeptOffChain(entry.offChain) ? true : entry.art,
+        hasArt: entry.art === false ? artKeptOffChain(entry.offChain) : entry.art,
         artist: entry.meta.artist,
       })
   );
@@ -394,7 +395,7 @@ async function buildWork(token: Address, tokenIdText: string): Promise<WorkBody 
     readEdition(token, tokenId),
     hasArt(token, tokenId, oneOfOne.firstStartTx, curated),
     readBidTimes(oneOfOne.bids.map((bid) => bid.blockNumber)),
-    offChainArt(token, tokenId),
+    offChainArt(token, tokenId, true),
   ]);
   const edition = opened && opened.sale.status !== EDITION_STATUS.NONE ? opened : null;
   const { state, endTime, bidder } = oneOfOne.auction;

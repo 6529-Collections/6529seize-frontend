@@ -12,7 +12,7 @@ import { ipfsCanTake, MAX_IPFS_ART_BYTES, type ArtStorage } from "@/lib/stream/a
 import { MAX_MEDIA_BYTES, MAX_PREVIEW_BYTES, prepareMedia } from "@/lib/stream/content";
 import { parseShare, type CollaboratorDraft } from "@/lib/stream/collaborators";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { artOnChainOnly, collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import { artOnChainOnly, collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, requiresIpfs, draftMedia, type Draft } from "@/lib/stream/createDraft";
 
 import { FIELD_LABEL, HINT } from "./createShared";
 import { formatBytes, formatCount, formatShare } from "./format";
@@ -45,6 +45,7 @@ function mediaHint(busy: boolean, media: Draft["media"], storage: ArtStorage, lo
       ? t(locale, "streamSepolia.create.artHelpIpfs", { max: ipfsMax })
       : t(locale, "streamSepolia.create.artHelp", { max: formatCount(Math.floor(MAX_MEDIA_BYTES / 1024), locale) });
   }
+  if (media.ipfsOnly && storage === "onchain") return t(locale, "streamSepolia.create.onlyIpfs");
   const chainSize = formatCount(Math.ceil(media.bytes.length / 1024), locale);
   if (storage === "onchain") return t(locale, "streamSepolia.create.artSize", { size: chainSize });
   // IPFS was chosen: say when this file cannot go there, so the artist is not surprised by an on-chain fee.
@@ -77,6 +78,7 @@ function MediaPicker({
       <input
         id={`${idPrefix}-media`}
         type="file"
+        disabled={busy}
         accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
         className="tw-block tw-w-full tw-text-sm tw-text-iron-300 file:tw-mr-3 file:tw-h-10 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border-0 file:tw-bg-white/[0.07] file:tw-px-4 file:tw-text-sm file:tw-font-semibold file:tw-text-iron-100"
         aria-describedby={`${idPrefix}-media-hint`}
@@ -84,16 +86,17 @@ function MediaPicker({
           const file = event.target.files?.[0];
           if (!file) return;
           setBusy(true);
+          onChange(null);
           setError(null);
           try {
+            const mimeType = file.type.toLowerCase();
             const prepared = await prepareMedia(file);
-            if (prepared) {
-              // Kept as picked for IPFS, which stores the file as it is; the prepared copy is what goes on chain.
-              const mimeType = file.type.toLowerCase();
-              const original = ipfsCanTake(mimeType, file.size)
-                ? { bytes: new Uint8Array(await file.arrayBuffer()), mimeType, name: file.name }
-                : undefined;
-              onChange({ ...prepared, original });
+            const original = ipfsCanTake(mimeType, file.size)
+              ? { bytes: new Uint8Array(await file.arrayBuffer()), mimeType, name: file.name }
+              : undefined;
+            const choice = draftMedia(prepared, original);
+            if (choice) {
+              onChange(choice);
             } else {
               setError(t(locale, "streamSepolia.create.artTooLarge"));
               onChange(null);
@@ -179,7 +182,7 @@ function StorageField({ draft, onChange }: { readonly draft: Draft; readonly onC
         name="stream-create-storage"
         className="tw-mt-1 tw-accent-primary-500"
         checked={shown === value}
-        disabled={chainOnly && value === "ipfs"}
+        disabled={(chainOnly && value === "ipfs") || (value === "onchain" && requiresIpfs(draft) && shown === "ipfs")}
         onChange={() => onChange({ storage: value })}
       />
       <span>

@@ -13,6 +13,7 @@ export const STREAM_SEPOLIA_IPFS_MESSAGES = registerSourceMessages({
   "streamSepolia.create.storageChain": "On chain",
   "streamSepolia.create.storageChainHelp": "Every byte is stored in the contract, which costs more gas. An image above {max} KB is shrunk to fit.",
   "streamSepolia.create.artHelpIpfs": "PNG, JPEG, WebP or GIF, up to {max}. An SVG is stored on chain.",
+  "streamSepolia.create.onlyIpfs": "This image is too large to store on chain. Choose On IPFS or select a smaller image.",
   "streamSepolia.create.artSizeIpfs": "Selected file for IPFS ({size})",
   "streamSepolia.create.artChainOnly": "IPFS takes PNG, JPEG, WebP and GIF up to {max}, so this file is stored on chain: {size} KB.",
   "streamSepolia.create.step.link": "Link the art",

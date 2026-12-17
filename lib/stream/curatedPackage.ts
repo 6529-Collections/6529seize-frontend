@@ -60,6 +60,7 @@ export function contextFromPackage(pkg: {
 }): CuratedWorkContext {
   return {
     artist: pkg.item.parties[0]!.account,
+    fromStoredPackage: true,
     // The stored files are not needed after the package exists; the content hash comes from the item.
     media: { sha256: pkg.item.contentHash } as StoredFile,
     record: {} as StoredFile,

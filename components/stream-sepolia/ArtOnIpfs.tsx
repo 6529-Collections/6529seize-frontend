@@ -14,7 +14,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
 import { rememberArtAddress } from "@/lib/stream/artLink";
-import { worksForIpfs, type Draft } from "@/lib/stream/createDraft";
+import { requiresIpfs, worksForIpfs, type Draft } from "@/lib/stream/createDraft";
 import {
   IpfsArtError,
   storeArtOnIpfs,
@@ -220,7 +220,7 @@ export function ArtOnIpfs({
     }
   };
 
-  const useChain = (
+  const useChain = requiresIpfs(draft) ? null : (
     <button type="button" className={QUIET_BUTTON} onClick={onUseChain}>
       {t(locale, "streamSepolia.ipfs.useChain")}
     </button>

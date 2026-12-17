@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { isContractRevert as isRevert } from "@6529-collections/stream-sdk";
+import { FILE_ROLE, isContractRevert as isRevert } from "@6529-collections/stream-sdk";
 import { BaseError, ContractFunctionRevertedError, encodeErrorResult, type Hex } from "viem";
 
 import { packageRegistryAbi } from "@/lib/stream/abis";
@@ -145,9 +145,22 @@ describe("curatedPreflight: an image already minted", () => {
     };
     const io = { account: ARTIST, send: jest.fn() };
     mockClient.readContract.mockResolvedValue({ opened: true, onChainComplete: false });
+    await expect(completeCuratedRecord({ ...context, artUri: "ipfs://art" }, io)).resolves.toBe(false);
+    expect(mockClient.simulateContract).not.toHaveBeenCalled();
+    const saved = {
+      ...context, fromStoredPackage: true,
+      mediaList: [{ fileId: fileIdOf(media), sha256Hash: media.sha256, role: FILE_ROLE.PRIMARY }],
+    };
+    const facts = { opened: true, onChainComplete: false };
+    mockClient.readContract.mockResolvedValueOnce(facts).mockResolvedValueOnce(facts).mockResolvedValueOnce(facts).mockResolvedValueOnce(false);
+    mockClient.simulateContract.mockRejectedValueOnce(revert("PackageExists", [ROOT]));
+    await expect(completeCuratedRecord(saved, io)).resolves.toBe(false);
+    expect(io.send).not.toHaveBeenCalled();
     const outage = new Error("RPC unavailable");
-    mockClient.simulateContract.mockRejectedValueOnce(outage).mockResolvedValueOnce({});
+    const refused = revert("PackageExists", [ROOT]);
+    mockClient.simulateContract.mockRejectedValueOnce(outage).mockRejectedValueOnce(refused).mockResolvedValueOnce({});
     await expect(completeCuratedRecord(context, io)).rejects.toBe(outage);
+    await expect(completeCuratedRecord(context, io)).rejects.toBe(refused);
     expect(io.send).not.toHaveBeenCalled();
     await expect(completeCuratedRecord(context, io)).resolves.toBe(true);
     expect(io.send).toHaveBeenCalledTimes(1);
