@@ -18414,6 +18414,18 @@ paths:
         Returns allowlist merkle proofs for one address for the given contract,
         card and merkle root.
       operationId: getMintingClaimsProofs
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        cache:
+          authDependent: true
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsProofs
       parameters:
         - name: contract
           in: path
@@ -18452,8 +18464,16 @@ paths:
                 $ref: "#/components/schemas/MintingClaimsProofsResponse"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: No merkle root found for the given contract/card/merkle_root
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/{card_id}/roots:
     get:
       tags:
@@ -18461,6 +18481,15 @@ paths:
       summary: Get merkle roots for a token
       description: Returns merkle roots (one per phase) for the given contract and card.
       operationId: getMintingClaimsRoots
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        cache: true
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsRoots
       parameters:
         - name: contract
           in: path
@@ -18488,6 +18517,10 @@ paths:
                   $ref: "#/components/schemas/MintingClaimsRootItem"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/{card_id}/airdrops:
     get:
       tags:
@@ -18496,6 +18529,14 @@ paths:
       description: |
         Returns per-phase airdrop totals for the given contract and card.
       operationId: getMintingClaimsAirdrops
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsAirdrops
       parameters:
         - name: contract
           in: path
@@ -18523,6 +18564,10 @@ paths:
                   $ref: "#/components/schemas/ApiMintingClaimsPhaseTotalItem"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/{card_id}/allowlists:
     get:
       tags:
@@ -18531,6 +18576,14 @@ paths:
       description: |
         Returns per-phase allowlist totals for the given contract and card.
       operationId: getMintingClaimsAllowlists
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimsAllowlists
       parameters:
         - name: contract
           in: path
@@ -18558,6 +18611,10 @@ paths:
                   $ref: "#/components/schemas/ApiMintingClaimsPhaseTotalItem"
         "400":
           description: Invalid request (missing or invalid parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /minting-claims/{contract}/claims:
     get:
       tags:
@@ -18630,6 +18687,13 @@ paths:
         Returns the minting claim for the given contract and claim_id. Only
         DISTRIBUTION_ADMIN_WALLETS can call this.
       operationId: getMintingClaimById
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/minting-claims/minting-claims-reads.handlers"
+          name: handleGetMintingClaimById
       parameters:
         - name: contract
           in: path
@@ -18651,12 +18715,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MintingClaim"
+        "400":
+          description: >-
+            `contract` is not an address, or `claim_id` is not a whole number.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Unauthorized - authentication required
         "403":
           description: Forbidden - only distribution admins can access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     patch:
       tags:
         - Minting Claims
@@ -25536,6 +25615,15 @@ paths:
         - Subscriptions
       summary: Get upcoming meme subscription status for a consolidation
       operationId: getUpcomingMemeSubscriptionStatus
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetUpcomingMemeSubscriptionStatus
       parameters:
         - name: meme_id
           in: path
@@ -25559,7 +25647,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiUpcomingMemeSubscriptionStatus"
         "400":
-          description: Meme already dropped
+          description: >-
+            Meme already dropped (JSON), or `meme_id` is not a whole number of at
+            least 1 (plain text `Invalid meme ID`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+            text/html:
+              schema:
+                type: string
+                example: Invalid meme ID
   /subscriptions/upcoming-memes-counts:
     get:
       tags:
@@ -25807,6 +25905,14 @@ paths:
         - Subscriptions
       summary: Get final subscription airdrops for a token phase
       operationId: getFinalSubscriptionsByPhase
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetFinalSubscriptionsByPhase
       parameters:
         - name: contract
           in: path
@@ -25838,12 +25944,25 @@ paths:
                   $ref: "#/components/schemas/PhaseAirdrop"
         "400":
           description: Invalid token ID
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Invalid token ID
   /subscriptions/consolidation/final/{consolidation_key}/{contract}/{token_id}:
     get:
       tags:
         - Subscriptions
       summary: Get final subscription for a consolidation
       operationId: getFinalSubscription
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetFinalSubscription
       parameters:
         - name: consolidation_key
           in: path
@@ -25873,8 +25992,18 @@ paths:
                 $ref: "#/components/schemas/NFTFinalSubscription"
         "400":
           description: Invalid token ID
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Invalid token ID
         "404":
           description: Not found
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
   /subscriptions/uploads:
     get:
       tags:
