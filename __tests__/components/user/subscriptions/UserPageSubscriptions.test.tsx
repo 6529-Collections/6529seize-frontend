@@ -268,10 +268,11 @@ describe("UserPageSubscriptions", () => {
         const details = endpoint.includes("/details/");
         if (!details && !endpoint.includes("/upcoming-memes/")) return [];
         const id =
-          params?.["refresh"] ??
-          new URLSearchParams(endpoint.split("?")[1]).get("refresh");
-        if (id) {
-          ids.push(String(id));
+          typeof params === "object" && params !== null && "refresh" in params
+            ? params.refresh
+            : new URLSearchParams(endpoint.split("?")[1]).get("refresh");
+        if (typeof id === "string" && id) {
+          ids.push(id);
           if (!failed && endpoint.includes(`/${failedRead}/`)) {
             failed = true;
             throw new Error("Read unavailable");
