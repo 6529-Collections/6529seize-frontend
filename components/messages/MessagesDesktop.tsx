@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import {
   getEncryptedConversationIdFromPathname,
-  getEncryptedMessagesRoute,
+  isMessagesInboxPathname,
   isMessageComposePathname,
   getNewEncryptedChatRoute,
 } from "@/helpers/navigation.helpers";
@@ -27,7 +27,7 @@ const MessagesDesktop: React.FC<Props> = ({ children }) => {
     pathname === getNewEncryptedChatRoute();
   if (
     isE2eeEnabled() &&
-    (pathname === getEncryptedMessagesRoute() || group || composing)
+    (isMessagesInboxPathname(pathname) || group || composing)
   ) {
     return (
       <MessagesWorkspace

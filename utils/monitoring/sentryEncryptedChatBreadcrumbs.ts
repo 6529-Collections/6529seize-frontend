@@ -1,7 +1,5 @@
 import type { Breadcrumb } from "@sentry/nextjs";
-
-/** Encrypted chats and their devices and new-chat pages. */
-const ENCRYPTED_MESSAGES_PATH_PATTERN = /^\/messages\/encrypted(?:\/|$)/;
+import { canShowEncryptedInbox } from "@/helpers/navigation.helpers";
 
 export const currentPathname = (): string | null => {
   try {
@@ -25,6 +23,6 @@ export function isEncryptedChatUiBreadcrumb(
   return (
     breadcrumb.category?.startsWith("ui.") === true &&
     pathname !== null &&
-    ENCRYPTED_MESSAGES_PATH_PATTERN.test(pathname)
+    canShowEncryptedInbox(pathname)
   );
 }

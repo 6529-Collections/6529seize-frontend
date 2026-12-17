@@ -117,6 +117,16 @@ export const isEncryptedMessagesPathname = (
   pathname === ENCRYPTED_MESSAGES_ROUTE ||
   pathname?.startsWith(`${ENCRYPTED_MESSAGES_ROUTE}/`) === true;
 
+export const isMessagesInboxPathname = (pathname: string): boolean =>
+  pathname === getEncryptedMessagesRoute() ||
+  pathname === `${getEncryptedMessagesRoute()}/`;
+
+/** These routes can display decrypted chat names, including beside the composer. */
+export const canShowEncryptedInbox = (pathname: string): boolean =>
+  isMessagesInboxPathname(pathname) ||
+  isMessageComposePathname(pathname) ||
+  isEncryptedMessagesPathname(pathname);
+
 export const getEncryptedConversationIdFromPathname = (
   pathname: string | null | undefined
 ): string | null => {

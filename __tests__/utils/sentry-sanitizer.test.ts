@@ -90,7 +90,11 @@ describe("sentry-sanitizer", () => {
     expect(
       sanitizeSentryBreadcrumb({ category: "navigation" }, chat)
     ).not.toBeNull();
-    expect(sanitizeSentryBreadcrumb(click, "/messages")).toEqual(
+    for (const pathname of ["/messages", "/messages/", "/messages/new"]) {
+      expect(sanitizeSentryBreadcrumb(click, pathname)).toBeNull();
+      expect(sanitizeSentryBreadcrumb(input, pathname)).toBeNull();
+    }
+    expect(sanitizeSentryBreadcrumb(click, "/waves")).toEqual(
       expect.objectContaining({ category: "ui.click" })
     );
     expect(
