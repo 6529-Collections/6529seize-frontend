@@ -95,6 +95,13 @@ draft or remove them. The editor preserves other fields, including site
 builder records. A document that cannot be verified cannot be replaced
 from this form. Editing your ordinary site profile stays separate.
 
+If saving fails because the signing wallet lacks $fake6529, **Get
+$fake6529** can appear in the editor. Check the wallet and sign the free
+request if you want to use the faucet. Keep the editor open to retain your
+changes and local image previews. A request does not guarantee funds. Once
+a block includes the transfer, choose **Save details** again and review
+the fee. A block can still change before it becomes final.
+
 Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
 The local preview is a still WebP. **Upload picture to IPFS** or **Upload
 banner to IPFS** sends that preview for screening and public storage.
