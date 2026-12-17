@@ -199,12 +199,16 @@ provides another future result. It describes the voting result, not minting.
   subscription awareness widget followed by the next-mint calendar panel.
 - Awareness-only rows do not embed the profile subscription editor. They show a
   blue read-only `Subscription Minting` box, a non-mutating on/off toggle,
-  optional `xN` user subscribed count when already subscribed, an
-  `xN subscribers` total, a contextual profile-subscriptions action, and a
+  personal count when subscribed, an `xN subscriptions` total,
+  a link to your subscription settings and a
   question-mark info link. The toggle stays beside the title and the contextual
   profile action is aligned at the far right. Counts, coverage, and the info
   link use the full width below. Labels can wrap; the narrowest cards place the
   action below the details, still aligned right, to avoid squeezing controls.
+- If you request 7 editions before mint day and qualify for 5, the
+  row and its tooltip show `Requested 7 · Eligible 5`. The total counts
+  up to 5 editions for you, depending on your balance. Otherwise the row
+  shows your count as `xN`.
 - For a connected non-proxy profile, the awareness row can also show the
   compact runway summary, for example
   `Automatic · 0.18 ETH · 4 drops funded`. Its action follows the coverage

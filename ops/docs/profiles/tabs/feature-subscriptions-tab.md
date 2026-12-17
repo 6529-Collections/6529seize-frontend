@@ -383,9 +383,10 @@ On the web and Android, the tab appears after the page loads.
     During rollover, a higher card-specific estimate raises the limit and
     allows opt-in for that card. At a limit of zero, the quantity selector
     and opt-in are disabled
-  - open automatic subscriptions in Automatic / All eligible mode follow
-    eligibility changes when balances refresh. Once a card closes, changes
-    to the next card's eligibility leave the closed card's quantity alone
+  - in Automatic mode, choosing `One edition` sets open automatic drops to
+    one copy each. Switching back to `All eligible` updates those drops to
+    match each card's eligibility as balances refresh. Both settings keep
+    manual quantities, opt-outs and closed drops unchanged
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
   - if you request 7 editions and eligibility falls to 5, you and visitors
