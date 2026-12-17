@@ -30,6 +30,9 @@ import JsonLdScript from "@/lib/structured-data/json-ld";
 import { buildProfilePageJsonLd } from "@/lib/structured-data/profile";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import CompletedIdentityView from "@/components/user/identity-page/CompletedIdentityView";
+import { readCompletedIdentity } from "@/lib/identity-page/completedIdentity";
+import "@/i18n/namespaces/identity-page";
 
 type TabProps = { readonly profile: ApiIdentity };
 type UserRouteParams = { user: string };
@@ -110,20 +113,39 @@ const isProbeLikeUserSlug = (user: string): boolean => {
   return PROBE_USER_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
 };
 
-// The identity request itself is shared with generateMetadata through
-// loadUserProfile, so the layout, page and metadata make one request.
+// A missing wallet may be an empty site placeholder instead of a 404.
+// Never fabricate an ApiIdentity, populate the profile cache or resolve an
+// owner from the public projection. These reads are request-scoped only.
+const completed = cache(async (user: string) =>
+  readCompletedIdentity(user).catch(() => null)
+);
+const publicTab = (route: string) => route === "" || route === "history";
+function emptyWallet(user: string, profile: ApiIdentity) {
+  return (
+    /^0x[0-9a-f]{40}$/i.test(user) &&
+    profile.id === null &&
+    profile.handle === null
+  );
+}
+function conflicts(user: string, profile: ApiIdentity) {
+  return (
+    /^0x[0-9a-f]{64}$/i.test(user) &&
+    profile.chain_id?.toLowerCase() !== user.toLowerCase()
+  );
+}
+
 export const getUserPageProfile = cache(
-  async (user: string): Promise<ApiIdentity> => {
-    if (!user || isProbeLikeUserSlug(user)) {
+  async (user: string): Promise<ApiIdentity | null> => {
+    if (!user || isProbeLikeUserSlug(user)) notFound();
+    const key = user.toLowerCase();
+    const result = await loadUserProfile(key);
+    if (!result.ok) {
+      if (!isNotFoundError(result.error)) throw result.error;
+      if (await completed(key)) return null;
       notFound();
     }
-    const result = await loadUserProfile(user.toLowerCase());
-    if (!result.ok) {
-      if (isNotFoundError(result.error)) {
-        notFound();
-      }
-      throw result.error;
-    }
+    if (conflicts(key, result.profile)) notFound();
+    if (emptyWallet(key, result.profile) && (await completed(key))) return null;
     return result.profile;
   }
 );
@@ -186,6 +208,19 @@ export function createUserTabPage<
       searchParams,
       getUserPageProfile(user),
     ]);
+    if (!profile) {
+      if (!publicTab(subroute)) notFound();
+      const snapshot = await completed(normalizedUser);
+      if (!snapshot) notFound();
+      return (
+        <CompletedIdentityView
+          key={normalizedUser}
+          user={normalizedUser}
+          snapshot={snapshot}
+          history={subroute === "history"}
+        />
+      );
+    }
     const query: UserSearchParams = normalizeSearchParams(resolvedSearchParams);
     const needsRedirect = userPageNeedsRedirect({
       profile,
@@ -270,6 +305,17 @@ export function createUserTabPage<
     const profilePromise = loadUserProfile(normalizedUser);
     const publicBioPromise = loadPublicProfileBio(normalizedUser);
     const profileResult = await profilePromise;
+    if (profileResult.ok && conflicts(normalizedUser, profileResult.profile))
+      notFound();
+    const missing = profileResult.ok
+      ? emptyWallet(normalizedUser, profileResult.profile)
+      : isNotFoundError(profileResult.error);
+    if (missing && publicTab(subroute) && (await completed(normalizedUser))) {
+      return getAppMetadata(
+        { title: t(DEFAULT_LOCALE, "identityPage.completed.title") },
+        { robots: { index: false, follow: false } }
+      );
+    }
     if (!profileResult.ok) {
       if (isNotFoundError(profileResult.error)) {
         notFound();

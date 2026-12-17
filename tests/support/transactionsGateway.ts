@@ -225,6 +225,7 @@ export interface TxGatewayState {
   sponsored: boolean;
   /** Whether the chain lists PENDING_CLAIM. */
   claimListed: boolean;
+  feeAsset?: Hex;
   /** Drafts and submits the page sent, and the drafts answered. */
   readonly drafts: Record<string, unknown>[];
   readonly answered: {
@@ -372,10 +373,10 @@ export const txGatewayState = (me: string): TxGatewayState => ({
 export const LISTED_OPS = CHAIN_OPS.filter((op) => op.listed);
 
 /** GET /v1/ops at rule version 16, with or without PENDING_CLAIM. */
-function opsAnswer(claimListed: boolean) {
+function opsAnswer(claimListed: boolean, currencyAsset: Hex = CURRENCY) {
   return {
     ruleVersion: RULE_VERSION,
-    currencyAsset: CURRENCY,
+    currencyAsset,
     rejoinWaitMs: DAY,
     maxValidityMs: DAY,
     assetCreateFee: "0",
@@ -1016,7 +1017,7 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       });
     }
     if (path === "/v1/ops") {
-      return answer(route, opsAnswer(state.claimListed));
+      return answer(route, opsAnswer(state.claimListed, state.feeAsset));
     }
     const byWallet = /^\/v1\/identities\/by-wallet\/(0x[0-9a-f]{40})$/.exec(
       path

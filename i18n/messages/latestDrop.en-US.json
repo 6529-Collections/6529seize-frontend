@@ -1,0 +1,7 @@
+{
+  "desktop.home.playArtwork": "Play artwork",
+  "desktop.home.stopArtwork": "Stop artwork",
+  "home.latestDrop.error": "We couldn’t load the latest artwork. Please try again.",
+  "home.latestDrop.retry": "Try again",
+  "home.latestDrop.retrying": "Trying again…"
+}

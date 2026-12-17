@@ -20,8 +20,8 @@ import {
   type QueryClient,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { refreshProfileRatingLists } from "./utils/refreshProfileRatingLists";
+import { useEffect, useMemo } from "react";
+import type { refreshProfileRatingLists as RefreshRatings } from "./utils/refreshProfileRatingLists";
 import type { ActivityLogParams } from "../profile-activity/ProfileActivityLogs";
 import { QueryKey } from "./query-keys";
 import { addDropToDrops } from "./utils/addDropsToDrops";
@@ -45,6 +45,20 @@ export { ReactQueryWrapperContext } from "./ReactQueryWrapperContext";
 import { createGeneralQueryHandlers } from "./ReactQueryWrapper.generalHandlers";
 import { createWaveQueryHandlers } from "./ReactQueryWrapper.waveHandlers";
 import { getHandlesFromProfile } from "./profileQueryHandles";
+
+// The per-rater page resets run only after a rating changes.
+async function refreshProfileRatingLists(
+  ...args: Parameters<typeof RefreshRatings>
+) {
+  const lists = await import("./utils/refreshProfileRatingLists").catch(
+    () => null
+  );
+  if (lists) return lists.refreshProfileRatingLists(...args);
+  // A chunk can disappear after a deploy. Reset this matter without aliases.
+  return args[0].resetQueries({
+    queryKey: [QueryKey.PROFILE_RATING_LIST, { matter: args[1] }],
+  });
+}
 
 const createReactQueryContextValue = (
   queryClient: QueryClient
@@ -315,32 +329,27 @@ const createReactQueryContextValue = (
     });
   };
 
-  const onProfileCICModify = async ({
-    targetProfiles,
-    connectedProfile,
-    rater,
-    profileProxy,
-  }: {
-    readonly targetProfiles: readonly ApiIdentity[];
-    readonly connectedProfile: ApiIdentity | null;
-    readonly rater: string | null;
-    readonly profileProxy: ApiProfileProxy | null;
-  }) => {
+  const onRatingChange = async (
+    matter: RateMatter.NIC | RateMatter.REP,
+    scope: Parameters<typeof RefreshRatings>[2]
+  ) => {
+    const { targetProfiles, connectedProfile, profileProxy } = scope;
     if (targetProfiles.length === 0) return;
     for (const targetProfile of targetProfiles) {
       invalidateProfile(targetProfile);
       invalidateProfileRaters({
         profile: targetProfile,
-        matter: RateMatter.NIC,
+        matter,
         given: false,
       });
     }
     invalidateLogs();
+    if (matter === RateMatter.REP) invalidateRepCategoryAnalytics(queryClient);
 
     if (connectedProfile) {
       invalidateProfileRaters({
         profile: connectedProfile,
-        matter: RateMatter.NIC,
+        matter,
         given: true,
       });
     }
@@ -357,12 +366,12 @@ const createReactQueryContextValue = (
         values: [
           {
             handleOrWallet: profileProxy.created_by.handle,
-            matter: RateMatter.NIC,
+            matter,
             given: false,
           },
           {
             handleOrWallet: profileProxy.granted_to.handle,
-            matter: RateMatter.NIC,
+            matter,
             given: false,
           },
         ],
@@ -391,106 +400,21 @@ const createReactQueryContextValue = (
         rater_representative: raterRepresentative,
       });
     }
+
+    // Credit is shared across recipients even if the list chunk cannot load.
+    const keys =
+      matter === RateMatter.NIC
+        ? [QueryKey.CIC_OVERVIEW, QueryKey.PROFILE_RATER_CIC_STATE]
+        : [
+            QueryKey.PROFILE_REP_RATINGS,
+            QueryKey.PROFILE_REP_CATEGORY_CONTRIBUTORS,
+            "REP_CONTRIBUTORS",
+            QueryKey.REP_OVERVIEW,
+            QueryKey.REP_CATEGORIES,
+          ];
     await Promise.all([
-      refreshProfileRatingLists(queryClient, "NIC", {
-        targetProfiles,
-        connectedProfile,
-        profileProxy,
-        rater,
-      }),
-      queryClient.invalidateQueries({ queryKey: [QueryKey.CIC_OVERVIEW] }),
-      // NIC credit, like REP credit, is shared across every recipient.
-      queryClient.invalidateQueries({
-        queryKey: [QueryKey.PROFILE_RATER_CIC_STATE],
-      }),
-    ]);
-  };
-
-  const onProfileRepModify = async ({
-    targetProfiles,
-    connectedProfile,
-    profileProxy,
-  }: {
-    readonly targetProfiles: readonly ApiIdentity[];
-    readonly connectedProfile: ApiIdentity | null;
-    readonly profileProxy: ApiProfileProxy | null;
-  }): Promise<void> => {
-    if (targetProfiles.length === 0) return;
-    for (const targetProfile of targetProfiles) {
-      invalidateProfile(targetProfile);
-      invalidateProfileRaters({
-        profile: targetProfile,
-        matter: RateMatter.REP,
-        given: false,
-      });
-    }
-    invalidateLogs();
-    invalidateRepCategoryAnalytics(queryClient);
-
-    if (connectedProfile) {
-      invalidateProfileRaters({
-        profile: connectedProfile,
-        matter: RateMatter.REP,
-        given: true,
-      });
-    }
-
-    if (profileProxy?.created_by.handle && profileProxy.granted_to.handle) {
-      invalidateQueries({
-        key: QueryKey.PROFILE,
-        values: [
-          profileProxy.created_by.handle,
-          profileProxy.granted_to.handle,
-        ],
-      });
-      invalidateQueries({
-        key: QueryKey.PROFILE_RATERS,
-        values: [
-          {
-            handleOrWallet: profileProxy.created_by.handle,
-            matter: RateMatter.REP,
-            given: false,
-          },
-          {
-            handleOrWallet: profileProxy.granted_to.handle,
-            matter: RateMatter.REP,
-            given: false,
-          },
-        ],
-      });
-      invalidateQueries({
-        key: QueryKey.PROFILE_PROFILE_PROXIES,
-        values: [
-          {
-            handleOrWallet: profileProxy.created_by.handle,
-          },
-          {
-            handleOrWallet: profileProxy.granted_to.handle,
-          },
-        ],
-      });
-    }
-
-    const raterTarget =
-      profileProxy?.created_by.handle ?? connectedProfile?.handle ?? null;
-    const raterRepresentative = profileProxy
-      ? (connectedProfile?.handle ?? null)
-      : null;
-
-    if (raterTarget) {
-      invalidateIdentityAvailableCredit({
-        rater: raterTarget,
-        rater_representative: raterRepresentative,
-      });
-    }
-    await Promise.all([
-      refreshProfileRatingLists(queryClient, "REP", {
-        targetProfiles,
-        connectedProfile,
-        profileProxy,
-      }),
-      queryClient.invalidateQueries({ queryKey: [QueryKey.REP_OVERVIEW] }),
-      queryClient.invalidateQueries({ queryKey: [QueryKey.REP_CATEGORIES] }),
+      refreshProfileRatingLists(queryClient, matter, scope),
+      ...keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
     ]);
   };
 
@@ -700,8 +624,8 @@ const createReactQueryContextValue = (
     setWaveDrops,
     setProfileProxy,
     onProfileProxyModify,
-    onProfileCICModify,
-    onProfileRepModify,
+    onProfileCICModify: (scope) => onRatingChange(RateMatter.NIC, scope),
+    onProfileRepModify: (scope) => onRatingChange(RateMatter.REP, scope),
     onProfileEdit,
     onProfileStatementAdd,
     onProfileStatementRemove,
@@ -730,6 +654,27 @@ export default function ReactQueryWrapper({
   readonly children: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
+  useEffect(() => {
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    let retry: number | undefined;
+    const start = () => {
+      void import("./canonicalDisplay").then(
+        ({ followCanonicalDisplay }) => {
+          if (!disposed) stop = followCanonicalDisplay(queryClient);
+        },
+        () => {
+          if (!disposed) retry = window.setTimeout(start, 15_000);
+        }
+      );
+    };
+    start();
+    return () => {
+      disposed = true;
+      window.clearTimeout(retry);
+      stop?.();
+    };
+  }, [queryClient]);
 
   const value = useMemo(
     () => createReactQueryContextValue(queryClient),

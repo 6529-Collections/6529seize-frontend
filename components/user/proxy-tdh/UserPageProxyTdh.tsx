@@ -13,6 +13,7 @@ import "@/i18n/namespaces/proxy-tdh";
 import { PtdhTooManyError } from "@/lib/chain-ptdh/gateway";
 import { readProxyTdh } from "@/lib/chain-ptdh/reads";
 import { shortOf } from "@/lib/chain-ptdh/words";
+import ProxyTdhGrantEntry from "./ProxyTdhGrantEntry";
 import ProxyTdhList from "./ProxyTdhList";
 import { proxyTdhRetry } from "./proxyTdhRetry";
 import ProxyTdhOwnWrites, {
@@ -51,11 +52,12 @@ export default function UserPageProxyTdh({
   const lists = useQuery({
     queryKey: [
       QueryKey.PROXY_TDH,
+      "lists",
       lower(profile.handle),
       wallets.map((wallet) => wallet.toLowerCase()).join(","),
     ],
     queryFn: ({ signal }) =>
-      readProxyTdh({ handle: profile.handle, wallets }, signal),
+      readProxyTdh({ handle: profile.handle, wallets }, signal, client),
     retry: proxyTdhRetry(client),
   });
   // The lists, once read, of an identity; a wallet alone has none.
@@ -154,6 +156,12 @@ export default function UserPageProxyTdh({
             ? t(locale, "proxyTdh.tab.youNoIdentity")
             : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
         </p>
+      )}
+      {!isOwn && signer && profile.handle && principalId && (
+        <ProxyTdhGrantEntry
+          key={[profile.handle, principalId, signer].join(":")}
+          recipient={{ handle: profile.handle, principalId }}
+        />
       )}
       {listed &&
         (ownWrites !== null && signer !== null ? (

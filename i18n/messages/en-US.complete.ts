@@ -14,6 +14,7 @@ import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { ENS_ADDRESS_INPUT_MESSAGES } from "@/i18n/namespaces/ens-address-input";
 import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
 import { IDENTITY_PAGE_MESSAGES } from "@/i18n/namespaces/identity-page";
+import { LATEST_DROP_MESSAGES } from "@/i18n/namespaces/latest-drop";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
@@ -29,6 +30,7 @@ import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-gov
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
+import { RATING_DISPLAY_MESSAGES } from "@/i18n/namespaces/rating-display";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
@@ -69,6 +71,7 @@ export const EN_US_MESSAGES = {
   ...ENS_ADDRESS_INPUT_MESSAGES,
   ...ENTRY_EDIT_MESSAGES,
   ...IDENTITY_PAGE_MESSAGES,
+  ...LATEST_DROP_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,
   ...MUSEUM_ONCHAIN_MESSAGES,
@@ -84,6 +87,7 @@ export const EN_US_MESSAGES = {
   ...PROVENANCE_SITE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
+  ...RATING_DISPLAY_MESSAGES,
   ...SAVE_TO_DEVICE_MESSAGES,
   ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,

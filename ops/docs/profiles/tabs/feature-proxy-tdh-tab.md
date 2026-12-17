@@ -22,15 +22,24 @@ sees it. You can manage grants on your own identity, where the
 ## Manage your proxy TDH
 
 Sign in with a wallet of your identity and turn off any active profile proxy.
-The controls appear on your own tab where network signing is enabled.
+Grant controls appear where network signing is enabled.
 For a grant held by a particular wallet, connect that wallet.
 
-- Select `Grant proxy TDH`. Enter a handle or wallet address, choose what it
+- To grant to a particular person, open their `Proxy` tab and select
+  `Grant proxy TDH`. Their handle is filled in and locked. Check your
+  sending identity, then review the recipient's handle and network identity
+  ID before signing. The latest block and the final record must agree. If
+  the handle moves, start again from the correct profile.
+  To grant to someone else or a wallet, use your own `Proxy` tab.
+- Choose one of seven scopes. None is selected automatically. `Everything`
+  covers all votes and ratings, including REP, NIC and wave REP.
+- On your own tab, select `Grant proxy TDH`. Enter a handle or wallet address, choose what it
   covers, enter a whole amount within the limit shown and choose an end date.
   For a single wave or decision, supply its link or ID. The form allows 3 to
   366 days from the current network TDH day, leaving time for the day to
   change while you sign.
-- On a running grant, either side can choose `End a proxy` or
+- To revoke a grant, follow the link to manage grants in your own `Proxy` tab.
+  On a running grant, either side can choose `End a proxy` or
   `Change when a proxy ends`. Pick a date at least two TDH days ahead.
   Only the identity that granted it can extend it. Ratings already made stay
   with that identity.
@@ -42,7 +51,9 @@ For a grant held by a particular wallet, connect that wallet.
 
 Review the change and fee, then confirm in your wallet. If a network read
 fails, the grant changes or your wallet needs more signatures, the site stops
-before signing. Check the details again. The lists refresh as the transaction
+before signing. After signing, the site checks the sender, permissions and
+change again. If it can't verify them, it discards the signature without
+submitting. Check the details again. The lists refresh as the transaction
 enters a block and when it becomes final.
 
 ## What the tab shows
@@ -84,6 +95,9 @@ enters a block and when it becomes final.
 - At the latest block, the tab reads the proxy TDH the identity granted,
   the proxy TDH it holds and the proxy TDH each of its wallets holds.
   The tab checks each row against the identity or wallet it requested.
+  While this tab is visible, the lists update when the Network adds or
+  replaces a block. Grants can change again before the block is final.
+  The tab reuses names for up to 30 seconds.
 - The tab reads up to 20 pages of 500 entries per list. If a list exceeds the
   limit, the tab shows the length warning below in place of a partial list.
 - The tab looks up the handles of up to 50 other identities. If a lookup

@@ -17,6 +17,7 @@ import type { OpRecord } from "@/lib/chain-transactions/opRecords";
 import { recordModel } from "@/lib/chain-transactions/recordModel";
 import { offeredGroups, type TxRow } from "@/lib/chain-transactions/rows";
 import type { TxRecord } from "@/lib/chain-transactions/status";
+import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 
 import { Part } from "./TxRecordWhat";
 import { TX_CARD, TX_LINK, TxFrame, TxSignIn, TxStatus } from "./txUi";
@@ -219,7 +220,7 @@ function Recent({
 export default function TransactionsPage() {
   const locale = useBrowserLocale();
   useSetTitle(t(locale, "transactions.page.title"));
-  const { ready, open, wallet, ops } = useTxBase();
+  const { ready, open, wallet, connected, ops } = useTxBase();
   const held = useHeld(wallet, open);
   const records = useTxRecords();
   const opRecords = useOpRecords();
@@ -254,6 +255,10 @@ export default function TransactionsPage() {
     return frame(<TxStatus locale={locale} kind="loading" />);
   }
 
+  const showFaucet =
+    wallet !== null &&
+    (connected === null || connected === wallet) &&
+    ops.data.currencyAsset === NETWORK_FEE_ASSET;
   const facts = held.data;
   const heldKnown = typeof facts === "object" && facts !== null;
   const groups = offeredGroups(
@@ -291,6 +296,23 @@ export default function TransactionsPage() {
             {t(locale, "transactions.waiting.action")}
           </Link>
         </div>
+      )}
+      {showFaucet && (
+        <p className="tw-mb-6 tw-mt-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+          {tRich(locale, "transactions.page.faucetHelp", {
+            link: (
+              <Link
+                key="link"
+                href="/network/identity#chain-identity-fees"
+                prefetch={false}
+                className={TX_LINK}
+              >
+                {t(locale, "transactions.page.faucet")}
+              </Link>
+            ),
+            askAction: t(locale, "transactions.rows.money.ask.name"),
+          })}
+        </p>
       )}
       <Recent
         locale={locale}

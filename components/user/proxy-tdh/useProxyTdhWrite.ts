@@ -1,7 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import {
@@ -16,6 +23,7 @@ import "@/i18n/namespaces/proxy-tdh";
 import {
   ChainOperationError,
   draftOperation,
+  submitAndAwait,
 } from "@/lib/chain-identity/operation";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { walletSigner } from "@/lib/chain-identity/signers";
@@ -54,13 +62,28 @@ interface ProxyTdhBuilt {
 export function useProxyTdhWrite(principalId: Hex | null) {
   const locale = useBrowserLocale();
   const config = useContext(WagmiContext);
-  const { wallet: address } = useProxyTdhSigner();
+  const { wallet: address, identity: sender } = useProxyTdhSigner();
+  // A visited profile keys the panel by handle, recipient and wallet.
+  // Invalidate the captured session synchronously on unmount or a sender change.
+  const session = useRef(0);
+  useLayoutEffect(() => {
+    return () => {
+      session.current += 1;
+    };
+  }, [address, config, principalId, sender?.id, sender?.consolidation_key]);
   const signer = useChainSigner();
   const queryClient = useQueryClient();
   const reread = useCallback(() => {
     for (const key of [
       QueryKey.PROXY_TDH,
       QueryKey.CHAIN_IDENTITY,
+      QueryKey.PROFILE,
+      QueryKey.PROFILE_LOGS,
+      QueryKey.REP_OVERVIEW,
+      QueryKey.CIC_OVERVIEW,
+      QueryKey.REP_CATEGORIES,
+      QueryKey.PROFILE_REP_CATEGORY_CONTRIBUTORS,
+      "REP_CONTRIBUTORS",
       QueryKey.PROFILE_REP_RATINGS,
       QueryKey.WAVE_REP_RATING,
       QueryKey.PROFILE_RATING_LIST,
@@ -112,6 +135,11 @@ export function useProxyTdhWrite(principalId: Hex | null) {
           );
         }
         const wallet = signer(config);
+        const started = session.current;
+        const stillDirect = () =>
+          session.current === started &&
+          mounted.current &&
+          signer(config).toLowerCase() === address;
         const check = async () => {
           const [facts, identity] = await Promise.all([
             readPtdhSigning(principalId, wallet),
@@ -132,11 +160,19 @@ export function useProxyTdhWrite(principalId: Hex | null) {
               "rejected",
               signStopText(locale, next.op, stop)
             );
-          return build(wallet);
+          const change = await build(wallet);
+          return { ...change, authority: facts };
         };
         const built = await check();
+        const reviewed = JSON.stringify(built);
         setNote(built.note);
         const signedBy = walletSigner(config, wallet);
+        const discarded = () =>
+          new ChainOperationError(
+            "stated",
+            t(locale, "proxyTdh.grant.discarded")
+          );
+        let signedPayload: string | undefined;
         return {
           draft: await draftOperation(
             built.operation.request,
@@ -147,17 +183,60 @@ export function useProxyTdhWrite(principalId: Hex | null) {
             sign: async (draft) => {
               const fresh = await check();
               if (
-                !mounted.current ||
-                JSON.stringify(fresh) !== JSON.stringify(built)
+                signedBy.keyType !== 1 ||
+                !stillDirect() ||
+                JSON.stringify(fresh) !== reviewed
               ) {
                 throw new ChainOperationError(
                   "rejected",
                   t(locale, "proxyTdh.write.changed")
                 );
               }
-              return signedBy.sign(draft);
+
+              // Discard a late result. Never ask for a second signature.
+              const payload = JSON.stringify(draft);
+              const signature = await signedBy.sign(draft);
+              try {
+                if (
+                  stillDirect() &&
+                  JSON.stringify(await check()) === reviewed &&
+                  JSON.stringify(draft) === payload &&
+                  stillDirect()
+                ) {
+                  signedPayload = payload;
+                  return signature;
+                }
+              } catch {
+                // A failed read cannot confirm what the sender reviewed.
+              }
+              throw discarded();
             },
           },
+          submit: (draft, signature) =>
+            submitAndAwait(
+              draft,
+              [{ role: 0, keyType: 1, sig: signature }],
+              undefined,
+              "included",
+              undefined,
+              () => {
+                // Loading the nonce tracker may yield after the wallet returns.
+                const payload = signedPayload;
+                signedPayload = undefined;
+                try {
+                  if (
+                    payload !== undefined &&
+                    JSON.stringify(draft) === payload &&
+                    stillDirect()
+                  ) {
+                    return undefined;
+                  }
+                } catch {
+                  // A disconnected signer cannot confirm this change.
+                }
+                throw discarded();
+              }
+            ),
           payer:
             built.operation.request.principal === null ? "wallet" : "identity",
           afterFinal: (_draft, outcome) => {

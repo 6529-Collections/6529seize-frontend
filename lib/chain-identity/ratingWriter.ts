@@ -86,12 +86,8 @@ async function loadFollower() {
  *
  * Resolves once a block holds the rating with its result OK: the rating is
  * done, and its block is final in a few minutes. The next rating's
- * allowance and version are read at the head, which has this one. What
- * waits for final is 6529.io's own REP and NIC, whose index reads final
- * blocks: the rating is followed in this browser until then
- * (inBlockWatch.ts), so the pages refresh those once it is final
- * (`scheduleIndexRefresh`). A refusal in a block the node says isn't final
- * is followed too, and thrown with no fee sentence.
+ * allowance and version are read at the head. Pages refresh now and follow
+ * the result through finality. A refusal before finality can still change.
  */
 async function writeChainRatingOnce(
   config: Config,

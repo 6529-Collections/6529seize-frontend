@@ -29,45 +29,32 @@ interface ChainRatingInput {
 
 type ChainRatingWriter = (input: ChainRatingInput) => Promise<void>;
 
-/**
- * The toast for a REP or NIC change that went in. On the 6529 Network
- * (`onChain`) a block holds it with its result OK, and its block is final
- * in a few minutes; 6529.io's REP and NIC lists show it once it is final,
- * so the toast says both under `title`, as for an entry: until then the
- * lists still show the old rating.
- */
+/** A block can include a rating before the network makes it final. */
 export function ratingSavedToast(
   locale: SupportedLocale,
   title: string,
   onChain: boolean
 ): AppToastInput {
   return onChain
-    ? { type: "success", title, description: inBlockWords(locale).entryNote }
+    ? {
+        type: "success",
+        title,
+        description: inBlockWords(locale).detailInBlock,
+      }
     : { type: "success", message: title };
 }
 
-/**
- * Refreshes what 6529.io shows of REP and NIC after a change. On the 6529
- * Network (`onChain`) 6529.io's index has the change once its block is
- * final and read, so the refresh waits for that (`scheduleIndexRefresh`,
- * loaded with the first rating); one now would show the old ratings.
- * Otherwise, or when the wait doesn't load, it runs now.
- */
+/** A failed read must not turn an included rating into a failed write. */
 export async function refreshRatings(
   onChain: boolean,
   refresh: () => Promise<unknown>
 ): Promise<void> {
-  if (onChain) {
-    try {
-      const { scheduleIndexRefresh } =
-        await import("@/lib/chain-waves/optimistic");
-      scheduleIndexRefresh(refresh);
-      return;
-    } catch {
-      // The next natural refetch has whatever this one misses.
-    }
+  try {
+    await refresh();
+  } catch (error) {
+    if (!onChain) throw error;
+    // The next canonical read retries the query. Never resubmit a signed write.
   }
-  await refresh();
 }
 
 /**

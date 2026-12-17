@@ -21,6 +21,8 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-GB.json";
 
 export const EN_GB_MESSAGES = {
+  "desktop.home.playArtwork": "Play artwork",
+  "desktop.home.stopArtwork": "Stop artwork",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",
   "waves.historyGap.load": "Load more messages",
   "waves.historyGap.loaded": "More messages loaded",

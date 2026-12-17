@@ -863,3 +863,52 @@ test("Latest Drop keeps multiple artist links spaced within the card @smoke @med
     path: testInfo.outputPath("latest-drop-artists.png"),
   });
 });
+
+test("Desktop waits for Play artwork and returns focus to the poster control @smoke @medium @large", async ({
+  page,
+}) => {
+  await installComingUpFixture(page);
+  await installActiveMintStatus(page);
+  // Exercise the Electron layout without adding a wallet or native bridge.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      value: navigator.userAgent + " Electron/35.0.0",
+      configurable: true,
+    });
+  });
+  const source = "https://6529.io/home-interactive-fixture.html";
+  await page.route("**/api/memes_latest", (route) =>
+    route.fulfill({
+      json: {
+        ...loadingTestArtwork,
+        animation: source,
+        metadata: {
+          animation_url: source,
+          animation_details: { format: "HTML" },
+        },
+      },
+    })
+  );
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const artwork = page.getByRole("main").locator("[data-home-artwork-column]");
+  const poster = artwork.getByRole("img", {
+    name: loadingTestArtwork.name,
+    exact: true,
+  });
+  const frame = page
+    .getByRole("main")
+    .locator("[data-home-artwork-column] iframe");
+  const play = artwork.getByRole("button", { name: "Play artwork" });
+  await expect(poster).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+  await expect(play).toBeVisible();
+  await expect(frame).toHaveCount(0);
+  await play.press("Enter");
+  await expect(frame).toHaveAttribute("src", source);
+  const stop = artwork.getByRole("button", { name: "Stop artwork" });
+  await expect(stop).toBeFocused();
+  await stop.press("Space");
+  await expect(play).toBeFocused();
+  await expect(frame).toHaveCount(0);
+  await expect(poster).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
