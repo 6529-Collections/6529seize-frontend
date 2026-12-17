@@ -10569,13 +10569,14 @@ paths:
             default: false
         - name: limit
           in: query
-          description: How many drops to return (10 by default)
+          description: >-
+            How many drops to return (10 by default). Values above 20 return
+            the default 10.
           required: false
           schema:
             type: integer
             format: int64
             minimum: 1
-            maximum: 20
         - name: author
           in: query
           description: >-
@@ -11063,6 +11064,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDropsPage"
   /drops/{dropId}:
+    get:
+      tags:
+        - Drops
+      summary: Get drop by ID.
+      deprecated: true
+      description: Deprecated. Use GET /v2/drops/{id} instead.
+      operationId: getDropById
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/get-drop-by-id.handler"
+          name: handleGetDropById
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiDrop"
+        "404":
+          description: Drop not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     post:
       tags:
         - Drops
@@ -11462,11 +11499,11 @@ paths:
             Also takes the chain id (0x + 64 hex digits) of a drop entered in a
             competition.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ApiAddReactionToDropRequest"
+              $ref: "#/components/schemas/ApiRemoveReactionFromDropRequest"
       responses:
         "200":
           description: successful operation
@@ -41024,11 +41061,9 @@ components:
     ApiCreateWaveDropRequest:
       type: object
       required:
-        - referenced_nfts
         - mentioned_users
         - metadata
         - parts
-        - signature
       properties:
         title:
           type: string
@@ -41048,6 +41083,7 @@ components:
           items:
             $ref: "#/components/schemas/ApiCreateDropPart"
         referenced_nfts:
+          description: Optional. Defaults to an empty list.
           type: array
           maxItems: 500
           items:
@@ -55419,6 +55455,17 @@ components:
         url:
           type: string
           description: Download URL for the published export.
+    ApiRemoveReactionFromDropRequest:
+      type: object
+      description: >-
+        Optional body. Send device_signature to sign the removal; any reaction
+        value is ignored.
+      properties:
+        reaction:
+          type: string
+          description: Ignored. Accepted so clients that send it stay valid.
+        device_signature:
+          $ref: "#/components/schemas/ApiDeviceSignature"
     ApiRenameDeviceRequest:
       type: object
       required:
