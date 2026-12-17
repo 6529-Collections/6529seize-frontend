@@ -25,5 +25,9 @@ export default function IdentityHandleLinksLazy({
   if (!hydrated || !isOwnIdentity(connectedProfile, profile)) {
     return null;
   }
-  return <IdentityHandleLinks profile={profile} />;
+  return (
+    <div className="tw-flow-root tw-min-h-7">
+      <IdentityHandleLinks profile={profile} />
+    </div>
+  );
 }

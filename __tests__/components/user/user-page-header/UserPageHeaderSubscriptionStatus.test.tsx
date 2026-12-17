@@ -143,10 +143,16 @@ describe("UserPageHeaderSubscriptionStatus", () => {
       />
     );
 
-    const statusLink = screen
-      .getByText("Running low · through The Memes #560, Oct 12, 2026")
-      .closest("a");
+    const status = screen.getByText(
+      "Running low · through The Memes #560, Oct 12, 2026"
+    );
+    const statusLink = status.closest("a");
 
+    expect(status).not.toHaveClass("tw-truncate");
+    expect(status).toHaveClass(
+      "tw-whitespace-normal",
+      "[overflow-wrap:anywhere]"
+    );
     expect(statusLink).toHaveClass("tw-w-full", "tw-border-t");
     expect(statusLink).toHaveAttribute(
       "href",

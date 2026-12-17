@@ -124,6 +124,7 @@ export default function UserPageHeaderStats({
   return (
     <div className="tw-w-full">
       <UserStatsRow
+        profileHeader
         handle={routeHandle}
         tdh={profile.tdh}
         tdh_rate={profile.tdh_rate}
