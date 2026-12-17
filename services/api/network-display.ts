@@ -1,3 +1,4 @@
+import { setDisplayReporter } from "./display-response";
 import { toIdentityPathSegment } from "./identity-path-segment";
 
 type DisplaySource = "completed" | "finalized";
@@ -21,6 +22,7 @@ export function watchesProfile(id: string) {
 }
 
 export function subscribeToDisplay(id: string, listener: Listener) {
+  if (!subscribers.size) setDisplayReporter(reportNetworkDisplay);
   const key = displayKey(id);
   const listeners = subscribers.get(key) ?? new Set<Listener>();
   subscribers.set(key, listeners);
@@ -30,6 +32,7 @@ export function subscribeToDisplay(id: string, listener: Listener) {
     if (!listeners.size) {
       source.delete(key);
       subscribers.delete(key);
+      if (!subscribers.size) setDisplayReporter(undefined);
     }
   };
 }

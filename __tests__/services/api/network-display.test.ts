@@ -1,3 +1,4 @@
+import { reportDisplayResponse } from "@/services/api/display-response";
 import {
   profileDisplay,
   reportNetworkDisplay,
@@ -29,7 +30,7 @@ it("reports finalized fallback only for the open profile and clears it after rec
 it("matches a mixed-case path and its encoded profile without crossing identities", () => {
   const off = subscribeToDisplay("A%20B", jest.fn());
   const root = "https://example.test/api/";
-  reportNetworkDisplay(root + "identities/a%20B", "finalized");
+  reportDisplayResponse(root + "identities/a%20B", "finalized");
   expect(profileDisplay("A B")).toBe("finalized");
   reportNetworkDisplay(root + "profiles/a%2520b/rep/overview", "completed");
   expect(profileDisplay("A B")).toBe("finalized");

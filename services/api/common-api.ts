@@ -1,5 +1,5 @@
 import { isCanonicalDisplayEndpoint } from "./canonical-display-endpoint";
-import { reportNetworkDisplay } from "./network-display";
+import { reportDisplayResponse } from "./display-response";
 import { publicEnv } from "@/config/env";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { recordMobileLaunchApiRequest } from "@/utils/monitoring/mobileLaunchTiming";
@@ -425,7 +425,7 @@ const executeApiRequest = async <T>({
       typeof window !== "undefined" &&
       res.headers instanceof Headers
     ) {
-      reportNetworkDisplay(url, res.headers.get("X-6529-Display"));
+      reportDisplayResponse(url, res.headers.get("X-6529-Display"));
     }
     return data;
   } catch (error) {

@@ -6,7 +6,7 @@ import {
   subscribeToDisplay,
 } from "@/services/api/network-display";
 import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/identity-page";
+import "@/i18n/namespaces/rating-display";
 
 // Keep fallback notices scoped to the surface whose read supplied the data.
 // Unmounting the dialog also removes its status subscription.
