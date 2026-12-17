@@ -11,7 +11,13 @@ import { ApiSubscriptionCoverageSource } from "@/generated/models/ApiSubscriptio
 import { ApiSubscriptionCoverageStatus } from "@/generated/models/ApiSubscriptionCoverageStatus";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock(
@@ -110,6 +116,37 @@ describe("SubscriptionCoverageSummary", () => {
         {...extra}
       />
     );
+
+  it("keeps Forecast use open after a tap sends compatibility mouse events", async () => {
+    renderSummary(createCoverage(), { isOwner: false });
+    const trigger = screen.getByRole("button", { name: "Forecast use" });
+    const user = userEvent.setup();
+    await user.click(trigger);
+    fireEvent.mouseOut(trigger);
+    fireEvent.mouseLeave(trigger);
+    expect(trigger).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toBeVisible();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    fireEvent.mouseOut(trigger);
+    fireEvent.mouseLeave(trigger);
+    expect(await screen.findByRole("tooltip")).toBeVisible();
+    await user.click(document.body);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  });
+
+  it("still dismisses a hover-only forecast when the pointer leaves", async () => {
+    renderSummary(createCoverage());
+    const trigger = screen.getByRole("button", { name: "Forecast use" });
+    const user = userEvent.setup();
+    await user.hover(trigger);
+    expect(await screen.findByRole("tooltip")).toBeVisible();
+    await user.unhover(trigger);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  });
 
   it("names the partly covered drop and preserves the highlighted full deadline", () => {
     renderSummary(createCoverage());
