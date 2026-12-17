@@ -289,7 +289,7 @@ describe("the 6529 Network's refusals in plain words", () => {
       "0x0305 FEE_UNCOVERED, detail 0"
     );
     expect(chainRatingFailureText(L, short)).toBe(
-      "Nothing changed. Not enough $fake6529 to pay the fee. Get $fake6529 for fees on your identity page."
+      "Nothing changed. Not enough $fake6529 to pay the fee. Open Wallets on your identity page and choose Get $fake6529."
     );
   });
 });
@@ -392,6 +392,6 @@ it("tells a profile page's rater, before any prompt, that the identity can't pay
       new ChainOperationError("rejected", "x", "IDENTITY_FEE_SHORT")
     )
   ).toBe(
-    "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Get $fake6529 for fees on your identity page."
+    "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Open Wallets on your identity page and choose Get $fake6529."
   );
 });

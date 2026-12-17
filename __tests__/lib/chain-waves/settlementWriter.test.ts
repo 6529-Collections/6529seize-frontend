@@ -314,7 +314,7 @@ describe("countChainResult", () => {
     ).toEqual(
       refused(
         "FEE_SHORT",
-        "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. Add $fake6529 to this wallet, then count again."
+        "This wallet doesn't have enough $fake6529 to pay the fee. Nothing was signed. With this wallet selected, open Transactions and choose Find the $fake6529 faucet. Count again once funded."
       )
     );
     expect(walletSign()).not.toHaveBeenCalled();
