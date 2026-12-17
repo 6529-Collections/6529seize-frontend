@@ -59,10 +59,29 @@ function check(valid: boolean): asserts valid {
   if (!valid) throw new Error("Inconsistent validator record");
 }
 
-export async function readValidators(principal: Hex, signal?: AbortSignal) {
-  const { read, data } = snapshot.parse(
-    await chainGateway.getIdentityValidators(principal, signal)
+const head = z.object({
+  read: stamp.extend({
+    at: z.literal("head"),
+    headHeight: z.number().int().positive().safe(),
+    root: id,
+  }),
+});
+
+export async function readValidators(
+  principal: Hex,
+  signal?: AbortSignal,
+  at?: "head"
+) {
+  const response = await chainGateway.getIdentityValidators(
+    principal,
+    signal,
+    at
   );
+  if (at === "head") {
+    const { read } = head.parse(response);
+    check(read.height === read.headHeight);
+  }
+  const { read, data } = snapshot.parse(response);
   const expected = expectedNetworkId();
   check(
     data.principalId === principal && (!expected || expected === read.network)
@@ -93,6 +112,37 @@ export async function readValidators(principal: Hex, signal?: AbortSignal) {
 }
 export type ValidatorSnapshot = Awaited<ReturnType<typeof readValidators>>;
 export type ValidatorKey = ValidatorSnapshot["keys"][number];
+
+export function validatorRouteMissing(error: unknown) {
+  return (
+    error instanceof ChainGatewayError &&
+    error.status === 404 &&
+    error.code === "not_found"
+  );
+}
+
+export function validatorSummary(record: ValidatorSnapshot) {
+  const validators = record.keys
+    .filter((entry) => entry.running)
+    .map((entry) => ({
+      keyId: entry.keyId,
+      wallet: entry.wallet,
+      code: entry.code,
+      sharePercent: entry.share / 100,
+      sinceMs: entry.namedDay === null ? null : entry.namedDay * UTC_DAY,
+    }));
+  // A seat represents the identity. Attribute the count to that wallet
+  // only if every running key belongs to it.
+  const seat = record.seat?.wallet;
+  const standsFor =
+    seat && validators.every((entry) => entry.wallet === seat) ? seat : null;
+  return {
+    validators,
+    standsFor,
+    principal: record.principal,
+    seat: record.seat,
+  };
+}
 
 const range = z.object({ from: day, to: day });
 const days = z.object({
