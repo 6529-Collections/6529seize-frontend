@@ -229,8 +229,15 @@ provides another future result. It describes the voting result, not minting.
   `Connect to Subscribe`; it opens wallet connection and
   then routes to profile subscriptions once connected.
 - In countdown error state, the `Next drop ...` status strip is not shown.
-- On touch devices, interactive HTML media can require `Tap to load` before
-  playback.
+- In the 6529 Desktop app, Latest Drop shows a still preview of interactive
+  HTML artwork. Select `Play artwork` in the lower right to start it. Use
+  `Stop artwork` in the same corner to return to the preview. You can use
+  Enter or Space when the control has keyboard focus.
+- Playing artwork can continue using power when you scroll away. Stop it
+  when you finish viewing. A different Latest Drop starts with its own
+  preview.
+- On touch devices outside the Desktop app, interactive HTML media can
+  require `Tap to load` before playback.
 - Until app settings include `memes_wave_id`, `Coming up` stays hidden.
 
 ## Failure and Recovery
