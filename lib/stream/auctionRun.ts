@@ -59,7 +59,7 @@ interface ViewerBid extends EventPosition {
   readonly args: { readonly amount: bigint };
 }
 
-export interface RoundBid {
+interface RoundBid {
   readonly round: number;
   readonly highest: bigint;
   readonly current: boolean;
