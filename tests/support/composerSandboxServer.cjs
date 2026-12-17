@@ -2931,6 +2931,27 @@ const mockApiExactReadRoutes = new Map([
 ]);
 
 if (isTransactionsSandbox) {
+  // A visitor's Proxy tab must resolve to the same recipient on SSR and in the browser.
+  const recipient = "proxyguest";
+  const recipientWallet = "0x" + "0a".repeat(20);
+  mockApiExactReadRoutes.set("/api/identities/proxyguest", () => ({
+    ...localProfile,
+    id: "00000000-0000-4000-8000-000000001222",
+    query: recipient,
+    handle: recipient,
+    normalised_handle: recipient,
+    display: recipient,
+    consolidation_key: recipientWallet,
+    primary_wallet: recipientWallet,
+    primary_address: recipientWallet,
+    wallets: [
+      {
+        ...localProfile.wallets[0],
+        wallet: recipientWallet,
+        display: recipientWallet,
+      },
+    ],
+  }));
   // The server read must agree with the signed-in wallet's site handle.
   // Otherwise the profile route redirects to the default sandbox handle.
   const handle = "northlight";
