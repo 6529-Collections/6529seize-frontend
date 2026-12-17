@@ -115,6 +115,15 @@ or `Burn an NFT`. The selected wallet must hold the units you want to burn.
   A burn permanently destroys the selected units. Confirm that you understand
   this before signing.
 
+## Find the $fake6529 faucet
+
+With your wallet selected, choose **Find the $fake6529 faucet** on
+`/transactions`. You can also open **Wallets** on your own identity page.
+Choose **Get $fake6529** to request funds for fees. Check the wallet before
+signing the free message.
+If the wallets in the app and browser differ, connect the wallet you use
+on the site first.
+
 ## Ask for $fake6529
 
 - An amount and a note of up to 80 characters. The wallet approves the

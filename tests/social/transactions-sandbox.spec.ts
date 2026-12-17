@@ -2,6 +2,7 @@ import type { Hex } from "viem";
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 
 import { encodeAsk, payAsk, requestDigest } from "@/lib/chain-transactions/ask";
+import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import { useLocalSandboxMutationGuard } from "../support/localSandbox";
 import {
   chainOpRead,
@@ -74,6 +75,7 @@ for (const width of WIDTHS) {
     }) => {
       test.setTimeout(240_000);
       const setup = await setUp(page, context);
+      setup.state.feeAsset = NETWORK_FEE_ASSET;
       await page.goto("/transactions", { timeout: 240_000 });
       const main = page.getByRole("main");
       await expect(
@@ -89,6 +91,14 @@ for (const width of WIDTHS) {
       await expect(strip.getByRole("link", { name: "Claim" })).toHaveAttribute(
         "href",
         "/transactions/claim"
+      );
+      const faucet = main.getByRole("link", {
+        name: "Find the $fake6529 faucet",
+      });
+      await expect(faucet).toBeVisible();
+      await expect(faucet).toHaveAttribute(
+        "href",
+        "/network/identity#chain-identity-fees"
       );
       for (const group of [
         "Money",
@@ -140,6 +150,8 @@ for (const width of WIDTHS) {
         "The Transactions page: transfers waiting at the top, then every transaction the chain runs, grouped, one line each."
       );
 
+      // A different currency must not offer the $fake6529 faucet.
+      delete setup.state.feeAsset;
       // A chain that doesn't hold transfers offers no Claim.
       setup.state.holdsNow = false;
       await page.reload();
@@ -155,6 +167,7 @@ for (const width of WIDTHS) {
         main.getByRole("link", { name: /^Claim transfers/ })
       ).toHaveCount(0);
       await expect(strip).toHaveCount(0);
+      await expect(faucet).toHaveCount(0);
 
       // Nor does one that doesn't list the claim.
       setup.state.holdsNow = true;
