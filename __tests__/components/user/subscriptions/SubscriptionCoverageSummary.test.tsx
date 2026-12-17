@@ -138,6 +138,34 @@ describe("SubscriptionCoverageSummary", () => {
     await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   });
 
+  it("forgets a tap when loading replaces the forecast trigger", async () => {
+    const coverage = createCoverage();
+    const { rerender } = renderSummary(coverage);
+    const button = { name: "Forecast use" };
+    const original = screen.getByRole("button", button);
+    // A touch activation can go away without a blur event.
+    fireEvent.click(original);
+    expect(original).not.toHaveFocus();
+    rerender(
+      <SubscriptionCoverageSummary coverage={undefined} isLoading isOwner />
+    );
+    expect(original).not.toBeInTheDocument();
+
+    rerender(
+      <SubscriptionCoverageSummary
+        coverage={coverage}
+        isLoading={false}
+        isOwner
+      />
+    );
+    const replacement = screen.getByRole("button", button);
+    const user = userEvent.setup();
+    await user.hover(replacement);
+    expect(await screen.findByRole("tooltip")).toBeVisible();
+    await user.unhover(replacement);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  });
+
   it("still dismisses a hover-only forecast when the pointer leaves", async () => {
     renderSummary(createCoverage());
     const trigger = screen.getByRole("button", { name: "Forecast use" });

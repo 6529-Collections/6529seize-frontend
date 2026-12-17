@@ -528,6 +528,7 @@ function CoverageSummaryContent({
         >
           {action}
           <SubscriptionCoverageForecast
+            key={pending ? "pending" : "ready"}
             coverage={coverage}
             isLoading={pending}
             description={!coverage ? description : undefined}
