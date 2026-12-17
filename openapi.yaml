@@ -22416,6 +22416,15 @@ paths:
       summary: Get profile identity statements
       operationId: getProfileCicStatements
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profiles.handlers"
+          name: handleGetProfileCicStatements
       parameters:
         - name: identity
           in: path
