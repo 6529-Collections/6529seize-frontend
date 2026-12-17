@@ -50,6 +50,10 @@ enter the text shown. Select **Sign and send** to ask your wallet to sign.
 If a network update changes what you would sign, the page returns to the
 form so you can review the new values.
 
+If your wallet reports that the Ledger signature did not match the requested
+address, stop. Check that your wallet app and Ledger show the same address.
+This message is different from declining a request.
+
 ## Send
 
 - From: one of the identity's wallets that holds $fake6529, with its balance.

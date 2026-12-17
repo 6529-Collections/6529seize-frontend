@@ -230,6 +230,9 @@ the direction filters **All**, **Incoming** and **Outgoing**.
   $fake6529 in the wallet that pays the fee. If an older app still shows
   **Move to identity**, do not use it. The network refuses the move and
   can still charge a fee.
+- If your wallet reports that the Ledger signature did not match the
+  requested address, stop and check that your wallet app and Ledger show
+  the same address.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `Your wallet is on …, which isn't one of …'s wallets.`: REP, NIC, votes,
