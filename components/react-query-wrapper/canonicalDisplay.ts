@@ -1,4 +1,8 @@
-import type { Query, QueryClient } from "@tanstack/react-query";
+import type {
+  Query,
+  QueryCacheNotifyEvent,
+  QueryClient,
+} from "@tanstack/react-query";
 import { publicEnv } from "@/config/env";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import { isNetworkDisplay } from "./canonicalDisplayQueries";
@@ -79,7 +83,7 @@ export function followCanonicalDisplay(
   const dirty = new WeakSet<Query>();
   // A mounted sibling can observe a rollback while a fresh cached tab is
   // closed. Remember the last stamp observed for each active query.
-  const observed = new WeakMap<Query, string>();
+  const observed = new WeakMap<QueryCacheNotifyEvent["query"], string>();
   const unsubscribe = cache.subscribe((event) => {
     if (
       previous !== null &&
