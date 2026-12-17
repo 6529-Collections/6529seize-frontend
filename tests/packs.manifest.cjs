@@ -554,6 +554,7 @@ const PACKS = [
       ["tests/social/identity-page-renders-sandbox.spec.ts"],
       {
         ...AUTH_SANDBOX_ENV,
+        USE_DEV_AUTH: "false",
         PLAYWRIGHT_IDENTITY_PAGE_SANDBOX: "1",
         PLAYWRIGHT_BASE_URL: "http://localhost:3333",
         PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3333/api/version",

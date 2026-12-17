@@ -1285,6 +1285,106 @@ test.describe("the page's first HTML", () => {
   });
 });
 
+const blockReadGate = () => {
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { ready, release };
+};
+
+async function checkReopenedActivity(
+  page: Page,
+  baseURL: string | undefined,
+  replace: (root: string, delta: number) => void
+) {
+  const tabs = page.getByRole("navigation", { name: "Identity sections" });
+  const brain = tabs.getByRole("link", { name: "Brain", exact: true });
+  const identity = tabs.getByRole("link", { name: "Identity", exact: true });
+  const card = page.getByTestId("brain-activity-card");
+  const header = page
+    .getByRole("main")
+    .last()
+    .locator('section[aria-labelledby="profile-heading"]');
+  const origin = getSandboxApiOrigin(baseURL);
+  const url = `${origin}/api/identities/${north.handle}/activity`;
+  const late = blockReadGate();
+  const resume = blockReadGate();
+  const reads: number[] = [];
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().startsWith(fixture.gateway + "/") &&
+      !["GET", "OPTIONS"].includes(request.method())
+    )
+      writes.push(request.method());
+  });
+  let count = 9;
+  await page.route(url, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const snapshot = count;
+    reads.push(snapshot);
+    if (reads.length === 1) await late.ready;
+    await route.fulfill({
+      headers: {
+        "access-control-allow-origin": new URL(baseURL!).origin,
+        "access-control-allow-credentials": "true",
+      },
+      json: { last_date: "01.12.2026", date_samples: [snapshot] },
+    });
+  });
+  try {
+    replace("dd", 125);
+    await expect(header).toContainText("4,952,632", { timeout: 10000 });
+    await brain.click();
+    await expect(card).toBeVisible({ timeout: 60000 });
+    await expect.poll(() => reads).toEqual([9]);
+    await identity.click();
+    await expect(card).toHaveCount(0, { timeout: 60000 });
+
+    // The active header sees a same-height replacement before the original
+    // activity GET finishes. Hold later samples to prove a real cache hit.
+    count = 0;
+    replace("ee", 0);
+    await expect(header).toContainText("4,952,507", { timeout: 10000 });
+    // Observe another sample while only the sibling view is mounted.
+    const settled = await page.waitForResponse(
+      (response) =>
+        response.url() === fixture.gateway + "/v1/status" &&
+        response.request().method() === "GET" &&
+        response.status() === 200,
+      { timeout: 10000 }
+    );
+    await settled.finished();
+    await page.route(fixture.gateway + "/v1/status", async (route) => {
+      await resume.ready;
+      await route.fallback();
+    });
+    const prior = page.waitForResponse(
+      (response) => response.url() === url && response.status() === 200
+    );
+    late.release();
+    await (await prior).finished();
+    await brain.click();
+    await expect(card).toContainText("9 public posts");
+    expect(reads).toEqual([9]);
+    resume.release();
+    await expect(card).toContainText("No activity in last 12 months.", {
+      timeout: 10000,
+    });
+    expect(reads).toEqual([9, 0]);
+    count = 7;
+    replace("ff", 125);
+    await expect(header).toContainText("4,952,632", { timeout: 10000 });
+    await expect(card).toContainText("7 public posts", { timeout: 10000 });
+    expect(reads).toEqual([9, 0, 7]);
+    expect(writes).toEqual([]);
+  } finally {
+    late.release();
+    resume.release();
+  }
+}
+
 for (const viewer of ["recipient", "visitor"]) {
   test(`canonical block updates the open profile for a ${viewer}`, async ({
     page,
@@ -1398,6 +1498,22 @@ for (const viewer of ["recipient", "visitor"]) {
       await page.screenshot({
         path: path.join(RENDER_DIR, `canonical-${viewer}-${delta}.png`),
       });
+    }
+    // This fixture's pending claim belongs to northlight alone.
+    await expect(
+      page.getByRole("main").locator("[data-identity-needs-you]")
+    ).toHaveCount(viewer === "recipient" ? 1 : 0, { timeout: 30000 });
+    if (viewer === "recipient") {
+      await checkReopenedActivity(page, baseURL, (next, value) => {
+        root = next;
+        delta = value;
+      });
+    } else {
+      await expect(
+        page
+          .getByRole("navigation", { name: "Identity sections" })
+          .getByRole("link", { name: "Brain", exact: true })
+      ).toHaveCount(0);
     }
   });
 }

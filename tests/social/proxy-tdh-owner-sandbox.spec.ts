@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { PtdhHolder } from "../../lib/chain-ptdh/gateway";
 import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import { TX_NETWORK } from "../support/transactionsGateway";
 import { useLocalSandboxMutationGuard } from "../support/localSandbox";
 
 useLocalSandboxMutationGuard(
@@ -55,6 +56,8 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  let root = "aa";
+  let endDay = grant.endDay;
   const writes: string[] = [];
   await page.route(gateway + "/**", (route) => {
     const request = route.request();
@@ -64,6 +67,12 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
     const headers = { "access-control-allow-origin": "*" };
     const answer = (data: unknown) =>
       route.fulfill({ headers, json: { data } });
+    if (path === "/v1/status")
+      return answer({
+        ready: true,
+        head: { network: TX_NETWORK, height: 2411, root: "0x" + root.repeat(32) },
+        finalized: { height: 2408 },
+      });
     if (path.startsWith("/v1/identities/")) {
       const other = path.endsWith(giver);
       const address = other ? "0x" + "0a".repeat(20) : wallet;
@@ -80,7 +89,9 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
       });
     }
     if (path.startsWith("/v1/ptdh/grants/"))
-      return answer(path === "/v1/ptdh/grants/by-grantee/" + me ? [grant] : []);
+      return answer(
+        path === "/v1/ptdh/grants/by-grantee/" + me ? [{ ...grant, endDay }] : []
+      );
     return route.fulfill({ status: 503, headers, json: {} });
   });
   await page.goto("/playwright/proxy");
@@ -96,6 +107,24 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
   );
   const submit = held.getByRole("button", { name: "Set this end date" });
   await expect(submit).toBeDisabled();
+  // Replacing the head can change the limit, never the draft or consent.
+  for (const [stamp, day] of [
+    ["bb", grant.endDay - 1],
+    ["cc", grant.endDay],
+  ] as const) {
+    root = stamp;
+    endDay = day;
+    await expect(date).toHaveAttribute(
+      "max",
+      new Date((day - 1) * 86400000).toISOString().slice(0, 10),
+      { timeout: 10000 }
+    );
+    await expect(date).toHaveValue(
+      new Date(grant.endDay * 86400000).toISOString().slice(0, 10)
+    );
+    await expect(submit).toBeDisabled();
+    expect(writes).toEqual([]);
+  }
   await date.fill(
     new Date((grant.endDay - 2) * 86400000).toISOString().slice(0, 10)
   );
