@@ -5,6 +5,8 @@ import {
   getUpcomingMintsAcrossSeasons,
   isMintingToday,
 } from "@/components/meme-calendar/meme-calendar.helpers";
+import { getUpcomingMintsAcrossSeasons as calendarRows } from "@/shared/memes-calendar/upcoming";
+import { getCardsRemainingUntilEndOf } from "@/shared/memes-calendar/calendar";
 import type { LatestMeme } from "@/services/api/memes-latest";
 import type { NFTSubscription } from "@/generated/models/NFTSubscription";
 import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails";
@@ -268,6 +270,65 @@ describe("UserPageSubscriptionsUpcoming", () => {
     ).not.toHaveTextContent("SZN");
     fireEvent.click(screen.getByRole("button", { name: "Show Less" }));
     expect(screen.queryByText("SZN3")).not.toBeInTheDocument();
+  });
+
+  function renderDecemberPreview(readonly: boolean) {
+    const now = new Date("2026-12-30T00:00:00Z");
+    const count = 1 + getCardsRemainingUntilEndOf("szn", now);
+    const schedule = calendarRows(count, now);
+    expect(schedule.map((row) => row.meme)).toEqual(
+      Array.from({ length: 40 }, (_, index) => 594 + index)
+    );
+    jest.mocked(getUpcomingMintsAcrossSeasons).mockImplementation(calendarRows);
+    const subscriptions = schedule.slice(0, 5).map(({ meme }) => ({
+      consolidation_key: "testuser",
+      contract: MEMES_CONTRACT,
+      token_id: meme,
+      subscribed: true,
+      subscribed_count: meme === 598 ? 12 : 10,
+      ...(meme === 594
+        ? {}
+        : {
+            eligibility_is_estimate: true,
+            eligibility_count: meme === 598 ? null : 10,
+          }),
+    }));
+    renderComponent({
+      readonly,
+      referenceDate: now,
+      details: { ...mockDetails, subscription_eligibility_count: 10 },
+      memes_subscriptions: subscriptions,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Show More" }));
+    expect(screen.getByText("Minting Today")).toBeVisible();
+    expect(screen.getAllByText("Estimated x10")).toHaveLength(3);
+    expect(screen.getByText("Eligibility pending")).toBeInTheDocument();
+    expect(screen.queryByText("Eligibility x10")).not.toBeInTheDocument();
+  }
+
+  it("locks the closing mint and keeps the owner's pending request on December 30", () => {
+    renderDecemberPreview(false);
+    const closing = screen.getByRole("combobox", {
+      name: "Select subscription quantity for The Memes",
+    });
+    expect(closing).toBeDisabled();
+    expect(closing).toHaveValue("10");
+    const pending = screen.getByRole("combobox", {
+      name: "Requested quantity for The Memes #598",
+    });
+    expect(pending).toHaveValue("12");
+    expect(within(pending).getByRole("option", { name: "12" })).toBeDisabled();
+  });
+
+  it("shows visitors the same December 30 estimates and pending request", () => {
+    renderDecemberPreview(true);
+    const quantity = (id: number) =>
+      screen.getByRole("group", {
+        name: `Subscription quantity for The Memes #${id}`,
+      });
+    expect(quantity(594)).toHaveTextContent(/10\s*\/\s*10/);
+    expect(quantity(598)).toHaveTextContent(/Requested\s*12/);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("opens the full phone list in a sheet and restores focus on close", async () => {

@@ -88,12 +88,15 @@ export default function UserPageSubscriptions(
   );
   const [fetchingMemeSubscriptions, setFetchingMemeSubscriptions] =
     useState<boolean>(true);
+  const [eligibilityRefreshProfile, setEligibilityRefreshProfile] =
+    useState<string>();
+  const isEligibilityRefresh = eligibilityRefreshProfile === profileKey;
 
   const startDetailsRequest = useLatestRequestSignal();
   const startAirdropRequest = useLatestRequestSignal();
   const startUpcomingRequest = useLatestRequestSignal();
 
-  function fetchDetails() {
+  function fetchDetails(refreshId?: string) {
     if (!profileKey) {
       return;
     }
@@ -103,6 +106,10 @@ export default function UserPageSubscriptions(
     commonApiFetch<SubscriptionDetails>({
       endpoint: `subscriptions/consolidation/details/${profileKey}`,
       signal,
+      ...(refreshId && {
+        params: { refresh: refreshId },
+        cache: "no-store",
+      }),
     })
       .then((data) => {
         if (signal.aborted) return;
@@ -111,7 +118,7 @@ export default function UserPageSubscriptions(
       .catch(() => {
         if (signal.aborted) return;
         setFetchError("details", true);
-        setDetails(undefined);
+        if (!refreshId) setDetails(undefined);
       })
       .finally(() => {
         if (signal.aborted) return;
@@ -145,7 +152,7 @@ export default function UserPageSubscriptions(
       });
   }
 
-  function fetchMemeSubscriptions() {
+  function fetchMemeSubscriptions(refreshId?: string) {
     if (!profileKey) {
       return;
     }
@@ -156,9 +163,14 @@ export default function UserPageSubscriptions(
     if (isMintingToday()) {
       upcomingLimit += 1;
     }
+    const query = new URLSearchParams({ card_count: String(upcomingLimit) });
+    if (refreshId) query.set("refresh", refreshId);
     commonApiFetch<NFTSubscription[]>({
-      endpoint: `subscriptions/consolidation/upcoming-memes/${profileKey}?card_count=${upcomingLimit}`,
+      endpoint: `subscriptions/consolidation/upcoming-memes/${profileKey}?${query}`,
       signal,
+      ...(refreshId && {
+        cache: "no-store",
+      }),
     })
       .then((data) => {
         if (signal.aborted) return;
@@ -167,7 +179,7 @@ export default function UserPageSubscriptions(
       .catch(() => {
         if (signal.aborted) return;
         setFetchError("upcoming", true);
-        setMemeSubscriptions([]);
+        if (!refreshId) setMemeSubscriptions([]);
       })
       .finally(() => {
         if (signal.aborted) return;
@@ -176,13 +188,22 @@ export default function UserPageSubscriptions(
   }
 
   const fetchSubscriptionData = (): void => {
+    setEligibilityRefreshProfile(undefined);
     fetchDetails();
     fetchAirdropAddress();
     fetchMemeSubscriptions();
   };
 
-  const refresh = (): void => {
+  const refresh = (scope?: "eligibility"): void => {
     if (!profileKey) {
+      return;
+    }
+    if (scope === "eligibility") {
+      // Both API releases key their Redis responses by URL, including the query.
+      const refreshId = crypto.randomUUID();
+      setEligibilityRefreshProfile(profileKey);
+      fetchDetails(refreshId);
+      fetchMemeSubscriptions(refreshId);
       return;
     }
     void coverageQuery.refetch();
@@ -307,7 +328,14 @@ export default function UserPageSubscriptions(
               memes_subscriptions={memeSubscriptions}
               readonly={!isConnectedAccount}
               refresh={refresh}
-              loading={fetchingMemeSubscriptions}
+              loading={fetchingMemeSubscriptions && !isEligibilityRefresh}
+              eligibilityBlocked={
+                isEligibilityRefresh &&
+                (fetchingMemeSubscriptions ||
+                  fetchingDetails ||
+                  !!fetchErrors["upcoming"] ||
+                  !!fetchErrors["details"])
+              }
               error={fetchErrors["upcoming"]}
               detailsError={fetchErrors["details"]}
               coverage={coverageQuery.isError ? undefined : coverageQuery.data}

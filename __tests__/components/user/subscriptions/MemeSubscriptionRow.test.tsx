@@ -4,9 +4,16 @@ import {
   createMockAuthContext,
   renderWithAuth,
 } from "@/__tests__/utils/testContexts";
+import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import MemeSubscriptionRow from "@/components/user/subscriptions/MemeSubscriptionRow";
 import { useQuery } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 jest.mock("@tanstack/react-query", () => ({
   useQuery: jest.fn(),
@@ -16,6 +23,7 @@ jest.mock("@tanstack/react-query", () => ({
 }));
 
 jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
   commonApiFetch: jest.fn(),
   commonApiPost: jest.fn(),
 }));
@@ -226,6 +234,7 @@ describe("MemeSubscriptionRow", () => {
       expect(commonApiPost).toHaveBeenCalledWith({
         endpoint: "subscriptions/test-key/subscription-count",
         body: { contract: "0x123", token_id: 478, count: 1 },
+        errorMode: "structured",
       });
       expect(refresh).toHaveBeenCalledTimes(1);
       expect(quantity).toHaveValue("1");
@@ -272,11 +281,172 @@ describe("MemeSubscriptionRow", () => {
       expect(commonApiPost).toHaveBeenCalledWith({
         endpoint: "subscriptions/test-key/subscription-count",
         body: { contract: "0x123", token_id: 478, count: 11 },
+        errorMode: "structured",
       });
       expect(quantity).toBeEnabled();
       expect(quantity).toHaveValue("11");
     });
   });
+
+  it("shows a saved request above this card's eligibility until mint day", async () => {
+    const update = createDeferredPromise<{ count: number }>();
+    jest.mocked(commonApiPost).mockReturnValue(update.promise);
+    const refresh = jest.fn();
+    const row = (subscribedCount: number, mintingToday = false) => (
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 597,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: subscribedCount,
+          eligibility_count: 5,
+          eligibility_is_estimate: false,
+        }}
+        eligibilityCount={10}
+        minting_today={mintingToday}
+        readonly={false}
+        refresh={refresh}
+        first={false}
+        date={null}
+      />
+    );
+    const { rerender } = renderWithAuth(row(5), {
+      requestAuth: jest.fn().mockResolvedValue({ success: true }),
+    });
+
+    const quantity = screen.getByRole("combobox");
+    const quantityName = "Requested quantity for The Memes #597";
+    expect(quantity).toHaveValue("5");
+    expect(quantity).toHaveAccessibleName(quantityName);
+    expect(screen.getByText("Eligibility x5")).toBeVisible();
+    fireEvent.change(quantity, { target: { value: "7" } });
+
+    expect(quantity).toHaveValue("7");
+    expect(quantity).toHaveAccessibleName(quantityName);
+    expect(
+      screen.queryByText("Requested", { exact: true })
+    ).not.toBeInTheDocument();
+    update.resolve({ count: 7 });
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(quantity).toBeEnabled();
+      expect(quantity).toHaveValue("7");
+    });
+    expect(commonApiPost).toHaveBeenCalledWith({
+      endpoint: "subscriptions/test-key/subscription-count",
+      body: { contract: "0x123", token_id: 597, count: 7 },
+      errorMode: "structured",
+    });
+    expect(quantity).toHaveAccessibleName(
+      "Requested quantity for The Memes #597"
+    );
+
+    rerender(row(7));
+    expect(screen.getByRole("combobox")).toHaveValue("7");
+    expect(screen.getByText("Eligibility x5")).toBeVisible();
+
+    rerender(row(7, true));
+    const mintDayQuantity = screen.getByRole("combobox");
+    expect(mintDayQuantity).toBeDisabled();
+    expect(mintDayQuantity).toHaveValue("5");
+    expect(commonApiPost).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a visitor the same confirmed-card request and mint-day quantity as the owner", () => {
+    const row = (mintingToday: boolean) => (
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 597,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 7,
+          eligibility_count: 5,
+          eligibility_is_estimate: false,
+        }}
+        eligibilityCount={10}
+        minting_today={mintingToday}
+        readonly
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />
+    );
+    const { rerender } = renderWithAuth(row(false));
+    const quantity = () =>
+      screen.getByRole("group", {
+        name: "Subscription quantity for The Memes #597",
+      });
+
+    expect(quantity()).toHaveTextContent("Requested 7");
+    expect(screen.getByText("Eligibility x5")).toBeVisible();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    rerender(row(true));
+    expect(quantity()).toHaveTextContent(/^5$/);
+  });
+
+  it.each(["coded", "old API"])(
+    "refreshes eligibility on a %s rejection and restores the saved request",
+    async (kind) => {
+      const message =
+        "Eligibility count for Meme #597 is 5. You cannot increase the subscription count beyond this limit.";
+      jest.mocked(commonApiPost).mockRejectedValue(
+        Object.assign(new Error(message), {
+          status: 400,
+          response: {
+            body: {
+              error: message,
+              ...(kind === "coded" && { code: "OVER_ELIGIBILITY" }),
+            },
+          },
+        })
+      );
+      const refresh = jest.fn();
+      const row = (eligibilityCount: number) => (
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 597,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 7,
+            eligibility_count: eligibilityCount,
+          }}
+          eligibilityCount={eligibilityCount}
+          readonly={false}
+          refresh={refresh}
+          first={false}
+          date={null}
+        />
+      );
+      const { rerender } = renderWithAuth(row(10), {
+        requestAuth: jest.fn().mockResolvedValue({ success: true }),
+      });
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "9" },
+      });
+      await waitFor(() => {
+        expect(refresh).toHaveBeenCalledWith("eligibility");
+        expect(screen.getByRole("combobox")).toHaveValue("7");
+      });
+      rerender(row(5));
+      expect(screen.getByRole("combobox")).toHaveValue("7");
+      expect(screen.getByText("Requested", { exact: true })).toBeVisible();
+      expect(screen.getByRole("option", { name: "5" })).toBeEnabled();
+      expect(screen.getByRole("option", { name: "7" })).toBeDisabled();
+      expect(
+        screen.queryByRole("option", { name: "9" })
+      ).not.toBeInTheDocument();
+      expect(commonApiPost).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("allows opt-in when only the target card has a positive estimate", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ subscribed: true });
@@ -613,6 +783,7 @@ describe("Upcoming Drops allocation message", () => {
 });
 
 describe("Upcoming quantity eligibility changes", () => {
+  const quantityName = "Requested quantity for The Memes #558";
   const subscription = {
     consolidation_key: "test-key",
     contract: "0x123",
@@ -627,7 +798,8 @@ describe("Upcoming quantity eligibility changes", () => {
     eligibilityCount: number,
     subscribedCount = 11,
     variant: "default" | "compact" = "default",
-    readOnly = false
+    readOnly = false,
+    eligibilityBlocked = false
   ) => (
     <AuthContext.Provider value={auth}>
       <MemeSubscriptionRow
@@ -635,6 +807,7 @@ describe("Upcoming quantity eligibility changes", () => {
         title="The Memes"
         subscription={{ ...subscription, subscribed_count: subscribedCount }}
         eligibilityCount={eligibilityCount}
+        eligibilityBlocked={eligibilityBlocked}
         readonly={readOnly}
         refresh={jest.fn()}
         minting_today={false}
@@ -650,12 +823,12 @@ describe("Upcoming quantity eligibility changes", () => {
     useQueryMock.mockReturnValue({ data: null });
   });
 
-  it("keeps the saved request when visitor quantities are capped by changing eligibility", () => {
+  it("shows visitors the saved request when eligibility falls and recovers", () => {
     const { rerender } = render(row(10, 11, "default", true));
     const quantity = screen.getByRole("group", {
       name: "Subscription quantity for The Memes #558",
     });
-    expect(quantity).toHaveTextContent("10 / 10");
+    expect(quantity).toHaveTextContent("Requested 11 / 10");
     rerender(row(12, 11, "default", true));
     expect(quantity).toHaveTextContent("11 / 12");
     rerender(row(0, 11, "default", true));
@@ -670,13 +843,15 @@ describe("Upcoming quantity eligibility changes", () => {
   it("restores the saved manual quantity after eligibility drops and recovers without posting", () => {
     const { rerender } = render(row(24));
     const selector = screen.getByRole("combobox", {
-      name: "Select subscription quantity for The Memes",
+      name: quantityName,
     });
     expect(selector).toHaveValue("11");
     expect(screen.getByText("/ 24")).toBeVisible();
     rerender(row(10));
-    expect(selector).toHaveValue("10");
-    expect(screen.getAllByRole("option")).toHaveLength(10);
+    expect(selector).toHaveAccessibleName(quantityName);
+    expect(selector).toHaveValue("11");
+    expect(screen.getByRole("option", { name: "11" })).toBeDisabled();
+    expect(screen.getByText("Requested")).toBeVisible();
     expect(screen.getByText("/ 10")).toBeVisible();
     rerender(row(12));
     expect(selector).toHaveValue("11");
@@ -685,10 +860,47 @@ describe("Upcoming quantity eligibility changes", () => {
     expect(commonApiPost).not.toHaveBeenCalled();
   });
 
-  it("clamps the initial value and follows a refreshed automatic quantity", () => {
-    const { rerender } = render(row(10));
+  it.each([5, 1])(
+    "lets the owner replace 7 with the current limit of %i",
+    async (limit) => {
+      const update = createDeferredPromise<{ count: number }>();
+      jest.mocked(commonApiPost).mockReturnValue(update.promise);
+      const { rerender } = render(row(limit, 7));
+      const selector = screen.getByRole("combobox", { name: quantityName });
+      expect(selector).toHaveValue("7");
+      expect(selector).toBeEnabled();
+      expect(screen.getByText("Requested")).toBeVisible();
+      expect(screen.getByRole("option", { name: "7" })).toBeDisabled();
+      expect(screen.getByRole("option", { name: String(limit) })).toBeEnabled();
+      expect(commonApiPost).not.toHaveBeenCalled();
+
+      fireEvent.change(selector, { target: { value: String(limit) } });
+      expect(selector).toHaveAccessibleName(quantityName);
+      await waitFor(() =>
+        expect(commonApiPost).toHaveBeenCalledWith({
+          endpoint: "subscriptions/test-key/subscription-count",
+          body: { contract: "0x123", token_id: 558, count: limit },
+          errorMode: "structured",
+        })
+      );
+      update.resolve({ count: limit });
+      await waitFor(() =>
+        expect(screen.queryByText("Requested")).not.toBeInTheDocument()
+      );
+      rerender(row(10, 7));
+      expect(selector).toHaveAccessibleName(quantityName);
+      expect(selector).toHaveValue(String(limit));
+      expect(commonApiPost).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("keeps the global edit limit when the API omits forecasts", () => {
+    const { rerender } = render(row(10, 10));
     const selector = screen.getByRole("combobox");
     expect(selector).toHaveValue("10");
+    expect(screen.getByText("/ 10")).toBeVisible();
+    expect(screen.getAllByRole("option")).toHaveLength(10);
+    expect(screen.queryByText("Eligibility x10")).not.toBeInTheDocument();
     rerender(row(24, 24));
     expect(selector).toHaveValue("24");
     expect(commonApiPost).not.toHaveBeenCalled();
@@ -710,6 +922,52 @@ describe("Upcoming quantity eligibility changes", () => {
     }
   );
 
+  it("keeps a focused quantity selector mounted and blocks edits while eligibility is refreshed", () => {
+    const { rerender } = render(row(10, 7));
+    const selector = screen.getByRole("combobox");
+    act(() => selector.focus());
+
+    rerender(row(10, 7, "default", false, true));
+    expect(selector).toHaveFocus();
+    expect(selector).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("option", { name: "9" })).toBeDisabled();
+    fireEvent.change(selector, { target: { value: "9" } });
+    expect(selector).toHaveValue("7");
+
+    rerender(row(1, 7));
+    expect(selector).toHaveFocus();
+    expect(selector).toBeEnabled();
+    expect(selector).toHaveValue("7");
+    rerender(row(1, 1));
+    expect(selector).toHaveAttribute("aria-disabled", "true");
+    act(() => selector.blur());
+    expect(selector).toBeDisabled();
+    expect(commonApiPost).not.toHaveBeenCalled();
+  });
+
+  it("uses the compact disabled appearance while saving without dropping focus", async () => {
+    const update = createDeferredPromise<{ count: number }>();
+    jest.mocked(commonApiPost).mockReturnValue(update.promise);
+    render(row(10, 7, "compact"));
+    const selector = screen.getByRole("combobox");
+    act(() => selector.focus());
+    fireEvent.change(selector, { target: { value: "9" } });
+
+    await waitFor(() => expect(commonApiPost).toHaveBeenCalledTimes(1));
+    expect(selector).toHaveFocus();
+    expect(selector).toHaveAttribute("aria-disabled", "true");
+    expect(selector).toHaveClass(
+      "aria-disabled:tw-text-iron-500",
+      "aria-disabled:tw-cursor-not-allowed"
+    );
+    expect(screen.getByRole("option", { name: "8" })).toBeDisabled();
+
+    await act(async () => update.resolve({ count: 9 }));
+    expect(selector).toHaveFocus();
+    expect(selector).not.toHaveAttribute("aria-disabled");
+    expect(selector).toHaveValue("9");
+  });
+
   it("posts a real manual selection after the automatic quantity increases", async () => {
     jest.mocked(commonApiPost).mockResolvedValue({ count: 11 });
     const { rerender } = render(row(24, 24));
@@ -718,18 +976,19 @@ describe("Upcoming quantity eligibility changes", () => {
       expect(commonApiPost).toHaveBeenCalledWith({
         endpoint: "subscriptions/test-key/subscription-count",
         body: { contract: "0x123", token_id: 558, count: 11 },
+        errorMode: "structured",
       })
     );
     await waitFor(() => expect(screen.getByRole("combobox")).toBeEnabled());
     // A lagging parent refresh must not replace the successful local selection.
     rerender(row(10, 24));
-    expect(screen.getByRole("combobox")).toHaveValue("10");
+    expect(screen.getByRole("combobox")).toHaveValue("11");
     rerender(row(12, 24));
     expect(screen.getByRole("combobox")).toHaveValue("11");
     expect(commonApiPost).toHaveBeenCalledTimes(1);
   });
 
-  it("restores the capped quantity after a failed manual update", async () => {
+  it("restores the saved request after a failed manual update", async () => {
     jest
       .mocked(commonApiPost)
       .mockRejectedValue(new Error("Not enough balance"));
@@ -737,10 +996,11 @@ describe("Upcoming quantity eligibility changes", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "9" } });
     await waitFor(() => expect(commonApiPost).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole("combobox")).toBeEnabled());
-    expect(screen.getByRole("combobox")).toHaveValue("10");
+    expect(screen.getByRole("combobox")).toHaveValue("11");
     expect(commonApiPost).toHaveBeenCalledWith({
       endpoint: "subscriptions/test-key/subscription-count",
       body: { contract: "0x123", token_id: 558, count: 9 },
+      errorMode: "structured",
     });
     expect(commonApiPost).toHaveBeenCalledTimes(1);
   });

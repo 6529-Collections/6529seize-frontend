@@ -366,11 +366,15 @@ On the web and Android, the tab appears after the page loads.
     profile; a phase-less finalized record remains pending, and no message
     appears for unsubscribed rows, unpublished distribution, or failed lookups
   - phase and publication details refresh once per minute while the tab is visible
+  - on the final mint day of a season, the list includes the next season.
+    Until the closing card is indexed, cards 1–3 of the next season show
+    an estimate based on your sets so far. Card 4 onward shows a dash.
+    Minting settings keep a single eligibility count until card 1 is next
   - subscribed rows without a separate eligibility badge show selected
     quantity / current eligibility, such as `2 / 2`. During the season
     opening, cards 1–3 show the previous-season eligibility beside the card
-    title and just the quantity in the selector. Later cards show a
-    current-season estimate beside the title and label the quantity `Requested`
+    title. Later cards show a current-season estimate beside the title and
+    label the quantity `Requested`
   - the estimate uses complete sets of the current season's released, indexed
     cards. It updates when holdings are refreshed and is pending until the
     first card's holdings are indexed
@@ -378,14 +382,25 @@ On the web and Android, the tab appears after the page loads.
     During rollover, a higher card-specific estimate raises the limit and
     allows opt-in for that card. At a limit of zero, the quantity selector
     and opt-in are disabled
-  - untouched automatic rows in Automatic / All eligible mode follow eligibility
-    increases and decreases when consolidated balances are refreshed
+  - open automatic subscriptions in Automatic / All eligible mode follow
+    eligibility changes when balances refresh. Once a card closes, changes
+    to the next card's eligibility leave the closed card's quantity alone
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
-  - rows without a separate eligibility badge display a saved quantity of 11
-    as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
-    to 12 and data refreshes. An estimated row displays the full saved request
-    even when new edits have a lower limit
+  - if you request 7 editions and eligibility falls to 5, you and visitors
+    see `Requested 7 / 5` while the card is open. Rows with an eligibility
+    badge show `Requested 7` beside the badge. Choose 5 to save a lower
+    request. You can also choose 1 when that is the only eligible quantity.
+    If you keep 7 and eligibility recovers before the cutoff, the request
+    still covers 7 editions. On mint day the row shows the quantity up to
+    the confirmed eligibility limit
+  - the funding forecast uses each card's estimated eligibility. If you
+    expect 10 editions of card 3 and 5 of card 4, a balance for 15 editions
+    covers both. Until card 4 has an estimate, the forecast uses the next
+    drop's eligibility
+  - if eligibility changes before a quantity edit is accepted, the page
+    refreshes the available options. The previous request stays saved until
+    the owner submits another quantity
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:
