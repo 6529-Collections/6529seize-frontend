@@ -221,10 +221,22 @@ it("warns immediately for a short offer but allows the same listing", () => {
     const view = render(
       <CollectTradeForm {...p} action="offer" draft={draft} />
     );
-    expect(screen.getByText(warning)).toBeInTheDocument();
+    const input = screen.getByLabelText("Expiry date and time");
+    const warningId = screen.getByText(warning).id;
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(
+      warningId
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Review offer" }));
     expect(p.onPrepare).not.toHaveBeenCalled();
-    view.rerender(<CollectTradeForm {...p} action="list" draft={draft} />);
+    view.unmount();
+
+    render(<CollectTradeForm {...p} action="list" draft={draft} />);
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Expiry date and time")).toHaveAttribute(
+      "aria-invalid",
+      "false"
+    );
     fireEvent.click(screen.getByRole("button", { name: "Review listing" }));
     expect(p.onPrepare).toHaveBeenCalledWith(draft);
   } finally {
