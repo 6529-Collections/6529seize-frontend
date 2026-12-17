@@ -154,6 +154,10 @@ and links to `/transactions`. It is active on every `/transactions` page.
   the sale once the art is ready. If part of the art is missing on chain,
   the artist can finish storing it at `/stream/developers/tools/create`
   with the same file and details.
+  If the sale starts but publishing fails, stay on the same page and choose
+  **Continue**. This retries publication without starting the sale again.
+  If an eligible image is too large for **On chain**, choose **On IPFS**
+  or select a smaller image.
   If the IPFS pin request times out, choose **Try again** on the same page
   with the same file. This reuses the upload. Leaving the page or changing
   files can require a new upload.
