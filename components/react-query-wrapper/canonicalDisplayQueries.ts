@@ -31,39 +31,43 @@ const DISPLAY = new Set<unknown>([
   QueryKey.ACTIVE_WAVE_VOTES,
 ]);
 
+function isChainIdentityDisplay(queryKey: Query["queryKey"]) {
+  const [, group, part] = queryKey;
+  if (group === "transactions")
+    return [
+      "balances",
+      "held",
+      "identity",
+      "tx",
+      "request",
+      "by-wallet",
+      "by-id",
+    ].includes(String(part));
+  if (group === "identity-page")
+    return (
+      [
+        "identity",
+        "history",
+        "holdings",
+        "approvals",
+        "made",
+        "validators",
+      ].includes(String(part)) && queryKey[3] !== "block"
+    );
+  return [
+    "identity",
+    "by-wallet",
+    "join-requests",
+    "rating-allowance",
+  ].includes(String(group));
+}
+
 export function isNetworkDisplay(query: Pick<Query, "queryKey">) {
   const [kind, group, part] = query.queryKey;
   if (kind === QueryKey.PROFILE)
     return typeof group === "string" && watchesProfile(group);
-  if (kind === QueryKey.CHAIN_IDENTITY) {
-    if (group === "transactions")
-      return [
-        "balances",
-        "held",
-        "identity",
-        "tx",
-        "request",
-        "by-wallet",
-        "by-id",
-      ].includes(String(part));
-    if (group === "identity-page")
-      return (
-        [
-          "identity",
-          "history",
-          "holdings",
-          "approvals",
-          "made",
-          "validators",
-        ].includes(String(part)) && query.queryKey[3] !== "block"
-      );
-    return [
-      "identity",
-      "by-wallet",
-      "join-requests",
-      "rating-allowance",
-    ].includes(String(group));
-  }
+  if (kind === QueryKey.CHAIN_IDENTITY)
+    return isChainIdentityDisplay(query.queryKey);
   if (kind === QueryKey.DROPS)
     return (
       typeof group === "object" &&
