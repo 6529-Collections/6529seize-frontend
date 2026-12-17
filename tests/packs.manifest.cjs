@@ -547,6 +547,23 @@ const PACKS = [
       NEXT_DEV_DIST_DIR: ".next-playwright-chain-in-block",
     }
   ),
+  {
+    ...sandboxPack(
+      "test:e2e:profile-block-sandbox",
+      "An open profile updates for the recipient and a visitor when a block lands or changes.",
+      ["tests/social/identity-page-renders-sandbox.spec.ts"],
+      {
+        ...AUTH_SANDBOX_ENV,
+        USE_DEV_AUTH: "false",
+        PLAYWRIGHT_IDENTITY_PAGE_SANDBOX: "1",
+        PLAYWRIGHT_BASE_URL: "http://localhost:3333",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3333/api/version",
+        PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4333",
+        NEXT_DEV_DIST_DIR: ".next-playwright-profile-block",
+      }
+    ),
+    grep: "canonical",
+  },
   sandboxPack(
     "test:e2e:transactions-sandbox",
     "Send, Claim, Ask, transaction forms, signing reviews and records on the mock chain gateway.",

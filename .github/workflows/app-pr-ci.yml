@@ -1208,7 +1208,7 @@ jobs:
 
       # build:ci runs the OpenAPI generator, which needs its jar from Maven
       # Central. Keep the jar between runs. On a cache miss, fetch it through
-      # the same CLI before the build, and retry with growing waits when Maven
+      # the checksum verifier and retry with growing waits when Maven
       # Central rate-limits the runner or times out.
       - name: Locate the OpenAPI generator jar
         id: openapi_generator_jar
@@ -1234,9 +1234,9 @@ jobs:
           set -euo pipefail
           jar="$(node -p 'const path = require("path"); path.join(require("fs").realpathSync("node_modules/@openapitools/openapi-generator-cli"), "versions", require("./openapitools.json")["generator-cli"].version + ".jar")')"
           attempt=1
-          until timeout 90 ./bin/6529 exec openapi-generator-cli version; do
-            if [ -f "$jar" ]; then
-              echo "::error::The OpenAPI generator jar is present but the generator CLI failed. Not retrying, since this is not a download failure."
+          until timeout 90 ./bin/6529 exec node scripts/openapi-jar.cjs; do
+            if [ "$?" -eq 78 ] || [ -f "$jar" ]; then
+              echo "::error::Generator verification failed or a longer wait is required. Check the preceding error."
               exit 1
             fi
             if [ "$attempt" -ge 5 ]; then

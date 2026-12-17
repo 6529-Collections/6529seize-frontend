@@ -6,6 +6,7 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const ts = require("typescript");
+const { preparePinnedOpenApiJar } = require("./openapi-jar.cjs");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatedDir = path.join(repoRoot, "generated");
@@ -20,9 +21,14 @@ const contractModelsWithUnusedImports = new Set([
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
+  "ApiCompletedIdentity.ts",
+  "ApiCompletedWave.ts",
   "ApiDropForgeManualProgress.ts",
+  "ApiWavePendingEntries.ts",
+  "ApiWavePendingEntry.ts",
 ]);
-const dropForgeSerializerImports = new Set([
+const contractSerializerImports = new Set([
+  "../models/ApiCompletedWave",
   "../models/ApiDropForgeAction",
   "../models/ApiDropForgeLaunch",
   "../models/ApiDropForgeManualProgress",
@@ -94,7 +100,7 @@ function removeUnusedGeneratedImports(fileName, source) {
       serializer &&
       (!ts.isStringLiteral(moduleSpecifier) ||
         (!moduleSpecifier.text.startsWith("../models/ApiChainRelay") &&
-          !dropForgeSerializerImports.has(moduleSpecifier.text)))
+          !contractSerializerImports.has(moduleSpecifier.text)))
     )
       continue;
 
@@ -186,7 +192,7 @@ function replaceGeneratedDir() {
   }
 }
 
-function runGenerator() {
+async function runGenerator() {
   const generatorMain = path.join(
     "node_modules",
     "@openapitools",
@@ -194,6 +200,7 @@ function runGenerator() {
     "main"
   );
 
+  await preparePinnedOpenApiJar();
   const result = spawnSync(
     process.execPath,
     [
@@ -209,6 +216,8 @@ function runGenerator() {
     ],
     {
       cwd: repoRoot,
+      // The CLI prefers these environment paths to cwd for its config.
+      env: { ...process.env, PWD: repoRoot, INIT_CWD: repoRoot },
       stdio: "inherit",
       shell: false,
     }
@@ -231,39 +240,43 @@ function runGenerator() {
   }
 }
 
-try {
-  removePath(tmpGeneratorDir);
-  removePath(tmpFinalDir);
-  removePath(backupDir);
+async function main() {
+  try {
+    removePath(tmpGeneratorDir);
+    removePath(tmpFinalDir);
+    removePath(backupDir);
 
-  runGenerator();
+    await runGenerator();
 
-  const generatedModelsDir = path.join(tmpGeneratorDir, "models");
-  assertDirectory(generatedModelsDir, "generated models directory");
+    const generatedModelsDir = path.join(tmpGeneratorDir, "models");
+    assertDirectory(generatedModelsDir, "generated models directory");
 
-  fs.mkdirSync(tmpFinalDir, { recursive: true });
-  fs.renameSync(generatedModelsDir, path.join(tmpFinalDir, "models"));
+    fs.mkdirSync(tmpFinalDir, { recursive: true });
+    fs.renameSync(generatedModelsDir, path.join(tmpFinalDir, "models"));
 
-  const httpDir = path.join(tmpFinalDir, "http");
-  fs.mkdirSync(httpDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(httpDir, "http.ts"),
-    "export type HttpFile = any;\n",
-    "utf8"
-  );
+    const httpDir = path.join(tmpFinalDir, "http");
+    fs.mkdirSync(httpDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(httpDir, "http.ts"),
+      "export type HttpFile = any;\n",
+      "utf8"
+    );
 
-  removePath(path.join(tmpFinalDir, "models", "all.ts"));
-  normalizeGeneratedTypes(tmpFinalDir);
-  replaceGeneratedDir();
+    removePath(path.join(tmpFinalDir, "models", "all.ts"));
+    normalizeGeneratedTypes(tmpFinalDir);
+    replaceGeneratedDir();
 
-  removePath(tmpGeneratorDir);
-} catch (error) {
-  console.error(errorMessage(error));
-  process.exitCode = exitCodeFor(error);
-} finally {
-  removePathBestEffort(tmpGeneratorDir, "OpenAPI generator output directory");
-  removePathBestEffort(tmpFinalDir, "OpenAPI final staging directory");
-  if (fs.existsSync(generatedDir)) {
-    removePathBestEffort(backupDir, "generated backup directory");
+    removePath(tmpGeneratorDir);
+  } catch (error) {
+    console.error(errorMessage(error));
+    process.exitCode = exitCodeFor(error);
+  } finally {
+    removePathBestEffort(tmpGeneratorDir, "OpenAPI generator output directory");
+    removePathBestEffort(tmpFinalDir, "OpenAPI final staging directory");
+    if (fs.existsSync(generatedDir)) {
+      removePathBestEffort(backupDir, "generated backup directory");
+    }
   }
 }
+
+void main();

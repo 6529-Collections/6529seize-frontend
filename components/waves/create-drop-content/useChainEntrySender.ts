@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
@@ -185,9 +186,8 @@ interface SendContext {
 }
 
 /**
- * Removes the sender's optimistic row once the write settles: for an entry
- * a block took, once 6529.io's index has likely listed it (its block
- * final, then the index's read), so the row stays until the list has it.
+ * Remove this draft by its temporary ID when the network answers. The
+ * verified pending feed owns the row after inclusion, including rollback.
  */
 async function removeOptimisticRow(
   body: DropMutationBody,
@@ -201,7 +201,8 @@ async function removeOptimisticRow(
   // inserting it on a task it queues then. Waiting a task first queues the
   // removal after that insert.
   await nextTask();
-  setTimeout(() => processDropRemoved(body.drop.wave_id, optimisticId), 0);
+  await nextTask();
+  processDropRemoved(body.drop.wave_id, optimisticId);
 }
 
 /**
@@ -239,8 +240,7 @@ function sendEntry(
         resolve(false);
         return;
       }
-      // An entry a block took: held, with its row and the next entry, until
-      // 6529.io has likely listed it.
+      // The hold protects against a second signature. It does not delay display.
       let txId: Hex | null = null;
       try {
         const receipt = await submit({
@@ -274,6 +274,20 @@ function sendEntry(
         if (txId !== null) {
           context.setStage("in_block");
           context.setHeld(true);
+          const remove = removeOptimisticRow(body, context.processDropRemoved);
+          void remove
+            .then(() =>
+              context.queryClient.invalidateQueries({
+                queryKey: [
+                  QueryKey.DROPS,
+                  {
+                    waveId: body.drop.wave_id,
+                    context: "network-pending-entries",
+                  },
+                ],
+              })
+            )
+            .catch(() => undefined);
           await whenIndexHasRead(txId, (phase, refused) => {
             if (refused) {
               // A block not final refused it: not done, and not held. If
@@ -286,7 +300,8 @@ function sendEntry(
         }
         context.release();
         resolve(sent);
-        await removeOptimisticRow(body, context.processDropRemoved);
+        if (txId === null)
+          await removeOptimisticRow(body, context.processDropRemoved);
         await invalidateChainEntryQueries(
           context.queryClient,
           body.drop.wave_id

@@ -16178,6 +16178,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+  /identities/{identity_key}/completed:
+    get:
+      tags:
+        - Identities
+      summary: Look up a completed Network identity for display
+      description: >-
+        Returns public scores and the principal for Network history at one
+        canonical head. Refresh on every change and discard on failure or
+        replacement. Never use this projection for authorization or as a
+        site profile binding.
+      operationId: getCompletedIdentity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/identities/completed-identity.handler"
+          name: handleGetCompletedIdentity
+      parameters:
+        - name: identity_key
+          in: path
+          required: true
+          description: A Network principal, handle or bound wallet address.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active public Network identity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCompletedIdentity"
+        "404":
+          description: Unknown or unavailable identity.
+        "503":
+          description: No verified canonical head available.
   /identities/by-wallet/{wallet}:
     get:
       tags:
@@ -30138,6 +30174,77 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
+  /v2/waves/{id}/completed:
+    get:
+      tags:
+        - WavesV2
+      summary: Read a public Wave revision at the latest completed block
+      description: >-
+        Replace on every read and discard on failure or rollback. This status
+        grants no rights. Only validated public display fields may be present.
+      operationId: getCompletedWaveV2
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-revision.handler"
+          name: handleGetCompletedWaveV2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read-only Wave revision status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCompletedWave"
+        "404":
+          description: Wave unavailable
+        "503":
+          description: A complete Network view is temporarily unavailable
+  /v2/waves/{id}/pending-entries:
+    get:
+      tags:
+        - WavesV2
+      summary: List completed Network submissions awaiting the Wave feed
+      description: >-
+        Replace this read-only view on every refresh. Entries may disappear
+        after a branch change or when the site publishes the corresponding drop.
+        Match by chain_id. The view grants no rights.
+      operationId: getWavePendingEntriesV2
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/wave-pending-entries.handler"
+          name: handleGetWavePendingEntriesV2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current completed submissions visible to this viewer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePendingEntries"
+        "404":
+          description: Wave unavailable
+        "503":
+          description: A complete Network view is temporarily unavailable
   /v2/waves/{id}/polls:
     get:
       tags:
@@ -38238,6 +38345,38 @@ components:
           items:
             type: number
             format: int64
+    ApiCompletedIdentity:
+      type: object
+      required:
+        - chain_id
+        - network
+        - height
+        - root
+        - finalized_height
+        - created_height
+        - rep
+        - cic
+        - level
+      properties:
+        chain_id:
+          type: string
+        network:
+          type: string
+        height:
+          type: integer
+        root:
+          type: string
+        finalized_height:
+          type: integer
+        created_height:
+          type: integer
+        rep:
+          type: integer
+        cic:
+          type: integer
+        level:
+          type: integer
+          nullable: true
     ApiCompetition:
       type: object
       additionalProperties: false
@@ -59761,6 +59900,93 @@ components:
       type: string
       enum:
         - IDENTITY
+    ApiCompletedWave:
+      type: object
+      required:
+        - wave_id
+        - chain_id
+        - root
+        - height
+        - policy_version
+        - site_state
+      properties:
+        wave_id:
+          type: string
+        chain_id:
+          type: string
+        root:
+          type: string
+        height:
+          type: integer
+          format: int64
+        policy_version:
+          type: integer
+          format: int64
+        site_state:
+          type: string
+          enum:
+            - CREATING
+            - UPDATING
+            - CURRENT
+        name:
+          type: string
+          minLength: 1
+          maxLength: 250
+          description: Validated public Wave name for display as plain text.
+        picture:
+          type: string
+          format: uri
+          description: Verified ready Wave image on the platform media origin.
+    ApiWavePendingEntries:
+      type: object
+      required:
+        - wave_id
+        - height
+        - root
+        - data
+      properties:
+        wave_id:
+          type: string
+        height:
+          type: integer
+          format: int64
+        root:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiWavePendingEntry"
+    ApiWavePendingEntry:
+      type: object
+      required:
+        - chain_id
+        - competition_id
+        - created_at
+        - title
+        - text
+        - image_url
+        - author_handle
+      properties:
+        chain_id:
+          type: string
+        competition_id:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+          description: Network creation time in Unix milliseconds
+        title:
+          type: string
+          nullable: true
+        text:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        author_handle:
+          type: string
+          nullable: true
     ApiWavePoll:
       type: object
       required:

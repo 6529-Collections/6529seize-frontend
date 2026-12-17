@@ -316,6 +316,8 @@ export * from '../models/ApiCompleteAttachmentMultipartUploadRequest';
 export * from '../models/ApiCompleteMultipartUploadRequest';
 export * from '../models/ApiCompleteMultipartUploadRequestPart';
 export * from '../models/ApiCompleteMultipartUploadResponse';
+export * from '../models/ApiCompletedIdentity';
+export * from '../models/ApiCompletedWave';
 export * from '../models/ApiConsolidatedTdh';
 export * from '../models/ApiConsolidatedTdhMetrics';
 export * from '../models/ApiConsolidatedTdhMetricsCollector';
@@ -1071,6 +1073,8 @@ export * from '../models/ApiWaveParticipationRequirement';
 export * from '../models/ApiWaveParticipationSubmissionStrategy';
 export * from '../models/ApiWaveParticipationSubmissionStrategyIdentityConf';
 export * from '../models/ApiWaveParticipationSubmissionStrategyType';
+export * from '../models/ApiWavePendingEntries';
+export * from '../models/ApiWavePendingEntry';
 export * from '../models/ApiWavePoll';
 export * from '../models/ApiWaveRepCategoriesPage';
 export * from '../models/ApiWaveRepCategory';
@@ -1494,6 +1498,8 @@ import { ApiCompleteAttachmentMultipartUploadRequest } from '../models/ApiComple
 import { ApiCompleteMultipartUploadRequest } from '../models/ApiCompleteMultipartUploadRequest';
 import { ApiCompleteMultipartUploadRequestPart } from '../models/ApiCompleteMultipartUploadRequestPart';
 import { ApiCompleteMultipartUploadResponse      } from '../models/ApiCompleteMultipartUploadResponse';
+import { ApiCompletedIdentity } from '../models/ApiCompletedIdentity';
+import { ApiCompletedWave } from '../models/ApiCompletedWave';
 import { ApiConsolidatedTdh } from '../models/ApiConsolidatedTdh';
 import { ApiConsolidatedTdhMetrics                   } from '../models/ApiConsolidatedTdhMetrics';
 import { ApiConsolidatedTdhMetricsCollector } from '../models/ApiConsolidatedTdhMetricsCollector';
@@ -2249,6 +2255,8 @@ import { ApiWaveParticipationRequirement } from '../models/ApiWaveParticipationR
 import { ApiWaveParticipationSubmissionStrategy   } from '../models/ApiWaveParticipationSubmissionStrategy';
 import { ApiWaveParticipationSubmissionStrategyIdentityConf   } from '../models/ApiWaveParticipationSubmissionStrategyIdentityConf';
 import { ApiWaveParticipationSubmissionStrategyType } from '../models/ApiWaveParticipationSubmissionStrategyType';
+import { ApiWavePendingEntries } from '../models/ApiWavePendingEntries';
+import { ApiWavePendingEntry } from '../models/ApiWavePendingEntry';
 import { ApiWavePoll } from '../models/ApiWavePoll';
 import { ApiWaveRepCategoriesPage } from '../models/ApiWaveRepCategoriesPage';
 import { ApiWaveRepCategory } from '../models/ApiWaveRepCategory';
@@ -2489,6 +2497,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiCompetitionRulesInputTypeEnum",
     "ApiCompetitionSortDirection",
     "ApiCompetitionType",
+    "ApiCompletedWaveSiteStateEnum",
     "ApiConsolidatedTdhMetricsCollector",
     "ApiConsolidatedTdhMetricsContent",
     "ApiConsolidatedTdhMetricsSort",
@@ -3031,6 +3040,8 @@ let typeMap: {[index: string]: any} = {
     "ApiCompleteMultipartUploadRequest": ApiCompleteMultipartUploadRequest,
     "ApiCompleteMultipartUploadRequestPart": ApiCompleteMultipartUploadRequestPart,
     "ApiCompleteMultipartUploadResponse": ApiCompleteMultipartUploadResponse,
+    "ApiCompletedIdentity": ApiCompletedIdentity,
+    "ApiCompletedWave": ApiCompletedWave,
     "ApiConsolidatedTdh": ApiConsolidatedTdh,
     "ApiConsolidatedTdhMetrics": ApiConsolidatedTdhMetrics,
     "ApiConsolidatedTdhMetricsPage": ApiConsolidatedTdhMetricsPage,
@@ -3724,6 +3735,8 @@ let typeMap: {[index: string]: any} = {
     "ApiWaveParticipationConfig": ApiWaveParticipationConfig,
     "ApiWaveParticipationSubmissionStrategy": ApiWaveParticipationSubmissionStrategy,
     "ApiWaveParticipationSubmissionStrategyIdentityConf": ApiWaveParticipationSubmissionStrategyIdentityConf,
+    "ApiWavePendingEntries": ApiWavePendingEntries,
+    "ApiWavePendingEntry": ApiWavePendingEntry,
     "ApiWavePoll": ApiWavePoll,
     "ApiWaveRepCategoriesPage": ApiWaveRepCategoriesPage,
     "ApiWaveRepCategory": ApiWaveRepCategory,

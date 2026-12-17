@@ -69,6 +69,34 @@ const createTestSetup = () => {
 };
 
 describe("ReactQueryWrapper context", () => {
+  it("refreshes REP credit and resets only REP lists if the chunk is unavailable", async () => {
+    const helper = "@/components/react-query-wrapper/utils/refreshProfileRatingLists";
+    jest.doMock(helper, () => {
+      throw new Error("Chunk unavailable");
+    });
+    try {
+      const { client, ctx } = createTestSetup();
+      const rep = [QueryKey.PROFILE_RATING_LIST, { matter: "REP" }];
+      const nic = [QueryKey.PROFILE_RATING_LIST, { matter: "NIC" }];
+      const credit = [QueryKey.PROFILE_REP_RATINGS, { rater: "viewer" }];
+      for (const key of [rep, nic, credit]) client.setQueryData(key, 42);
+
+      await act(async () => {
+        await ctx.onProfileRepModify({
+          targetProfiles: [{ handle: "alice" } as ApiIdentity],
+          connectedProfile: null,
+          profileProxy: null,
+        });
+      });
+
+      expect(client.getQueryData(rep)).toBeUndefined();
+      expect(client.getQueryData(nic)).toBe(42);
+      expect(client.getQueryState(credit)?.isInvalidated).toBe(true);
+    } finally {
+      jest.dontMock(helper);
+    }
+  });
+
   it("refreshes NIC lists and shared credit once for a multi-recipient batch", async () => {
     const { client, ctx } = createTestSetup();
     const keys = ["alice", "bob"].map((handle) => [
