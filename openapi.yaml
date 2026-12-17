@@ -4126,6 +4126,13 @@ paths:
         - CMS
       summary: Get the primary published CMS site for a profile identity.
       operationId: getCmsPrimarySiteByIdentity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/cms/cms-reads.handlers"
+          name: handleGetCmsPrimarySiteByIdentity
       parameters:
         - name: identity
           in: path
@@ -4148,6 +4155,13 @@ paths:
         - CMS
       summary: Get a published CMS package by content hash.
       operationId: getCmsPackageByHash
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/cms/cms-reads.handlers"
+          name: handleGetCmsPackageByHash
       parameters:
         - name: package_hash
           in: path
@@ -4162,6 +4176,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCmsPublishedPackage"
+        "400":
+          description: A `package_hash` that is not `sha256:` followed by 64 lowercase hex digits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: CMS package not found
   /cms/my/sites:
@@ -4172,6 +4192,12 @@ paths:
       operationId: getMyCmsSites
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/cms/cms-reads.handlers"
+          name: handleGetMyCmsSites
       responses:
         "200":
           description: successful operation
@@ -4183,6 +4209,12 @@ paths:
                   $ref: "#/components/schemas/ApiCmsSite"
         "401":
           description: Unauthorized - authentication required
+        "403":
+          description: The caller has no profile yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /cms/sites:
     post:
       tags:
@@ -9073,6 +9105,14 @@ paths:
         - Distributions
       summary: Get distribution phases for a specific contract and NFT
       operationId: getDistributionPhases
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/distributions/distributions-reads.handlers"
+          name: handleGetDistributionPhases
       parameters:
         - name: contract
           in: path
@@ -9418,6 +9458,14 @@ paths:
         At least one filter parameter (search, card_id, contract, wallet, phase,
         or minted) is required
       operationId: getDistributions
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/distributions/distributions-reads.handlers"
+          name: handleGetDistributions
       parameters:
         - name: page_size
           in: query
@@ -9481,6 +9529,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DistributionNormalizedPage"
+        "400":
+          description: A query parameter the route does not take, or an invalid `minted`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /distributions/{contract}/{card_id}/wallet-allocations:
     get:
       tags:
@@ -9541,6 +9595,18 @@ paths:
       summary: Get distribution overview for a specific contract and card
       description: Requires the user to be authenticated as a Subscription Admin
       operationId: getDistributionOverview
+      x-6529-router:
+        enabled: true
+        auth: required
+        middleware:
+          afterAuth:
+            - import: "@/api/subscriptions/require-subscriptions-admin"
+              name: requireSubscriptionsAdmin
+              args: ["Only Subscription Admins can fetch distribution overview"]
+        cache: true
+        handler:
+          import: "@/api/distributions/distributions-reads.handlers"
+          name: handleGetDistributionOverview
       parameters:
         - name: contract
           in: path
@@ -9564,6 +9630,12 @@ paths:
                 $ref: "#/components/schemas/DistributionOverview"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "403":
           description: Forbidden - not a Subscription Admin
   /distributions/{contract}/{id}/artist-airdrops:
@@ -10489,6 +10561,15 @@ paths:
         - Drops
       summary: Get light drops
       operationId: getLightDrops
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/light-drops.handlers"
+          name: handleGetLightDrops
       parameters:
         - name: limit
           in: query
@@ -10539,6 +10620,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiLightDrop"
+        "400":
+          description: A missing or invalid query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops:
     get:
       tags:
@@ -10770,6 +10857,15 @@ paths:
         - Drops
       summary: Get drop IDs in wave by serial range.
       operationId: getDropIds
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/drops/drop-ids.handlers"
+          name: handleGetDropIds
       parameters:
         - name: wave_id
           in: query
@@ -10821,6 +10917,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiDropId"
+        "400":
+          description: A missing or invalid query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops/{dropId}/boosts:
     post:
       tags:
@@ -11026,6 +11128,15 @@ paths:
         authenticated owner, independently of the active proxy profile, sorted
         by bookmark time.
       operationId: getBookmarkedDrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          afterAuth:
+            Cache-Control: private, no-store
+        handler:
+          import: "@/api/drops/bookmarked-drops.handlers"
+          name: handleGetBookmarkedDrops
       parameters:
         - name: wave_id
           in: query
@@ -11063,6 +11174,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiDropsPage"
+        "400":
+          description: An invalid query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "403":
+          description: The caller has no profile yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops/{dropId}:
     get:
       tags:
@@ -15410,6 +15539,15 @@ paths:
         - Feed
       summary: Get feed
       operationId: getFeed
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/feed/feed.handlers"
+          name: handleGetFeed
       parameters:
         - name: serial_no_less_than
           in: query
@@ -18512,6 +18650,12 @@ paths:
         has no phases.
       operationId: getNextgenAllowlistPhases
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenAllowlistPhases
       parameters:
         - name: collection_id
           in: path
@@ -18593,6 +18737,13 @@ paths:
         mint status orders by allowlist start, public start and descending ID.
       operationId: getNextgenCollections
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollections
       parameters:
         - name: page
           in: query
@@ -18670,6 +18821,17 @@ paths:
         record.
       operationId: getNextgenCollectionLogs
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionLogs
       parameters:
         - name: id
           in: path
@@ -18718,6 +18880,17 @@ paths:
         determines the logs returned.
       operationId: getNextgenCollectionOnlyLogs
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionOnlyLogs
       parameters:
         - name: id
           in: path
@@ -18768,6 +18941,17 @@ paths:
         max_sale_value and max_sale_date. Other sorts omit all four sale fields.
       operationId: getNextgenCollectionTokens
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionTokens
       parameters:
         - name: id
           in: path
@@ -18873,6 +19057,17 @@ paths:
         held, with token IDs and their custody wallets.
       operationId: getNextgenCollectionTraitSets
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionTraitSets
       parameters:
         - name: id
           in: path
@@ -18937,6 +19132,17 @@ paths:
         array.
       operationId: getNextgenCollectionTraits
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionTraits
       parameters:
         - name: id
           in: path
@@ -18971,6 +19177,17 @@ paths:
         top-level trait counts alongside the trait_sets map.
       operationId: getNextgenCollectionUltimateTraitSet
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          afterAuth:
+            - import: "@/api/nextgen/nextgen.middleware"
+              name: validateCollectionId
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenCollectionUltimateTraitSet
       parameters:
         - name: id
           in: path
@@ -19030,6 +19247,13 @@ paths:
         empty page with page zero.
       operationId: getNextgenFeaturedCollection
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenFeaturedCollection
       responses:
         "200":
           description: Featured collection or an empty page.
@@ -19116,6 +19340,13 @@ paths:
         by consolidation keys, token IDs, or both.
       operationId: getNextgenTokenTdh
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nextgen/nextgen-reads.handlers"
+          name: handleGetNextgenTokenTdh
       parameters:
         - name: page
           in: query
@@ -24381,6 +24612,12 @@ paths:
         returns a page with an empty data array.
       operationId: getRememes
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/rememes/rememes.handlers"
+          name: handleGetRememes
       parameters:
         - name: meme_id
           in: query
@@ -27243,6 +27480,15 @@ paths:
       deprecated: true
       description: Deprecated. Use GET /v2/waves?view=OVERVIEW instead.
       operationId: getWavesOverview
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/waves-overview.handlers"
+          name: handleGetWavesOverview
       parameters:
         - name: limit
           in: query
@@ -27298,6 +27544,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: A missing or invalid query parameter, or `only_waves_followed_by_authenticated_user` without authentication.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves-overview/favourites-of-identity/{identityKey}:
     get:
       tags:
@@ -27310,6 +27562,15 @@ paths:
         resolved profile has written in them. Results only include waves the
         requester can access.
       operationId: getFavouriteWavesOfIdentity
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/waves/waves-overview.handlers"
+          name: handleGetFavouriteWavesOfIdentity
       parameters:
         - name: identityKey
           in: path
@@ -27346,6 +27607,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: An invalid identity key, limit or offset.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No profile for the identity key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves-overview/hot:
     get:
       tags:
@@ -27356,6 +27629,17 @@ paths:
         Deprecated. Use GET /v2/waves?view=HOT instead. Returns up to 25 public
         waves ranked by activity in the last 24 hours.
       operationId: getHotWavesOverview
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        cache:
+          authDependent: true
+        handler:
+          import: "@/api/waves/waves-overview.handlers"
+          name: handleGetHotWavesOverview
       parameters:
         - name: exclude_followed
           in: query
@@ -27375,6 +27659,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiWave"
+        "400":
+          description: An invalid `exclude_followed`, or `exclude_followed` without authentication.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves:
     get:
       tags:
