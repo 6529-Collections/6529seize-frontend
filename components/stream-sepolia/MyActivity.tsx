@@ -43,11 +43,13 @@ const ROW =
   "tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-py-3 tw-text-sm";
 const DETAIL = "tw-basis-full tw-text-xs tw-text-iron-400";
 
-function isRunning(bid: MyOneOfOneBid, now: number): boolean {
+type CurrentBid = Extract<MyOneOfOneBid, { readonly previousRound: null }>;
+
+function isRunning(bid: CurrentBid, now: number): boolean {
   return bid.state === AUCTION_STATE.ACTIVE && Number(bid.endTime) > now;
 }
 
-function bidState(bid: MyOneOfOneBid, now: number, locale: SupportedLocale): { text: string; tone: string } {
+function bidState(bid: CurrentBid, now: number, locale: SupportedLocale): { text: string; tone: string } {
   if (isRunning(bid, now)) {
     return bid.leading
       ? { text: t(locale, "streamSepolia.me.leading"), tone: "tw-text-emerald-400" }
@@ -90,9 +92,11 @@ function Section({ title, children }: { readonly title: string; readonly childre
 
 function OneOfOneRow({ bid, now }: { readonly bid: MyOneOfOneBid; readonly now: number }) {
   const locale = useBrowserLocale();
-  const state = bidState(bid, now, locale);
-  // A bid that is not on top has come back as a credit to withdraw.
-  const cameBack = !bid.leading;
+  const state = bid.previousRound === null
+    ? bidState(bid, now, locale)
+    : { text: t(locale, "streamSepolia.me.earlierRound", { round: formatCount(bid.previousRound, locale) }), tone: "tw-text-iron-400" };
+  // A prior credit may already have been withdrawn or expired. Only the balance below is available.
+  const cameBack = bid.previousRound !== null || !bid.leading;
   return (
     <li className={ROW}>
       <Link href={workHref(bid)} className={LINK}>
@@ -362,8 +366,9 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
   if (!activity.data) {
     return <p role="alert" className="tw-text-sm tw-text-red">{t(locale, "streamSepolia.loadError")}</p>;
   }
-  const { oneOfOneBids, oneOfOneCredit, editionBids, works } = activity.data;
-  const empty = oneOfOneBids.length + editionBids.length + works.length === 0;
+  const { oneOfOneBids, historyPending, oneOfOneCredit, editionBids, works } = activity.data;
+  const hasBids = oneOfOneBids.length > 0 || historyPending || oneOfOneCredit > 0n;
+  const empty = !hasBids && editionBids.length + works.length === 0;
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
@@ -373,10 +378,11 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
       <MyReleases viewer={viewer} />
       <MyWaitingStarts viewer={viewer} />
       <EscrowLine viewer={viewer} />
-      {oneOfOneBids.length > 0 ? (
+      {hasBids ? (
         <Section title={t(locale, "streamSepolia.me.oneBids")}>
+          {historyPending ? <li className={ROW}>{t(locale, "streamSepolia.me.bidHistoryPending")}</li> : null}
           {oneOfOneBids.map((bid) => (
-            <OneOfOneRow key={bid.saleId.toString()} bid={bid} now={now} />
+            <OneOfOneRow key={`${bid.saleId}-${bid.previousRound ?? "current"}`} bid={bid} now={now} />
           ))}
           <li className={ROW}>
             <span className="tw-text-xs tw-text-iron-400">

@@ -386,6 +386,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.me.connect": "Connect a wallet on Sepolia to see your bids, works and proceeds.",
   "streamSepolia.me.empty": "No bids or works from this wallet yet. Bid on a work or create one to see it here.",
   "streamSepolia.me.oneBids": "Your 1/1 bids",
+  "streamSepolia.me.earlierRound": "Earlier auction (round {round})",
+  "streamSepolia.me.bidHistoryPending": "Some bid history is still catching up. Check again shortly.",
   "streamSepolia.me.yourHighest": "Your bid: {amount} ETH",
   "streamSepolia.me.leading": "Top bid",
   "streamSepolia.me.outbid": "Outbid",

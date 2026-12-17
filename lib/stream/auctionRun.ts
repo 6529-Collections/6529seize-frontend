@@ -54,3 +54,55 @@ export function closedHow(
   if (refused.some(inRun)) return "refused";
   return null;
 }
+
+interface ViewerBid extends EventPosition {
+  readonly args: { readonly amount: bigint };
+}
+
+export interface RoundBid {
+  readonly round: number;
+  readonly highest: bigint;
+  readonly current: boolean;
+}
+
+function before(a: EventPosition, b: EventPosition): boolean {
+  return a.blockNumber < b.blockNumber || (a.blockNumber === b.blockNumber && a.logIndex < b.logIndex);
+}
+
+/** Each log scan is oldest first. Reject duplicate positions and different forks of the same block. */
+function consistentEvents(starts: readonly StartEvent[], bids: readonly ViewerBid[]): boolean {
+  const hashes = new Map<bigint, Hex>();
+  const positions = new Set<string>();
+  for (const event of [...starts, ...bids]) {
+    const hash = hashes.get(event.blockNumber);
+    const key = `${event.blockNumber}:${event.logIndex}`;
+    if ((hash && hash !== event.blockHash) || positions.has(key)) return false;
+    hashes.set(event.blockNumber, event.blockHash);
+    positions.add(key);
+  }
+  for (const [i, start] of starts.entries()) {
+    const previous = starts[i - 1];
+    if (previous && (!before(previous, start) || previous.args.startTime >= start.args.startTime)) return false;
+  }
+  return bids.every((bid, i) => i === 0 || before(bids[i - 1]!, bid));
+}
+
+/** Never attach this auction's state to an earlier bid. A missing restart can look like an initial sale. */
+export function bidsByRound(
+  starts: readonly StartEvent[],
+  bids: readonly ViewerBid[],
+  restartedAt: bigint | null
+): RoundBid[] | null {
+  if (!starts.length || restartedAt === null) return null;
+  if (restartedAt === 0n && starts.length !== 1) return null;
+  if (restartedAt !== 0n && (starts.length < 2 || starts.at(-1)?.args.startTime !== restartedAt)) return null;
+  if (!consistentEvents(starts, bids)) return null;
+  const highest = new Map<number, bigint>();
+  let index = -1;
+  for (const bid of bids) {
+    while (index + 1 < starts.length && before(starts[index + 1]!, bid)) index++;
+    if (index < 0) return null;
+    if (bid.args.amount > (highest.get(index) ?? 0n)) highest.set(index, bid.args.amount);
+  }
+  return [...highest].reverse().map(([i, amount]) => ({ round: i + 1, highest: amount, current: i === starts.length - 1 }));
+}

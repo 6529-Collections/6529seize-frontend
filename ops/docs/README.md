@@ -147,6 +147,12 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   its oldest part to the network under the current rules. On r13 the
   network can reduce the original 180 days to 30 days, including for
   credits you already have. A withdrawal pays your wallet.
+  Under **Your 1/1 bids**, each restart of an Independent auction has its
+  own bid history. Earlier rounds show your highest bid for that round.
+  Only the current round can show a top bid or a win. If the auction and
+  its history disagree, check again shortly. The available amount is your
+  current credit across 1/1 auctions. Earlier bids can include credits you
+  already withdrew or that expired.
   Under **Your edition bids**, each claim receipt shows a direct refund to
   the selected address or a credit to the bidder. The credit shown in bid
   history can include amounts already withdrawn or expired.

@@ -8,6 +8,7 @@ import {
 } from "./abis";
 import { getAbiItem, type Address, type Hash } from "viem";
 
+import { bidsByRound } from "./auctionRun";
 import { artistIdFor } from "./accounts";
 import { getStreamClient, getStreamLogClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
@@ -16,7 +17,7 @@ import {
   EDITION_BID_CLAIMED,
   EDITION_BID_PLACED,
   EDITION_BID_RAISED,
-  listSales,
+  listSalesWithStarts,
   ONE_BID_PLACED,
   scanLogs,
   type SaleSummary,
@@ -87,15 +88,22 @@ export async function readMyCollections(viewer: Address): Promise<IndependentCon
 }
 
 
-export interface MyOneOfOneBid {
+interface BidRef {
   readonly saleId: bigint;
   readonly token: Address;
   readonly tokenId: bigint;
   readonly highest: bigint;
-  readonly state: number;
-  readonly leading: boolean;
-  readonly endTime: bigint;
 }
+
+export type MyOneOfOneBid = BidRef & (
+  | { readonly previousRound: number }
+  | {
+      readonly previousRound: null;
+      readonly state: number;
+      readonly leading: boolean;
+      readonly endTime: bigint;
+    }
+);
 
 export interface MyEditionBid {
   readonly master: Address;
@@ -116,8 +124,9 @@ export interface MyEditionBid {
 }
 
 interface MyActivity {
+  readonly historyPending: boolean;
   readonly oneOfOneBids: readonly MyOneOfOneBid[];
-  /** ETH from outbid 1/1 bids waiting to be withdrawn. */
+  /** Current 1/1 credit from the auction, independent of past refunds and withdrawals. */
   readonly oneOfOneCredit: bigint;
   readonly editionBids: readonly MyEditionBid[];
   readonly works: readonly SaleSummary[];
@@ -185,38 +194,76 @@ async function readEditionBids(viewer: Address): Promise<MyEditionBid[]> {
   return bids;
 }
 
+function groupBySale<T extends { readonly args: { readonly saleId: bigint } }>(events: readonly T[]) {
+  const groups = new Map<bigint, T[]>();
+  for (const event of events) {
+    const group = groups.get(event.args.saleId);
+    if (group) group.push(event);
+    else groups.set(event.args.saleId, [event]);
+  }
+  return groups;
+}
+
+/** Confirm the log boundary against this sale's clock. A failed clock read cannot imply an initial sale. */
+async function restartTime(sale: SaleSummary): Promise<bigint | null> {
+  const clock = await getStreamClient().readContract({
+    address: getStreamInstance().addresses.englishAuction,
+    abi: englishAuctionAbi,
+    functionName: "auctionClock",
+    args: [sale.saleId],
+  }).catch(() => null);
+  if (!clock || clock[0] !== sale.state || clock[1] !== sale.endTime) return null;
+  return clock[3];
+}
+
+async function viewerBids(
+  viewer: Address,
+  sales: readonly SaleSummary[],
+  starts: Awaited<ReturnType<typeof listSalesWithStarts>>["starts"]
+) {
+  const bySale = new Map(sales.map((sale) => [sale.saleId, sale]));
+  const byStart = groupBySale(starts);
+  const bids = await scanLogs({
+    address: getStreamInstance().addresses.englishAuction,
+    event: ONE_BID_PLACED,
+    args: { bidder: viewer },
+  });
+  // The same ID can be restarted only on Independent Stream. Keep the original curated path.
+  const entries = [...groupBySale(bids)];
+  const resolveSale = async ([saleId, logs]: (typeof entries)[number]): Promise<MyOneOfOneBid[] | null> => {
+    const sale = bySale.get(saleId);
+    if (!sale) return null;
+    const leading = sameAddress(sale.bidder, viewer);
+    const work = { saleId, token: sale.token, tokenId: sale.tokenId };
+    const current = { ...work, previousRound: null, state: sale.state, leading, endTime: sale.endTime };
+    if (sale.curated) {
+      const highest = logs.reduce((amount, log) => log.args.amount > amount ? log.args.amount : amount, 0n);
+      return [{ ...current, highest }];
+    }
+    const rounds = bidsByRound(byStart.get(saleId) ?? [], logs, await restartTime(sale));
+    if (!rounds) return null;
+    if (leading && (!rounds[0]?.current || logs.at(-1)?.args.amount !== sale.bid)) return null;
+    return rounds.map(({ round, current: latest, highest }) =>
+      latest ? { ...current, highest: leading ? sale.bid : highest } : { ...work, previousRound: round, highest }
+    );
+  };
+  // A single start can also mean a missing restart. Check only Independent auctions
+  // this viewer bid on and bound concurrent reads even for very active bidders.
+  const batchSize = 4;
+  const groups: (MyOneOfOneBid[] | null)[] = [];
+  for (let i = 0; i < entries.length; i += batchSize) {
+    const resolved = await Promise.all(entries.slice(i, i + batchSize).map(resolveSale));
+    groups.push(...resolved);
+  }
+  return { oneOfOneBids: groups.flatMap((group) => group ?? []), historyPending: groups.includes(null) };
+}
+
 /** A wallet's own Stream activity: its bids, works and proceeds. */
 export async function readMyActivity(viewer: Address): Promise<MyActivity> {
   const instance = getStreamInstance();
   const client = getStreamClient();
-  const sales = await listSales();
-  const bySale = new Map(sales.map((sale) => [sale.saleId, sale]));
-
-  const myBids = await scanLogs({
-    address: instance.addresses.englishAuction,
-    event: ONE_BID_PLACED,
-    args: { bidder: viewer },
-  });
-  const highest = new Map<bigint, bigint>();
-  for (const log of myBids) {
-    const previous = highest.get(log.args.saleId) ?? 0n;
-    if (log.args.amount > previous) highest.set(log.args.saleId, log.args.amount);
-  }
-  const oneOfOneBids = [...highest.entries()].flatMap(([saleId, amount]) => {
-    const sale = bySale.get(saleId);
-    if (!sale) return [];
-    return [
-      {
-        saleId,
-        token: sale.token,
-        tokenId: sale.tokenId,
-        highest: amount,
-        state: sale.state,
-        leading: sameAddress(sale.bidder, viewer),
-        endTime: sale.endTime,
-      },
-    ];
-  });
+  const { sales, starts } = await listSalesWithStarts();
+  const { oneOfOneBids, historyPending } = await viewerBids(viewer, sales, starts);
   const [oneOfOneCredit, editionBids, collections, curatedWorks] = await Promise.all([
     client.readContract({
       address: instance.addresses.englishAuction,
@@ -235,5 +282,5 @@ export async function readMyActivity(viewer: Address): Promise<MyActivity> {
       myTokens.some((token) => sameAddress(token, sale.token)) ||
       (sale.curated && curatedWorks.tokens.has(sale.tokenId))
   );
-  return { oneOfOneBids, oneOfOneCredit, editionBids, works };
+  return { oneOfOneBids, historyPending, oneOfOneCredit, editionBids, works };
 }

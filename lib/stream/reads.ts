@@ -211,6 +211,11 @@ async function editionResults(): Promise<Map<string, { count: bigint; price: big
 }
 
 export async function listSales(): Promise<SaleSummary[]> {
+  return (await listSalesWithStarts()).sales;
+}
+
+/** Reuse the same ordered start events for wallet history and the sale snapshot. */
+export async function listSalesWithStarts() {
   const instance = getStreamInstance();
   const client = getStreamClient();
   const logs = await scanLogs({ address: instance.addresses.englishAuction, event: SALE_STARTED });
@@ -233,7 +238,7 @@ export async function listSales(): Promise<SaleSummary[]> {
       })
     )
   );
-  return saleIds.map((saleId, index) => {
+  const sales: SaleSummary[] = saleIds.map((saleId, index) => {
     const start = first.get(saleId)!;
     const auction = auctions[index]!;
     return {
@@ -250,6 +255,7 @@ export async function listSales(): Promise<SaleSummary[]> {
       edition: editions.get(`${start.args.token.toLowerCase()}:${start.args.tokenId}`) ?? null,
     };
   });
+  return { sales, starts: logs };
 }
 
 interface WorkMeta {
