@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
@@ -23,6 +24,10 @@ const LABEL =
 
 type SaleRun = { tokenId?: bigint; busy?: boolean };
 type Retain = (start: PendingStart, run: SaleRun | null) => void;
+
+export function saleStatus(locale: SupportedLocale, run?: SaleRun): string {
+  return t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish");
+}
 
 /** Keep the start while a receipt or publication is outstanding, even when the next scan drops it. */
 export function useStartRuns() {
@@ -127,7 +132,7 @@ function StartCard({ start, canSend, run, retain }: SaleProps & { readonly canSe
         </span>
         <span className="tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 group-hover:tw-text-white">{title}</span>
       </Link>
-      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish")}</p>
+      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{saleStatus(locale, run)}</p>
       {preview.data?.artStored === false && !preview.data.artFromIpfs ? (
         <p className={`tw-m-0 tw-mt-1 tw-text-xs ${preview.data.artOffChain ? "tw-text-iron-400" : "tw-text-amber-300"}`}>
           {t(locale, preview.data.artOffChain ? "streamSepolia.start.artOffChain" : "streamSepolia.start.artMissing")}

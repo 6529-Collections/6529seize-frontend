@@ -10,7 +10,7 @@ import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
 
 import { formatSpan } from "./format";
-import { StartSale, useStartRuns, type SaleProps } from "./ReadyToStart";
+import { saleStatus, StartSale, useStartRuns, type SaleProps } from "./ReadyToStart";
 import { StreamIdentity } from "./StreamIdentity";
 import { StreamLoading } from "./StreamLoading";
 import { STREAM_BASE } from "./StreamNav";
@@ -97,7 +97,7 @@ function WaitingWork({ start, retain, run }: SaleProps) {
           ) : null}
         </div>
         <div className="tw-text-sm tw-text-iron-300">
-          <p className="tw-m-0">{t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish")}</p>
+          <p className="tw-m-0">{saleStatus(locale, run)}</p>
           <p className="tw-m-0 tw-mt-1">
             {t(locale, editions ? "streamSepolia.waiting.withEditions" : "streamSepolia.waiting.oneOfOne")}
           </p>
