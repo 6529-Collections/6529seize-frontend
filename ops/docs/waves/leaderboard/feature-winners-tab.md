@@ -81,6 +81,9 @@ artwork visible. Opening a winner loads its full drop.
 - Memes waves show media-rich winner cards with traits and vote context. Their
   background, default border, and neutral hover highlight match the leaderboard
   list cards.
+- On larger screens, the first two artwork traits appear below the artwork.
+  Use **Show all** to see any other traits. The proposal frame is part of the
+  artwork and does not appear as a trait.
 - On phones, The Memes Main Stage shows each result date above full-width
   winner cards. Artwork comes first, followed by the title, any mint date,
   the description, and the author. Vote totals, your vote, and the voter
