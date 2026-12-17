@@ -20,7 +20,8 @@ function hasOpenOverlay() {
   return Array.from(overlays).some(
     (element) =>
       !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
-      element.checkVisibility?.({ visibilityProperty: true }) !== false
+      (!("checkVisibility" in element) ||
+        element.checkVisibility({ visibilityProperty: true }))
   );
 }
 

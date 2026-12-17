@@ -68,6 +68,27 @@ function DevicesLink({
   );
 }
 
+function useInboxRecheck(engine: UseE2eeResult["engine"]) {
+  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    if (!checking) return;
+    const timer = globalThis.setTimeout(
+      () => setChecking(false),
+      E2EE_INITIAL_INBOX_WAIT_MS
+    );
+    return () => globalThis.clearTimeout(timer);
+  }, [checking]);
+  const checkAgain = () => {
+    if (!engine) return;
+    setChecking(true);
+    void engine
+      .sync({ recheckInbox: true })
+      .catch(() => undefined)
+      .finally(() => setChecking(false));
+  };
+  return { checking, checkAgain };
+}
+
 function EncryptedChats({
   e2ee,
   activeGroup,
@@ -80,15 +101,7 @@ function EncryptedChats({
   const { conversations, profileId, initialSyncStatus, engine } = e2ee;
   const hasChats = conversations.length > 0;
   const waiting = initialSyncStatus === "waiting";
-  const [checking, setChecking] = useState(false);
-  useEffect(() => {
-    if (!checking) return;
-    const timer = globalThis.setTimeout(
-      () => setChecking(false),
-      E2EE_INITIAL_INBOX_WAIT_MS
-    );
-    return () => globalThis.clearTimeout(timer);
-  }, [checking]);
+  const { checking, checkAgain } = useInboxRecheck(engine);
   const loading =
     checking || waiting || (!hasChats && initialSyncStatus === "pending");
   const loadingPadding = hasChats ? "tw-py-3" : "tw-py-12";
@@ -107,14 +120,6 @@ function EncryptedChats({
       ? "e2ee.list.awaitingInvitation.title"
       : "e2ee.list.empty.title"
   );
-  const checkAgain = () => {
-    if (!engine) return;
-    setChecking(true);
-    void engine
-      .sync({ recheckInbox: true })
-      .catch(() => undefined)
-      .finally(() => setChecking(false));
-  };
   let status = "";
   if (loading) status = t(locale, "e2ee.list.loading");
   if (waiting && !checking) status = t(locale, "e2ee.list.waiting");
