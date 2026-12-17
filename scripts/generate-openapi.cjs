@@ -20,9 +20,14 @@ const contractModelsWithUnusedImports = new Set([
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
+  "ApiCompletedIdentity.ts",
+  "ApiCompletedWave.ts",
   "ApiDropForgeManualProgress.ts",
+  "ApiWavePendingEntries.ts",
+  "ApiWavePendingEntry.ts",
 ]);
-const dropForgeSerializerImports = new Set([
+const contractSerializerImports = new Set([
+  "../models/ApiCompletedWave",
   "../models/ApiDropForgeAction",
   "../models/ApiDropForgeLaunch",
   "../models/ApiDropForgeManualProgress",
@@ -94,7 +99,7 @@ function removeUnusedGeneratedImports(fileName, source) {
       serializer &&
       (!ts.isStringLiteral(moduleSpecifier) ||
         (!moduleSpecifier.text.startsWith("../models/ApiChainRelay") &&
-          !dropForgeSerializerImports.has(moduleSpecifier.text)))
+          !contractSerializerImports.has(moduleSpecifier.text)))
     )
       continue;
 

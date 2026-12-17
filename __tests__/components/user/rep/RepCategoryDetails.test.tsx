@@ -43,6 +43,17 @@ let rows: {
 }[];
 let ownContribution: number;
 
+// The finality notice has its own live region beside the contributor total.
+function getContributionChange() {
+  const changes = screen
+    .getAllByRole("status")
+    .filter((node) => within(node).queryByText("→") !== null);
+  expect(changes).toHaveLength(1);
+  const [change] = changes;
+  if (!change) throw new Error("Missing contribution change");
+  return change;
+}
+
 function setup(
   profile: ApiIdentity,
   direction: "received" | "given",
@@ -197,7 +208,7 @@ it("pins only your editable contribution, accepts negative values, and saves the
   expect(fetchApi).toHaveBeenCalledTimes(readsBeforeTyping);
   expect(post).not.toHaveBeenCalled();
   expect(amount).toHaveClass("tw-text-iron-100");
-  expect(screen.getByRole("status")).toHaveTextContent("20 → -15");
+  expect(getContributionChange()).toHaveTextContent("20 → -15");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith({
@@ -237,7 +248,7 @@ it.each([
     await user.clear(input);
     await user.type(input, value);
     expect(
-      within(screen.getByRole("status")).getByText(display, { exact: true })
+      within(getContributionChange()).getByText(display, { exact: true })
     ).toHaveClass(color);
     expect(input).toHaveClass("tw-text-iron-100");
     expect(fetchApi).toHaveBeenCalledTimes(reads);
@@ -285,7 +296,7 @@ it.each([
     await user.type(input, value);
     expect(input).toHaveClass(inputColor);
     expect(
-      within(screen.getByRole("status")).getByText(total, { exact: true })
+      within(getContributionChange()).getByText(total, { exact: true })
     ).toHaveClass(totalColor);
     expect(screen.getByTitle(delta)).toHaveClass("tw-text-rose-400");
     expect(fetchApi).toHaveBeenCalledTimes(reads);

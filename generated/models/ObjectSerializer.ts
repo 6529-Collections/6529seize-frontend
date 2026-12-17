@@ -1496,7 +1496,7 @@ import { ApiCompleteMultipartUploadRequest } from '../models/ApiCompleteMultipar
 import { ApiCompleteMultipartUploadRequestPart } from '../models/ApiCompleteMultipartUploadRequestPart';
 import { ApiCompleteMultipartUploadResponse      } from '../models/ApiCompleteMultipartUploadResponse';
 import { ApiCompletedIdentity } from '../models/ApiCompletedIdentity';
-import { ApiCompletedWave     , ApiCompletedWaveSiteStateEnum     } from '../models/ApiCompletedWave';
+import { ApiCompletedWave } from '../models/ApiCompletedWave';
 import { ApiConsolidatedTdh } from '../models/ApiConsolidatedTdh';
 import { ApiConsolidatedTdhMetrics                   } from '../models/ApiConsolidatedTdhMetrics';
 import { ApiConsolidatedTdhMetricsCollector } from '../models/ApiConsolidatedTdhMetricsCollector';

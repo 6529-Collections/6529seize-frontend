@@ -12,7 +12,6 @@
  */
 
 import { ApiWavePendingEntry } from '../models/ApiWavePendingEntry';
-import { HttpFile } from '../http/http';
 
 export class ApiWavePendingEntries {
     'wave_id': string;
