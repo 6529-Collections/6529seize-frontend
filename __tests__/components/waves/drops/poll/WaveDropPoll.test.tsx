@@ -300,13 +300,19 @@ describe("WaveDropPoll", () => {
     const pollBallot = jest.fn().mockResolvedValue(undefined);
     writers.useChainWavesWriters.mockReturnValue({ pollBallot });
     try {
-      renderPoll(createPoll());
+      const { queryClient } = renderPoll(createPoll());
+      const invalidate = jest.spyOn(queryClient, "invalidateQueries");
       await userEvent.click(screen.getByRole("radio", { name: "Second" }));
 
       await waitFor(() =>
         expect(pollBallot).toHaveBeenCalledWith({
           pollId: "poll-1",
           optionNumbers: [2],
+        })
+      );
+      await waitFor(() =>
+        expect(invalidate).toHaveBeenCalledWith({
+          queryKey: [QueryKey.DROP, "chain-poll", "drop-1"],
         })
       );
       expect(mockRequestAuth).not.toHaveBeenCalled();

@@ -22,7 +22,7 @@ import {
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
-import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
+import { refreshLinkedPoll } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { t } from "@/i18n/messages";
 import {
@@ -275,7 +275,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
         ]);
       // Read counts immediately. Attribution may follow later.
       if (chainWriters) {
-        scheduleIndexRefresh(refresh);
+        refreshLinkedPoll(refresh);
       } else {
         refresh().catch(() => undefined);
       }
