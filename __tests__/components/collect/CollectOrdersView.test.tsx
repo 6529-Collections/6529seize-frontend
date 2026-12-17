@@ -174,7 +174,10 @@ describe("guest wallet chooser focus", () => {
     const { rerender } = render(<CollectOrdersView {...guest} />);
     const trigger = screen.getByRole("button", { name: "Connect wallet" });
     fireEvent.click(trigger);
+    rerender(<CollectOrdersView {...guest} connectPending />);
+    rerender(<CollectOrdersView {...guest} connectPending={false} />);
     frame();
+    expect(trigger).not.toHaveFocus();
     rerender(<CollectOrdersView {...guest} connectOpen />);
     rerender(<CollectOrdersView {...guest} connectOpen={false} />);
     frame();

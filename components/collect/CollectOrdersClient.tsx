@@ -199,7 +199,6 @@ function ProfileOrders({ initialOperationId, initialBatch }: ReceiptLinkProps) {
         connectPending={isWalletConnectionPending}
         restoreGuestFocus={
           !isAuthenticated &&
-          !activeProfileProxy &&
           !hasActiveWalletAddress &&
           !isSigningOutAll &&
           (connectionState === "disconnected" || connectionState === "error")
