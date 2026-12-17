@@ -905,6 +905,7 @@ export * from '../models/ApiRememePayload';
 export * from '../models/ApiRememeUploadItem';
 export * from '../models/ApiRememesPage';
 export * from '../models/ApiRememesUploadsPage';
+export * from '../models/ApiRemoveReactionFromDropRequest';
 export * from '../models/ApiRenameDeviceRequest';
 export * from '../models/ApiRepCategoriesPage';
 export * from '../models/ApiRepCategory';
@@ -2082,6 +2083,7 @@ import { ApiRememePayload } from '../models/ApiRememePayload';
 import { ApiRememeUploadItem } from '../models/ApiRememeUploadItem';
 import { ApiRememesPage } from '../models/ApiRememesPage';
 import { ApiRememesUploadsPage } from '../models/ApiRememesUploadsPage';
+import { ApiRemoveReactionFromDropRequest } from '../models/ApiRemoveReactionFromDropRequest';
 import { ApiRenameDeviceRequest } from '../models/ApiRenameDeviceRequest';
 import { ApiRepCategoriesPage } from '../models/ApiRepCategoriesPage';
 import { ApiRepCategory } from '../models/ApiRepCategory';
@@ -3581,6 +3583,7 @@ let typeMap: {[index: string]: any} = {
     "ApiRememeUploadItem": ApiRememeUploadItem,
     "ApiRememesPage": ApiRememesPage,
     "ApiRememesUploadsPage": ApiRememesUploadsPage,
+    "ApiRemoveReactionFromDropRequest": ApiRemoveReactionFromDropRequest,
     "ApiRenameDeviceRequest": ApiRenameDeviceRequest,
     "ApiRepCategoriesPage": ApiRepCategoriesPage,
     "ApiRepCategory": ApiRepCategory,
