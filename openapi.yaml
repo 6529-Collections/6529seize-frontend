@@ -4322,6 +4322,12 @@ paths:
       operationId: createCmsSite
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/cms/cms-writes.handlers"
+          name: handleCreateCmsSite
       requestBody:
         required: true
         content:
@@ -4335,8 +4341,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCmsSite"
+        "400":
+          description: >-
+            Invalid request body, the slug is already taken, or the profile
+            already has the most CMS sites allowed
         "401":
           description: Unauthorized - authentication required
+        "403":
+          description: >-
+            Forbidden - the authenticated wallet has no profile, or no wallet
+            was found for the authentication
         "410":
           description: >-
             Legacy CMS sites are read-only once profile sites follow the 6529
@@ -4353,6 +4367,12 @@ paths:
       operationId: publishCmsPackage
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/cms/cms-writes.handlers"
+          name: handlePublishCmsPackage
       parameters:
         - name: site_id
           in: path
@@ -4372,6 +4392,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCmsPublishedSite"
+        "400":
+          description: >-
+            Invalid request body, package hashes that do not match the package,
+            a package hash that belongs to another site, or the profile already
+            has the most published packages allowed
         "401":
           description: Unauthorized - authentication required
         "403":
@@ -9989,6 +10014,13 @@ paths:
         `ApiDistributionAirdropsCsvUploadRequest`, with a `csv` property whose
         value is CSV text in `address,count` format.
       operationId: uploadDistributionArtistAirdrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/distributions/distribution-airdrops.handlers"
+          name: handleUploadDistributionArtistAirdrops
       parameters:
         - name: contract
           in: path
@@ -10018,8 +10050,14 @@ paths:
                 $ref: "#/components/schemas/ApiDistributionAirdropsUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
         "403":
           description: Forbidden - not a Subscription Admin
+        "409":
+          description: >-
+            Drop Forge's launch safety refused the change; the body is
+            `{ success: false, error }`
   /distributions/{contract}/{id}/team-airdrops:
     get:
       tags:
@@ -10081,6 +10119,13 @@ paths:
         `ApiDistributionAirdropsCsvUploadRequest`, with a `csv` property whose
         value is CSV text in `address,count` format.
       operationId: uploadDistributionTeamAirdrops
+      x-6529-router:
+        enabled: true
+        auth: required
+        responseMode: raw
+        handler:
+          import: "@/api/distributions/distribution-airdrops.handlers"
+          name: handleUploadDistributionTeamAirdrops
       parameters:
         - name: contract
           in: path
@@ -10110,8 +10155,14 @@ paths:
                 $ref: "#/components/schemas/ApiDistributionAirdropsUploadResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Authentication required
         "403":
           description: Forbidden - not a Subscription Admin
+        "409":
+          description: >-
+            Drop Forge's launch safety refused the change; the body is
+            `{ success: false, error }`
   /drop-forge/automation-settings:
     get:
       tags:
@@ -26009,6 +26060,17 @@ paths:
         submission eligibility separately.
       operationId: validateRememe
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        middleware:
+          afterAuth:
+            - import: "@/api/rememes/rememes_validation"
+              name: validateRememe
+        handler:
+          import: "@/api/rememes/rememes-writes.handlers"
+          name: handleValidateRememe
       requestBody:
         required: true
         content:
@@ -26065,6 +26127,17 @@ paths:
         eligibility checks. Use a fresh signature for each attempt.
       operationId: addRememe
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        middleware:
+          afterAuth:
+            - import: "@/api/rememes/rememes_validation"
+              name: validateRememeAdd
+        handler:
+          import: "@/api/rememes/rememes-writes.handlers"
+          name: handleAddRememe
       requestBody:
         required: true
         content:
